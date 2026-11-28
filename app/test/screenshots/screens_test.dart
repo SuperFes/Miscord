@@ -3,8 +3,9 @@
 //
 //   flutter test --update-goldens test/screenshots
 //
-// Renders use the bundled Inter font, the SDK's Material Icons and, when
-// present, the system's Noto Color Emoji and Noto Sans Mono.
+// Renders use the bundled Inter font, the SDK's Material Icons, and the Noto
+// Color Emoji and Noto Sans Mono copies in test/fixtures/fonts, so they come
+// out the same on every machine.
 
 import 'dart:io';
 import 'dart:typed_data';
@@ -23,14 +24,15 @@ import 'package:miscord/src/theme.dart';
 
 import 'fake_client.dart';
 
-const _emojiFont = '/usr/share/fonts/noto-emoji/Noto-COLRv1.ttf';
-const _monoFont = '/usr/share/fonts/noto/NotoSansMono-Regular.ttf';
+const _emojiFont = 'test/fixtures/fonts/Noto-COLRv1.ttf';
+const _monoFont = 'test/fixtures/fonts/NotoSansMono-Regular.ttf';
 
 Future<void> _loadFont(String family, List<String> paths) async {
   final loader = FontLoader(family);
   for (final path in paths) {
     final file = File(path);
-    if (file.existsSync()) loader.addFont(file.readAsBytes().then((b) => ByteData.sublistView(b)));
+    if (!file.existsSync()) throw StateError('missing font $path');
+    loader.addFont(file.readAsBytes().then((b) => ByteData.sublistView(b)));
   }
   await loader.load();
 }
