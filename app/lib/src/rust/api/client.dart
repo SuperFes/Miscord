@@ -11,7 +11,7 @@ import 'timeline.dart';
 import 'timeline_types.dart';
 import 'types.dart';
 
-// These functions are ignored because they are not marked as `pub`: `new`, `on_runtime`, `session`
+// These functions are ignored because they are not marked as `pub`: `live_session`, `new`, `on_runtime`, `register`, `session`, `shared_session`
 
 /// Password login. Save [`MiscordClient::session_json`] afterwards.
 Future<MiscordClient> login({
@@ -34,6 +34,18 @@ Future<MiscordClient> restore({required String dataDir, required String sessionJ
       sessionJson: sessionJson,
       storePassphrase: storePassphrase,
     );
+
+/// For a background task or a push: catch up once and return what should
+/// notify. Uses the app's session if it's running in this process.
+Future<List<MessageNotification>> backgroundCheck({
+  required String dataDir,
+  required String sessionJson,
+  String? storePassphrase,
+}) => RustLib.instance.api.crateApiClientBackgroundCheck(
+  dataDir: dataDir,
+  sessionJson: sessionJson,
+  storePassphrase: storePassphrase,
+);
 
 /// Log out on the server and delete local data. The client is unusable afterwards.
 Future<void> logout({required MiscordClient client}) => RustLib.instance.api.crateApiClientLogout(client: client);
@@ -73,6 +85,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Verify this session with the recovery key or passphrase.
   Future<void> recover({required String key});
 
+  /// Stop pushes to `pushkey`.
+  Future<void> removePusher({required String pushkey});
+
   /// Downloads a whole attachment, decrypted, to `path`. Parent folders
   /// are created; an existing file is replaced.
   Future<void> saveAttachment({required String sourceJson, required String path});
@@ -83,6 +98,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// When a room notifies: every message, mentions only, or never.
   Future<void> setNotifyLevel({required String roomId, required NotifyLevel level});
+
+  /// Have the homeserver push to `pushkey` (a UnifiedPush endpoint)
+  /// through the Matrix gateway at `gateway_url`. Pushes carry only IDs.
+  Future<void> setPusher({required String pushkey, required String gatewayUrl, required String deviceName});
 
   /// Set every joined channel of a server to `level`.
   Future<void> setServerNotifyLevel({required String spaceId, required NotifyLevel level});

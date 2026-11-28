@@ -70,7 +70,10 @@ void main() {
     final server = Server(
       spaceId: '!s',
       name: 'Rustaceans',
-      channels: [_channel('!general', unread: _unread), _channel('!quiet', notify: NotifyLevel.mute)],
+      channels: [
+        _channel('!general', unread: _unread),
+        _channel('!quiet', notify: NotifyLevel.mute),
+      ],
       categories: const [],
       unread: _unread,
       muted: false,

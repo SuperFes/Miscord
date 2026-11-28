@@ -16,7 +16,9 @@ import 'package:flutter/services.dart' show FontLoader;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/media.dart';
+import 'package:miscord/src/background.dart' show Delivery;
 import 'package:miscord/src/screens/home_screen.dart';
+import 'package:miscord/src/screens/settings_screen.dart';
 import 'package:miscord/src/timeline/composer.dart';
 import 'package:miscord/src/timeline/message_list.dart';
 import 'package:miscord/src/timeline/timeline_controller.dart';
@@ -25,6 +27,8 @@ import 'package:miscord/src/rust/api/types.dart' show NotifyLevel;
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/widgets/channel_list.dart';
 import 'package:miscord/src/widgets/notify_menu.dart';
+
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_client.dart';
 
@@ -231,6 +235,38 @@ Future<void> _renderChannelMenu(WidgetTester tester) async {
   await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/channel_menu.png'));
 }
 
+/// Notification settings on a phone with two UnifiedPush distributors.
+Future<void> _renderSettings(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(400, 860);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  SharedPreferences.setMockInitialValues({Delivery.preferenceKey: Delivery.unifiedPush.name});
+
+  final c = _theme().extension<MiscordColors>()!;
+  await tester.pumpWidget(
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: _theme(),
+      home: Scaffold(
+        backgroundColor: c.chat,
+        appBar: AppBar(backgroundColor: c.sidebar, foregroundColor: c.text, title: const Text('Settings')),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
+          children: [
+            NotificationSettings(
+              client: FakeClient(),
+              supported: true,
+              distributors: () async => ['io.heckel.ntfy', 'org.unifiedpush.distributor.nextpush'],
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/settings_notifications.png'));
+}
+
 void main() {
   setUpAll(_loadFonts);
 
@@ -249,6 +285,8 @@ void main() {
   testWidgets('composer: attachments waiting to send', _renderComposer);
 
   testWidgets('channel menu: mark read, mute, notification level', _renderChannelMenu);
+
+  testWidgets('settings: notifications when closed', _renderSettings);
 
   testWidgets('links and previews', _renderLinks);
 

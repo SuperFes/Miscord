@@ -4,10 +4,11 @@
 //! the session as JSON for the caller to keep in the platform keychain, and
 //! the caller supplies the passphrase that encrypts the local sqlite store.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use matrix_sdk::authentication::matrix::MatrixSession;
 use futures_util::future::Either;
@@ -29,7 +30,11 @@ use crate::snapshot::{ServerList, build_list, hierarchy, local_snapshots};
 use crate::timeline::{RoomTimeline, TimelineKind};
 
 const DEVICE_NAME: &str = "Miscord";
-const JOIN_SYNC_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
+const JOIN_SYNC_TIMEOUT: Duration = Duration::from_secs(30);
+/// Notifications kept for a background check while nothing is listening.
+const MAX_PENDING: usize = 50;
+/// Identifies our pushers on the homeserver.
+pub const PUSHER_APP_ID: &str = "app.miscord.miscord";
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -104,8 +109,28 @@ pub struct Session {
     servers: watch::Sender<ServerList>,
     hierarchy: Mutex<HashMap<String, Hierarchy>>,
     notification_settings: OnceCell<NotificationSettings>,
-    notifications: broadcast::Sender<MessageNotification>,
+    notify: Arc<NotifyState>,
     notification_handler: AtomicBool,
+    /// The continuous sync loop is running.
+    syncing: AtomicBool,
+}
+
+/// Shared with the notification handler, which outlives a borrow of the session.
+struct NotifyState {
+    /// Off while the first sync after startup catches up.
+    live: AtomicBool,
+    sender: broadcast::Sender<MessageNotification>,
+    /// Kept when nothing listens (the UI is gone), for a background check.
+    pending: Mutex<VecDeque<MessageNotification>>,
+}
+
+/// Clears [`Session::syncing`] however the sync loop ends.
+struct SyncingGuard<'a>(&'a AtomicBool);
+
+impl Drop for SyncingGuard<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
 }
 
 /// What a server's space hierarchy told us about rooms we haven't joined.
@@ -161,8 +186,13 @@ impl Session {
             servers: watch::Sender::new(ServerList::default()),
             hierarchy: Mutex::new(HashMap::new()),
             notification_settings: OnceCell::new(),
-            notifications: broadcast::Sender::new(64),
+            notify: Arc::new(NotifyState {
+                live: AtomicBool::new(false),
+                sender: broadcast::Sender::new(64),
+                pending: Mutex::new(VecDeque::new()),
+            }),
             notification_handler: AtomicBool::new(false),
+            syncing: AtomicBool::new(false),
         }
     }
 
@@ -218,7 +248,82 @@ impl Session {
     /// Messages that should notify, as they arrive. Only live ones: what the
     /// first sync after startup catches up on is left to the unread counts.
     pub fn notifications(&self) -> broadcast::Receiver<MessageNotification> {
-        self.notifications.subscribe()
+        // Someone is showing them now; older ones would only be stale.
+        self.notify.pending.lock().unwrap().clear();
+        self.notify.sender.subscribe()
+    }
+
+    /// Whether the continuous sync loop is running.
+    pub fn is_syncing(&self) -> bool {
+        self.syncing.load(Ordering::SeqCst)
+    }
+
+    /// One catch-up sync for a background task or a push, returning what
+    /// should notify. If this session is already syncing, returns what
+    /// arrived while nobody was listening; nothing when the UI is.
+    /// Rooms read since (on any device) are left out.
+    pub async fn background_check(&self, timeout: Duration) -> Result<Vec<MessageNotification>> {
+        if self.is_syncing() {
+            if self.notify.sender.receiver_count() > 0 {
+                return Ok(Vec::new());
+            }
+        } else {
+            self.register_notification_handler().await;
+            self.notify.live.store(true, Ordering::SeqCst);
+            // The server answers at once with whatever is new.
+            let settings = SyncSettings::default().timeout(Duration::ZERO);
+            let synced = tokio::time::timeout(timeout, self.client.sync_once(settings)).await;
+            self.notify.live.store(false, Ordering::SeqCst);
+            match synced {
+                Ok(result) => {
+                    result?;
+                }
+                Err(_) => warn!("background sync timed out"),
+            }
+        }
+        let pending: Vec<_> = self.notify.pending.lock().unwrap().drain(..).collect();
+        Ok(pending
+            .into_iter()
+            .filter(|n| {
+                let Ok(id) = matrix_sdk::ruma::OwnedRoomId::try_from(n.room_id.as_str()) else { return false };
+                self.client.get_room(&id).is_some_and(|room| {
+                    let server = room.unread_notification_counts();
+                    n.invite
+                        || room.num_unread_notifications() > 0
+                        || room.num_unread_mentions() > 0
+                        || server.notification_count > 0
+                })
+            })
+            .collect())
+    }
+
+    /// Ask the homeserver to push to `pushkey` through the Matrix push
+    /// gateway at `gateway_url`. Pushes carry only event and room IDs, so
+    /// message contents never pass through the gateway; the device fetches
+    /// and decrypts them itself.
+    pub async fn set_pusher(&self, pushkey: &str, gateway_url: &str, device_name: &str) -> Result<()> {
+        use matrix_sdk::ruma::api::client::push::{PusherIds, PusherInit, PusherKind};
+        use matrix_sdk::ruma::push::{HttpPusherData, PushFormat};
+        let mut data = HttpPusherData::new(gateway_url.to_owned());
+        data.format = Some(PushFormat::EventIdOnly);
+        let pusher = PusherInit {
+            ids: PusherIds::new(pushkey.to_owned(), PUSHER_APP_ID.to_owned()),
+            kind: PusherKind::Http(data),
+            app_display_name: DEVICE_NAME.to_owned(),
+            device_display_name: device_name.to_owned(),
+            profile_tag: None,
+            lang: "en".to_owned(),
+        };
+        self.client.pusher().set(pusher.into(), false).await?;
+        Ok(())
+    }
+
+    /// Stop pushes to `pushkey`.
+    pub async fn remove_pusher(&self, pushkey: &str) -> Result<()> {
+        use matrix_sdk::ruma::api::client::push::PusherIds;
+        let ids = PusherIds::new(pushkey.to_owned(), PUSHER_APP_ID.to_owned());
+        self.client.pusher().delete(ids).await?;
+        Ok(())
     }
 
     async fn notification_settings(&self) -> &NotificationSettings {
@@ -281,22 +386,31 @@ impl Session {
     }
 
     /// Passes the messages push rules say should notify to
-    /// [`Session::notifications`], once `live` is set.
-    async fn register_notification_handler(&self, live: std::sync::Arc<AtomicBool>) {
+    /// [`Session::notifications`] once live, or keeps them for
+    /// [`Session::background_check`] when nothing listens.
+    async fn register_notification_handler(&self) {
         if self.notification_handler.swap(true, Ordering::SeqCst) {
             return;
         }
-        let sender = self.notifications.clone();
+        let state = self.notify.clone();
         self.client
             .register_notification_handler(move |notification, room, client| {
-                let sender = sender.clone();
-                let live = live.clone();
+                let state = state.clone();
                 async move {
-                    if !live.load(Ordering::SeqCst) || sender.receiver_count() == 0 {
+                    if !state.live.load(Ordering::SeqCst) {
                         return;
                     }
-                    if let Some(n) = crate::notifications::describe(&client, &room, &notification).await {
-                        let _ = sender.send(n);
+                    let Some(n) = crate::notifications::describe(&client, &room, &notification).await else {
+                        return;
+                    };
+                    if state.sender.receiver_count() > 0 {
+                        let _ = state.sender.send(n);
+                    } else {
+                        let mut pending = state.pending.lock().unwrap();
+                        pending.push_back(n);
+                        while pending.len() > MAX_PENDING {
+                            pending.pop_front();
+                        }
                     }
                 }
             })
@@ -349,11 +463,15 @@ impl Session {
 
     /// Sync until the client is logged out or an unrecoverable error occurs.
     pub async fn sync(&self) -> Result<()> {
+        if self.syncing.swap(true, Ordering::SeqCst) {
+            return Ok(());
+        }
+        let _guard = SyncingGuard(&self.syncing);
         let settings = SyncSettings::default();
-        let live = std::sync::Arc::new(AtomicBool::new(false));
-        self.register_notification_handler(live.clone()).await;
+        self.notify.live.store(false, Ordering::SeqCst);
+        self.register_notification_handler().await;
         self.client.sync_once(settings.clone()).await?;
-        live.store(true, Ordering::SeqCst);
+        self.notify.live.store(true, Ordering::SeqCst);
         self.refresh_servers().await;
 
         self.client

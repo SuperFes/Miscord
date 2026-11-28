@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 
+import 'src/background.dart';
 import 'src/media.dart';
 import 'src/notifications.dart';
 import 'src/rust/api/client.dart';
@@ -12,9 +13,12 @@ import 'src/screens/login_screen.dart';
 import 'src/session_store.dart';
 import 'src/theme.dart';
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   await RustLib.init();
+  await initBackgroundDelivery();
+  // A push woke the app to fetch a message; there's no window to show.
+  if (args.contains('--unifiedpush-bg')) return;
   MediaKit.ensureInitialized();
   unawaited(clearMediaFiles());
   runApp(const MiscordApp());
@@ -70,6 +74,11 @@ class _AuthGateState extends State<AuthGate> {
     final client = _client;
     if (client == null) return;
     setState(() => _client = null);
+    try {
+      await stopBackgroundDelivery(client);
+    } catch (e) {
+      debugPrint('stop background delivery: $e');
+    }
     await _store.clear();
     try {
       await logout(client: client);

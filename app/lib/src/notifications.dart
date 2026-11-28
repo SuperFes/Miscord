@@ -29,6 +29,13 @@ int notificationId(String roomId) => roomId.hashCode & 0x7fffffff;
 abstract interface class Notifier {
   Future<void> show(MessageNotification n, RoomPlace place, {Uint8List? avatar});
 
+  /// The room of the notification that launched the app, if one did.
+  Future<String?> launchRoom();
+
+  /// Rooms with a notification showing, including ones a background check
+  /// put up before the app opened.
+  Future<List<String>> showing();
+
   /// Removes a room's notification, once it's been read.
   Future<void> clear(String roomId);
 }
@@ -45,8 +52,9 @@ class SystemNotifier implements Notifier {
   static const _keep = 6;
 
   /// Null where notifications aren't set up (web, tests) or the system
-  /// refused. [onOpen] gets the room ID of a tapped notification.
-  static Future<SystemNotifier?> create({required ValueChanged<String> onOpen}) async {
+  /// refused. [onOpen] gets the room ID of a tapped notification. Background
+  /// tasks pass [askPermission] false: there's no screen to ask on.
+  static Future<SystemNotifier?> create({required ValueChanged<String> onOpen, bool askPermission = true}) async {
     if (kIsWeb || !(Platform.isLinux || Platform.isAndroid || Platform.isMacOS || Platform.isWindows)) return null;
     final plugin = FlutterLocalNotificationsPlugin();
     try {
@@ -67,9 +75,11 @@ class SystemNotifier implements Notifier {
       );
       if (ok == false) return null;
       // Android 13+ asks the user; earlier versions allow it by default.
-      await plugin
-          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
-          ?.requestNotificationsPermission();
+      if (askPermission) {
+        await plugin
+            .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+            ?.requestNotificationsPermission();
+      }
     } catch (e) {
       debugPrint('notifications unavailable: $e');
       return null;
@@ -127,8 +137,31 @@ class SystemNotifier implements Notifier {
   }
 
   @override
+  Future<String?> launchRoom() async {
+    final details = await _plugin.getNotificationAppLaunchDetails();
+    if (details == null || !details.didNotificationLaunchApp) return null;
+    final room = details.notificationResponse?.payload;
+    return room == null || room.isEmpty ? null : room;
+  }
+
+  @override
+  Future<List<String>> showing() async {
+    try {
+      final active = await _plugin.getActiveNotifications();
+      return [
+        for (final n in active)
+          if (n.payload case final room? when room.isNotEmpty) room,
+      ];
+    } catch (_) {
+      // Not every platform can list them.
+      return const [];
+    }
+  }
+
+  /// Also clears notifications another isolate (a background check) showed.
+  @override
   Future<void> clear(String roomId) async {
-    if (_recent.remove(roomId) == null) return;
+    _recent.remove(roomId);
     await _plugin.cancel(id: notificationId(roomId));
   }
 }

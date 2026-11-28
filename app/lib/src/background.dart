@@ -1,0 +1,238 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' show DartPluginRegistrant;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show WidgetsFlutterBinding;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:unifiedpush_platform_interface/unifiedpush_platform_interface.dart';
+import 'package:workmanager/workmanager.dart';
+
+import 'notifications.dart';
+import 'rust/api/client.dart' as rust;
+import 'rust/frb_generated.dart';
+import 'session_store.dart';
+
+/// How notifications reach an Android phone while Miscord is closed.
+/// Whichever is chosen, mute, levels and the account's rules still apply.
+enum Delivery {
+  /// Nothing while closed; the unread counts catch up on opening.
+  whileOpen(label: 'Only while Miscord is open', detail: 'No background activity at all.'),
+
+  /// A catch-up check every so often, batched by Android with other apps'
+  /// work. Doze stretches the gaps overnight.
+  every15Minutes(
+    label: 'Check every 15 minutes',
+    detail: 'Light on battery. Android may wait longer while the phone is idle.',
+    every: Duration(minutes: 15),
+  ),
+  hourly(label: 'Check every hour', detail: 'Lighter still.', every: Duration(hours: 1)),
+  fewTimesADay(label: 'Check a few times a day', detail: 'About every 6 hours.', every: Duration(hours: 6)),
+
+  /// The homeserver pings a UnifiedPush distributor (ntfy and others), which
+  /// wakes Miscord to fetch the message itself.
+  unifiedPush(
+    label: 'Instantly, with UnifiedPush',
+    detail:
+        'Through a distributor app such as ntfy. The push carries no message text; '
+        'Miscord fetches and decrypts it on the phone.',
+  );
+
+  const Delivery({required this.label, required this.detail, this.every});
+
+  final String label;
+  final String detail;
+  final Duration? every;
+
+  static const preferenceKey = 'notification_delivery';
+
+  /// Periodic checks when nothing has been chosen: no extra app needed.
+  static const fallback = Delivery.every15Minutes;
+
+  static Future<Delivery> load() async {
+    final prefs = await SharedPreferences.getInstance();
+    final name = prefs.getString(preferenceKey);
+    return Delivery.values.where((d) => d.name == name).firstOrNull ?? fallback;
+  }
+}
+
+/// Background delivery only exists on Android for now.
+bool get backgroundDeliverySupported => !kIsWeb && Platform.isAndroid;
+
+const _checkTask = 'miscord-check';
+
+/// We only use UnifiedPush on Android, so we talk to its Android plugin
+/// directly; the umbrella package would pull Linux plugins into desktop
+/// builds (window_manager, webcrypto). One registration, the default one.
+UnifiedPushPlatform get _push => UnifiedPushPlatform.instance;
+const _instance = 'default';
+
+/// Installed UnifiedPush distributors, as Android package names.
+Future<List<String>> pushDistributors() async => backgroundDeliverySupported ? _push.getDistributors(const []) : [];
+
+/// The distributor UnifiedPush uses, if one is chosen.
+Future<String?> pushDistributor() async => backgroundDeliverySupported ? _push.getDistributor() : null;
+const _endpointKey = 'unifiedpush_endpoint';
+
+/// Used when a push server doesn't run its own Matrix gateway.
+const defaultMatrixGateway = 'https://matrix.gateway.unifiedpush.org/_matrix/push/v1/notify';
+
+/// Starts using [delivery]: schedules or cancels the periodic check, and
+/// registers with or leaves the UnifiedPush distributor.
+Future<void> applyDelivery(Delivery delivery, rust.MiscordClient client, {String? distributor}) async {
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setString(Delivery.preferenceKey, delivery.name);
+  if (!backgroundDeliverySupported) return;
+
+  if (delivery.every case final every?) {
+    await Workmanager().registerPeriodicTask(
+      _checkTask,
+      _checkTask,
+      frequency: every,
+      constraints: Constraints(networkType: NetworkType.connected),
+      existingWorkPolicy: ExistingPeriodicWorkPolicy.update,
+    );
+  } else {
+    await Workmanager().cancelByUniqueName(_checkTask);
+  }
+
+  if (delivery == Delivery.unifiedPush) {
+    if (distributor != null) await _push.saveDistributor(distributor);
+    // The endpoint arrives in [_onNewEndpoint], which sets the pusher.
+    await _push.register(_instance, const [], null, null);
+  } else {
+    await _leaveUnifiedPush(client);
+  }
+}
+
+/// Stops all background delivery, before logging out.
+Future<void> stopBackgroundDelivery(rust.MiscordClient client) async {
+  if (!backgroundDeliverySupported) return;
+  await Workmanager().cancelByUniqueName(_checkTask);
+  await _leaveUnifiedPush(client);
+}
+
+Future<void> _leaveUnifiedPush(rust.MiscordClient client) async {
+  final prefs = await SharedPreferences.getInstance();
+  final endpoint = prefs.getString(_endpointKey);
+  if (endpoint == null) return;
+  try {
+    await client.removePusher(pushkey: endpoint);
+  } catch (e) {
+    debugPrint('remove pusher: $e');
+  }
+  await _push.unregister(_instance);
+  await prefs.remove(_endpointKey);
+}
+
+/// Sets up delivery on every start, including when a push wakes the app
+/// in the background. Call early in `main`.
+Future<void> initBackgroundDelivery() async {
+  if (!backgroundDeliverySupported) return;
+  await Workmanager().initialize(checkInBackground);
+  await _push.initializeCallback(
+    onNewEndpoint: (endpoint, _) => _onNewEndpoint(endpoint.url),
+    onMessage: (_, _) => notifyFromBackground(),
+    onUnregistered: (_) => SharedPreferences.getInstance().then((p) => p.remove(_endpointKey)),
+  );
+}
+
+/// Re-applies the saved choice when the app opens: schedules the default
+/// periodic check on first run, and repeats the UnifiedPush registration
+/// the plugin asks for on every start.
+Future<void> resumeDelivery(rust.MiscordClient client) async {
+  if (!backgroundDeliverySupported) return;
+  final delivery = await Delivery.load();
+  if (delivery == Delivery.unifiedPush && await _push.getDistributor() == null) {
+    // The distributor was uninstalled; fall back to checking.
+    await applyDelivery(Delivery.fallback, client);
+    return;
+  }
+  await applyDelivery(delivery, client);
+}
+
+/// A new or changed endpoint: tell the homeserver where to push.
+Future<void> _onNewEndpoint(String endpoint) async {
+  final prefs = await SharedPreferences.getInstance();
+  final old = prefs.getString(_endpointKey);
+  final client = await SessionStore().restore();
+  if (client == null) return;
+  try {
+    if (old != null && old != endpoint) await client.removePusher(pushkey: old);
+    await client.setPusher(
+      pushkey: endpoint,
+      gatewayUrl: await matrixGatewayFor(endpoint),
+      deviceName: 'Miscord on Android',
+    );
+    await prefs.setString(_endpointKey, endpoint);
+  } catch (e) {
+    debugPrint('set pusher: $e');
+  }
+}
+
+/// The Matrix push gateway for a UnifiedPush endpoint. Push servers that
+/// run one (ntfy does) answer `GET /_matrix/push/v1/notify` on their own
+/// host with `{"unifiedpush": {"gateway": "matrix"}}`.
+Future<String> matrixGatewayFor(String endpoint, {HttpClient? http}) async {
+  final uri = Uri.tryParse(endpoint);
+  if (uri == null || !uri.hasAuthority) return defaultMatrixGateway;
+  final candidate = Uri(
+    scheme: uri.scheme,
+    host: uri.host,
+    port: uri.hasPort ? uri.port : null,
+    path: '/_matrix/push/v1/notify',
+  ).toString();
+  final client = http ?? HttpClient();
+  client.connectionTimeout = const Duration(seconds: 5);
+  try {
+    final request = await client.getUrl(Uri.parse(candidate));
+    final response = await request.close().timeout(const Duration(seconds: 5));
+    if (response.statusCode != 200) return defaultMatrixGateway;
+    final body = jsonDecode(await response.transform(utf8.decoder).join());
+    if (body is Map && body['unifiedpush'] is Map && body['unifiedpush']['gateway'] == 'matrix') return candidate;
+  } catch (e) {
+    debugPrint('gateway discovery for $endpoint: $e');
+  } finally {
+    if (http == null) client.close();
+  }
+  return defaultMatrixGateway;
+}
+
+/// WorkManager's entry point, in its own isolate.
+@pragma('vm:entry-point')
+void checkInBackground() {
+  Workmanager().executeTask((task, _) async {
+    WidgetsFlutterBinding.ensureInitialized();
+    DartPluginRegistrant.ensureInitialized();
+    await notifyFromBackground();
+    return true;
+  });
+}
+
+/// Catches up once and shows what should notify. If the app is open in
+/// this process its sync already did, and this shows nothing.
+Future<void> notifyFromBackground() async {
+  try {
+    await _ensureRust();
+    final store = SessionStore();
+    final session = await store.savedSession();
+    if (session == null) return;
+    final found = await rust.backgroundCheck(
+      dataDir: await store.dataDir(),
+      sessionJson: session,
+      storePassphrase: await store.passphrase(),
+    );
+    if (found.isEmpty) return;
+    final notifier = await SystemNotifier.create(onOpen: (_) {}, askPermission: false);
+    for (final n in found) {
+      await notifier?.show(n, (channel: null, server: null));
+    }
+  } catch (e) {
+    debugPrint('background check: $e');
+  }
+}
+
+Future<void> _ensureRust() async {
+  if (RustLib.instance.initialized) return;
+  await RustLib.init();
+}

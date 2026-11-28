@@ -53,6 +53,10 @@ dependencies:
   open_filex: ^5.0.0
   markdown: ^7.3.1
   flutter_local_notifications: ^22.3.3
+  workmanager: ^0.10.10
+  shared_preferences: ^2.5.6
+  unifiedpush_android: ^3.5.1
+  unifiedpush_platform_interface: ^4.1.0
 
 dev_dependencies:
   flutter_test:

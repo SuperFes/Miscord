@@ -65,4 +65,12 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // UnifiedPush's connector wants Tink 1.24 as `tink`, flutter_secure_storage
+    // brings `tink-android`: the same classes twice. Keep the Android build,
+    // at the version the connector needs.
+    implementation("com.google.crypto.tink:tink-android:1.24.0")
+}
+
+configurations.all {
+    exclude(group = "com.google.crypto.tink", module = "tink")
 }

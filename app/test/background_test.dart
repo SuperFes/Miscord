@@ -1,0 +1,99 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/background.dart';
+import 'package:miscord/src/rust/api/client.dart';
+import 'package:miscord/src/screens/settings_screen.dart';
+import 'package:miscord/src/theme.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Flutter's tests answer every HTTP request with 400; these talk to a
+/// local server, so they put real networking back.
+class _RealHttp extends HttpOverrides {}
+
+Future<String> _gateway(String endpoint) =>
+    HttpOverrides.runWithHttpOverrides(() => matrixGatewayFor(endpoint), _RealHttp());
+
+class _Client implements MiscordClient {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+Future<void> _pump(WidgetTester tester, {List<String> distributors = const []}) async {
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: buildTheme(Brightness.dark),
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: NotificationSettings(client: _Client(), supported: true, distributors: () async => distributors),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  group('Matrix gateway for a UnifiedPush endpoint', () {
+    late HttpServer server;
+    var answer = <String, Object?>{};
+
+    setUp(() async {
+      server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      server.listen((request) {
+        if (request.uri.path == '/_matrix/push/v1/notify') {
+          request.response.headers.contentType = ContentType.json;
+          request.response.write(jsonEncode(answer));
+        } else {
+          request.response.statusCode = 404;
+        }
+        request.response.close();
+      });
+    });
+    tearDown(() => server.close(force: true));
+
+    test('a push server with its own gateway is used', () async {
+      answer = {
+        'unifiedpush': {'gateway': 'matrix'},
+      };
+      final endpoint = 'http://127.0.0.1:${server.port}/upABC?up=1';
+      expect(await _gateway(endpoint), 'http://127.0.0.1:${server.port}/_matrix/push/v1/notify');
+    });
+
+    test('otherwise the public gateway', () async {
+      answer = {'something': 'else'};
+      expect(await _gateway('http://127.0.0.1:${server.port}/upABC'), defaultMatrixGateway);
+      expect(await _gateway('not a url'), defaultMatrixGateway);
+    });
+  });
+
+  group('notification settings', () {
+    testWidgets('periodic checks by default; a choice is saved', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await _pump(tester, distributors: ['io.heckel.ntfy']);
+      expect(tester.widget<RadioGroup<Delivery>>(find.byType(RadioGroup<Delivery>)).groupValue, Delivery.fallback);
+
+      await tester.tap(find.text(Delivery.hourly.label));
+      await tester.pumpAndSettle();
+      expect(await Delivery.load(), Delivery.hourly);
+    });
+
+    testWidgets('UnifiedPush needs a distributor', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await _pump(tester);
+      expect(find.textContaining('Install a UnifiedPush distributor'), findsOneWidget);
+      await tester.tap(find.text(Delivery.unifiedPush.label));
+      await tester.pumpAndSettle();
+      expect(await Delivery.load(), Delivery.fallback);
+    });
+
+    testWidgets('a distributor picker when there are several', (tester) async {
+      SharedPreferences.setMockInitialValues({Delivery.preferenceKey: Delivery.unifiedPush.name});
+      await _pump(tester, distributors: ['io.heckel.ntfy', 'org.unifiedpush.distributor.nextpush']);
+      expect(find.text('Distributor'), findsOneWidget);
+      expect(find.text('ntfy'), findsOneWidget);
+    });
+  });
+}

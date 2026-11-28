@@ -113,8 +113,20 @@ final sampleServers = ServerList(
   ],
   orphans: const [],
   directMessages: [
-    RoomSummary(roomId: '!dm1', name: 'Mira', avatarUrl: 'mxc://example.org/avatar0', unread: _none, notify: NotifyLevel.all),
-    RoomSummary(roomId: '!dm2', name: 'Jonas', avatarUrl: 'mxc://example.org/avatar1', unread: _unread(mentions: 1), notify: NotifyLevel.all),
+    RoomSummary(
+      roomId: '!dm1',
+      name: 'Mira',
+      avatarUrl: 'mxc://example.org/avatar0',
+      unread: _none,
+      notify: NotifyLevel.all,
+    ),
+    RoomSummary(
+      roomId: '!dm2',
+      name: 'Jonas',
+      avatarUrl: 'mxc://example.org/avatar1',
+      unread: _unread(mentions: 1),
+      notify: NotifyLevel.all,
+    ),
   ],
 );
 

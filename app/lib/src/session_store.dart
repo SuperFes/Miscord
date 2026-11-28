@@ -25,9 +25,13 @@ class SessionStore {
     return fresh;
   }
 
-  /// The saved session, or null if there is none.
+  /// The saved session's JSON, or null if there is none.
+  Future<String?> savedSession() => _storage.read(key: _sessionKey);
+
+  /// The saved session, or null if there is none. Shares the session with
+  /// a background check running in the same process.
   Future<rust.MiscordClient?> restore() async {
-    final session = await _storage.read(key: _sessionKey);
+    final session = await savedSession();
     if (session == null) return null;
     return rust.restore(dataDir: await dataDir(), sessionJson: session, storePassphrase: await passphrase());
   }

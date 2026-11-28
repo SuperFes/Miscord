@@ -152,6 +152,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<MemberGroup> dco_decode_list_member_group(dynamic raw);
 
   @protected
+  List<MessageNotification> dco_decode_list_message_notification(dynamic raw);
+
+  @protected
   List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
 
   @protected
@@ -390,6 +393,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<MemberGroup> sse_decode_list_member_group(SseDeserializer deserializer);
+
+  @protected
+  List<MessageNotification> sse_decode_list_message_notification(SseDeserializer deserializer);
 
   @protected
   List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
@@ -639,6 +645,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_member_group(List<MemberGroup> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_message_notification(List<MessageNotification> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer);

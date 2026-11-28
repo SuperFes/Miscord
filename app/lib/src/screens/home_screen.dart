@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../background.dart';
 import '../links.dart';
 import '../media.dart';
 import '../notifications.dart';
@@ -14,6 +15,7 @@ import '../timeline/room_view.dart';
 import '../widgets/emoji_picker.dart';
 import '../widgets/avatar.dart';
 import '../widgets/channel_list.dart';
+import 'settings_screen.dart';
 import '../widgets/notify_menu.dart';
 import '../widgets/server_rail.dart';
 import '../widgets/user_panel.dart';
@@ -127,6 +129,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _serversSub = widget.client.watchServers().listen((list) {
       setState(() => _list = list);
       _openInitialRoom();
+      _openLaunchRoom();
       _clearReadNotifications();
     });
     _lifecycle = AppLifecycleListener(onStateChange: (state) => _foreground = state == AppLifecycleState.resumed);
@@ -165,10 +168,27 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _startNotifications() async {
     final create = widget.notifications;
     if (create == null) return;
+    unawaited(resumeDelivery(widget.client).catchError((Object e) => debugPrint('background delivery: $e')));
     final notifier = await create(onOpen: _openRoomById);
     if (notifier == null || !mounted) return;
     _notifier = notifier;
     _notificationSub = widget.client.watchNotifications().listen(_onNotification);
+    // Shown by a background check while the app was closed.
+    _notified.addAll(await notifier.showing());
+    _launchRoom = await notifier.launchRoom();
+    _openLaunchRoom();
+    _clearReadNotifications();
+  }
+
+  /// The room whose notification launched the app, opened once the server
+  /// list has arrived.
+  String? _launchRoom;
+
+  void _openLaunchRoom() {
+    final room = _launchRoom;
+    if (room == null || _list == null) return;
+    _launchRoom = null;
+    _openRoomById(room);
   }
 
   Future<void> _onNotification(MessageNotification n) async {
@@ -295,7 +315,8 @@ class _HomeScreenState extends State<HomeScreen> {
       _room = room;
       _mobileChat = true;
     });
-    if (_notified.remove(room.roomId)) _notifier?.clear(room.roomId);
+    _notified.remove(room.roomId);
+    _notifier?.clear(room.roomId);
   }
 
   Future<void> _openChannel(Channel ch) async {
@@ -412,6 +433,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       verified: _security?.verified ?? true,
                       onVerify: _verify,
                       onLogout: widget.onLogout,
+                      onSettings: () =>
+                          Navigator.of(context)
+                              .push(MaterialPageRoute<void>(builder: (_) => SettingsScreen(client: widget.client))),
                     ),
                   ),
                 ],

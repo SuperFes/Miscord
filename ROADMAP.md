@@ -72,12 +72,17 @@ What's missing before Miscord can replace another client for everyday chat.
         nothing) and mute, kept in the account's push rules so other clients
         agree; muted channels fade and don't count as unread; mark channel
         or server read from the right-click / long-press menu
-  - [ ] Android with Miscord closed, user's choice in settings: instant via
-        UnifiedPush (ntfy or another distributor), periodic background
-        checks (every 15 min / hourly / a few times a day), or only while
-        open. FCM later, once there's a Firebase project and push gateway
-  - [ ] Settings: delivery mode, quiet hours, keywords, default levels for
-        DMs and group rooms
+  - [x] Android with Miscord closed, chosen in Settings → Notifications:
+        instant via UnifiedPush (ntfy or another distributor; pushes carry
+        only IDs, the phone fetches and decrypts), periodic checks (every
+        15 min, the default / hourly / a few times a day), or only while
+        open. A background check shares the app's session if it's running
+  - [ ] FCM for phones without a distributor, once there's a Firebase
+        project and a push gateway to run
+  - [ ] Show server and channel names in background notifications (they
+        use the room's own name for now)
+  - [ ] Settings: quiet hours, keywords, default levels for DMs and group
+        rooms
   - [ ] Unread count in the window title and taskbar/dock badge
   - [ ] Server mute that also covers channels joined later (Matrix push
         rules are per room, so it's applied channel by channel for now)

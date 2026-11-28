@@ -14,6 +14,7 @@ class UserPanel extends StatelessWidget {
     required this.verified,
     required this.onVerify,
     required this.onLogout,
+    this.onSettings,
   });
 
   final String userId;
@@ -23,6 +24,7 @@ class UserPanel extends StatelessWidget {
   final bool verified;
   final VoidCallback onVerify;
   final VoidCallback onLogout;
+  final VoidCallback? onSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -78,6 +80,7 @@ class UserPanel extends StatelessWidget {
             alignmentOffset: const Offset(-160, 8),
             menuChildren: [
               if (!verified) item(Icons.verified_user_rounded, 'Verify this session', onVerify, color: c.warning),
+              if (onSettings case final onSettings?) item(Icons.tune_rounded, 'Settings', onSettings),
               item(Icons.alternate_email_rounded, 'Copy user ID', () => Clipboard.setData(ClipboardData(text: userId))),
               item(Icons.logout_rounded, 'Log out', onLogout, color: c.mention),
             ],

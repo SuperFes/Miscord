@@ -1,8 +1,10 @@
 //! The client handle Dart holds on to.
 
+use std::collections::HashMap;
 use std::future::Future;
 use std::path::Path;
-use std::sync::{Arc, LazyLock, Mutex};
+use std::sync::{Arc, LazyLock, Mutex, Weak};
+use std::time::Duration;
 
 use flutter_rust_bridge::frb;
 use miscord_core::Session;
@@ -24,6 +26,39 @@ pub(crate) async fn on_runtime<T: Send + 'static>(f: impl Future<Output = T> + S
     RUNTIME.spawn(f).await.expect("task panicked")
 }
 
+/// Live sessions by data directory. A background task or push handler
+/// runs in the app's process, possibly while the UI is up; sharing the one
+/// session keeps two clients off the same store.
+static SESSIONS: LazyLock<Mutex<HashMap<String, Weak<Session>>>> = LazyLock::new(Default::default);
+
+fn live_session(data_dir: &str) -> Option<Arc<Session>> {
+    SESSIONS.lock().unwrap().get(data_dir).and_then(Weak::upgrade)
+}
+
+fn register(data_dir: &str, session: Session) -> Arc<Session> {
+    let session = Arc::new(session);
+    SESSIONS.lock().unwrap().insert(data_dir.to_owned(), Arc::downgrade(&session));
+    session
+}
+
+/// The process's session for `data_dir`, restoring it if there is none.
+async fn shared_session(
+    data_dir: String,
+    session_json: String,
+    store_passphrase: Option<String>,
+) -> anyhow::Result<Arc<Session>> {
+    if let Some(session) = live_session(&data_dir) {
+        return Ok(session);
+    }
+    let session = on_runtime({
+        let data_dir = data_dir.clone();
+        async move { Session::restore(Path::new(&data_dir), &session_json, store_passphrase.as_deref()).await }
+    })
+    .await?;
+    // Another caller may have restored it meanwhile; keep theirs.
+    Ok(live_session(&data_dir).unwrap_or_else(|| register(&data_dir, session)))
+}
+
 #[frb(opaque)]
 pub struct MiscordClient {
     session: Arc<Session>,
@@ -31,8 +66,8 @@ pub struct MiscordClient {
 }
 
 impl MiscordClient {
-    fn new(session: Session) -> Self {
-        Self { session: Arc::new(session), sync_task: Mutex::new(None) }
+    fn new(session: Arc<Session>) -> Self {
+        Self { session, sync_task: Mutex::new(None) }
     }
 
     #[frb(ignore)]
@@ -57,6 +92,11 @@ impl MiscordClient {
     pub fn start_sync(&self, status: StreamSink<SyncStatus>) {
         let mut task = self.sync_task.lock().unwrap();
         if task.as_ref().is_some_and(|t| !t.is_finished()) {
+            return;
+        }
+        // Already syncing for an earlier UI in this process.
+        if self.session.is_syncing() {
+            let _ = status.add(SyncStatus::Running);
             return;
         }
         let session = self.session.clone();
@@ -143,6 +183,19 @@ impl MiscordClient {
         Ok(on_runtime(async move { session.mark_server_read(&space_id).await }).await?)
     }
 
+    /// Have the homeserver push to `pushkey` (a UnifiedPush endpoint)
+    /// through the Matrix gateway at `gateway_url`. Pushes carry only IDs.
+    pub async fn set_pusher(&self, pushkey: String, gateway_url: String, device_name: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_pusher(&pushkey, &gateway_url, &device_name).await }).await?)
+    }
+
+    /// Stop pushes to `pushkey`.
+    pub async fn remove_pusher(&self, pushkey: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.remove_pusher(&pushkey).await }).await?)
+    }
+
     /// Verify this session with the recovery key or passphrase.
     pub async fn recover(&self, key: String) -> anyhow::Result<()> {
         let session = self.session.clone();
@@ -215,11 +268,12 @@ pub async fn login(
     password: String,
     store_passphrase: Option<String>,
 ) -> anyhow::Result<MiscordClient> {
+    let dir = data_dir.clone();
     let (session, _) = on_runtime(async move {
-        Session::login(Path::new(&data_dir), &homeserver, &username, &password, store_passphrase.as_deref()).await
+        Session::login(Path::new(&dir), &homeserver, &username, &password, store_passphrase.as_deref()).await
     })
     .await?;
-    Ok(MiscordClient::new(session))
+    Ok(MiscordClient::new(register(&data_dir, session)))
 }
 
 pub async fn restore(
@@ -227,11 +281,19 @@ pub async fn restore(
     session_json: String,
     store_passphrase: Option<String>,
 ) -> anyhow::Result<MiscordClient> {
-    let session = on_runtime(async move {
-        Session::restore(Path::new(&data_dir), &session_json, store_passphrase.as_deref()).await
-    })
-    .await?;
-    Ok(MiscordClient::new(session))
+    Ok(MiscordClient::new(shared_session(data_dir, session_json, store_passphrase).await?))
+}
+
+/// For a background task or a push: catch up once and return what should
+/// notify. Uses the app's session if it's running in this process.
+pub async fn background_check(
+    data_dir: String,
+    session_json: String,
+    store_passphrase: Option<String>,
+) -> anyhow::Result<Vec<MessageNotification>> {
+    let session = shared_session(data_dir, session_json, store_passphrase).await?;
+    let found = on_runtime(async move { session.background_check(Duration::from_secs(25)).await }).await?;
+    Ok(found.into_iter().map(Into::into).collect())
 }
 
 /// Log out on the server and delete local data. The client is unusable afterwards.
