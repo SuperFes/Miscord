@@ -111,6 +111,9 @@ void main() {
       expect(m.via, ['a.org', 'b.org']);
       expect(MatrixLink.parse('https://matrix.to/#/@mira:example.org')!.kind, MatrixKind.user);
       expect(MatrixLink.parse('https://matrix.to/#/!room:example.org')!.kind, MatrixKind.room);
+      expect(MatrixLink.parse('https://matrix.to/#/!hash_without_server?via=a.org')!.id, '!hash_without_server');
+      expect(MatrixLink.parse('matrix:roomid/hash_without_server')!.id, '!hash_without_server');
+      expect(MatrixLink.parse('https://matrix.to/#/@nocolon'), isNull);
       expect(MatrixLink.parse('https://matrix.to/'), isNull);
       expect(MatrixLink.parse('https://matrix.to/#/nonsense'), isNull);
       expect(MatrixLink.parse('https://example.org/#/@mira:example.org'), isNull);

@@ -241,6 +241,10 @@ class MatrixLink extends LinkTarget {
     _ => null,
   };
 
+  /// Users and aliases have a server; room IDs from room version 12 on
+  /// don't (`!<hash>`).
+  static bool _validId(String id) => id.length > 1 && (id.startsWith('!') || id.indexOf(':') > 1);
+
   static String _decode(String s) {
     try {
       return Uri.decodeComponent(s);
@@ -268,7 +272,7 @@ class MatrixLink extends LinkTarget {
       final parts = path.split('/').where((p) => p.isNotEmpty).map(_decode).toList();
       if (parts.isEmpty) return null;
       final kind = _kindOf(parts[0]);
-      if (kind == null || !parts[0].contains(':')) return null;
+      if (kind == null || !_validId(parts[0])) return null;
       final event = parts.length > 1 && parts[1].startsWith(r'$') ? parts[1] : null;
       return MatrixLink(href, kind: kind, id: parts[0], eventId: event, via: _via(query));
     }
@@ -280,14 +284,14 @@ class MatrixLink extends LinkTarget {
       final path = q < 0 ? rest : rest.substring(0, q);
       final query = q < 0 ? '' : rest.substring(q + 1);
       final parts = path.split('/').map(_decode).toList();
-      if (parts.length < 2 || parts.length.isOdd || !parts[1].contains(':')) return null;
+      if (parts.length < 2 || parts.length.isOdd || parts[1].isEmpty) return null;
       final (kind, sigil) = switch (parts[0].toLowerCase()) {
         'u' || 'user' => (MatrixKind.user, '@'),
         'r' || 'room' => (MatrixKind.alias, '#'),
         'roomid' => (MatrixKind.room, '!'),
         _ => (null, ''),
       };
-      if (kind == null) return null;
+      if (kind == null || !_validId('$sigil${parts[1]}')) return null;
       String? event;
       if (parts.length == 4) {
         final type = parts[2].toLowerCase();
