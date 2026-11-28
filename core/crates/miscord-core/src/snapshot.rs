@@ -1,6 +1,6 @@
 //! Reads the matrix-sdk room store into [`RoomSnapshot`]s for the space model.
 
-use matrix_sdk::deserialized_responses::RawSyncOrStrippedState;
+use matrix_sdk::deserialized_responses::{MemberEvent, RawSyncOrStrippedState};
 use matrix_sdk::ruma::api::client::space::get_hierarchy;
 use matrix_sdk::ruma::events::SyncStateEvent;
 use matrix_sdk::ruma::events::space::child::SpaceChildEventContent;
@@ -8,8 +8,11 @@ use matrix_sdk::ruma::room::{AllowRule, JoinRule as RumaJoinRule, JoinRuleSummar
 use matrix_sdk::ruma::{OwnedRoomId, UInt};
 use matrix_sdk::notification_settings::NotificationSettings;
 use matrix_sdk::{Client, Room, RoomState};
+use matrix_sdk::latest_events::LatestEventValue;
+use matrix_sdk::ruma::events::AnySyncTimelineEvent;
 use miscord_model::spaces::{
-    ChildLink, JoinRule, NotifyLevel, RoomKind, RoomSnapshot, Server, UnreadCounts, build_servers, orphan_rooms,
+    ChildLink, JoinRule, LastMessage, NotifyLevel, RoomKind, RoomSnapshot, Server, UnreadCounts, build_servers,
+    direct_messages, orphan_rooms,
 };
 use serde::Serialize;
 
@@ -26,6 +29,9 @@ pub struct RoomSummary {
     pub avatar_url: Option<String>,
     pub unread: UnreadCounts,
     pub notify: NotifyLevel,
+    /// DMs only.
+    pub last_message: Option<LastMessage>,
+    pub member_count: u64,
 }
 
 impl From<&RoomSnapshot> for RoomSummary {
@@ -36,8 +42,25 @@ impl From<&RoomSnapshot> for RoomSummary {
             avatar_url: r.avatar_url.clone(),
             unread: r.unread,
             notify: r.notify,
+            last_message: r.last_message.clone(),
+            member_count: r.member_count,
         }
     }
+}
+
+/// A room, DM or server someone invited us to.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Invite {
+    pub room_id: String,
+    pub name: Option<String>,
+    pub topic: Option<String>,
+    pub avatar_url: Option<String>,
+    /// A space is a server invite.
+    pub kind: RoomKind,
+    pub is_direct: bool,
+    pub inviter_id: Option<String>,
+    pub inviter_name: Option<String>,
+    pub inviter_avatar: Option<String>,
 }
 
 /// Everything the main window's left side needs.
@@ -46,7 +69,9 @@ pub struct ServerList {
     pub servers: Vec<Server>,
     /// Joined rooms outside any space, shown under "Home" alongside DMs.
     pub orphans: Vec<RoomSummary>,
+    /// Most recent conversation first.
     pub direct_messages: Vec<RoomSummary>,
+    pub invites: Vec<Invite>,
 }
 
 fn kind(room_type: Option<RoomType>) -> RoomKind {
@@ -105,6 +130,9 @@ async fn children(room: &Room) -> Vec<ChildLink> {
 
 pub async fn snapshot(room: &Room, settings: &NotificationSettings) -> RoomSnapshot {
     let kind = kind(room.room_type());
+    let joined = room.state() == RoomState::Joined;
+    let is_direct = room.is_direct().await.unwrap_or(false);
+    let dm = joined && is_direct;
     // The server can't see mentions in encrypted rooms and counts every
     // message there; matrix-sdk counts those from the decrypted events.
     let (notifications, highlights) = if room.encryption_state().is_encrypted() {
@@ -121,10 +149,14 @@ pub async fn snapshot(room: &Room, settings: &NotificationSettings) -> RoomSnaps
             Err(_) => room.name(),
         },
         topic: room.topic(),
-        avatar_url: room.avatar_url().map(|u| u.to_string()),
+        avatar_url: match room.avatar_url() {
+            Some(url) => Some(url.to_string()),
+            None if dm => partner_avatar(room).await,
+            None => None,
+        },
         kind,
-        joined: room.state() == RoomState::Joined,
-        is_direct: room.is_direct().await.unwrap_or(false),
+        joined,
+        is_direct,
         join_rule: join_rule(room),
         children: if kind == RoomKind::Space { children(room).await } else { Vec::new() },
         unread: UnreadCounts {
@@ -133,7 +165,97 @@ pub async fn snapshot(room: &Room, settings: &NotificationSettings) -> RoomSnaps
             has_unread: room.num_unread_messages() > 0 || room.is_marked_unread(),
         },
         notify: crate::notifications::room_level(settings, room).await,
+        last_message: if dm { last_message(room).await } else { None },
+        member_count: room.joined_members_count(),
     }
+}
+
+/// A one-to-one DM usually has no avatar of its own; Discord shows the
+/// other person's.
+async fn partner_avatar(room: &Room) -> Option<String> {
+    let targets = room.direct_targets();
+    let [target] = targets.iter().collect::<Vec<_>>()[..] else {
+        return None;
+    };
+    let member = room.get_member_no_sync(target.as_user_id()?).await.ok()??;
+    member.avatar_url().map(|u| u.to_string())
+}
+
+/// The newest message, from matrix-sdk's latest-event tracking: once a
+/// room is listened to it follows new and outgoing messages, and the value
+/// is kept in the store across restarts.
+async fn last_message(room: &Room) -> Option<LastMessage> {
+    if let Some(latest) = room.client().latest_events().await {
+        let _ = latest.listen_to_room(room.room_id()).await;
+    }
+    let me = room.own_user_id().to_owned();
+    let (sender, body, timestamp) = match room.latest_event() {
+        LatestEventValue::Remote(event) => {
+            let event: AnySyncTimelineEvent = event.raw().deserialize().ok()?;
+            let body = crate::notifications::body(&event)?;
+            (event.sender().to_owned(), body, event.origin_server_ts().0.into())
+        }
+        LatestEventValue::LocalIsSending(local)
+        | LatestEventValue::LocalCannotBeSent(local)
+        | LatestEventValue::LocalHasBeenSent { value: local, .. } => {
+            let body = crate::notifications::content_body(&local.content.deserialize().ok()?)?;
+            (me.clone(), body, local.timestamp.0.into())
+        }
+        _ => return None,
+    };
+    let sender_name = match room.get_member_no_sync(&sender).await.ok().flatten() {
+        Some(member) => member.name().to_owned(),
+        None => sender.localpart().to_owned(),
+    };
+    Some(LastMessage {
+        body: crate::notifications::truncate(&body.render(&sender_name)),
+        own: sender == me,
+        sender_id: sender.to_string(),
+        sender_name,
+        timestamp,
+    })
+}
+
+/// Whether our invite is marked as a DM, as the inviter's client sets it.
+pub(crate) fn invited_to_dm(event: &MemberEvent) -> bool {
+    match event {
+        MemberEvent::Sync(e) => e.as_original().and_then(|e| e.content.is_direct),
+        MemberEvent::Stripped(e) => e.content.is_direct,
+    }
+    .unwrap_or(false)
+}
+
+/// Rooms we're invited to, newest first as far as the server's order goes.
+pub async fn invites(client: &Client) -> Vec<Invite> {
+    let mut invites = Vec::new();
+    for room in client.invited_rooms() {
+        let details = room.invite_details().await.ok();
+        let invitee_says_direct = details.as_ref().is_some_and(|d| invited_to_dm(d.invitee.event()));
+        let inviter = details.as_ref().and_then(|d| d.inviter.as_ref());
+        let inviter_name = inviter.map(|m| m.name().to_owned());
+        let is_direct = invitee_says_direct || room.is_direct().await.unwrap_or(false);
+        invites.push(Invite {
+            room_id: room.room_id().to_string(),
+            // A DM invite's room is usually unnamed; name it after the inviter.
+            name: match room.name() {
+                Some(name) => Some(name),
+                None if is_direct && inviter_name.is_some() => inviter_name.clone(),
+                None => room.display_name().await.ok().map(|n| n.to_string()),
+            },
+            topic: room.topic(),
+            avatar_url: room
+                .avatar_url()
+                .map(|u| u.to_string())
+                .or_else(|| if is_direct { inviter.and_then(|m| m.avatar_url()).map(|u| u.to_string()) } else { None }),
+            kind: kind(room.room_type()),
+            is_direct,
+            inviter_id: details.as_ref().map(|d| d.inviter_id.to_string()),
+            inviter_name,
+            inviter_avatar: inviter.and_then(|m| m.avatar_url()).map(|u| u.to_string()),
+        });
+    }
+    invites.reverse();
+    invites
 }
 
 /// Snapshots of every room the client has state for.
@@ -153,7 +275,8 @@ pub fn build_list(mut snapshots: Vec<RoomSnapshot>, extra: &[RoomSnapshot]) -> S
     ServerList {
         servers: build_servers(&snapshots),
         orphans: orphan_rooms(&snapshots).into_iter().map(Into::into).collect(),
-        direct_messages: snapshots.iter().filter(|r| r.joined && r.is_direct).map(Into::into).collect(),
+        direct_messages: direct_messages(&snapshots).into_iter().map(Into::into).collect(),
+        invites: Vec::new(),
     }
 }
 
@@ -211,6 +334,8 @@ pub async fn hierarchy(client: &Client, space_id: &str) -> Result<Vec<RoomSnapsh
                 children,
                 unread: UnreadCounts::default(),
                 notify: NotifyLevel::default(),
+                last_message: None,
+                member_count: s.num_joined_members.into(),
             });
         }
         match response.next_batch {

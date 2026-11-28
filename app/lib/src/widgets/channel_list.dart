@@ -239,7 +239,7 @@ class ShortcutRow extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => _RowShell(
+  Widget build(BuildContext context) => RowShell(
     selected: selected,
     onTap: onTap,
     builder: (color, _) => Row(
@@ -308,13 +308,17 @@ class _CategoryHeaderState extends State<_CategoryHeader> {
 
 /// Shared hover/selection chrome for sidebar rows. The selected row is
 /// filled with the accent colour.
-class _RowShell extends StatefulWidget {
-  const _RowShell({
+/// A sidebar row: hover and selection highlight, the unread notch, and
+/// right-click / long-press for [onMenu].
+class RowShell extends StatefulWidget {
+  const RowShell({
+    super.key,
     required this.selected,
     required this.onTap,
     required this.builder,
     this.unread = false,
     this.onMenu,
+    this.height = 34,
   });
 
   final bool selected;
@@ -326,12 +330,13 @@ class _RowShell extends StatefulWidget {
 
   /// Builds the row's content in the given foreground colour.
   final Widget Function(Color foreground, bool hover) builder;
+  final double height;
 
   @override
-  State<_RowShell> createState() => _RowShellState();
+  State<RowShell> createState() => _RowShellState();
 }
 
-class _RowShellState extends State<_RowShell> {
+class _RowShellState extends State<RowShell> {
   bool _hover = false;
 
   @override
@@ -353,7 +358,7 @@ class _RowShellState extends State<_RowShell> {
             children: [
               AnimatedContainer(
                 duration: const Duration(milliseconds: 120),
-                height: 34,
+                height: widget.height,
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 decoration: BoxDecoration(
                   color: widget.selected ? c.accent : (_hover ? c.hover : Colors.transparent),
@@ -368,7 +373,7 @@ class _RowShellState extends State<_RowShell> {
               if (widget.unread && !widget.selected)
                 Positioned(
                   left: -8,
-                  top: 13,
+                  top: (widget.height - 8) / 2,
                   child: Container(
                     width: 4,
                     height: 8,
@@ -410,7 +415,7 @@ class ChannelRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final ch = channel;
-    return _RowShell(
+    return RowShell(
       selected: selected,
       unread: unread,
       onTap: onTap,

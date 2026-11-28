@@ -252,6 +252,32 @@ impl MiscordClient {
         Ok(())
     }
 
+    /// Accept an invite. A server invite also joins its suggested channels.
+    pub async fn accept_invite(&self, room_id: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.accept_invite(&room_id).await }).await?)
+    }
+
+    /// Decline an invite; `block` also ignores whoever sent it.
+    pub async fn decline_invite(&self, room_id: String, block: bool) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.decline_invite(&room_id, block).await }).await?)
+    }
+
+    /// The DM with these people, created if needed (a group DM for several).
+    /// Returns its room ID.
+    pub async fn start_dm(&self, user_ids: Vec<String>) -> anyhow::Result<String> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.start_dm(&user_ids).await }).await?)
+    }
+
+    /// People to message, from the homeserver's user directory.
+    pub async fn search_users(&self, term: String) -> anyhow::Result<Vec<Profile>> {
+        let session = self.session.clone();
+        let found = on_runtime(async move { session.search_users(&term).await }).await?;
+        Ok(found.into_iter().map(Into::into).collect())
+    }
+
     /// Join a single room, such as an unjoined channel of a server.
     pub async fn join_room(&self, room: String, via: Vec<String>) -> anyhow::Result<()> {
         let session = self.session.clone();

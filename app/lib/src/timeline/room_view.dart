@@ -30,6 +30,9 @@ class RoomView extends StatefulWidget {
     this.channels = const [],
     this.onMatrixLink,
     this.onBack,
+    this.onMessage,
+    this.direct = false,
+    this.group = false,
   });
 
   final MiscordClient client;
@@ -50,6 +53,16 @@ class RoomView extends StatefulWidget {
   final bool Function(MatrixLink link)? onMatrixLink;
   final VoidCallback? onBack;
 
+  /// Opens a DM with someone from the member list.
+  final ValueChanged<Member>? onMessage;
+
+  /// A DM, and whether it's a group one.
+  final bool direct;
+  final bool group;
+
+  /// One-to-one DMs start without the member list; there's only the two of you.
+  bool get _oneToOne => direct && !group;
+
   bool get _activity => kind == TimelineKind.serverActivity;
 
   @override
@@ -61,7 +74,10 @@ class _RoomViewState extends State<RoomView> {
   Object? _error;
   List<MemberGroup>? _members;
   Map<String, Member> _memberById = const {};
-  bool _showMembers = true;
+  bool _membersInRooms = true;
+  bool _membersInDms = false;
+
+  bool get _showMembers => widget._oneToOne ? _membersInDms : _membersInRooms;
 
   @override
   void initState() {
@@ -128,7 +144,13 @@ class _RoomViewState extends State<RoomView> {
 
   void _toggleMembers(bool column) {
     if (column) {
-      setState(() => _showMembers = !_showMembers);
+      setState(() {
+        if (widget._oneToOne) {
+          _membersInDms = !_membersInDms;
+        } else {
+          _membersInRooms = !_membersInRooms;
+        }
+      });
       return;
     }
     showModalBottomSheet<void>(
@@ -137,7 +159,17 @@ class _RoomViewState extends State<RoomView> {
       isScrollControlled: true,
       builder: (_) => SizedBox(
         height: MediaQuery.sizeOf(context).height * 0.7,
-        child: MemberList(groups: _members, fill: true),
+        child: MemberList(
+          groups: _members,
+          fill: true,
+          me: widget.client.userId(),
+          onMessage: widget.onMessage == null
+              ? null
+              : (m) {
+                  Navigator.pop(context);
+                  widget.onMessage!(m);
+                },
+        ),
       ),
     );
   }
@@ -159,7 +191,13 @@ class _RoomViewState extends State<RoomView> {
                 name: widget.name,
                 icon: widget._activity
                     ? Icons.notifications_none_rounded
-                    : (widget.voice ? Icons.volume_up_rounded : null),
+                    : widget.voice
+                    ? Icons.volume_up_rounded
+                    : widget.group
+                    ? Icons.group_rounded
+                    : widget.direct
+                    ? Icons.alternate_email_rounded
+                    : null,
                 subtitle: widget._activity
                     ? 'Joins, renames and server changes, once instead of in every channel'
                     : widget.topic,
@@ -201,6 +239,7 @@ class _RoomViewState extends State<RoomView> {
                                 key: ValueKey(widget.roomId),
                                 controller: controller,
                                 roomName: widget.name,
+                                roomPrefix: widget.direct ? (widget.group ? '' : '@') : '#',
                                 onError: _toast,
                                 members: _memberById.values.toList(),
                                 channels: widget.channels,
@@ -211,7 +250,8 @@ class _RoomViewState extends State<RoomView> {
                         ),
                       ),
                     ),
-                    if (membersOpen) MemberList(groups: _members),
+                    if (membersOpen)
+                      MemberList(groups: _members, me: widget.client.userId(), onMessage: widget.onMessage),
                   ],
                 ),
               ),

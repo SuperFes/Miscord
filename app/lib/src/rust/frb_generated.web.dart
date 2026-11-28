@@ -92,6 +92,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ItemId dco_decode_box_autoadd_item_id(dynamic raw);
 
   @protected
+  LastMessage dco_decode_box_autoadd_last_message(dynamic raw);
+
+  @protected
   LinkPreview dco_decode_box_autoadd_link_preview(dynamic raw);
 
   @protected
@@ -131,7 +134,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlatformInt64 dco_decode_i_64(dynamic raw);
 
   @protected
+  Invite dco_decode_invite(dynamic raw);
+
+  @protected
   ItemId dco_decode_item_id(dynamic raw);
+
+  @protected
+  LastMessage dco_decode_last_message(dynamic raw);
 
   @protected
   LinkPreview dco_decode_link_preview(dynamic raw);
@@ -144,6 +153,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<Channel> dco_decode_list_channel(dynamic raw);
+
+  @protected
+  List<Invite> dco_decode_list_invite(dynamic raw);
 
   @protected
   List<Member> dco_decode_list_member(dynamic raw);
@@ -159,6 +171,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
+
+  @protected
+  List<Profile> dco_decode_list_profile(dynamic raw);
 
   @protected
   List<Reaction> dco_decode_list_reaction(dynamic raw);
@@ -195,6 +210,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String? dco_decode_opt_String(dynamic raw);
+
+  @protected
+  LastMessage? dco_decode_opt_box_autoadd_last_message(dynamic raw);
 
   @protected
   LinkPreview? dco_decode_opt_box_autoadd_link_preview(dynamic raw);
@@ -335,6 +353,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ItemId sse_decode_box_autoadd_item_id(SseDeserializer deserializer);
 
   @protected
+  LastMessage sse_decode_box_autoadd_last_message(SseDeserializer deserializer);
+
+  @protected
   LinkPreview sse_decode_box_autoadd_link_preview(SseDeserializer deserializer);
 
   @protected
@@ -374,7 +395,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
 
   @protected
+  Invite sse_decode_invite(SseDeserializer deserializer);
+
+  @protected
   ItemId sse_decode_item_id(SseDeserializer deserializer);
+
+  @protected
+  LastMessage sse_decode_last_message(SseDeserializer deserializer);
 
   @protected
   LinkPreview sse_decode_link_preview(SseDeserializer deserializer);
@@ -387,6 +414,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<Channel> sse_decode_list_channel(SseDeserializer deserializer);
+
+  @protected
+  List<Invite> sse_decode_list_invite(SseDeserializer deserializer);
 
   @protected
   List<Member> sse_decode_list_member(SseDeserializer deserializer);
@@ -402,6 +432,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
+  List<Profile> sse_decode_list_profile(SseDeserializer deserializer);
 
   @protected
   List<Reaction> sse_decode_list_reaction(SseDeserializer deserializer);
@@ -438,6 +471,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
+
+  @protected
+  LastMessage? sse_decode_opt_box_autoadd_last_message(SseDeserializer deserializer);
 
   @protected
   LinkPreview? sse_decode_opt_box_autoadd_link_preview(SseDeserializer deserializer);
@@ -587,6 +623,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_item_id(ItemId self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_last_message(LastMessage self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_link_preview(LinkPreview self, SseSerializer serializer);
 
   @protected
@@ -626,7 +665,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
 
   @protected
+  void sse_encode_invite(Invite self, SseSerializer serializer);
+
+  @protected
   void sse_encode_item_id(ItemId self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_last_message(LastMessage self, SseSerializer serializer);
 
   @protected
   void sse_encode_link_preview(LinkPreview self, SseSerializer serializer);
@@ -639,6 +684,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_channel(List<Channel> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_invite(List<Invite> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_member(List<Member> self, SseSerializer serializer);
@@ -654,6 +702,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_prim_u_8_strict(Uint8List self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_profile(List<Profile> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_reaction(List<Reaction> self, SseSerializer serializer);
@@ -690,6 +741,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_last_message(LastMessage? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_link_preview(LinkPreview? self, SseSerializer serializer);

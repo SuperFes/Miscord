@@ -13,8 +13,10 @@ import '../rust/api/types.dart';
 import '../theme.dart';
 import '../timeline/room_view.dart';
 import '../widgets/emoji_picker.dart';
-import '../widgets/avatar.dart';
 import '../widgets/channel_list.dart';
+import '../widgets/home_list.dart';
+import '../widgets/new_message_dialog.dart';
+import 'invite_view.dart';
 import 'settings_screen.dart';
 import '../widgets/notify_menu.dart';
 import '../widgets/server_rail.dart';
@@ -36,6 +38,8 @@ class _OpenRoom {
     this.voice = false,
     this.topic,
     this.serverId,
+    this.direct = false,
+    this.group = false,
   });
 
   final String roomId;
@@ -44,6 +48,8 @@ class _OpenRoom {
   final bool voice;
   final String? topic;
   final String? serverId;
+  final bool direct;
+  final bool group;
 }
 
 class HomeScreen extends StatefulWidget {
@@ -118,6 +124,16 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _serverId;
   _OpenRoom? _room;
 
+  /// An invite shown in the conversation pane instead of a room.
+  String? _inviteId;
+
+  Invite? get _invite {
+    for (final i in _list?.invites ?? const <Invite>[]) {
+      if (i.roomId == _inviteId) return i;
+    }
+    return null;
+  }
+
   /// On mobile: whether the conversation is showing instead of the sidebar.
   bool _mobileChat = false;
 
@@ -157,12 +173,8 @@ class _HomeScreenState extends State<HomeScreen> {
   void _openInitialRoom() {
     final id = widget.initialRoom;
     if (_initialOpened || id == null) return;
-    for (final ch in [...?_server?.channels, ...?_server?.categories.expand((c) => c.channels)]) {
-      if (ch.roomId == id) {
-        _initialOpened = true;
-        _openChannel(ch);
-      }
-    }
+    _initialOpened = true;
+    _openRoomById(id);
   }
 
   Future<void> _startNotifications() async {
@@ -237,15 +249,121 @@ class _HomeScreenState extends State<HomeScreen> {
 
   static bool _hasNotifications(Unread u) => u.notifications > BigInt.zero || u.highlights > BigInt.zero || u.hasUnread;
 
-  /// Opens a room wherever it is: a server's channel, a DM or a loose room.
+  /// Opens a room wherever it is: a server's channel, a DM, a loose room,
+  /// or an invite to one.
   void _openRoomById(String roomId) {
     if (_openServerRoom(roomId)) return;
     for (final r in [...?_list?.directMessages, ...?_list?.orphans]) {
       if (r.roomId == roomId) {
-        setState(() => _serverId = null);
-        _openRoom(_OpenRoom(roomId: r.roomId, name: r.name ?? r.roomId, kind: TimelineKind.standalone));
+        _openHomeRoom(r);
         return;
       }
+    }
+    for (final i in _list?.invites ?? const <Invite>[]) {
+      if (i.roomId == roomId) {
+        _showInvite(i);
+        return;
+      }
+    }
+  }
+
+  /// A DM or loose room, shown under Home.
+  void _openHomeRoom(RoomSummary r) {
+    final direct = _list?.directMessages.any((d) => d.roomId == r.roomId) ?? false;
+    setState(() => _serverId = null);
+    _openRoom(
+      _OpenRoom(
+        roomId: r.roomId,
+        name: r.name ?? r.roomId,
+        kind: TimelineKind.standalone,
+        direct: direct,
+        group: direct && isGroupDm(r),
+      ),
+    );
+  }
+
+  void _showInvite(Invite invite) {
+    setState(() {
+      _serverId = null;
+      _inviteId = invite.roomId;
+      _room = null;
+      _mobileChat = true;
+    });
+    _notified.remove(invite.roomId);
+    _notifier?.clear(invite.roomId);
+  }
+
+  Future<void> _acceptInvite(Invite invite) async {
+    try {
+      await widget.client.acceptInvite(roomId: invite.roomId);
+    } catch (e) {
+      _toast('Couldn\'t accept the invite: $e');
+      return;
+    }
+    if (!mounted) return;
+    if (invite.isServer) {
+      setState(() {
+        _serverId = invite.roomId;
+        if (_inviteId == invite.roomId) {
+          _inviteId = null;
+          _mobileChat = false;
+        }
+      });
+      return;
+    }
+    // Wherever it lands (a DM, a server's channel), open it now.
+    if (_openServerRoom(invite.roomId)) return;
+    setState(() => _serverId = null);
+    _openRoom(
+      _OpenRoom(
+        roomId: invite.roomId,
+        name: inviteName(invite),
+        kind: TimelineKind.standalone,
+        direct: invite.isDirect,
+      ),
+    );
+  }
+
+  Future<void> _declineInvite(Invite invite, {bool block = false}) async {
+    try {
+      await widget.client.declineInvite(roomId: invite.roomId, block: block);
+    } catch (e) {
+      _toast('Couldn\'t decline the invite: $e');
+      return;
+    }
+    if (mounted && _inviteId == invite.roomId) {
+      setState(() {
+        _inviteId = null;
+        _mobileChat = false;
+      });
+    }
+  }
+
+  Future<void> _newMessage() async {
+    final started = await showNewMessageDialog(context, widget.client);
+    if (started == null || !mounted) return;
+    _openDm(started.roomId, started.name, group: started.group);
+  }
+
+  /// Opens a DM straight after creating or finding it; it may not be in
+  /// the list until the next sync.
+  void _openDm(String roomId, String name, {bool group = false}) {
+    for (final r in _list?.directMessages ?? const <RoomSummary>[]) {
+      if (r.roomId == roomId) {
+        _openHomeRoom(r);
+        return;
+      }
+    }
+    setState(() => _serverId = null);
+    _openRoom(_OpenRoom(roomId: roomId, name: name, kind: TimelineKind.standalone, direct: true, group: group));
+  }
+
+  Future<void> _messageMember(Member member) async {
+    try {
+      final roomId = await widget.client.startDm(userIds: [member.userId]);
+      if (mounted) _openDm(roomId, member.name);
+    } catch (e) {
+      _toast('Couldn\'t message ${member.name}: $e');
     }
   }
 
@@ -313,6 +431,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void _openRoom(_OpenRoom room) {
     setState(() {
       _room = room;
+      _inviteId = null;
       _mobileChat = true;
     });
     _notified.remove(room.roomId);
@@ -403,8 +522,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       ServerRail(
                         servers: _list?.servers ?? const [],
+                        directMessages: _list?.directMessages ?? const [],
+                        invites: _list?.invites.length ?? 0,
                         selected: _serverId,
                         onSelect: (id) => setState(() => _serverId = id),
+                        onOpenDm: _openHomeRoom,
                         onAddServer: _joinServerDialog,
                       ),
                       Expanded(
@@ -440,14 +562,25 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ],
               );
-              final chat = _Conversation(
-                client: widget.client,
-                room: _room,
-                channels: _channelsOf(_room?.serverId),
-                resolveRoom: _roomName,
-                onMatrixLink: _openMatrixLink,
-                onBack: mobile ? () => setState(() => _mobileChat = false) : null,
-              );
+              final invite = _invite;
+              final back = mobile ? () => setState(() => _mobileChat = false) : null;
+              final chat = invite != null
+                  ? InviteView(
+                      key: ValueKey(invite.roomId),
+                      invite: invite,
+                      onAccept: () => _acceptInvite(invite),
+                      onDecline: ({required block}) => _declineInvite(invite, block: block),
+                      onBack: back,
+                    )
+                  : _Conversation(
+                      client: widget.client,
+                      room: _room,
+                      onMessage: _messageMember,
+                      channels: _channelsOf(_room?.serverId),
+                      resolveRoom: _roomName,
+                      onMatrixLink: _openMatrixLink,
+                      onBack: back,
+                    );
 
               return Column(
                 children: [
@@ -458,7 +591,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: mobile
                         ? AnimatedSwitcher(
                             duration: const Duration(milliseconds: 200),
-                            child: _mobileChat && _room != null
+                            child: _mobileChat && (_room != null || invite != null)
                                 ? KeyedSubtree(key: const ValueKey('chat'), child: chat)
                                 : KeyedSubtree(key: const ValueKey('sidebar'), child: sidebar),
                           )
@@ -507,78 +640,15 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       );
     }
-    return _HomeList(list: list, selected: _room?.roomId, onOpen: _openRoom, notify: _notify);
-  }
-}
-
-/// Home: direct messages and rooms that aren't in any server.
-class _HomeList extends StatelessWidget {
-  const _HomeList({required this.list, required this.selected, required this.onOpen, required this.notify});
-
-  final ServerList list;
-  final String? selected;
-  final ValueChanged<_OpenRoom> onOpen;
-  final NotifyActions notify;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    Widget section(String title, List<RoomSummary> rooms) => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(10, 16, 8, 4),
-          child: Text(
-            title.toUpperCase(),
-            style: TextStyle(color: c.textFaint, fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 0.4),
-          ),
-        ),
-        for (final r in rooms)
-          ChannelRow(
-            leading: Avatar(userId: r.roomId, name: r.name ?? r.roomId, mxc: r.avatarUrl, size: 24),
-            channel: Channel(
-              roomId: r.roomId,
-              name: r.name,
-              kind: ChannelKind.text,
-              joined: true,
-              suggested: false,
-              via: const [],
-              unread: r.unread,
-              notify: r.notify,
-            ),
-            selected: r.roomId == selected,
-            unread: isUnread(true, r.unread, r.notify),
-            onTap: () => onOpen(_OpenRoom(roomId: r.roomId, name: r.name ?? r.roomId, kind: TimelineKind.standalone)),
-            onMenu: (position) => showContextMenu(
-              context,
-              position,
-              notifyMenuItems(
-                context,
-                noun: 'conversation',
-                level: r.notify,
-                unread: _HomeScreenState._hasNotifications(r.unread),
-                onMarkRead: () => notify.markRead(r.roomId),
-                onLevel: (level) => notify.setLevel(r.roomId, level),
-              ),
-            ),
-          ),
-      ],
-    );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SidebarHeader(title: 'Home'),
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(8, 0, 8, 88),
-            children: [
-              section('Direct messages', list.directMessages),
-              if (list.orphans.isNotEmpty) section('Other rooms', list.orphans),
-            ],
-          ),
-        ),
-      ],
+    return HomeList(
+      list: list,
+      selected: _inviteId ?? _room?.roomId,
+      onOpen: _openHomeRoom,
+      onInvite: _showInvite,
+      onAccept: _acceptInvite,
+      onDecline: _declineInvite,
+      onNewMessage: _newMessage,
+      notify: _notify,
     );
   }
 }
@@ -592,10 +662,12 @@ class _Conversation extends StatelessWidget {
     this.channels = const [],
     this.onMatrixLink,
     this.onBack,
+    this.onMessage,
   });
 
   final MiscordClient client;
   final _OpenRoom? room;
+  final ValueChanged<Member>? onMessage;
   final List<Channel> channels;
   final bool Function(MatrixLink link)? onMatrixLink;
   final String? Function(String roomId) resolveRoom;
@@ -632,6 +704,9 @@ class _Conversation extends StatelessWidget {
       channels: channels,
       onMatrixLink: onMatrixLink,
       onBack: onBack,
+      onMessage: onMessage,
+      direct: room.direct,
+      group: room.group,
     );
   }
 }

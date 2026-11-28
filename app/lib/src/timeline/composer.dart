@@ -23,6 +23,7 @@ class Composer extends StatefulWidget {
     super.key,
     required this.controller,
     required this.roomName,
+    this.roomPrefix = '#',
     required this.onError,
     this.members = const [],
     this.channels = const [],
@@ -30,6 +31,9 @@ class Composer extends StatefulWidget {
 
   final TimelineController controller;
   final String roomName;
+
+  /// Before the name in the placeholder: `#` for channels, `@` for DMs.
+  final String roomPrefix;
   final ValueChanged<String> onError;
 
   /// Who `@` suggests.
@@ -370,7 +374,7 @@ class _ComposerState extends State<Composer> {
                       ),
                       style: TextStyle(color: c.text, fontSize: 15),
                       decoration: InputDecoration(
-                        hintText: 'Message #${widget.roomName}',
+                        hintText: 'Message ${widget.roomPrefix}${widget.roomName}',
                         hintStyle: TextStyle(color: c.textFaint),
                         filled: false,
                         border: InputBorder.none,

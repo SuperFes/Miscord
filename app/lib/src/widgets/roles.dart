@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import 'avatar.dart';
+import 'notify_menu.dart' show showContextMenu;
 
 /// Colour for a role: its own, else a default for the built-in ones.
 Color roleColor(BuildContext context, MemberRole role) {
@@ -100,13 +101,17 @@ class RoleBadge extends StatelessWidget {
 
 /// The right-hand column: a channel's members grouped by role.
 class MemberList extends StatelessWidget {
-  const MemberList({super.key, required this.groups, this.fill = false});
+  const MemberList({super.key, required this.groups, this.fill = false, this.onMessage, this.me});
 
   /// Null while loading.
   final List<MemberGroup>? groups;
 
   /// Fill the parent (a bottom sheet) instead of being a fixed-width column.
   final bool fill;
+
+  /// Opens a DM with a member, from their menu; [me] doesn't get one.
+  final ValueChanged<Member>? onMessage;
+  final String? me;
 
   @override
   Widget build(BuildContext context) {
@@ -138,7 +143,8 @@ class MemberList extends StatelessWidget {
                       ),
                     ),
                   ),
-                  for (final m in g.members) _MemberRow(member: m),
+                  for (final m in g.members)
+                    _MemberRow(member: m, onMessage: m.userId == me || onMessage == null ? null : () => onMessage!(m)),
                 ],
               ],
             ),
@@ -147,9 +153,10 @@ class MemberList extends StatelessWidget {
 }
 
 class _MemberRow extends StatefulWidget {
-  const _MemberRow({required this.member});
+  const _MemberRow({required this.member, this.onMessage});
 
   final Member member;
+  final VoidCallback? onMessage;
 
   @override
   State<_MemberRow> createState() => _MemberRowState();
@@ -164,40 +171,58 @@ class _MemberRowState extends State<_MemberRow> {
     final m = widget.member;
     final role = m.role;
     final color = role == null ? c.textMuted : roleColor(context, role);
+    final onMessage = widget.onMessage;
+    void menu(Offset position) => showContextMenu(context, position, [
+      MenuItemButton(
+        onPressed: onMessage,
+        leadingIcon: Icon(Icons.chat_bubble_outline_rounded, size: 18, color: c.textMuted),
+        style: MenuItemButton.styleFrom(minimumSize: const Size(200, 36)),
+        child: Text(
+          'Message',
+          style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+        ),
+      ),
+    ]);
     return MouseRegion(
+      cursor: onMessage == null ? MouseCursor.defer : SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
-      child: Tooltip(
-        message: m.userId,
-        waitDuration: const Duration(milliseconds: 600),
-        child: Container(
-          height: 44,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          decoration: BoxDecoration(
-            color: _hover ? c.hover : Colors.transparent,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Row(
-            children: [
-              Avatar(userId: m.userId, name: m.name, mxc: m.avatarUrl, size: 32),
-              const SizedBox(width: 10),
-              Flexible(
-                child: Text(
-                  m.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: role == null ? (_hover ? c.text : c.textMuted) : color,
-                    fontWeight: FontWeight.w500,
-                    fontSize: 15,
+      child: GestureDetector(
+        onTapUp: onMessage == null ? null : (d) => menu(d.globalPosition),
+        onSecondaryTapUp: onMessage == null ? null : (d) => menu(d.globalPosition),
+        onLongPressStart: onMessage == null ? null : (d) => menu(d.globalPosition),
+        child: Tooltip(
+          message: m.userId,
+          waitDuration: const Duration(milliseconds: 600),
+          child: Container(
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            decoration: BoxDecoration(
+              color: _hover ? c.hover : Colors.transparent,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              children: [
+                Avatar(userId: m.userId, name: m.name, mxc: m.avatarUrl, size: 32),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Text(
+                    m.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: role == null ? (_hover ? c.text : c.textMuted) : color,
+                      fontWeight: FontWeight.w500,
+                      fontSize: 15,
+                    ),
                   ),
                 ),
-              ),
-              if (role?.name == 'Owner') ...[
-                const SizedBox(width: 6),
-                RoleIcon(role: role!, color: c.warning, size: 14),
+                if (role?.name == 'Owner') ...[
+                  const SizedBox(width: 6),
+                  RoleIcon(role: role!, color: c.warning, size: 14),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

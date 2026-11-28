@@ -3,8 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import '../media.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
+import 'avatar.dart' show userColor;
+import 'home_list.dart' show dmBadgeCount;
 
-/// The far-left column: home, one icon per server, and "add a server".
+/// Most unread DMs shown under Home before the servers.
+const _maxRailDms = 5;
+
+/// The far-left column: home, unread DMs, one icon per server, and "add a
+/// server".
 class ServerRail extends StatelessWidget {
   const ServerRail({
     super.key,
@@ -12,9 +18,19 @@ class ServerRail extends StatelessWidget {
     required this.selected,
     required this.onSelect,
     required this.onAddServer,
+    this.directMessages = const [],
+    this.invites = 0,
+    this.onOpenDm,
   });
 
   final List<Server> servers;
+
+  /// DMs with unread messages show under Home, as on Discord.
+  final List<RoomSummary> directMessages;
+  final ValueChanged<RoomSummary>? onOpenDm;
+
+  /// Pending invites, counted on the Home icon.
+  final int invites;
 
   /// Selected server's space ID, or null for home.
   final String? selected;
@@ -33,9 +49,31 @@ class ServerRail extends StatelessWidget {
           RailIcon(
             tooltip: 'Home',
             selected: selected == null,
+            mentions: invites,
             onTap: () => onSelect(null),
             child: const Icon(Icons.forum_rounded, size: 26),
           ),
+          for (final dm in directMessages.where((d) => dmBadgeCount(d) > 0).take(_maxRailDms))
+            RailIcon(
+              tooltip: dm.name ?? 'Direct message',
+              selected: false,
+              mentions: dmBadgeCount(dm),
+              onTap: () => onOpenDm?.call(dm),
+              child: SizedBox.expand(
+                child: MxcImage(
+                  mxc: dm.avatarUrl,
+                  size: 48,
+                  placeholder: Container(
+                    color: userColor(dm.roomId),
+                    alignment: Alignment.center,
+                    child: Text(
+                      initials(dm.name ?? '?').characters.take(2).toString(),
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: SizedBox(width: 32, child: Divider(height: 1, thickness: 2, color: c.elevated)),

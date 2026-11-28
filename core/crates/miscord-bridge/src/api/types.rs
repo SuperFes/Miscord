@@ -121,6 +121,19 @@ pub struct Server {
     pub muted: bool,
 }
 
+/// The newest message in a DM.
+#[derive(Debug, Clone)]
+pub struct LastMessage {
+    pub sender_id: String,
+    pub sender_name: String,
+    /// One line: the text, or what happened ("Sent an image").
+    pub body: String,
+    /// Milliseconds since the epoch.
+    pub timestamp: u64,
+    /// Sent by the signed-in user.
+    pub own: bool,
+}
+
 #[derive(Debug, Clone)]
 pub struct RoomSummary {
     pub room_id: String,
@@ -128,13 +141,33 @@ pub struct RoomSummary {
     pub avatar_url: Option<String>,
     pub unread: Unread,
     pub notify: NotifyLevel,
+    /// DMs only.
+    pub last_message: Option<LastMessage>,
+    pub member_count: u64,
+}
+
+/// A room, DM or server someone invited us to.
+#[derive(Debug, Clone)]
+pub struct Invite {
+    pub room_id: String,
+    pub name: Option<String>,
+    pub topic: Option<String>,
+    pub avatar_url: Option<String>,
+    /// A Matrix space: joining it joins a server.
+    pub is_server: bool,
+    pub is_direct: bool,
+    pub inviter_id: Option<String>,
+    pub inviter_name: Option<String>,
+    pub inviter_avatar: Option<String>,
 }
 
 #[derive(Debug, Clone, Default)]
 pub struct ServerList {
     pub servers: Vec<Server>,
     pub orphans: Vec<RoomSummary>,
+    /// Most recent conversation first.
     pub direct_messages: Vec<RoomSummary>,
+    pub invites: Vec<Invite>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -235,6 +268,30 @@ impl From<snapshot::RoomSummary> for RoomSummary {
             avatar_url: r.avatar_url,
             unread: r.unread.into(),
             notify: r.notify.into(),
+            last_message: r.last_message.map(|m| LastMessage {
+                sender_id: m.sender_id,
+                sender_name: m.sender_name,
+                body: m.body,
+                timestamp: m.timestamp,
+                own: m.own,
+            }),
+            member_count: r.member_count,
+        }
+    }
+}
+
+impl From<snapshot::Invite> for Invite {
+    fn from(i: snapshot::Invite) -> Self {
+        Self {
+            room_id: i.room_id,
+            name: i.name,
+            topic: i.topic,
+            avatar_url: i.avatar_url,
+            is_server: i.kind == spaces::RoomKind::Space,
+            is_direct: i.is_direct,
+            inviter_id: i.inviter_id,
+            inviter_name: i.inviter_name,
+            inviter_avatar: i.inviter_avatar,
         }
     }
 }
@@ -245,6 +302,7 @@ impl From<snapshot::ServerList> for ServerList {
             servers: l.servers.into_iter().map(Into::into).collect(),
             orphans: l.orphans.into_iter().map(Into::into).collect(),
             direct_messages: l.direct_messages.into_iter().map(Into::into).collect(),
+            invites: l.invites.into_iter().map(Into::into).collect(),
         }
     }
 }

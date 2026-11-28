@@ -52,9 +52,15 @@ Future<void> logout({required MiscordClient client}) => RustLib.instance.api.cra
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MiscordClient>>
 abstract class MiscordClient implements RustOpaqueInterface {
+  /// Accept an invite. A server invite also joins its suggested channels.
+  Future<void> acceptInvite({required String roomId});
+
   /// A message attachment from its `source_json`, decrypted if needed.
   /// `max_size` asks for a thumbnail instead of the whole file.
   Future<Uint8List> attachment({required String sourceJson, int? maxSize});
+
+  /// Decline an invite; `block` also ignores whoever sent it.
+  Future<void> declineInvite({required String roomId, required bool block});
 
   /// Join a single room, such as an unjoined channel of a server.
   Future<void> joinRoom({required String room, required List<String> via});
@@ -92,6 +98,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// are created; an existing file is replaced.
   Future<void> saveAttachment({required String sourceJson, required String path});
 
+  /// People to message, from the homeserver's user directory.
+  Future<List<Profile>> searchUsers({required String term});
+
   /// The session as JSON, for the platform keychain; pass it to [`restore`]
   /// next launch. Re-save it periodically in case tokens rotated.
   String sessionJson();
@@ -105,6 +114,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Set every joined channel of a server to `level`.
   Future<void> setServerNotifyLevel({required String spaceId, required NotifyLevel level});
+
+  /// The DM with these people, created if needed (a group DM for several).
+  /// Returns its room ID.
+  Future<String> startDm({required List<String> userIds});
 
   /// Start the background sync loop. Calling it again while running does nothing.
   Stream<SyncStatus> startSync();

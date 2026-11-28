@@ -12,7 +12,8 @@ use matrix_sdk::ruma::events::receipt::ReceiptThread;
 use matrix_sdk::ruma::events::room::member::MembershipState;
 use matrix_sdk::ruma::events::room::message::MessageType;
 use matrix_sdk::ruma::events::{
-    AnyStrippedStateEvent, AnySyncMessageLikeEvent, AnySyncTimelineEvent, SyncMessageLikeEvent,
+    AnyMessageLikeEventContent, AnyStrippedStateEvent, AnySyncMessageLikeEvent, AnySyncTimelineEvent,
+    SyncMessageLikeEvent,
 };
 use matrix_sdk::sync::Notification;
 use matrix_sdk::{Client, Room};
@@ -151,10 +152,7 @@ pub async fn describe(client: &Client, room: &Room, notification: &Notification)
         .and_then(|m| m.display_name().map(str::to_owned))
         .unwrap_or_else(|| sender.localpart().to_owned());
     let sender_avatar = member.as_ref().and_then(|m| m.avatar_url()).map(|u| u.to_string());
-    let body = match body {
-        Body::Plain(body) => body,
-        Body::Emote(action) => format!("* {sender_name} {action}"),
-    };
+    let body = body.render(&sender_name);
 
     Some(MessageNotification {
         room_id: room.room_id().to_string(),
@@ -176,39 +174,63 @@ pub async fn describe(client: &Client, room: &Room, notification: &Notification)
     })
 }
 
-enum Body {
+pub(crate) enum Body {
     Plain(String),
     /// `/me` messages, shown as "* Sender action".
     Emote(String),
 }
 
+impl Body {
+    pub(crate) fn render(self, sender_name: &str) -> String {
+        match self {
+            Body::Plain(body) => body,
+            Body::Emote(action) => format!("* {sender_name} {action}"),
+        }
+    }
+}
+
+fn message_body(msgtype: &MessageType) -> Body {
+    Body::Plain(match msgtype {
+        MessageType::Emote(e) => return Body::Emote(e.body.clone()),
+        MessageType::Text(t) => strip_reply_fallback(&t.body),
+        MessageType::Notice(n) => strip_reply_fallback(&n.body),
+        MessageType::Image(_) => "Sent an image".to_owned(),
+        MessageType::Video(_) => "Sent a video".to_owned(),
+        MessageType::Audio(_) => "Sent audio".to_owned(),
+        MessageType::File(f) => format!("Sent a file: {}", f.filename()),
+        MessageType::Location(_) => "Shared a location".to_owned(),
+        other => other.body().to_owned(),
+    })
+}
+
 /// A one-line description of a timeline event.
-fn body(event: &AnySyncTimelineEvent) -> Option<Body> {
+pub(crate) fn body(event: &AnySyncTimelineEvent) -> Option<Body> {
     let AnySyncTimelineEvent::MessageLike(event) = event else {
         return None;
     };
-    if let AnySyncMessageLikeEvent::RoomMessage(SyncMessageLikeEvent::Original(ev)) = event
-        && let MessageType::Emote(e) = &ev.content.msgtype
-    {
-        return Some(Body::Emote(e.body.clone()));
-    }
-    Some(Body::Plain(match event {
-        AnySyncMessageLikeEvent::RoomMessage(SyncMessageLikeEvent::Original(ev)) => match &ev.content.msgtype {
-            MessageType::Text(t) => strip_reply_fallback(&t.body),
-            MessageType::Notice(n) => strip_reply_fallback(&n.body),
-            MessageType::Image(_) => "Sent an image".to_owned(),
-            MessageType::Video(_) => "Sent a video".to_owned(),
-            MessageType::Audio(_) => "Sent audio".to_owned(),
-            MessageType::File(f) => format!("Sent a file: {}", f.filename()),
-            MessageType::Location(_) => "Shared a location".to_owned(),
-            other => other.body().to_owned(),
-        },
-        AnySyncMessageLikeEvent::Sticker(SyncMessageLikeEvent::Original(_)) => "Sent a sticker".to_owned(),
-        AnySyncMessageLikeEvent::RoomEncrypted(SyncMessageLikeEvent::Original(_)) => "Encrypted message".to_owned(),
-        AnySyncMessageLikeEvent::UnstablePollStart(SyncMessageLikeEvent::Original(_)) => "Started a poll".to_owned(),
-        AnySyncMessageLikeEvent::CallInvite(_) | AnySyncMessageLikeEvent::CallNotify(_) => "Started a call".to_owned(),
+    Some(match event {
+        AnySyncMessageLikeEvent::RoomMessage(SyncMessageLikeEvent::Original(ev)) => message_body(&ev.content.msgtype),
+        AnySyncMessageLikeEvent::Sticker(SyncMessageLikeEvent::Original(_)) => Body::Plain("Sent a sticker".to_owned()),
+        AnySyncMessageLikeEvent::RoomEncrypted(SyncMessageLikeEvent::Original(_)) => {
+            Body::Plain("Encrypted message".to_owned())
+        }
+        AnySyncMessageLikeEvent::UnstablePollStart(SyncMessageLikeEvent::Original(_)) => {
+            Body::Plain("Started a poll".to_owned())
+        }
+        AnySyncMessageLikeEvent::CallInvite(_) | AnySyncMessageLikeEvent::CallNotify(_) => {
+            Body::Plain("Started a call".to_owned())
+        }
         _ => return None,
-    }))
+    })
+}
+
+/// The same for a message we're still sending.
+pub(crate) fn content_body(content: &AnyMessageLikeEventContent) -> Option<Body> {
+    match content {
+        AnyMessageLikeEventContent::RoomMessage(c) => Some(message_body(&c.msgtype)),
+        AnyMessageLikeEventContent::Sticker(_) => Some(Body::Plain("Sent a sticker".to_owned())),
+        _ => None,
+    }
 }
 
 /// Old clients quote the message being replied to as `> ` lines first.
@@ -223,7 +245,7 @@ fn strip_reply_fallback(body: &str) -> String {
     }
 }
 
-fn truncate(body: &str) -> String {
+pub(crate) fn truncate(body: &str) -> String {
     let body = body.trim();
     match body.char_indices().nth(MAX_BODY_CHARS) {
         Some((cut, _)) => format!("{}…", body[..cut].trim_end()),

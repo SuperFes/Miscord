@@ -88,8 +88,18 @@ What's missing before Miscord can replace another client for everyday chat.
         rules are per room, so it's applied channel by channel for now)
   - [ ] Avatars in Linux notifications, reply and mark-read actions
   - [ ] Move to flutter_local_notifications 23 (needs Android SDK 37)
-- [ ] **Invites**: accept or decline room and server invites
-- [ ] **Direct messages**: start a DM or group DM, DM list with last message
+- [x] **Invites**: listed under Home with accept / decline, opened as a
+      preview (who invited you, topic); accepting a server joins its
+      suggested channels, accepting a DM files it under DMs; decline and
+      block (ignore) the sender; invite count on the Home icon
+- [x] **Direct messages**: DM list with avatar, newest message ("You: …",
+      "Name: …" in groups) and time, most recent first, updated as messages
+      are sent; unread DMs as avatars on the rail with their counts; start
+      a DM or group DM by searching the user directory or a full Matrix ID
+      (reuses an existing DM); "Message" from the member list
+  - [ ] Profile panel beside one-to-one DMs (Discord's), DM call buttons
+  - [ ] Close / hide a DM, leave a group DM, rename a group DM
+  - [ ] Invite people to a room or server; knock and room previews by link
 - [ ] **Jump to present / jump to reply** and keeping scroll position per channel
 - [ ] **Sliding sync** (matrix-sdk-ui `RoomListService`) for fast startup on
       big accounts; the current full sync gets slow as accounts grow
@@ -152,8 +162,8 @@ Admin and moderator tools, built on the `com.miscord.roles` model in
 
 ## 6. Platforms and release
 
-- [ ] Mobile push: UnifiedPush and FCM on Android, APNs on iOS
-- [ ] Background sync and notification handling on mobile
+- [~] Mobile push: UnifiedPush on Android (done); FCM and APNs on iOS to come
+- [x] Background sync and notification handling on Android
 - [ ] System tray, start minimised, deep links (`matrix:` and matrix.to)
 - [ ] Themes: light theme, accent colour choice (Armada-style pink, etc.)
 - [ ] Accessibility (screen readers, contrast, scaling) and translations

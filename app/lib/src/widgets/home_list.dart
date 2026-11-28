@@ -1,0 +1,548 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../media.dart';
+import '../rust/api/types.dart';
+import '../theme.dart';
+import 'avatar.dart';
+import 'channel_list.dart';
+import 'notify_menu.dart';
+import 'server_rail.dart' show MentionBadge, initials;
+
+/// Home: invites, direct messages, and rooms that aren't in any server.
+class HomeList extends StatelessWidget {
+  const HomeList({
+    super.key,
+    required this.list,
+    required this.selected,
+    required this.onOpen,
+    required this.onInvite,
+    required this.onAccept,
+    required this.onDecline,
+    required this.onNewMessage,
+    required this.notify,
+  });
+
+  final ServerList list;
+
+  /// The open room or previewed invite.
+  final String? selected;
+  final ValueChanged<RoomSummary> onOpen;
+  final ValueChanged<Invite> onInvite;
+  final Future<void> Function(Invite invite) onAccept;
+  final Future<void> Function(Invite invite) onDecline;
+  final VoidCallback onNewMessage;
+  final NotifyActions notify;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _FindBar(onTap: onNewMessage),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 88),
+            children: [
+              if (list.invites.isNotEmpty) ...[
+                SectionTitle(title: 'Invites — ${list.invites.length}'),
+                for (final invite in list.invites)
+                  InviteRow(
+                    invite: invite,
+                    selected: invite.roomId == selected,
+                    onTap: () => onInvite(invite),
+                    onAccept: () => onAccept(invite),
+                    onDecline: () => onDecline(invite),
+                  ),
+              ],
+              SectionTitle(
+                title: 'Direct messages',
+                action: IconButton(
+                  tooltip: 'New message',
+                  onPressed: onNewMessage,
+                  visualDensity: VisualDensity.compact,
+                  iconSize: 18,
+                  icon: Icon(Icons.add_rounded, color: c.textMuted),
+                ),
+              ),
+              for (final dm in list.directMessages)
+                DirectMessageRow(
+                  room: dm,
+                  selected: dm.roomId == selected,
+                  onTap: () => onOpen(dm),
+                  onMenu: (position) => _menu(context, position, dm, 'conversation'),
+                ),
+              if (list.directMessages.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
+                  child: Text(
+                    'No conversations yet. Start one with +.',
+                    style: TextStyle(color: c.textFaint, fontSize: 13),
+                  ),
+                ),
+              if (list.orphans.isNotEmpty) ...[
+                const SectionTitle(title: 'Other rooms'),
+                for (final r in list.orphans)
+                  ChannelRow(
+                    leading: Avatar(userId: r.roomId, name: r.name ?? r.roomId, mxc: r.avatarUrl, size: 24),
+                    channel: Channel(
+                      roomId: r.roomId,
+                      name: r.name,
+                      kind: ChannelKind.text,
+                      joined: true,
+                      suggested: false,
+                      via: const [],
+                      unread: r.unread,
+                      notify: r.notify,
+                    ),
+                    selected: r.roomId == selected,
+                    unread: isUnread(true, r.unread, r.notify),
+                    onTap: () => onOpen(r),
+                    onMenu: (position) => _menu(context, position, r, 'room'),
+                  ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _menu(BuildContext context, Offset position, RoomSummary r, String noun) => showContextMenu(
+    context,
+    position,
+    notifyMenuItems(
+      context,
+      noun: noun,
+      level: r.notify,
+      unread: isUnread(true, r.unread, r.notify) || r.unread.highlights > BigInt.zero,
+      onMarkRead: () => notify.markRead(r.roomId),
+      onLevel: (level) => notify.setLevel(r.roomId, level),
+    ),
+  );
+}
+
+/// Discord's "Find or start a conversation" box at the top of Home.
+class _FindBar extends StatelessWidget {
+  const _FindBar({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      height: 48,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: c.border)),
+      ),
+      child: Material(
+        color: c.rail,
+        borderRadius: BorderRadius.circular(6),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(6),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Find or start a conversation',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: c.textFaint, fontSize: 13, fontWeight: FontWeight.w500),
+                  ),
+                ),
+                Icon(Icons.search_rounded, size: 16, color: c.textFaint),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// An uppercase sidebar heading, with an optional button at the end.
+class SectionTitle extends StatelessWidget {
+  const SectionTitle({super.key, required this.title, this.action});
+
+  final String title;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(10, 16, action == null ? 8 : 0, action == null ? 4 : 0),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              title.toUpperCase(),
+              style: TextStyle(color: c.textFaint, fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 0.4),
+            ),
+          ),
+          ?action,
+        ],
+      ),
+    );
+  }
+}
+
+/// How many unread messages a DM badge shows: in a DM every message
+/// counts, as on Discord. Muted ones show none.
+int dmBadgeCount(RoomSummary dm) {
+  if (dm.notify == NotifyLevel.mute) return 0;
+  final u = dm.unread;
+  return (u.notifications > u.highlights ? u.notifications : u.highlights).toInt();
+}
+
+/// A group DM: more than the two of you.
+bool isGroupDm(RoomSummary dm) => dm.memberCount > BigInt.two;
+
+/// The avatar for a DM: the person's picture, or a group icon.
+class DmAvatar extends StatelessWidget {
+  const DmAvatar({super.key, required this.room, this.size = 32});
+
+  final RoomSummary room;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    if (isGroupDm(room) && room.avatarUrl == null) {
+      return Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(color: userColor(room.roomId), shape: BoxShape.circle),
+        child: Icon(Icons.group_rounded, color: Colors.white, size: size * 0.6),
+      );
+    }
+    return Avatar(userId: room.roomId, name: room.name ?? room.roomId, mxc: room.avatarUrl, size: size);
+  }
+}
+
+/// The second line of a DM row: the newest message, "You: …" for ours and
+/// "Name: …" in a group.
+String dmPreview(RoomSummary dm) {
+  final last = dm.lastMessage;
+  if (last == null) return isGroupDm(dm) ? '${dm.memberCount} members' : '';
+  // Emotes already start with "* Name".
+  if (last.body.startsWith('* ')) return last.body;
+  if (last.own) return 'You: ${last.body}';
+  return isGroupDm(dm) ? '${last.senderName}: ${last.body}' : last.body;
+}
+
+/// When the newest message came: a time today, then "Yesterday", the
+/// weekday for the last week, and a date before that.
+String dmTime(BuildContext context, DateTime time, {DateTime? now}) {
+  final l10n = MaterialLocalizations.of(context);
+  now ??= DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final day = DateTime(time.year, time.month, time.day);
+  final days = today.difference(day).inDays;
+  if (days <= 0) return l10n.formatTimeOfDay(TimeOfDay.fromDateTime(time));
+  if (days == 1) return 'Yesterday';
+  if (days < 7) return const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][time.weekday - 1];
+  return l10n.formatShortMonthDay(time) + (time.year == now.year ? '' : ', ${time.year}');
+}
+
+/// A conversation in the DM list: avatar, name, newest message and when.
+class DirectMessageRow extends StatelessWidget {
+  const DirectMessageRow({super.key, required this.room, required this.selected, required this.onTap, this.onMenu});
+
+  final RoomSummary room;
+  final bool selected;
+  final VoidCallback onTap;
+  final ValueChanged<Offset>? onMenu;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final unread = isUnread(true, room.unread, room.notify);
+    final badge = dmBadgeCount(room);
+    final preview = dmPreview(room);
+    final last = room.lastMessage;
+    return RowShell(
+      selected: selected,
+      unread: unread,
+      onTap: onTap,
+      onMenu: onMenu,
+      height: 48,
+      builder: (fg, hover) {
+        final muted = room.notify == NotifyLevel.mute && !selected && !hover;
+        final secondary = selected ? fg.withValues(alpha: 0.8) : c.textFaint;
+        return Row(
+          children: [
+            Opacity(
+              opacity: muted ? 0.5 : 1,
+              child: DmAvatar(room: room),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          room.name ?? 'Conversation',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: muted ? c.textFaint : fg,
+                            fontSize: 15,
+                            height: 1.25,
+                            fontWeight: unread || selected ? FontWeight.w600 : FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      if (last != null)
+                        Padding(
+                          padding: const EdgeInsets.only(left: 6),
+                          child: Text(
+                            dmTime(context, DateTime.fromMillisecondsSinceEpoch(last.timestamp.toInt())),
+                            style: TextStyle(color: secondary, fontSize: 11.5),
+                          ),
+                        ),
+                    ],
+                  ),
+                  if (preview.isNotEmpty)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            preview,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: unread && !selected ? c.textMuted : secondary,
+                              fontSize: 13,
+                              height: 1.3,
+                              fontWeight: unread ? FontWeight.w500 : FontWeight.w400,
+                            ),
+                          ),
+                        ),
+                        if (badge > 0)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 6),
+                            child: MentionBadge(count: badge),
+                          ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// A server icon, rounded like the rail's, for invites and previews.
+class ServerIcon extends StatelessWidget {
+  const ServerIcon({super.key, required this.id, required this.name, this.mxc, this.size = 32});
+
+  final String id;
+  final String name;
+  final String? mxc;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(size / 3),
+      child: SizedBox.square(
+        dimension: size,
+        child: MxcImage(
+          mxc: mxc,
+          size: size,
+          placeholder: Container(
+            color: c.elevated,
+            alignment: Alignment.center,
+            child: Text(
+              initials(name),
+              style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: size * 0.34),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The picture for an invite: a server icon, the inviter for a DM, or the room's.
+class InviteAvatar extends StatelessWidget {
+  const InviteAvatar({super.key, required this.invite, this.size = 32});
+
+  final Invite invite;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = inviteName(invite);
+    if (invite.isServer) return ServerIcon(id: invite.roomId, name: name, mxc: invite.avatarUrl, size: size);
+    if (invite.isDirect) {
+      return Avatar(
+        userId: invite.inviterId ?? invite.roomId,
+        name: name,
+        mxc: invite.avatarUrl ?? invite.inviterAvatar,
+        size: size,
+      );
+    }
+    return Avatar(userId: invite.roomId, name: name, mxc: invite.avatarUrl, size: size);
+  }
+}
+
+String inviteName(Invite invite) => invite.name ?? invite.inviterName ?? invite.inviterId ?? 'Unnamed room';
+
+String _inviter(Invite invite) => displayName(invite.inviterId ?? '', invite.inviterName);
+
+/// What an invite is, in a few words.
+String inviteSummary(Invite invite) {
+  final from = invite.inviterId == null ? null : _inviter(invite);
+  if (invite.isDirect) return 'Wants to message you';
+  if (invite.isServer) return from == null ? 'Server invite' : 'Server invite from $from';
+  return from == null ? 'Room invite' : 'Invited by $from';
+}
+
+/// A pending invite, with accept and decline buttons.
+class InviteRow extends StatefulWidget {
+  const InviteRow({
+    super.key,
+    required this.invite,
+    required this.selected,
+    required this.onTap,
+    required this.onAccept,
+    required this.onDecline,
+  });
+
+  final Invite invite;
+  final bool selected;
+  final VoidCallback onTap;
+  final Future<void> Function() onAccept;
+  final Future<void> Function() onDecline;
+
+  @override
+  State<InviteRow> createState() => _InviteRowState();
+}
+
+class _InviteRowState extends State<InviteRow> {
+  bool _busy = false;
+
+  Future<void> _run(Future<void> Function() action) async {
+    setState(() => _busy = true);
+    try {
+      await action();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final invite = widget.invite;
+    return RowShell(
+      selected: widget.selected,
+      unread: true,
+      onTap: widget.onTap,
+      height: 48,
+      builder: (fg, hover) => Row(
+        children: [
+          InviteAvatar(invite: invite),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  inviteName(invite),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: fg, fontSize: 15, height: 1.25, fontWeight: FontWeight.w600),
+                ),
+                Text(
+                  inviteSummary(invite),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: widget.selected ? fg.withValues(alpha: 0.8) : c.textFaint,
+                    fontSize: 13,
+                    height: 1.3,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (_busy)
+            const Padding(
+              padding: EdgeInsets.all(8),
+              child: SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+            )
+          else ...[
+            _RoundButton(
+              tooltip: 'Accept',
+              icon: Icons.check_rounded,
+              color: c.online,
+              onPressed: () => _run(widget.onAccept),
+            ),
+            const SizedBox(width: 4),
+            _RoundButton(
+              tooltip: 'Decline',
+              icon: Icons.close_rounded,
+              color: c.mention,
+              onPressed: () => _run(widget.onDecline),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Discord's round accept/decline buttons: grey, coloured on hover.
+class _RoundButton extends StatefulWidget {
+  const _RoundButton({required this.tooltip, required this.icon, required this.color, required this.onPressed});
+
+  final String tooltip;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onPressed;
+
+  @override
+  State<_RoundButton> createState() => _RoundButtonState();
+}
+
+class _RoundButtonState extends State<_RoundButton> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Tooltip(
+      message: widget.tooltip,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hover = true),
+        onExit: (_) => setState(() => _hover = false),
+        child: GestureDetector(
+          onTap: widget.onPressed,
+          child: Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(color: c.rail, shape: BoxShape.circle),
+            child: Icon(widget.icon, size: 18, color: _hover ? widget.color : c.textMuted),
+          ),
+        ),
+      ),
+    );
+  }
+}

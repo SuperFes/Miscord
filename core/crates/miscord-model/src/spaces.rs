@@ -64,6 +64,19 @@ pub enum NotifyLevel {
     Mute,
 }
 
+/// The newest message in a room, for the DM list.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct LastMessage {
+    pub sender_id: String,
+    pub sender_name: String,
+    /// One line: the text, or what happened ("Sent an image").
+    pub body: String,
+    /// Milliseconds since the epoch.
+    pub timestamp: u64,
+    /// Sent by the signed-in user.
+    pub own: bool,
+}
+
 /// One `m.space.child` link.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct ChildLink {
@@ -91,6 +104,9 @@ pub struct RoomSnapshot {
     pub children: Vec<ChildLink>,
     pub unread: UnreadCounts,
     pub notify: NotifyLevel,
+    /// Only filled in for DMs.
+    pub last_message: Option<LastMessage>,
+    pub member_count: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -345,6 +361,17 @@ pub fn orphan_rooms(rooms: &[RoomSnapshot]) -> Vec<&RoomSnapshot> {
         .collect()
 }
 
+/// Joined DMs, most recent conversation first; ones with no known
+/// messages go last, by name.
+pub fn direct_messages(rooms: &[RoomSnapshot]) -> Vec<&RoomSnapshot> {
+    let mut dms: Vec<_> = rooms.iter().filter(|r| r.joined && r.is_direct).collect();
+    dms.sort_by(|a, b| {
+        let time = |r: &RoomSnapshot| r.last_message.as_ref().map(|m| m.timestamp);
+        time(b).cmp(&time(a)).then_with(|| a.name.cmp(&b.name)).then_with(|| a.room_id.cmp(&b.room_id))
+    });
+    dms
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -497,5 +524,27 @@ mod tests {
         let rooms = vec![space("!s", &["!in"]), room("!in", RoomKind::Text), room("!loose", RoomKind::Text), dm];
         let orphans: Vec<_> = orphan_rooms(&rooms).iter().map(|r| r.room_id.as_str()).collect();
         assert_eq!(orphans, ["!loose"]);
+    }
+
+    #[test]
+    fn direct_messages_newest_first_then_by_name() {
+        let dm = |id: &str, name: &str, at: Option<u64>| RoomSnapshot {
+            is_direct: true,
+            name: Some(name.into()),
+            last_message: at.map(|timestamp| LastMessage { timestamp, ..Default::default() }),
+            ..room(id, RoomKind::Text)
+        };
+        let mut left = dm("!left", "Zed", Some(9));
+        left.joined = false;
+        let rooms = vec![
+            dm("!quiet-b", "Bea", None),
+            dm("!old", "Old", Some(1)),
+            room("!channel", RoomKind::Text),
+            dm("!new", "New", Some(5)),
+            dm("!quiet-a", "Al", None),
+            left,
+        ];
+        let order: Vec<_> = direct_messages(&rooms).iter().map(|r| r.room_id.as_str()).collect();
+        assert_eq!(order, ["!new", "!old", "!quiet-a", "!quiet-b"]);
     }
 }

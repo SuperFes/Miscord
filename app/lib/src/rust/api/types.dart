@@ -10,7 +10,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'types.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `visible`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 class Category {
   final String spaceId;
@@ -86,6 +86,97 @@ class Channel {
 }
 
 enum ChannelKind { text, voice }
+
+/// A room, DM or server someone invited us to.
+class Invite {
+  final String roomId;
+  final String? name;
+  final String? topic;
+  final String? avatarUrl;
+
+  /// A Matrix space: joining it joins a server.
+  final bool isServer;
+  final bool isDirect;
+  final String? inviterId;
+  final String? inviterName;
+  final String? inviterAvatar;
+
+  const Invite({
+    required this.roomId,
+    this.name,
+    this.topic,
+    this.avatarUrl,
+    required this.isServer,
+    required this.isDirect,
+    this.inviterId,
+    this.inviterName,
+    this.inviterAvatar,
+  });
+
+  @override
+  int get hashCode =>
+      roomId.hashCode ^
+      name.hashCode ^
+      topic.hashCode ^
+      avatarUrl.hashCode ^
+      isServer.hashCode ^
+      isDirect.hashCode ^
+      inviterId.hashCode ^
+      inviterName.hashCode ^
+      inviterAvatar.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Invite &&
+          runtimeType == other.runtimeType &&
+          roomId == other.roomId &&
+          name == other.name &&
+          topic == other.topic &&
+          avatarUrl == other.avatarUrl &&
+          isServer == other.isServer &&
+          isDirect == other.isDirect &&
+          inviterId == other.inviterId &&
+          inviterName == other.inviterName &&
+          inviterAvatar == other.inviterAvatar;
+}
+
+/// The newest message in a DM.
+class LastMessage {
+  final String senderId;
+  final String senderName;
+
+  /// One line: the text, or what happened ("Sent an image").
+  final String body;
+
+  /// Milliseconds since the epoch.
+  final BigInt timestamp;
+
+  /// Sent by the signed-in user.
+  final bool own;
+
+  const LastMessage({
+    required this.senderId,
+    required this.senderName,
+    required this.body,
+    required this.timestamp,
+    required this.own,
+  });
+
+  @override
+  int get hashCode => senderId.hashCode ^ senderName.hashCode ^ body.hashCode ^ timestamp.hashCode ^ own.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LastMessage &&
+          runtimeType == other.runtimeType &&
+          senderId == other.senderId &&
+          senderName == other.senderName &&
+          body == other.body &&
+          timestamp == other.timestamp &&
+          own == other.own;
+}
 
 /// What a linked page says about itself, from the homeserver.
 class LinkPreview {
@@ -310,10 +401,29 @@ class RoomSummary {
   final Unread unread;
   final NotifyLevel notify;
 
-  const RoomSummary({required this.roomId, this.name, this.avatarUrl, required this.unread, required this.notify});
+  /// DMs only.
+  final LastMessage? lastMessage;
+  final BigInt memberCount;
+
+  const RoomSummary({
+    required this.roomId,
+    this.name,
+    this.avatarUrl,
+    required this.unread,
+    required this.notify,
+    this.lastMessage,
+    required this.memberCount,
+  });
 
   @override
-  int get hashCode => roomId.hashCode ^ name.hashCode ^ avatarUrl.hashCode ^ unread.hashCode ^ notify.hashCode;
+  int get hashCode =>
+      roomId.hashCode ^
+      name.hashCode ^
+      avatarUrl.hashCode ^
+      unread.hashCode ^
+      notify.hashCode ^
+      lastMessage.hashCode ^
+      memberCount.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -324,7 +434,9 @@ class RoomSummary {
           name == other.name &&
           avatarUrl == other.avatarUrl &&
           unread == other.unread &&
-          notify == other.notify;
+          notify == other.notify &&
+          lastMessage == other.lastMessage &&
+          memberCount == other.memberCount;
 }
 
 /// Whether this session can read encrypted messages.
@@ -391,14 +503,17 @@ class Server {
 class ServerList {
   final List<Server> servers;
   final List<RoomSummary> orphans;
-  final List<RoomSummary> directMessages;
 
-  const ServerList({required this.servers, required this.orphans, required this.directMessages});
+  /// Most recent conversation first.
+  final List<RoomSummary> directMessages;
+  final List<Invite> invites;
+
+  const ServerList({required this.servers, required this.orphans, required this.directMessages, required this.invites});
 
   static Future<ServerList> default_() => RustLib.instance.api.crateApiTypesServerListDefault();
 
   @override
-  int get hashCode => servers.hashCode ^ orphans.hashCode ^ directMessages.hashCode;
+  int get hashCode => servers.hashCode ^ orphans.hashCode ^ directMessages.hashCode ^ invites.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -407,7 +522,8 @@ class ServerList {
           runtimeType == other.runtimeType &&
           servers == other.servers &&
           orphans == other.orphans &&
-          directMessages == other.directMessages;
+          directMessages == other.directMessages &&
+          invites == other.invites;
 }
 
 @freezed

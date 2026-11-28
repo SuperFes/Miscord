@@ -17,7 +17,7 @@ use matrix_sdk::config::SyncSettings;
 use matrix_sdk::encryption::recovery::RecoveryState;
 use matrix_sdk::encryption::{BackupDownloadStrategy, EncryptionSettings, VerificationState};
 use matrix_sdk::notification_settings::NotificationSettings;
-use matrix_sdk::ruma::{OwnedRoomOrAliasId, OwnedServerName};
+use matrix_sdk::ruma::{OwnedRoomOrAliasId, OwnedServerName, OwnedUserId};
 use matrix_sdk::{Client, LoopCtrl};
 use serde::{Deserialize, Serialize};
 use tokio::sync::{OnceCell, broadcast, watch};
@@ -26,7 +26,7 @@ use tracing::warn;
 use crate::model::members::MemberGroup;
 use crate::model::spaces::{NotifyLevel, RoomSnapshot};
 use crate::notifications::MessageNotification;
-use crate::snapshot::{ServerList, build_list, hierarchy, local_snapshots};
+use crate::snapshot::{ServerList, build_list, hierarchy, invites, local_snapshots};
 use crate::timeline::{RoomTimeline, TimelineKind};
 
 const DEVICE_NAME: &str = "Miscord";
@@ -454,6 +454,7 @@ impl Session {
             }
         }
 
+        list.invites = invites(&self.client).await;
         self.servers.send_if_modified(|current| {
             let changed = *current != list;
             *current = list;
@@ -474,13 +475,37 @@ impl Session {
         self.notify.live.store(true, Ordering::SeqCst);
         self.refresh_servers().await;
 
-        self.client
-            .sync_with_callback(settings, |_response| async {
-                self.refresh_servers().await;
-                LoopCtrl::Continue
-            })
-            .await?;
+        let sync = self.client.sync_with_callback(settings, |_response| async {
+            self.refresh_servers().await;
+            LoopCtrl::Continue
+        });
+        tokio::select! {
+            result = sync => result?,
+            () = self.follow_room_updates() => {}
+        }
         Ok(())
+    }
+
+    /// Rooms change between syncs too: a message we send shows in the DM
+    /// list at once, a room's latest event is worked out after the sync
+    /// response that brought it, and marking a room read updates it.
+    async fn follow_room_updates(&self) {
+        let mut updates = self.client.room_info_notable_update_receiver();
+        loop {
+            match updates.recv().await {
+                // Updates without a reason are bookkeeping, some of it caused
+                // by reading rooms for the refresh itself.
+                Ok(update) if update.reasons.is_empty() => {}
+                Ok(_) => {
+                    // Let a burst of them settle into one refresh.
+                    tokio::time::sleep(Duration::from_millis(150)).await;
+                    while updates.try_recv().is_ok() {}
+                    self.refresh_servers().await;
+                }
+                Err(broadcast::error::RecvError::Lagged(_)) => {}
+                Err(broadcast::error::RecvError::Closed) => return,
+            }
+        }
     }
 
     /// Join a server (space) and, Discord-style, its suggested channels.
@@ -491,7 +516,13 @@ impl Session {
     pub async fn join_server(&self, space: &str, via: &[String]) -> Result<()> {
         let id = OwnedRoomOrAliasId::try_from(space)?;
         let room = self.client.join_room_by_id_or_alias(&id, &parse_via(via)?).await?;
-        let space_id = room.room_id().to_string();
+        self.join_suggested(room.room_id().as_str()).await
+    }
+
+    /// After joining a server: wait for its channels to arrive, then join
+    /// the suggested ones.
+    async fn join_suggested(&self, space_id: &str) -> Result<()> {
+        let space_id = space_id.to_owned();
 
         let mut servers = self.servers();
         let wait = servers.wait_for(|list| list.servers.iter().any(|s| s.space_id == space_id));
@@ -525,6 +556,98 @@ impl Session {
         self.client.join_room_by_id_or_alias(&id, &parse_via(via)?).await?;
         self.refresh_servers().await;
         Ok(())
+    }
+
+    /// Accept an invite. A server invite also joins its suggested channels,
+    /// and an accepted DM goes into the account's DM list (`m.direct`).
+    pub async fn accept_invite(&self, room_id: &str) -> Result<()> {
+        let room = self.joined_room(room_id)?;
+        let details = room.invite_details().await.ok();
+        let direct = details.as_ref().is_some_and(|d| crate::snapshot::invited_to_dm(d.invitee.event()));
+        let space = room.is_space();
+        room.join().await?;
+        if direct && let Err(e) = room.set_is_direct(true).await {
+            warn!(%room_id, "couldn't mark the DM as direct: {e}");
+        }
+        if space {
+            self.join_suggested(room_id).await?;
+        }
+        self.refresh_servers().await;
+        Ok(())
+    }
+
+    /// Decline an invite; with `block`, also ignore whoever sent it, so
+    /// their messages and invites stop arriving.
+    pub async fn decline_invite(&self, room_id: &str, block: bool) -> Result<()> {
+        let room = self.joined_room(room_id)?;
+        let inviter = room.invite_details().await.ok().map(|d| d.inviter_id);
+        room.leave().await?;
+        if block && let Some(inviter) = inviter {
+            self.client.account().ignore_user(&inviter).await?;
+        }
+        self.refresh_servers().await;
+        Ok(())
+    }
+
+    /// A DM with `users`: the existing one for a single person, otherwise a
+    /// new encrypted room (a group DM for several). Returns its room ID.
+    pub async fn start_dm(&self, users: &[String]) -> Result<String> {
+        let users: Vec<OwnedUserId> = users.iter().map(|u| u.as_str().try_into()).collect::<Result<_, _>>()?;
+        if let [user] = &users[..] {
+            if let Some(room) = self.client.get_dm_room(user) {
+                return Ok(room.room_id().to_string());
+            }
+            let room = self.client.create_dm(user).await?;
+            self.refresh_servers().await;
+            return Ok(room.room_id().to_string());
+        }
+        use matrix_sdk::ruma::api::client::room::create_room::v3::{Request, RoomPreset};
+        use matrix_sdk::ruma::events::InitialStateEvent;
+        use matrix_sdk::ruma::events::room::encryption::RoomEncryptionEventContent;
+        let mut request = Request::new();
+        request.invite = users;
+        request.is_direct = true;
+        request.preset = Some(RoomPreset::TrustedPrivateChat);
+        request.initial_state =
+            vec![InitialStateEvent::with_empty_state_key(RoomEncryptionEventContent::with_recommended_defaults()).to_raw_any()];
+        let room = self.client.create_room(request).await?;
+        self.refresh_servers().await;
+        Ok(room.room_id().to_string())
+    }
+
+    /// People to start a DM with, from the homeserver's user directory
+    /// (people who share a room with us, plus public ones). A full user ID
+    /// is looked up directly when the directory doesn't list it.
+    pub async fn search_users(&self, term: &str) -> Result<Vec<Profile>> {
+        use matrix_sdk::ruma::api::client::profile::{AvatarUrl, DisplayName};
+        let term = term.trim();
+        let me = self.client.user_id().map(ToOwned::to_owned);
+        let response = self.client.search_users(term, 20).await?;
+        let mut found: Vec<Profile> = response
+            .results
+            .into_iter()
+            .filter(|u| Some(&u.user_id) != me.as_ref())
+            .map(|u| Profile {
+                user_id: u.user_id.to_string(),
+                display_name: u.display_name,
+                avatar_url: u.avatar_url.map(|a| a.to_string()),
+            })
+            .collect();
+        if let Ok(id) = OwnedUserId::try_from(term)
+            && Some(&id) != me.as_ref()
+            && !found.iter().any(|p| p.user_id == id.as_str())
+            && let Ok(profile) = self.client.account().fetch_user_profile_of(&id).await
+        {
+            found.insert(
+                0,
+                Profile {
+                    user_id: id.to_string(),
+                    display_name: profile.get_static::<DisplayName>().ok().flatten(),
+                    avatar_url: profile.get_static::<AvatarUrl>().ok().flatten().map(|u| u.to_string()),
+                },
+            );
+        }
+        Ok(found)
     }
 
     /// Open the timeline of a joined room.

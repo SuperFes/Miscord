@@ -26,6 +26,7 @@ import 'package:miscord/src/timeline/uploads.dart';
 import 'package:miscord/src/rust/api/types.dart' show NotifyLevel;
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/widgets/channel_list.dart';
+import 'package:miscord/src/widgets/new_message_dialog.dart';
 import 'package:miscord/src/widgets/notify_menu.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -75,7 +76,13 @@ Future<void> _settleImages(WidgetTester tester) async {
   }
 }
 
-Future<void> _render(WidgetTester tester, Size size, String golden) async {
+Future<void> _render(
+  WidgetTester tester,
+  Size size,
+  String golden, {
+  String? server = '!haven',
+  String? room = '!miscord',
+}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -91,8 +98,8 @@ Future<void> _render(WidgetTester tester, Size size, String golden) async {
           media: FixtureMedia(),
           onSessionChanged: () {},
           onLogout: () {},
-          initialServer: '!haven',
-          initialRoom: '!miscord',
+          initialServer: server,
+          initialRoom: room,
         ),
       ),
     ),
@@ -267,6 +274,35 @@ Future<void> _renderSettings(WidgetTester tester) async {
   await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/settings_notifications.png'));
 }
 
+/// The new-message dialog with a search typed and two people picked.
+Future<void> _renderNewMessage(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(560, 600);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: _theme(),
+      home: MediaScope(
+        cache: MediaCache(FixtureMedia()),
+        child: Scaffold(
+          backgroundColor: _theme().extension<MiscordColors>()!.rail,
+          body: NewMessageDialog(client: FakeClient()),
+        ),
+      ),
+    ),
+  );
+  await tester.enterText(find.byType(TextField), 'l');
+  await tester.pump(const Duration(milliseconds: 400));
+  await tester.tap(find.text('Lena'));
+  await tester.tap(find.text('Lars'));
+  await tester.pump();
+  await tester.enterText(find.byType(TextField), 'e');
+  await tester.pump(const Duration(milliseconds: 400));
+  await _settleImages(tester);
+  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/new_message.png'));
+}
+
 void main() {
   setUpAll(_loadFonts);
 
@@ -281,6 +317,20 @@ void main() {
   testWidgets('phone: conversation', (tester) async {
     await _render(tester, const Size(400, 860), 'home_phone.png');
   });
+
+  testWidgets('home: direct messages and invites', (tester) async {
+    await _render(tester, const Size(1440, 900), 'home_dms.png', server: null, room: '!dm2');
+  });
+
+  testWidgets('phone: direct messages and invites', (tester) async {
+    await _render(tester, const Size(400, 860), 'home_phone_dms.png', server: null, room: null);
+  });
+
+  testWidgets('invite to a server', (tester) async {
+    await _render(tester, const Size(1100, 700), 'invite_server.png', server: null, room: '!cafe');
+  });
+
+  testWidgets('new message: people picked for a group DM', _renderNewMessage);
 
   testWidgets('composer: attachments waiting to send', _renderComposer);
 

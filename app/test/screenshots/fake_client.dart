@@ -113,22 +113,83 @@ final sampleServers = ServerList(
   ],
   orphans: const [],
   directMessages: [
-    RoomSummary(
-      roomId: '!dm1',
-      name: 'Mira',
-      avatarUrl: 'mxc://example.org/avatar0',
-      unread: _none,
-      notify: NotifyLevel.all,
+    _dm(
+      '!dm2',
+      'Jonas',
+      avatar: 1,
+      unread: _unread(mentions: 2),
+      last: _last('@jonas:example.org', 'Jonas', 'Pushed the fix, can you try it on your phone?', -8),
     ),
-    RoomSummary(
-      roomId: '!dm2',
-      name: 'Jonas',
-      avatarUrl: 'mxc://example.org/avatar1',
-      unread: _unread(mentions: 1),
-      notify: NotifyLevel.all,
+    _dm(
+      '!group',
+      'Kai, Lena, Theo',
+      members: 4,
+      unread: _unread(),
+      last: _last('@lena:example.org', 'Lena', 'Sent an image', -30),
+    ),
+    _dm('!dm1', 'Mira', avatar: 0, last: _last(me, 'Sam', 'Thanks! Ship it 🚀', -24 * 60 - 45)),
+    _dm(
+      '!dm3',
+      'Uma',
+      notify: NotifyLevel.mute,
+      last: _last('@uma:example.org', 'Uma', 'See you at game night', -24 * 60 - 200),
+    ),
+  ],
+  invites: const [
+    Invite(
+      roomId: '!cafe',
+      name: 'Open Source Café',
+      topic: 'Coffee, code and kindness. Bring your side projects and your questions.',
+      avatarUrl: 'mxc://example.org/server2',
+      isServer: true,
+      isDirect: false,
+      inviterId: '@mira:example.org',
+      inviterName: 'Mira',
+    ),
+    Invite(
+      roomId: '!noor',
+      name: 'Noor',
+      isServer: false,
+      isDirect: true,
+      inviterId: '@noor:example.org',
+      inviterName: 'Noor',
     ),
   ],
 );
+
+RoomSummary _dm(
+  String id,
+  String name, {
+  int avatar = -1,
+  int members = 2,
+  Unread? unread,
+  NotifyLevel notify = NotifyLevel.all,
+  LastMessage? last,
+}) => RoomSummary(
+  roomId: id,
+  name: name,
+  avatarUrl: avatar < 0 ? null : 'mxc://example.org/avatar$avatar',
+  unread: unread ?? _none,
+  notify: notify,
+  lastMessage: last,
+  memberCount: BigInt.from(members),
+);
+
+/// A DM's newest message, [minutes] from 10:00 today.
+LastMessage _last(String sender, String name, String body, int minutes) => LastMessage(
+  senderId: sender,
+  senderName: name,
+  body: body,
+  timestamp: BigInt.from(_base + minutes * 60000),
+  own: sender == me,
+);
+
+const sampleProfiles = [
+  Profile(userId: '@kai:example.org', displayName: 'Kai', avatarUrl: 'mxc://example.org/avatar2'),
+  Profile(userId: '@lena:example.org', displayName: 'Lena', avatarUrl: 'mxc://example.org/avatar3'),
+  Profile(userId: '@lars:matrix.org', displayName: 'Lars'),
+  Profile(userId: '@theo:example.org', displayName: 'Theo', avatarUrl: 'mxc://example.org/avatar4'),
+];
 
 MemberRole _role(String name, int rank, [String? color]) => MemberRole(name: name, color: color, rank: rank);
 final _owner = _role('Owner', 1 << 40);
@@ -464,6 +525,15 @@ class FakeClient implements MiscordClient {
   @override
   Future<RoomTimeline> openTimeline({required String roomId, required TimelineKind kind}) async =>
       FakeTimeline(sampleTimeline());
+
+  @override
+  Future<List<Profile>> searchUsers({required String term}) async => [
+    for (final p in sampleProfiles)
+      if ('${p.displayName} ${p.userId}'.toLowerCase().contains(term.toLowerCase())) p,
+  ];
+
+  @override
+  Future<String> startDm({required List<String> userIds}) async => '!new';
 
   @override
   void dispose() {}
