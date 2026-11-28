@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../rust/api/types.dart';
 import '../theme.dart';
+import 'notify_menu.dart';
 import 'server_rail.dart' show MentionBadge;
 
 /// The second column for a server: name header, the Activity shortcut,
@@ -15,6 +16,7 @@ class ChannelList extends StatefulWidget {
     required this.onSelect,
     required this.activitySelected,
     required this.onActivity,
+    this.notify,
   });
 
   final Server server;
@@ -22,6 +24,9 @@ class ChannelList extends StatefulWidget {
   final ValueChanged<Channel> onSelect;
   final bool activitySelected;
   final VoidCallback onActivity;
+
+  /// Mark read and notification levels, from the menus; none without it.
+  final NotifyActions? notify;
 
   @override
   State<ChannelList> createState() => _ChannelListState();
@@ -37,7 +42,7 @@ class _ChannelListState extends State<ChannelList> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ServerHeader(server: s, onActivity: widget.onActivity),
+        ServerHeader(server: s, onActivity: widget.onActivity, notify: widget.notify),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(8, 8, 8, 88),
@@ -77,15 +82,36 @@ class _ChannelListState extends State<ChannelList> {
     );
   }
 
-  bool _isUnread(Channel ch) => ch.joined && (ch.unread.hasUnread || ch.unread.notifications > BigInt.zero);
+  bool _isUnread(Channel ch) => isUnread(ch.joined, ch.unread, ch.notify);
 
-  Widget _row(Channel ch) => ChannelRow(
-    channel: ch,
-    selected: ch.roomId == widget.selected,
-    unread: _isUnread(ch),
-    onTap: () => widget.onSelect(ch),
-  );
+  Widget _row(Channel ch) {
+    final notify = widget.notify;
+    return ChannelRow(
+      channel: ch,
+      selected: ch.roomId == widget.selected,
+      unread: _isUnread(ch),
+      onTap: () => widget.onSelect(ch),
+      onMenu: notify == null || !ch.joined
+          ? null
+          : (position) => showContextMenu(
+              context,
+              position,
+              notifyMenuItems(
+                context,
+                noun: 'channel',
+                level: ch.notify,
+                unread: _isUnread(ch) || ch.unread.highlights > BigInt.zero,
+                onMarkRead: () => notify.markRead(ch.roomId),
+                onLevel: (level) => notify.setLevel(ch.roomId, level),
+              ),
+            ),
+    );
+  }
 }
+
+/// Whether a room shows as unread: bold, with the notch. Muted rooms never do.
+bool isUnread(bool joined, Unread unread, NotifyLevel notify) =>
+    joined && notify != NotifyLevel.mute && (unread.hasUnread || unread.notifications > BigInt.zero);
 
 /// The bar at the top of the sidebar. Pass [menu] to make it a dropdown.
 class SidebarHeader extends StatelessWidget {
@@ -142,10 +168,20 @@ class SidebarHeader extends StatelessWidget {
 
 /// A server's header: its name, with a dropdown of server actions.
 class ServerHeader extends StatelessWidget {
-  const ServerHeader({super.key, required this.server, required this.onActivity});
+  const ServerHeader({super.key, required this.server, required this.onActivity, this.notify});
 
   final Server server;
   final VoidCallback onActivity;
+  final NotifyActions? notify;
+
+  /// The level every joined channel shares, or null when they differ.
+  NotifyLevel? get _level {
+    final levels = {
+      for (final ch in [...server.channels, ...server.categories.expand((c) => c.channels)])
+        if (ch.joined) ch.notify,
+    };
+    return levels.length == 1 ? levels.single : null;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -166,6 +202,27 @@ class ServerHeader extends StatelessWidget {
       title: server.name ?? server.spaceId,
       menu: [
         item(Icons.notifications_none_rounded, 'Server activity', onActivity),
+        if (notify case final notify?) ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Divider(height: 1, color: c.border),
+          ),
+          ...notifyMenuItems(
+            context,
+            noun: 'server',
+            level: server.muted ? NotifyLevel.mute : _level,
+            unread:
+                server.unread.hasUnread ||
+                server.unread.notifications > BigInt.zero ||
+                server.unread.highlights > BigInt.zero,
+            onMarkRead: () => notify.markServerRead(server.spaceId),
+            onLevel: (level) => notify.setServerLevel(server.spaceId, level),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Divider(height: 1, color: c.border),
+          ),
+        ],
         item(Icons.copy_rounded, 'Copy server ID', () => Clipboard.setData(ClipboardData(text: server.spaceId))),
       ],
     );
@@ -252,11 +309,20 @@ class _CategoryHeaderState extends State<_CategoryHeader> {
 /// Shared hover/selection chrome for sidebar rows. The selected row is
 /// filled with the accent colour.
 class _RowShell extends StatefulWidget {
-  const _RowShell({required this.selected, required this.onTap, required this.builder, this.unread = false});
+  const _RowShell({
+    required this.selected,
+    required this.onTap,
+    required this.builder,
+    this.unread = false,
+    this.onMenu,
+  });
 
   final bool selected;
   final bool unread;
   final VoidCallback onTap;
+
+  /// Right-click or long-press, with where it happened.
+  final ValueChanged<Offset>? onMenu;
 
   /// Builds the row's content in the given foreground colour.
   final Widget Function(Color foreground, bool hover) builder;
@@ -280,6 +346,8 @@ class _RowShellState extends State<_RowShell> {
         onExit: (_) => setState(() => _hover = false),
         child: GestureDetector(
           onTap: widget.onTap,
+          onSecondaryTapUp: widget.onMenu == null ? null : (d) => widget.onMenu!(d.globalPosition),
+          onLongPressStart: widget.onMenu == null ? null : (d) => widget.onMenu!(d.globalPosition),
           child: Stack(
             clipBehavior: Clip.none,
             children: [
@@ -326,12 +394,14 @@ class ChannelRow extends StatelessWidget {
     required this.unread,
     required this.onTap,
     this.leading,
+    this.onMenu,
   });
 
   final Channel channel;
   final bool selected;
   final bool unread;
   final VoidCallback onTap;
+  final ValueChanged<Offset>? onMenu;
 
   /// Replaces the text/voice channel icon, e.g. with an avatar.
   final Widget? leading;
@@ -344,8 +414,11 @@ class ChannelRow extends StatelessWidget {
       selected: selected,
       unread: unread,
       onTap: onTap,
+      onMenu: onMenu,
       builder: (fg, hover) {
-        final color = ch.joined ? fg : c.textFaint;
+        // Muted channels fade back, as on Discord.
+        final muted = ch.notify == NotifyLevel.mute && !selected && !hover;
+        final color = ch.joined && !muted ? fg : c.textFaint;
         return Row(
           children: [
             leading ??
@@ -372,6 +445,8 @@ class ChannelRow extends StatelessWidget {
                 'Join',
                 style: TextStyle(color: selected ? fg : c.accent, fontWeight: FontWeight.w700, fontSize: 12),
               ),
+            if (ch.joined && ch.notify == NotifyLevel.mute && hover)
+              Icon(Icons.notifications_off_outlined, size: 16, color: c.textFaint),
             if (ch.joined && ch.unread.highlights > BigInt.zero) MentionBadge(count: ch.unread.highlights.toInt()),
           ],
         );

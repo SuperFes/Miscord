@@ -62,8 +62,27 @@ What's missing before Miscord can replace another client for everyday chat.
         linked message
   - [ ] Show bundled `m.url_previews` (MSC4095) from the sender; let senders
         remove a preview from their message
-- [ ] **Notifications**: desktop notifications, unread/mention counts in the
-      window title and taskbar, per-channel and per-server mute
+- [x] **Notifications** while Miscord is running: system notifications on
+      desktop and Android ("Mira (#general, Nerd Haven)"), conversation-style
+      on Android with separate channels for DMs, mentions, messages and
+      invites; tapping opens the room; cleared once read anywhere
+  - [x] Unread and mention counts that are right in encrypted rooms
+        (counted on the device; the server can't see mentions there)
+  - [x] Per-channel and per-server levels (all messages, @mentions only,
+        nothing) and mute, kept in the account's push rules so other clients
+        agree; muted channels fade and don't count as unread; mark channel
+        or server read from the right-click / long-press menu
+  - [ ] Android with Miscord closed, user's choice in settings: instant via
+        UnifiedPush (ntfy or another distributor), periodic background
+        checks (every 15 min / hourly / a few times a day), or only while
+        open. FCM later, once there's a Firebase project and push gateway
+  - [ ] Settings: delivery mode, quiet hours, keywords, default levels for
+        DMs and group rooms
+  - [ ] Unread count in the window title and taskbar/dock badge
+  - [ ] Server mute that also covers channels joined later (Matrix push
+        rules are per room, so it's applied channel by channel for now)
+  - [ ] Avatars in Linux notifications, reply and mark-read actions
+  - [ ] Move to flutter_local_notifications 23 (needs Android SDK 37)
 - [ ] **Invites**: accept or decline room and server invites
 - [ ] **Direct messages**: start a DM or group DM, DM list with last message
 - [ ] **Jump to present / jump to reply** and keeping scroll position per channel

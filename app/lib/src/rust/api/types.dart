@@ -10,7 +10,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'types.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `visible`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 class Category {
   final String spaceId;
@@ -43,6 +43,7 @@ class Channel {
   final bool suggested;
   final List<String> via;
   final Unread unread;
+  final NotifyLevel notify;
 
   const Channel({
     required this.roomId,
@@ -53,6 +54,7 @@ class Channel {
     required this.suggested,
     required this.via,
     required this.unread,
+    required this.notify,
   });
 
   @override
@@ -64,7 +66,8 @@ class Channel {
       joined.hashCode ^
       suggested.hashCode ^
       via.hashCode ^
-      unread.hashCode;
+      unread.hashCode ^
+      notify.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -78,7 +81,8 @@ class Channel {
           joined == other.joined &&
           suggested == other.suggested &&
           via == other.via &&
-          unread == other.unread;
+          unread == other.unread &&
+          notify == other.notify;
 }
 
 enum ChannelKind { text, voice }
@@ -196,6 +200,86 @@ class MemberRole {
           rank == other.rank;
 }
 
+/// A message (or invite) that should notify; see [`crate::api::client::MiscordClient::watch_notifications`].
+class MessageNotification {
+  final String roomId;
+  final String? eventId;
+  final String senderId;
+  final String senderName;
+  final String? senderAvatar;
+  final String? roomName;
+  final bool isDirect;
+
+  /// Plain text: the message, or what happened ("Sent an image").
+  final String body;
+
+  /// A mention or keyword.
+  final bool highlight;
+  final bool invite;
+
+  /// Milliseconds since the epoch.
+  final BigInt timestamp;
+
+  const MessageNotification({
+    required this.roomId,
+    this.eventId,
+    required this.senderId,
+    required this.senderName,
+    this.senderAvatar,
+    this.roomName,
+    required this.isDirect,
+    required this.body,
+    required this.highlight,
+    required this.invite,
+    required this.timestamp,
+  });
+
+  @override
+  int get hashCode =>
+      roomId.hashCode ^
+      eventId.hashCode ^
+      senderId.hashCode ^
+      senderName.hashCode ^
+      senderAvatar.hashCode ^
+      roomName.hashCode ^
+      isDirect.hashCode ^
+      body.hashCode ^
+      highlight.hashCode ^
+      invite.hashCode ^
+      timestamp.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MessageNotification &&
+          runtimeType == other.runtimeType &&
+          roomId == other.roomId &&
+          eventId == other.eventId &&
+          senderId == other.senderId &&
+          senderName == other.senderName &&
+          senderAvatar == other.senderAvatar &&
+          roomName == other.roomName &&
+          isDirect == other.isDirect &&
+          body == other.body &&
+          highlight == other.highlight &&
+          invite == other.invite &&
+          timestamp == other.timestamp;
+}
+
+/// When a channel notifies.
+enum NotifyLevel {
+  /// Every message.
+  all,
+
+  /// Mentions and keywords only.
+  mentions,
+
+  /// Never; muted channels don't show as unread either.
+  mute;
+
+  static Future<NotifyLevel> default_() => RustLib.instance.api.crateApiTypesNotifyLevelDefault();
+}
+
 /// The signed-in user.
 class Profile {
   final String userId;
@@ -224,11 +308,12 @@ class RoomSummary {
   final String? name;
   final String? avatarUrl;
   final Unread unread;
+  final NotifyLevel notify;
 
-  const RoomSummary({required this.roomId, this.name, this.avatarUrl, required this.unread});
+  const RoomSummary({required this.roomId, this.name, this.avatarUrl, required this.unread, required this.notify});
 
   @override
-  int get hashCode => roomId.hashCode ^ name.hashCode ^ avatarUrl.hashCode ^ unread.hashCode;
+  int get hashCode => roomId.hashCode ^ name.hashCode ^ avatarUrl.hashCode ^ unread.hashCode ^ notify.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -238,7 +323,8 @@ class RoomSummary {
           roomId == other.roomId &&
           name == other.name &&
           avatarUrl == other.avatarUrl &&
-          unread == other.unread;
+          unread == other.unread &&
+          notify == other.notify;
 }
 
 /// Whether this session can read encrypted messages.
@@ -265,6 +351,9 @@ class Server {
   final List<Category> categories;
   final Unread unread;
 
+  /// Every joined channel is muted.
+  final bool muted;
+
   const Server({
     required this.spaceId,
     this.name,
@@ -272,11 +361,18 @@ class Server {
     required this.channels,
     required this.categories,
     required this.unread,
+    required this.muted,
   });
 
   @override
   int get hashCode =>
-      spaceId.hashCode ^ name.hashCode ^ avatarUrl.hashCode ^ channels.hashCode ^ categories.hashCode ^ unread.hashCode;
+      spaceId.hashCode ^
+      name.hashCode ^
+      avatarUrl.hashCode ^
+      channels.hashCode ^
+      categories.hashCode ^
+      unread.hashCode ^
+      muted.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -288,7 +384,8 @@ class Server {
           avatarUrl == other.avatarUrl &&
           channels == other.channels &&
           categories == other.categories &&
-          unread == other.unread;
+          unread == other.unread &&
+          muted == other.muted;
 }
 
 class ServerList {

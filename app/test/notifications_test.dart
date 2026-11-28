@@ -1,0 +1,123 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/notifications.dart';
+import 'package:miscord/src/rust/api/types.dart';
+import 'package:miscord/src/theme.dart';
+import 'package:miscord/src/widgets/channel_list.dart';
+import 'package:miscord/src/widgets/notify_menu.dart';
+
+final _none = Unread(notifications: BigInt.zero, highlights: BigInt.zero, hasUnread: false);
+final _unread = Unread(notifications: BigInt.one, highlights: BigInt.zero, hasUnread: true);
+
+MessageNotification _message({bool direct = false, bool invite = false, String? roomName = 'general'}) =>
+    MessageNotification(
+      roomId: '!general:example.org',
+      eventId: r'$ev',
+      senderId: '@mira:example.org',
+      senderName: 'Mira',
+      roomName: roomName,
+      isDirect: direct,
+      body: 'Ship it?',
+      highlight: false,
+      invite: invite,
+      timestamp: BigInt.from(1795842266000),
+    );
+
+Channel _channel(String id, {NotifyLevel notify = NotifyLevel.all, Unread? unread}) => Channel(
+  roomId: id,
+  name: id.substring(1),
+  kind: ChannelKind.text,
+  joined: true,
+  suggested: false,
+  via: const [],
+  unread: unread ?? _none,
+  notify: notify,
+);
+
+void main() {
+  group('notification text', () {
+    test('a channel message names the channel and server', () {
+      final t = notificationText(_message(), (channel: 'general', server: 'Nerd Haven'));
+      expect((t.title, t.body, t.conversation), ('Mira (#general, Nerd Haven)', 'Ship it?', '#general, Nerd Haven'));
+    });
+
+    test('a room outside any server uses its own name, without a #', () {
+      final t = notificationText(_message(roomName: 'Book club'), (channel: null, server: null));
+      expect(t.title, 'Mira (Book club)');
+    });
+
+    test('a DM is just the sender', () {
+      final t = notificationText(_message(direct: true, roomName: 'Mira'), (channel: null, server: null));
+      expect((t.title, t.conversation), ('Mira', null));
+    });
+
+    test('an invite says who invited you where', () {
+      final t = notificationText(_message(invite: true), (channel: null, server: null));
+      expect((t.title, t.body), ('general', 'Mira invited you to join'));
+    });
+  });
+
+  test('muted rooms never show as unread', () {
+    expect(isUnread(true, _unread, NotifyLevel.all), isTrue);
+    expect(isUnread(true, _unread, NotifyLevel.mentions), isTrue);
+    expect(isUnread(true, _unread, NotifyLevel.mute), isFalse);
+    expect(isUnread(false, _unread, NotifyLevel.all), isFalse);
+  });
+
+  testWidgets('right-clicking a channel offers mark read, mute and levels', (tester) async {
+    final calls = <String>[];
+    final server = Server(
+      spaceId: '!s',
+      name: 'Rustaceans',
+      channels: [_channel('!general', unread: _unread), _channel('!quiet', notify: NotifyLevel.mute)],
+      categories: const [],
+      unread: _unread,
+      muted: false,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: SizedBox(
+            width: 300,
+            child: ChannelList(
+              server: server,
+              selected: null,
+              onSelect: (_) {},
+              activitySelected: false,
+              onActivity: () {},
+              notify: NotifyActions(
+                setLevel: (room, level) => calls.add('level $room ${level.name}'),
+                markRead: (room) => calls.add('read $room'),
+                setServerLevel: (space, level) => calls.add('server level $space ${level.name}'),
+                markServerRead: (space) => calls.add('server read $space'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    Future<void> menu(String channel) async {
+      await tester.tap(find.text(channel), buttons: kSecondaryButton);
+      await tester.pumpAndSettle();
+    }
+
+    await menu('general');
+    expect(find.text('Only @mentions'), findsOneWidget);
+    await tester.tap(find.text('Mark as read'));
+    await tester.pumpAndSettle();
+
+    await menu('general');
+    await tester.tap(find.text('Mute channel'));
+    await tester.pumpAndSettle();
+
+    await menu('quiet');
+    expect(find.text('Unmute channel'), findsOneWidget);
+    await tester.tap(find.text('Only @mentions'));
+    await tester.pumpAndSettle();
+
+    expect(calls, ['read !general', 'level !general mute', 'level !quiet mentions']);
+  });
+}

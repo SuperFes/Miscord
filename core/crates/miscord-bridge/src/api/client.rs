@@ -11,7 +11,9 @@ use tokio::task::JoinHandle;
 
 use futures_util::StreamExt;
 
-use crate::api::types::{LinkPreview, MemberGroup, Profile, Security, ServerList, SyncStatus};
+use crate::api::types::{
+    LinkPreview, MemberGroup, MessageNotification, NotifyLevel, Profile, Security, ServerList, SyncStatus,
+};
 use crate::frb_generated::StreamSink;
 
 /// matrix-sdk wants a multi-threaded tokio runtime; we own one rather than
@@ -94,6 +96,51 @@ impl MiscordClient {
                 }
             }
         });
+    }
+
+    /// Stream messages that should notify, as they arrive while syncing.
+    /// Catching up after startup doesn't notify; the unread counts show it.
+    #[frb(sync)]
+    pub fn watch_notifications(&self, sink: StreamSink<MessageNotification>) {
+        let mut rx = self.session.notifications();
+        RUNTIME.spawn(async move {
+            loop {
+                match rx.recv().await {
+                    Ok(n) => {
+                        if sink.add(n.into()).is_err() {
+                            break;
+                        }
+                    }
+                    // Fell behind; the dropped ones still count as unread.
+                    Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
+                    Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
+                }
+            }
+        });
+    }
+
+    /// When a room notifies: every message, mentions only, or never.
+    pub async fn set_notify_level(&self, room_id: String, level: NotifyLevel) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_notify_level(&room_id, level.into()).await }).await?)
+    }
+
+    /// Set every joined channel of a server to `level`.
+    pub async fn set_server_notify_level(&self, space_id: String, level: NotifyLevel) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_server_notify_level(&space_id, level.into()).await }).await?)
+    }
+
+    /// Mark a room read up to its newest message.
+    pub async fn mark_read(&self, room_id: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.mark_read(&room_id).await }).await?)
+    }
+
+    /// Mark every unread channel of a server read.
+    pub async fn mark_server_read(&self, space_id: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.mark_server_read(&space_id).await }).await?)
     }
 
     /// Verify this session with the recovery key or passphrase.

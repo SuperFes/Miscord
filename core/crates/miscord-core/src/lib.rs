@@ -9,6 +9,7 @@
 
 pub mod compose;
 pub mod link_preview;
+pub mod notifications;
 pub mod media;
 pub mod members;
 pub mod session;

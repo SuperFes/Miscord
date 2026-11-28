@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../links.dart';
 import '../media.dart';
+import '../notifications.dart';
 import '../rust/api/client.dart';
 import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
@@ -12,6 +14,7 @@ import '../timeline/room_view.dart';
 import '../widgets/emoji_picker.dart';
 import '../widgets/avatar.dart';
 import '../widgets/channel_list.dart';
+import '../widgets/notify_menu.dart';
 import '../widgets/server_rail.dart';
 import '../widgets/user_panel.dart';
 import '../widgets/verify_session.dart';
@@ -50,6 +53,7 @@ class HomeScreen extends StatefulWidget {
     this.media,
     this.initialServer,
     this.initialRoom,
+    this.notifications,
   });
 
   final MiscordClient client;
@@ -65,6 +69,10 @@ class HomeScreen extends StatefulWidget {
   final String? initialServer;
   final String? initialRoom;
 
+  /// Sets up system notifications; it gets the handler for a tapped one.
+  /// None without it.
+  final Future<Notifier?> Function({required ValueChanged<String> onOpen})? notifications;
+
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
@@ -73,6 +81,31 @@ class _HomeScreenState extends State<HomeScreen> {
   StreamSubscription<ServerList>? _serversSub;
   StreamSubscription<SyncStatus>? _syncSub;
   StreamSubscription<Security>? _securitySub;
+  StreamSubscription<MessageNotification>? _notificationSub;
+  Notifier? _notifier;
+
+  /// Rooms with a notification showing, to clear once they're read.
+  final _notified = <String>{};
+
+  /// Whether Miscord is in front: focused on desktop, open on a phone.
+  bool _foreground = true;
+  late final AppLifecycleListener _lifecycle;
+
+  late final _notify = NotifyActions(
+    setLevel: (room, level) => _try(() => widget.client.setNotifyLevel(roomId: room, level: level)),
+    markRead: (room) => _try(() => widget.client.markRead(roomId: room)),
+    setServerLevel: (space, level) => _try(() => widget.client.setServerNotifyLevel(spaceId: space, level: level)),
+    markServerRead: (space) => _try(() => widget.client.markServerRead(spaceId: space)),
+  );
+
+  Future<void> _try(Future<void> Function() action) async {
+    try {
+      await action();
+    } catch (e) {
+      _toast('$e');
+    }
+  }
+
   Security? _security;
   Profile? _profile;
   ServerList? _list;
@@ -94,7 +127,10 @@ class _HomeScreenState extends State<HomeScreen> {
     _serversSub = widget.client.watchServers().listen((list) {
       setState(() => _list = list);
       _openInitialRoom();
+      _clearReadNotifications();
     });
+    _lifecycle = AppLifecycleListener(onStateChange: (state) => _foreground = state == AppLifecycleState.resumed);
+    _startNotifications();
     _securitySub = widget.client.watchSecurity().listen((s) => setState(() => _security = s));
     _syncSub = widget.client.startSync().listen((status) {
       setState(() => _sync = status);
@@ -126,8 +162,77 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  Future<void> _startNotifications() async {
+    final create = widget.notifications;
+    if (create == null) return;
+    final notifier = await create(onOpen: _openRoomById);
+    if (notifier == null || !mounted) return;
+    _notifier = notifier;
+    _notificationSub = widget.client.watchNotifications().listen(_onNotification);
+  }
+
+  Future<void> _onNotification(MessageNotification n) async {
+    // Already looking at it.
+    if (_foreground && _room?.roomId == n.roomId) return;
+    final notifier = _notifier;
+    if (notifier == null) return;
+    Uint8List? avatar;
+    if (n.senderAvatar case final mxc? when defaultTargetPlatform == TargetPlatform.android) {
+      try {
+        avatar = await _media.loader.thumbnail(mxc, 96);
+      } catch (_) {}
+    }
+    _notified.add(n.roomId);
+    await notifier.show(n, _placeOf(n.roomId), avatar: avatar);
+  }
+
+  /// The channel and server names for a room's notification.
+  RoomPlace _placeOf(String roomId) {
+    for (final s in _list?.servers ?? const <Server>[]) {
+      for (final ch in [...s.channels, ...s.categories.expand((c) => c.channels)]) {
+        if (ch.roomId == roomId) return (channel: ch.name, server: s.name);
+      }
+    }
+    return (channel: null, server: null);
+  }
+
+  /// Drops notifications for rooms read since, here or on another device.
+  void _clearReadNotifications() {
+    final notifier = _notifier;
+    if (notifier == null || _notified.isEmpty) return;
+    final list = _list;
+    if (list == null) return;
+    final unread = <String>{
+      for (final s in list.servers)
+        for (final ch in [...s.channels, ...s.categories.expand((c) => c.channels)])
+          if (_hasNotifications(ch.unread)) ch.roomId,
+      for (final r in [...list.directMessages, ...list.orphans])
+        if (_hasNotifications(r.unread)) r.roomId,
+    };
+    for (final room in _notified.difference(unread).toList()) {
+      _notified.remove(room);
+      notifier.clear(room);
+    }
+  }
+
+  static bool _hasNotifications(Unread u) => u.notifications > BigInt.zero || u.highlights > BigInt.zero || u.hasUnread;
+
+  /// Opens a room wherever it is: a server's channel, a DM or a loose room.
+  void _openRoomById(String roomId) {
+    if (_openServerRoom(roomId)) return;
+    for (final r in [...?_list?.directMessages, ...?_list?.orphans]) {
+      if (r.roomId == roomId) {
+        setState(() => _serverId = null);
+        _openRoom(_OpenRoom(roomId: r.roomId, name: r.name ?? r.roomId, kind: TimelineKind.standalone));
+        return;
+      }
+    }
+  }
+
   @override
   void dispose() {
+    _notificationSub?.cancel();
+    _lifecycle.dispose();
     _serversSub?.cancel();
     _syncSub?.cancel();
     _securitySub?.cancel();
@@ -158,15 +263,17 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// Opens the server or channel a message links to, if it's one of ours.
   /// Aliases and people aren't looked up yet, so they open in the browser.
-  bool _openMatrixLink(MatrixLink link) {
-    if (link.kind != MatrixKind.room) return false;
+  bool _openMatrixLink(MatrixLink link) => link.kind == MatrixKind.room && _openServerRoom(link.id);
+
+  /// Shows a server, or a server's channel, by room ID.
+  bool _openServerRoom(String id) {
     for (final s in _list?.servers ?? const <Server>[]) {
-      if (s.spaceId == link.id) {
+      if (s.spaceId == id) {
         setState(() => _serverId = s.spaceId);
         return true;
       }
       for (final ch in [...s.channels, ...s.categories.expand((c) => c.channels)]) {
-        if (ch.roomId == link.id) {
+        if (ch.roomId == id) {
           setState(() => _serverId = s.spaceId);
           _openChannel(ch);
           return true;
@@ -183,10 +290,13 @@ class _HomeScreenState extends State<HomeScreen> {
     return null;
   }
 
-  void _openRoom(_OpenRoom room) => setState(() {
-    _room = room;
-    _mobileChat = true;
-  });
+  void _openRoom(_OpenRoom room) {
+    setState(() {
+      _room = room;
+      _mobileChat = true;
+    });
+    if (_notified.remove(room.roomId)) _notifier?.clear(room.roomId);
+  }
 
   Future<void> _openChannel(Channel ch) async {
     if (!ch.joined) {
@@ -362,6 +472,7 @@ class _HomeScreenState extends State<HomeScreen> {
         selected: activity ? null : _room?.roomId,
         onSelect: _openChannel,
         activitySelected: activity,
+        notify: _notify,
         onActivity: () => _openRoom(
           _OpenRoom(
             roomId: server.spaceId,
@@ -372,17 +483,18 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       );
     }
-    return _HomeList(list: list, selected: _room?.roomId, onOpen: _openRoom);
+    return _HomeList(list: list, selected: _room?.roomId, onOpen: _openRoom, notify: _notify);
   }
 }
 
 /// Home: direct messages and rooms that aren't in any server.
 class _HomeList extends StatelessWidget {
-  const _HomeList({required this.list, required this.selected, required this.onOpen});
+  const _HomeList({required this.list, required this.selected, required this.onOpen, required this.notify});
 
   final ServerList list;
   final String? selected;
   final ValueChanged<_OpenRoom> onOpen;
+  final NotifyActions notify;
 
   @override
   Widget build(BuildContext context) {
@@ -408,10 +520,23 @@ class _HomeList extends StatelessWidget {
               suggested: false,
               via: const [],
               unread: r.unread,
+              notify: r.notify,
             ),
             selected: r.roomId == selected,
-            unread: r.unread.hasUnread || r.unread.notifications > BigInt.zero,
+            unread: isUnread(true, r.unread, r.notify),
             onTap: () => onOpen(_OpenRoom(roomId: r.roomId, name: r.name ?? r.roomId, kind: TimelineKind.standalone)),
+            onMenu: (position) => showContextMenu(
+              context,
+              position,
+              notifyMenuItems(
+                context,
+                noun: 'conversation',
+                level: r.notify,
+                unread: _HomeScreenState._hasNotifications(r.unread),
+                onMarkRead: () => notify.markRead(r.roomId),
+                onLevel: (level) => notify.setLevel(r.roomId, level),
+              ),
+            ),
           ),
       ],
     );

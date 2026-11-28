@@ -66,6 +66,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustStreamSink<List<TimelineDiff>> dco_decode_StreamSink_list_timeline_diff_Sse(dynamic raw);
 
   @protected
+  RustStreamSink<MessageNotification> dco_decode_StreamSink_message_notification_Sse(dynamic raw);
+
+  @protected
   RustStreamSink<Security> dco_decode_StreamSink_security_Sse(dynamic raw);
 
   @protected
@@ -178,6 +181,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MemberRole dco_decode_member_role(dynamic raw);
+
+  @protected
+  MessageNotification dco_decode_message_notification(dynamic raw);
+
+  @protected
+  NotifyLevel dco_decode_notify_level(dynamic raw);
 
   @protected
   String? dco_decode_opt_String(dynamic raw);
@@ -297,6 +306,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustStreamSink<List<TimelineDiff>> sse_decode_StreamSink_list_timeline_diff_Sse(SseDeserializer deserializer);
 
   @protected
+  RustStreamSink<MessageNotification> sse_decode_StreamSink_message_notification_Sse(SseDeserializer deserializer);
+
+  @protected
   RustStreamSink<Security> sse_decode_StreamSink_security_Sse(SseDeserializer deserializer);
 
   @protected
@@ -409,6 +421,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MemberRole sse_decode_member_role(SseDeserializer deserializer);
+
+  @protected
+  MessageNotification sse_decode_message_notification(SseDeserializer deserializer);
+
+  @protected
+  NotifyLevel sse_decode_notify_level(SseDeserializer deserializer);
 
   @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
@@ -534,6 +552,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_StreamSink_list_timeline_diff_Sse(RustStreamSink<List<TimelineDiff>> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_StreamSink_message_notification_Sse(
+    RustStreamSink<MessageNotification> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_StreamSink_security_Sse(RustStreamSink<Security> self, SseSerializer serializer);
 
   @protected
@@ -646,6 +670,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_member_role(MemberRole self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_message_notification(MessageNotification self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_notify_level(NotifyLevel self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);

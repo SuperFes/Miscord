@@ -7,6 +7,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use matrix_sdk::authentication::matrix::MatrixSession;
 use futures_util::future::Either;
@@ -14,14 +15,16 @@ use futures_util::{Stream, StreamExt};
 use matrix_sdk::config::SyncSettings;
 use matrix_sdk::encryption::recovery::RecoveryState;
 use matrix_sdk::encryption::{BackupDownloadStrategy, EncryptionSettings, VerificationState};
+use matrix_sdk::notification_settings::NotificationSettings;
 use matrix_sdk::ruma::{OwnedRoomOrAliasId, OwnedServerName};
 use matrix_sdk::{Client, LoopCtrl};
 use serde::{Deserialize, Serialize};
-use tokio::sync::watch;
+use tokio::sync::{OnceCell, broadcast, watch};
 use tracing::warn;
 
 use crate::model::members::MemberGroup;
-use crate::model::spaces::RoomSnapshot;
+use crate::model::spaces::{NotifyLevel, RoomSnapshot};
+use crate::notifications::MessageNotification;
 use crate::snapshot::{ServerList, build_list, hierarchy, local_snapshots};
 use crate::timeline::{RoomTimeline, TimelineKind};
 
@@ -52,6 +55,8 @@ pub enum Error {
     Recovery(String),
     #[error("media: {0}")]
     Media(String),
+    #[error("notification settings: {0}")]
+    Notifications(String),
 }
 
 /// Whether the account has secure backup set up, from this session's view.
@@ -98,6 +103,9 @@ pub struct Session {
     data_dir: PathBuf,
     servers: watch::Sender<ServerList>,
     hierarchy: Mutex<HashMap<String, Hierarchy>>,
+    notification_settings: OnceCell<NotificationSettings>,
+    notifications: broadcast::Sender<MessageNotification>,
+    notification_handler: AtomicBool,
 }
 
 /// What a server's space hierarchy told us about rooms we haven't joined.
@@ -152,6 +160,9 @@ impl Session {
             data_dir: data_dir.to_owned(),
             servers: watch::Sender::new(ServerList::default()),
             hierarchy: Mutex::new(HashMap::new()),
+            notification_settings: OnceCell::new(),
+            notifications: broadcast::Sender::new(64),
+            notification_handler: AtomicBool::new(false),
         }
     }
 
@@ -204,12 +215,100 @@ impl Session {
         self.servers.subscribe()
     }
 
+    /// Messages that should notify, as they arrive. Only live ones: what the
+    /// first sync after startup catches up on is left to the unread counts.
+    pub fn notifications(&self) -> broadcast::Receiver<MessageNotification> {
+        self.notifications.subscribe()
+    }
+
+    async fn notification_settings(&self) -> &NotificationSettings {
+        self.notification_settings.get_or_init(|| self.client.notification_settings()).await
+    }
+
+    fn joined_room(&self, room_id: &str) -> Result<matrix_sdk::Room> {
+        let id = matrix_sdk::ruma::OwnedRoomId::try_from(room_id)?;
+        self.client.get_room(&id).ok_or_else(|| Error::UnknownRoom(room_id.to_owned()))
+    }
+
+    /// The joined channels of a server, from the latest server list.
+    fn server_rooms(&self, space_id: &str) -> Vec<matrix_sdk::Room> {
+        let ids: Vec<String> = self
+            .servers
+            .borrow()
+            .servers
+            .iter()
+            .filter(|s| s.space_id == space_id)
+            .flat_map(|s| s.all_channels().filter(|c| c.joined).map(|c| c.room_id.clone()).collect::<Vec<_>>())
+            .collect();
+        ids.iter().filter_map(|id| self.joined_room(id).ok()).collect()
+    }
+
+    /// Set when a room notifies: every message, mentions only, or never.
+    pub async fn set_notify_level(&self, room_id: &str, level: NotifyLevel) -> Result<()> {
+        let room = self.joined_room(room_id)?;
+        crate::notifications::set_room_level(self.notification_settings().await, &room, level).await?;
+        self.refresh_servers().await;
+        Ok(())
+    }
+
+    /// Set every joined channel of a server to `level`, Discord's server mute.
+    pub async fn set_server_notify_level(&self, space_id: &str, level: NotifyLevel) -> Result<()> {
+        let settings = self.notification_settings().await;
+        for room in self.server_rooms(space_id) {
+            crate::notifications::set_room_level(settings, &room, level).await?;
+        }
+        self.refresh_servers().await;
+        Ok(())
+    }
+
+    /// Mark a room read up to its newest message.
+    pub async fn mark_read(&self, room_id: &str) -> Result<()> {
+        crate::notifications::mark_room_read(&self.client, &self.joined_room(room_id)?).await?;
+        self.refresh_servers().await;
+        Ok(())
+    }
+
+    /// Mark every unread channel of a server read.
+    pub async fn mark_server_read(&self, space_id: &str) -> Result<()> {
+        for room in self.server_rooms(space_id) {
+            let unread = room.num_unread_messages() > 0 || room.is_marked_unread();
+            if unread || room.unread_notification_counts().notification_count > 0 {
+                crate::notifications::mark_room_read(&self.client, &room).await?;
+            }
+        }
+        self.refresh_servers().await;
+        Ok(())
+    }
+
+    /// Passes the messages push rules say should notify to
+    /// [`Session::notifications`], once `live` is set.
+    async fn register_notification_handler(&self, live: std::sync::Arc<AtomicBool>) {
+        if self.notification_handler.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        let sender = self.notifications.clone();
+        self.client
+            .register_notification_handler(move |notification, room, client| {
+                let sender = sender.clone();
+                let live = live.clone();
+                async move {
+                    if !live.load(Ordering::SeqCst) || sender.receiver_count() == 0 {
+                        return;
+                    }
+                    if let Some(n) = crate::notifications::describe(&client, &room, &notification).await {
+                        let _ = sender.send(n);
+                    }
+                }
+            })
+            .await;
+    }
+
     fn hierarchy_rooms(&self) -> Vec<RoomSnapshot> {
         self.hierarchy.lock().unwrap().values().flat_map(|h| h.rooms.iter().cloned()).collect()
     }
 
     async fn refresh_servers(&self) {
-        let local = local_snapshots(&self.client).await;
+        let local = local_snapshots(&self.client, self.notification_settings().await).await;
         let mut list = build_list(local.clone(), &self.hierarchy_rooms());
 
         // Ask the server about rooms we haven't joined, once per change to a
@@ -251,7 +350,10 @@ impl Session {
     /// Sync until the client is logged out or an unrecoverable error occurs.
     pub async fn sync(&self) -> Result<()> {
         let settings = SyncSettings::default();
+        let live = std::sync::Arc::new(AtomicBool::new(false));
+        self.register_notification_handler(live.clone()).await;
         self.client.sync_once(settings.clone()).await?;
+        live.store(true, Ordering::SeqCst);
         self.refresh_servers().await;
 
         self.client

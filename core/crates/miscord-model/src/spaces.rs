@@ -52,6 +52,18 @@ impl UnreadCounts {
     }
 }
 
+/// When a room notifies, from the user's push rules.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum NotifyLevel {
+    /// Every message.
+    #[default]
+    All,
+    /// Mentions and keywords only.
+    Mentions,
+    /// Nothing; the channel doesn't show as unread either.
+    Mute,
+}
+
 /// One `m.space.child` link.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct ChildLink {
@@ -78,6 +90,7 @@ pub struct RoomSnapshot {
     /// Only meaningful for spaces.
     pub children: Vec<ChildLink>,
     pub unread: UnreadCounts,
+    pub notify: NotifyLevel,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -91,6 +104,7 @@ pub struct Channel {
     pub suggested: bool,
     pub via: Vec<String>,
     pub unread: UnreadCounts,
+    pub notify: NotifyLevel,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -110,15 +124,19 @@ pub struct Server {
     pub channels: Vec<Channel>,
     pub categories: Vec<Category>,
     pub unread: UnreadCounts,
+    /// Every joined channel is muted.
+    pub muted: bool,
 }
 
 impl Server {
+    /// Every channel, loose ones first, then each category's.
+    pub fn all_channels(&self) -> impl Iterator<Item = &Channel> {
+        self.channels.iter().chain(self.categories.iter().flat_map(|c| &c.channels))
+    }
+
     /// Unjoined `suggested` channels: what to auto-join when the user joins this server.
     pub fn suggested_to_join(&self) -> Vec<&Channel> {
-        self.channels
-            .iter()
-            .chain(self.categories.iter().flat_map(|c| &c.channels))
-            .filter(|c| c.suggested && !c.joined)
+        self.all_channels().filter(|c| c.suggested && !c.joined)
             .collect()
     }
 }
@@ -179,6 +197,7 @@ impl<'a> Index<'a> {
                 suggested: link.suggested,
                 via: link.via.clone(),
                 unread: if room.joined { room.unread } else { UnreadCounts::default() },
+                notify: room.notify,
             },
             None => Channel {
                 room_id: link.room_id.clone(),
@@ -189,6 +208,7 @@ impl<'a> Index<'a> {
                 suggested: link.suggested,
                 via: link.via.clone(),
                 unread: UnreadCounts::default(),
+                notify: NotifyLevel::default(),
             },
         }
     }
@@ -233,6 +253,9 @@ impl<'a> Index<'a> {
         let mut unread = sum_unread(&channels);
         categories.iter().for_each(|c| unread.add(c.unread));
 
+        let mut joined = channels.iter().chain(categories.iter().flat_map(|c| &c.channels)).filter(|c| c.joined).peekable();
+        let muted = joined.peek().is_some() && joined.all(|c| c.notify == NotifyLevel::Mute);
+
         Server {
             space_id: space.room_id.clone(),
             name: space.name.clone(),
@@ -240,6 +263,7 @@ impl<'a> Index<'a> {
             channels,
             categories,
             unread,
+            muted,
         }
     }
 
@@ -259,9 +283,10 @@ impl<'a> Index<'a> {
     }
 }
 
+/// A muted channel adds nothing, as on Discord: no dot, no badge.
 fn sum_unread(channels: &[Channel]) -> UnreadCounts {
     let mut total = UnreadCounts::default();
-    channels.iter().for_each(|c| total.add(c.unread));
+    channels.iter().filter(|c| c.notify != NotifyLevel::Mute).for_each(|c| total.add(c.unread));
     total
 }
 
@@ -440,6 +465,29 @@ mod tests {
         let s = &build_servers(&rooms)[0];
         assert_eq!(s.categories[0].unread.notifications, 2);
         assert_eq!(s.unread, UnreadCounts { notifications: 5, highlights: 1, has_unread: true });
+    }
+
+    #[test]
+    fn muted_channels_add_nothing_and_a_fully_muted_server_is_muted() {
+        let mut a = room("!a", RoomKind::Text);
+        a.unread = UnreadCounts { notifications: 0, highlights: 0, has_unread: true };
+        a.notify = NotifyLevel::Mute;
+        let mut b = room("!b", RoomKind::Text);
+        b.unread.has_unread = true;
+        b.notify = NotifyLevel::Mentions;
+        let mut gone = room("!gone", RoomKind::Text);
+        gone.joined = false;
+
+        let rooms = vec![space("!s", &["!a", "!b", "!gone"]), a.clone(), b.clone(), gone.clone()];
+        let s = &build_servers(&rooms)[0];
+        assert!(s.unread.has_unread, "the mentions-only channel still counts");
+        assert!(!s.muted);
+
+        b.notify = NotifyLevel::Mute;
+        let rooms = vec![space("!s", &["!a", "!b", "!gone"]), a, b, gone];
+        let s = &build_servers(&rooms)[0];
+        assert_eq!(s.unread, UnreadCounts::default());
+        assert!(s.muted, "unjoined channels don't stop a server counting as muted");
     }
 
     #[test]

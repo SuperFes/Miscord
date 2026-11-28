@@ -15,6 +15,7 @@ Channel _channel(String id, {bool unread = false, int mentions = 0, bool joined 
   suggested: false,
   via: const [],
   unread: Unread(notifications: BigInt.from(mentions), highlights: BigInt.from(mentions), hasUnread: unread),
+  notify: NotifyLevel.all,
 );
 
 Server _server() => Server(
@@ -30,6 +31,7 @@ Server _server() => Server(
     ),
   ],
   unread: _none,
+  muted: false,
 );
 
 Future<void> _pump(WidgetTester tester, Widget child) => tester.pumpWidget(

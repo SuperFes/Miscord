@@ -10,6 +10,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/services.dart' show FontLoader;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -20,7 +21,10 @@ import 'package:miscord/src/timeline/composer.dart';
 import 'package:miscord/src/timeline/message_list.dart';
 import 'package:miscord/src/timeline/timeline_controller.dart';
 import 'package:miscord/src/timeline/uploads.dart';
+import 'package:miscord/src/rust/api/types.dart' show NotifyLevel;
 import 'package:miscord/src/theme.dart';
+import 'package:miscord/src/widgets/channel_list.dart';
+import 'package:miscord/src/widgets/notify_menu.dart';
 
 import 'fake_client.dart';
 
@@ -190,6 +194,43 @@ Future<void> _renderLinks(WidgetTester tester) async {
   await expectLater(find.byType(Scaffold), matchesGoldenFile('goldens/link_previews.png'));
 }
 
+/// A server's channels with a channel's right-click menu open.
+Future<void> _renderChannelMenu(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(560, 640);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+
+  void ignore(String _, [NotifyLevel? _]) {}
+  await tester.pumpWidget(
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: _theme(),
+      home: Scaffold(
+        backgroundColor: _theme().extension<MiscordColors>()!.chat,
+        body: Align(
+          alignment: Alignment.topLeft,
+          child: Container(
+            width: 256,
+            color: _theme().extension<MiscordColors>()!.sidebar,
+            child: ChannelList(
+              server: sampleServers.servers.first,
+              selected: '!miscord',
+              onSelect: (_) {},
+              activitySelected: false,
+              onActivity: () {},
+              notify: NotifyActions(setLevel: ignore, markRead: ignore, setServerLevel: ignore, markServerRead: ignore),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.tap(find.text('general'), buttons: kSecondaryButton);
+  await tester.pumpAndSettle();
+  // The menu lives in the app's overlay, above the scaffold.
+  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/channel_menu.png'));
+}
+
 void main() {
   setUpAll(_loadFonts);
 
@@ -206,6 +247,8 @@ void main() {
   });
 
   testWidgets('composer: attachments waiting to send', _renderComposer);
+
+  testWidgets('channel menu: mark read, mute, notification level', _renderChannelMenu);
 
   testWidgets('links and previews', _renderLinks);
 

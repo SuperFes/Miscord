@@ -6,9 +6,10 @@ use matrix_sdk::ruma::events::SyncStateEvent;
 use matrix_sdk::ruma::events::space::child::SpaceChildEventContent;
 use matrix_sdk::ruma::room::{AllowRule, JoinRule as RumaJoinRule, JoinRuleSummary, RoomType};
 use matrix_sdk::ruma::{OwnedRoomId, UInt};
+use matrix_sdk::notification_settings::NotificationSettings;
 use matrix_sdk::{Client, Room, RoomState};
 use miscord_model::spaces::{
-    ChildLink, JoinRule, RoomKind, RoomSnapshot, Server, UnreadCounts, build_servers, orphan_rooms,
+    ChildLink, JoinRule, NotifyLevel, RoomKind, RoomSnapshot, Server, UnreadCounts, build_servers, orphan_rooms,
 };
 use serde::Serialize;
 
@@ -24,11 +25,18 @@ pub struct RoomSummary {
     pub name: Option<String>,
     pub avatar_url: Option<String>,
     pub unread: UnreadCounts,
+    pub notify: NotifyLevel,
 }
 
 impl From<&RoomSnapshot> for RoomSummary {
     fn from(r: &RoomSnapshot) -> Self {
-        Self { room_id: r.room_id.clone(), name: r.name.clone(), avatar_url: r.avatar_url.clone(), unread: r.unread }
+        Self {
+            room_id: r.room_id.clone(),
+            name: r.name.clone(),
+            avatar_url: r.avatar_url.clone(),
+            unread: r.unread,
+            notify: r.notify,
+        }
     }
 }
 
@@ -95,9 +103,16 @@ async fn children(room: &Room) -> Vec<ChildLink> {
         .collect()
 }
 
-pub async fn snapshot(room: &Room) -> RoomSnapshot {
+pub async fn snapshot(room: &Room, settings: &NotificationSettings) -> RoomSnapshot {
     let kind = kind(room.room_type());
-    let counts = room.unread_notification_counts();
+    // The server can't see mentions in encrypted rooms and counts every
+    // message there; matrix-sdk counts those from the decrypted events.
+    let (notifications, highlights) = if room.encryption_state().is_encrypted() {
+        (room.num_unread_notifications(), room.num_unread_mentions())
+    } else {
+        let counts = room.unread_notification_counts();
+        (counts.notification_count, counts.highlight_count)
+    };
     RoomSnapshot {
         room_id: room.room_id().to_string(),
         // DMs and small rooms often have no explicit name; use the computed one.
@@ -113,18 +128,19 @@ pub async fn snapshot(room: &Room) -> RoomSnapshot {
         join_rule: join_rule(room),
         children: if kind == RoomKind::Space { children(room).await } else { Vec::new() },
         unread: UnreadCounts {
-            notifications: counts.notification_count,
-            highlights: counts.highlight_count,
+            notifications,
+            highlights,
             has_unread: room.num_unread_messages() > 0 || room.is_marked_unread(),
         },
+        notify: crate::notifications::room_level(settings, room).await,
     }
 }
 
 /// Snapshots of every room the client has state for.
-pub async fn local_snapshots(client: &Client) -> Vec<RoomSnapshot> {
+pub async fn local_snapshots(client: &Client, settings: &NotificationSettings) -> Vec<RoomSnapshot> {
     let mut snapshots = Vec::new();
     for room in client.rooms() {
-        snapshots.push(snapshot(&room).await);
+        snapshots.push(snapshot(&room, settings).await);
     }
     snapshots
 }
@@ -194,6 +210,7 @@ pub async fn hierarchy(client: &Client, space_id: &str) -> Result<Vec<RoomSnapsh
                 join_rule: summary_join_rule(&s.join_rule),
                 children,
                 unread: UnreadCounts::default(),
+                notify: NotifyLevel::default(),
             });
         }
         match response.next_batch {

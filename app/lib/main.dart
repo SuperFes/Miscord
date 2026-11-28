@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 
 import 'src/media.dart';
+import 'src/notifications.dart';
 import 'src/rust/api/client.dart';
 import 'src/rust/frb_generated.dart';
 import 'src/screens/home_screen.dart';
@@ -86,6 +87,11 @@ class _AuthGateState extends State<AuthGate> {
     if (client == null) {
       return LoginScreen(store: _store, onLoggedIn: (c) => setState(() => _client = c));
     }
-    return HomeScreen(client: client, onSessionChanged: () => _store.save(client), onLogout: _logout);
+    return HomeScreen(
+      client: client,
+      onSessionChanged: () => _store.save(client),
+      onLogout: _logout,
+      notifications: SystemNotifier.create,
+    );
   }
 }

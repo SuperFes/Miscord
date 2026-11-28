@@ -19,6 +19,75 @@ pub struct Unread {
     pub has_unread: bool,
 }
 
+/// When a channel notifies.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum NotifyLevel {
+    /// Every message.
+    #[default]
+    All,
+    /// Mentions and keywords only.
+    Mentions,
+    /// Never; muted channels don't show as unread either.
+    Mute,
+}
+
+impl From<spaces::NotifyLevel> for NotifyLevel {
+    fn from(l: spaces::NotifyLevel) -> Self {
+        match l {
+            spaces::NotifyLevel::All => Self::All,
+            spaces::NotifyLevel::Mentions => Self::Mentions,
+            spaces::NotifyLevel::Mute => Self::Mute,
+        }
+    }
+}
+
+impl From<NotifyLevel> for spaces::NotifyLevel {
+    fn from(l: NotifyLevel) -> Self {
+        match l {
+            NotifyLevel::All => Self::All,
+            NotifyLevel::Mentions => Self::Mentions,
+            NotifyLevel::Mute => Self::Mute,
+        }
+    }
+}
+
+/// A message (or invite) that should notify; see [`crate::api::client::MiscordClient::watch_notifications`].
+#[derive(Debug, Clone)]
+pub struct MessageNotification {
+    pub room_id: String,
+    pub event_id: Option<String>,
+    pub sender_id: String,
+    pub sender_name: String,
+    pub sender_avatar: Option<String>,
+    pub room_name: Option<String>,
+    pub is_direct: bool,
+    /// Plain text: the message, or what happened ("Sent an image").
+    pub body: String,
+    /// A mention or keyword.
+    pub highlight: bool,
+    pub invite: bool,
+    /// Milliseconds since the epoch.
+    pub timestamp: u64,
+}
+
+impl From<miscord_core::notifications::MessageNotification> for MessageNotification {
+    fn from(n: miscord_core::notifications::MessageNotification) -> Self {
+        Self {
+            room_id: n.room_id,
+            event_id: n.event_id,
+            sender_id: n.sender_id,
+            sender_name: n.sender_name,
+            sender_avatar: n.sender_avatar,
+            room_name: n.room_name,
+            is_direct: n.is_direct,
+            body: n.body,
+            highlight: n.highlight,
+            invite: n.invite,
+            timestamp: n.timestamp,
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct Channel {
     pub room_id: String,
@@ -29,6 +98,7 @@ pub struct Channel {
     pub suggested: bool,
     pub via: Vec<String>,
     pub unread: Unread,
+    pub notify: NotifyLevel,
 }
 
 #[derive(Debug, Clone)]
@@ -47,6 +117,8 @@ pub struct Server {
     pub channels: Vec<Channel>,
     pub categories: Vec<Category>,
     pub unread: Unread,
+    /// Every joined channel is muted.
+    pub muted: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -55,6 +127,7 @@ pub struct RoomSummary {
     pub name: Option<String>,
     pub avatar_url: Option<String>,
     pub unread: Unread,
+    pub notify: NotifyLevel,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -118,6 +191,7 @@ impl From<spaces::Channel> for Channel {
             suggested: c.suggested,
             via: c.via,
             unread: c.unread.into(),
+            notify: c.notify.into(),
         }
     }
 }
@@ -148,13 +222,20 @@ impl From<spaces::Server> for Server {
             channels: visible(s.channels),
             categories: s.categories.into_iter().map(Into::into).collect(),
             unread: s.unread.into(),
+            muted: s.muted,
         }
     }
 }
 
 impl From<snapshot::RoomSummary> for RoomSummary {
     fn from(r: snapshot::RoomSummary) -> Self {
-        Self { room_id: r.room_id, name: r.name, avatar_url: r.avatar_url, unread: r.unread.into() }
+        Self {
+            room_id: r.room_id,
+            name: r.name,
+            avatar_url: r.avatar_url,
+            unread: r.unread.into(),
+            notify: r.notify.into(),
+        }
     }
 }
 

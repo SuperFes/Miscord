@@ -17,7 +17,15 @@ final _none = Unread(notifications: BigInt.zero, highlights: BigInt.zero, hasUnr
 Unread _unread({int mentions = 0}) =>
     Unread(notifications: BigInt.from(mentions), highlights: BigInt.from(mentions), hasUnread: true);
 
-Channel _ch(String id, String name, {String? topic, bool voice = false, Unread? unread, bool joined = true}) => Channel(
+Channel _ch(
+  String id,
+  String name, {
+  String? topic,
+  bool voice = false,
+  Unread? unread,
+  bool joined = true,
+  NotifyLevel notify = NotifyLevel.all,
+}) => Channel(
   roomId: id,
   name: name,
   topic: topic,
@@ -26,6 +34,7 @@ Channel _ch(String id, String name, {String? topic, bool voice = false, Unread? 
   suggested: false,
   via: const [],
   unread: unread ?? _none,
+  notify: notify,
 );
 
 final sampleServers = ServerList(
@@ -46,7 +55,7 @@ final sampleServers = ServerList(
           channels: [
             _ch('!general', 'general', unread: _unread()),
             _ch('!showcase', 'showcase', unread: _unread(mentions: 2)),
-            _ch('!memes', 'memes'),
+            _ch('!memes', 'memes', unread: _unread(), notify: NotifyLevel.mute),
           ],
         ),
         Category(
@@ -71,6 +80,7 @@ final sampleServers = ServerList(
         ),
       ],
       unread: _unread(mentions: 2),
+      muted: false,
     ),
     Server(
       spaceId: '!rust',
@@ -79,6 +89,7 @@ final sampleServers = ServerList(
       channels: const [],
       categories: const [],
       unread: _unread(mentions: 4),
+      muted: false,
     ),
     Server(
       spaceId: '!art',
@@ -87,6 +98,7 @@ final sampleServers = ServerList(
       channels: const [],
       categories: const [],
       unread: _none,
+      muted: false,
     ),
     Server(
       spaceId: '!hike',
@@ -95,13 +107,14 @@ final sampleServers = ServerList(
       channels: const [],
       categories: const [],
       unread: _unread(),
+      muted: false,
     ),
-    Server(spaceId: '!book', name: 'Book Nook', channels: const [], categories: const [], unread: _none),
+    Server(spaceId: '!book', name: 'Book Nook', channels: const [], categories: const [], unread: _none, muted: false),
   ],
   orphans: const [],
   directMessages: [
-    RoomSummary(roomId: '!dm1', name: 'Mira', avatarUrl: 'mxc://example.org/avatar0', unread: _none),
-    RoomSummary(roomId: '!dm2', name: 'Jonas', avatarUrl: 'mxc://example.org/avatar1', unread: _unread(mentions: 1)),
+    RoomSummary(roomId: '!dm1', name: 'Mira', avatarUrl: 'mxc://example.org/avatar0', unread: _none, notify: NotifyLevel.all),
+    RoomSummary(roomId: '!dm2', name: 'Jonas', avatarUrl: 'mxc://example.org/avatar1', unread: _unread(mentions: 1), notify: NotifyLevel.all),
   ],
 );
 

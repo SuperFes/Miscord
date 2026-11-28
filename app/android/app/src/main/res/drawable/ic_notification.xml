@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status bar icon: the placeholder logo's speech bubble with an M cut out.
+     Android draws it as a white silhouette, so only the shape matters. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M60,64h136a20,20 0,0 1,20 20v76a20,20 0,0 1,-20 20h-74l-38,30v-30H60a20,20 0,0 1,-20 -20V84a20,20 0,0 1,20 -20z M82,152V96l46,34l46,-34v56h-18v-20l-28,20.6l-28,-20.6v20z" />
+</vector>

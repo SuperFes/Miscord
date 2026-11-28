@@ -1,0 +1,253 @@
+//! Notification levels, read markers, and the messages worth a notification.
+//!
+//! Which events notify is decided by the account's push rules, evaluated by
+//! matrix-sdk on each sync (after decryption, so mentions in encrypted rooms
+//! count). This module turns those events into something to show.
+
+use matrix_sdk::deserialized_responses::RawAnySyncOrStrippedTimelineEvent;
+use matrix_sdk::notification_settings::{NotificationSettings, RoomNotificationMode};
+use matrix_sdk::ruma::OwnedEventId;
+use matrix_sdk::ruma::api::client::receipt::create_receipt::v3::ReceiptType;
+use matrix_sdk::ruma::events::receipt::ReceiptThread;
+use matrix_sdk::ruma::events::room::member::MembershipState;
+use matrix_sdk::ruma::events::room::message::MessageType;
+use matrix_sdk::ruma::events::{
+    AnyStrippedStateEvent, AnySyncMessageLikeEvent, AnySyncTimelineEvent, SyncMessageLikeEvent,
+};
+use matrix_sdk::sync::Notification;
+use matrix_sdk::{Client, Room};
+use miscord_model::spaces::NotifyLevel;
+use serde::Serialize;
+
+use crate::session::{Error, Result};
+
+/// Longest body we hand to the system; notification popups cut it anyway.
+const MAX_BODY_CHARS: usize = 400;
+
+/// A message (or invite) that should notify.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct MessageNotification {
+    pub room_id: String,
+    pub event_id: Option<String>,
+    pub sender_id: String,
+    pub sender_name: String,
+    pub sender_avatar: Option<String>,
+    pub room_name: Option<String>,
+    pub is_direct: bool,
+    /// Plain text: the message, or what happened ("Sent an image").
+    pub body: String,
+    /// A mention or keyword, not just any message.
+    pub highlight: bool,
+    pub invite: bool,
+    /// Milliseconds since the epoch.
+    pub timestamp: u64,
+}
+
+fn level(mode: RoomNotificationMode) -> NotifyLevel {
+    match mode {
+        RoomNotificationMode::AllMessages => NotifyLevel::All,
+        RoomNotificationMode::MentionsAndKeywordsOnly => NotifyLevel::Mentions,
+        RoomNotificationMode::Mute => NotifyLevel::Mute,
+    }
+}
+
+fn mode(level: NotifyLevel) -> RoomNotificationMode {
+    match level {
+        NotifyLevel::All => RoomNotificationMode::AllMessages,
+        NotifyLevel::Mentions => RoomNotificationMode::MentionsAndKeywordsOnly,
+        NotifyLevel::Mute => RoomNotificationMode::Mute,
+    }
+}
+
+async fn default_mode(settings: &NotificationSettings, room: &Room) -> RoomNotificationMode {
+    let encrypted = room.encryption_state().is_encrypted();
+    let one_to_one = room.active_members_count() == 2;
+    settings
+        .get_default_room_notification_mode(encrypted.into(), one_to_one.into())
+        .await
+}
+
+/// The room's level: its own rule if it has one, else the account default
+/// for rooms like it.
+pub async fn room_level(settings: &NotificationSettings, room: &Room) -> NotifyLevel {
+    let mode = match settings.get_user_defined_room_notification_mode(room.room_id()).await {
+        Some(mode) => mode,
+        None => default_mode(settings, room).await,
+    };
+    level(mode)
+}
+
+/// Set a room's level. Choosing the account default removes the room's own
+/// rule, so later changes to the default apply to it again.
+pub async fn set_room_level(settings: &NotificationSettings, room: &Room, new: NotifyLevel) -> Result<()> {
+    let result = if mode(new) == default_mode(settings, room).await {
+        settings.delete_user_defined_room_rules(room.room_id()).await
+    } else {
+        settings.set_room_notification_mode(room.room_id(), mode(new)).await
+    };
+    result.map_err(|e| Error::Notifications(e.to_string()))
+}
+
+/// Mark everything in a joined room read, up to the newest event we have.
+pub async fn mark_room_read(client: &Client, room: &Room) -> Result<()> {
+    if room.is_marked_unread() {
+        room.set_unread_flag(false).await?;
+    }
+    let Some(cache) = client.event_cache() else {
+        return Ok(());
+    };
+    let (events, _drop) = cache
+        .room(room.room_id())
+        .await
+        .map_err(|e| Error::Notifications(e.to_string()))?;
+    let latest: Option<OwnedEventId> = events
+        .rfind_map_event_in_memory_by(|event| event.event_id().map(ToOwned::to_owned))
+        .await
+        .map_err(|e| Error::Notifications(e.to_string()))?;
+    if let Some(event_id) = latest {
+        room.send_single_receipt(ReceiptType::Read, ReceiptThread::Unthreaded, event_id)
+            .await?;
+    }
+    Ok(())
+}
+
+/// What to show for `notification`, or `None` for events not worth one
+/// (our own, redacted, or kinds we don't display).
+pub async fn describe(client: &Client, room: &Room, notification: &Notification) -> Option<MessageNotification> {
+    let me = client.user_id()?;
+    let highlight = notification.actions.iter().any(|a| a.is_highlight());
+    let (sender, event_id, timestamp, body, invite) = match &notification.event {
+        RawAnySyncOrStrippedTimelineEvent::Sync(raw) => {
+            let event = raw.deserialize().ok()?;
+            let body = body(&event)?;
+            (
+                event.sender().to_owned(),
+                Some(event.event_id().to_string()),
+                event.origin_server_ts().0.into(),
+                body,
+                false,
+            )
+        }
+        RawAnySyncOrStrippedTimelineEvent::Stripped(raw) => match raw.deserialize().ok()? {
+            AnyStrippedStateEvent::RoomMember(ev)
+                if ev.content.membership == MembershipState::Invite && ev.state_key == me =>
+            {
+                let ts = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|d| d.as_millis() as u64)
+                    .unwrap_or_default();
+                (ev.sender, None, ts, Body::Plain("Invited you".to_owned()), true)
+            }
+            _ => return None,
+        },
+    };
+    if sender == me {
+        return None;
+    }
+
+    let member = room.get_member_no_sync(&sender).await.ok().flatten();
+    let sender_name = member
+        .as_ref()
+        .and_then(|m| m.display_name().map(str::to_owned))
+        .unwrap_or_else(|| sender.localpart().to_owned());
+    let sender_avatar = member.as_ref().and_then(|m| m.avatar_url()).map(|u| u.to_string());
+    let body = match body {
+        Body::Plain(body) => body,
+        Body::Emote(action) => format!("* {sender_name} {action}"),
+    };
+
+    Some(MessageNotification {
+        room_id: room.room_id().to_string(),
+        event_id,
+        sender_id: sender.to_string(),
+        sender_name,
+        sender_avatar,
+        room_name: room
+            .display_name()
+            .await
+            .ok()
+            .map(|n| n.to_string())
+            .or_else(|| room.name()),
+        is_direct: room.is_direct().await.unwrap_or(false),
+        body: truncate(&body),
+        highlight,
+        invite,
+        timestamp,
+    })
+}
+
+enum Body {
+    Plain(String),
+    /// `/me` messages, shown as "* Sender action".
+    Emote(String),
+}
+
+/// A one-line description of a timeline event.
+fn body(event: &AnySyncTimelineEvent) -> Option<Body> {
+    let AnySyncTimelineEvent::MessageLike(event) = event else {
+        return None;
+    };
+    if let AnySyncMessageLikeEvent::RoomMessage(SyncMessageLikeEvent::Original(ev)) = event
+        && let MessageType::Emote(e) = &ev.content.msgtype
+    {
+        return Some(Body::Emote(e.body.clone()));
+    }
+    Some(Body::Plain(match event {
+        AnySyncMessageLikeEvent::RoomMessage(SyncMessageLikeEvent::Original(ev)) => match &ev.content.msgtype {
+            MessageType::Text(t) => strip_reply_fallback(&t.body),
+            MessageType::Notice(n) => strip_reply_fallback(&n.body),
+            MessageType::Image(_) => "Sent an image".to_owned(),
+            MessageType::Video(_) => "Sent a video".to_owned(),
+            MessageType::Audio(_) => "Sent audio".to_owned(),
+            MessageType::File(f) => format!("Sent a file: {}", f.filename()),
+            MessageType::Location(_) => "Shared a location".to_owned(),
+            other => other.body().to_owned(),
+        },
+        AnySyncMessageLikeEvent::Sticker(SyncMessageLikeEvent::Original(_)) => "Sent a sticker".to_owned(),
+        AnySyncMessageLikeEvent::RoomEncrypted(SyncMessageLikeEvent::Original(_)) => "Encrypted message".to_owned(),
+        AnySyncMessageLikeEvent::UnstablePollStart(SyncMessageLikeEvent::Original(_)) => "Started a poll".to_owned(),
+        AnySyncMessageLikeEvent::CallInvite(_) | AnySyncMessageLikeEvent::CallNotify(_) => "Started a call".to_owned(),
+        _ => return None,
+    }))
+}
+
+/// Old clients quote the message being replied to as `> ` lines first.
+fn strip_reply_fallback(body: &str) -> String {
+    if !body.starts_with("> ") {
+        return body.to_owned();
+    }
+    let mut lines = body.lines().skip_while(|l| l.starts_with('>'));
+    match lines.next() {
+        Some("") | None => lines.collect::<Vec<_>>().join("\n"),
+        Some(first) => std::iter::once(first).chain(lines).collect::<Vec<_>>().join("\n"),
+    }
+}
+
+fn truncate(body: &str) -> String {
+    let body = body.trim();
+    match body.char_indices().nth(MAX_BODY_CHARS) {
+        Some((cut, _)) => format!("{}…", body[..cut].trim_end()),
+        None => body.to_owned(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reply_fallbacks_are_dropped() {
+        assert_eq!(strip_reply_fallback("> <@a:b> hi\n> there\n\nsure"), "sure");
+        assert_eq!(strip_reply_fallback("plain > text"), "plain > text");
+        assert_eq!(strip_reply_fallback("> quote only"), "");
+    }
+
+    #[test]
+    fn long_bodies_are_cut_on_a_character() {
+        let long = "é".repeat(MAX_BODY_CHARS + 10);
+        let cut = truncate(&long);
+        assert_eq!(cut.chars().count(), MAX_BODY_CHARS + 1);
+        assert!(cut.ends_with('…'));
+        assert_eq!(truncate("  short  "), "short");
+    }
+}

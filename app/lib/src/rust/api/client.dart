@@ -54,6 +54,12 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// `None` when there's nothing to show or for other kinds of link.
   Future<LinkPreview?> linkPreview({required String url});
 
+  /// Mark a room read up to its newest message.
+  Future<void> markRead({required String roomId});
+
+  /// Mark every unread channel of a server read.
+  Future<void> markServerRead({required String spaceId});
+
   /// A room's joined members grouped by role, most senior first. Pass the
   /// room's server so its named roles are used.
   Future<List<MemberGroup>> members({required String roomId, String? serverId});
@@ -75,6 +81,12 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// next launch. Re-save it periodically in case tokens rotated.
   String sessionJson();
 
+  /// When a room notifies: every message, mentions only, or never.
+  Future<void> setNotifyLevel({required String roomId, required NotifyLevel level});
+
+  /// Set every joined channel of a server to `level`.
+  Future<void> setServerNotifyLevel({required String spaceId, required NotifyLevel level});
+
   /// Start the background sync loop. Calling it again while running does nothing.
   Stream<SyncStatus> startSync();
 
@@ -83,6 +95,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   Future<Uint8List> thumbnail({required String mxc, required int size});
 
   String? userId();
+
+  /// Stream messages that should notify, as they arrive while syncing.
+  /// Catching up after startup doesn't notify; the unread counts show it.
+  Stream<MessageNotification> watchNotifications();
 
   /// Stream this session's encryption status: current value first, then changes.
   Stream<Security> watchSecurity();
