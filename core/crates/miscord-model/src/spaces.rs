@@ -1,0 +1,453 @@
+//! Turns the loose Matrix space graph into Discord-style servers.
+//!
+//! Mapping:
+//! - a top-level space is a [`Server`]
+//! - a sub-space directly under a server is a [`Category`]
+//! - rooms are [`Channel`]s; rooms in deeper sub-spaces are flattened into
+//!   their category, because Discord only has one level of nesting
+//!
+//! Children are ordered the way the Matrix spec orders `m.space.child`
+//! events: by a valid `order` string first, then by the child event's
+//! timestamp, then by room ID.
+
+use std::cmp::Ordering;
+use std::collections::{BTreeMap, BTreeSet};
+
+use serde::{Deserialize, Serialize};
+
+/// What kind of room this is, as far as the UI cares.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum RoomKind {
+    #[default]
+    Text,
+    Voice,
+    Space,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum JoinRule {
+    Public,
+    #[default]
+    Invite,
+    Knock,
+    /// Anyone who is a member of one of these rooms (usually the parent space) may join.
+    Restricted { allow: Vec<String> },
+    KnockRestricted { allow: Vec<String> },
+    Private,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct UnreadCounts {
+    pub notifications: u64,
+    pub highlights: u64,
+    /// Unread messages that did not trigger a notification (Discord's bold channel name).
+    pub has_unread: bool,
+}
+
+impl UnreadCounts {
+    fn add(&mut self, other: UnreadCounts) {
+        self.notifications += other.notifications;
+        self.highlights += other.highlights;
+        self.has_unread |= other.has_unread;
+    }
+}
+
+/// One `m.space.child` link.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct ChildLink {
+    pub room_id: String,
+    /// Servers to join the child through.
+    pub via: Vec<String>,
+    pub order: Option<String>,
+    pub suggested: bool,
+    /// `origin_server_ts` of the `m.space.child` event, used as an ordering tiebreak.
+    pub origin_server_ts: u64,
+}
+
+/// Everything the tree builder needs to know about one room.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct RoomSnapshot {
+    pub room_id: String,
+    pub name: Option<String>,
+    pub topic: Option<String>,
+    pub avatar_url: Option<String>,
+    pub kind: RoomKind,
+    pub joined: bool,
+    pub is_direct: bool,
+    pub join_rule: JoinRule,
+    /// Only meaningful for spaces.
+    pub children: Vec<ChildLink>,
+    pub unread: UnreadCounts,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Channel {
+    pub room_id: String,
+    /// `None` when we only know the room through a parent's `m.space.child` link.
+    pub name: Option<String>,
+    pub topic: Option<String>,
+    pub kind: RoomKind,
+    pub joined: bool,
+    pub suggested: bool,
+    pub via: Vec<String>,
+    pub unread: UnreadCounts,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Category {
+    pub space_id: String,
+    pub name: Option<String>,
+    pub channels: Vec<Channel>,
+    pub unread: UnreadCounts,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Server {
+    pub space_id: String,
+    pub name: Option<String>,
+    pub avatar_url: Option<String>,
+    /// Rooms directly under the server, shown above the categories.
+    pub channels: Vec<Channel>,
+    pub categories: Vec<Category>,
+    pub unread: UnreadCounts,
+}
+
+impl Server {
+    /// Unjoined `suggested` channels: what to auto-join when the user joins this server.
+    pub fn suggested_to_join(&self) -> Vec<&Channel> {
+        self.channels
+            .iter()
+            .chain(self.categories.iter().flat_map(|c| &c.channels))
+            .filter(|c| c.suggested && !c.joined)
+            .collect()
+    }
+}
+
+/// The spec only honours `order` strings of at most 50 printable ASCII characters.
+fn valid_order(order: &Option<String>) -> Option<&str> {
+    order
+        .as_deref()
+        .filter(|o| o.len() <= 50 && o.bytes().all(|b| (0x20..=0x7e).contains(&b)))
+}
+
+fn spec_child_order(a: &ChildLink, b: &ChildLink) -> Ordering {
+    match (valid_order(&a.order), valid_order(&b.order)) {
+        (Some(x), Some(y)) => x.cmp(y),
+        (Some(_), None) => Ordering::Less,
+        (None, Some(_)) => Ordering::Greater,
+        (None, None) => Ordering::Equal,
+    }
+    .then(a.origin_server_ts.cmp(&b.origin_server_ts))
+    .then_with(|| a.room_id.cmp(&b.room_id))
+}
+
+fn sorted_children(room: &RoomSnapshot) -> Vec<&ChildLink> {
+    let mut children: Vec<_> = room.children.iter().collect();
+    children.sort_by(|a, b| spec_child_order(a, b));
+    children
+}
+
+struct Index<'a> {
+    rooms: BTreeMap<&'a str, &'a RoomSnapshot>,
+}
+
+impl<'a> Index<'a> {
+    fn new(rooms: &'a [RoomSnapshot]) -> Self {
+        Self { rooms: rooms.iter().map(|r| (r.room_id.as_str(), r)).collect() }
+    }
+
+    fn get(&self, id: &str) -> Option<&'a RoomSnapshot> {
+        self.rooms.get(id).copied()
+    }
+
+    fn is_space(&self, id: &str) -> bool {
+        self.get(id).is_some_and(|r| r.kind == RoomKind::Space)
+    }
+
+    fn joined_spaces(&self) -> impl Iterator<Item = &'a RoomSnapshot> + '_ {
+        self.rooms.values().copied().filter(|r| r.kind == RoomKind::Space && r.joined)
+    }
+
+    fn channel(&self, link: &ChildLink) -> Channel {
+        match self.get(&link.room_id) {
+            Some(room) => Channel {
+                room_id: room.room_id.clone(),
+                name: room.name.clone(),
+                topic: room.topic.clone(),
+                kind: room.kind,
+                joined: room.joined,
+                suggested: link.suggested,
+                via: link.via.clone(),
+                unread: if room.joined { room.unread } else { UnreadCounts::default() },
+            },
+            None => Channel {
+                room_id: link.room_id.clone(),
+                name: None,
+                topic: None,
+                kind: RoomKind::Text,
+                joined: false,
+                suggested: link.suggested,
+                via: link.via.clone(),
+                unread: UnreadCounts::default(),
+            },
+        }
+    }
+
+    /// Depth-first flatten of every non-space room under `space`.
+    fn flatten_into(&self, space: &RoomSnapshot, visited: &mut BTreeSet<String>, out: &mut Vec<Channel>) {
+        for link in sorted_children(space) {
+            if !visited.insert(link.room_id.clone()) {
+                continue;
+            }
+            match self.get(&link.room_id) {
+                Some(child) if child.kind == RoomKind::Space => self.flatten_into(child, visited, out),
+                _ => out.push(self.channel(link)),
+            }
+        }
+    }
+
+    fn server(&self, space: &RoomSnapshot) -> Server {
+        let mut visited = BTreeSet::from([space.room_id.clone()]);
+        let mut channels = Vec::new();
+        let mut categories = Vec::new();
+
+        for link in sorted_children(space) {
+            if !visited.insert(link.room_id.clone()) {
+                continue;
+            }
+            match self.get(&link.room_id) {
+                Some(sub) if sub.kind == RoomKind::Space => {
+                    let mut cat_channels = Vec::new();
+                    self.flatten_into(sub, &mut visited, &mut cat_channels);
+                    categories.push(Category {
+                        space_id: sub.room_id.clone(),
+                        name: sub.name.clone(),
+                        unread: sum_unread(&cat_channels),
+                        channels: cat_channels,
+                    });
+                }
+                _ => channels.push(self.channel(link)),
+            }
+        }
+
+        let mut unread = sum_unread(&channels);
+        categories.iter().for_each(|c| unread.add(c.unread));
+
+        Server {
+            space_id: space.room_id.clone(),
+            name: space.name.clone(),
+            avatar_url: space.avatar_url.clone(),
+            channels,
+            categories,
+            unread,
+        }
+    }
+
+    /// Every room reachable from `roots` through space-child links.
+    fn reachable(&self, roots: &[&str]) -> BTreeSet<String> {
+        let mut seen = BTreeSet::new();
+        let mut stack: Vec<String> = roots.iter().map(|s| s.to_string()).collect();
+        while let Some(id) = stack.pop() {
+            if !seen.insert(id.clone()) {
+                continue;
+            }
+            if let Some(room) = self.get(&id) {
+                stack.extend(room.children.iter().map(|c| c.room_id.clone()));
+            }
+        }
+        seen
+    }
+}
+
+fn sum_unread(channels: &[Channel]) -> UnreadCounts {
+    let mut total = UnreadCounts::default();
+    channels.iter().for_each(|c| total.add(c.unread));
+    total
+}
+
+/// Build the server list from every room the client knows about.
+///
+/// A joined space is a server when no other joined space lists it as a
+/// child. Spaces only reachable through a cycle are promoted to servers so
+/// they never silently disappear. Servers are returned sorted by room ID;
+/// the user's own server ordering is a client preference layered on top.
+pub fn build_servers(rooms: &[RoomSnapshot]) -> Vec<Server> {
+    let index = Index::new(rooms);
+
+    let child_of_joined_space: BTreeSet<&str> = index
+        .joined_spaces()
+        .flat_map(|s| s.children.iter().map(|c| c.room_id.as_str()))
+        .collect();
+
+    let mut roots: Vec<&str> = index
+        .joined_spaces()
+        .map(|s| s.room_id.as_str())
+        .filter(|id| !child_of_joined_space.contains(id))
+        .collect();
+
+    let reachable = index.reachable(&roots);
+    roots.extend(
+        index
+            .joined_spaces()
+            .map(|s| s.room_id.as_str())
+            .filter(|id| !reachable.contains(*id)),
+    );
+
+    // Promoting one member of a cycle makes the rest of it reachable, so
+    // only keep promoted roots that aren't already inside another root.
+    let mut servers = Vec::new();
+    let mut covered = BTreeSet::new();
+    for id in roots {
+        if covered.contains(id) {
+            continue;
+        }
+        let space = index.get(id).expect("root comes from the index");
+        covered.extend(index.reachable(&[id]));
+        servers.push(index.server(space));
+    }
+    servers.sort_by(|a, b| a.space_id.cmp(&b.space_id));
+    servers
+}
+
+/// Joined, non-DM, non-space rooms that no joined space contains.
+pub fn orphan_rooms(rooms: &[RoomSnapshot]) -> Vec<&RoomSnapshot> {
+    let index = Index::new(rooms);
+    let roots: Vec<&str> = index.joined_spaces().map(|s| s.room_id.as_str()).collect();
+    let in_space = index.reachable(&roots);
+    rooms
+        .iter()
+        .filter(|r| r.joined && !r.is_direct && !index.is_space(&r.room_id) && !in_space.contains(&r.room_id))
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn room(id: &str, kind: RoomKind) -> RoomSnapshot {
+        RoomSnapshot {
+            room_id: id.into(),
+            name: Some(id.trim_start_matches('!').into()),
+            kind,
+            joined: true,
+            ..Default::default()
+        }
+    }
+
+    fn space(id: &str, children: &[&str]) -> RoomSnapshot {
+        RoomSnapshot {
+            children: children
+                .iter()
+                .enumerate()
+                .map(|(i, c)| ChildLink { room_id: c.to_string(), origin_server_ts: i as u64, ..Default::default() })
+                .collect(),
+            ..room(id, RoomKind::Space)
+        }
+    }
+
+    fn ids(channels: &[Channel]) -> Vec<&str> {
+        channels.iter().map(|c| c.room_id.as_str()).collect()
+    }
+
+    #[test]
+    fn subspaces_become_categories_and_deeper_rooms_flatten() {
+        let rooms = vec![
+            space("!server", &["!rules", "!text", "!voice"]),
+            room("!rules", RoomKind::Text),
+            space("!text", &["!general", "!deep"]),
+            room("!general", RoomKind::Text),
+            space("!deep", &["!memes"]),
+            room("!memes", RoomKind::Text),
+            space("!voice", &["!lounge"]),
+            room("!lounge", RoomKind::Voice),
+        ];
+
+        let servers = build_servers(&rooms);
+        assert_eq!(servers.len(), 1);
+        let s = &servers[0];
+        assert_eq!(ids(&s.channels), ["!rules"]);
+        assert_eq!(s.categories.len(), 2);
+        assert_eq!(s.categories[0].space_id, "!text");
+        assert_eq!(ids(&s.categories[0].channels), ["!general", "!memes"]);
+        assert_eq!(s.categories[1].channels[0].kind, RoomKind::Voice);
+    }
+
+    #[test]
+    fn spec_ordering_order_field_then_timestamp_then_id() {
+        let mut s = space("!s", &[]);
+        s.children = vec![
+            ChildLink { room_id: "!late".into(), origin_server_ts: 9, ..Default::default() },
+            ChildLink { room_id: "!b".into(), order: Some("b".into()), origin_server_ts: 5, ..Default::default() },
+            ChildLink { room_id: "!a".into(), order: Some("a".into()), origin_server_ts: 6, ..Default::default() },
+            ChildLink { room_id: "!early".into(), origin_server_ts: 1, ..Default::default() },
+            // Non-printable order strings are ignored, falling back to the timestamp.
+            ChildLink { room_id: "!bad".into(), order: Some("\u{7f}".into()), origin_server_ts: 2, ..Default::default() },
+        ];
+        let servers = build_servers(&[s]);
+        assert_eq!(ids(&servers[0].channels), ["!a", "!b", "!early", "!bad", "!late"]);
+    }
+
+    #[test]
+    fn nested_joined_space_is_not_its_own_server() {
+        let rooms = vec![space("!top", &["!sub"]), space("!sub", &[])];
+        let servers = build_servers(&rooms);
+        assert_eq!(servers.len(), 1);
+        assert_eq!(servers[0].space_id, "!top");
+    }
+
+    #[test]
+    fn subspace_of_unjoined_parent_is_a_server() {
+        let mut parent = space("!parent", &["!sub"]);
+        parent.joined = false;
+        let servers = build_servers(&[parent, space("!sub", &[])]);
+        assert_eq!(servers.len(), 1);
+        assert_eq!(servers[0].space_id, "!sub");
+    }
+
+    #[test]
+    fn cycles_still_produce_one_server() {
+        let rooms = vec![space("!a", &["!b"]), space("!b", &["!a", "!room"]), room("!room", RoomKind::Text)];
+        let servers = build_servers(&rooms);
+        assert_eq!(servers.len(), 1);
+        let all: Vec<_> = servers[0].categories.iter().flat_map(|c| ids(&c.channels)).collect();
+        assert_eq!(all, ["!room"]);
+    }
+
+    #[test]
+    fn unknown_children_are_placeholder_channels_and_suggested_ones_auto_join() {
+        let mut s = space("!s", &[]);
+        s.children = vec![
+            ChildLink { room_id: "!welcome".into(), suggested: true, ..Default::default() },
+            ChildLink { room_id: "!offtopic".into(), ..Default::default() },
+        ];
+        let servers = build_servers(&[s]);
+        let ch = &servers[0].channels[0];
+        assert_eq!((ch.name.as_deref(), ch.joined), (None, false));
+        assert_eq!(ids(&servers[0].suggested_to_join().into_iter().cloned().collect::<Vec<_>>()), ["!welcome"]);
+    }
+
+    #[test]
+    fn unread_rolls_up_from_joined_channels_only() {
+        let mut a = room("!a", RoomKind::Text);
+        a.unread = UnreadCounts { notifications: 3, highlights: 1, has_unread: true };
+        let mut b = room("!b", RoomKind::Text);
+        b.unread.notifications = 2;
+        let mut gone = room("!gone", RoomKind::Text);
+        gone.joined = false;
+        gone.unread.notifications = 50;
+
+        let rooms = vec![space("!s", &["!a", "!cat"]), space("!cat", &["!b", "!gone"]), a, b, gone];
+        let s = &build_servers(&rooms)[0];
+        assert_eq!(s.categories[0].unread.notifications, 2);
+        assert_eq!(s.unread, UnreadCounts { notifications: 5, highlights: 1, has_unread: true });
+    }
+
+    #[test]
+    fn orphans_exclude_dms_spaces_and_space_rooms() {
+        let mut dm = room("!dm", RoomKind::Text);
+        dm.is_direct = true;
+        let rooms = vec![space("!s", &["!in"]), room("!in", RoomKind::Text), room("!loose", RoomKind::Text), dm];
+        let orphans: Vec<_> = orphan_rooms(&rooms).iter().map(|r| r.room_id.as_str()).collect();
+        assert_eq!(orphans, ["!loose"]);
+    }
+}

@@ -1,0 +1,13 @@
+[package]
+name = "miscord-model"
+description = "Pure data model for Miscord: Discord-style servers/categories/channels and roles on top of Matrix spaces"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+bitflags.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

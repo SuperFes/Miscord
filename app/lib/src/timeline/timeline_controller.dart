@@ -1,0 +1,253 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../rust/api/timeline.dart';
+import '../rust/api/timeline_types.dart';
+import 'uploads.dart';
+
+/// Applies a batch of timeline diffs to [entries] in place.
+///
+/// Mirrors eyeball-im's `VectorDiff` semantics, which is what the Rust side
+/// forwards unchanged.
+void applyDiffs(List<TimelineEntry> entries, List<TimelineDiff> diffs) {
+  for (final diff in diffs) {
+    switch (diff) {
+      case TimelineDiff_Append(:final values):
+        entries.addAll(values);
+      case TimelineDiff_Clear():
+        entries.clear();
+      case TimelineDiff_PushFront(:final value):
+        entries.insert(0, value);
+      case TimelineDiff_PushBack(:final value):
+        entries.add(value);
+      case TimelineDiff_PopFront():
+        entries.removeAt(0);
+      case TimelineDiff_PopBack():
+        entries.removeLast();
+      case TimelineDiff_Insert(:final index, :final value):
+        entries.insert(index, value);
+      case TimelineDiff_Set(:final index, :final value):
+        entries[index] = value;
+      case TimelineDiff_Remove(:final index):
+        entries.removeAt(index);
+      case TimelineDiff_Truncate(:final length):
+        entries.removeRange(length, entries.length);
+      case TimelineDiff_Reset(:final values):
+        entries
+          ..clear()
+          ..addAll(values);
+    }
+  }
+}
+
+/// Messages from the same sender within this window stack under one header.
+const groupWindow = Duration(minutes: 7);
+
+/// Whether [current] continues [previous]'s group, Discord-style: same
+/// sender, close together, and not a reply (replies always get a header).
+bool continuesGroup(TimelineEntry? previous, TimelineEntry current) {
+  if (previous is! TimelineEntry_Event || current is! TimelineEntry_Event) return false;
+  final a = previous.field0;
+  final b = current.field0;
+  if (a.sender != b.sender || b.replyTo != null) return false;
+  if (a.content is EntryContent_Notice || b.content is EntryContent_Notice) return false;
+  final gap = (b.timestampMs - a.timestampMs).toInt();
+  return gap >= 0 && gap < groupWindow.inMilliseconds;
+}
+
+/// We stop counting as typing after this long without a keystroke.
+const typingIdle = Duration(seconds: 5);
+
+/// How often typing is reported while it continues. The SDK only sends a
+/// renewal every 3 seconds; this just keeps calls off every keystroke.
+const typingRenew = Duration(seconds: 1);
+
+/// Some attachments couldn't be sent; they are back in
+/// [TimelineController.attachments].
+class UploadFailed implements Exception {
+  UploadFailed(this.message, {required this.captionLost});
+
+  final String message;
+
+  /// The message text went with a failed file, so the composer should keep it.
+  final bool captionLost;
+
+  @override
+  String toString() => message;
+}
+
+/// Owns one room's timeline handle and the entries it streams.
+class TimelineController extends ChangeNotifier {
+  TimelineController(this.timeline) {
+    _sub = timeline.watch().listen((diffs) {
+      applyDiffs(entries, diffs);
+      notifyListeners();
+    });
+    _typingSub = timeline.watchTyping().listen((users) {
+      typing = users;
+      notifyListeners();
+    });
+  }
+
+  final RoomTimeline timeline;
+  final List<TimelineEntry> entries = [];
+  late final StreamSubscription<List<TimelineDiff>> _sub;
+  late final StreamSubscription<List<String>> _typingSub;
+
+  /// Who else is typing, as user IDs.
+  List<String> typing = const [];
+
+  bool _composing = false;
+  Timer? _composingIdle;
+
+  /// Running until typing may be reported again.
+  Timer? _composingRenew;
+
+  bool _paginating = false;
+  bool reachedStart = false;
+
+  /// Set when loading history failed; automatic loading stops until the
+  /// user scrolls up again.
+  bool paginationFailed = false;
+
+  /// Message being replied to, shown above the composer.
+  EventEntry? replyingTo;
+
+  /// Message being edited in the composer.
+  EventEntry? editing;
+
+  /// Files waiting in the composer, sent with the next message.
+  final List<PendingUpload> attachments = [];
+
+  void attach(Iterable<PendingUpload> files) {
+    attachments.addAll(files);
+    notifyListeners();
+  }
+
+  void detach(PendingUpload file) {
+    attachments.remove(file);
+    notifyListeners();
+  }
+
+  /// Call as the message box changes: typing notices go out while there's
+  /// text and stop on sending, clearing the box, or a few idle seconds.
+  void composing(bool active) {
+    _composingIdle?.cancel();
+    if (active) _composingIdle = Timer(typingIdle, () => composing(false));
+    // The server forgets a notice after its timeout, so keep renewing it.
+    if (active == _composing && (!active || (_composingRenew?.isActive ?? false))) return;
+    _composing = active;
+    _composingRenew?.cancel();
+    if (active) _composingRenew = Timer(typingRenew, () {});
+    timeline.setTyping(typing: active).catchError((Object e) => debugPrint('typing notice: $e'));
+  }
+
+  Future<void> loadOlder() async {
+    if (_paginating || reachedStart) return;
+    _paginating = true;
+    paginationFailed = false;
+    try {
+      reachedStart = await timeline.paginateBack(count: 40);
+    } catch (_) {
+      paginationFailed = true;
+      rethrow;
+    } finally {
+      _paginating = false;
+      notifyListeners();
+    }
+  }
+
+  void replyTo(EventEntry? event) {
+    replyingTo = event;
+    editing = null;
+    notifyListeners();
+  }
+
+  void edit(EventEntry? event) {
+    editing = event;
+    replyingTo = null;
+    notifyListeners();
+  }
+
+  /// The newest message we can edit, for the composer's up-arrow shortcut.
+  EventEntry? get lastEditable {
+    for (final e in entries.reversed) {
+      if (e is TimelineEntry_Event && e.field0.isOwn && e.field0.editable) return e.field0;
+    }
+    return null;
+  }
+
+  Future<void> submit(String markdown) async {
+    final text = markdown.trim();
+    composing(false);
+    final editing = this.editing;
+    final replyingTo = this.replyingTo;
+    this.editing = null;
+    this.replyingTo = null;
+    notifyListeners();
+    if (editing != null) {
+      if (text.isEmpty) {
+        await timeline.redact(item: editing.id);
+      } else {
+        await timeline.edit(item: editing.id, markdown: text);
+      }
+      return;
+    }
+    var replyId = switch (replyingTo?.id) {
+      ItemId_Event(:final field0) => field0,
+      _ => null,
+    };
+    final files = List.of(attachments);
+    if (files.isEmpty) {
+      if (text.isNotEmpty) await timeline.send(markdown: text, replyTo: replyId);
+      return;
+    }
+    attachments.clear();
+    notifyListeners();
+
+    // One file carries the text as its caption, which every client shows
+    // with the file. With several, the text goes first as its own message.
+    String? caption = files.length == 1 && text.isNotEmpty ? text : null;
+    if (files.length > 1 && text.isNotEmpty) {
+      try {
+        await timeline.send(markdown: text, replyTo: replyId);
+      } catch (_) {
+        attach(files);
+        rethrow;
+      }
+      replyId = null;
+    }
+    final failed = <PendingUpload>[];
+    final errors = <String>[];
+    for (final file in files) {
+      try {
+        final path = file.path;
+        if (path != null) {
+          await timeline.sendFile(path: path, caption: caption, replyTo: replyId);
+        } else {
+          await timeline.sendBytes(data: file.bytes!, filename: file.name, caption: caption, replyTo: replyId);
+        }
+        replyId = null;
+      } catch (e) {
+        failed.add(file);
+        errors.add('Couldn\'t send ${file.name}: $e');
+      }
+    }
+    if (failed.isNotEmpty) {
+      attach(failed);
+      throw UploadFailed(errors.join('\n'), captionLost: caption != null);
+    }
+  }
+
+  @override
+  void dispose() {
+    composing(false);
+    _composingIdle?.cancel();
+    _composingRenew?.cancel();
+    _sub.cancel();
+    _typingSub.cancel();
+    timeline.dispose();
+    super.dispose();
+  }
+}

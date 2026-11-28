@@ -1,0 +1,799 @@
+//! A room's message timeline, as plain data the UI can render.
+//!
+//! Wraps matrix-sdk-ui's [`Timeline`], which already folds edits, reactions,
+//! redactions and local echoes into the items they belong to. Here those
+//! items are flattened into [`TimelineEntry`] values and the SDK's list diffs
+//! are passed through as [`EntryDiff`]s, so the UI can patch its list rather
+//! than rebuild it.
+
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use futures_util::{Stream, StreamExt};
+use matrix_sdk::Room;
+use matrix_sdk::attachment::{AttachmentInfo, BaseAudioInfo, BaseFileInfo, BaseImageInfo, BaseVideoInfo};
+use matrix_sdk::room::edit::EditedContent;
+use matrix_sdk::ruma::api::client::receipt::create_receipt::v3::ReceiptType;
+use matrix_sdk::ruma::events::room::MediaSource;
+use matrix_sdk::ruma::events::room::message::{
+    MessageFormat, MessageType, RoomMessageEventContent, RoomMessageEventContentWithoutRelation,
+    TextMessageEventContent,
+};
+use matrix_sdk::ruma::{OwnedEventId, OwnedTransactionId, OwnedUserId, UInt, UserId};
+use matrix_sdk_ui::eyeball_im::VectorDiff;
+use matrix_sdk::ruma::events::room::member::MembershipChange as MemberChange;
+use matrix_sdk::ruma::events::{AnySyncStateEvent, AnySyncTimelineEvent, StateEventContentChange, SyncStateEvent};
+use matrix_sdk::ruma::room_version_rules::RoomVersionRules;
+use matrix_sdk_ui::timeline::{
+    AnyOtherStateEventContentChange, AttachmentConfig, AttachmentSource, EventSendState, EventTimelineItem, MembershipChange, MsgLikeKind, RoomExt,
+    Timeline, TimelineDetails, TimelineEventItemId, TimelineItem, TimelineItemContent, TimelineItemKind,
+    VirtualTimelineItem, default_event_filter,
+};
+use serde::Serialize;
+use tokio::sync::broadcast::error::RecvError;
+
+use crate::session::{Error, Result};
+
+/// How the UI refers to an event when acting on it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub enum ItemId {
+    Event(String),
+    /// A local echo that hasn't reached the server yet.
+    Transaction(String),
+}
+
+impl From<TimelineEventItemId> for ItemId {
+    fn from(id: TimelineEventItemId) -> Self {
+        match id {
+            TimelineEventItemId::EventId(e) => Self::Event(e.to_string()),
+            TimelineEventItemId::TransactionId(t) => Self::Transaction(t.to_string()),
+        }
+    }
+}
+
+impl TryFrom<&ItemId> for TimelineEventItemId {
+    type Error = Error;
+
+    fn try_from(id: &ItemId) -> Result<Self> {
+        Ok(match id {
+            ItemId::Event(e) => Self::EventId(OwnedEventId::try_from(e.as_str())?),
+            ItemId::Transaction(t) => Self::TransactionId(OwnedTransactionId::from(t.as_str())),
+        })
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub enum MediaKind {
+    Image,
+    Video,
+    Audio,
+    File,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub enum EntryContent {
+    Text {
+        body: String,
+        /// `org.matrix.custom.html` formatted body, when the sender included one.
+        html: Option<String>,
+        emote: bool,
+        notice: bool,
+        edited: bool,
+        /// Only emoji: rendered large, like Discord's jumbo emoji.
+        emoji_only: bool,
+    },
+    Media {
+        kind: MediaKind,
+        filename: String,
+        /// Text sent with the file, in Markdown-ish plain text.
+        caption: Option<String>,
+        /// Bytes, when the sender said.
+        size: Option<u64>,
+        /// Serialized [`MediaSource`], to download (and decrypt) the file later.
+        source_json: Option<String>,
+        width: Option<u32>,
+        height: Option<u32>,
+        /// MIME type, when the sender said.
+        mimetype: Option<String>,
+        /// Length of audio and video, in milliseconds.
+        duration_ms: Option<u64>,
+        /// Serialized [`MediaSource`] of a preview image, such as a video's poster frame.
+        thumbnail_json: Option<String>,
+        /// A GIF or other animated image, to show whole: thumbnails don't move.
+        animated: bool,
+    },
+    Sticker {
+        body: String,
+        source_json: Option<String>,
+        width: Option<u32>,
+        height: Option<u32>,
+    },
+    Poll { question: String },
+    Redacted,
+    UnableToDecrypt,
+    /// Membership, profile and other state changes, as one line of text
+    /// that starts with who did it. `room` is a room the change refers to,
+    /// such as the channel added to a server, for the UI to name.
+    Notice { text: String, room: Option<String> },
+    Unsupported { description: String },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Reaction {
+    pub key: String,
+    pub count: u32,
+    pub by_me: bool,
+    pub senders: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ReplyPreview {
+    pub event_id: String,
+    /// `None` until the replied-to event has been loaded.
+    pub sender: Option<String>,
+    pub sender_name: Option<String>,
+    pub body: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub enum SendState {
+    Sent,
+    /// Waiting for the server. For uploads, `sent` of `total` bytes are
+    /// done; `total` is 0 when there is nothing to upload or no progress yet.
+    Sending { sent: u64, total: u64 },
+    Failed { message: String, recoverable: bool },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct EventEntry {
+    pub id: ItemId,
+    pub sender: String,
+    pub sender_name: Option<String>,
+    pub sender_avatar: Option<String>,
+    pub timestamp_ms: u64,
+    pub is_own: bool,
+    pub editable: bool,
+    pub can_reply: bool,
+    pub highlighted: bool,
+    pub content: EntryContent,
+    pub reactions: Vec<Reaction>,
+    pub reply_to: Option<ReplyPreview>,
+    pub thread_replies: u32,
+    pub send_state: SendState,
+    /// Who has read up to this message and no further, most recent first.
+    /// Leaves out us and the sender.
+    pub read_by: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub enum TimelineEntry {
+    Event(Box<EventEntry>),
+    DateDivider { timestamp_ms: u64 },
+    ReadMarker,
+    TimelineStart,
+    /// Something the SDK added that we don't render.
+    Other,
+}
+
+/// [`VectorDiff`] with our entries instead of SDK items.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub enum EntryDiff {
+    Append { values: Vec<TimelineEntry> },
+    Clear,
+    PushFront { value: TimelineEntry },
+    PushBack { value: TimelineEntry },
+    PopFront,
+    PopBack,
+    Insert { index: u32, value: TimelineEntry },
+    Set { index: u32, value: TimelineEntry },
+    Remove { index: u32 },
+    Truncate { length: u32 },
+    Reset { values: Vec<TimelineEntry> },
+}
+
+fn entries(items: impl IntoIterator<Item = Arc<TimelineItem>>, me: &UserId) -> Vec<TimelineEntry> {
+    items.into_iter().map(|i| entry(&i, me)).collect()
+}
+
+fn diff(diff: VectorDiff<Arc<TimelineItem>>, me: &UserId) -> EntryDiff {
+    match diff {
+        VectorDiff::Append { values } => EntryDiff::Append { values: entries(values, me) },
+        VectorDiff::Clear => EntryDiff::Clear,
+        VectorDiff::PushFront { value } => EntryDiff::PushFront { value: entry(&value, me) },
+        VectorDiff::PushBack { value } => EntryDiff::PushBack { value: entry(&value, me) },
+        VectorDiff::PopFront => EntryDiff::PopFront,
+        VectorDiff::PopBack => EntryDiff::PopBack,
+        VectorDiff::Insert { index, value } => EntryDiff::Insert { index: index as u32, value: entry(&value, me) },
+        VectorDiff::Set { index, value } => EntryDiff::Set { index: index as u32, value: entry(&value, me) },
+        VectorDiff::Remove { index } => EntryDiff::Remove { index: index as u32 },
+        VectorDiff::Truncate { length } => EntryDiff::Truncate { length: length as u32 },
+        VectorDiff::Reset { values } => EntryDiff::Reset { values: entries(values, me) },
+    }
+}
+
+/// `me` is the logged-in user, to mark our own reactions.
+pub fn entry(item: &TimelineItem, me: &UserId) -> TimelineEntry {
+    match item.kind() {
+        TimelineItemKind::Event(event) => TimelineEntry::Event(Box::new(event_entry(event, me))),
+        TimelineItemKind::Virtual(VirtualTimelineItem::DateDivider(ts)) => {
+            TimelineEntry::DateDivider { timestamp_ms: ts.0.into() }
+        }
+        TimelineItemKind::Virtual(VirtualTimelineItem::ReadMarker) => TimelineEntry::ReadMarker,
+        TimelineItemKind::Virtual(VirtualTimelineItem::TimelineStart) => TimelineEntry::TimelineStart,
+        #[allow(unreachable_patterns)]
+        _ => TimelineEntry::Other,
+    }
+}
+
+fn event_entry(event: &EventTimelineItem, me: &UserId) -> EventEntry {
+    let (sender_name, sender_avatar) = match event.sender_profile() {
+        TimelineDetails::Ready(p) => (p.display_name.clone(), p.avatar_url.as_ref().map(|u| u.to_string())),
+        _ => (None, None),
+    };
+    let msg_like = event.content().as_msglike();
+    let who = display_name(event.sender(), sender_name.as_deref());
+
+    EventEntry {
+        id: event.identifier().into(),
+        sender: event.sender().to_string(),
+        sender_name,
+        sender_avatar,
+        timestamp_ms: event.timestamp().0.into(),
+        is_own: event.is_own(),
+        editable: event.is_editable(),
+        can_reply: event.can_be_replied_to(),
+        highlighted: event.is_highlighted(),
+        content: content(event.content(), event.contains_only_emojis(), &who),
+        reactions: event
+            .reactions()
+            .iter()
+            .map(|(key, senders)| Reaction {
+                key: key.clone(),
+                count: senders.len() as u32,
+                by_me: senders.contains_key(me),
+                senders: senders.keys().map(|u| u.to_string()).collect(),
+            })
+            .collect(),
+        reply_to: msg_like.and_then(|m| m.in_reply_to.as_ref()).map(|r| {
+            let (sender, sender_name, body) = match &r.event {
+                TimelineDetails::Ready(e) => (
+                    Some(e.sender.to_string()),
+                    match &e.sender_profile {
+                        TimelineDetails::Ready(p) => p.display_name.clone(),
+                        _ => None,
+                    },
+                    Some(summary(&e.content, &display_name(&e.sender, None))),
+                ),
+                _ => (None, None, None),
+            };
+            ReplyPreview { event_id: r.event_id.to_string(), sender, sender_name, body }
+        }),
+        thread_replies: msg_like.and_then(|m| m.thread_summary.as_ref()).map_or(0, |t| t.num_replies),
+        send_state: match event.send_state() {
+            None | Some(EventSendState::Sent { .. }) => SendState::Sent,
+            Some(EventSendState::NotSentYet { progress }) => {
+                let p = progress.as_ref().map(|p| &p.progress);
+                SendState::Sending {
+                    sent: p.map_or(0, |p| p.current as u64),
+                    total: p.map_or(0, |p| p.total as u64),
+                }
+            }
+            Some(EventSendState::SendingFailed { error, is_recoverable }) => {
+                SendState::Failed { message: error.to_string(), recoverable: *is_recoverable }
+            }
+        },
+        read_by: read_by(event, me),
+    }
+}
+
+fn read_by(event: &EventTimelineItem, me: &UserId) -> Vec<String> {
+    let mut receipts: Vec<_> = event
+        .read_receipts()
+        .iter()
+        .filter(|(user, _)| *user != me && *user != event.sender())
+        .collect();
+    receipts.sort_by_key(|(_, r)| std::cmp::Reverse(r.ts));
+    receipts.into_iter().map(|(user, _)| user.to_string()).collect()
+}
+
+/// A display name, falling back to the localpart of the user ID.
+fn display_name(user: &UserId, name: Option<&str>) -> String {
+    name.filter(|n| !n.trim().is_empty()).map_or_else(|| user.localpart().to_owned(), str::to_owned)
+}
+
+/// One-line summary of any content, for reply previews.
+fn summary(content: &TimelineItemContent, who: &str) -> String {
+    match self::content(content, false, who) {
+        EntryContent::Text { body, .. } => body,
+        EntryContent::Media { caption: Some(caption), .. } => caption,
+        EntryContent::Media { filename, .. } => filename,
+        EntryContent::Sticker { body, .. } => body,
+        EntryContent::Poll { question } => question,
+        EntryContent::Redacted => "Message deleted".into(),
+        EntryContent::UnableToDecrypt => "Unable to decrypt".into(),
+        EntryContent::Notice { text, .. } => text,
+        EntryContent::Unsupported { description } => description,
+    }
+}
+
+struct MediaParts<'a> {
+    filename: &'a str,
+    caption: Option<&'a str>,
+    source: &'a MediaSource,
+    bytes: Option<UInt>,
+    dims: Option<(u32, u32)>,
+    mimetype: Option<&'a str>,
+    duration: Option<std::time::Duration>,
+    thumbnail: Option<&'a MediaSource>,
+    animated: bool,
+}
+
+fn media(kind: MediaKind, m: MediaParts<'_>) -> EntryContent {
+    EntryContent::Media {
+        kind,
+        filename: m.filename.to_owned(),
+        caption: m.caption.map(str::to_owned),
+        size: m.bytes.map(u64::from),
+        source_json: serde_json::to_string(m.source).ok(),
+        width: m.dims.map(|s| s.0),
+        height: m.dims.map(|s| s.1),
+        mimetype: m.mimetype.map(str::to_owned),
+        duration_ms: m.duration.map(|d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX)),
+        thumbnail_json: m.thumbnail.and_then(|t| serde_json::to_string(t).ok()),
+        // Senders don't always set the flag, so a GIF counts whatever it says.
+        animated: kind == MediaKind::Image
+            && (m.animated
+                || m.mimetype == Some("image/gif")
+                || m.filename.to_ascii_lowercase().ends_with(".gif")),
+    }
+}
+
+fn content(content: &TimelineItemContent, emoji_only: bool, who: &str) -> EntryContent {
+    match content {
+        TimelineItemContent::MsgLike(m) => match &m.kind {
+            MsgLikeKind::Message(msg) => {
+                let edited = msg.is_edited();
+                let text = |body: &str, formatted: Option<&matrix_sdk::ruma::events::room::message::FormattedBody>, emote, notice| {
+                    EntryContent::Text {
+                        body: body.to_owned(),
+                        html: formatted.filter(|f| f.format == MessageFormat::Html).map(|f| f.body.clone()),
+                        emote,
+                        notice,
+                        edited,
+                        emoji_only,
+                    }
+                };
+                let dims = |w: Option<_>, h: Option<_>| match (w, h) {
+                    (Some(w), Some(h)) => Some((u32::try_from(w).unwrap_or(0), u32::try_from(h).unwrap_or(0))),
+                    _ => None,
+                };
+                match msg.msgtype() {
+                    MessageType::Text(t) => text(&t.body, t.formatted.as_ref(), false, false),
+                    MessageType::Emote(t) => text(&t.body, t.formatted.as_ref(), true, false),
+                    MessageType::Notice(t) => text(&t.body, t.formatted.as_ref(), false, true),
+                    MessageType::Image(i) => media(
+                        MediaKind::Image,
+                        MediaParts {
+                            filename: i.filename(),
+                            caption: i.caption(),
+                            source: &i.source,
+                            bytes: i.info.as_ref().and_then(|i| i.size),
+                            dims: i.info.as_ref().and_then(|i| dims(i.width, i.height)),
+                            mimetype: i.info.as_ref().and_then(|i| i.mimetype.as_deref()),
+                            duration: None,
+                            thumbnail: i.info.as_ref().and_then(|i| i.thumbnail_source.as_ref()),
+                            animated: i.info.as_ref().and_then(|i| i.is_animated) == Some(true),
+                        },
+                    ),
+                    MessageType::Video(v) => media(
+                        MediaKind::Video,
+                        MediaParts {
+                            filename: v.filename(),
+                            caption: v.caption(),
+                            source: &v.source,
+                            bytes: v.info.as_ref().and_then(|i| i.size),
+                            dims: v.info.as_ref().and_then(|i| dims(i.width, i.height)),
+                            mimetype: v.info.as_ref().and_then(|i| i.mimetype.as_deref()),
+                            duration: v.info.as_ref().and_then(|i| i.duration),
+                            thumbnail: v.info.as_ref().and_then(|i| i.thumbnail_source.as_ref()),
+                            animated: false,
+                        },
+                    ),
+                    MessageType::Audio(a) => media(
+                        MediaKind::Audio,
+                        MediaParts {
+                            filename: a.filename(),
+                            caption: a.caption(),
+                            source: &a.source,
+                            bytes: a.info.as_ref().and_then(|i| i.size),
+                            dims: None,
+                            mimetype: a.info.as_ref().and_then(|i| i.mimetype.as_deref()),
+                            duration: a.info.as_ref().and_then(|i| i.duration),
+                            thumbnail: None,
+                            animated: false,
+                        },
+                    ),
+                    MessageType::File(f) => media(
+                        MediaKind::File,
+                        MediaParts {
+                            filename: f.filename(),
+                            caption: f.caption(),
+                            source: &f.source,
+                            bytes: f.info.as_ref().and_then(|i| i.size),
+                            dims: None,
+                            mimetype: f.info.as_ref().and_then(|i| i.mimetype.as_deref()),
+                            duration: None,
+                            thumbnail: f.info.as_ref().and_then(|i| i.thumbnail_source.as_ref()),
+                            animated: false,
+                        },
+                    ),
+                    other => EntryContent::Text {
+                        body: other.body().to_owned(),
+                        html: None,
+                        emote: false,
+                        notice: false,
+                        edited,
+                        emoji_only: false,
+                    },
+                }
+            }
+            MsgLikeKind::Sticker(s) => {
+                let c = s.content();
+                EntryContent::Sticker {
+                    body: c.body.clone(),
+                    source_json: serde_json::to_string(&MediaSource::from(c.source.clone())).ok(),
+                    width: c.info.width.and_then(|w| u32::try_from(w).ok()),
+                    height: c.info.height.and_then(|h| u32::try_from(h).ok()),
+                }
+            }
+            MsgLikeKind::Poll(p) => EntryContent::Poll { question: p.results().question },
+            MsgLikeKind::Redacted => EntryContent::Redacted,
+            MsgLikeKind::UnableToDecrypt(_) => EntryContent::UnableToDecrypt,
+            _ => EntryContent::Unsupported { description: "Unsupported message".into() },
+        },
+        TimelineItemContent::MembershipChange(m) => {
+            let who = m.display_name().unwrap_or_else(|| m.user_id().to_string());
+            let what = match m.change() {
+                Some(MembershipChange::Joined | MembershipChange::InvitationAccepted) => "joined",
+                Some(MembershipChange::Left) => "left",
+                Some(MembershipChange::Banned | MembershipChange::KickedAndBanned) => "was banned",
+                Some(MembershipChange::Unbanned) => "was unbanned",
+                Some(MembershipChange::Kicked) => "was kicked",
+                Some(MembershipChange::Invited) => "was invited",
+                Some(MembershipChange::InvitationRejected) => "declined the invitation",
+                Some(MembershipChange::InvitationRevoked) => "had their invitation revoked",
+                Some(MembershipChange::Knocked) => "asked to join",
+                _ => "updated their membership",
+            };
+            EntryContent::Notice { text: format!("{who} {what}"), room: None }
+        }
+        TimelineItemContent::ProfileChange(p) => {
+            let text = match p.displayname_change() {
+                Some(change) => match (&change.old, &change.new) {
+                    (Some(old), Some(new)) => format!("{old} is now known as {new}"),
+                    (None, Some(new)) => format!("{who} set their name to {new}"),
+                    (Some(old), None) => format!("{old} removed their display name"),
+                    (None, None) => format!("{who} updated their profile"),
+                },
+                None => format!("{who} changed their avatar"),
+            };
+            EntryContent::Notice { text, room: None }
+        }
+        TimelineItemContent::OtherState(s) => other_state(s.content(), s.state_key(), who),
+        _ => EntryContent::Unsupported { description: "Unsupported event".into() },
+    }
+}
+
+fn other_state(change: &AnyOtherStateEventContentChange, state_key: &str, who: &str) -> EntryContent {
+    use AnyOtherStateEventContentChange as S;
+    let mut room = None;
+    let what = match change {
+        S::RoomName(StateEventContentChange::Original { content, .. }) => {
+            format!("changed the name to {}", content.name)
+        }
+        S::RoomName(_) => "removed the name".to_owned(),
+        S::RoomTopic(_) => "changed the topic".to_owned(),
+        S::RoomAvatar(_) => "changed the icon".to_owned(),
+        S::RoomCreate(_) => "created this".to_owned(),
+        S::RoomEncryption(_) => "turned on end-to-end encryption".to_owned(),
+        S::RoomPowerLevels(_) => "updated roles and permissions".to_owned(),
+        S::RoomJoinRules(_) => "changed who can join".to_owned(),
+        S::RoomPinnedEvents(_) => "changed the pinned messages".to_owned(),
+        S::SpaceChild(change) => {
+            room = Some(state_key.to_owned());
+            match change {
+                StateEventContentChange::Original { content, .. } if !content.via.is_empty() => "added".to_owned(),
+                _ => "removed".to_owned(),
+            }
+        }
+        _ => "changed the settings".to_owned(),
+    };
+    EntryContent::Notice { text: format!("{who} {what}"), room }
+}
+
+/// A file to send: one on disk, or bytes such as a pasted image.
+#[derive(Debug, Clone)]
+pub enum Upload {
+    Path(PathBuf),
+    Bytes { data: Vec<u8>, filename: String },
+}
+
+/// The MIME type and event metadata for a file, from its name and, for
+/// images, its header (pasted images often come without a useful name).
+fn describe(filename: &str, data: &[u8]) -> (mime::Mime, AttachmentInfo) {
+    let size = UInt::new(data.len() as u64);
+    let dims = imagesize::blob_size(data).ok();
+    let sniffed = imagesize::image_type(data).ok().and_then(|t| {
+        use imagesize::ImageType as T;
+        Some(match t {
+            T::Png => mime::IMAGE_PNG,
+            T::Jpeg => mime::IMAGE_JPEG,
+            T::Gif => mime::IMAGE_GIF,
+            T::Webp => "image/webp".parse().ok()?,
+            _ => return None,
+        })
+    });
+    // An image's header beats its name.
+    let mime = sniffed
+        .or_else(|| mime_guess::from_path(filename).first())
+        .unwrap_or(mime::APPLICATION_OCTET_STREAM);
+    let info = match mime.type_() {
+        mime::IMAGE => AttachmentInfo::Image(BaseImageInfo {
+            width: dims.and_then(|d| UInt::new(d.width as u64)),
+            height: dims.and_then(|d| UInt::new(d.height as u64)),
+            size,
+            is_animated: (mime == mime::IMAGE_GIF).then_some(true),
+            ..Default::default()
+        }),
+        mime::VIDEO => AttachmentInfo::Video(BaseVideoInfo { size, ..Default::default() }),
+        mime::AUDIO => AttachmentInfo::Audio(BaseAudioInfo { size, ..Default::default() }),
+        _ => AttachmentInfo::File(BaseFileInfo { size }),
+    };
+    (mime, info)
+}
+
+/// What a timeline is for, which decides what it shows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TimelineKind {
+    /// A DM or a room outside any server: everything.
+    Standalone,
+    /// A channel in a server: joins, leaves and profile changes are left out,
+    /// because the server's activity feed shows each of them once.
+    ServerChannel,
+    /// A server's space room, shown as its activity feed.
+    ServerActivity,
+}
+
+fn is_member_noise(event: &AnySyncTimelineEvent) -> bool {
+    let AnySyncTimelineEvent::State(AnySyncStateEvent::RoomMember(SyncStateEvent::Original(ev))) = event else {
+        return false;
+    };
+    matches!(
+        ev.membership_change(),
+        MemberChange::Joined
+            | MemberChange::Left
+            | MemberChange::InvitationAccepted
+            | MemberChange::ProfileChanged { .. }
+            | MemberChange::None
+    )
+}
+
+fn server_channel_filter(event: &AnySyncTimelineEvent, rules: &RoomVersionRules) -> bool {
+    !is_member_noise(event) && default_event_filter(event, rules)
+}
+
+/// A room's live timeline.
+pub struct RoomTimeline {
+    timeline: Timeline,
+    me: OwnedUserId,
+}
+
+impl RoomTimeline {
+    pub async fn open(room: &Room, kind: TimelineKind) -> Result<Self> {
+        let builder = room.timeline_builder();
+        let builder = match kind {
+            TimelineKind::ServerChannel => builder.event_filter(server_channel_filter),
+            TimelineKind::Standalone | TimelineKind::ServerActivity => builder,
+        };
+        Ok(Self {
+            timeline: builder.build().await.map_err(|e| Error::Timeline(e.to_string()))?,
+            me: room.own_user_id().to_owned(),
+        })
+    }
+
+    /// Current entries plus a stream of batched diffs.
+    pub async fn subscribe(&self) -> (Vec<TimelineEntry>, impl Stream<Item = Vec<EntryDiff>> + use<>) {
+        let (items, stream) = self.timeline.subscribe().await;
+        let me = self.me.clone();
+        let stream = stream.map(move |diffs| diffs.into_iter().map(|d| diff(d, &me)).collect());
+        (entries(items, &self.me), stream)
+    }
+
+    /// Load older messages. Returns `true` once the start of the room is reached.
+    pub async fn paginate_back(&self, count: u16) -> Result<bool> {
+        self.timeline.paginate_backwards(count).await.map_err(|e| Error::Timeline(e.to_string()))
+    }
+
+    /// Send a message written in Markdown, optionally as a reply.
+    pub async fn send(&self, markdown: &str, reply_to: Option<&str>) -> Result<()> {
+        let result = match reply_to {
+            Some(event_id) => {
+                let content = RoomMessageEventContentWithoutRelation::text_markdown(markdown);
+                self.timeline.send_reply(content, OwnedEventId::try_from(event_id)?).await
+            }
+            None => self.timeline.send(RoomMessageEventContent::text_markdown(markdown).into()).await,
+        };
+        result.map(|_| ()).map_err(|e| Error::Timeline(e.to_string()))
+    }
+
+    /// Upload a file and send it, with an optional Markdown caption. The
+    /// send queue shows it in the timeline straight away, reports upload
+    /// progress there, and encrypts it in encrypted rooms.
+    pub async fn send_attachment(&self, upload: Upload, caption: Option<&str>, reply_to: Option<&str>) -> Result<()> {
+        let (data, filename) = match upload {
+            Upload::Bytes { data, filename } => (data, filename),
+            Upload::Path(path) => {
+                let filename = path
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .ok_or_else(|| Error::Media(format!("can't send {}", path.display())))?
+                    .to_owned();
+                let data = tokio::task::spawn_blocking(move || std::fs::read(path))
+                    .await
+                    .map_err(|e| Error::Media(e.to_string()))??;
+                (data, filename)
+            }
+        };
+        let client = self.timeline.room().client();
+        if let Ok(max) = client.load_or_fetch_max_upload_size().await
+            && data.len() as u64 > u64::from(max)
+        {
+            return Err(Error::Media(format!(
+                "{filename} is {}, over the server's {} limit",
+                megabytes(data.len() as u64),
+                megabytes(max.into())
+            )));
+        }
+        let (mime, info) = describe(&filename, &data);
+        let config = AttachmentConfig {
+            info: Some(info),
+            caption: caption.map(str::trim).filter(|c| !c.is_empty()).map(TextMessageEventContent::markdown),
+            in_reply_to: reply_to.map(OwnedEventId::try_from).transpose()?,
+            ..Default::default()
+        };
+        self.timeline
+            .send_attachment(AttachmentSource::Data { bytes: data, filename }, mime, config)
+            .use_send_queue()
+            .await
+            .map_err(|e| Error::Timeline(e.to_string()))
+    }
+
+    pub async fn edit(&self, item: &ItemId, markdown: &str) -> Result<()> {
+        let content = EditedContent::RoomMessage(RoomMessageEventContentWithoutRelation::text_markdown(markdown));
+        self.timeline.edit(&item.try_into()?, content).await.map_err(|e| Error::Timeline(e.to_string()))
+    }
+
+    pub async fn toggle_reaction(&self, item: &ItemId, key: &str) -> Result<()> {
+        self.timeline
+            .toggle_reaction(&item.try_into()?, key)
+            .await
+            .map(|_| ())
+            .map_err(|e| Error::Timeline(e.to_string()))
+    }
+
+    pub async fn redact(&self, item: &ItemId, reason: Option<&str>) -> Result<()> {
+        self.timeline.redact(&item.try_into()?, reason).await.map_err(|e| Error::Timeline(e.to_string()))
+    }
+
+    /// Load the event a reply points at, so its preview fills in.
+    pub async fn fetch_reply(&self, event_id: &str) -> Result<()> {
+        self.timeline
+            .fetch_details_for_event(&OwnedEventId::try_from(event_id)?)
+            .await
+            .map_err(|e| Error::Timeline(e.to_string()))
+    }
+
+    /// Who else is typing, after every change.
+    pub fn typing(&self) -> impl Stream<Item = Vec<String>> + use<> {
+        let (guard, rx) = self.timeline.room().subscribe_to_typing_notifications();
+        futures_util::stream::unfold((guard, rx), |(guard, mut rx)| async move {
+            loop {
+                match rx.recv().await {
+                    Ok(users) => return Some((users.iter().map(ToString::to_string).collect(), (guard, rx))),
+                    Err(RecvError::Lagged(_)) => continue,
+                    Err(RecvError::Closed) => return None,
+                }
+            }
+        })
+    }
+
+    /// Tell the room we are or have stopped typing. The SDK skips repeats
+    /// within its resend window, so this can be called on every keystroke.
+    pub async fn set_typing(&self, typing: bool) -> Result<()> {
+        self.timeline.room().typing_notice(typing).await.map_err(|e| Error::Timeline(e.to_string()))
+    }
+
+    pub async fn mark_read(&self) -> Result<()> {
+        self.timeline
+            .mark_as_read(ReceiptType::Read)
+            .await
+            .map(|_| ())
+            .map_err(|e| Error::Timeline(e.to_string()))
+    }
+}
+
+fn megabytes(bytes: u64) -> String {
+    format!("{:.1} MB", bytes as f64 / 1_000_000.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use matrix_sdk::ruma::serde::Raw;
+    use serde_json::json;
+
+    use super::*;
+
+    fn member(membership: &str, prev: Option<serde_json::Value>, name: &str) -> AnySyncTimelineEvent {
+        let mut ev = json!({
+            "type": "m.room.member",
+            "state_key": "@alice:x",
+            "sender": "@alice:x",
+            "event_id": "$1",
+            "origin_server_ts": 1,
+            "content": { "membership": membership, "displayname": name },
+        });
+        if let Some(prev) = prev {
+            ev["unsigned"] = json!({ "prev_content": prev });
+        }
+        Raw::<AnySyncTimelineEvent>::from_json_string(ev.to_string()).unwrap().deserialize().unwrap()
+    }
+
+    const PNG_1X1: &[u8] = &[
+        0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, b'I', b'H', b'D', b'R', 0, 0, 0, 3, 0, 0, 0, 2, 8,
+        6, 0, 0, 0,
+    ];
+
+    #[test]
+    fn pasted_images_are_sniffed() {
+        let (mime, info) = describe("clipboard", PNG_1X1);
+        assert_eq!(mime, mime::IMAGE_PNG);
+        let AttachmentInfo::Image(info) = info else { panic!("not an image") };
+        assert_eq!((info.width, info.height), (UInt::new(3), UInt::new(2)));
+    }
+
+    #[test]
+    fn files_are_typed_by_name() {
+        assert_eq!(describe("notes.pdf", b"%PDF").0, mime::APPLICATION_PDF);
+        assert!(matches!(describe("clip.mp4", b"").1, AttachmentInfo::Video(_)));
+        assert_eq!(describe("mystery", b"??").0, mime::APPLICATION_OCTET_STREAM);
+        // A PNG saved as .png keeps its own type.
+        assert_eq!(describe("shot.png", PNG_1X1).0, mime::IMAGE_PNG);
+    }
+
+    #[test]
+    fn joins_leaves_and_renames_are_noise() {
+        assert!(is_member_noise(&member("join", None, "Alice")));
+        assert!(is_member_noise(&member("leave", Some(json!({ "membership": "join" })), "Alice")));
+        let rename = member("join", Some(json!({ "membership": "join", "displayname": "Al" })), "Alice");
+        assert!(is_member_noise(&rename));
+    }
+
+    #[test]
+    fn moderation_and_messages_stay_in_channels() {
+        let mut kick = member("leave", Some(json!({ "membership": "join" })), "Alice");
+        if let AnySyncTimelineEvent::State(AnySyncStateEvent::RoomMember(SyncStateEvent::Original(ev))) = &mut kick {
+            ev.sender = "@mod:x".try_into().unwrap();
+        }
+        assert!(!is_member_noise(&kick), "a kick is channel-specific");
+
+        let message = json!({
+            "type": "m.room.message",
+            "sender": "@alice:x",
+            "event_id": "$2",
+            "origin_server_ts": 1,
+            "content": { "msgtype": "m.text", "body": "hi" },
+        });
+        let message = Raw::<AnySyncTimelineEvent>::from_json_string(message.to_string()).unwrap().deserialize().unwrap();
+        assert!(!is_member_noise(&message));
+    }
+}

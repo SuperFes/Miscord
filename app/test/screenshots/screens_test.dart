@@ -1,0 +1,140 @@
+// Renders whole screens with sample data to PNGs under goldens/, so the
+// look can be checked without a homeserver. Regenerate after UI changes:
+//
+//   flutter test --update-goldens test/screenshots
+//
+// Renders use the bundled Inter font, the SDK's Material Icons and, when
+// present, the system's Noto Color Emoji and Noto Sans Mono.
+
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter/services.dart' show FontLoader;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/media.dart';
+import 'package:miscord/src/screens/home_screen.dart';
+import 'package:miscord/src/timeline/composer.dart';
+import 'package:miscord/src/timeline/timeline_controller.dart';
+import 'package:miscord/src/timeline/uploads.dart';
+import 'package:miscord/src/theme.dart';
+
+import 'fake_client.dart';
+
+const _emojiFont = '/usr/share/fonts/noto-emoji/Noto-COLRv1.ttf';
+const _monoFont = '/usr/share/fonts/noto/NotoSansMono-Regular.ttf';
+
+Future<void> _loadFont(String family, List<String> paths) async {
+  final loader = FontLoader(family);
+  for (final path in paths) {
+    final file = File(path);
+    if (file.existsSync()) loader.addFont(file.readAsBytes().then((b) => ByteData.sublistView(b)));
+  }
+  await loader.load();
+}
+
+Future<void> _loadFonts() async {
+  final weights = ['Regular', 'Italic', 'Medium', 'SemiBold', 'Bold', 'ExtraBold'];
+  await _loadFont('Inter', [for (final w in weights) 'assets/fonts/Inter-$w.ttf']);
+  final flutterRoot = Platform.environment['FLUTTER_ROOT'] ?? '/Development/Flutter';
+  await _loadFont('MaterialIcons', ['$flutterRoot/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);
+  await _loadFont('Noto Color Emoji', [_emojiFont]);
+  await _loadFont('monospace', [_monoFont]);
+}
+
+ThemeData _theme() {
+  final theme = buildTheme(Brightness.dark);
+  return theme.copyWith(
+    textTheme: theme.textTheme.apply(fontFamily: 'Inter', fontFamilyFallback: const ['Noto Color Emoji']),
+  );
+}
+
+/// Pumps until images have decoded. Decoding is real async work, so it has
+/// to run outside the fake clock.
+Future<void> _settleImages(WidgetTester tester) async {
+  for (var round = 0; round < 3; round++) {
+    await tester.pump();
+    await tester.runAsync(() async {
+      for (final element in find.byType(Image).evaluate()) {
+        await precacheImage((element.widget as Image).image, element);
+      }
+    });
+    await tester.pump(const Duration(milliseconds: 300));
+  }
+}
+
+Future<void> _render(WidgetTester tester, Size size, String golden) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+
+  await tester.pumpWidget(
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: _theme(),
+      home: DefaultTextStyle.merge(
+        style: const TextStyle(fontFamilyFallback: ['Noto Color Emoji']),
+        child: HomeScreen(
+          client: FakeClient(),
+          media: FixtureMedia(),
+          onSessionChanged: () {},
+          onLogout: () {},
+          initialServer: '!haven',
+          initialRoom: '!miscord',
+        ),
+      ),
+    ),
+  );
+  await _settleImages(tester);
+  await expectLater(find.byType(HomeScreen), matchesGoldenFile('goldens/$golden'));
+}
+
+Future<void> _renderComposer(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(760, 300);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+
+  final controller = TimelineController(FakeTimeline(const []))
+    ..attach([
+      PendingUpload.bytes(File('test/fixtures/landscape.png').readAsBytesSync(), name: 'sunset-final.png'),
+      PendingUpload.file('test/fixtures/README.txt', name: 'changelog.txt'),
+    ]);
+  addTearDown(controller.dispose);
+  await tester.pumpWidget(
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: _theme(),
+      home: MediaScope(
+        cache: MediaCache(FixtureMedia()),
+        child: Scaffold(
+          backgroundColor: _theme().extension<MiscordColors>()!.chat,
+          body: Align(
+            alignment: Alignment.bottomCenter,
+            child: Composer(controller: controller, roomName: 'miscord-dev', onError: (_) {}),
+          ),
+        ),
+      ),
+    ),
+  );
+  await _settleImages(tester);
+  await expectLater(find.byType(Scaffold), matchesGoldenFile('goldens/composer_attachments.png'));
+}
+
+void main() {
+  setUpAll(_loadFonts);
+
+  testWidgets('desktop: server, channel, members', (tester) async {
+    await _render(tester, const Size(1440, 900), 'home_desktop.png');
+  });
+
+  testWidgets('narrow desktop: member list collapses', (tester) async {
+    await _render(tester, const Size(860, 760), 'home_narrow.png');
+  });
+
+  testWidgets('phone: conversation', (tester) async {
+    await _render(tester, const Size(400, 860), 'home_phone.png');
+  });
+
+  testWidgets('composer: attachments waiting to send', _renderComposer);
+}

@@ -1,0 +1,879 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../media.dart';
+import '../rust/api/timeline_types.dart';
+import '../rust/api/types.dart';
+import '../theme.dart';
+import '../widgets/avatar.dart';
+import '../widgets/emoji_picker.dart';
+import '../widgets/roles.dart';
+import 'attachments.dart';
+import 'receipts.dart';
+import 'uploads.dart';
+
+/// Reactions offered in the hover bar and long-press sheet.
+const quickReactions = ['👍', '❤️', '😂', '🎉', '😮', '😢', '🔥', '👀'];
+
+/// Callbacks a message can trigger.
+class MessageActions {
+  const MessageActions({
+    required this.onReact,
+    required this.onReply,
+    required this.onEdit,
+    required this.onDelete,
+    required this.onNeedReply,
+    required this.roomName,
+    this.memberOf,
+  });
+
+  final void Function(EventEntry event, String key) onReact;
+  final ValueChanged<EventEntry> onReply;
+  final ValueChanged<EventEntry> onEdit;
+  final ValueChanged<EventEntry> onDelete;
+
+  /// The replied-to event isn't loaded yet; ask for it.
+  final ValueChanged<String> onNeedReply;
+
+  /// Name of a room a notice refers to, if known.
+  final String? Function(String roomId) roomName;
+
+  /// A room member's profile and role, for name badges and read receipts.
+  final Member? Function(String userId)? memberOf;
+}
+
+String formatTime(BuildContext context, BigInt timestampMs) {
+  final time = DateTime.fromMillisecondsSinceEpoch(timestampMs.toInt());
+  return MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(time));
+}
+
+String formatStamp(BuildContext context, BigInt timestampMs) {
+  final time = DateTime.fromMillisecondsSinceEpoch(timestampMs.toInt());
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final day = DateTime(time.year, time.month, time.day);
+  final clock = formatTime(context, timestampMs);
+  if (day == today) return clock;
+  if (day == today.subtract(const Duration(days: 1))) return 'Yesterday at $clock';
+  return '${MaterialLocalizations.of(context).formatCompactDate(time)}, $clock';
+}
+
+class MessageTile extends StatefulWidget {
+  const MessageTile({super.key, required this.event, required this.grouped, required this.actions});
+
+  final EventEntry event;
+
+  /// Continues the previous message's group: no avatar or name.
+  final bool grouped;
+  final MessageActions actions;
+
+  @override
+  State<MessageTile> createState() => _MessageTileState();
+}
+
+class _MessageTileState extends State<MessageTile> {
+  bool _hover = false;
+  bool _requestedReply = false;
+
+  bool get _hasActions => widget.event.content is! EntryContent_Redacted;
+
+  void _showSheet() {
+    if (!_hasActions) return;
+    final e = widget.event;
+    final a = widget.actions;
+    final body = switch (e.content) {
+      EntryContent_Text(:final body) => body,
+      _ => null,
+    };
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: context.colors.sidebar,
+      showDragHandle: true,
+      builder: (sheet) {
+        void run(VoidCallback f) {
+          Navigator.pop(sheet);
+          f();
+        }
+
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    for (final r in quickReactions.take(6))
+                      IconButton(
+                        onPressed: () => run(() => a.onReact(e, r)),
+                        icon: Text(r, style: const TextStyle(fontSize: 26)),
+                      ),
+                  ],
+                ),
+              ),
+              if (e.canReply)
+                ListTile(
+                  leading: const Icon(Icons.reply_rounded),
+                  title: const Text('Reply'),
+                  onTap: () => run(() => a.onReply(e)),
+                ),
+              if (e.editable)
+                ListTile(
+                  leading: const Icon(Icons.edit_rounded),
+                  title: const Text('Edit'),
+                  onTap: () => run(() => a.onEdit(e)),
+                ),
+              if (body != null)
+                ListTile(
+                  leading: const Icon(Icons.copy_rounded),
+                  title: const Text('Copy text'),
+                  onTap: () => run(() => Clipboard.setData(ClipboardData(text: body))),
+                ),
+              if (e.isOwn)
+                ListTile(
+                  leading: Icon(Icons.delete_rounded, color: context.colors.mention),
+                  title: Text('Delete', style: TextStyle(color: context.colors.mention)),
+                  onTap: () => run(() => a.onDelete(e)),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  /// Faces of who has read this far, for the right-hand gutter.
+  Widget? _receipts() {
+    final readBy = widget.event.readBy;
+    if (readBy.isEmpty) return null;
+    return ReadReceipts(userIds: readBy, memberOf: widget.actions.memberOf);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final e = widget.event;
+    final receipts = _receipts();
+
+    if (e.content case EntryContent_Notice(:final text, :final room)) {
+      final subject = room == null ? null : widget.actions.roomName(room);
+      return _SystemLine(
+        text: room == null ? text : '$text ${subject == null ? 'a channel' : '#$subject'}',
+        stamp: formatStamp(context, e.timestampMs),
+        receipts: _receipts(),
+      );
+    }
+
+    final reply = e.replyTo;
+    if (reply != null && reply.body == null && !_requestedReply) {
+      _requestedReply = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => widget.actions.onNeedReply(reply.eventId));
+    }
+
+    final name = displayName(e.sender, e.senderName);
+    final role = widget.grouped ? null : widget.actions.memberOf?.call(e.sender)?.role;
+    // Like Discord, a role colours the name; without one, a stable per-user colour.
+    final nameColor = role != null ? roleColor(context, role) : userColor(e.sender);
+    final body = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (!widget.grouped)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 1),
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 2,
+              children: [
+                Text(
+                  name,
+                  style: TextStyle(color: nameColor, fontWeight: FontWeight.w600, fontSize: 15),
+                ),
+                if (role != null) RoleBadge(role: role),
+                Text(formatStamp(context, e.timestampMs), style: TextStyle(color: c.textFaint, fontSize: 12)),
+              ],
+            ),
+          ),
+        Opacity(
+          opacity: e.sendState is SendState_Sending ? 0.55 : 1,
+          child: _Content(event: e, name: name),
+        ),
+        if (e.sendState case SendState_Sending(:final sent, :final total) when total > BigInt.zero)
+          _UploadProgress(sent: sent.toInt(), total: total.toInt()),
+        if (e.sendState case SendState_Failed(:final message))
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text('Failed to send: $message', style: TextStyle(color: c.mention, fontSize: 12)),
+          ),
+        if (e.reactions.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Wrap(
+              spacing: 4,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                for (final r in e.reactions) _ReactionChip(reaction: r, onTap: () => widget.actions.onReact(e, r.key)),
+                _AddReactionChip(onPick: (key) => widget.actions.onReact(e, key)),
+              ],
+            ),
+          ),
+      ],
+    );
+
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: GestureDetector(
+        onLongPress: _showSheet,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              margin: EdgeInsets.only(top: widget.grouped ? 0 : 14),
+              padding: const EdgeInsets.fromLTRB(16, 2, 48, 2),
+              decoration: BoxDecoration(
+                color: e.highlighted ? c.warning.withValues(alpha: 0.12) : (_hover ? c.hover : null),
+                border: e.highlighted ? Border(left: BorderSide(color: c.warning, width: 2)) : null,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (reply != null) _ReplyLine(reply: reply),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: 58,
+                        child: widget.grouped
+                            ? Padding(
+                                padding: const EdgeInsets.only(top: 3),
+                                child: Text(
+                                  _hover ? formatTime(context, e.timestampMs) : '',
+                                  style: TextStyle(color: c.textFaint, fontSize: 10.5),
+                                ),
+                              )
+                            : Padding(
+                                padding: const EdgeInsets.only(top: 2),
+                                child: Align(
+                                  alignment: Alignment.topLeft,
+                                  child: Avatar(userId: e.sender, name: name, mxc: e.senderAvatar),
+                                ),
+                              ),
+                      ),
+                      Expanded(child: body),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            if (receipts != null) Positioned(right: 6, bottom: 3, child: receipts),
+            if (_hover && _hasActions)
+              Positioned(
+                right: 16,
+                top: widget.grouped ? -14 : 0,
+                child: _HoverBar(event: e, actions: widget.actions),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Content extends StatelessWidget {
+  const _Content({required this.event, required this.name});
+
+  final EventEntry event;
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    // Markdown renders RichText, which doesn't pick up the theme font on its own.
+    final base = DefaultTextStyle.of(context).style.merge(TextStyle(color: c.text, fontSize: 15, height: 1.375));
+    final faint = TextStyle(color: c.textFaint, fontStyle: FontStyle.italic, fontSize: 14);
+
+    switch (event.content) {
+      case EntryContent_Text(:final body, :final emote, :final notice, :final edited, :final emojiOnly):
+        final edit = edited ? Text(' (edited)', style: TextStyle(color: c.textFaint, fontSize: 11)) : null;
+        if (emojiOnly) {
+          return Wrap(
+            crossAxisAlignment: WrapCrossAlignment.end,
+            children: [
+              Text(body, style: const TextStyle(fontSize: 44, height: 1.2)),
+              ?edit,
+            ],
+          );
+        }
+        final text = emote ? '_${name}_ $body' : body;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            MarkdownBody(
+              data: text,
+              selectable: true,
+              softLineBreak: true,
+              onTapLink: (_, href, _) {
+                if (href != null) launchUrl(Uri.parse(href), mode: LaunchMode.externalApplication);
+              },
+              styleSheet: _markdownStyle(context, notice ? base.copyWith(color: c.textMuted) : base),
+            ),
+            ?edit,
+          ],
+        );
+      case EntryContent_Media(
+        :final kind,
+        :final filename,
+        :final caption,
+        :final size,
+        :final sourceJson,
+        :final width,
+        :final height,
+        :final animated,
+      ):
+        final attachment = kind == MediaKind.image && sourceJson != null
+            ? _ImageAttachment(
+                sourceJson: sourceJson,
+                filename: filename,
+                width: width,
+                height: height,
+                // Thumbnails don't move, so GIFs come whole, unless they're huge.
+                whole: animated && (size == null || size < BigInt.from(_ImageAttachment.wholeLimit)),
+                animated: animated,
+                sent: event.sendState is SendState_Sent,
+              )
+            : mediaAttachment(event.content as EntryContent_Media, sent: event.sendState is SendState_Sent);
+        if (caption == null || caption.trim().isEmpty) return attachment;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            MarkdownBody(
+              data: caption,
+              selectable: true,
+              softLineBreak: true,
+              onTapLink: (_, href, _) {
+                if (href != null) launchUrl(Uri.parse(href), mode: LaunchMode.externalApplication);
+              },
+              styleSheet: _markdownStyle(context, base),
+            ),
+            attachment,
+          ],
+        );
+      case EntryContent_Sticker(:final body, :final sourceJson, :final width, :final height):
+        if (sourceJson == null) return Text('[sticker] $body', style: faint);
+        return _ImageAttachment(
+          sourceJson: sourceJson,
+          filename: body,
+          width: width,
+          height: height,
+          max: const Size(160, 160),
+          fallback: const Size(160, 160),
+          whole: true,
+          sticker: true,
+        );
+      case EntryContent_Poll(:final question):
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.poll_rounded, size: 18, color: c.accent),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(question, style: base.copyWith(fontWeight: FontWeight.w600)),
+            ),
+          ],
+        );
+      case EntryContent_Redacted():
+        return Text('Message deleted', style: faint);
+      case EntryContent_UnableToDecrypt():
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.lock_clock_rounded, size: 16, color: c.textFaint),
+            const SizedBox(width: 6),
+            Text('Waiting for the key to decrypt this message', style: faint),
+          ],
+        );
+      case EntryContent_Notice(:final text):
+        return Text(text, style: faint);
+      case EntryContent_Unsupported(:final description):
+        return Text(description, style: faint);
+    }
+  }
+}
+
+MarkdownStyleSheet _markdownStyle(BuildContext context, TextStyle base) {
+  final c = context.colors;
+  final mono = base.copyWith(fontFamily: 'monospace', fontSize: 13.5, backgroundColor: c.rail);
+  return MarkdownStyleSheet(
+    p: base,
+    a: base.copyWith(color: const Color(0xFF4FA3F7)),
+    code: mono,
+    codeblockDecoration: BoxDecoration(
+      color: c.rail,
+      borderRadius: BorderRadius.circular(6),
+      border: Border.all(color: c.elevated),
+    ),
+    codeblockPadding: const EdgeInsets.all(10),
+    blockquoteDecoration: BoxDecoration(
+      border: Border(left: BorderSide(color: c.textFaint, width: 4)),
+    ),
+    blockquotePadding: const EdgeInsets.only(left: 12),
+    blockquote: base.copyWith(color: c.textMuted),
+    h1: base.copyWith(fontSize: 24, fontWeight: FontWeight.w800),
+    h2: base.copyWith(fontSize: 20, fontWeight: FontWeight.w700),
+    h3: base.copyWith(fontSize: 17, fontWeight: FontWeight.w700),
+    listBullet: base,
+    strong: const TextStyle(fontWeight: FontWeight.w700),
+  );
+}
+
+/// The small "replying to" line above a reply, with Discord's curved connector.
+class _ReplyLine extends StatelessWidget {
+  const _ReplyLine({required this.reply});
+
+  final ReplyPreview reply;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final sender = reply.sender;
+    return Padding(
+      padding: const EdgeInsets.only(left: 20, bottom: 2),
+      child: Row(
+        children: [
+          Container(
+            width: 30,
+            height: 12,
+            margin: const EdgeInsets.only(top: 8, right: 4),
+            decoration: BoxDecoration(
+              border: Border(
+                top: BorderSide(color: c.textFaint, width: 2),
+                left: BorderSide(color: c.textFaint, width: 2),
+              ),
+              borderRadius: const BorderRadius.only(topLeft: Radius.circular(6)),
+            ),
+          ),
+          if (sender != null) ...[
+            Avatar(userId: sender, name: displayName(sender, reply.senderName), size: 16),
+            const SizedBox(width: 4),
+            Text(
+              displayName(sender, reply.senderName),
+              style: TextStyle(color: userColor(sender), fontWeight: FontWeight.w600, fontSize: 13),
+            ),
+            const SizedBox(width: 6),
+          ],
+          Expanded(
+            child: Text(
+              (reply.body ?? 'Loading message…').replaceAll('\n', ' '),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: c.textMuted, fontSize: 13),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReactionChip extends StatelessWidget {
+  const _ReactionChip({required this.reaction, required this.onTap});
+
+  final Reaction reaction;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final mine = reaction.byMe;
+    return Tooltip(
+      message: reaction.senders.map((s) => displayName(s, null)).join(', '),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 120),
+          height: 28,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          decoration: BoxDecoration(
+            color: mine ? c.accent.withValues(alpha: 0.18) : c.panel,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: mine ? c.accent : c.border),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(reaction.key, style: const TextStyle(fontSize: 15)),
+              const SizedBox(width: 5),
+              Text(
+                '${reaction.count}',
+                style: TextStyle(color: mine ? c.text : c.textMuted, fontWeight: FontWeight.w700, fontSize: 13),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Floating action bar shown on hover, top-right of the message.
+class _HoverBar extends StatelessWidget {
+  const _HoverBar({required this.event, required this.actions});
+
+  final EventEntry event;
+  final MessageActions actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    Widget button(IconData icon, String tip, VoidCallback onTap, {Color? color}) => Tooltip(
+      message: tip,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(4),
+        child: Padding(
+          padding: const EdgeInsets.all(6),
+          child: Icon(icon, size: 19, color: color ?? c.textMuted),
+        ),
+      ),
+    );
+
+    return Material(
+      color: c.elevated,
+      elevation: 4,
+      shadowColor: Colors.black54,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.all(2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final r in quickReactions.take(3))
+              InkWell(
+                onTap: () => actions.onReact(event, r),
+                borderRadius: BorderRadius.circular(4),
+                child: Padding(
+                  padding: const EdgeInsets.all(5),
+                  child: Text(r, style: const TextStyle(fontSize: 17)),
+                ),
+              ),
+            _ReactionMenu(onPick: (r) => actions.onReact(event, r)),
+            if (event.canReply) button(Icons.reply_rounded, 'Reply', () => actions.onReply(event)),
+            if (event.editable) button(Icons.edit_rounded, 'Edit', () => actions.onEdit(event)),
+            if (event.isOwn) button(Icons.delete_rounded, 'Delete', () => actions.onDelete(event), color: c.mention),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ReactionMenu extends StatelessWidget {
+  const _ReactionMenu({required this.onPick});
+
+  final ValueChanged<String> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return EmojiPickerAnchor(
+      onPick: onPick,
+      builder: (context, toggle, _) => Tooltip(
+        message: 'Add reaction',
+        child: InkWell(
+          onTap: toggle,
+          borderRadius: BorderRadius.circular(4),
+          child: Padding(
+            padding: const EdgeInsets.all(6),
+            child: Icon(Icons.add_reaction_outlined, size: 19, color: c.textMuted),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The faint smiley after a message's reactions, for adding another.
+class _AddReactionChip extends StatelessWidget {
+  const _AddReactionChip({required this.onPick});
+
+  final ValueChanged<String> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return EmojiPickerAnchor(
+      onPick: onPick,
+      builder: (context, toggle, open) => Tooltip(
+        message: 'Add reaction',
+        child: InkWell(
+          onTap: toggle,
+          borderRadius: BorderRadius.circular(8),
+          child: Container(
+            height: 28,
+            padding: const EdgeInsets.symmetric(horizontal: 7),
+            decoration: BoxDecoration(
+              color: open ? c.elevated : c.panel,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: c.border),
+            ),
+            child: Icon(Icons.add_reaction_outlined, size: 17, color: c.textMuted),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// An inline image, sized from the event's dimensions so the list doesn't
+/// jump when it loads. Tap to view it full size.
+class _ImageAttachment extends StatefulWidget {
+  const _ImageAttachment({
+    required this.sourceJson,
+    required this.filename,
+    this.width,
+    this.height,
+    this.max = const Size(420, 320),
+    this.fallback = const Size(320, 200),
+    this.whole = false,
+    this.animated = false,
+    this.sticker = false,
+    this.sent = true,
+  });
+
+  final String sourceJson;
+  final String filename;
+  final int? width;
+  final int? height;
+  final Size max;
+  final Size fallback;
+
+  /// Show the original file rather than a thumbnail, as for GIFs.
+  final bool whole;
+  final bool animated;
+
+  /// Stickers have no frame and don't open the viewer.
+  final bool sticker;
+
+  /// Finished uploading, so it can be saved.
+  final bool sent;
+
+  /// Bytes up to which an animated image is shown whole.
+  static const wholeLimit = 15 * 1000 * 1000;
+
+  @override
+  State<_ImageAttachment> createState() => _ImageAttachmentState();
+}
+
+class _ImageAttachmentState extends State<_ImageAttachment> {
+  Future<ImageProvider?>? _image;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _image ??= MediaScope.maybeOf(context)?.attachment(widget.sourceJson, widget.whole ? null : 800);
+  }
+
+  void _open() {
+    final full = MediaScope.maybeOf(context)?.attachment(widget.sourceJson, null);
+    if (full == null) return;
+    showImageViewer(context, full, filename: widget.filename, sourceJson: widget.sent ? widget.sourceJson : null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final size = fitSize(widget.width, widget.height, widget.max, fallback: widget.fallback);
+    final placeholder = widget.sticker
+        ? const SizedBox()
+        : Container(
+            color: c.panel,
+            alignment: Alignment.center,
+            child: Icon(Icons.image_outlined, color: c.textFaint, size: 32),
+          );
+    final image = SizedBox.fromSize(
+      size: size,
+      child: FutureBuilder<ImageProvider?>(
+        future: _image,
+        builder: (context, snap) => snap.data == null
+            ? placeholder
+            : Image(image: snap.data!, fit: widget.sticker ? BoxFit.contain : BoxFit.cover, gaplessPlayback: true),
+      ),
+    );
+    if (widget.sticker) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: Tooltip(message: widget.filename, waitDuration: const Duration(milliseconds: 800), child: image),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Tooltip(
+        message: widget.filename,
+        waitDuration: const Duration(milliseconds: 800),
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            onTap: _open,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Stack(
+                children: [
+                  image,
+                  if (widget.animated) const Positioned(left: 8, bottom: 8, child: GifBadge()),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The full-size image over a dark backdrop, zoomable, with its name and
+/// buttons to open, save and close along the top. Tap outside to close.
+void showImageViewer(
+  BuildContext context,
+  Future<ImageProvider?> image, {
+  required String filename,
+  String? sourceJson,
+}) {
+  showDialog<void>(
+    context: context,
+    barrierColor: Colors.black87,
+    builder: (dialog) {
+      Widget button(IconData icon, String tooltip, VoidCallback onPressed) => IconButton(
+        tooltip: tooltip,
+        onPressed: onPressed,
+        icon: Icon(icon, color: Colors.white),
+      );
+      return Stack(
+        children: [
+          Positioned.fill(child: GestureDetector(onTap: () => Navigator.pop(dialog))),
+          Positioned.fill(
+            child: FutureBuilder<ImageProvider?>(
+              future: image,
+              builder: (context, snap) => switch (snap) {
+                AsyncSnapshot(connectionState: ConnectionState.waiting) => const Center(
+                  child: CircularProgressIndicator(),
+                ),
+                AsyncSnapshot(data: final image?) => Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 56, 24, 24),
+                  child: InteractiveViewer(
+                    maxScale: 8,
+                    child: Center(child: Image(image: image)),
+                  ),
+                ),
+                _ => const Center(
+                  child: Text('Couldn\'t load the image', style: TextStyle(color: Colors.white70)),
+                ),
+              },
+            ),
+          ),
+          Positioned(
+            top: 8,
+            left: 16,
+            right: 8,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    filename,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                if (sourceJson != null) ...[
+                  button(Icons.open_in_new_rounded, 'Open', () => openAttachment(context, sourceJson, filename)),
+                  button(Icons.download_rounded, 'Download', () => saveAttachment(context, sourceJson, filename)),
+                ],
+                button(Icons.close_rounded, 'Close', () => Navigator.pop(dialog)),
+              ],
+            ),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+/// Progress of a file we're uploading, under its local echo.
+class _UploadProgress extends StatelessWidget {
+  const _UploadProgress({required this.sent, required this.total});
+
+  final int sent;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final fraction = (sent / total).clamp(0.0, 1.0);
+    return Container(
+      margin: const EdgeInsets.only(top: 6),
+      constraints: const BoxConstraints(maxWidth: 432),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Uploading… ${formatBytes(sent)} of ${formatBytes(total)}',
+            style: TextStyle(color: c.textMuted, fontSize: 12),
+          ),
+          const SizedBox(height: 4),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(2),
+            child: LinearProgressIndicator(value: fraction, minHeight: 4, color: c.accent, backgroundColor: c.panel),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Joins, leaves and other state changes: one compact line.
+class _SystemLine extends StatelessWidget {
+  const _SystemLine({required this.text, required this.stamp, this.receipts});
+
+  final String text;
+  final String stamp;
+  final Widget? receipts;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 6, 2),
+      child: Row(
+        children: [
+          SizedBox(width: 58, child: Icon(Icons.arrow_forward_rounded, size: 16, color: c.online)),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: text,
+                    style: TextStyle(color: c.textMuted, fontSize: 14),
+                  ),
+                  TextSpan(
+                    text: '  $stamp',
+                    style: TextStyle(color: c.textFaint, fontSize: 11.5),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          SizedBox(
+            width: 42,
+            child: Align(alignment: Alignment.centerRight, child: receipts),
+          ),
+        ],
+      ),
+    );
+  }
+}

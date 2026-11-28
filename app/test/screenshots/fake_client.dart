@@ -1,0 +1,401 @@
+// Sample data and stand-ins for the Rust core, so whole screens can be
+// rendered in tests. Everyone and everything here is made up.
+
+import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:miscord/src/media.dart';
+import 'package:miscord/src/rust/api/client.dart';
+import 'package:miscord/src/rust/api/timeline.dart';
+import 'package:miscord/src/rust/api/timeline_types.dart';
+import 'package:miscord/src/rust/api/types.dart';
+
+const me = '@sam:example.org';
+
+final _none = Unread(notifications: BigInt.zero, highlights: BigInt.zero, hasUnread: false);
+Unread _unread({int mentions = 0}) =>
+    Unread(notifications: BigInt.from(mentions), highlights: BigInt.from(mentions), hasUnread: true);
+
+Channel _ch(String id, String name, {String? topic, bool voice = false, Unread? unread, bool joined = true}) => Channel(
+  roomId: id,
+  name: name,
+  topic: topic,
+  kind: voice ? ChannelKind.voice : ChannelKind.text,
+  joined: joined,
+  suggested: false,
+  via: const [],
+  unread: unread ?? _none,
+);
+
+final sampleServers = ServerList(
+  servers: [
+    Server(
+      spaceId: '!haven',
+      name: 'Nerd Haven',
+      avatarUrl: 'mxc://example.org/server0',
+      channels: [
+        _ch('!welcome', 'welcome', topic: 'Start here: rules, roles and how the bridges work'),
+        _ch('!announcements', 'announcements'),
+      ],
+      categories: [
+        Category(
+          spaceId: '!community',
+          name: 'Community',
+          unread: _unread(),
+          channels: [
+            _ch('!general', 'general', unread: _unread()),
+            _ch('!showcase', 'showcase', unread: _unread(mentions: 2)),
+            _ch('!memes', 'memes'),
+          ],
+        ),
+        Category(
+          spaceId: '!projects',
+          name: 'Projects',
+          unread: _none,
+          channels: [
+            _ch(
+              '!miscord',
+              'miscord-dev',
+              topic: 'Building a Matrix client that feels like Discord. Screenshots welcome, bug reports even more so.',
+            ),
+            _ch('!help', 'ask-for-help'),
+            _ch('!hangout', 'Hacking Hangout', voice: true),
+          ],
+        ),
+        Category(
+          spaceId: '!gaming',
+          name: 'Gaming',
+          unread: _none,
+          channels: [_ch('!gamenight', 'game-night'), _ch('!lfg', 'looking-for-group', joined: false)],
+        ),
+      ],
+      unread: _unread(mentions: 2),
+    ),
+    Server(
+      spaceId: '!rust',
+      name: 'Rustaceans',
+      avatarUrl: 'mxc://example.org/server1',
+      channels: const [],
+      categories: const [],
+      unread: _unread(mentions: 4),
+    ),
+    Server(
+      spaceId: '!art',
+      name: 'Pixel Studio',
+      avatarUrl: 'mxc://example.org/server2',
+      channels: const [],
+      categories: const [],
+      unread: _none,
+    ),
+    Server(
+      spaceId: '!hike',
+      name: 'Trail Club',
+      avatarUrl: 'mxc://example.org/server3',
+      channels: const [],
+      categories: const [],
+      unread: _unread(),
+    ),
+    Server(spaceId: '!book', name: 'Book Nook', channels: const [], categories: const [], unread: _none),
+  ],
+  orphans: const [],
+  directMessages: [
+    RoomSummary(roomId: '!dm1', name: 'Mira', avatarUrl: 'mxc://example.org/avatar0', unread: _none),
+    RoomSummary(roomId: '!dm2', name: 'Jonas', avatarUrl: 'mxc://example.org/avatar1', unread: _unread(mentions: 1)),
+  ],
+);
+
+MemberRole _role(String name, int rank, [String? color]) => MemberRole(name: name, color: color, rank: rank);
+final _owner = _role('Owner', 1 << 40);
+final _admin = _role('Admin', -1);
+final _mod = _role('Moderator', -2);
+final _dev = _role('Contributor', 3, '#3BA55D');
+
+Member _m(String id, String name, int avatar, MemberRole? role) =>
+    Member(userId: id, name: name, avatarUrl: avatar < 0 ? null : 'mxc://example.org/avatar$avatar', role: role);
+
+final sampleMembers = [
+  MemberGroup(name: 'Owner', members: [_m('@mira:example.org', 'Mira', 0, _owner)]),
+  MemberGroup(name: 'Admin', members: [_m('@jonas:example.org', 'Jonas', 1, _admin)]),
+  MemberGroup(name: 'Moderator', members: [_m('@kai:example.org', 'Kai', 2, _mod), _m(me, 'Sam', 5, _mod)]),
+  MemberGroup(name: 'Contributor', color: '#3BA55D', members: [_m('@lena:example.org', 'Lena', 3, _dev)]),
+  MemberGroup(
+    name: 'Members',
+    members: [
+      _m('@theo:example.org', 'Theo', 4, null),
+      _m('@rook:example.org', 'Rook (bridge bot)', -1, null),
+      _m('@uma:example.org', 'Uma', -1, null),
+    ],
+  ),
+];
+
+// 10:00 today, so the goldens' timestamps don't change with the clock.
+final _base = () {
+  final now = DateTime.now();
+  return DateTime(now.year, now.month, now.day, 10).millisecondsSinceEpoch;
+}();
+var _seq = 0;
+
+TimelineEntry _msg(
+  String sender,
+  String name,
+  int minutes,
+  EntryContent content, {
+  int avatar = -1,
+  List<Reaction> reactions = const [],
+  ReplyPreview? reply,
+  bool highlighted = false,
+  SendState sendState = const SendState.sent(),
+  List<String> readBy = const [],
+}) => TimelineEntry.event(
+  EventEntry(
+    id: sendState is SendState_Sent ? ItemId.event('\$e${_seq++}') : ItemId.transaction('t${_seq++}'),
+    sender: sender,
+    senderName: name,
+    senderAvatar: avatar < 0 ? null : 'mxc://example.org/avatar$avatar',
+    timestampMs: BigInt.from(_base + minutes * 60000),
+    isOwn: sender == me,
+    editable: sender == me,
+    canReply: true,
+    highlighted: highlighted,
+    content: content,
+    reactions: reactions,
+    replyTo: reply,
+    threadReplies: 0,
+    sendState: sendState,
+    readBy: readBy,
+  ),
+);
+
+EntryContent _text(String body, {bool emojiOnly = false, bool edited = false}) =>
+    EntryContent.text(body: body, emote: false, notice: false, edited: edited, emojiOnly: emojiOnly);
+
+Reaction _r(String key, int count, {bool mine = false}) =>
+    Reaction(key: key, count: count, byMe: mine, senders: List.generate(count, (i) => '@user$i:example.org'));
+
+List<TimelineEntry> sampleTimeline() => [
+  TimelineEntry.dateDivider(timestampMs: BigInt.from(_base - 86400000)),
+  _msg(
+    '@mira:example.org',
+    'Mira',
+    -1400,
+    _text('Welcome to **#miscord-dev**! Post what you are working on.'),
+    avatar: 0,
+    reactions: [_r('👋', 4)],
+  ),
+  TimelineEntry.dateDivider(timestampMs: BigInt.from(_base)),
+  _msg(
+    '@jonas:example.org',
+    'Jonas',
+    0,
+    _text('The space hierarchy fix landed, so channels you haven\'t joined finally show their real names.'),
+    avatar: 1,
+  ),
+  _msg(
+    '@jonas:example.org',
+    'Jonas',
+    1,
+    _text('No more "Unknown channel" rows 🎉'),
+    avatar: 1,
+    reactions: [_r('🎉', 5, mine: true), _r('🔥', 2)],
+  ),
+  _msg('@kai:example.org', 'Kai', 9, _text('Does it also hide rooms we can\'t join?'), avatar: 2),
+  _msg(
+    '@jonas:example.org',
+    'Jonas',
+    11,
+    _text('Yep, if the server won\'t describe a room, it isn\'t shown.'),
+    avatar: 1,
+    reply: const ReplyPreview(
+      eventId: r'$q',
+      sender: '@kai:example.org',
+      senderName: 'Kai',
+      body: 'Does it also hide rooms we can\'t join?',
+    ),
+  ),
+  const TimelineEntry.readMarker(),
+  _msg('@lena:example.org', 'Lena', 30, _text('New server icon draft, thoughts?'), avatar: 3),
+  _msg(
+    '@lena:example.org',
+    'Lena',
+    30,
+    const EntryContent.media(
+      kind: MediaKind.image,
+      filename: 'sunset-draft.png',
+      sourceJson: '"mxc://example.org/landscape"',
+      width: 800,
+      height: 450,
+      mimetype: 'image/png',
+      animated: false,
+    ),
+    avatar: 3,
+    reactions: [_r('😍', 3), _r('👀', 1)],
+  ),
+  _msg('@theo:example.org', 'Theo', 42, _text('🔥🔥🔥', emojiOnly: true), avatar: 4),
+  _msg(
+    '@theo:example.org',
+    'Theo',
+    42,
+    EntryContent.media(
+      kind: MediaKind.video,
+      filename: 'icon-timelapse.mp4',
+      size: BigInt.from(9400000),
+      sourceJson: '"mxc://example.org/timelapse"',
+      thumbnailJson: '"mxc://example.org/landscape"',
+      width: 1280,
+      height: 720,
+      mimetype: 'video/mp4',
+      durationMs: BigInt.from(84000),
+      animated: false,
+    ),
+    avatar: 4,
+  ),
+  _msg(
+    '@kai:example.org',
+    'Kai',
+    43,
+    EntryContent.media(
+      kind: MediaKind.file,
+      filename: 'member-list-notes.pdf',
+      caption: 'Notes from Tuesday\'s call, the **role order** part is on page 2',
+      size: BigInt.from(2431000),
+      sourceJson: '"mxc://example.org/notes"',
+      mimetype: 'application/pdf',
+      animated: false,
+    ),
+    avatar: 2,
+    readBy: ['@uma:example.org'],
+  ),
+  _msg(
+    me,
+    'Sam',
+    44,
+    _text('Love it. Quick way to try the build:\n\n```sh\ncd app && flutter run -d linux\n```', edited: true),
+    avatar: 5,
+    highlighted: false,
+  ),
+  _msg(
+    '@mira:example.org',
+    'Mira',
+    47,
+    _text('@Sam can you review the member list PR tonight?'),
+    avatar: 0,
+    highlighted: true,
+  ),
+  _msg(
+    '@mira:example.org',
+    'Mira',
+    47,
+    EntryContent.media(
+      kind: MediaKind.audio,
+      filename: 'pr-notes.ogg',
+      size: BigInt.from(612000),
+      sourceJson: '"mxc://example.org/pr-notes"',
+      mimetype: 'audio/ogg',
+      durationMs: BigInt.from(127000),
+      animated: false,
+    ),
+    avatar: 0,
+    readBy: ['@lena:example.org', '@jonas:example.org', '@kai:example.org', '@theo:example.org'],
+  ),
+  _msg(
+    me,
+    'Sam',
+    48,
+    EntryContent.media(
+      kind: MediaKind.video,
+      filename: 'review-walkthrough.mp4',
+      size: BigInt.from(48200000),
+      sourceJson: '"mxc://send-queue.localhost/upload"',
+      mimetype: 'video/mp4',
+      animated: false,
+    ),
+    avatar: 5,
+    sendState: SendState.sending(sent: BigInt.from(18400000), total: BigInt.from(48200000)),
+  ),
+];
+
+class FakeTimeline implements RoomTimeline {
+  FakeTimeline(this.entries);
+
+  final List<TimelineEntry> entries;
+
+  @override
+  Stream<List<TimelineDiff>> watch() => Stream.value([TimelineDiff.reset(values: entries)]);
+
+  @override
+  Future<bool> paginateBack({required int count}) async => true;
+
+  @override
+  Future<void> markRead() async {}
+
+  @override
+  Stream<List<String>> watchTyping() => Stream.value(typing);
+
+  @override
+  Future<void> setTyping({required bool typing}) async {}
+
+  /// Who the sample room shows as typing.
+  List<String> typing = const ['@lena:example.org', '@kai:example.org'];
+
+  @override
+  void dispose() {}
+
+  @override
+  bool get isDisposed => false;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class FakeClient implements MiscordClient {
+  @override
+  String? userId() => me;
+
+  @override
+  Stream<ServerList> watchServers() => Stream.value(sampleServers);
+
+  @override
+  Stream<Security> watchSecurity() => Stream.value(const Security(verified: true, recovery: Recovery.enabled));
+
+  @override
+  Stream<SyncStatus> startSync() => Stream.value(const SyncStatus.running());
+
+  @override
+  Future<Profile> profile() async =>
+      const Profile(userId: me, displayName: 'Sam', avatarUrl: 'mxc://example.org/avatar5');
+
+  @override
+  Future<List<MemberGroup>> members({required String roomId, String? serverId}) async => sampleMembers;
+
+  @override
+  Future<RoomTimeline> openTimeline({required String roomId, required TimelineKind kind}) async =>
+      FakeTimeline(sampleTimeline());
+
+  @override
+  void dispose() {}
+
+  @override
+  bool get isDisposed => false;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Serves `mxc://example.org/<name>` from `test/fixtures/<name>.png`.
+class FixtureMedia implements MediaLoader {
+  // Synchronous on purpose: real file IO never completes under the test's fake clock.
+  Future<Uint8List> _file(String mxc) async {
+    final name = mxc.split('/').last.replaceAll('"', '');
+    return File('test/fixtures/$name.png').readAsBytesSync();
+  }
+
+  @override
+  Future<Uint8List> thumbnail(String mxc, int size) => _file(mxc);
+
+  @override
+  Future<Uint8List> attachment(String sourceJson, int? maxSize) => _file(sourceJson);
+
+  @override
+  Future<void> save(String sourceJson, String path) async => File(path).writeAsBytesSync(await _file(sourceJson));
+}

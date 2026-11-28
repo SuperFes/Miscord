@@ -1,0 +1,468 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../media.dart';
+import '../rust/api/client.dart';
+import '../rust/api/timeline_types.dart';
+import '../rust/api/types.dart';
+import '../theme.dart';
+import '../timeline/room_view.dart';
+import '../widgets/emoji_picker.dart';
+import '../widgets/avatar.dart';
+import '../widgets/channel_list.dart';
+import '../widgets/server_rail.dart';
+import '../widgets/user_panel.dart';
+import '../widgets/verify_session.dart';
+
+/// Width below which the layout switches to the mobile two-screen flow.
+const _mobileBreakpoint = 640.0;
+
+/// Rail plus channel sidebar.
+const _sidebarWidth = 72.0 + 256.0;
+
+/// What's open in the conversation pane.
+class _OpenRoom {
+  const _OpenRoom({
+    required this.roomId,
+    required this.name,
+    required this.kind,
+    this.voice = false,
+    this.topic,
+    this.serverId,
+  });
+
+  final String roomId;
+  final String name;
+  final TimelineKind kind;
+  final bool voice;
+  final String? topic;
+  final String? serverId;
+}
+
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({
+    super.key,
+    required this.client,
+    required this.onSessionChanged,
+    required this.onLogout,
+    this.media,
+    this.initialServer,
+    this.initialRoom,
+  });
+
+  final MiscordClient client;
+
+  /// Tokens may have rotated; save the session again.
+  final VoidCallback onSessionChanged;
+  final VoidCallback onLogout;
+
+  /// Where images come from; defaults to the client.
+  final MediaLoader? media;
+
+  /// Open this server and channel on start (used by screenshot tests).
+  final String? initialServer;
+  final String? initialRoom;
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  StreamSubscription<ServerList>? _serversSub;
+  StreamSubscription<SyncStatus>? _syncSub;
+  StreamSubscription<Security>? _securitySub;
+  Security? _security;
+  Profile? _profile;
+  ServerList? _list;
+  late final _media = MediaCache(widget.media ?? ClientMediaLoader(widget.client));
+  SyncStatus _sync = const SyncStatus.running();
+
+  /// Selected server, or null for home (DMs and loose rooms).
+  String? _serverId;
+  _OpenRoom? _room;
+
+  /// On mobile: whether the conversation is showing instead of the sidebar.
+  bool _mobileChat = false;
+
+  @override
+  void initState() {
+    super.initState();
+    EmojiGlyph.warmUp();
+    _serverId = widget.initialServer;
+    _serversSub = widget.client.watchServers().listen((list) {
+      setState(() => _list = list);
+      _openInitialRoom();
+    });
+    _securitySub = widget.client.watchSecurity().listen((s) => setState(() => _security = s));
+    _syncSub = widget.client.startSync().listen((status) {
+      setState(() => _sync = status);
+      // Tokens may have rotated during sync; keep the keychain copy current.
+      widget.onSessionChanged();
+    });
+    _loadProfile();
+  }
+
+  Future<void> _loadProfile() async {
+    try {
+      final profile = await widget.client.profile();
+      if (mounted) setState(() => _profile = profile);
+    } catch (e) {
+      debugPrint('profile: $e');
+    }
+  }
+
+  bool _initialOpened = false;
+
+  void _openInitialRoom() {
+    final id = widget.initialRoom;
+    if (_initialOpened || id == null) return;
+    for (final ch in [...?_server?.channels, ...?_server?.categories.expand((c) => c.channels)]) {
+      if (ch.roomId == id) {
+        _initialOpened = true;
+        _openChannel(ch);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _serversSub?.cancel();
+    _syncSub?.cancel();
+    _securitySub?.cancel();
+    super.dispose();
+  }
+
+  /// Name of any room in the server tree.
+  String? _roomName(String roomId) {
+    for (final s in _list?.servers ?? const <Server>[]) {
+      if (s.spaceId == roomId) return s.name;
+      for (final ch in [...s.channels, ...s.categories.expand((c) => c.channels)]) {
+        if (ch.roomId == roomId) return ch.name;
+      }
+      for (final cat in s.categories) {
+        if (cat.spaceId == roomId) return cat.name;
+      }
+    }
+    return null;
+  }
+
+  Server? get _server {
+    for (final s in _list?.servers ?? const <Server>[]) {
+      if (s.spaceId == _serverId) return s;
+    }
+    return null;
+  }
+
+  void _openRoom(_OpenRoom room) => setState(() {
+    _room = room;
+    _mobileChat = true;
+  });
+
+  Future<void> _openChannel(Channel ch) async {
+    if (!ch.joined) {
+      try {
+        await widget.client.joinRoom(room: ch.roomId, via: ch.via);
+      } catch (e) {
+        _toast('Couldn\'t join ${ch.name ?? 'channel'}: $e');
+        return;
+      }
+    }
+    _openRoom(
+      _OpenRoom(
+        roomId: ch.roomId,
+        name: ch.name ?? 'channel',
+        kind: TimelineKind.serverChannel,
+        voice: ch.kind == ChannelKind.voice,
+        topic: ch.topic,
+        serverId: _serverId,
+      ),
+    );
+  }
+
+  Future<void> _joinServerDialog() async {
+    final controller = TextEditingController();
+    final address = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: context.colors.sidebar,
+        title: const Text('Join a server'),
+        content: SizedBox(
+          width: 400,
+          child: TextField(
+            controller: controller,
+            autofocus: true,
+            decoration: const InputDecoration(labelText: 'Space address', hintText: '#community:example.org'),
+            onSubmitted: (v) => Navigator.pop(context, v),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size(96, 40)),
+            onPressed: () => Navigator.pop(context, controller.text),
+            child: const Text('Join'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    final space = address?.trim();
+    if (space == null || space.isEmpty) return;
+    try {
+      await widget.client.joinServer(space: space, via: const []);
+    } catch (e) {
+      _toast('Couldn\'t join $space: $e');
+    }
+  }
+
+  void _toast(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  void _verify() => showDialog<void>(
+    context: context,
+    builder: (_) => VerifyDialog(client: widget.client),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return MediaScope(
+      cache: _media,
+      child: Scaffold(
+        backgroundColor: c.rail,
+        body: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final mobile = constraints.maxWidth < _mobileBreakpoint;
+              final sidebar = Stack(
+                children: [
+                  Row(
+                    children: [
+                      ServerRail(
+                        servers: _list?.servers ?? const [],
+                        selected: _serverId,
+                        onSelect: (id) => setState(() => _serverId = id),
+                        onAddServer: _joinServerDialog,
+                      ),
+                      Expanded(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: c.sidebar,
+                            borderRadius: mobile ? null : const BorderRadius.only(topLeft: Radius.circular(12)),
+                            border: Border(
+                              left: BorderSide(color: c.border),
+                              top: BorderSide(color: c.border),
+                            ),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: _sidebarContent(),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Positioned(
+                    left: 8,
+                    right: 8,
+                    bottom: 8,
+                    child: UserPanel(
+                      userId: widget.client.userId() ?? '',
+                      profile: _profile,
+                      verified: _security?.verified ?? true,
+                      onVerify: _verify,
+                      onLogout: widget.onLogout,
+                    ),
+                  ),
+                ],
+              );
+              final chat = _Conversation(
+                client: widget.client,
+                room: _room,
+                resolveRoom: _roomName,
+                onBack: mobile ? () => setState(() => _mobileChat = false) : null,
+              );
+
+              return Column(
+                children: [
+                  if (_sync case SyncStatus_Failed(:final message)) _SyncBanner(message: message),
+                  if (_security case final security? when !security.verified && security.recovery != Recovery.unknown)
+                    VerifyBanner(client: widget.client, security: security),
+                  Expanded(
+                    child: mobile
+                        ? AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 200),
+                            child: _mobileChat && _room != null
+                                ? KeyedSubtree(key: const ValueKey('chat'), child: chat)
+                                : KeyedSubtree(key: const ValueKey('sidebar'), child: sidebar),
+                          )
+                        : Row(
+                            children: [
+                              SizedBox(width: _sidebarWidth, child: sidebar),
+                              Expanded(
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    border: Border(top: BorderSide(color: c.border)),
+                                  ),
+                                  child: chat,
+                                ),
+                              ),
+                            ],
+                          ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _sidebarContent() {
+    final list = _list;
+    if (list == null) return const Center(child: CircularProgressIndicator());
+    final server = _server;
+    if (server != null) {
+      final activity = _room?.kind == TimelineKind.serverActivity && _room?.roomId == server.spaceId;
+      return ChannelList(
+        server: server,
+        selected: activity ? null : _room?.roomId,
+        onSelect: _openChannel,
+        activitySelected: activity,
+        onActivity: () => _openRoom(
+          _OpenRoom(
+            roomId: server.spaceId,
+            name: 'Activity',
+            kind: TimelineKind.serverActivity,
+            serverId: server.spaceId,
+          ),
+        ),
+      );
+    }
+    return _HomeList(list: list, selected: _room?.roomId, onOpen: _openRoom);
+  }
+}
+
+/// Home: direct messages and rooms that aren't in any server.
+class _HomeList extends StatelessWidget {
+  const _HomeList({required this.list, required this.selected, required this.onOpen});
+
+  final ServerList list;
+  final String? selected;
+  final ValueChanged<_OpenRoom> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    Widget section(String title, List<RoomSummary> rooms) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(10, 16, 8, 4),
+          child: Text(
+            title.toUpperCase(),
+            style: TextStyle(color: c.textFaint, fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 0.4),
+          ),
+        ),
+        for (final r in rooms)
+          ChannelRow(
+            leading: Avatar(userId: r.roomId, name: r.name ?? r.roomId, mxc: r.avatarUrl, size: 24),
+            channel: Channel(
+              roomId: r.roomId,
+              name: r.name,
+              kind: ChannelKind.text,
+              joined: true,
+              suggested: false,
+              via: const [],
+              unread: r.unread,
+            ),
+            selected: r.roomId == selected,
+            unread: r.unread.hasUnread || r.unread.notifications > BigInt.zero,
+            onTap: () => onOpen(_OpenRoom(roomId: r.roomId, name: r.name ?? r.roomId, kind: TimelineKind.standalone)),
+          ),
+      ],
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SidebarHeader(title: 'Home'),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 88),
+            children: [
+              section('Direct messages', list.directMessages),
+              if (list.orphans.isNotEmpty) section('Other rooms', list.orphans),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The conversation pane, or a prompt when nothing is open.
+class _Conversation extends StatelessWidget {
+  const _Conversation({required this.client, required this.room, required this.resolveRoom, this.onBack});
+
+  final MiscordClient client;
+  final _OpenRoom? room;
+  final String? Function(String roomId) resolveRoom;
+  final VoidCallback? onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final room = this.room;
+    if (room == null) {
+      final c = context.colors;
+      return Container(
+        color: c.chat,
+        child: Column(
+          children: [
+            const RoomHeader(name: null),
+            Expanded(
+              child: Center(
+                child: Text('Pick a channel to start chatting', style: TextStyle(color: c.textFaint)),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return RoomView(
+      client: client,
+      roomId: room.roomId,
+      name: room.name,
+      topic: room.topic,
+      serverId: room.serverId,
+      voice: room.voice,
+      kind: room.kind,
+      resolveRoom: resolveRoom,
+      onBack: onBack,
+    );
+  }
+}
+
+class _SyncBanner extends StatelessWidget {
+  const _SyncBanner({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      width: double.infinity,
+      color: c.mention,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Text(
+        'Sync stopped: $message',
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(color: Colors.white),
+      ),
+    );
+  }
+}

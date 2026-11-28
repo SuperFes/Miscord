@@ -1,0 +1,270 @@
+//! Dart-facing mirrors of `miscord_core::timeline`.
+
+use miscord_core::timeline as core;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ItemId {
+    Event(String),
+    Transaction(String),
+}
+
+/// What a timeline is for; see `miscord_core::timeline::TimelineKind`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TimelineKind {
+    Standalone,
+    ServerChannel,
+    ServerActivity,
+}
+
+impl From<TimelineKind> for core::TimelineKind {
+    fn from(k: TimelineKind) -> Self {
+        match k {
+            TimelineKind::Standalone => Self::Standalone,
+            TimelineKind::ServerChannel => Self::ServerChannel,
+            TimelineKind::ServerActivity => Self::ServerActivity,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MediaKind {
+    Image,
+    Video,
+    Audio,
+    File,
+}
+
+#[derive(Debug, Clone)]
+pub enum EntryContent {
+    Text { body: String, html: Option<String>, emote: bool, notice: bool, edited: bool, emoji_only: bool },
+    Media {
+        kind: MediaKind,
+        filename: String,
+        caption: Option<String>,
+        size: Option<u64>,
+        source_json: Option<String>,
+        width: Option<u32>,
+        height: Option<u32>,
+        mimetype: Option<String>,
+        duration_ms: Option<u64>,
+        thumbnail_json: Option<String>,
+        animated: bool,
+    },
+    Sticker { body: String, source_json: Option<String>, width: Option<u32>, height: Option<u32> },
+    Poll { question: String },
+    Redacted,
+    UnableToDecrypt,
+    Notice { text: String, room: Option<String> },
+    Unsupported { description: String },
+}
+
+#[derive(Debug, Clone)]
+pub struct Reaction {
+    pub key: String,
+    pub count: u32,
+    pub by_me: bool,
+    pub senders: Vec<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct ReplyPreview {
+    pub event_id: String,
+    pub sender: Option<String>,
+    pub sender_name: Option<String>,
+    pub body: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub enum SendState {
+    Sent,
+    /// For uploads, `sent` of `total` bytes are done; `total` is 0 when
+    /// there's nothing to upload or no progress yet.
+    Sending { sent: u64, total: u64 },
+    Failed { message: String, recoverable: bool },
+}
+
+#[derive(Debug, Clone)]
+pub struct EventEntry {
+    pub id: ItemId,
+    pub sender: String,
+    pub sender_name: Option<String>,
+    pub sender_avatar: Option<String>,
+    pub timestamp_ms: u64,
+    pub is_own: bool,
+    pub editable: bool,
+    pub can_reply: bool,
+    pub highlighted: bool,
+    pub content: EntryContent,
+    pub reactions: Vec<Reaction>,
+    pub reply_to: Option<ReplyPreview>,
+    pub thread_replies: u32,
+    pub send_state: SendState,
+    pub read_by: Vec<String>,
+}
+
+// Boxing `Event` would leak a wrapper into the generated Dart type.
+#[allow(clippy::large_enum_variant)]
+#[derive(Debug, Clone)]
+pub enum TimelineEntry {
+    Event(EventEntry),
+    DateDivider { timestamp_ms: u64 },
+    ReadMarker,
+    TimelineStart,
+    Other,
+}
+
+#[derive(Debug, Clone)]
+pub enum TimelineDiff {
+    Append { values: Vec<TimelineEntry> },
+    Clear,
+    PushFront { value: TimelineEntry },
+    PushBack { value: TimelineEntry },
+    PopFront,
+    PopBack,
+    Insert { index: u32, value: TimelineEntry },
+    Set { index: u32, value: TimelineEntry },
+    Remove { index: u32 },
+    Truncate { length: u32 },
+    Reset { values: Vec<TimelineEntry> },
+}
+
+impl From<core::ItemId> for ItemId {
+    fn from(id: core::ItemId) -> Self {
+        match id {
+            core::ItemId::Event(e) => Self::Event(e),
+            core::ItemId::Transaction(t) => Self::Transaction(t),
+        }
+    }
+}
+
+impl From<ItemId> for core::ItemId {
+    fn from(id: ItemId) -> Self {
+        match id {
+            ItemId::Event(e) => Self::Event(e),
+            ItemId::Transaction(t) => Self::Transaction(t),
+        }
+    }
+}
+
+impl From<core::MediaKind> for MediaKind {
+    fn from(k: core::MediaKind) -> Self {
+        match k {
+            core::MediaKind::Image => Self::Image,
+            core::MediaKind::Video => Self::Video,
+            core::MediaKind::Audio => Self::Audio,
+            core::MediaKind::File => Self::File,
+        }
+    }
+}
+
+impl From<core::EntryContent> for EntryContent {
+    fn from(c: core::EntryContent) -> Self {
+        use core::EntryContent as C;
+        match c {
+            C::Text { body, html, emote, notice, edited, emoji_only } => {
+                Self::Text { body, html, emote, notice, edited, emoji_only }
+            }
+            C::Media {
+                kind,
+                filename,
+                caption,
+                size,
+                source_json,
+                width,
+                height,
+                mimetype,
+                duration_ms,
+                thumbnail_json,
+                animated,
+            } => Self::Media {
+                kind: kind.into(),
+                filename,
+                caption,
+                size,
+                source_json,
+                width,
+                height,
+                mimetype,
+                duration_ms,
+                thumbnail_json,
+                animated,
+            },
+            C::Sticker { body, source_json, width, height } => Self::Sticker { body, source_json, width, height },
+            C::Poll { question } => Self::Poll { question },
+            C::Redacted => Self::Redacted,
+            C::UnableToDecrypt => Self::UnableToDecrypt,
+            C::Notice { text, room } => Self::Notice { text, room },
+            C::Unsupported { description } => Self::Unsupported { description },
+        }
+    }
+}
+
+impl From<core::EventEntry> for EventEntry {
+    fn from(e: core::EventEntry) -> Self {
+        Self {
+            id: e.id.into(),
+            sender: e.sender,
+            sender_name: e.sender_name,
+            sender_avatar: e.sender_avatar,
+            timestamp_ms: e.timestamp_ms,
+            is_own: e.is_own,
+            editable: e.editable,
+            can_reply: e.can_reply,
+            highlighted: e.highlighted,
+            content: e.content.into(),
+            reactions: e
+                .reactions
+                .into_iter()
+                .map(|r| Reaction { key: r.key, count: r.count, by_me: r.by_me, senders: r.senders })
+                .collect(),
+            reply_to: e.reply_to.map(|r| ReplyPreview {
+                event_id: r.event_id,
+                sender: r.sender,
+                sender_name: r.sender_name,
+                body: r.body,
+            }),
+            thread_replies: e.thread_replies,
+            send_state: match e.send_state {
+                core::SendState::Sent => SendState::Sent,
+                core::SendState::Sending { sent, total } => SendState::Sending { sent, total },
+                core::SendState::Failed { message, recoverable } => SendState::Failed { message, recoverable },
+            },
+            read_by: e.read_by,
+        }
+    }
+}
+
+impl From<core::TimelineEntry> for TimelineEntry {
+    fn from(e: core::TimelineEntry) -> Self {
+        match e {
+            core::TimelineEntry::Event(e) => Self::Event((*e).into()),
+            core::TimelineEntry::DateDivider { timestamp_ms } => Self::DateDivider { timestamp_ms },
+            core::TimelineEntry::ReadMarker => Self::ReadMarker,
+            core::TimelineEntry::TimelineStart => Self::TimelineStart,
+            core::TimelineEntry::Other => Self::Other,
+        }
+    }
+}
+
+fn all(values: Vec<core::TimelineEntry>) -> Vec<TimelineEntry> {
+    values.into_iter().map(Into::into).collect()
+}
+
+impl From<core::EntryDiff> for TimelineDiff {
+    fn from(d: core::EntryDiff) -> Self {
+        use core::EntryDiff as D;
+        match d {
+            D::Append { values } => Self::Append { values: all(values) },
+            D::Clear => Self::Clear,
+            D::PushFront { value } => Self::PushFront { value: value.into() },
+            D::PushBack { value } => Self::PushBack { value: value.into() },
+            D::PopFront => Self::PopFront,
+            D::PopBack => Self::PopBack,
+            D::Insert { index, value } => Self::Insert { index, value: value.into() },
+            D::Set { index, value } => Self::Set { index, value: value.into() },
+            D::Remove { index } => Self::Remove { index },
+            D::Truncate { length } => Self::Truncate { length },
+            D::Reset { values } => Self::Reset { values: all(values) },
+        }
+    }
+}

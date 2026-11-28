@@ -1,0 +1,17 @@
+//! Matrix client core for Miscord.
+//!
+//! Owns the matrix-sdk [`Client`](matrix_sdk::Client), persists the session,
+//! runs sync, and after every sync publishes a fresh server tree built by
+//! [`miscord_model::spaces`]. The Flutter UI only ever sees model types.
+
+// matrix-sdk-ui timeline futures nest deeply enough to hit the default limit.
+#![recursion_limit = "256"]
+
+pub mod media;
+pub mod members;
+pub mod session;
+pub mod snapshot;
+pub mod timeline;
+
+pub use miscord_model as model;
+pub use session::{Error, Profile, Recovery, Security, Session};

@@ -1,0 +1,129 @@
+//! A room timeline handle for Dart.
+
+use std::sync::Arc;
+
+use flutter_rust_bridge::frb;
+use futures_util::StreamExt;
+use miscord_core::timeline::{RoomTimeline as CoreTimeline, Upload};
+
+use crate::api::client::{on_runtime, MiscordClient, RUNTIME};
+use crate::api::timeline_types::{ItemId, TimelineDiff, TimelineKind};
+use crate::frb_generated::StreamSink;
+
+#[frb(opaque)]
+pub struct RoomTimeline {
+    inner: Arc<CoreTimeline>,
+}
+
+impl MiscordClient {
+    /// Open a joined room's timeline. Keep the handle while the room is on screen.
+    pub async fn open_timeline(&self, room_id: String, kind: TimelineKind) -> anyhow::Result<RoomTimeline> {
+        let session = self.session();
+        let inner = on_runtime(async move { session.timeline(&room_id, kind.into()).await }).await?;
+        Ok(RoomTimeline { inner: Arc::new(inner) })
+    }
+}
+
+impl RoomTimeline {
+    /// Stream of diffs; the first is always a `Reset` with the current entries.
+    #[frb(sync)]
+    pub fn watch(&self, sink: StreamSink<Vec<TimelineDiff>>) {
+        let inner = self.inner.clone();
+        RUNTIME.spawn(async move {
+            let (initial, mut stream) = inner.subscribe().await;
+            let reset = vec![TimelineDiff::Reset { values: initial.into_iter().map(Into::into).collect() }];
+            if sink.add(reset).is_err() {
+                return;
+            }
+            while let Some(diffs) = stream.next().await {
+                if sink.add(diffs.into_iter().map(Into::into).collect()).is_err() {
+                    break;
+                }
+            }
+        });
+    }
+
+    /// Stream of who else is typing, after every change.
+    #[frb(sync)]
+    pub fn watch_typing(&self, sink: StreamSink<Vec<String>>) {
+        let inner = self.inner.clone();
+        RUNTIME.spawn(async move {
+            let mut stream = Box::pin(inner.typing());
+            while let Some(users) = stream.next().await {
+                if sink.add(users).is_err() {
+                    break;
+                }
+            }
+        });
+    }
+
+    /// Whether we're typing. Cheap to call often; repeats aren't sent.
+    pub async fn set_typing(&self, typing: bool) -> anyhow::Result<()> {
+        let inner = self.inner.clone();
+        Ok(on_runtime(async move { inner.set_typing(typing).await }).await?)
+    }
+
+    /// Load older messages. Returns `true` once the start of the room is reached.
+    pub async fn paginate_back(&self, count: u16) -> anyhow::Result<bool> {
+        let inner = self.inner.clone();
+        Ok(on_runtime(async move { inner.paginate_back(count).await }).await?)
+    }
+
+    /// Send Markdown, optionally replying to `reply_to` (an event ID).
+    pub async fn send(&self, markdown: String, reply_to: Option<String>) -> anyhow::Result<()> {
+        let inner = self.inner.clone();
+        Ok(on_runtime(async move { inner.send(&markdown, reply_to.as_deref()).await }).await?)
+    }
+
+    /// Upload the file at `path` and send it, with an optional Markdown caption.
+    pub async fn send_file(
+        &self,
+        path: String,
+        caption: Option<String>,
+        reply_to: Option<String>,
+    ) -> anyhow::Result<()> {
+        self.send_upload(Upload::Path(path.into()), caption, reply_to).await
+    }
+
+    /// Send in-memory data, such as a pasted image, as `filename`.
+    pub async fn send_bytes(
+        &self,
+        data: Vec<u8>,
+        filename: String,
+        caption: Option<String>,
+        reply_to: Option<String>,
+    ) -> anyhow::Result<()> {
+        self.send_upload(Upload::Bytes { data, filename }, caption, reply_to).await
+    }
+
+    async fn send_upload(&self, upload: Upload, caption: Option<String>, reply_to: Option<String>) -> anyhow::Result<()> {
+        let inner = self.inner.clone();
+        Ok(on_runtime(async move { inner.send_attachment(upload, caption.as_deref(), reply_to.as_deref()).await })
+            .await?)
+    }
+
+    pub async fn edit(&self, item: ItemId, markdown: String) -> anyhow::Result<()> {
+        let inner = self.inner.clone();
+        Ok(on_runtime(async move { inner.edit(&item.into(), &markdown).await }).await?)
+    }
+
+    pub async fn toggle_reaction(&self, item: ItemId, key: String) -> anyhow::Result<()> {
+        let inner = self.inner.clone();
+        Ok(on_runtime(async move { inner.toggle_reaction(&item.into(), &key).await }).await?)
+    }
+
+    pub async fn redact(&self, item: ItemId, reason: Option<String>) -> anyhow::Result<()> {
+        let inner = self.inner.clone();
+        Ok(on_runtime(async move { inner.redact(&item.into(), reason.as_deref()).await }).await?)
+    }
+
+    pub async fn fetch_reply(&self, event_id: String) -> anyhow::Result<()> {
+        let inner = self.inner.clone();
+        Ok(on_runtime(async move { inner.fetch_reply(&event_id).await }).await?)
+    }
+
+    pub async fn mark_read(&self) -> anyhow::Result<()> {
+        let inner = self.inner.clone();
+        Ok(on_runtime(async move { inner.mark_read().await }).await?)
+    }
+}

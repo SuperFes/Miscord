@@ -1,0 +1,227 @@
+//! Dart-facing mirrors of the model types.
+//!
+//! Kept separate from `miscord-model` so the model stays free of bridge
+//! concerns and the Dart API only changes when we mean it to.
+
+use miscord_core::model::{members, spaces};
+use miscord_core::snapshot;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChannelKind {
+    Text,
+    Voice,
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Unread {
+    pub notifications: u64,
+    pub highlights: u64,
+    pub has_unread: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct Channel {
+    pub room_id: String,
+    pub name: Option<String>,
+    pub topic: Option<String>,
+    pub kind: ChannelKind,
+    pub joined: bool,
+    pub suggested: bool,
+    pub via: Vec<String>,
+    pub unread: Unread,
+}
+
+#[derive(Debug, Clone)]
+pub struct Category {
+    pub space_id: String,
+    pub name: Option<String>,
+    pub channels: Vec<Channel>,
+    pub unread: Unread,
+}
+
+#[derive(Debug, Clone)]
+pub struct Server {
+    pub space_id: String,
+    pub name: Option<String>,
+    pub avatar_url: Option<String>,
+    pub channels: Vec<Channel>,
+    pub categories: Vec<Category>,
+    pub unread: Unread,
+}
+
+#[derive(Debug, Clone)]
+pub struct RoomSummary {
+    pub room_id: String,
+    pub name: Option<String>,
+    pub avatar_url: Option<String>,
+    pub unread: Unread,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct ServerList {
+    pub servers: Vec<Server>,
+    pub orphans: Vec<RoomSummary>,
+    pub direct_messages: Vec<RoomSummary>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Recovery {
+    Unknown,
+    Enabled,
+    Disabled,
+    Incomplete,
+}
+
+/// Whether this session can read encrypted messages.
+#[derive(Debug, Clone, Copy)]
+pub struct Security {
+    pub verified: bool,
+    pub recovery: Recovery,
+}
+
+impl From<miscord_core::Security> for Security {
+    fn from(s: miscord_core::Security) -> Self {
+        Self {
+            verified: s.verified,
+            recovery: match s.recovery {
+                miscord_core::Recovery::Unknown => Recovery::Unknown,
+                miscord_core::Recovery::Enabled => Recovery::Enabled,
+                miscord_core::Recovery::Disabled => Recovery::Disabled,
+                miscord_core::Recovery::Incomplete => Recovery::Incomplete,
+            },
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+pub enum SyncStatus {
+    Running,
+    Stopped,
+    Failed { message: String },
+}
+
+impl From<spaces::UnreadCounts> for Unread {
+    fn from(u: spaces::UnreadCounts) -> Self {
+        Self { notifications: u.notifications, highlights: u.highlights, has_unread: u.has_unread }
+    }
+}
+
+impl From<spaces::Channel> for Channel {
+    fn from(c: spaces::Channel) -> Self {
+        Self {
+            room_id: c.room_id,
+            name: c.name,
+            topic: c.topic,
+            // A space can only reach the channel list as an unknown placeholder.
+            kind: if c.kind == spaces::RoomKind::Voice { ChannelKind::Voice } else { ChannelKind::Text },
+            joined: c.joined,
+            suggested: c.suggested,
+            via: c.via,
+            unread: c.unread.into(),
+        }
+    }
+}
+
+/// Drops channels we know nothing about: not joined, and the space
+/// hierarchy didn't describe them, so the user can't see or join them.
+fn visible(channels: Vec<spaces::Channel>) -> Vec<Channel> {
+    channels.into_iter().filter(|c| c.joined || c.name.is_some()).map(Into::into).collect()
+}
+
+impl From<spaces::Category> for Category {
+    fn from(c: spaces::Category) -> Self {
+        Self {
+            space_id: c.space_id,
+            name: c.name,
+            channels: visible(c.channels),
+            unread: c.unread.into(),
+        }
+    }
+}
+
+impl From<spaces::Server> for Server {
+    fn from(s: spaces::Server) -> Self {
+        Self {
+            space_id: s.space_id,
+            name: s.name,
+            avatar_url: s.avatar_url,
+            channels: visible(s.channels),
+            categories: s.categories.into_iter().map(Into::into).collect(),
+            unread: s.unread.into(),
+        }
+    }
+}
+
+impl From<snapshot::RoomSummary> for RoomSummary {
+    fn from(r: snapshot::RoomSummary) -> Self {
+        Self { room_id: r.room_id, name: r.name, avatar_url: r.avatar_url, unread: r.unread.into() }
+    }
+}
+
+impl From<snapshot::ServerList> for ServerList {
+    fn from(l: snapshot::ServerList) -> Self {
+        Self {
+            servers: l.servers.into_iter().map(Into::into).collect(),
+            orphans: l.orphans.into_iter().map(Into::into).collect(),
+            direct_messages: l.direct_messages.into_iter().map(Into::into).collect(),
+        }
+    }
+}
+
+/// The signed-in user.
+#[derive(Debug, Clone)]
+pub struct Profile {
+    pub user_id: String,
+    pub display_name: Option<String>,
+    pub avatar_url: Option<String>,
+}
+
+impl From<miscord_core::Profile> for Profile {
+    fn from(p: miscord_core::Profile) -> Self {
+        Self { user_id: p.user_id, display_name: p.display_name, avatar_url: p.avatar_url }
+    }
+}
+
+/// A role badge: Owner, Admin, Moderator, or one of the server's own roles.
+#[derive(Debug, Clone)]
+pub struct MemberRole {
+    pub name: String,
+    /// `#rrggbb`
+    pub color: Option<String>,
+    /// Higher is more senior.
+    pub rank: i64,
+}
+
+#[derive(Debug, Clone)]
+pub struct Member {
+    pub user_id: String,
+    pub name: String,
+    pub avatar_url: Option<String>,
+    pub role: Option<MemberRole>,
+}
+
+#[derive(Debug, Clone)]
+pub struct MemberGroup {
+    pub name: String,
+    pub color: Option<String>,
+    pub members: Vec<Member>,
+}
+
+impl From<members::MemberGroup> for MemberGroup {
+    fn from(g: members::MemberGroup) -> Self {
+        Self {
+            name: g.name,
+            color: g.color,
+            members: g
+                .members
+                .into_iter()
+                .map(|m| Member {
+                    user_id: m.user_id,
+                    name: m.name,
+                    avatar_url: m.avatar_url,
+                    role: m.role.map(|r| MemberRole { name: r.name, color: r.color, rank: r.rank }),
+                })
+                .collect(),
+        }
+    }
+}

@@ -1,0 +1,21 @@
+[package]
+name = "miscord-core"
+description = "Matrix client core for Miscord: sessions, sync, and snapshots for the space model"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+miscord-model.workspace = true
+matrix-sdk.workspace = true
+matrix-sdk-ui.workspace = true
+futures-util.workspace = true
+libsqlite3-sys.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+mime = "0.3"
+mime_guess = "2"
+imagesize = "0.14"

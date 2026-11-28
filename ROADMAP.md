@@ -1,0 +1,122 @@
+# Miscord roadmap
+
+The goal: a Matrix client with Discord's features and polish and Armada's
+looks, running natively on desktop and mobile. Matrix spaces become
+servers; everything else should feel like Discord unless Matrix gives us
+something better.
+
+Milestones are in rough order. Within one, items are ordered by how much
+they add for day-to-day use. `[x]` is done, `[~]` is started or partial.
+
+## 0. Foundation (done)
+
+- [x] Rust core on matrix-rust-sdk, Flutter UI over flutter_rust_bridge
+- [x] Password login, session in the platform keychain, encrypted local store
+- [x] Spaces → servers / categories / channels, spec ordering, cycle safety
+- [x] Unjoined channels named from the space hierarchy; invisible ones hidden
+- [x] Timeline: send, reply, edit, delete, reactions, date dividers, NEW marker
+- [x] Per-server Activity feed instead of join/leave noise in every channel
+- [x] E2EE: key backup download, recovery key / passphrase verification
+- [x] Avatars, server icons, inline images with full-size viewer
+- [x] Member list grouped by role, role badges, role-coloured names
+- [x] Emoji picker (curated set), add-reaction chip
+- [x] Desktop and phone layouts; Linux and Android builds
+- [x] Sample-data screenshot tests (`app/test/screenshots`)
+
+## 1. Daily driver
+
+What's missing before Miscord can replace another client for everyday chat.
+
+- [x] **Uploads**: files and images from a picker, paste and drag-and-drop,
+      progress, captions, encrypted upload in encrypted rooms
+  - [ ] Client-side thumbnails and blurhash (other clients load encrypted
+        images in full until then), video dimensions and duration
+  - [ ] Optional image compression before sending
+- [x] **Media playback**: inline video and audio players (media_kit/libmpv),
+      open files in the system app, save any attachment, animated GIFs,
+      stickers, image viewer with save/open
+  - [ ] Stream large unencrypted videos instead of downloading them first,
+        and show download progress
+  - [ ] Keep playing while scrolled away (a mini player), playback speed
+- [x] **Typing indicators** ("Mira is typing…") under the message box, and
+      sending our own while there's text in it
+- [x] **Read receipts**: small avatars at each member's last-read message,
+      names on hover, full list on tap
+  - [ ] Settings to stop sending typing notices and read receipts (private
+        receipts, `m.read.private`)
+- [ ] **Autocomplete** in the composer: `@user`, `#channel`, `:emoji:`
+- [ ] **Link previews** via the homeserver's URL preview API
+- [ ] **Notifications**: desktop notifications, unread/mention counts in the
+      window title and taskbar, per-channel and per-server mute
+- [ ] **Invites**: accept or decline room and server invites
+- [ ] **Direct messages**: start a DM or group DM, DM list with last message
+- [ ] **Jump to present / jump to reply** and keeping scroll position per channel
+- [ ] **Sliding sync** (matrix-sdk-ui `RoomListService`) for fast startup on
+      big accounts; the current full sync gets slow as accounts grow
+- [ ] **OIDC login** (matrix.org and others have moved to Matrix
+      Authentication Service), SSO, registration
+
+## 2. Discord feel
+
+The features that make it Miscord rather than a Matrix client with a Discord skin.
+
+- [ ] **Profile cards**: click a name or avatar for a popover with roles,
+      bio, "message" button
+- [ ] **Mentions inbox** per server and globally (Armada's Mentions view)
+- [ ] **Threads** (Matrix threads) shown Discord-style: thread chip on the
+      message, side panel, thread list per channel
+- [ ] **Pinned messages** (`m.room.pinned_events`) with a header button
+- [ ] **Search**: server-side for unencrypted rooms, local index for
+      encrypted ones; header search box scoped to the server
+- [ ] **Presence and status**: online dots, custom status, online/offline
+      split in the member list
+- [ ] **Custom emoji and stickers** (image packs, MSC2545), per-server packs
+- [ ] **Searchable emoji picker** with names, skin tones and recently used
+- [ ] **Quick switcher** (Ctrl+K) and keyboard shortcuts throughout
+- [ ] **Server banner** and server/channel icons shown Armada-style
+
+## 3. Running a server
+
+Admin and moderator tools, built on the `com.miscord.roles` model in
+`miscord-model/src/roles.rs`.
+
+- [ ] **Create** servers, categories and channels; the category "+" button
+- [ ] **Reorder** channels and categories by drag and drop (`order` field)
+- [ ] **Channel settings**: name, topic, icon, join rules, slow mode
+- [ ] **Roles editor**: create roles, colours, permissions, assign members,
+      with write-back to `m.room.power_levels` and per-channel overrides
+- [ ] **Moderation**: delete others' messages, kick, ban, timeouts; actions
+      appear in the Activity feed as an audit log
+- [ ] **Invite links** (matrix.to) and a server join/preview screen
+- [ ] **Server discovery** from the public room directory
+- [ ] Server-wide **notification defaults**
+
+## 4. Voice and video
+
+- [ ] Voice channels on MatrixRTC (Element Call / LiveKit), compatible with
+      Element's calls
+- [ ] Who's-in-the-channel list under voice channels in the sidebar
+- [ ] Mute, deafen and device controls in the user panel
+- [ ] Video and screen sharing
+- [ ] 1:1 and group calls in DMs
+
+## 5. Accounts and security
+
+- [ ] Interactive verification with emoji (SAS) and QR codes
+- [ ] Set up recovery for accounts that don't have it; reset identity
+- [ ] Session/device list with sign-out and verification status
+- [ ] Message shields: unverified device, decryption failures explained
+- [ ] Multiple accounts
+- [ ] Settings screen: profile, avatar, privacy, notifications, sessions
+
+## 6. Platforms and release
+
+- [ ] Mobile push: UnifiedPush and FCM on Android, APNs on iOS
+- [ ] Background sync and notification handling on mobile
+- [ ] System tray, start minimised, deep links (`matrix:` and matrix.to)
+- [ ] Themes: light theme, accent colour choice (Armada-style pink, etc.)
+- [ ] Accessibility (screen readers, contrast, scaling) and translations
+- [ ] Release builds and packaging: Flatpak/AppImage, Windows installer,
+      macOS dmg, Play Store/F-Droid, TestFlight
+- [ ] CI: Rust tests, Flutter tests, screenshot diffs, release artifacts
+- [ ] Crash and error reporting that respects privacy (opt-in)

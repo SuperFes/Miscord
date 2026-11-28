@@ -1,0 +1,24 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-or-later"
+
+[workspace.dependencies]
+miscord-model = { path = "crates/miscord-model" }
+bitflags = { version = "2", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "sync", "time"] }
+matrix-sdk = { version = "0.20", features = ["markdown"] }
+matrix-sdk-ui = "0.20"
+futures-util = "0.3"
+# Compile SQLite in rather than linking the system one: Android has none,
+# and it keeps desktop builds independent of the distro's version.
+libsqlite3-sys = { version = "0.39", features = ["bundled"] }
+tracing = "0.1"
+anyhow = "1"

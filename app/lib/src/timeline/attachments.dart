@@ -1,0 +1,637 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:file_selector/file_selector.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:media_kit/media_kit.dart';
+import 'package:media_kit_video/media_kit_video.dart';
+import 'package:open_filex/open_filex.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../media.dart';
+import '../rust/api/timeline_types.dart';
+import '../theme.dart';
+import 'uploads.dart';
+
+/// "0:07", "4:32", "1:02:09".
+String formatDuration(Duration d) {
+  final s = d.inSeconds;
+  String two(int n) => n.toString().padLeft(2, '0');
+  if (s >= 3600) return '${s ~/ 3600}:${two(s ~/ 60 % 60)}:${two(s % 60)}';
+  return '${s ~/ 60}:${two(s % 60)}';
+}
+
+/// [width]×[height] scaled down to fit in [max], or [fallback] when the
+/// sender didn't say how big it is.
+Size fitSize(int? width, int? height, Size max, {Size fallback = const Size(400, 225)}) {
+  final w = width?.toDouble();
+  final h = height?.toDouble();
+  if (w == null || h == null || w <= 0 || h <= 0) return fallback;
+  final scale = [1.0, max.width / w, max.height / h].reduce((a, b) => a < b ? a : b);
+  return Size(w * scale, h * scale);
+}
+
+/// Asks where to save an attachment (on Android, uses the downloads folder)
+/// and downloads it there.
+Future<void> saveAttachment(BuildContext context, String sourceJson, String filename) async {
+  final loader = MediaScope.maybeOf(context)?.loader;
+  if (loader == null) return;
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    String? path;
+    try {
+      path = (await getSaveLocation(suggestedName: filename))?.path;
+      if (path == null) return; // cancelled
+    } on UnimplementedError {
+      final dir = await getDownloadsDirectory() ?? await getApplicationDocumentsDirectory();
+      path = '${dir.path}${Platform.pathSeparator}${safeFilename(filename)}';
+    }
+    await loader.save(sourceJson, path);
+    messenger.showSnackBar(SnackBar(content: Text('Saved $filename')));
+  } catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text('Couldn\'t save $filename: $e')));
+  }
+}
+
+/// Downloads an attachment and opens it in the system's app for its type.
+Future<void> openAttachment(BuildContext context, String sourceJson, String filename) async {
+  final cache = MediaScope.maybeOf(context);
+  if (cache == null) return;
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    final result = await OpenFilex.open(await cache.file(sourceJson, filename));
+    if (result.type != ResultType.done) {
+      messenger.showSnackBar(SnackBar(content: Text('Couldn\'t open $filename: ${result.message}')));
+    }
+  } catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text('Couldn\'t open $filename: $e')));
+  }
+}
+
+/// A small icon button that shows a spinner while its action runs.
+class _BusyButton extends StatefulWidget {
+  const _BusyButton({required this.icon, required this.tooltip, required this.onPressed, this.color});
+
+  final IconData icon;
+  final String tooltip;
+  final Future<void> Function() onPressed;
+  final Color? color;
+
+  @override
+  State<_BusyButton> createState() => _BusyButtonState();
+}
+
+class _BusyButtonState extends State<_BusyButton> {
+  bool _busy = false;
+
+  Future<void> _run() async {
+    setState(() => _busy = true);
+    try {
+      await widget.onPressed();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: widget.tooltip,
+      visualDensity: VisualDensity.compact,
+      onPressed: _busy ? null : _run,
+      icon: _busy
+          ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+          : Icon(widget.icon, color: widget.color ?? context.colors.textMuted, size: 20),
+    );
+  }
+}
+
+/// Download and open-in-app buttons for an attachment.
+List<Widget> _fileButtons(BuildContext context, String sourceJson, String filename, {Color? color}) => [
+  _BusyButton(
+    icon: Icons.open_in_new_rounded,
+    tooltip: 'Open',
+    color: color,
+    onPressed: () => openAttachment(context, sourceJson, filename),
+  ),
+  _BusyButton(
+    icon: Icons.download_rounded,
+    tooltip: 'Download',
+    color: color,
+    onPressed: () => saveAttachment(context, sourceJson, filename),
+  ),
+];
+
+/// The card's frame, shared by files and audio.
+class _Card extends StatelessWidget {
+  const _Card({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      margin: const EdgeInsets.only(top: 4),
+      padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+      constraints: const BoxConstraints(maxWidth: 432),
+      decoration: BoxDecoration(
+        color: c.panel,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: c.border),
+      ),
+      child: child,
+    );
+  }
+}
+
+class _FileHeader extends StatelessWidget {
+  const _FileHeader({required this.filename, this.size, this.sourceJson, this.subtitle});
+
+  final String filename;
+  final int? size;
+  final String? sourceJson;
+  final String? subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final size = this.size;
+    final source = sourceJson;
+    final details = [?subtitle, if (size != null) formatBytes(size)].join(' · ');
+    return Row(
+      children: [
+        Icon(fileIcon(filename), color: c.accent, size: 32),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                filename,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: c.accent, fontSize: 15, fontWeight: FontWeight.w500),
+              ),
+              if (details.isNotEmpty) Text(details, style: TextStyle(color: c.textFaint, fontSize: 12)),
+            ],
+          ),
+        ),
+        if (source != null) ..._fileButtons(context, source, filename),
+      ],
+    );
+  }
+}
+
+/// A file Discord-style: icon, name, size, and buttons to open or download
+/// it. [sourceJson] is null while it is still uploading.
+class FileAttachment extends StatelessWidget {
+  const FileAttachment({super.key, required this.filename, this.size, this.sourceJson});
+
+  final String filename;
+  final int? size;
+  final String? sourceJson;
+
+  @override
+  Widget build(BuildContext context) => _Card(
+    child: _FileHeader(filename: filename, size: size, sourceJson: sourceJson),
+  );
+}
+
+/// Only one attachment plays at a time: starting one pauses the last.
+abstract final class _NowPlaying {
+  static Player? _current;
+
+  static StreamSubscription<bool> follow(Player player) => player.stream.playing.listen((playing) {
+    if (!playing) return;
+    if (_current != player) unawaited(_current?.pause());
+    _current = player;
+  });
+
+  static void forget(Player player) {
+    if (_current == player) _current = null;
+  }
+}
+
+/// Owns a [Player] for one attachment, created on first play.
+mixin _Playback<T extends StatefulWidget> on State<T> {
+  Player? player;
+  final _subscriptions = <StreamSubscription<Object?>>[];
+  bool loading = false;
+  String? error;
+
+  /// Downloads the attachment and starts playing it.
+  Future<bool> start(String sourceJson, String filename) async {
+    final cache = MediaScope.maybeOf(context);
+    if (cache == null || loading) return false;
+    setState(() {
+      loading = true;
+      error = null;
+    });
+    try {
+      final path = await cache.file(sourceJson, filename);
+      if (!mounted) return false;
+      final player = Player();
+      _subscriptions.add(_NowPlaying.follow(player));
+      this.player = player;
+      created(player);
+      await player.open(Media(path));
+      return true;
+    } catch (e) {
+      if (mounted) setState(() => error = '$e');
+      return false;
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  /// Called once the player exists, before it opens the file.
+  void created(Player player) {}
+
+  /// Rebuilds whenever [stream] changes.
+  void redrawOn(Stream<Object?> stream) => _subscriptions.add(
+    stream.listen((_) {
+      if (mounted) setState(() {});
+    }),
+  );
+
+  @override
+  void dispose() {
+    for (final s in _subscriptions) {
+      s.cancel();
+    }
+    final player = this.player;
+    if (player != null) {
+      _NowPlaying.forget(player);
+      player.dispose();
+    }
+    super.dispose();
+  }
+}
+
+/// An inline video: its poster frame (or a dark box) with a play button,
+/// then the player with seek bar, volume and fullscreen.
+class VideoAttachment extends StatefulWidget {
+  const VideoAttachment({
+    super.key,
+    required this.filename,
+    this.sourceJson,
+    this.thumbnailJson,
+    this.width,
+    this.height,
+    this.duration,
+    this.size,
+  });
+
+  final String filename;
+  final String? sourceJson;
+  final String? thumbnailJson;
+  final int? width;
+  final int? height;
+  final Duration? duration;
+  final int? size;
+
+  static const max = Size(480, 320);
+
+  @override
+  State<VideoAttachment> createState() => _VideoAttachmentState();
+}
+
+class _VideoAttachmentState extends State<VideoAttachment> with _Playback {
+  VideoController? _video;
+  Future<ImageProvider?>? _poster;
+  bool _hover = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final thumb = widget.thumbnailJson;
+    if (thumb != null) _poster ??= MediaScope.maybeOf(context)?.attachment(thumb, 800);
+  }
+
+  @override
+  void created(Player player) => _video = VideoController(player);
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final source = widget.sourceJson;
+    final video = _video;
+    final size = fitSize(widget.width, widget.height, VideoAttachment.max);
+    final duration = widget.duration;
+
+    final Widget body;
+    if (video != null) {
+      final controls = MaterialDesktopVideoControlsThemeData(
+        seekBarPositionColor: c.accent,
+        seekBarThumbColor: c.accent,
+        seekBarColor: Colors.white24,
+        seekBarBufferColor: Colors.white38,
+      );
+      final touch = MaterialVideoControlsThemeData(
+        seekBarPositionColor: c.accent,
+        seekBarThumbColor: c.accent,
+        seekBarColor: Colors.white24,
+        seekBarBufferColor: Colors.white38,
+      );
+      body = MaterialDesktopVideoControlsTheme(
+        normal: controls,
+        fullscreen: controls,
+        child: MaterialVideoControlsTheme(
+          normal: touch,
+          fullscreen: touch,
+          child: Video(controller: video, fill: Colors.black),
+        ),
+      );
+    } else {
+      final poster = _poster;
+      body = GestureDetector(
+        onTap: source == null ? null : () => start(source, widget.filename),
+        child: MouseRegion(
+          cursor: source == null ? MouseCursor.defer : SystemMouseCursors.click,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              const ColoredBox(color: Colors.black),
+              if (poster != null)
+                FutureBuilder<ImageProvider?>(
+                  future: poster,
+                  builder: (context, snap) =>
+                      snap.data == null ? const SizedBox() : Image(image: snap.data!, fit: BoxFit.cover),
+                )
+              else
+                Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Text(
+                    widget.filename,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w500),
+                  ),
+                ),
+              if (source != null)
+                Center(
+                  child: Container(
+                    width: 56,
+                    height: 56,
+                    decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+                    child: loading
+                        ? const Padding(
+                            padding: EdgeInsets.all(16),
+                            child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                          )
+                        : Icon(
+                            error == null ? Icons.play_arrow_rounded : Icons.error_outline_rounded,
+                            color: Colors.white,
+                            size: 34,
+                          ),
+                  ),
+                ),
+              if (duration != null) Positioned(left: 8, bottom: 8, child: _Badge(text: formatDuration(duration))),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: MouseRegion(
+        onEnter: (_) => setState(() => _hover = true),
+        onExit: (_) => setState(() => _hover = false),
+        child: Tooltip(
+          message: error == null ? widget.filename : 'Couldn\'t play ${widget.filename}: $error',
+          waitDuration: const Duration(milliseconds: 800),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: SizedBox.fromSize(
+              size: size,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  body,
+                  if (source != null && (_hover || video == null))
+                    Positioned(
+                      top: 6,
+                      right: 6,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(8)),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: _fileButtons(context, source, widget.filename, color: Colors.white),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// White text on a dark pill, for a video's length or a GIF label.
+class _Badge extends StatelessWidget {
+  const _Badge({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+    decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.65), borderRadius: BorderRadius.circular(4)),
+    child: Text(
+      text,
+      style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700),
+    ),
+  );
+}
+
+/// The "GIF" label on animated images.
+class GifBadge extends StatelessWidget {
+  const GifBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) => const _Badge(text: 'GIF');
+}
+
+/// A voice message or song: the file card with a play button, time and
+/// seek bar underneath.
+class AudioAttachment extends StatefulWidget {
+  const AudioAttachment({super.key, required this.filename, this.sourceJson, this.duration, this.size});
+
+  final String filename;
+  final String? sourceJson;
+  final Duration? duration;
+  final int? size;
+
+  @override
+  State<AudioAttachment> createState() => _AudioAttachmentState();
+}
+
+class _AudioAttachmentState extends State<AudioAttachment> with _Playback {
+  /// Where the user dragged the seek bar to, while they're dragging it.
+  double? _dragging;
+
+  @override
+  void created(Player player) {
+    redrawOn(player.stream.position);
+    redrawOn(player.stream.duration);
+    redrawOn(player.stream.playing);
+  }
+
+  void _toggle() {
+    final player = this.player;
+    final source = widget.sourceJson;
+    if (player != null) {
+      unawaited(player.playOrPause());
+    } else if (source != null) {
+      unawaited(start(source, widget.filename));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final player = this.player;
+    return _Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _FileHeader(
+            filename: widget.filename,
+            size: widget.size,
+            sourceJson: widget.sourceJson,
+            subtitle: error == null ? null : 'Couldn\'t play it',
+          ),
+          const SizedBox(height: 6),
+          Builder(
+            builder: (context) {
+              final state = player?.state;
+              final total = state != null && state.duration > Duration.zero
+                  ? state.duration
+                  : (widget.duration ?? Duration.zero);
+              final position = state?.position ?? Duration.zero;
+              final fraction = total > Duration.zero
+                  ? (position.inMilliseconds / total.inMilliseconds).clamp(0.0, 1.0)
+                  : 0.0;
+              final playing = state?.playing ?? false;
+              return Row(
+                children: [
+                  SizedBox.square(
+                    dimension: 34,
+                    child: IconButton.filled(
+                      padding: EdgeInsets.zero,
+                      style: IconButton.styleFrom(backgroundColor: c.accent, foregroundColor: Colors.white),
+                      tooltip: playing ? 'Pause' : 'Play',
+                      onPressed: widget.sourceJson == null || loading ? null : _toggle,
+                      icon: loading
+                          ? const SizedBox.square(
+                              dimension: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            )
+                          : Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 22),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    '${formatDuration(position)} / ${formatDuration(total)}',
+                    style: TextStyle(
+                      color: c.textMuted,
+                      fontSize: 12,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  Expanded(
+                    child: SliderTheme(
+                      data: SliderTheme.of(context).copyWith(
+                        trackHeight: 4,
+                        activeTrackColor: c.accent,
+                        inactiveTrackColor: c.elevated,
+                        thumbColor: c.accent,
+                        // Before the first play it can't seek, but shouldn't look switched off.
+                        disabledActiveTrackColor: c.accent,
+                        disabledInactiveTrackColor: c.elevated,
+                        disabledThumbColor: c.accent,
+                        overlayShape: SliderComponentShape.noOverlay,
+                        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Slider(
+                          value: _dragging ?? fraction,
+                          onChanged: player == null ? null : (v) => setState(() => _dragging = v),
+                          onChangeEnd: player == null
+                              ? null
+                              : (v) {
+                                  setState(() => _dragging = null);
+                                  unawaited(player.seek(total * v));
+                                },
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (player != null) _VolumeButton(player: player),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _VolumeButton extends StatelessWidget {
+  const _VolumeButton({required this.player});
+
+  final Player player;
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<double>(
+      stream: player.stream.volume,
+      initialData: player.state.volume,
+      builder: (context, snap) {
+        final muted = (snap.data ?? 100) == 0;
+        return IconButton(
+          tooltip: muted ? 'Unmute' : 'Mute',
+          visualDensity: VisualDensity.compact,
+          onPressed: () => player.setVolume(muted ? 100 : 0),
+          icon: Icon(
+            muted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+            color: context.colors.textMuted,
+            size: 20,
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Picks the attachment widget for a non-image [kind].
+Widget mediaAttachment(EntryContent_Media media, {required bool sent}) {
+  // Nothing to fetch until it has finished uploading.
+  final source = sent ? media.sourceJson : null;
+  final duration = media.durationMs == null ? null : Duration(milliseconds: media.durationMs!.toInt());
+  return switch (media.kind) {
+    MediaKind.video => VideoAttachment(
+      filename: media.filename,
+      sourceJson: source,
+      thumbnailJson: media.thumbnailJson,
+      width: media.width,
+      height: media.height,
+      duration: duration,
+      size: media.size?.toInt(),
+    ),
+    MediaKind.audio => AudioAttachment(
+      filename: media.filename,
+      sourceJson: source,
+      duration: duration,
+      size: media.size?.toInt(),
+    ),
+    _ => FileAttachment(filename: media.filename, sourceJson: source, size: media.size?.toInt()),
+  };
+}

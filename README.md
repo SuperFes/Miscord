@@ -1,0 +1,42 @@
+# Miscord
+
+A Matrix chat client with Discord-style servers, for desktop and mobile.
+Rust core ([matrix-rust-sdk](https://github.com/matrix-org/matrix-rust-sdk)) with a Flutter UI, joined by [flutter_rust_bridge](https://cjycode.com/flutter_rust_bridge/).
+
+What exists and what is planned: [ROADMAP.md](ROADMAP.md).
+
+## Layout
+
+```
+core/                     Rust workspace
+  crates/miscord-model    pure model: spaces → servers/categories/channels, roles → power levels
+  crates/miscord-core     matrix-sdk: session, sync, server-list snapshots
+  crates/miscord-bridge   flutter_rust_bridge API (crate name miscord_bridge)
+app/                      Flutter app
+  lib/src/rust/           generated bindings — don't edit
+  rust_builder/           cargokit glue that builds miscord_bridge per platform
+```
+
+## Toolchain
+
+- Flutter at `/Development/Flutter/bin`
+- rustup's stable toolchain (`~/.cargo/bin`) with the Android targets
+- `cargo install flutter_rust_bridge_codegen --version 2.13.0 --locked`
+
+## Common commands
+
+```sh
+# Rust tests and lints
+cd core && cargo test && cargo clippy --all-targets
+
+# Regenerate bindings after changing anything under miscord-bridge/src/api
+cd app && flutter_rust_bridge_codegen generate
+
+# Flutter tests, then run on the desktop
+cd app && flutter analyze && flutter test
+cd app && flutter run -d linux
+
+# Re-render the sample-data screenshots in app/test/screenshots/goldens
+# after UI changes (uses made-up data, no homeserver needed)
+cd app && flutter test --update-goldens test/screenshots
+```

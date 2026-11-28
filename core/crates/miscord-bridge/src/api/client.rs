@@ -1,0 +1,199 @@
+//! The client handle Dart holds on to.
+
+use std::future::Future;
+use std::path::Path;
+use std::sync::{Arc, LazyLock, Mutex};
+
+use flutter_rust_bridge::frb;
+use miscord_core::Session;
+use tokio::runtime::Runtime;
+use tokio::task::JoinHandle;
+
+use futures_util::StreamExt;
+
+use crate::api::types::{MemberGroup, Profile, Security, ServerList, SyncStatus};
+use crate::frb_generated::StreamSink;
+
+/// matrix-sdk wants a multi-threaded tokio runtime; we own one rather than
+/// depend on whichever executor the bridge happens to use.
+pub(crate) static RUNTIME: LazyLock<Runtime> = LazyLock::new(|| Runtime::new().expect("tokio runtime"));
+
+pub(crate) async fn on_runtime<T: Send + 'static>(f: impl Future<Output = T> + Send + 'static) -> T {
+    RUNTIME.spawn(f).await.expect("task panicked")
+}
+
+#[frb(opaque)]
+pub struct MiscordClient {
+    session: Arc<Session>,
+    sync_task: Mutex<Option<JoinHandle<()>>>,
+}
+
+impl MiscordClient {
+    fn new(session: Session) -> Self {
+        Self { session: Arc::new(session), sync_task: Mutex::new(None) }
+    }
+
+    #[frb(ignore)]
+    pub(crate) fn session(&self) -> Arc<Session> {
+        self.session.clone()
+    }
+
+    #[frb(sync)]
+    pub fn user_id(&self) -> Option<String> {
+        self.session.client().user_id().map(|u| u.to_string())
+    }
+
+    /// The session as JSON, for the platform keychain; pass it to [`restore`]
+    /// next launch. Re-save it periodically in case tokens rotated.
+    #[frb(sync)]
+    pub fn session_json(&self) -> anyhow::Result<String> {
+        Ok(self.session.session_json()?)
+    }
+
+    /// Start the background sync loop. Calling it again while running does nothing.
+    #[frb(sync)]
+    pub fn start_sync(&self, status: StreamSink<SyncStatus>) {
+        let mut task = self.sync_task.lock().unwrap();
+        if task.as_ref().is_some_and(|t| !t.is_finished()) {
+            return;
+        }
+        let session = self.session.clone();
+        *task = Some(RUNTIME.spawn(async move {
+            let _ = status.add(SyncStatus::Running);
+            let _ = status.add(match session.sync().await {
+                Ok(()) => SyncStatus::Stopped,
+                Err(e) => SyncStatus::Failed { message: e.to_string() },
+            });
+        }));
+    }
+
+    /// Stream the server tree: the current value immediately, then every change.
+    #[frb(sync)]
+    pub fn watch_servers(&self, sink: StreamSink<ServerList>) {
+        let mut rx = self.session.servers();
+        RUNTIME.spawn(async move {
+            loop {
+                let list: ServerList = rx.borrow_and_update().clone().into();
+                // Dart closed the stream.
+                if sink.add(list).is_err() || rx.changed().await.is_err() {
+                    break;
+                }
+            }
+        });
+    }
+
+    /// Stream this session's encryption status: current value first, then changes.
+    #[frb(sync)]
+    pub fn watch_security(&self, sink: StreamSink<Security>) {
+        let stream = self.session.security();
+        RUNTIME.spawn(async move {
+            let mut stream = Box::pin(stream);
+            while let Some(state) = stream.next().await {
+                if sink.add(state.into()).is_err() {
+                    break;
+                }
+            }
+        });
+    }
+
+    /// Verify this session with the recovery key or passphrase.
+    pub async fn recover(&self, key: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        on_runtime(async move { session.recover(&key).await }).await?;
+        Ok(())
+    }
+
+    /// Your display name and avatar.
+    pub async fn profile(&self) -> anyhow::Result<Profile> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.profile().await }).await?.into())
+    }
+
+    /// Image bytes for an `mxc://` URI (an avatar or server icon), scaled
+    /// by the server to about `size` pixels square. Cached locally.
+    pub async fn thumbnail(&self, mxc: String, size: u32) -> anyhow::Result<Vec<u8>> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.thumbnail(&mxc, size).await }).await?)
+    }
+
+    /// A message attachment from its `source_json`, decrypted if needed.
+    /// `max_size` asks for a thumbnail instead of the whole file.
+    pub async fn attachment(&self, source_json: String, max_size: Option<u32>) -> anyhow::Result<Vec<u8>> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.attachment(&source_json, max_size).await }).await?)
+    }
+
+    /// Downloads a whole attachment, decrypted, to `path`. Parent folders
+    /// are created; an existing file is replaced.
+    pub async fn save_attachment(&self, source_json: String, path: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.save_attachment(&source_json, std::path::Path::new(&path)).await }).await?)
+    }
+
+    /// A room's joined members grouped by role, most senior first. Pass the
+    /// room's server so its named roles are used.
+    pub async fn members(&self, room_id: String, server_id: Option<String>) -> anyhow::Result<Vec<MemberGroup>> {
+        let session = self.session.clone();
+        let groups = on_runtime(async move { session.member_groups(&room_id, server_id.as_deref()).await }).await?;
+        Ok(groups.into_iter().map(Into::into).collect())
+    }
+
+    /// Join a server (Matrix space) by ID or alias, plus its suggested channels.
+    pub async fn join_server(&self, space: String, via: Vec<String>) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        on_runtime(async move { session.join_server(&space, &via).await }).await?;
+        Ok(())
+    }
+
+    /// Join a single room, such as an unjoined channel of a server.
+    pub async fn join_room(&self, room: String, via: Vec<String>) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        on_runtime(async move { session.join_room(&room, &via).await }).await?;
+        Ok(())
+    }
+}
+
+/// Password login. Save [`MiscordClient::session_json`] afterwards.
+pub async fn login(
+    data_dir: String,
+    homeserver: String,
+    username: String,
+    password: String,
+    store_passphrase: Option<String>,
+) -> anyhow::Result<MiscordClient> {
+    let (session, _) = on_runtime(async move {
+        Session::login(Path::new(&data_dir), &homeserver, &username, &password, store_passphrase.as_deref()).await
+    })
+    .await?;
+    Ok(MiscordClient::new(session))
+}
+
+pub async fn restore(
+    data_dir: String,
+    session_json: String,
+    store_passphrase: Option<String>,
+) -> anyhow::Result<MiscordClient> {
+    let session = on_runtime(async move {
+        Session::restore(Path::new(&data_dir), &session_json, store_passphrase.as_deref()).await
+    })
+    .await?;
+    Ok(MiscordClient::new(session))
+}
+
+/// Log out on the server and delete local data. The client is unusable afterwards.
+pub async fn logout(client: MiscordClient) -> anyhow::Result<()> {
+    let task = client.sync_task.lock().unwrap().take();
+    if let Some(task) = task {
+        task.abort();
+        let _ = task.await;
+    }
+    let session = Arc::try_unwrap(client.session)
+        .map_err(|_| anyhow::anyhow!("client is still in use elsewhere"))?;
+    on_runtime(async move { session.logout().await }).await?;
+    Ok(())
+}
+
+#[frb(init)]
+pub fn init_app() {
+    flutter_rust_bridge::setup_default_user_utils();
+}

@@ -1,0 +1,225 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../media.dart';
+import '../rust/api/types.dart';
+import '../theme.dart';
+
+/// The far-left column: home, one icon per server, and "add a server".
+class ServerRail extends StatelessWidget {
+  const ServerRail({
+    super.key,
+    required this.servers,
+    required this.selected,
+    required this.onSelect,
+    required this.onAddServer,
+  });
+
+  final List<Server> servers;
+
+  /// Selected server's space ID, or null for home.
+  final String? selected;
+  final ValueChanged<String?> onSelect;
+  final VoidCallback onAddServer;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      width: 72,
+      color: c.rail,
+      child: Column(
+        children: [
+          const SizedBox(height: 12),
+          RailIcon(
+            tooltip: 'Home',
+            selected: selected == null,
+            onTap: () => onSelect(null),
+            child: const Icon(Icons.forum_rounded, size: 26),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: SizedBox(width: 32, child: Divider(height: 1, thickness: 2, color: c.elevated)),
+          ),
+          Expanded(
+            child: ListView(
+              padding: EdgeInsets.zero,
+              children: [
+                for (final s in servers)
+                  RailIcon(
+                    tooltip: s.name ?? s.spaceId,
+                    selected: selected == s.spaceId,
+                    unread: s.unread.hasUnread || s.unread.notifications > BigInt.zero,
+                    mentions: s.unread.highlights.toInt(),
+                    onTap: () => onSelect(s.spaceId),
+                    child: SizedBox.expand(
+                      child: MxcImage(
+                        mxc: s.avatarUrl,
+                        size: 48,
+                        placeholder: Center(
+                          child: Text(
+                            initials(s.name ?? s.spaceId),
+                            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                RailIcon(
+                  tooltip: 'Join a server',
+                  selected: false,
+                  accentIdle: true,
+                  onTap: onAddServer,
+                  child: const Icon(Icons.add_rounded, size: 26),
+                ),
+                // Room for the floating user panel that overlaps the rail's foot.
+                const SizedBox(height: 72),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Up to three initials, from words that start with a letter or digit, so
+/// "Nieminen (Joseph, he/him)" gives "NJ" rather than "N(".
+String initials(String name) {
+  final words = name
+      .split(RegExp(r'[\s:]+'))
+      .map((w) => w.replaceAll(RegExp(r'^[^\p{L}\p{N}]+', unicode: true), ''))
+      .where((w) => w.isNotEmpty);
+  return words.take(3).map((w) => w.characters.first).join().toUpperCase();
+}
+
+/// A rail icon that morphs from a circle to a squircle on hover/selection,
+/// with the pill indicator on the left edge.
+class RailIcon extends StatefulWidget {
+  const RailIcon({
+    super.key,
+    required this.tooltip,
+    required this.selected,
+    required this.onTap,
+    required this.child,
+    this.unread = false,
+    this.mentions = 0,
+    this.accentIdle = false,
+  });
+
+  final String tooltip;
+  final bool selected;
+  final bool unread;
+  final int mentions;
+
+  /// Draw the icon in the accent colour while idle (the "+" button).
+  final bool accentIdle;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  State<RailIcon> createState() => _RailIconState();
+}
+
+class _RailIconState extends State<RailIcon> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final active = widget.selected || _hover;
+    final pillHeight = widget.selected ? 40.0 : (_hover ? 20.0 : (widget.unread ? 8.0 : 0.0));
+    const curve = Curves.easeOutCubic;
+    const duration = Duration(milliseconds: 180);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: SizedBox(
+        width: 72,
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: [
+            Positioned(
+              left: 0,
+              child: AnimatedContainer(
+                duration: duration,
+                curve: curve,
+                width: 4,
+                height: pillHeight,
+                decoration: BoxDecoration(
+                  color: c.text,
+                  borderRadius: const BorderRadius.horizontal(right: Radius.circular(4)),
+                ),
+              ),
+            ),
+            Tooltip(
+              message: widget.tooltip,
+              preferBelow: false,
+              child: MouseRegion(
+                cursor: SystemMouseCursors.click,
+                onEnter: (_) => setState(() => _hover = true),
+                onExit: (_) => setState(() => _hover = false),
+                child: GestureDetector(
+                  onTap: widget.onTap,
+                  child: AnimatedContainer(
+                    duration: duration,
+                    curve: curve,
+                    width: 48,
+                    height: 48,
+                    alignment: Alignment.center,
+                    clipBehavior: Clip.antiAlias,
+                    decoration: BoxDecoration(
+                      color: active ? c.accent : c.elevated,
+                      borderRadius: BorderRadius.circular(active ? 16 : 24),
+                    ),
+                    child: IconTheme(
+                      data: IconThemeData(color: active ? c.onAccent : (widget.accentIdle ? c.online : c.text)),
+                      child: DefaultTextStyle.merge(
+                        style: TextStyle(color: active ? c.onAccent : c.text),
+                        child: widget.child,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            if (widget.mentions > 0)
+              Positioned(
+                right: 10,
+                bottom: -2,
+                child: MentionBadge(count: widget.mentions, border: c.rail),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Red mention-count badge.
+class MentionBadge extends StatelessWidget {
+  const MentionBadge({super.key, required this.count, this.border});
+
+  final int count;
+  final Color? border;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      constraints: const BoxConstraints(minWidth: 20),
+      height: 20,
+      padding: const EdgeInsets.symmetric(horizontal: 5),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: c.mention,
+        borderRadius: BorderRadius.circular(10),
+        border: border == null ? null : Border.all(color: border!, width: 3),
+      ),
+      child: Text(
+        count > 99 ? '99+' : '$count',
+        style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800),
+      ),
+    );
+  }
+}

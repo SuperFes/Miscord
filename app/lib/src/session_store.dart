@@ -1,0 +1,50 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:path_provider/path_provider.dart';
+
+import 'rust/api/client.dart' as rust;
+
+/// Keeps the Matrix session and the local store's passphrase in the
+/// platform keychain, and knows where the local store lives.
+class SessionStore {
+  static const _sessionKey = 'matrix_session';
+  static const _passphraseKey = 'store_passphrase';
+  static const _storage = FlutterSecureStorage();
+
+  Future<String> dataDir() async => '${(await getApplicationSupportDirectory()).path}/matrix';
+
+  /// The passphrase that encrypts the local sqlite store, created on first use.
+  Future<String> passphrase() async {
+    final existing = await _storage.read(key: _passphraseKey);
+    if (existing != null) return existing;
+    final rng = Random.secure();
+    final fresh = base64Url.encode(List.generate(32, (_) => rng.nextInt(256)));
+    await _storage.write(key: _passphraseKey, value: fresh);
+    return fresh;
+  }
+
+  /// The saved session, or null if there is none.
+  Future<rust.MiscordClient?> restore() async {
+    final session = await _storage.read(key: _sessionKey);
+    if (session == null) return null;
+    return rust.restore(dataDir: await dataDir(), sessionJson: session, storePassphrase: await passphrase());
+  }
+
+  Future<rust.MiscordClient> login(String homeserver, String username, String password) async {
+    final client = await rust.login(
+      dataDir: await dataDir(),
+      homeserver: homeserver,
+      username: username,
+      password: password,
+      storePassphrase: await passphrase(),
+    );
+    await save(client);
+    return client;
+  }
+
+  Future<void> save(rust.MiscordClient client) => _storage.write(key: _sessionKey, value: client.sessionJson());
+
+  Future<void> clear() => _storage.delete(key: _sessionKey);
+}
