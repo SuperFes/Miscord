@@ -41,7 +41,8 @@ android {
                 storeFile = file(keystore)
                 storePassword = System.getenv("MISCORD_KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("MISCORD_KEY_ALIAS")
-                keyPassword = System.getenv("MISCORD_KEY_PASSWORD") ?: System.getenv("MISCORD_KEYSTORE_PASSWORD")
+                keyPassword = System.getenv("MISCORD_KEY_PASSWORD")?.takeIf { it.isNotEmpty() }
+                    ?: System.getenv("MISCORD_KEYSTORE_PASSWORD")
             }
         }
     }
