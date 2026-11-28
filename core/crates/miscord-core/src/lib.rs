@@ -7,6 +7,7 @@
 // matrix-sdk-ui timeline futures nest deeply enough to hit the default limit.
 #![recursion_limit = "256"]
 
+pub mod auth;
 pub mod compose;
 pub mod link_preview;
 pub mod notifications;
@@ -17,4 +18,4 @@ pub mod snapshot;
 pub mod timeline;
 
 pub use miscord_model as model;
-pub use session::{Error, Profile, Recovery, Security, Session};
+pub use session::{Error, Profile, Recovery, Security, Session, SessionEvent};

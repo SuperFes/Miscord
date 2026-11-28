@@ -19,3 +19,8 @@ tracing.workspace = true
 mime = "0.3"
 mime_guess = "2"
 imagesize = "0.14"
+
+# Desktop OAuth sign-in comes back to a server on localhost; Android uses
+# a custom URL scheme instead.
+[target.'cfg(not(target_os = "android"))'.dependencies]
+matrix-sdk = { workspace = true, features = ["local-server"] }

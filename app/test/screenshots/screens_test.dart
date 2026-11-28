@@ -16,8 +16,11 @@ import 'package:flutter/services.dart' show FontLoader;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/media.dart';
+import 'package:miscord/src/session_store.dart';
 import 'package:miscord/src/background.dart' show Delivery;
+import 'package:miscord/src/rust/api/auth.dart' show LoginOptions;
 import 'package:miscord/src/screens/home_screen.dart';
+import 'package:miscord/src/screens/login_screen.dart';
 import 'package:miscord/src/screens/settings_screen.dart';
 import 'package:miscord/src/timeline/composer.dart';
 import 'package:miscord/src/timeline/message_list.dart';
@@ -303,8 +306,31 @@ Future<void> _renderNewMessage(WidgetTester tester) async {
   await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/new_message.png'));
 }
 
+class _OAuthStore extends SessionStore {
+  @override
+  Future<LoginOptions> loginOptions(String server) async =>
+      const LoginOptions(homeserver: 'https://matrix-client.matrix.org/', oauth: true, password: true);
+}
+
+Future<void> _renderLogin(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(900, 640);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: _theme(),
+      home: LoginScreen(store: _OAuthStore(), onLoggedIn: (_) {}, openUrl: (_) async => true),
+    ),
+  );
+  await tester.pumpAndSettle();
+  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/login.png'));
+}
+
 void main() {
   setUpAll(_loadFonts);
+
+  testWidgets('login: browser sign-in offered', _renderLogin);
 
   testWidgets('desktop: server, channel, members', (tester) async {
     await _render(tester, const Size(1440, 900), 'home_desktop.png');

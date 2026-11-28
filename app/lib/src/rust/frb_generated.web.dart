@@ -6,6 +6,7 @@
 // Static analysis wrongly picks the IO variant, thus ignore this
 // ignore_for_file: argument_type_not_assignable
 
+import 'api/auth.dart';
 import 'api/client.dart';
 import 'api/timeline.dart';
 import 'api/timeline_types.dart';
@@ -29,6 +30,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_MiscordClientPtr =>
       wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient;
 
+  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_PendingLoginPtr =>
+      wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin;
+
   CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_RoomTimelinePtr =>
       wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline;
 
@@ -37,6 +41,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MiscordClient dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
+    dynamic raw,
+  );
+
+  @protected
+  PendingLogin dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
     dynamic raw,
   );
 
@@ -51,12 +60,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  PendingLogin dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
+    dynamic raw,
+  );
+
+  @protected
   RoomTimeline dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
     dynamic raw,
   );
 
   @protected
   MiscordClient dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(dynamic raw);
+
+  @protected
+  PendingLogin dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(dynamic raw);
 
   @protected
   RoomTimeline dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(dynamic raw);
@@ -75,6 +92,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<ServerList> dco_decode_StreamSink_server_list_Sse(dynamic raw);
+
+  @protected
+  RustStreamSink<SessionEvent> dco_decode_StreamSink_session_event_Sse(dynamic raw);
 
   @protected
   RustStreamSink<SyncStatus> dco_decode_StreamSink_sync_status_Sse(dynamic raw);
@@ -191,6 +211,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<TimelineEntry> dco_decode_list_timeline_entry(dynamic raw);
 
   @protected
+  LoginOptions dco_decode_login_options(dynamic raw);
+
+  @protected
   MediaKind dco_decode_media_kind(dynamic raw);
 
   @protected
@@ -257,6 +280,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ServerList dco_decode_server_list(dynamic raw);
 
   @protected
+  SessionEvent dco_decode_session_event(dynamic raw);
+
+  @protected
   SyncStatus dco_decode_sync_status(dynamic raw);
 
   @protected
@@ -298,6 +324,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  PendingLogin sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   RoomTimeline sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
     SseDeserializer deserializer,
   );
@@ -308,12 +339,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  PendingLogin sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   RoomTimeline sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
     SseDeserializer deserializer,
   );
 
   @protected
   MiscordClient sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  PendingLogin sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
     SseDeserializer deserializer,
   );
 
@@ -336,6 +377,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<ServerList> sse_decode_StreamSink_server_list_Sse(SseDeserializer deserializer);
+
+  @protected
+  RustStreamSink<SessionEvent> sse_decode_StreamSink_session_event_Sse(SseDeserializer deserializer);
 
   @protected
   RustStreamSink<SyncStatus> sse_decode_StreamSink_sync_status_Sse(SseDeserializer deserializer);
@@ -452,6 +496,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<TimelineEntry> sse_decode_list_timeline_entry(SseDeserializer deserializer);
 
   @protected
+  LoginOptions sse_decode_login_options(SseDeserializer deserializer);
+
+  @protected
   MediaKind sse_decode_media_kind(SseDeserializer deserializer);
 
   @protected
@@ -518,6 +565,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ServerList sse_decode_server_list(SseDeserializer deserializer);
 
   @protected
+  SessionEvent sse_decode_session_event(SseDeserializer deserializer);
+
+  @protected
   SyncStatus sse_decode_sync_status(SseDeserializer deserializer);
 
   @protected
@@ -560,6 +610,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
+    PendingLogin self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
     RoomTimeline self,
     SseSerializer serializer,
@@ -572,6 +628,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
+    PendingLogin self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
     RoomTimeline self,
     SseSerializer serializer,
@@ -580,6 +642,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
     MiscordClient self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
+    PendingLogin self,
     SseSerializer serializer,
   );
 
@@ -606,6 +674,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_StreamSink_server_list_Sse(RustStreamSink<ServerList> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_StreamSink_session_event_Sse(RustStreamSink<SessionEvent> self, SseSerializer serializer);
 
   @protected
   void sse_encode_StreamSink_sync_status_Sse(RustStreamSink<SyncStatus> self, SseSerializer serializer);
@@ -722,6 +793,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_timeline_entry(List<TimelineEntry> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_login_options(LoginOptions self, SseSerializer serializer);
+
+  @protected
   void sse_encode_media_kind(MediaKind self, SseSerializer serializer);
 
   @protected
@@ -788,6 +862,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_server_list(ServerList self, SseSerializer serializer);
 
   @protected
+  void sse_encode_session_event(SessionEvent self, SseSerializer serializer);
+
+  @protected
   void sse_encode_sync_status(SyncStatus self, SseSerializer serializer);
 
   @protected
@@ -836,6 +913,16 @@ class RustLibWire implements BaseWire {
   ) => wasmModule
       .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(ptr);
 
+  void rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
+    int ptr,
+  ) => wasmModule
+      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(ptr);
+
+  void rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
+    int ptr,
+  ) => wasmModule
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(ptr);
+
   void rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
     int ptr,
   ) => wasmModule
@@ -858,6 +945,12 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
 
   external void
   rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(int ptr);
+
+  external void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(int ptr);
+
+  external void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(int ptr);
 
   external void
   rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(int ptr);

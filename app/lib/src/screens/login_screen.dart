@@ -1,14 +1,48 @@
-import 'package:material_ui/material_ui.dart';
+import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../auth_redirect.dart';
+import '../rust/api/auth.dart';
 import '../rust/api/client.dart';
 import '../session_store.dart';
 import '../theme.dart';
 
+/// Waits for the browser to send the app back after signing in; null on
+/// desktop, where the Rust side listens on localhost itself.
+typedef RedirectWaiter = ({Future<String> Function() next, void Function() cancel});
+
+RedirectWaiter? get _platformRedirects =>
+    defaultTargetPlatform == TargetPlatform.android ? (next: AuthRedirects.next, cancel: AuthRedirects.cancel) : null;
+
+Future<bool> _openExternally(Uri url) => launchUrl(url, mode: LaunchMode.externalApplication);
+
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key, required this.store, required this.onLoggedIn});
+  LoginScreen({
+    super.key,
+    required this.store,
+    required this.onLoggedIn,
+    this.notice,
+    RedirectWaiter? redirects,
+    Future<bool> Function(Uri url)? openUrl,
+    this.probeDelay = const Duration(milliseconds: 600),
+  }) : redirects = redirects ?? _platformRedirects,
+       openUrl = openUrl ?? _openExternally;
 
   final SessionStore store;
   final ValueChanged<MiscordClient> onLoggedIn;
+
+  /// Shown above the form, e.g. why the user was signed out.
+  final String? notice;
+
+  final RedirectWaiter? redirects;
+  final Future<bool> Function(Uri url) openUrl;
+
+  /// How long typing in the homeserver field pauses before asking it how
+  /// to sign in.
+  final Duration probeDelay;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -21,27 +55,149 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _busy = false;
   String? _error;
 
+  /// What the server in the field offers; null until it answers.
+  LoginOptions? _options;
+  bool _probing = false;
+  String? _probeError;
+  Timer? _probeTimer;
+
+  /// Ignores answers for a server that has since been replaced.
+  int _probe = 0;
+
+  /// The user chose a password over the browser.
+  bool _usePassword = false;
+
+  /// A browser sign-in that hasn't come back yet.
+  PendingLogin? _pending;
+
+  @override
+  void initState() {
+    super.initState();
+    _probeNow();
+  }
+
   @override
   void dispose() {
+    _probeTimer?.cancel();
+    final pending = _pending;
+    if (pending != null) _cancelBrowser(pending);
     _homeserver.dispose();
     _username.dispose();
     _password.dispose();
     super.dispose();
   }
 
-  Future<void> _submit() async {
+  String get _server => _homeserver.text.trim();
+
+  void _onServerChanged(String _) {
+    _probeTimer?.cancel();
+    setState(() {
+      _options = null;
+      _probeError = null;
+      _error = null;
+      _probing = _server.isNotEmpty;
+    });
+    if (_server.isNotEmpty) _probeTimer = Timer(widget.probeDelay, _probeNow);
+  }
+
+  Future<void> _probeNow() async {
+    _probeTimer?.cancel();
+    final server = _server;
+    final probe = ++_probe;
+    if (server.isEmpty) return;
+    setState(() {
+      _probing = true;
+      _probeError = null;
+    });
+    try {
+      final options = await widget.store.loginOptions(server);
+      if (!mounted || probe != _probe) return;
+      setState(() {
+        _options = options;
+        _probing = false;
+      });
+    } catch (e) {
+      if (!mounted || probe != _probe) return;
+      setState(() {
+        _probing = false;
+        _probeError = 'Couldn\'t reach $server. Check the address and your connection.';
+      });
+      debugPrint('login options for $server: $e');
+    }
+  }
+
+  Future<void> _passwordLogin() async {
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      final client = await widget.store.login(_homeserver.text.trim(), _username.text.trim(), _password.text);
+      final client = await widget.store.login(_options?.homeserver ?? _server, _username.text.trim(), _password.text);
       widget.onLoggedIn(client);
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _browserLogin() async {
+    final options = _options;
+    if (options == null) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    PendingLogin? login;
+    try {
+      login = await widget.store.startBrowserLogin(options.homeserver);
+      if (!mounted) {
+        unawaited(login.cancel());
+        return;
+      }
+      setState(() => _pending = login);
+      await _openBrowser(login);
+      final redirect = await widget.redirects?.next();
+      if (!mounted || _pending != login) return;
+      final client = await widget.store.finishBrowserLogin(login, redirect: redirect);
+      if (!mounted) return;
+      _pending = null;
+      widget.onLoggedIn(client);
+    } on AuthRedirectCancelled {
+      // The user gave up; _cancel has reset the screen.
+    } catch (e) {
+      // Cancelling makes the waiting finish fail; that's not an error.
+      if (mounted && (login == null || _pending == login)) {
+        setState(() {
+          _pending = null;
+          _error = 'Sign-in didn\'t finish: $e';
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _openBrowser(PendingLogin login) async {
+    final url = Uri.parse(login.url());
+    if (!await widget.openUrl(url) && mounted) {
+      setState(() => _error = 'Couldn\'t open a browser. Open this address yourself:\n$url');
+    }
+  }
+
+  void _cancel() {
+    final pending = _pending;
+    if (pending == null) return;
+    setState(() {
+      _pending = null;
+      _busy = false;
+    });
+    _cancelBrowser(pending);
+  }
+
+  void _cancelBrowser(PendingLogin pending) {
+    widget.redirects?.cancel();
+    unawaited(pending.cancel());
   }
 
   @override
@@ -84,39 +240,20 @@ class _LoginScreenState extends State<LoginScreen> {
                         textAlign: TextAlign.center,
                         style: TextStyle(color: c.textMuted),
                       ),
-                      const SizedBox(height: 24),
-                      TextField(
-                        controller: _homeserver,
-                        decoration: const InputDecoration(labelText: 'Homeserver'),
-                        keyboardType: TextInputType.url,
-                        autocorrect: false,
-                      ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        controller: _username,
-                        decoration: const InputDecoration(labelText: 'Username'),
-                        autofillHints: const [AutofillHints.username],
-                        autocorrect: false,
-                      ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        controller: _password,
-                        decoration: const InputDecoration(labelText: 'Password'),
-                        autofillHints: const [AutofillHints.password],
-                        obscureText: true,
-                        onSubmitted: (_) => _busy ? null : _submit(),
-                      ),
-                      if (_error != null) ...[
-                        const SizedBox(height: 12),
-                        Text(_error!, style: TextStyle(color: c.mention)),
+                      if (widget.notice case final notice?) ...[
+                        const SizedBox(height: 16),
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(color: c.elevated, borderRadius: BorderRadius.circular(8)),
+                          child: Text(notice, style: TextStyle(color: c.text, fontSize: 13)),
+                        ),
                       ],
-                      const SizedBox(height: 20),
-                      FilledButton(
-                        onPressed: _busy ? null : _submit,
-                        child: _busy
-                            ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                            : const Text('Log In', style: TextStyle(fontWeight: FontWeight.w700)),
-                      ),
+                      const SizedBox(height: 24),
+                      if (_pending != null) ..._waiting(c) else ..._form(c),
+                      if (_error case final error?) ...[
+                        const SizedBox(height: 12),
+                        SelectableText(error, style: TextStyle(color: c.mention)),
+                      ],
                     ],
                   ),
                 ),
@@ -127,4 +264,122 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     );
   }
+
+  List<Widget> _form(MiscordColors c) {
+    final options = _options;
+    final browser = options != null && options.oauth && !(_usePassword && options.password);
+    final password = options != null && options.password && !browser;
+    return [
+      TextField(
+        controller: _homeserver,
+        enabled: !_busy,
+        onChanged: _onServerChanged,
+        onSubmitted: (_) => _probeNow(),
+        decoration: InputDecoration(
+          labelText: 'Homeserver',
+          suffixIcon: _probing
+              ? const Padding(
+                  padding: EdgeInsets.all(14),
+                  child: SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                )
+              : null,
+        ),
+        keyboardType: TextInputType.url,
+        autocorrect: false,
+      ),
+      if (_probeError case final error?) ...[
+        const SizedBox(height: 12),
+        Text(error, style: TextStyle(color: c.mention, fontSize: 13)),
+        const SizedBox(height: 12),
+        OutlinedButton(onPressed: _probeNow, child: const Text('Try again')),
+      ] else if (options == null) ...[
+        const SizedBox(height: 20),
+        const FilledButton(onPressed: null, child: Text('Continue')),
+      ] else if (browser) ...[
+        const SizedBox(height: 12),
+        Text(
+          '${_hostOf(_server)} signs you in on its own page. Your password never passes through Miscord.',
+          style: TextStyle(color: c.textMuted, fontSize: 13),
+        ),
+        const SizedBox(height: 20),
+        FilledButton.icon(
+          onPressed: _busy ? null : _browserLogin,
+          icon: _busy
+              ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Icon(Icons.open_in_new_rounded, size: 18),
+          label: const Text('Continue in browser', style: TextStyle(fontWeight: FontWeight.w700)),
+        ),
+        if (options.password)
+          TextButton(
+            onPressed: _busy ? null : () => setState(() => _usePassword = true),
+            child: const Text('Use a password instead'),
+          ),
+      ] else if (password) ...[
+        const SizedBox(height: 12),
+        TextField(
+          controller: _username,
+          enabled: !_busy,
+          decoration: const InputDecoration(labelText: 'Username'),
+          autofillHints: const [AutofillHints.username],
+          autocorrect: false,
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _password,
+          enabled: !_busy,
+          decoration: const InputDecoration(labelText: 'Password'),
+          autofillHints: const [AutofillHints.password],
+          obscureText: true,
+          onSubmitted: (_) => _busy ? null : _passwordLogin(),
+        ),
+        const SizedBox(height: 20),
+        FilledButton(
+          onPressed: _busy ? null : _passwordLogin,
+          child: _busy
+              ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Text('Log In', style: TextStyle(fontWeight: FontWeight.w700)),
+        ),
+        if (options.oauth)
+          TextButton(
+            onPressed: _busy ? null : () => setState(() => _usePassword = false),
+            child: const Text('Sign in with the browser instead'),
+          ),
+      ] else ...[
+        const SizedBox(height: 12),
+        Text(
+          '${_hostOf(_server)} only offers single sign-on, which Miscord doesn\'t support yet.',
+          style: TextStyle(color: c.textMuted, fontSize: 13),
+        ),
+      ],
+    ];
+  }
+
+  List<Widget> _waiting(MiscordColors c) {
+    final pending = _pending!;
+    return [
+      const Center(child: SizedBox.square(dimension: 32, child: CircularProgressIndicator(strokeWidth: 3))),
+      const SizedBox(height: 16),
+      Text(
+        'Finish signing in in your browser',
+        textAlign: TextAlign.center,
+        style: TextStyle(color: c.text, fontSize: 16, fontWeight: FontWeight.w700),
+      ),
+      const SizedBox(height: 6),
+      Text(
+        'Miscord carries on once ${_hostOf(_server)} sends you back here.',
+        textAlign: TextAlign.center,
+        style: TextStyle(color: c.textMuted, fontSize: 13),
+      ),
+      const SizedBox(height: 20),
+      OutlinedButton(onPressed: () => _openBrowser(pending), child: const Text('Open the browser again')),
+      TextButton(onPressed: _cancel, child: const Text('Cancel')),
+    ];
+  }
+}
+
+/// `https://example.org/` → `example.org`; a bare server name stays as it is.
+String _hostOf(String url) => Uri.tryParse(url)?.host.nonEmpty ?? url;
+
+extension on String {
+  String? get nonEmpty => isEmpty ? null : this;
 }

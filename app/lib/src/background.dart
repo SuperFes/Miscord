@@ -167,6 +167,8 @@ Future<void> _onNewEndpoint(String endpoint) async {
     await prefs.setString(_endpointKey, endpoint);
   } catch (e) {
     debugPrint('set pusher: $e');
+  } finally {
+    await SessionStore().save(client);
   }
 }
 
@@ -215,13 +217,11 @@ Future<void> notifyFromBackground() async {
   try {
     await _ensureRust();
     final store = SessionStore();
-    final session = await store.savedSession();
-    if (session == null) return;
-    final found = await rust.backgroundCheck(
-      dataDir: await store.dataDir(),
-      sessionJson: session,
-      storePassphrase: await store.passphrase(),
-    );
+    final client = await store.restore();
+    if (client == null) return;
+    final found = await client.backgroundCheck();
+    // Short-lived tokens may have been refreshed; the old ones stop working.
+    await store.save(client);
     if (found.isEmpty) return;
     final notifier = await SystemNotifier.create(onOpen: (_) {}, askPermission: false);
     for (final n in found) {

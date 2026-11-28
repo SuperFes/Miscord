@@ -11,6 +11,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use matrix_sdk::authentication::matrix::MatrixSession;
+use matrix_sdk::authentication::oauth::OAuthSession;
 use futures_util::future::Either;
 use futures_util::{Stream, StreamExt};
 use matrix_sdk::config::SyncSettings;
@@ -18,7 +19,7 @@ use matrix_sdk::encryption::recovery::RecoveryState;
 use matrix_sdk::encryption::{BackupDownloadStrategy, EncryptionSettings, VerificationState};
 use matrix_sdk::notification_settings::NotificationSettings;
 use matrix_sdk::ruma::{OwnedRoomOrAliasId, OwnedServerName, OwnedUserId};
-use matrix_sdk::{Client, LoopCtrl};
+use matrix_sdk::{AuthSession, Client, LoopCtrl, SessionChange};
 use serde::{Deserialize, Serialize};
 use tokio::sync::{OnceCell, broadcast, watch};
 use tracing::warn;
@@ -29,7 +30,7 @@ use crate::notifications::MessageNotification;
 use crate::snapshot::{ServerList, build_list, hierarchy, invites, local_snapshots};
 use crate::timeline::{RoomTimeline, TimelineKind};
 
-const DEVICE_NAME: &str = "Miscord";
+pub(crate) const DEVICE_NAME: &str = "Miscord";
 const JOIN_SYNC_TIMEOUT: Duration = Duration::from_secs(30);
 /// Notifications kept for a background check while nothing is listening.
 const MAX_PENDING: usize = 50;
@@ -62,6 +63,8 @@ pub enum Error {
     Media(String),
     #[error("notification settings: {0}")]
     Notifications(String),
+    #[error("sign-in: {0}")]
+    OAuth(String),
 }
 
 /// Whether the account has secure backup set up, from this session's view.
@@ -97,10 +100,24 @@ pub struct Security {
 pub type Result<T, E = Error> = std::result::Result<T, E>;
 
 /// What the caller stores in the keychain to restore a session later.
+/// One of `session` (password login) and `oauth` is set.
 #[derive(Serialize, Deserialize)]
 struct StoredSession {
     homeserver: String,
-    session: MatrixSession,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    session: Option<MatrixSession>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    oauth: Option<OAuthSession>,
+}
+
+/// Something that happened to the session's tokens.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SessionEvent {
+    /// New tokens; save [`Session::session_json`] again.
+    TokensRefreshed,
+    /// The server no longer accepts this session. With `soft_logout` the
+    /// local data may be kept for signing in again as the same device.
+    SignedOut { soft_logout: bool },
 }
 
 pub struct Session {
@@ -162,9 +179,11 @@ pub struct Profile {
 }
 
 impl Session {
-    async fn build_client(homeserver: &str, data_dir: &Path, passphrase: Option<&str>) -> Result<Client> {
+    pub(crate) async fn build_client(homeserver: &str, data_dir: &Path, passphrase: Option<&str>) -> Result<Client> {
         Ok(Client::builder()
             .server_name_or_homeserver_url(homeserver)
+            // OAuth access tokens last minutes; refresh them as they expire.
+            .handle_refresh_tokens()
             .sqlite_store(data_dir.join("store"), passphrase)
             .with_encryption_settings(EncryptionSettings {
                 auto_enable_cross_signing: true,
@@ -177,7 +196,7 @@ impl Session {
             .await?)
     }
 
-    fn new(client: Client, data_dir: &Path) -> Self {
+    pub(crate) fn new(client: Client, data_dir: &Path) -> Self {
         // Upload progress shows on the local echo of a file being sent.
         client.send_queue().enable_upload_progress(true);
         Self {
@@ -220,8 +239,13 @@ impl Session {
     /// Restore a session from the JSON [`Session::login`] returned.
     pub async fn restore(data_dir: &Path, session_json: &str, store_passphrase: Option<&str>) -> Result<Self> {
         let stored: StoredSession = serde_json::from_str(session_json)?;
+        let session: AuthSession = match (stored.oauth, stored.session) {
+            (Some(oauth), _) => AuthSession::OAuth(Box::new(oauth)),
+            (None, Some(session)) => session.into(),
+            (None, None) => return Err(Error::NotLoggedIn),
+        };
         let client = Self::build_client(&stored.homeserver, data_dir, store_passphrase).await?;
-        client.restore_session(stored.session).await?;
+        client.restore_session(session).await?;
         let session = Self::new(client, data_dir);
         session.refresh_servers().await;
         Ok(session)
@@ -229,11 +253,27 @@ impl Session {
 
     /// The current session as JSON. Re-save it after token refreshes.
     pub fn session_json(&self) -> Result<String> {
-        let session = self.client.matrix_auth().session().ok_or(Error::NotLoggedIn)?;
-        Ok(serde_json::to_string(&StoredSession {
-            homeserver: self.client.homeserver().to_string(),
-            session,
-        })?)
+        let (session, oauth) = match self.client.session().ok_or(Error::NotLoggedIn)? {
+            AuthSession::Matrix(session) => (Some(session), None),
+            AuthSession::OAuth(oauth) => (None, Some(*oauth)),
+            _ => return Err(Error::NotLoggedIn),
+        };
+        Ok(serde_json::to_string(&StoredSession { homeserver: self.client.homeserver().to_string(), session, oauth })?)
+    }
+
+    /// Token refreshes and server-side sign-outs, as they happen.
+    pub fn session_events(&self) -> impl Stream<Item = SessionEvent> + use<> {
+        let rx = self.client.subscribe_to_session_changes();
+        futures_util::stream::unfold(rx, |mut rx| async move {
+            let event = match rx.recv().await {
+                Ok(SessionChange::TokensRefreshed) => SessionEvent::TokensRefreshed,
+                Ok(SessionChange::UnknownToken(data)) => SessionEvent::SignedOut { soft_logout: data.soft_logout },
+                // Missed some; the newest tokens are what matter.
+                Err(broadcast::error::RecvError::Lagged(_)) => SessionEvent::TokensRefreshed,
+                Err(broadcast::error::RecvError::Closed) => return None,
+            };
+            Some((event, rx))
+        })
     }
 
     pub fn client(&self) -> &Client {
@@ -723,17 +763,45 @@ impl Session {
     }
 
     /// Log out on the server and delete local data.
+    ///
+    /// Local data goes even if the server can't be told (offline, or it
+    /// already ended the session), so the next login starts clean.
     pub async fn logout(self) -> Result<()> {
-        self.client.matrix_auth().logout().await?;
+        let result = self.client.logout().await;
         drop(self.client);
         let store = self.data_dir.join("store");
         if store.exists() {
             std::fs::remove_dir_all(store)?;
         }
-        Ok(())
+        Ok(result?)
     }
 }
 
 fn parse_via(via: &[String]) -> Result<Vec<OwnedServerName>> {
     Ok(via.iter().map(|s| s.parse()).collect::<Result<_, _>>()?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn password_sessions_saved_before_oauth_still_load() {
+        let json = r#"{"homeserver":"https://example.org/","session":{"user_id":"@me:example.org","device_id":"DEV","access_token":"tok"}}"#;
+        let stored: StoredSession = serde_json::from_str(json).unwrap();
+        assert!(stored.oauth.is_none());
+        assert_eq!(stored.session.unwrap().meta.device_id, "DEV");
+    }
+
+    #[test]
+    fn oauth_sessions_round_trip() {
+        let json = r#"{"homeserver":"https://example.org/","oauth":{"client_id":"01ABC","user_id":"@me:example.org","device_id":"DEV","access_token":"tok","refresh_token":"ref"}}"#;
+        let stored: StoredSession = serde_json::from_str(json).unwrap();
+        assert!(stored.session.is_none());
+        let oauth = stored.oauth.as_ref().unwrap();
+        assert_eq!(oauth.client_id.as_str(), "01ABC");
+        assert_eq!(oauth.user.tokens.refresh_token.as_deref(), Some("ref"));
+        let again: serde_json::Value = serde_json::from_str(&serde_json::to_string(&stored).unwrap()).unwrap();
+        assert_eq!(again, serde_json::from_str::<serde_json::Value>(json).unwrap());
+    }
 }

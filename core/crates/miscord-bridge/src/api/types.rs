@@ -199,6 +199,24 @@ impl From<miscord_core::Security> for Security {
     }
 }
 
+/// Something that happened to the session's tokens.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SessionEvent {
+    /// New tokens: save the session again.
+    TokensRefreshed,
+    /// The server no longer accepts this session; sign in again.
+    SignedOut { soft_logout: bool },
+}
+
+impl From<miscord_core::SessionEvent> for SessionEvent {
+    fn from(e: miscord_core::SessionEvent) -> Self {
+        match e {
+            miscord_core::SessionEvent::TokensRefreshed => Self::TokensRefreshed,
+            miscord_core::SessionEvent::SignedOut { soft_logout } => Self::SignedOut { soft_logout },
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub enum SyncStatus {
     Running,

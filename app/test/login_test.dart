@@ -1,0 +1,201 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/auth_redirect.dart';
+import 'package:miscord/src/rust/api/auth.dart';
+import 'package:miscord/src/rust/api/client.dart';
+import 'package:miscord/src/screens/login_screen.dart';
+import 'package:miscord/src/session_store.dart';
+import 'package:miscord/src/theme.dart';
+
+class _Client implements MiscordClient {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Pending implements PendingLogin {
+  bool cancelled = false;
+
+  @override
+  String url() => 'https://auth.example.org/authorize?state=abc';
+
+  @override
+  Future<void> cancel() async => cancelled = true;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Store extends SessionStore {
+  _Store(this.options);
+
+  final Map<String, LoginOptions> options;
+  final pending = _Pending();
+  final calls = <String>[];
+
+  /// Completes when the browser "comes back" on desktop.
+  final finished = Completer<MiscordClient>();
+
+  @override
+  Future<LoginOptions> loginOptions(String server) async => options[server] ?? (throw Exception('no such server'));
+
+  @override
+  Future<MiscordClient> login(String homeserver, String username, String password) async {
+    calls.add('password $homeserver $username');
+    return _Client();
+  }
+
+  @override
+  Future<PendingLogin> startBrowserLogin(String homeserver) async {
+    calls.add('browser $homeserver');
+    return pending;
+  }
+
+  @override
+  Future<MiscordClient> finishBrowserLogin(PendingLogin login, {String? redirect}) {
+    calls.add('finish $redirect');
+    return redirect != null ? Future.value(_Client()) : finished.future;
+  }
+}
+
+const _oauth = LoginOptions(homeserver: 'https://matrix-client.example.org/', oauth: true, password: false);
+const _both = LoginOptions(homeserver: 'https://both.example.org/', oauth: true, password: true);
+const _password = LoginOptions(homeserver: 'https://old.example.org/', oauth: false, password: true);
+const _sso = LoginOptions(homeserver: 'https://sso.example.org/', oauth: false, password: false);
+
+void main() {
+  late List<Uri> opened;
+  late List<MiscordClient> loggedIn;
+
+  Future<_Store> pump(WidgetTester tester, Map<String, LoginOptions> options, {RedirectWaiter? redirects}) async {
+    opened = [];
+    loggedIn = [];
+    final store = _Store(options);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: LoginScreen(
+          store: store,
+          onLoggedIn: loggedIn.add,
+          redirects: redirects,
+          openUrl: (url) async {
+            opened.add(url);
+            return true;
+          },
+          probeDelay: const Duration(milliseconds: 10),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return store;
+  }
+
+  Future<void> server(WidgetTester tester, String name) async {
+    await tester.enterText(find.widgetWithText(TextField, 'Homeserver'), name);
+    await tester.pump(const Duration(milliseconds: 20));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('an OAuth server signs in through the browser (desktop)', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final store = await pump(tester, {'matrix.org': _oauth});
+    expect(find.text('Continue in browser'), findsOneWidget);
+    expect(find.text('Password'), findsNothing);
+    expect(find.text('Use a password instead'), findsNothing);
+
+    await tester.tap(find.text('Continue in browser'));
+    await tester.pump();
+    await tester.pump();
+    expect(opened.single.host, 'auth.example.org');
+    expect(find.text('Finish signing in in your browser'), findsOneWidget);
+    expect(store.calls, ['browser https://matrix-client.example.org/', 'finish null']);
+
+    final client = _Client();
+    store.finished.complete(client);
+    await tester.pumpAndSettle();
+    expect(loggedIn, [client]);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('on Android the redirect URL finishes the sign-in', (tester) async {
+    final redirect = Completer<String>();
+    final store = await pump(tester, {'matrix.org': _oauth}, redirects: (next: () => redirect.future, cancel: () {}));
+    await tester.tap(find.text('Continue in browser'));
+    await tester.pump();
+    expect(store.calls, ['browser https://matrix-client.example.org/']);
+
+    redirect.complete('com.github.superfes.miscord:/callback?code=x&state=abc');
+    await tester.pumpAndSettle();
+    expect(store.calls.last, 'finish com.github.superfes.miscord:/callback?code=x&state=abc');
+    expect(loggedIn, hasLength(1));
+  });
+
+  testWidgets('cancelling goes back to the form', (tester) async {
+    final redirect = Completer<String>();
+    final store = await pump(
+      tester,
+      {'matrix.org': _oauth},
+      redirects: (next: () => redirect.future, cancel: () => redirect.completeError(const AuthRedirectCancelled())),
+    );
+    await tester.tap(find.text('Continue in browser'));
+    await tester.pump();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(store.pending.cancelled, isTrue);
+    expect(find.text('Continue in browser'), findsOneWidget);
+    expect(find.textContaining('didn\'t finish'), findsNothing);
+    expect(loggedIn, isEmpty);
+  });
+
+  testWidgets('a password-only server asks for a password', (tester) async {
+    final store = await pump(tester, {'matrix.org': _oauth, 'old.example.org': _password});
+    await server(tester, 'old.example.org');
+    expect(find.text('Continue in browser'), findsNothing);
+    await tester.enterText(find.widgetWithText(TextField, 'Username'), 'mira');
+    await tester.enterText(find.widgetWithText(TextField, 'Password'), 'hunter2');
+    await tester.tap(find.text('Log In'));
+    await tester.pumpAndSettle();
+    expect(store.calls, ['password https://old.example.org/ mira']);
+    expect(loggedIn, hasLength(1));
+  });
+
+  testWidgets('a server with both can switch to a password and back', (tester) async {
+    await pump(tester, {'matrix.org': _both});
+    await tester.tap(find.text('Use a password instead'));
+    await tester.pump();
+    expect(find.widgetWithText(TextField, 'Password'), findsOneWidget);
+    await tester.tap(find.text('Sign in with the browser instead'));
+    await tester.pump();
+    expect(find.text('Continue in browser'), findsOneWidget);
+  });
+
+  testWidgets('unreachable and SSO-only servers say so', (tester) async {
+    await pump(tester, {'matrix.org': _oauth, 'sso.example.org': _sso});
+    await server(tester, 'nowhere.invalid');
+    expect(find.textContaining('Couldn\'t reach nowhere.invalid'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
+
+    await server(tester, 'sso.example.org');
+    expect(find.textContaining('only offers single sign-on'), findsOneWidget);
+    expect(find.text('Continue in browser'), findsNothing);
+  });
+
+  testWidgets('a sign-out notice shows above the form', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: LoginScreen(
+          store: _Store({'matrix.org': _oauth}),
+          onLoggedIn: (_) {},
+          notice: 'You were signed out.',
+          openUrl: (_) async => true,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('You were signed out.'), findsOneWidget);
+  });
+}

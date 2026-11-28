@@ -14,7 +14,8 @@ use tokio::task::JoinHandle;
 use futures_util::StreamExt;
 
 use crate::api::types::{
-    LinkPreview, MemberGroup, MessageNotification, NotifyLevel, Profile, Security, ServerList, SyncStatus,
+    LinkPreview, MemberGroup, MessageNotification, NotifyLevel, Profile, Security, ServerList, SessionEvent,
+    SyncStatus,
 };
 use crate::frb_generated::StreamSink;
 
@@ -35,7 +36,7 @@ fn live_session(data_dir: &str) -> Option<Arc<Session>> {
     SESSIONS.lock().unwrap().get(data_dir).and_then(Weak::upgrade)
 }
 
-fn register(data_dir: &str, session: Session) -> Arc<Session> {
+pub(crate) fn register(data_dir: &str, session: Session) -> Arc<Session> {
     let session = Arc::new(session);
     SESSIONS.lock().unwrap().insert(data_dir.to_owned(), Arc::downgrade(&session));
     session
@@ -66,7 +67,7 @@ pub struct MiscordClient {
 }
 
 impl MiscordClient {
-    fn new(session: Arc<Session>) -> Self {
+    pub(crate) fn new(session: Arc<Session>) -> Self {
         Self { session, sync_task: Mutex::new(None) }
     }
 
@@ -85,6 +86,30 @@ impl MiscordClient {
     #[frb(sync)]
     pub fn session_json(&self) -> anyhow::Result<String> {
         Ok(self.session.session_json()?)
+    }
+
+    /// Stream token refreshes (save [`MiscordClient::session_json`] again)
+    /// and the server signing this session out.
+    #[frb(sync)]
+    pub fn watch_session(&self, sink: StreamSink<SessionEvent>) {
+        let events = self.session.session_events();
+        RUNTIME.spawn(async move {
+            let mut events = Box::pin(events);
+            while let Some(event) = events.next().await {
+                if sink.add(event.into()).is_err() {
+                    break;
+                }
+            }
+        });
+    }
+
+    /// For a background task or a push: catch up once and return what
+    /// should notify. Save [`MiscordClient::session_json`] afterwards, as
+    /// tokens may have been refreshed.
+    pub async fn background_check(&self) -> anyhow::Result<Vec<MessageNotification>> {
+        let session = self.session.clone();
+        let found = on_runtime(async move { session.background_check(Duration::from_secs(25)).await }).await?;
+        Ok(found.into_iter().map(Into::into).collect())
     }
 
     /// Start the background sync loop. Calling it again while running does nothing.
@@ -308,18 +333,6 @@ pub async fn restore(
     store_passphrase: Option<String>,
 ) -> anyhow::Result<MiscordClient> {
     Ok(MiscordClient::new(shared_session(data_dir, session_json, store_passphrase).await?))
-}
-
-/// For a background task or a push: catch up once and return what should
-/// notify. Uses the app's session if it's running in this process.
-pub async fn background_check(
-    data_dir: String,
-    session_json: String,
-    store_passphrase: Option<String>,
-) -> anyhow::Result<Vec<MessageNotification>> {
-    let session = shared_session(data_dir, session_json, store_passphrase).await?;
-    let found = on_runtime(async move { session.background_check(Duration::from_secs(25)).await }).await?;
-    Ok(found.into_iter().map(Into::into).collect())
 }
 
 /// Log out on the server and delete local data. The client is unusable afterwards.

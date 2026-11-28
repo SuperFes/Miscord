@@ -103,8 +103,17 @@ What's missing before Miscord can replace another client for everyday chat.
 - [ ] **Jump to present / jump to reply** and keeping scroll position per channel
 - [ ] **Sliding sync** (matrix-sdk-ui `RoomListService`) for fast startup on
       big accounts; the current full sync gets slow as accounts grow
-- [ ] **OIDC login** (matrix.org and others have moved to Matrix
-      Authentication Service), SSO, registration
+- [x] **OIDC login** for servers on Matrix Authentication Service
+      (matrix.org and others): the login screen asks the server what it
+      offers and signs in through the browser (localhost redirect on
+      desktop, `com.github.superfes.miscord:` on Android), with a password
+      option where the server still allows one. Short-lived tokens are
+      refreshed and re-saved to the keychain, also by background checks;
+      a server-side sign-out returns to the login screen
+  - [ ] Account management link (MAS's account page) in settings, and
+        re-authenticating as the same device after a soft logout
+  - [ ] Legacy SSO (`m.login.sso`) for servers without OAuth, registration,
+        login by QR code from another device (MSC4108)
 
 ## 2. Discord feel
 

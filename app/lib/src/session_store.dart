@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'rust/api/auth.dart' as rust;
 import 'rust/api/client.dart' as rust;
 
 /// Keeps the Matrix session and the local store's passphrase in the
@@ -44,6 +45,21 @@ class SessionStore {
       password: password,
       storePassphrase: await passphrase(),
     );
+    await save(client);
+    return client;
+  }
+
+  /// How [server] lets people sign in.
+  Future<rust.LoginOptions> loginOptions(String server) => rust.loginOptions(server: server);
+
+  /// Starts signing in through the browser; see [finishBrowserLogin].
+  Future<rust.PendingLogin> startBrowserLogin(String homeserver) async =>
+      rust.startOauthLogin(dataDir: await dataDir(), homeserver: homeserver, storePassphrase: await passphrase());
+
+  /// Waits for the browser (desktop) or uses the URL it sent the app back
+  /// with (Android), then saves the new session.
+  Future<rust.MiscordClient> finishBrowserLogin(rust.PendingLogin login, {String? redirect}) async {
+    final client = await login.finish(redirect: redirect);
     await save(client);
     return client;
   }

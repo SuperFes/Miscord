@@ -35,18 +35,6 @@ Future<MiscordClient> restore({required String dataDir, required String sessionJ
       storePassphrase: storePassphrase,
     );
 
-/// For a background task or a push: catch up once and return what should
-/// notify. Uses the app's session if it's running in this process.
-Future<List<MessageNotification>> backgroundCheck({
-  required String dataDir,
-  required String sessionJson,
-  String? storePassphrase,
-}) => RustLib.instance.api.crateApiClientBackgroundCheck(
-  dataDir: dataDir,
-  sessionJson: sessionJson,
-  storePassphrase: storePassphrase,
-);
-
 /// Log out on the server and delete local data. The client is unusable afterwards.
 Future<void> logout({required MiscordClient client}) => RustLib.instance.api.crateApiClientLogout(client: client);
 
@@ -58,6 +46,11 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// A message attachment from its `source_json`, decrypted if needed.
   /// `max_size` asks for a thumbnail instead of the whole file.
   Future<Uint8List> attachment({required String sourceJson, int? maxSize});
+
+  /// For a background task or a push: catch up once and return what
+  /// should notify. Save [`MiscordClient::session_json`] afterwards, as
+  /// tokens may have been refreshed.
+  Future<List<MessageNotification>> backgroundCheck();
 
   /// Decline an invite; `block` also ignores whoever sent it.
   Future<void> declineInvite({required String roomId, required bool block});
@@ -137,4 +130,8 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Stream the server tree: the current value immediately, then every change.
   Stream<ServerList> watchServers();
+
+  /// Stream token refreshes (save [`MiscordClient::session_json`] again)
+  /// and the server signing this session out.
+  Stream<SessionEvent> watchSession();
 }

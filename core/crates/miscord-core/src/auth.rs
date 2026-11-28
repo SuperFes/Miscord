@@ -1,0 +1,224 @@
+//! Finding out how a homeserver signs people in, and OAuth 2.0 login
+//! (Matrix Authentication Service, which matrix.org and others use).
+//!
+//! The browser does the signing in. On desktop it comes back to a server
+//! on localhost; on Android to our `com.github.superfes.miscord:` scheme,
+//! which the app hands to [`OAuthLogin::finish`].
+
+use std::path::{Path, PathBuf};
+
+use matrix_sdk::Client;
+use matrix_sdk::authentication::oauth::registration::{ApplicationType, ClientMetadata, Localized, OAuthGrantType};
+use matrix_sdk::authentication::oauth::{ClientRegistrationData, CsrfToken};
+use matrix_sdk::reqwest::Url;
+use matrix_sdk::ruma::api::client::session::get_login_types::v3::LoginType;
+use matrix_sdk::ruma::serde::Raw;
+use matrix_sdk::utils::UrlOrQuery;
+#[cfg(not(target_os = "android"))]
+use matrix_sdk::utils::local_server::{
+    LocalServerBuilder, LocalServerIpAddress, LocalServerRedirectHandle, LocalServerResponse,
+    LocalServerShutdownHandle,
+};
+
+use crate::session::{DEVICE_NAME, Error, Result, Session};
+
+/// Shown on the server's consent screen, and where the redirect scheme
+/// comes from: MAS wants a custom scheme to start with this host reversed.
+pub const CLIENT_URI: &str = "https://github.com/SuperFes/Miscord";
+/// Where the browser sends Android back to the app.
+pub const MOBILE_REDIRECT_URI: &str = "com.github.superfes.miscord:/callback";
+
+/// The page the browser lands on once desktop sign-in is done.
+#[cfg(not(target_os = "android"))]
+const SIGNED_IN_PAGE: &str = "<!doctype html><meta charset=utf-8><title>Miscord</title>\
+<body style=\"font-family:sans-serif;background:#1e1f22;color:#dbdee1;display:grid;place-items:center;height:90vh\">\
+<p>You can close this tab and go back to Miscord.</p>";
+
+/// How a homeserver lets people sign in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LoginOptions {
+    /// The homeserver's URL, after discovery from a server name.
+    pub homeserver: String,
+    /// Signing in in the browser, through the server's OAuth 2.0 provider.
+    pub oauth: bool,
+    /// Username and password.
+    pub password: bool,
+}
+
+/// Asks the server how to sign in. Doesn't touch the local store.
+pub async fn login_options(server: &str) -> Result<LoginOptions> {
+    let client = Client::builder().server_name_or_homeserver_url(server).build().await?;
+    let oauth = match client.oauth().server_metadata().await {
+        Ok(_) => true,
+        Err(e) => {
+            if !e.is_not_supported() {
+                tracing::warn!("OAuth discovery for {server}: {e}");
+            }
+            false
+        }
+    };
+    let password = match client.matrix_auth().get_login_types().await {
+        Ok(types) => types.flows.iter().any(|f| matches!(f, LoginType::Password(_))),
+        // Servers that moved to OAuth may not answer this at all.
+        Err(e) if oauth => {
+            tracing::debug!("login types for {server}: {e}");
+            false
+        }
+        Err(e) => return Err(e.into()),
+    };
+    Ok(LoginOptions { homeserver: client.homeserver().to_string(), oauth, password })
+}
+
+/// What we tell the server about ourselves when registering.
+pub(crate) fn client_metadata(redirect_uri: &Url) -> ClientMetadata {
+    let mut metadata = ClientMetadata::new(
+        ApplicationType::Native,
+        vec![OAuthGrantType::AuthorizationCode { redirect_uris: vec![redirect_uri.clone()] }],
+        Localized::new(Url::parse(CLIENT_URI).expect("valid client URI"), []),
+    );
+    metadata.client_name = Some(Localized::new(DEVICE_NAME.to_owned(), []));
+    metadata
+}
+
+/// A sign-in waiting for the browser.
+pub struct OAuthLogin {
+    client: Client,
+    data_dir: PathBuf,
+    url: Url,
+    state: CsrfToken,
+    #[cfg(not(target_os = "android"))]
+    redirect: LocalServerRedirectHandle,
+}
+
+impl OAuthLogin {
+    /// Registers with the server and prepares the browser URL. Open
+    /// [`OAuthLogin::url`], then call [`OAuthLogin::finish`].
+    pub async fn start(data_dir: &Path, homeserver: &str, store_passphrase: Option<&str>) -> Result<Self> {
+        let client = Session::build_client(homeserver, data_dir, store_passphrase).await?;
+
+        #[cfg(not(target_os = "android"))]
+        let (redirect_uri, redirect) = {
+            let (url, handle) = LocalServerBuilder::new()
+                .ip_address(LocalServerIpAddress::Localhostv4)
+                .response(LocalServerResponse::Html(SIGNED_IN_PAGE.to_owned()))
+                .spawn()
+                .await?;
+            (url, handle)
+        };
+        #[cfg(target_os = "android")]
+        let redirect_uri = Url::parse(MOBILE_REDIRECT_URI).expect("valid redirect URI");
+
+        let metadata = Raw::new(&client_metadata(&redirect_uri)).map_err(Error::Session)?;
+        let registration = ClientRegistrationData::new(metadata);
+        let data = client
+            .oauth()
+            .login(redirect_uri, None, Some(registration), None)
+            .build()
+            .await
+            .map_err(|e| Error::OAuth(e.to_string()))?;
+        Ok(Self {
+            client,
+            data_dir: data_dir.to_owned(),
+            url: data.url,
+            state: data.state,
+            #[cfg(not(target_os = "android"))]
+            redirect,
+        })
+    }
+
+    /// The page to open in the browser.
+    pub fn url(&self) -> &str {
+        self.url.as_str()
+    }
+
+    /// Something that makes a waiting [`OAuthLogin::finish`] give up.
+    pub fn canceller(&self) -> LoginCanceller {
+        LoginCanceller {
+            #[cfg(not(target_os = "android"))]
+            redirect: self.redirect.shutdown_handle(),
+        }
+    }
+
+    /// Completes the sign-in. On desktop this waits for the browser to come
+    /// back and `redirect` is ignored; on Android `redirect` is the URL the
+    /// app was opened with.
+    pub async fn finish(self, redirect: Option<&str>) -> Result<Session> {
+        #[cfg(not(target_os = "android"))]
+        let response = {
+            let _ = redirect;
+            match self.redirect.await {
+                Some(query) => UrlOrQuery::Query(query.0),
+                None => {
+                    self.client.oauth().abort_login(&self.state).await;
+                    return Err(Error::OAuth("sign-in cancelled".into()));
+                }
+            }
+        };
+        #[cfg(target_os = "android")]
+        let response = match redirect.map(Url::parse) {
+            Some(Ok(url)) => UrlOrQuery::Url(url),
+            _ => {
+                self.client.oauth().abort_login(&self.state).await;
+                return Err(Error::OAuth("sign-in cancelled".into()));
+            }
+        };
+
+        self.client.oauth().finish_login(response).await?;
+        Ok(Session::new(self.client, &self.data_dir))
+    }
+
+    /// Gives up on this sign-in.
+    pub async fn abort(self) {
+        self.client.oauth().abort_login(&self.state).await;
+    }
+}
+
+/// Cancels an [`OAuthLogin`] from elsewhere while it waits.
+pub struct LoginCanceller {
+    #[cfg(not(target_os = "android"))]
+    redirect: LocalServerShutdownHandle,
+}
+
+impl LoginCanceller {
+    /// Stops the desktop redirect server. On Android nothing waits: the app
+    /// simply never calls [`OAuthLogin::finish`], or passes no redirect.
+    pub fn cancel(self) {
+        #[cfg(not(target_os = "android"))]
+        self.redirect.shutdown();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// MAS's rule for a native app's custom scheme: it starts with the
+    /// client URI's host, reversed.
+    fn reverse_dns_match(host: &str, scheme: &str) -> bool {
+        let host: Vec<&str> = host.split('.').rev().collect();
+        let scheme: Vec<&str> = scheme.split('.').collect();
+        scheme.len() >= host.len() && scheme[..host.len()] == host[..]
+    }
+
+    #[test]
+    fn mobile_redirect_satisfies_mas() {
+        let client = Url::parse(CLIENT_URI).unwrap();
+        let redirect = Url::parse(MOBILE_REDIRECT_URI).unwrap();
+        assert_eq!(client.scheme(), "https");
+        // A custom scheme with no host or port.
+        assert!(redirect.host().is_none() && redirect.port().is_none());
+        assert!(!redirect.as_str().contains("://"));
+        assert!(reverse_dns_match(client.host_str().unwrap(), redirect.scheme()));
+    }
+
+    #[test]
+    fn metadata_declares_the_redirect() {
+        let redirect = Url::parse("http://127.0.0.1:24680/").unwrap();
+        let json = serde_json::to_value(client_metadata(&redirect)).unwrap();
+        assert_eq!(json["application_type"], "native");
+        assert_eq!(json["client_uri"], CLIENT_URI);
+        assert_eq!(json["client_name"], DEVICE_NAME);
+        assert_eq!(json["redirect_uris"][0], "http://127.0.0.1:24680/");
+        assert!(json["grant_types"].as_array().unwrap().iter().any(|g| g == "authorization_code"));
+    }
+}
