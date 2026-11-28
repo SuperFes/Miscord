@@ -16,6 +16,7 @@ thiserror = "2"
 tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "sync", "time"] }
 matrix-sdk = { version = "0.20", features = ["markdown"] }
 matrix-sdk-ui = "0.20"
+matrix-sdk-base = { version = "0.20", default-features = false }
 futures-util = "0.3"
 # Compile SQLite in rather than linking the system one: Android has none,
 # and it keeps desktop builds independent of the distro's version.

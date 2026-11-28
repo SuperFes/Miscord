@@ -19,7 +19,10 @@ use matrix_sdk::encryption::recovery::RecoveryState;
 use matrix_sdk::encryption::{BackupDownloadStrategy, EncryptionSettings, VerificationState};
 use matrix_sdk::notification_settings::NotificationSettings;
 use matrix_sdk::ruma::{OwnedRoomOrAliasId, OwnedServerName, OwnedUserId};
+use matrix_sdk::sliding_sync::Version as SlidingSyncVersion;
 use matrix_sdk::{AuthSession, Client, LoopCtrl, SessionChange};
+use matrix_sdk_ui::room_list_service::State as RoomListState;
+use matrix_sdk_ui::sync_service::{State as ServiceState, SyncService};
 use serde::{Deserialize, Serialize};
 use tokio::sync::{OnceCell, broadcast, watch};
 use tracing::warn;
@@ -38,6 +41,8 @@ const RETRY_MIN: Duration = Duration::from_secs(1);
 const RETRY_MAX: Duration = Duration::from_secs(30);
 /// Notifications kept for a background check while nothing is listening.
 const MAX_PENDING: usize = 50;
+/// Marks a store whose to-device position is fit for sliding sync.
+const SLIDING_SYNC_READY: &str = "sliding-sync-ready";
 /// Identifies our pushers on the homeserver.
 pub const PUSHER_APP_ID: &str = "app.miscord.miscord";
 
@@ -69,6 +74,8 @@ pub enum Error {
     Notifications(String),
     #[error("sign-in: {0}")]
     OAuth(String),
+    #[error("sync: {0}")]
+    Sync(String),
 }
 
 /// Whether the account has secure backup set up, from this session's view.
@@ -173,6 +180,9 @@ pub struct Session {
     syncing: AtomicBool,
     /// Cuts short the wait before the sync loop's next try.
     retry: tokio::sync::Notify,
+    /// Sliding sync, once we know the server offers it; `None` inside when
+    /// it doesn't and the loop uses `/sync` instead.
+    sliding: OnceCell<Option<Arc<SyncService>>>,
 }
 
 /// Shared with the notification handler, which outlives a borrow of the session.
@@ -190,6 +200,29 @@ struct SyncingGuard<'a>(&'a AtomicBool);
 impl Drop for SyncingGuard<'_> {
     fn drop(&mut self) {
         self.0.store(false, Ordering::SeqCst);
+    }
+}
+
+/// The request error behind a sliding sync failure, if there is one.
+fn sliding_sync_error(e: &matrix_sdk_ui::sync_service::Error) -> Option<&matrix_sdk::Error> {
+    use matrix_sdk_ui::{encryption_sync_service, room_list_service, sync_service};
+    match e {
+        sync_service::Error::RoomList(room_list_service::Error::SlidingSync(e))
+        | sync_service::Error::EncryptionSync(encryption_sync_service::Error::SlidingSync(e)) => Some(e),
+        _ => None,
+    }
+}
+
+/// Stops sliding sync however its loop ends, cancelled included: its
+/// requests run on tasks of their own that would otherwise carry on.
+struct StopOnDrop(Arc<SyncService>);
+
+impl Drop for StopOnDrop {
+    fn drop(&mut self) {
+        let service = self.0.clone();
+        if let Ok(runtime) = tokio::runtime::Handle::try_current() {
+            runtime.spawn(async move { service.stop().await });
+        }
     }
 }
 
@@ -256,6 +289,7 @@ impl Session {
             notification_handler: AtomicBool::new(false),
             syncing: AtomicBool::new(false),
             retry: tokio::sync::Notify::new(),
+            sliding: OnceCell::new(),
         }
     }
 
@@ -288,6 +322,7 @@ impl Session {
             (None, Some(session)) => session.into(),
             (None, None) => return Err(Error::NotLoggedIn),
         };
+        forget_sync_v2_to_device_token(data_dir, store_passphrase).await;
         let client = Self::build_client(&stored.homeserver, data_dir, store_passphrase).await?;
         client.restore_session(session).await?;
         let session = Self::new(client, data_dir);
@@ -358,16 +393,36 @@ impl Session {
                 return Ok(Vec::new());
             }
         } else {
+            let sliding = self.sliding_service().await?;
             self.register_notification_handler().await;
             self.notify.live.store(true, Ordering::SeqCst);
-            // The server answers at once with whatever is new.
-            let settings = SyncSettings::default().timeout(Duration::ZERO);
-            let synced = tokio::time::timeout(timeout, self.client.sync_once(settings)).await;
+            let synced = match &sliding {
+                Some(service) => {
+                    let mut responses = service.room_list_service().state();
+                    service.start().await;
+                    let _stop = StopOnDrop(service.clone());
+                    // A stopped room list asks without waiting for news, so the
+                    // first response comes straight back.
+                    let first = async {
+                        while let Some(state) = responses.next().await {
+                            if state != RoomListState::Init {
+                                break;
+                            }
+                        }
+                    };
+                    let synced = tokio::time::timeout(timeout, first).await.map(Ok);
+                    service.stop().await;
+                    synced
+                }
+                // The server answers at once with whatever is new.
+                None => {
+                    let settings = SyncSettings::default().timeout(Duration::ZERO);
+                    tokio::time::timeout(timeout, self.client.sync_once(settings)).await.map(|r| r.map(drop))
+                }
+            };
             self.notify.live.store(false, Ordering::SeqCst);
             match synced {
-                Ok(result) => {
-                    result?;
-                }
+                Ok(result) => result?,
                 Err(_) => warn!("background sync timed out"),
             }
         }
@@ -555,20 +610,131 @@ impl Session {
     /// Sync until the client is logged out. A dropped connection or a
     /// failing server doesn't end it: it reports
     /// [`SyncState::Reconnecting`] and tries again, waiting longer each time.
+    ///
+    /// Uses sliding sync when the server offers it, so the room list arrives
+    /// without downloading every room first; otherwise `/sync`.
     pub async fn sync(&self, on_state: impl Fn(SyncState) + Send + Sync) -> Result<()> {
         if self.syncing.swap(true, Ordering::SeqCst) {
             return Ok(());
         }
         let _guard = SyncingGuard(&self.syncing);
-        let settings = SyncSettings::default();
         let backoff = Backoff::new();
         self.notify.live.store(false, Ordering::SeqCst);
         self.register_notification_handler().await;
+        let sliding = loop {
+            match self.sliding_service().await {
+                Ok(sliding) => break sliding,
+                Err(e) if sync_error_is_fatal(&e) => return Err(e.into()),
+                Err(e) => self.wait_to_retry(&e, &backoff, &on_state).await,
+            }
+        };
+        match sliding {
+            Some(service) => {
+                let _stop = StopOnDrop(service.clone());
+                self.sync_sliding(&service, &backoff, &on_state).await
+            }
+            None => self.sync_v2(&backoff, &on_state).await,
+        }
+    }
+
+    /// Stop using sliding sync even where the server offers it; for tests.
+    /// Takes effect if called before the first sync.
+    pub fn disable_sliding_sync(&self) {
+        let _ = self.sliding.set(None);
+    }
+
+    /// Whether this session syncs with sliding sync, once the first sync has
+    /// found out.
+    pub fn uses_sliding_sync(&self) -> Option<bool> {
+        self.sliding.get().map(Option::is_some)
+    }
+
+    /// The sliding sync service, or `None` if the server doesn't offer it.
+    /// Asks the server once; an error (say, offline) is asked again next time.
+    async fn sliding_service(&self) -> Result<Option<Arc<SyncService>>, matrix_sdk::Error> {
+        let service = self
+            .sliding
+            .get_or_try_init(|| async {
+                use matrix_sdk::ruma::api::FeatureFlag;
+                let features = self.client.supported_versions().await?.features;
+                let version = if features.contains(&FeatureFlag::Msc4186Stable) {
+                    SlidingSyncVersion::Stable
+                } else if features.contains(&FeatureFlag::Msc4186) {
+                    SlidingSyncVersion::Unstable
+                } else {
+                    return Ok(None);
+                };
+                self.client.set_sliding_sync_version(version);
+                if let Err(e) = std::fs::write(self.data_dir.join(SLIDING_SYNC_READY), b"") {
+                    warn!("couldn't mark the store ready for sliding sync: {e}");
+                }
+                // Not its offline mode, which retries at once whenever the server
+                // answers, however the request failed; `sync_sliding` waits.
+                let service = SyncService::builder(self.client.clone()).build().await.map_err(
+                    |e| match e {
+                        matrix_sdk_ui::sync_service::Error::RoomList(
+                            matrix_sdk_ui::room_list_service::Error::SlidingSync(e),
+                        ) => e,
+                        e => matrix_sdk::Error::UnknownError(e.into()),
+                    },
+                )?;
+                Ok::<_, matrix_sdk::Error>(Some(Arc::new(service)))
+            })
+            .await?;
+        Ok(service.clone())
+    }
+
+    async fn sync_sliding(
+        &self,
+        service: &SyncService,
+        backoff: &Backoff,
+        on_state: &impl Fn(SyncState),
+    ) -> Result<()> {
+        // The room list's state is set again after every response, the same
+        // value or not, so it doubles as "a response arrived".
+        let mut responses = service.room_list_service().state();
+        let mut states = service.state();
+        service.start().await;
+        let updates = self.follow_room_updates();
+        tokio::pin!(updates);
+        let result = loop {
+            tokio::select! {
+                Some(state) = responses.next() => {
+                    if matches!(state, RoomListState::SettingUp | RoomListState::Recovering | RoomListState::Running) {
+                        if backoff.reset() {
+                            on_state(SyncState::Connected);
+                        }
+                        // The first response caught up on what happened while
+                        // we were away; only notify from here on.
+                        self.notify.live.store(true, Ordering::SeqCst);
+                        self.refresh_servers().await;
+                    }
+                }
+                Some(state) = states.next() => match state {
+                    ServiceState::Error(e) => {
+                        if sliding_sync_error(&e).is_some_and(sync_error_is_fatal) {
+                            break Err(Error::Sync(e.to_string()));
+                        }
+                        self.wait_to_retry(&e, backoff, on_state).await;
+                        service.start().await;
+                    }
+                    ServiceState::Terminated | ServiceState::Idle => break Ok(()),
+                    ServiceState::Running | ServiceState::Offline => {}
+                },
+                () = &mut updates => {}
+            }
+        };
+        service.stop().await;
+        result
+    }
+
+    async fn sync_v2(&self, backoff: &Backoff, on_state: &impl Fn(SyncState)) -> Result<()> {
+        let settings = SyncSettings::default();
         loop {
             match self.client.sync_once(settings.clone()).await {
                 Ok(_) => break,
                 Err(e) if sync_error_is_fatal(&e) => return Err(e.into()),
-                Err(e) => self.wait_to_retry(&e, &backoff, &on_state).await,
+                Err(e) => self.wait_to_retry(&e, backoff, on_state).await,
             }
         }
         if backoff.reset() {
@@ -577,7 +743,6 @@ impl Session {
         self.notify.live.store(true, Ordering::SeqCst);
         self.refresh_servers().await;
 
-        let (backoff, on_state) = (&backoff, &on_state);
         let sync = self.client.sync_with_result_callback(settings, |result| async move {
             match result {
                 Ok(_) => {
@@ -598,7 +763,7 @@ impl Session {
         Ok(())
     }
 
-    async fn wait_to_retry(&self, e: &matrix_sdk::Error, backoff: &Backoff, on_state: &impl Fn(SyncState)) {
+    async fn wait_to_retry(&self, e: &(dyn std::fmt::Display + Sync), backoff: &Backoff, on_state: &impl Fn(SyncState)) {
         let wait = backoff.next();
         warn!("sync failed, trying again in {wait:?}: {e}");
         on_state(SyncState::Reconnecting { error: e.to_string() });
@@ -776,6 +941,11 @@ impl Session {
     pub async fn timeline(&self, room_id: &str, kind: TimelineKind) -> Result<RoomTimeline> {
         let id = matrix_sdk::ruma::OwnedRoomId::try_from(room_id)?;
         let room = self.client.get_room(&id).ok_or_else(|| Error::UnknownRoom(room_id.to_owned()))?;
+        // The room list only brings each room's newest message; subscribe to
+        // the open room so all of its new messages arrive.
+        if let Some(Some(service)) = self.sliding.get() {
+            service.room_list_service().set_room_subscriptions(&[&id]).await;
+        }
         RoomTimeline::open(&room, kind).await
     }
 
@@ -849,13 +1019,37 @@ impl Session {
     /// Local data goes even if the server can't be told (offline, or it
     /// already ended the session), so the next login starts clean.
     pub async fn logout(self) -> Result<()> {
+        if let Some(Some(service)) = self.sliding.get() {
+            service.stop().await;
+        }
         let result = self.client.logout().await;
         drop(self.client);
         let store = self.data_dir.join("store");
         if store.exists() {
             std::fs::remove_dir_all(store)?;
         }
+        let _ = std::fs::remove_file(self.data_dir.join(SLIDING_SYNC_READY));
         Ok(result?)
+    }
+}
+
+/// Synapse keeps separate to-device positions for `/sync` and sliding sync,
+/// and rejects a `/sync` one in a sliding sync request. matrix-sdk means to
+/// drop it when that happens, but no longer recognises Synapse's error, so a
+/// store that has only seen `/sync` drops it here before the client opens.
+/// `/sync` itself doesn't use it.
+async fn forget_sync_v2_to_device_token(data_dir: &Path, passphrase: Option<&str>) {
+    use matrix_sdk_base::crypto::store::CryptoStore;
+    let store_dir = data_dir.join("store");
+    if data_dir.join(SLIDING_SYNC_READY).exists() || !store_dir.exists() {
+        return;
+    }
+    let result = async {
+        let store = matrix_sdk::SqliteCryptoStore::open(&store_dir, passphrase).await.map_err(|e| e.to_string())?;
+        store.delete_next_batch_token().await.map_err(|e| e.to_string())
+    };
+    if let Err(e) = result.await {
+        warn!("couldn't clear the old to-device token: {e}");
     }
 }
 

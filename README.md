@@ -29,6 +29,11 @@ app/                      Flutter app
 # Rust tests and lints
 cd core && cargo test && cargo clippy --all-targets
 
+# Sync tests against a throwaway Synapse in Docker (skipped without it)
+scripts/test-homeserver.sh start
+cd core && MISCORD_TEST_HOMESERVER=http://localhost:8008 cargo test --test homeserver
+scripts/test-homeserver.sh stop
+
 # Regenerate bindings after changing anything under miscord-bridge/src/api
 cd app && flutter_rust_bridge_codegen generate
 

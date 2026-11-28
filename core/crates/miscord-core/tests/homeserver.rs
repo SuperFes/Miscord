@@ -1,0 +1,362 @@
+//! Sync against a real homeserver.
+//!
+//! Skipped unless `MISCORD_TEST_HOMESERVER` points at a disposable server
+//! with open registration, such as the one `scripts/test-homeserver.sh start`
+//! runs on http://localhost:8008.
+
+// matrix-sdk-ui timeline futures nest deeply enough to hit the default limit.
+#![recursion_limit = "256"]
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use matrix_sdk::Client;
+use matrix_sdk::ruma::api::client::account::register::v3::Request as RegisterRequest;
+use matrix_sdk::ruma::api::client::room::create_room::v3::{CreationContent, Request as CreateRoom};
+use matrix_sdk::ruma::api::client::uiaa::{AuthData, Dummy};
+use matrix_sdk::ruma::events::room::message::RoomMessageEventContent;
+use matrix_sdk::ruma::events::space::child::SpaceChildEventContent;
+use matrix_sdk::ruma::room::RoomType;
+use matrix_sdk::ruma::serde::Raw;
+use matrix_sdk::ruma::{OwnedRoomId, OwnedServerName, OwnedUserId};
+use miscord_core::Session;
+use miscord_core::snapshot::ServerList;
+
+const PASSWORD: &str = "correct horse battery staple";
+const WAIT: Duration = Duration::from_secs(60);
+
+fn homeserver() -> Option<String> {
+    // RUST_LOG=matrix_sdk=debug shows what sync is doing.
+    let _ = tracing_subscriber::fmt().with_env_filter(tracing_subscriber::EnvFilter::from_default_env()).with_test_writer().try_init();
+    std::env::var("MISCORD_TEST_HOMESERVER").ok().filter(|s| !s.is_empty())
+}
+
+macro_rules! homeserver_or_skip {
+    () => {
+        match homeserver() {
+            Some(hs) => hs,
+            None => {
+                eprintln!("MISCORD_TEST_HOMESERVER not set; skipping");
+                return;
+            }
+        }
+    };
+}
+
+/// A name no earlier run has used, since the server keeps its accounts.
+fn unique(prefix: &str) -> String {
+    static N: AtomicU32 = AtomicU32::new(0);
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis();
+    format!("{prefix}{now}x{}", N.fetch_add(1, Ordering::SeqCst))
+}
+
+fn scratch_dir() -> PathBuf {
+    let dir = std::env::temp_dir().join(unique("miscord-test-"));
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+/// A new account, signed in with a plain matrix-sdk client for setting things up.
+async fn register(hs: &str, prefix: &str) -> Client {
+    let client = Client::builder().homeserver_url(hs).build().await.unwrap();
+    let mut request = RegisterRequest::new();
+    request.username = Some(unique(prefix));
+    request.password = Some(PASSWORD.to_owned());
+    request.auth = Some(AuthData::Dummy(Dummy::new()));
+    client.matrix_auth().register(request).await.unwrap();
+    client
+}
+
+fn localpart(client: &Client) -> String {
+    client.user_id().unwrap().localpart().to_owned()
+}
+
+async fn create_room(client: &Client, name: &str, space: bool, invite: &[OwnedUserId]) -> OwnedRoomId {
+    let mut request = CreateRoom::new();
+    request.name = Some(name.to_owned());
+    request.invite = invite.to_vec();
+    if space {
+        let mut content = CreationContent::new();
+        content.room_type = Some(RoomType::Space);
+        request.creation_content = Some(Raw::new(&content).unwrap());
+    }
+    client.create_room(request).await.unwrap().room_id().to_owned()
+}
+
+async fn add_child(client: &Client, space: &OwnedRoomId, child: &OwnedRoomId) {
+    let server: OwnedServerName = client.user_id().unwrap().server_name().to_owned();
+    let room = client.get_room(space).unwrap();
+    room.send_state_event_for_key(child, SpaceChildEventContent::new(vec![server])).await.unwrap();
+}
+
+/// Sign in as `user` through [`Session`] and start syncing in the background.
+async fn start(hs: &str, user: &str, data_dir: &std::path::Path, sliding: bool) -> Arc<Session> {
+    let (session, _secret) = Session::login(data_dir, hs, user, PASSWORD, None).await.unwrap();
+    let session = Arc::new(session);
+    if !sliding {
+        session.disable_sliding_sync();
+    }
+    let syncing = session.clone();
+    tokio::spawn(async move { syncing.sync(|_| {}).await });
+    session
+}
+
+async fn wait_for(session: &Session, what: &str, f: impl Fn(&ServerList) -> bool) {
+    let mut servers = session.servers();
+    if tokio::time::timeout(WAIT, servers.wait_for(|list| f(list))).await.is_err() {
+        panic!("timed out waiting for {what}; have {:#?}", *servers.borrow());
+    }
+}
+
+fn joined_rooms(list: &ServerList) -> usize {
+    list.servers.iter().map(|s| s.all_channels().filter(|c| c.joined).count()).sum::<usize>()
+        + list.orphans.len()
+        + list.direct_messages.len()
+}
+
+/// The room list fills in, servers and all, past the first batch sliding
+/// sync asks for; a message from someone else then notifies.
+async fn rooms_and_live_messages(sliding: bool) {
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "owner").await;
+    let friend = register(&hs, "friend").await;
+    let me = owner.user_id().unwrap().to_owned();
+
+    let space = create_room(&owner, "Test Server", true, &[]).await;
+    for name in ["general", "random"] {
+        let channel = create_room(&owner, name, false, &[]).await;
+        add_child(&owner, &space, &channel).await;
+    }
+    // More rooms than sliding sync's first batch of 20, and its later ones of 100.
+    const LOOSE: usize = 130;
+    for i in 0..LOOSE {
+        create_room(&owner, &format!("room {i}"), false, &[]).await;
+    }
+    let shared = create_room(&friend, "with friend", false, &[me]).await;
+    owner.join_room_by_id(&shared).await.unwrap();
+
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), sliding).await;
+    wait_for(&session, "every room", |list| {
+        list.servers.iter().any(|s| {
+            s.name.as_deref() == Some("Test Server")
+                && s.all_channels().filter(|c| c.joined).count() == 2
+        }) && joined_rooms(list) == 2 + LOOSE + 1
+    })
+    .await;
+    assert_eq!(session.uses_sliding_sync(), Some(sliding));
+
+    // Wait for the first sync to settle so the message counts as live.
+    let mut notifications = session.notifications();
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    friend
+        .get_room(&shared)
+        .unwrap()
+        .send(RoomMessageEventContent::text_plain("hello from the other side"))
+        .await
+        .unwrap();
+    let n = tokio::time::timeout(WAIT, notifications.recv()).await.expect("no notification").unwrap();
+    assert_eq!(n.room_id, shared.as_str());
+    assert_eq!(n.body, "hello from the other side");
+    wait_for(&session, "the unread room", |list| {
+        list.orphans.iter().any(|r| r.room_id == shared.as_str() && r.unread.notifications > 0)
+    })
+    .await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn sliding_sync_brings_rooms_and_live_messages() {
+    rooms_and_live_messages(true).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn plain_sync_brings_rooms_and_live_messages() {
+    rooms_and_live_messages(false).await;
+}
+
+/// Coming back after a restart catches up on what was missed, without it
+/// notifying, and the timeline of an opened room keeps up with new messages.
+#[tokio::test(flavor = "multi_thread")]
+async fn restored_session_catches_up() {
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "owner").await;
+    let friend = register(&hs, "friend").await;
+    let me = owner.user_id().unwrap().to_owned();
+    let shared = create_room(&friend, "catch up", false, &[me]).await;
+    owner.join_room_by_id(&shared).await.unwrap();
+    let send = |text: &'static str| {
+        let room = friend.get_room(&shared).unwrap();
+        async move { room.send(RoomMessageEventContent::text_plain(text)).await.unwrap() }
+    };
+
+    let dir = scratch_dir();
+    let (session, secret) = Session::login(&dir, &hs, &localpart(&owner), PASSWORD, None).await.unwrap();
+    let session = Arc::new(session);
+    let syncing = session.clone();
+    let task = tokio::spawn(async move { syncing.sync(|_| {}).await });
+    wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
+    assert_eq!(session.uses_sliding_sync(), Some(true));
+    task.abort();
+    let _ = task.await;
+    drop(session);
+
+    send("while you were away").await;
+
+    let session = Arc::new(Session::restore(&dir, &secret, None).await.unwrap());
+    let mut notifications = session.notifications();
+    let syncing = session.clone();
+    tokio::spawn(async move { syncing.sync(|_| {}).await });
+    wait_for(&session, "the missed message", |list| {
+        list.orphans.iter().any(|r| r.room_id == shared.as_str() && r.unread.notifications > 0)
+    })
+    .await;
+    assert!(notifications.try_recv().is_err(), "a caught-up message notified");
+
+    // An open room gets every new message, not just the newest.
+    let timeline =
+        session.timeline(shared.as_str(), miscord_core::timeline::TimelineKind::Standalone).await.unwrap();
+    send("one").await;
+    send("two").await;
+    send("three").await;
+    let has_all = |text: &str| ["one", "two", "three"].iter().all(|m| text.contains(&format!("\"{m}\"")));
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        let (entries, _) = timeline.subscribe().await;
+        if has_all(&format!("{entries:?}")) {
+            break;
+        }
+        assert!(tokio::time::Instant::now() < deadline, "timeline is missing messages: {entries:#?}");
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+}
+
+/// Someone who has been on plain sync updates to a version with sliding
+/// sync: their stored rooms carry over and new messages keep arriving.
+#[tokio::test(flavor = "multi_thread")]
+async fn plain_sync_store_moves_to_sliding_sync() {
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "owner").await;
+    let friend = register(&hs, "friend").await;
+    let me = owner.user_id().unwrap().to_owned();
+    let space = create_room(&owner, "Old Server", true, &[]).await;
+    let channel = create_room(&owner, "general", false, &[]).await;
+    add_child(&owner, &space, &channel).await;
+    let shared = create_room(&friend, "upgrade", false, &[me]).await;
+    owner.join_room_by_id(&shared).await.unwrap();
+
+    let dir = scratch_dir();
+    let (session, secret) = Session::login(&dir, &hs, &localpart(&owner), PASSWORD, None).await.unwrap();
+    let session = Arc::new(session);
+    session.disable_sliding_sync();
+    let syncing = session.clone();
+    let task = tokio::spawn(async move { syncing.sync(|_| {}).await });
+    wait_for(&session, "the rooms", |list| {
+        list.servers.iter().any(|s| s.name.as_deref() == Some("Old Server")) && list.orphans.len() == 1
+    })
+    .await;
+    assert_eq!(session.uses_sliding_sync(), Some(false));
+    task.abort();
+    let _ = task.await;
+    drop(session);
+
+    let session = Arc::new(Session::restore(&dir, &secret, None).await.unwrap());
+    // Restored from the store before any sync.
+    assert!(session.servers().borrow().servers.iter().any(|s| s.name.as_deref() == Some("Old Server")));
+    let mut notifications = session.notifications();
+    let syncing = session.clone();
+    tokio::spawn(async move { syncing.sync(|_| {}).await });
+    wait_for(&session, "the rooms", |list| {
+        list.servers.iter().any(|s| s.name.as_deref() == Some("Old Server")) && list.orphans.len() == 1
+    })
+    .await;
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    friend.get_room(&shared).unwrap().send(RoomMessageEventContent::text_plain("after the update")).await.unwrap();
+    let n = tokio::time::timeout(WAIT, notifications.recv()).await.expect("no notification").unwrap();
+    assert_eq!(n.body, "after the update");
+    assert_eq!(session.uses_sliding_sync(), Some(true));
+}
+
+/// A push or periodic check, with no sync running, finds what arrived
+/// since and leaves out rooms that were read.
+#[tokio::test(flavor = "multi_thread")]
+async fn background_check_finds_new_messages() {
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "owner").await;
+    let friend = register(&hs, "friend").await;
+    let me = owner.user_id().unwrap().to_owned();
+    let shared = create_room(&friend, "background", false, &[me]).await;
+    owner.join_room_by_id(&shared).await.unwrap();
+
+    let dir = scratch_dir();
+    let (session, secret) = Session::login(&dir, &hs, &localpart(&owner), PASSWORD, None).await.unwrap();
+    let session = Arc::new(session);
+    let syncing = session.clone();
+    let task = tokio::spawn(async move { syncing.sync(|_| {}).await });
+    wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
+    task.abort();
+    let _ = task.await;
+    drop(session);
+
+    // As after the app was closed: a fresh process restores the session.
+    let session = Session::restore(&dir, &secret, None).await.unwrap();
+    assert!(session.background_check(Duration::from_secs(20)).await.unwrap().is_empty());
+    friend.get_room(&shared).unwrap().send(RoomMessageEventContent::text_plain("ping")).await.unwrap();
+    let found = session.background_check(Duration::from_secs(20)).await.unwrap();
+    assert_eq!(found.iter().map(|n| n.body.as_str()).collect::<Vec<_>>(), ["ping"]);
+    assert_eq!(session.uses_sliding_sync(), Some(true));
+    // Nothing new since.
+    assert!(session.background_check(Duration::from_secs(20)).await.unwrap().is_empty());
+}
+
+/// The server going away shows as reconnecting, and sync picks up again
+/// when it's back. Restarts the test container, so only runs when asked:
+/// `MISCORD_TEST_CONTAINER=miscord-test-synapse cargo test -- --ignored`.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "restarts the test homeserver"]
+async fn sliding_sync_survives_a_server_restart() {
+    let hs = homeserver_or_skip!();
+    let Ok(container) = std::env::var("MISCORD_TEST_CONTAINER") else {
+        eprintln!("MISCORD_TEST_CONTAINER not set; skipping");
+        return;
+    };
+    let owner = register(&hs, "owner").await;
+    let friend = register(&hs, "friend").await;
+    let me = owner.user_id().unwrap().to_owned();
+    let shared = create_room(&friend, "restart", false, &[me]).await;
+    owner.join_room_by_id(&shared).await.unwrap();
+
+    let (session, _) = Session::login(&scratch_dir(), &hs, &localpart(&owner), PASSWORD, None).await.unwrap();
+    let session = Arc::new(session);
+    let (states_tx, mut states) = tokio::sync::mpsc::unbounded_channel();
+    let syncing = session.clone();
+    tokio::spawn(async move { syncing.sync(move |state| drop(states_tx.send(state))).await });
+    wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
+    let mut notifications = session.notifications();
+
+    let status = std::process::Command::new("docker").args(["restart", &container]).status().unwrap();
+    assert!(status.success());
+    let reconnecting = tokio::time::timeout(WAIT, states.recv()).await.expect("never reconnecting").unwrap();
+    assert!(matches!(reconnecting, miscord_core::SyncState::Reconnecting { .. }), "{reconnecting:?}");
+
+    // Once the server answers, a message sent through it arrives.
+    let room = friend.get_room(&shared).unwrap();
+    tokio::time::timeout(WAIT, async {
+        while room.send(RoomMessageEventContent::text_plain("back again")).await.is_err() {
+            tokio::time::sleep(Duration::from_secs(1)).await;
+        }
+    })
+    .await
+    .expect("server never came back");
+    session.retry_sync_now();
+    let n = tokio::time::timeout(WAIT, notifications.recv()).await.expect("no notification").unwrap();
+    assert_eq!(n.body, "back again");
+    let connected = tokio::time::timeout(WAIT, async {
+        while let Some(state) = states.recv().await {
+            if state == miscord_core::SyncState::Connected {
+                return;
+            }
+        }
+    })
+    .await;
+    assert!(connected.is_ok(), "never said connected");
+}

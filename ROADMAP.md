@@ -102,8 +102,9 @@ What's missing before Miscord can replace another client for everyday chat.
   - [ ] Invite people to a room or server; knock and room previews by link
 - [x] **Jump to present / jump to reply** and keeping scroll position per channel
       (remembered while the app runs, not across restarts)
-- [ ] **Sliding sync** (matrix-sdk-ui `RoomListService`) for fast startup on
-      big accounts; the current full sync gets slow as accounts grow
+- [x] **Sliding sync** (matrix-sdk-ui `SyncService`) for fast startup on
+      big accounts, where the server offers it (matrix.org, recent Synapse);
+      plain `/sync` otherwise
 - [x] **OIDC login** for servers on Matrix Authentication Service
       (matrix.org and others): the login screen asks the server what it
       offers and signs in through the browser (localhost redirect on

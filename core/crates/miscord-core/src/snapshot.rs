@@ -135,11 +135,16 @@ pub async fn snapshot(room: &Room, settings: &NotificationSettings) -> RoomSnaps
     let dm = joined && is_direct;
     // The server can't see mentions in encrypted rooms and counts every
     // message there; matrix-sdk counts those from the decrypted events.
+    // Elsewhere the server's counts win, except that Synapse's sliding sync
+    // always sends zero, so matrix-sdk's own count stands in.
     let (notifications, highlights) = if room.encryption_state().is_encrypted() {
         (room.num_unread_notifications(), room.num_unread_mentions())
     } else {
         let counts = room.unread_notification_counts();
-        (counts.notification_count, counts.highlight_count)
+        (
+            counts.notification_count.max(room.num_unread_notifications()),
+            counts.highlight_count.max(room.num_unread_mentions()),
+        )
     };
     RoomSnapshot {
         room_id: room.room_id().to_string(),
