@@ -86,6 +86,10 @@ class MessageActions {
       open_link.openLink(context, href, text: text, onMatrix: onMatrixLink);
 }
 
+/// Android and iOS, where long-press opens the message menu.
+bool touchPlatform(BuildContext context) =>
+    Theme.of(context).platform == TargetPlatform.android || Theme.of(context).platform == TargetPlatform.iOS;
+
 String formatTime(BuildContext context, BigInt timestampMs) {
   final time = DateTime.fromMillisecondsSinceEpoch(timestampMs.toInt());
   return MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(time));
@@ -391,7 +395,12 @@ class _Content extends StatelessWidget {
           children: [
             MarkdownBody(
               data: text,
-              selectable: true,
+              // Touch screens long-press for the message menu (it has "Copy text").
+              selectable: !touchPlatform(context),
+              // The package's default menu comes from Flutter's material library,
+              // which finds no localizations under material_ui's MaterialApp.
+              contextMenuBuilder: (context, state) =>
+                  AdaptiveTextSelectionToolbar.editableText(editableTextState: state),
               softLineBreak: true,
               extensionSet: messageMarkdown,
               inlineSyntaxes: [
@@ -442,7 +451,12 @@ class _Content extends StatelessWidget {
           children: [
             MarkdownBody(
               data: caption,
-              selectable: true,
+              // Touch screens long-press for the message menu (it has "Copy text").
+              selectable: !touchPlatform(context),
+              // The package's default menu comes from Flutter's material library,
+              // which finds no localizations under material_ui's MaterialApp.
+              contextMenuBuilder: (context, state) =>
+                  AdaptiveTextSelectionToolbar.editableText(editableTextState: state),
               softLineBreak: true,
               extensionSet: messageMarkdown,
               onTapLink: (text, href, _) {
