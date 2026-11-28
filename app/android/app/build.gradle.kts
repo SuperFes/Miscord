@@ -29,11 +29,24 @@ android {
         versionName = flutter.versionName
     }
 
+    // Release builds are signed with the key named by these variables (CI
+    // fills them from repository secrets). Without them, the debug key is
+    // used, so `flutter run --release` still works locally.
+    val keystore = System.getenv("MISCORD_KEYSTORE")?.takeIf { it.isNotEmpty() }
+    signingConfigs {
+        if (keystore != null) {
+            create("release") {
+                storeFile = file(keystore)
+                storePassword = System.getenv("MISCORD_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("MISCORD_KEY_ALIAS")
+                keyPassword = System.getenv("MISCORD_KEY_PASSWORD") ?: System.getenv("MISCORD_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (keystore != null) "release" else "debug")
         }
     }
 }

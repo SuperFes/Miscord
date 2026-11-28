@@ -133,7 +133,12 @@ Admin and moderator tools, built on the `com.miscord.roles` model in
 - [ ] System tray, start minimised, deep links (`matrix:` and matrix.to)
 - [ ] Themes: light theme, accent colour choice (Armada-style pink, etc.)
 - [ ] Accessibility (screen readers, contrast, scaling) and translations
-- [ ] Release builds and packaging: Flatpak/AppImage, Windows installer,
-      macOS dmg, Play Store/F-Droid, TestFlight
-- [ ] CI: Rust tests, Flutter tests, screenshot diffs, release artifacts
+- [x] Release builds: AppImage (x86_64, aarch64) and signed Android APKs,
+      drafted as a GitHub release from a `v*` tag
+- [ ] More packaging: Flatpak, Windows installer, macOS dmg,
+      Play Store/F-Droid, TestFlight
+- [ ] A real app icon (Linux uses a placeholder, Android/iOS/macOS still
+      have Flutter's)
+- [x] CI: Rust tests and clippy, Flutter analyze and tests with screenshot
+      diffs
 - [ ] Crash and error reporting that respects privacy (opt-in)

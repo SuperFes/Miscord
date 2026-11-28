@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Miscord
+GenericName=Matrix Client
+Comment=Chat on Matrix with Discord-style servers
+Exec=miscord
+Icon=app.miscord.miscord
+Terminal=false
+Categories=Network;InstantMessaging;Chat;
+Keywords=Matrix;Chat;Messenger;Discord;
+StartupWMClass=app.miscord.miscord

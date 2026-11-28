@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Packs a `flutter build linux --release` bundle into an AppImage.
+#
+#   linux/packaging/build-appimage.sh [version]
+#
+# Run from app/. Downloads linuxdeploy and its GTK plugin into build/appimage
+# on first use. Writes build/Miscord-<version>-<arch>.AppImage.
+set -euo pipefail
+
+version=${1:-dev}
+arch=$(uname -m)
+case $arch in
+  x86_64) flutter_arch=x64 ;;
+  aarch64) flutter_arch=arm64 ;;
+  *) echo "unsupported architecture $arch" >&2; exit 1 ;;
+esac
+
+here=$(cd "$(dirname "$0")" && pwd)
+bundle=build/linux/$flutter_arch/release/bundle
+work=build/appimage
+appdir=$work/Miscord.AppDir
+out=build/Miscord-$version-$arch.AppImage
+
+if [[ ! -x $bundle/miscord ]]; then
+  echo "no release bundle at $bundle; run flutter build linux --release first" >&2
+  exit 1
+fi
+
+# Pinned so a release can be rebuilt the same way.
+linuxdeploy_tag=1-alpha-20251107-1
+gtk_plugin_commit=7a3fbc31a9e5075073ff8790f26effbac5f84453
+
+mkdir -p "$work"
+linuxdeploy=$work/linuxdeploy-$linuxdeploy_tag-$arch.AppImage
+if [[ ! -x $linuxdeploy ]]; then
+  curl -fsSL -o "$linuxdeploy" \
+    "https://github.com/linuxdeploy/linuxdeploy/releases/download/$linuxdeploy_tag/linuxdeploy-$arch.AppImage"
+  chmod +x "$linuxdeploy"
+fi
+gtk_plugin=$work/linuxdeploy-plugin-gtk.sh
+if [[ ! -x $gtk_plugin ]]; then
+  curl -fsSL -o "$gtk_plugin" \
+    "https://raw.githubusercontent.com/linuxdeploy/linuxdeploy-plugin-gtk/$gtk_plugin_commit/linuxdeploy-plugin-gtk.sh"
+  chmod +x "$gtk_plugin"
+fi
+
+# Flutter finds the AOT snapshot (lib/libapp.so) and data/ relative to the
+# executable, so those keep the bundle's layout. The other libraries are
+# found through LD_LIBRARY_PATH and land, stripped, in usr/lib with the
+# system libraries they need.
+rm -rf "$appdir"
+mkdir -p "$appdir/usr/bin/lib"
+cp -a "$bundle/miscord" "$bundle/data" "$appdir/usr/bin/"
+cp -a "$bundle/lib/libapp.so" "$appdir/usr/bin/lib/"
+export LD_LIBRARY_PATH=$PWD/$bundle/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+
+# CI runners have no FUSE.
+export APPIMAGE_EXTRACT_AND_RUN=1
+export LINUXDEPLOY_OUTPUT_VERSION=$version
+# linuxdeploy looks for plugins on PATH.
+export PATH=$PWD/$work:$PATH
+export LDAI_OUTPUT=$out
+
+rm -f "$out"
+"$linuxdeploy" \
+  --appdir "$appdir" \
+  --executable "$appdir/usr/bin/miscord" \
+  --desktop-file "$here/app.miscord.miscord.desktop" \
+  --icon-file "$here/app.miscord.miscord.svg" \
+  --plugin gtk \
+  --output appimage
+
+echo "$out"

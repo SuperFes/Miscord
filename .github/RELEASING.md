@@ -1,0 +1,70 @@
+# Releasing
+
+`.github/workflows/release.yml` builds:
+
+- `Miscord-<version>-x86_64.AppImage` and `Miscord-<version>-aarch64.AppImage`
+- `Miscord-<version>-android-{arm64-v8a,armeabi-v7a,x86_64,universal}.apk`
+- `SHA256SUMS`
+
+## Cutting a release
+
+```sh
+git tag -s v0.1.0 -m "Miscord 0.1.0"   # or -a if you don't sign tags
+git push origin v0.1.0
+```
+
+The workflow drafts a GitHub release named after the tag, with generated
+notes and the files attached. Check it, edit the notes, and publish it.
+A tag with a hyphen (`v0.2.0-beta.1`) is marked as a pre-release.
+
+To get the files without releasing, run **Release** from the Actions tab
+(*Run workflow*); they show up as artifacts on the run, versioned
+`dev-<commit>`.
+
+## Android signing key
+
+Android only installs an update signed with the same key as the installed
+app, so every release must use one key, kept forever. Tag builds refuse to
+run without it; manual runs fall back to a throwaway debug key.
+
+Create it once, somewhere that isn't the repository:
+
+```sh
+keytool -genkeypair -keystore miscord-release.jks -storetype PKCS12 \
+  -alias miscord -keyalg RSA -keysize 4096 -validity 10000 \
+  -dname "CN=Miscord"
+```
+
+Then give it to GitHub as repository secrets; `gh` reads each value from
+stdin, so nothing lands in shell history:
+
+```sh
+base64 -w0 miscord-release.jks | gh secret set ANDROID_KEYSTORE_BASE64
+gh secret set ANDROID_KEYSTORE_PASSWORD   # prompts
+gh secret set ANDROID_KEY_ALIAS --body miscord
+```
+
+`ANDROID_KEY_PASSWORD` is only needed if the key's password differs from
+the keystore's (PKCS12 keystores use one password for both).
+
+Back up the `.jks` file and its password, for example in your password
+manager, then delete the loose copy. Losing it means users have to
+uninstall to get updates.
+
+Locally, a release build is signed with the same key when these are set
+(pull the password from your keyring rather than typing it in):
+
+```sh
+MISCORD_KEYSTORE=/path/to/miscord-release.jks \
+MISCORD_KEYSTORE_PASSWORD=... MISCORD_KEY_ALIAS=miscord \
+flutter build apk --release
+```
+
+## AppImage
+
+`app/linux/packaging/build-appimage.sh` packs the bundle from
+`flutter build linux --release` with linuxdeploy and its GTK plugin,
+bringing along libmpv, libsecret and the GTK stack. It is built on
+Ubuntu 22.04 so it runs on distros with glibc 2.35 or newer. The
+keychain needs a Secret Service (GNOME Keyring, KWallet 6, KeePassXC…)
+running on the host.

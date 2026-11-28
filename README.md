@@ -40,3 +40,8 @@ cd app && flutter run -d linux
 # after UI changes (uses made-up data, no homeserver needed)
 cd app && flutter test --update-goldens test/screenshots
 ```
+
+## Releases
+
+Pushing a `v*` tag builds AppImages and Android APKs and drafts a GitHub
+release; see [.github/RELEASING.md](.github/RELEASING.md).
