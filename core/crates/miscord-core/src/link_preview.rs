@@ -1,0 +1,164 @@
+//! Link previews from the homeserver's URL preview API. The server fetches
+//! the page and hands back its OpenGraph data, so the site never sees the
+//! reader's address, but the homeserver does see the URL: see
+//! [`previews_allowed`].
+
+use matrix_sdk::ruma::events::StateEventType;
+use matrix_sdk::{Client, Room};
+use serde_json::Value;
+
+use crate::session::Result;
+
+/// The longest description kept, in characters.
+const MAX_DESCRIPTION: usize = 350;
+
+/// What a page says about itself.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct LinkPreview {
+    /// The previewed URL as it appeared in the message.
+    pub url: String,
+    pub title: Option<String>,
+    pub description: Option<String>,
+    pub site_name: Option<String>,
+    /// An `mxc://` copy of the page's image, made by the homeserver.
+    pub image: Option<String>,
+    pub image_width: Option<u32>,
+    pub image_height: Option<u32>,
+}
+
+/// The preview of `url`, or `None` when the server has nothing useful for
+/// it. Only `http` and `https` URLs are sent to the server.
+pub async fn fetch(client: &Client, url: &str) -> Result<Option<LinkPreview>> {
+    if !is_web(url) {
+        return Ok(None);
+    }
+    let data = client.media().get_media_preview(url, None).await?;
+    Ok(data
+        .and_then(|raw| serde_json::from_str(raw.get()).ok())
+        .and_then(|json| parse(url, &json)))
+}
+
+/// Whether to preview links in `room`. Off in encrypted rooms, as in other
+/// clients, since asking would tell the homeserver what was linked; off
+/// where the room's admins turned previews off (`org.matrix.room.preview_urls`).
+pub async fn previews_allowed(room: &Room) -> bool {
+    // Unknown counts as encrypted.
+    if !matches!(
+        room.latest_encryption_state().await,
+        Ok(matrix_sdk::EncryptionState::NotEncrypted)
+    ) {
+        return false;
+    }
+    let setting = room
+        .get_state_event(StateEventType::from("org.matrix.room.preview_urls"), "")
+        .await;
+    let disabled = match setting {
+        Ok(Some(matrix_sdk::deserialized_responses::RawAnySyncOrStrippedState::Sync(raw))) => raw
+            .get_field::<Value>("content")
+            .ok()
+            .flatten()
+            .and_then(|content| content.get("disable").and_then(Value::as_bool))
+            .unwrap_or(false),
+        _ => false,
+    };
+    !disabled
+}
+
+/// `http://` or `https://` with a host.
+pub fn is_web(url: &str) -> bool {
+    let Some((scheme, rest)) = url.split_once(':') else {
+        return false;
+    };
+    let host = rest
+        .strip_prefix("//")
+        .map(|r| r.split(['/', '?', '#']).next().unwrap_or(""));
+    (scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https")) && host.is_some_and(|h| !h.is_empty())
+}
+
+/// A preview from the server's OpenGraph JSON, if it has a title, a
+/// description or an image.
+fn parse(url: &str, json: &Value) -> Option<LinkPreview> {
+    let text = |key: &str| {
+        let value = json.get(key)?.as_str()?;
+        let clean = value.split_whitespace().collect::<Vec<_>>().join(" ");
+        (!clean.is_empty()).then_some(clean)
+    };
+    let number = |key: &str| match json.get(key)? {
+        Value::Number(n) => n.as_u64().and_then(|n| u32::try_from(n).ok()),
+        Value::String(s) => s.trim().parse().ok(),
+        _ => None,
+    };
+    // Servers only hand out images they've copied; anything else would be
+    // fetched by us, from the site.
+    let image = text("og:image").filter(|i| i.starts_with("mxc://"));
+    let preview = LinkPreview {
+        url: url.to_owned(),
+        // A page titled with its own address says nothing.
+        title: text("og:title").filter(|t| t != url),
+        description: text("og:description").map(|d| truncate(&d, MAX_DESCRIPTION)),
+        site_name: text("og:site_name"),
+        image_width: image.as_ref().and_then(|_| number("og:image:width")),
+        image_height: image.as_ref().and_then(|_| number("og:image:height")),
+        image,
+    };
+    (preview.title.is_some() || preview.description.is_some() || preview.image.is_some()).then_some(preview)
+}
+
+fn truncate(s: &str, max: usize) -> String {
+    match s.char_indices().nth(max) {
+        Some((end, _)) => format!("{}…", s[..end].trim_end()),
+        None => s.to_owned(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn only_web_links_are_previewed() {
+        assert!(is_web("https://matrix.org"));
+        assert!(is_web("HTTP://example.org/a?b"));
+        assert!(is_web("http://[::1]:8008/"));
+        assert!(!is_web("https://"));
+        assert!(!is_web("mailto:a@b.org"));
+        assert!(!is_web("matrix:r/room:example.org"));
+        assert!(!is_web("ftp://example.org/file"));
+        assert!(!is_web("https:example.org"));
+    }
+
+    #[test]
+    fn opengraph_is_tidied() {
+        let preview = parse(
+            "https://example.org/post",
+            &json!({
+                "og:title": "  A   post\n",
+                "og:description": "x".repeat(400),
+                "og:site_name": "Example",
+                "og:image": "mxc://example.org/abc",
+                "og:image:width": 1200,
+                "og:image:height": "630",
+                "matrix:image:size": 4096,
+            }),
+        )
+        .unwrap();
+        assert_eq!(preview.title.as_deref(), Some("A post"));
+        assert_eq!(
+            preview.description.as_ref().unwrap().chars().count(),
+            MAX_DESCRIPTION + 1
+        );
+        assert_eq!((preview.image_width, preview.image_height), (Some(1200), Some(630)));
+    }
+
+    #[test]
+    fn empty_previews_and_foreign_images_are_dropped() {
+        assert_eq!(parse("https://a.org", &json!({})), None);
+        assert_eq!(parse("https://a.org", &json!({ "og:title": "https://a.org" })), None);
+        assert_eq!(
+            parse("https://a.org", &json!({ "og:image": "https://cdn.a.org/i.png" })),
+            None
+        );
+    }
+}

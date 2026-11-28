@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../links.dart';
 import '../rust/api/client.dart';
 import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
@@ -27,6 +28,7 @@ class RoomView extends StatefulWidget {
     this.topic,
     this.serverId,
     this.channels = const [],
+    this.onMatrixLink,
     this.onBack,
   });
 
@@ -43,6 +45,9 @@ class RoomView extends StatefulWidget {
 
   /// The server's channels, for `#` suggestions.
   final List<Channel> channels;
+
+  /// Opens a room a message links to; false if it isn't one we know.
+  final bool Function(MatrixLink link)? onMatrixLink;
   final VoidCallback? onBack;
 
   bool get _activity => kind == TimelineKind.serverActivity;
@@ -187,6 +192,7 @@ class _RoomViewState extends State<RoomView> {
                                   onError: _toast,
                                   resolveRoom: widget.resolveRoom,
                                   memberOf: (userId) => _memberById[userId],
+                                  onMatrixLink: widget.onMatrixLink,
                                 ),
                               },
                             ),

@@ -1,7 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../media.dart';
 import '../rust/api/timeline_types.dart';
@@ -10,7 +9,10 @@ import '../theme.dart';
 import '../widgets/avatar.dart';
 import '../widgets/emoji_picker.dart';
 import '../widgets/roles.dart';
+import '../links.dart';
 import 'attachments.dart';
+import 'link_preview.dart';
+import 'open_link.dart' as open_link;
 import 'mentions.dart';
 import 'receipts.dart';
 import 'uploads.dart';
@@ -28,6 +30,8 @@ class MessageActions {
     required this.onNeedReply,
     required this.roomName,
     this.memberOf,
+    this.onMatrixLink,
+    this.linkPreviews = false,
   });
 
   final void Function(EventEntry event, String key) onReact;
@@ -43,6 +47,15 @@ class MessageActions {
 
   /// A room member's profile and role, for name badges and read receipts.
   final Member? Function(String userId)? memberOf;
+
+  /// Show a Matrix room or user a link points to; false if we can't.
+  final bool Function(MatrixLink link)? onMatrixLink;
+
+  /// Preview linked pages; off in encrypted rooms.
+  final bool linkPreviews;
+
+  void openLink(BuildContext context, String href, {String? text}) =>
+      open_link.openLink(context, href, text: text, onMatrix: onMatrixLink);
 }
 
 String formatTime(BuildContext context, BigInt timestampMs) {
@@ -313,6 +326,10 @@ class _Content extends StatelessWidget {
         }
         final text = emote ? '_${name}_ $body' : body;
         final mentions = htmlMentions(html);
+        final masked = maskedLinks(html, body);
+        final previews = actions.linkPreviews
+            ? previewUrls(body, extra: [for (final a in htmlAnchors(html)) a.href])
+            : const <String>[];
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -320,7 +337,11 @@ class _Content extends StatelessWidget {
               data: text,
               selectable: true,
               softLineBreak: true,
-              inlineSyntaxes: [if (mentions.isNotEmpty) MentionSyntax(mentions)],
+              extensionSet: messageMarkdown,
+              inlineSyntaxes: [
+                if (mentions.isNotEmpty) MentionSyntax(mentions),
+                if (masked.isNotEmpty) MaskedLinkSyntax(masked),
+              ],
               builders: {
                 'mention': MentionBuilder(
                   colors: c,
@@ -328,12 +349,13 @@ class _Content extends StatelessWidget {
                   roomName: actions.roomName,
                 ),
               },
-              onTapLink: (_, href, _) {
-                if (href != null) launchUrl(Uri.parse(href), mode: LaunchMode.externalApplication);
+              onTapLink: (text, href, _) {
+                if (href != null) actions.openLink(context, href, text: text);
               },
               styleSheet: _markdownStyle(context, notice ? base.copyWith(color: c.textMuted) : base),
             ),
             ?edit,
+            if (previews.isNotEmpty) LinkPreviews(urls: previews, onOpen: (url) => actions.openLink(context, url)),
           ],
         );
       case EntryContent_Media(
@@ -366,8 +388,9 @@ class _Content extends StatelessWidget {
               data: caption,
               selectable: true,
               softLineBreak: true,
-              onTapLink: (_, href, _) {
-                if (href != null) launchUrl(Uri.parse(href), mode: LaunchMode.externalApplication);
+              extensionSet: messageMarkdown,
+              onTapLink: (text, href, _) {
+                if (href != null) actions.openLink(context, href, text: text);
               },
               styleSheet: _markdownStyle(context, base),
             ),
@@ -421,7 +444,7 @@ MarkdownStyleSheet _markdownStyle(BuildContext context, TextStyle base) {
   final mono = base.copyWith(fontFamily: 'monospace', fontSize: 13.5, backgroundColor: c.rail);
   return MarkdownStyleSheet(
     p: base,
-    a: base.copyWith(color: const Color(0xFF4FA3F7)),
+    a: base.copyWith(color: linkColor),
     code: mono,
     codeblockDecoration: BoxDecoration(
       color: c.rail,

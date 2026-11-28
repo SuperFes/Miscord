@@ -371,6 +371,10 @@ impl Session {
         crate::media::save(&self.client, source_json, path).await
     }
 
+    pub async fn link_preview(&self, url: &str) -> Result<Option<crate::link_preview::LinkPreview>> {
+        crate::link_preview::fetch(&self.client, url).await
+    }
+
     pub async fn member_groups(&self, room_id: &str, server_id: Option<&str>) -> Result<Vec<MemberGroup>> {
         crate::members::member_groups(&self.client, room_id, server_id).await
     }

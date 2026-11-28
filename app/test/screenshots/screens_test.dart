@@ -16,6 +16,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/media.dart';
 import 'package:miscord/src/screens/home_screen.dart';
 import 'package:miscord/src/timeline/composer.dart';
+import 'package:miscord/src/timeline/message_list.dart';
 import 'package:miscord/src/timeline/timeline_controller.dart';
 import 'package:miscord/src/timeline/uploads.dart';
 import 'package:miscord/src/theme.dart';
@@ -162,6 +163,31 @@ Future<void> _renderSuggestions(WidgetTester tester, String text, String golden)
   await expectLater(find.byType(Overlay).first, matchesGoldenFile('goldens/$golden'));
 }
 
+/// Messages with links of every kind and their preview cards.
+Future<void> _renderLinks(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(900, 940);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+
+  final controller = TimelineController(FakeTimeline(linkTimeline()));
+  addTearDown(controller.dispose);
+  await tester.pumpWidget(
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: _theme(),
+      home: MediaScope(
+        cache: MediaCache(FixtureMedia()),
+        child: Scaffold(
+          backgroundColor: _theme().extension<MiscordColors>()!.chat,
+          body: MessageList(controller: controller, roomName: 'miscord-dev', onError: (_) {}, resolveRoom: (_) => null),
+        ),
+      ),
+    ),
+  );
+  await _settleImages(tester);
+  await expectLater(find.byType(Scaffold), matchesGoldenFile('goldens/link_previews.png'));
+}
+
 void main() {
   setUpAll(_loadFonts);
 
@@ -178,6 +204,8 @@ void main() {
   });
 
   testWidgets('composer: attachments waiting to send', _renderComposer);
+
+  testWidgets('links and previews', _renderLinks);
 
   testWidgets('composer: member suggestions', (tester) async {
     await _renderSuggestions(tester, 'Thanks @', 'suggest_members.png');

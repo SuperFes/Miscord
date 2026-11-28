@@ -8,6 +8,7 @@
 #![recursion_limit = "256"]
 
 pub mod compose;
+pub mod link_preview;
 pub mod media;
 pub mod members;
 pub mod session;

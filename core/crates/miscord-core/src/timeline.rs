@@ -714,6 +714,11 @@ impl RoomTimeline {
         self.timeline.room().typing_notice(typing).await.map_err(|e| Error::Timeline(e.to_string()))
     }
 
+    /// Whether to show link previews here; see [`crate::link_preview::previews_allowed`].
+    pub async fn previews_allowed(&self) -> bool {
+        crate::link_preview::previews_allowed(self.timeline.room()).await
+    }
+
     pub async fn mark_read(&self) -> Result<()> {
         self.timeline
             .mark_as_read(ReceiptType::Read)

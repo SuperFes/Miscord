@@ -320,6 +320,66 @@ List<TimelineEntry> sampleTimeline() => [
   ),
 ];
 
+/// Messages with links of every kind, and the previews their pages give.
+List<TimelineEntry> linkTimeline() => [
+  _msg(
+    '@jonas:example.org',
+    'Jonas',
+    50,
+    _text('Release notes for the SDK bump are up: https://matrix.org/blog/2026/11/rust-sdk-0-20/'),
+    avatar: 1,
+  ),
+  _msg(
+    '@lena:example.org',
+    'Lena',
+    52,
+    _text(
+      'The URI scheme is MSC2312 (https://github.com/matrix-org/matrix-spec-proposals/pull/2312), so '
+      'matrix:r/miscord:example.org and #miscord:example.org both open here. Ping @theo:example.org about it.',
+    ),
+    avatar: 3,
+  ),
+  _msg(
+    '@kai:example.org',
+    'Kai',
+    53,
+    _text(
+      'Mail kai@example.org or call tel:+15550100. ISO: magnet:?xt=urn:btih:c9e15763f722f23e98a29decdfae341b98d53056&dn=miscord.iso\n'
+      'Meetup at geo:52.52,13.405, 10:30 sharp. Background: https://en.wikipedia.org/wiki/Rust_(programming_language). '
+      'No preview for <https://example.org/quiet>.',
+    ),
+    avatar: 2,
+  ),
+];
+
+final samplePreviews = {
+  'https://matrix.org/blog/2026/11/rust-sdk-0-20/': LinkPreview(
+    url: 'https://matrix.org/blog/2026/11/rust-sdk-0-20/',
+    siteName: 'Matrix.org',
+    title: 'Matrix Rust SDK 0.20: sliding sync by default and faster timelines',
+    description:
+        'The latest release of the Rust SDK makes sliding sync the default, halves timeline memory use and '
+        'brings a new send queue API for media uploads.',
+    image: 'mxc://example.org/landscape',
+    imageWidth: 1200,
+    imageHeight: 630,
+  ),
+  'https://github.com/matrix-org/matrix-spec-proposals/pull/2312': LinkPreview(
+    url: 'https://github.com/matrix-org/matrix-spec-proposals/pull/2312',
+    siteName: 'GitHub',
+    title: 'MSC2312: Matrix URI scheme proposal by KitsuneRal',
+    description: 'A proposal to introduce a matrix: URI scheme for linking to users, rooms and events.',
+    image: 'mxc://example.org/server1',
+    imageWidth: 400,
+    imageHeight: 400,
+  ),
+  'https://en.wikipedia.org/wiki/Rust_(programming_language)': LinkPreview(
+    url: 'https://en.wikipedia.org/wiki/Rust_(programming_language)',
+    title: 'Rust (programming language) - Wikipedia',
+    description: 'Rust is a general-purpose programming language emphasizing performance, type safety and concurrency.',
+  ),
+};
+
 class FakeTimeline implements RoomTimeline {
   FakeTimeline(this.entries);
 
@@ -339,6 +399,9 @@ class FakeTimeline implements RoomTimeline {
 
   @override
   Future<void> setTyping({required bool typing}) async {}
+
+  @override
+  Future<bool> previewsAllowed() async => true;
 
   /// Who the sample room shows as typing.
   List<String> typing = const ['@lena:example.org', '@kai:example.org'];
@@ -403,4 +466,7 @@ class FixtureMedia implements MediaLoader {
 
   @override
   Future<void> save(String sourceJson, String path) async => File(path).writeAsBytesSync(await _file(sourceJson));
+
+  @override
+  Future<LinkPreview?> linkPreview(String url) async => samplePreviews[url];
 }

@@ -89,6 +89,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ItemId dco_decode_box_autoadd_item_id(dynamic raw);
 
   @protected
+  LinkPreview dco_decode_box_autoadd_link_preview(dynamic raw);
+
+  @protected
   MemberRole dco_decode_box_autoadd_member_role(dynamic raw);
 
   @protected
@@ -126,6 +129,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ItemId dco_decode_item_id(dynamic raw);
+
+  @protected
+  LinkPreview dco_decode_link_preview(dynamic raw);
 
   @protected
   List<String> dco_decode_list_String(dynamic raw);
@@ -177,6 +183,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String? dco_decode_opt_String(dynamic raw);
+
+  @protected
+  LinkPreview? dco_decode_opt_box_autoadd_link_preview(dynamic raw);
 
   @protected
   MemberRole? dco_decode_opt_box_autoadd_member_role(dynamic raw);
@@ -311,6 +320,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ItemId sse_decode_box_autoadd_item_id(SseDeserializer deserializer);
 
   @protected
+  LinkPreview sse_decode_box_autoadd_link_preview(SseDeserializer deserializer);
+
+  @protected
   MemberRole sse_decode_box_autoadd_member_role(SseDeserializer deserializer);
 
   @protected
@@ -348,6 +360,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ItemId sse_decode_item_id(SseDeserializer deserializer);
+
+  @protected
+  LinkPreview sse_decode_link_preview(SseDeserializer deserializer);
 
   @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
@@ -399,6 +414,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
+
+  @protected
+  LinkPreview? sse_decode_opt_box_autoadd_link_preview(SseDeserializer deserializer);
 
   @protected
   MemberRole? sse_decode_opt_box_autoadd_member_role(SseDeserializer deserializer);
@@ -539,6 +557,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_item_id(ItemId self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_link_preview(LinkPreview self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_member_role(MemberRole self, SseSerializer serializer);
 
   @protected
@@ -576,6 +597,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_item_id(ItemId self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_link_preview(LinkPreview self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
@@ -627,6 +651,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_link_preview(LinkPreview? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_member_role(MemberRole? self, SseSerializer serializer);

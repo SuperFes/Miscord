@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../links.dart';
 import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
@@ -16,6 +17,7 @@ class MessageList extends StatefulWidget {
     required this.onError,
     required this.resolveRoom,
     this.memberOf,
+    this.onMatrixLink,
   });
 
   final TimelineController controller;
@@ -23,6 +25,7 @@ class MessageList extends StatefulWidget {
   final ValueChanged<String> onError;
   final String? Function(String roomId) resolveRoom;
   final Member? Function(String userId)? memberOf;
+  final bool Function(MatrixLink link)? onMatrixLink;
 
   @override
   State<MessageList> createState() => _MessageListState();
@@ -97,6 +100,8 @@ class _MessageListState extends State<MessageList> {
     onNeedReply: (id) => _guard(() => _c.timeline.fetchReply(eventId: id)),
     roomName: widget.resolveRoom,
     memberOf: widget.memberOf,
+    onMatrixLink: widget.onMatrixLink,
+    linkPreviews: _c.previewsAllowed,
   );
 
   @override

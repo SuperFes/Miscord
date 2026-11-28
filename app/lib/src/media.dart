@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'rust/api/client.dart';
+import 'rust/api/types.dart';
 
 /// Fetches image bytes for avatars, server icons and attachments.
 ///
@@ -19,6 +20,9 @@ abstract class MediaLoader {
 
   /// Downloads a whole attachment, decrypted, to [path].
   Future<void> save(String sourceJson, String path);
+
+  /// What the homeserver found at an `http(s)` [url], if anything.
+  Future<LinkPreview?> linkPreview(String url);
 }
 
 class ClientMediaLoader implements MediaLoader {
@@ -36,6 +40,9 @@ class ClientMediaLoader implements MediaLoader {
 
   @override
   Future<void> save(String sourceJson, String path) => client.saveAttachment(sourceJson: sourceJson, path: path);
+
+  @override
+  Future<LinkPreview?> linkPreview(String url) => client.linkPreview(url: url);
 }
 
 /// Folder for attachments downloaded to play or open in another app. They
@@ -124,6 +131,22 @@ class MediaCache {
 
   Future<ImageProvider?> attachment(String sourceJson, int? maxSize) =>
       _get('a:$maxSize:$sourceJson', () => loader.attachment(sourceJson, maxSize));
+
+  final _previews = <String, Future<LinkPreview?>>{}; // insertion-ordered, so LRU
+
+  /// A link's preview, asked for once per run: scrolling back over a link
+  /// doesn't ask the homeserver again, and neither does a failure.
+  Future<LinkPreview?> linkPreview(String url) {
+    final hit = _previews.remove(url);
+    if (hit != null) return _previews[url] = hit;
+    final future = loader.linkPreview(url).catchError((Object e) {
+      debugPrint('preview $url failed: $e');
+      return null;
+    });
+    _previews[url] = future;
+    if (_previews.length > _capacity) _previews.remove(_previews.keys.first);
+    return future;
+  }
 
   final _files = <String, Future<String>>{};
 

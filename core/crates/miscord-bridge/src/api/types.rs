@@ -182,6 +182,33 @@ impl From<miscord_core::Profile> for Profile {
     }
 }
 
+/// What a linked page says about itself, from the homeserver.
+#[derive(Debug, Clone)]
+pub struct LinkPreview {
+    pub url: String,
+    pub title: Option<String>,
+    pub description: Option<String>,
+    pub site_name: Option<String>,
+    /// `mxc://` copy of the page's image.
+    pub image: Option<String>,
+    pub image_width: Option<u32>,
+    pub image_height: Option<u32>,
+}
+
+impl From<miscord_core::link_preview::LinkPreview> for LinkPreview {
+    fn from(p: miscord_core::link_preview::LinkPreview) -> Self {
+        Self {
+            url: p.url,
+            title: p.title,
+            description: p.description,
+            site_name: p.site_name,
+            image: p.image,
+            image_width: p.image_width,
+            image_height: p.image_height,
+        }
+    }
+}
+
 /// A role badge: Owner, Admin, Moderator, or one of the server's own roles.
 #[derive(Debug, Clone)]
 pub struct MemberRole {

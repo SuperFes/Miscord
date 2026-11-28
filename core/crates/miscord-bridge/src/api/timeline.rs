@@ -122,6 +122,13 @@ impl RoomTimeline {
         Ok(on_runtime(async move { inner.fetch_reply(&event_id).await }).await?)
     }
 
+    /// Whether to show link previews in this room: not in encrypted rooms,
+    /// where asking would tell the homeserver what was linked.
+    pub async fn previews_allowed(&self) -> bool {
+        let inner = self.inner.clone();
+        on_runtime(async move { inner.previews_allowed().await }).await
+    }
+
     pub async fn mark_read(&self) -> anyhow::Result<()> {
         let inner = self.inner.clone();
         Ok(on_runtime(async move { inner.mark_read().await }).await?)

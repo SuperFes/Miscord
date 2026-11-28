@@ -50,6 +50,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Join a server (Matrix space) by ID or alias, plus its suggested channels.
   Future<void> joinServer({required String space, required List<String> via});
 
+  /// OpenGraph data for an `http(s)` URL, fetched by the homeserver.
+  /// `None` when there's nothing to show or for other kinds of link.
+  Future<LinkPreview?> linkPreview({required String url});
+
   /// A room's joined members grouped by role, most senior first. Pass the
   /// room's server so its named roles are used.
   Future<List<MemberGroup>> members({required String roomId, String? serverId});

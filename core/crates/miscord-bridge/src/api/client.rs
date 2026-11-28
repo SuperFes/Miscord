@@ -11,7 +11,7 @@ use tokio::task::JoinHandle;
 
 use futures_util::StreamExt;
 
-use crate::api::types::{MemberGroup, Profile, Security, ServerList, SyncStatus};
+use crate::api::types::{LinkPreview, MemberGroup, Profile, Security, ServerList, SyncStatus};
 use crate::frb_generated::StreamSink;
 
 /// matrix-sdk wants a multi-threaded tokio runtime; we own one rather than
@@ -128,6 +128,13 @@ impl MiscordClient {
     pub async fn save_attachment(&self, source_json: String, path: String) -> anyhow::Result<()> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.save_attachment(&source_json, std::path::Path::new(&path)).await }).await?)
+    }
+
+    /// OpenGraph data for an `http(s)` URL, fetched by the homeserver.
+    /// `None` when there's nothing to show or for other kinds of link.
+    pub async fn link_preview(&self, url: String) -> anyhow::Result<Option<LinkPreview>> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.link_preview(&url).await }).await?.map(Into::into))
     }
 
     /// A room's joined members grouped by role, most senior first. Pass the

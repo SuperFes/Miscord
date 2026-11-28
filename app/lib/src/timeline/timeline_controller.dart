@@ -88,7 +88,17 @@ class TimelineController extends ChangeNotifier {
       typing = users;
       notifyListeners();
     });
+    timeline.previewsAllowed().then((allowed) {
+      if (_disposed || allowed == previewsAllowed) return;
+      previewsAllowed = allowed;
+      notifyListeners();
+    });
   }
+
+  bool _disposed = false;
+
+  /// Whether to preview linked pages: not in encrypted rooms.
+  bool previewsAllowed = false;
 
   final RoomTimeline timeline;
   final List<TimelineEntry> entries = [];
@@ -242,6 +252,7 @@ class TimelineController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     composing(false);
     _composingIdle?.cancel();
     _composingRenew?.cancel();

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../links.dart';
 import '../media.dart';
 import '../rust/api/client.dart';
 import '../rust/api/timeline_types.dart';
@@ -155,6 +156,26 @@ class _HomeScreenState extends State<HomeScreen> {
     return const [];
   }
 
+  /// Opens the server or channel a message links to, if it's one of ours.
+  /// Aliases and people aren't looked up yet, so they open in the browser.
+  bool _openMatrixLink(MatrixLink link) {
+    if (link.kind != MatrixKind.room) return false;
+    for (final s in _list?.servers ?? const <Server>[]) {
+      if (s.spaceId == link.id) {
+        setState(() => _serverId = s.spaceId);
+        return true;
+      }
+      for (final ch in [...s.channels, ...s.categories.expand((c) => c.channels)]) {
+        if (ch.roomId == link.id) {
+          setState(() => _serverId = s.spaceId);
+          _openChannel(ch);
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
   Server? get _server {
     for (final s in _list?.servers ?? const <Server>[]) {
       if (s.spaceId == _serverId) return s;
@@ -290,6 +311,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 room: _room,
                 channels: _channelsOf(_room?.serverId),
                 resolveRoom: _roomName,
+                onMatrixLink: _openMatrixLink,
                 onBack: mobile ? () => setState(() => _mobileChat = false) : null,
               );
 
@@ -419,12 +441,14 @@ class _Conversation extends StatelessWidget {
     required this.room,
     required this.resolveRoom,
     this.channels = const [],
+    this.onMatrixLink,
     this.onBack,
   });
 
   final MiscordClient client;
   final _OpenRoom? room;
   final List<Channel> channels;
+  final bool Function(MatrixLink link)? onMatrixLink;
   final String? Function(String roomId) resolveRoom;
   final VoidCallback? onBack;
 
@@ -457,6 +481,7 @@ class _Conversation extends StatelessWidget {
       kind: room.kind,
       resolveRoom: resolveRoom,
       channels: channels,
+      onMatrixLink: onMatrixLink,
       onBack: onBack,
     );
   }

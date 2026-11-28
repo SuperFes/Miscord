@@ -48,7 +48,20 @@ What's missing before Miscord can replace another client for everyday chat.
       mentions go out as `m.mentions` with matrix.to links and show as pills
   - [ ] `@room` / `@everyone`, mention pills in captions, keeping mentions
         when editing a message
-- [ ] **Link previews** via the homeserver's URL preview API
+- [x] **Link previews** via the homeserver's URL preview API: Discord-style
+      cards (big image for wide pictures, thumbnail otherwise), up to three
+      per message, `<url>` for none. Off in encrypted rooms (the homeserver
+      would see the URL) and where `org.matrix.room.preview_urls` disables them
+  - [x] Linkify every kind of URL, not just http: any `scheme://`, `mailto:`,
+        `tel:`, `geo:`, `magnet:`, `matrix:`…, `www.`, emails, and bare
+        `@user:server` / `#alias:server`; masked links warn before opening;
+        `javascript:`/`file:`/`data:` are never opened
+  - [ ] Settings: previews on/off, allow in encrypted rooms, per room
+  - [ ] Matrix links to people and aliases open in Miscord (they go to
+        matrix.to for now; joined rooms already open in place), jump to
+        linked message
+  - [ ] Show bundled `m.url_previews` (MSC4095) from the sender; let senders
+        remove a preview from their message
 - [ ] **Notifications**: desktop notifications, unread/mention counts in the
       window title and taskbar, per-channel and per-server mute
 - [ ] **Invites**: accept or decline room and server invites

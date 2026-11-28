@@ -10,7 +10,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'types.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `visible`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 class Category {
   final String spaceId;
@@ -82,6 +82,52 @@ class Channel {
 }
 
 enum ChannelKind { text, voice }
+
+/// What a linked page says about itself, from the homeserver.
+class LinkPreview {
+  final String url;
+  final String? title;
+  final String? description;
+  final String? siteName;
+
+  /// `mxc://` copy of the page's image.
+  final String? image;
+  final int? imageWidth;
+  final int? imageHeight;
+
+  const LinkPreview({
+    required this.url,
+    this.title,
+    this.description,
+    this.siteName,
+    this.image,
+    this.imageWidth,
+    this.imageHeight,
+  });
+
+  @override
+  int get hashCode =>
+      url.hashCode ^
+      title.hashCode ^
+      description.hashCode ^
+      siteName.hashCode ^
+      image.hashCode ^
+      imageWidth.hashCode ^
+      imageHeight.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LinkPreview &&
+          runtimeType == other.runtimeType &&
+          url == other.url &&
+          title == other.title &&
+          description == other.description &&
+          siteName == other.siteName &&
+          image == other.image &&
+          imageWidth == other.imageWidth &&
+          imageHeight == other.imageHeight;
+}
 
 class Member {
   final String userId;

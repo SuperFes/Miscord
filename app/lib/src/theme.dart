@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+/// Links in messages and embeds.
+const linkColor = Color(0xFF4FA3F7);
+
 /// Miscord's colour tokens. Surfaces get darker the further they sit from
 /// the conversation: rail < sidebar < chat.
 @immutable

@@ -2,23 +2,45 @@ import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:markdown/markdown.dart' as md;
 import 'package:material_ui/material_ui.dart';
 
+import '../links.dart';
 import '../theme.dart';
 
 /// A `matrix.to` link in a message: the text it shows and what it points
 /// at (`@user:server`, `!room:server` or `#alias:server`).
 typedef Mention = ({String text, String target});
 
-final _anchor = RegExp(r'''<a\s+[^>]*href=["']https://matrix\.to/#/([^"'?]+)[^"']*["'][^>]*>(.*?)</a>''', dotAll: true);
+final _anchor = RegExp(
+  r'''<a\s+[^>]*?href=(?:"([^"]*)"|'([^']*)')[^>]*>(.*?)</a>''',
+  dotAll: true,
+  caseSensitive: false,
+);
 
-/// Mentions in a message's HTML body, which is where clients put them; the
-/// plain body only has the names.
-List<Mention> htmlMentions(String? html) {
-  if (html == null || !html.contains('matrix.to')) return const [];
+/// A link in a message's HTML body: what it shows and where it goes.
+typedef Anchor = ({String text, String href});
+
+/// Every link in an HTML body, with tags and entities in the text undone.
+List<Anchor> htmlAnchors(String? html) {
+  if (html == null || !html.contains('<a')) return const [];
   return [
     for (final m in _anchor.allMatches(html))
-      (text: _unescape(m[2]!.replaceAll(RegExp(r'<[^>]*>'), '')).trim(), target: Uri.decodeComponent(m[1]!)),
-  ].where((m) => m.text.isNotEmpty).toList();
+      (text: _unescape(m[3]!.replaceAll(RegExp(r'<[^>]*>'), '')).trim(), href: _unescape(m[1] ?? m[2]!).trim()),
+  ].where((a) => a.text.isNotEmpty && a.href.isNotEmpty).toList();
 }
+
+/// Mentions in a message's HTML body, which is where clients put them; the
+/// plain body only has the names. Both matrix.to and `matrix:` links count,
+/// but not links to a message.
+List<Mention> htmlMentions(String? html) => [
+  for (final a in htmlAnchors(html))
+    if (MatrixLink.parse(a.href) case final link? when link.eventId == null) (text: a.text, target: link.id),
+];
+
+/// Links in the HTML body that show other text than where they go, as
+/// `[text](href)` makes, when the plain body only has the text.
+List<Anchor> maskedLinks(String? html, String body) => [
+  for (final a in htmlAnchors(html))
+    if (MatrixLink.parse(a.href) == null && !body.contains(a.href) && body.contains(a.text)) a,
+];
 
 String _unescape(String s) => s
     .replaceAll('&lt;', '<')
@@ -46,6 +68,29 @@ class MentionSyntax extends md.InlineSyntax {
     final target = _byText[match[1]!.toLowerCase()];
     if (target == null) return false;
     parser.addNode(md.Element.text('mention', match[1]!)..attributes['target'] = target);
+    return true;
+  }
+}
+
+/// Links the [anchors]' text in a plain body to where the HTML body's links
+/// go, so a message whose plain body lost its links still has them.
+class MaskedLinkSyntax extends md.InlineSyntax {
+  MaskedLinkSyntax(List<Anchor> anchors)
+    : _byText = {for (final a in anchors) a.text: a.href},
+      super(_pattern(anchors));
+
+  final Map<String, String> _byText;
+
+  static String _pattern(List<Anchor> anchors) {
+    final texts = anchors.map((a) => a.text).toSet().toList()..sort((a, b) => b.length - a.length);
+    return '(?<![\\w])(${texts.map(RegExp.escape).join('|')})(?![\\w])';
+  }
+
+  @override
+  bool onMatch(md.InlineParser parser, Match match) {
+    final href = _byText[match[1]!];
+    if (href == null) return false;
+    parser.addNode(md.Element.text('a', match[1]!)..attributes['href'] = href);
     return true;
   }
 }

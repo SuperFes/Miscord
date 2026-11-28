@@ -48,6 +48,9 @@ class _Recorder implements RoomTimeline {
   Future<void> setTyping({required bool typing}) async {}
 
   @override
+  Future<bool> previewsAllowed() async => false;
+
+  @override
   Future<void> send({required String markdown, String? replyTo}) async => sent.add(markdown);
 
   @override
