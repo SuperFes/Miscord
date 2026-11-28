@@ -1,0 +1,176 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/rust/api/timeline.dart';
+import 'package:miscord/src/rust/api/timeline_types.dart';
+import 'package:miscord/src/theme.dart';
+import 'package:miscord/src/timeline/message_list.dart';
+import 'package:miscord/src/timeline/timeline_controller.dart';
+
+const _total = 300;
+const _firstPage = 40;
+
+TimelineEntry _message(int i) => TimelineEntry.event(
+  EventEntry(
+    id: ItemId.event('\$m$i'),
+    // Alternate senders so every message has its own header and height.
+    sender: i.isEven ? '@a:example.org' : '@b:example.org',
+    senderName: null,
+    senderAvatar: null,
+    timestampMs: BigInt.from(1700000000000 + i * 60000),
+    isOwn: false,
+    editable: false,
+    canReply: true,
+    highlighted: false,
+    content: EntryContent.text(
+      body: i == _total - 1 ? 'replying' : 'message $i',
+      html: null,
+      emote: false,
+      notice: false,
+      edited: false,
+      emojiOnly: false,
+    ),
+    reactions: const [],
+    replyTo: i == _total - 1 ? const ReplyPreview(eventId: '\$m5', body: 'message 5') : null,
+    threadReplies: 0,
+    sendState: const SendState.sent(),
+    readBy: const [],
+  ),
+);
+
+/// A room with [_total] messages, of which the newest [_firstPage] are
+/// loaded at first; going back loads 40 more at a time.
+class _Timeline implements RoomTimeline {
+  final _diffs = StreamController<List<TimelineDiff>>();
+  int _loaded = _firstPage;
+
+  @override
+  Stream<List<TimelineDiff>> watch() {
+    _diffs.add([
+      TimelineDiff.reset(values: [for (var i = _total - _loaded; i < _total; i++) _message(i)]),
+    ]);
+    return _diffs.stream;
+  }
+
+  @override
+  Future<bool> paginateBack({required int count}) async {
+    final start = _total - _loaded;
+    final from = (start - count).clamp(0, _total);
+    for (var i = start - 1; i >= from; i--) {
+      _diffs.add([TimelineDiff.pushFront(value: _message(i))]);
+    }
+    _loaded = _total - from;
+    await Future<void>.delayed(Duration.zero);
+    return from == 0;
+  }
+
+  @override
+  Future<void> markRead() async {}
+
+  @override
+  Stream<List<String>> watchTyping() => const Stream.empty();
+
+  @override
+  Future<void> setTyping({required bool typing}) async {}
+
+  @override
+  Future<bool> previewsAllowed() async => false;
+
+  @override
+  void dispose() {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+void main() {
+  late TimelineController controller;
+
+  Future<void> show(WidgetTester tester, {String memory = '!room/normal'}) async {
+    controller = TimelineController(_Timeline());
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: MessageList(
+            key: UniqueKey(),
+            controller: controller,
+            roomName: 'general',
+            onError: (e) => fail(e),
+            resolveRoom: (_) => null,
+            memoryKey: memory,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  setUp(readingPositions.clear);
+
+  testWidgets('scrolling back offers a jump to the present', (tester) async {
+    await show(tester);
+    expect(find.text('Jump to present'), findsNothing);
+    expect(find.text('replying'), findsOneWidget);
+
+    await tester.drag(find.byType(ListView), const Offset(0, 2000));
+    await tester.pumpAndSettle();
+    expect(find.text('replying'), findsNothing);
+    expect(find.text('Jump to present'), findsOneWidget);
+
+    await tester.tap(find.text('Jump to present'));
+    await tester.pumpAndSettle();
+    expect(find.text('replying'), findsOneWidget);
+    expect(find.text('Jump to present'), findsNothing);
+  });
+
+  testWidgets('tapping a reply loads and shows the quoted message', (tester) async {
+    await show(tester);
+    expect(find.text('message 5'), findsOneWidget, reason: 'only the quote, the message is not loaded');
+
+    await tester.tap(find.text('message 5'));
+    await tester.pumpAndSettle();
+    // Now both the quote (scrolled away) and the message itself exist;
+    // the message is on screen.
+    final message = find.text('message 5').hitTestable();
+    expect(message, findsOneWidget);
+    expect(find.text('Jump to present'), findsOneWidget);
+  });
+
+  testWidgets('a channel comes back where it was left', (tester) async {
+    await show(tester);
+    // Far enough back that coming back needs older pages loaded again.
+    for (var i = 0; i < 3; i++) {
+      await tester.drag(find.byType(ListView), const Offset(0, 1500));
+      await tester.pumpAndSettle();
+    }
+    // Where each message on screen sits, to compare with afterwards.
+    final before = {
+      for (var i = 0; i < _total; i++)
+        if (find.text('message $i').hitTestable().evaluate().isNotEmpty)
+          i: tester.getBottomLeft(find.text('message $i')).dy,
+    };
+    expect(before.keys, isNotEmpty);
+    expect(before.keys.last, lessThan(_total - _firstPage));
+
+    // Another channel, then back: a fresh list over a fresh timeline.
+    await show(tester, memory: '!other/normal');
+    expect(find.text('Jump to present'), findsNothing);
+    final position = readingPositions['!room/normal']!;
+    final anchor = int.parse(position.eventId.substring(2));
+    expect(before, contains(anchor));
+
+    await show(tester);
+    expect(find.text('Jump to present'), findsOneWidget);
+    expect(find.text('message $anchor').hitTestable(), findsOneWidget);
+    // Within a few pixels: the list estimates the heights of rows it
+    // skipped over and settles them as it goes.
+    expect(tester.getBottomLeft(find.text('message $anchor')).dy, moreOrLessEquals(before[anchor]!, epsilon: 4));
+
+    // Back at the bottom, there's nothing to remember.
+    await tester.tap(find.text('Jump to present'));
+    await tester.pumpAndSettle();
+    expect(readingPositions, isNot(contains('!room/normal')));
+  });
+}

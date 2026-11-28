@@ -100,7 +100,8 @@ What's missing before Miscord can replace another client for everyday chat.
   - [ ] Profile panel beside one-to-one DMs (Discord's), DM call buttons
   - [ ] Close / hide a DM, leave a group DM, rename a group DM
   - [ ] Invite people to a room or server; knock and room previews by link
-- [ ] **Jump to present / jump to reply** and keeping scroll position per channel
+- [x] **Jump to present / jump to reply** and keeping scroll position per channel
+      (remembered while the app runs, not across restarts)
 - [ ] **Sliding sync** (matrix-sdk-ui `RoomListService`) for fast startup on
       big accounts; the current full sync gets slow as accounts grow
 - [x] **OIDC login** for servers on Matrix Authentication Service

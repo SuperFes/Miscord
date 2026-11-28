@@ -31,6 +31,7 @@ class MessageActions {
     required this.roomName,
     this.memberOf,
     this.onMatrixLink,
+    this.onShowEvent,
     this.linkPreviews = false,
   });
 
@@ -50,6 +51,10 @@ class MessageActions {
 
   /// Show a Matrix room or user a link points to; false if we can't.
   final bool Function(MatrixLink link)? onMatrixLink;
+
+  /// Scroll to an earlier message in this room, such as the one a reply
+  /// quotes.
+  final ValueChanged<String>? onShowEvent;
 
   /// Preview linked pages; off in encrypted rooms.
   final bool linkPreviews;
@@ -256,7 +261,14 @@ class _MessageTileState extends State<MessageTile> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (reply != null) _ReplyLine(reply: reply),
+                  if (reply != null)
+                    _ReplyLine(
+                      reply: reply,
+                      onTap: switch (widget.actions.onShowEvent) {
+                        final show? => () => show(reply.eventId),
+                        null => null,
+                      },
+                    ),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -467,15 +479,18 @@ MarkdownStyleSheet _markdownStyle(BuildContext context, TextStyle base) {
 
 /// The small "replying to" line above a reply, with Discord's curved connector.
 class _ReplyLine extends StatelessWidget {
-  const _ReplyLine({required this.reply});
+  const _ReplyLine({required this.reply, this.onTap});
 
   final ReplyPreview reply;
+
+  /// Shows the quoted message.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final sender = reply.sender;
-    return Padding(
+    final line = Padding(
       padding: const EdgeInsets.only(left: 20, bottom: 2),
       child: Row(
         children: [
@@ -510,6 +525,11 @@ class _ReplyLine extends StatelessWidget {
           ),
         ],
       ),
+    );
+    if (onTap == null) return line;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: line),
     );
   }
 }

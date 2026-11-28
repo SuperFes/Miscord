@@ -231,6 +231,7 @@ class _RoomViewState extends State<RoomView> {
                                   resolveRoom: widget.resolveRoom,
                                   memberOf: (userId) => _memberById[userId],
                                   onMatrixLink: widget.onMatrixLink,
+                                  memoryKey: '${widget.roomId}/${widget.kind.name}',
                                 ),
                               },
                             ),

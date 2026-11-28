@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart' show RenderSliverMultiBoxAdaptor, SliverMultiBoxAdaptorParentData;
 import 'package:material_ui/material_ui.dart';
 
 import '../links.dart';
@@ -8,6 +9,18 @@ import '../rust/api/types.dart';
 import '../theme.dart';
 import 'message_tile.dart';
 import 'timeline_controller.dart';
+
+/// Where someone was reading in a channel: a message, and how far its
+/// bottom edge sat above the bottom of the list.
+typedef ReadingPosition = ({String eventId, double fromBottom});
+
+/// Reading positions by [MessageList.memoryKey], for this run of the app.
+final readingPositions = <String, ReadingPosition>{};
+
+String? _eventId(TimelineEntry entry) => switch (entry) {
+  TimelineEntry_Event(field0: EventEntry(id: ItemId_Event(:final field0))) => field0,
+  _ => null,
+};
 
 class MessageList extends StatefulWidget {
   const MessageList({
@@ -18,6 +31,7 @@ class MessageList extends StatefulWidget {
     required this.resolveRoom,
     this.memberOf,
     this.onMatrixLink,
+    this.memoryKey,
   });
 
   final TimelineController controller;
@@ -27,19 +41,44 @@ class MessageList extends StatefulWidget {
   final Member? Function(String userId)? memberOf;
   final bool Function(MatrixLink link)? onMatrixLink;
 
+  /// Remembers where the user was reading under this key, to come back to
+  /// it when the list is shown again.
+  final String? memoryKey;
+
   @override
   State<MessageList> createState() => _MessageListState();
 }
 
 class _MessageListState extends State<MessageList> {
   final _scroll = ScrollController();
+  final _viewport = GlobalKey();
   Timer? _readTimer;
+
+  /// Keys of message tiles, to find and measure them.
+  final _keys = <String, GlobalKey>{};
+
+  /// Scrolled back far enough to offer jumping to the present.
+  final _away = ValueNotifier(false);
+
+  /// A message just scrolled to, lit up for a moment.
+  String? _flash;
+  Timer? _flashTimer;
+
+  /// Where to go back to once the timeline has loaded.
+  ReadingPosition? _restore;
+
+  /// Scrolling to a message; where it passes on the way isn't worth keeping.
+  bool _revealing = false;
 
   TimelineController get _c => widget.controller;
 
   @override
   void initState() {
     super.initState();
+    _restore = switch (widget.memoryKey) {
+      final key? => readingPositions[key],
+      null => null,
+    };
     _scroll.addListener(_onScroll);
     _c.addListener(_onChange);
     _onChange();
@@ -58,8 +97,10 @@ class _MessageListState extends State<MessageList> {
   @override
   void dispose() {
     _readTimer?.cancel();
+    _flashTimer?.cancel();
     _c.removeListener(_onChange);
     _scroll.dispose();
+    _away.dispose();
     super.dispose();
   }
 
@@ -68,7 +109,12 @@ class _MessageListState extends State<MessageList> {
   void _onScroll() {
     // The list is reversed: the oldest messages sit at the max extent.
     if (_scroll.position.extentAfter < 600) _guard(_c.loadOlder);
-    if (_atBottom) _scheduleRead();
+    if (_atBottom) {
+      _scheduleRead();
+    } else {
+      _readTimer?.cancel();
+    }
+    _away.value = _scroll.offset > _scroll.position.viewportDimension;
   }
 
   void _onChange() {
@@ -76,7 +122,17 @@ class _MessageListState extends State<MessageList> {
     if (_c.entries.length < 30 && !_c.reachedStart && !_c.paginationFailed) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _guard(_c.loadOlder));
     }
-    if (_atBottom) _scheduleRead();
+    if (_restore case final position? when _c.entries.isNotEmpty) {
+      _restore = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _reveal(position.eventId, fromBottom: position.fromBottom));
+    }
+    if (_atBottom && _restore == null) _scheduleRead();
+    // Rows loaded above can nudge the ones on screen without any scrolling.
+    _rememberSoon();
+    if (_keys.length > _c.entries.length + 100) {
+      final ids = _c.entries.map(_eventId).toSet();
+      _keys.removeWhere((id, _) => !ids.contains(id));
+    }
   }
 
   void _scheduleRead() {
@@ -92,6 +148,155 @@ class _MessageListState extends State<MessageList> {
     }
   }
 
+  /// A tile's top and bottom, measured from the top of the list's viewport;
+  /// null while it isn't built.
+  (double, double)? _bounds(String eventId) {
+    final box = _keys[eventId]?.currentContext?.findRenderObject() as RenderBox?;
+    final viewport = _viewport.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.attached || viewport == null || _keptAlive(box)) return null;
+    final top = box.localToGlobal(Offset.zero, ancestor: viewport).dy;
+    return (top, top + box.size.height);
+  }
+
+  /// Scrolled out of view but kept alive (say, a video), where its
+  /// position no longer means anything.
+  static bool _keptAlive(RenderObject box) {
+    RenderObject? node = box;
+    while (node != null && node.parent is! RenderSliverMultiBoxAdaptor) {
+      node = node.parent;
+    }
+    return switch (node?.parentData) {
+      final SliverMultiBoxAdaptorParentData data => data.keptAlive,
+      _ => false,
+    };
+  }
+
+  double get _viewportHeight => _scroll.position.viewportDimension;
+
+  /// Remembers once the next layout has put the tiles in place.
+  void _rememberSoon() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_revealing) _remember();
+    });
+  }
+
+  /// Saves the message at the bottom edge of the view, or forgets the
+  /// position when the user is back at the newest messages.
+  void _remember() {
+    final key = widget.memoryKey;
+    if (key == null || !_scroll.hasClients) return;
+    if (_atBottom) {
+      readingPositions.remove(key);
+      return;
+    }
+    final height = _viewportHeight;
+    ReadingPosition? best;
+    for (final id in _keys.keys) {
+      if (_bounds(id) case (final top, final bottom) when top >= 0 && top < height) {
+        // The lowest message that's fully in view; failing that, the one
+        // the bottom edge cuts through.
+        final fromBottom = height - bottom;
+        final better = switch (best) {
+          null => true,
+          final b when (fromBottom >= 0) != (b.fromBottom >= 0) => fromBottom >= 0,
+          final b => fromBottom.abs() < b.fromBottom.abs(),
+        };
+        if (better) best = (eventId: id, fromBottom: fromBottom);
+      }
+    }
+    if (best != null) readingPositions[key] = best;
+  }
+
+  /// Scrolls until [eventId] is in view, loading older messages if it
+  /// isn't loaded yet. With [fromBottom] its bottom edge ends up that far
+  /// above the bottom of the list; otherwise it's centred and lit up.
+  /// Returns false if it couldn't be found.
+  Future<bool> _reveal(String eventId, {double? fromBottom}) async {
+    _revealing = true;
+    try {
+      return await _seek(eventId, fromBottom: fromBottom);
+    } finally {
+      _revealing = false;
+      _rememberSoon();
+    }
+  }
+
+  Future<bool> _seek(String eventId, {double? fromBottom}) async {
+    var pages = 0;
+    var stalled = 0;
+    for (var step = 0; step < 200 && mounted && _scroll.hasClients; step++) {
+      if (_bounds(eventId) != null) {
+        // Rows skipped over had estimated heights, which the next layout
+        // corrects; measure again until it holds still.
+        for (var i = 0; i < 3 && mounted; i++) {
+          final (top, bottom) = _bounds(eventId) ?? (0.0, 0.0);
+          final height = _viewportHeight;
+          final wanted = fromBottom != null ? height - fromBottom : (height + bottom - top) / 2;
+          // Reversed list: a bigger offset moves everything down the screen.
+          final p = _scroll.position;
+          final target = (p.pixels + wanted - bottom).clamp(p.minScrollExtent, p.maxScrollExtent);
+          if ((target - p.pixels).abs() < 0.5) break;
+          _scroll.jumpTo(target);
+          await WidgetsBinding.instance.endOfFrame;
+          if (_bounds(eventId) == null) break;
+        }
+        if (fromBottom == null && mounted) _flashMessage(eventId);
+        return true;
+      }
+      final index = _c.entries.indexWhere((e) => _eventId(e) == eventId);
+      if (index == -1) {
+        if (_c.reachedStart || pages >= 20) return false;
+        pages++;
+        try {
+          await _c.loadOlder();
+        } catch (_) {
+          return false;
+        }
+        continue;
+      }
+      // Built tiles tell which way to go: older messages are further up.
+      final built = _keys.entries
+          .where((k) => k.value.currentContext != null)
+          .map((k) => _c.entries.indexWhere((e) => _eventId(e) == k.key))
+          .where((i) => i != -1);
+      final older = built.isEmpty || index < built.reduce((a, b) => a < b ? a : b);
+      final p = _scroll.position;
+      final next = (p.pixels + (older ? 1 : -1) * _viewportHeight * 0.8).clamp(p.minScrollExtent, p.maxScrollExtent);
+      if (next == p.pixels) {
+        // At the end of what's laid out: messages loaded just now need a
+        // frame to extend it, after that a page more may be needed.
+        if (++stalled > 3) return false;
+        if (stalled > 1 && older && !_c.reachedStart) await _c.loadOlder().catchError((_) {});
+      } else {
+        stalled = 0;
+        _scroll.jumpTo(next);
+      }
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    return false;
+  }
+
+  void _flashMessage(String eventId) {
+    _flashTimer?.cancel();
+    setState(() => _flash = eventId);
+    _flashTimer = Timer(const Duration(milliseconds: 1500), () {
+      if (mounted) setState(() => _flash = null);
+    });
+  }
+
+  Future<void> _showEvent(String eventId) async {
+    if (!await _reveal(eventId) && mounted) widget.onError('Couldn\'t find that message.');
+  }
+
+  void _jumpToPresent() {
+    // A long way back, gliding there would take ages.
+    if (_scroll.offset > _viewportHeight * 5) {
+      _scroll.jumpTo(0);
+    } else {
+      _scroll.animateTo(0, duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic);
+    }
+  }
+
   MessageActions get _actions => MessageActions(
     onReact: (e, key) => _guard(() => _c.timeline.toggleReaction(item: e.id, key: key)),
     onReply: _c.replyTo,
@@ -101,6 +306,7 @@ class _MessageListState extends State<MessageList> {
     roomName: widget.resolveRoom,
     memberOf: widget.memberOf,
     onMatrixLink: widget.onMatrixLink,
+    onShowEvent: _showEvent,
     linkPreviews: _c.previewsAllowed,
   );
 
@@ -111,7 +317,8 @@ class _MessageListState extends State<MessageList> {
       listenable: _c,
       builder: (context, _) {
         final entries = _c.entries;
-        return ListView.builder(
+        final list = ListView.builder(
+          key: _viewport,
           controller: _scroll,
           reverse: true,
           padding: const EdgeInsets.only(bottom: 16),
@@ -134,12 +341,7 @@ class _MessageListState extends State<MessageList> {
             final entry = entries[index];
             final previous = index > 0 ? entries[index - 1] : null;
             return switch (entry) {
-              TimelineEntry_Event(:final field0) => MessageTile(
-                key: ValueKey(field0.id),
-                event: field0,
-                grouped: continuesGroup(previous, entry),
-                actions: _actions,
-              ),
+              TimelineEntry_Event(:final field0) => _tile(field0, continuesGroup(previous, entry), c),
               TimelineEntry_DateDivider(:final timestampMs) => _DateDivider(timestampMs: timestampMs),
               TimelineEntry_ReadMarker() => const _NewMarker(),
               TimelineEntry_TimelineStart() => _RoomStart(name: widget.roomName),
@@ -147,7 +349,88 @@ class _MessageListState extends State<MessageList> {
             };
           },
         );
+        // After a scroll, or when rows laid out above shift the ones in view.
+        return NotificationListener<ScrollMetricsNotification>(
+          onNotification: (_) {
+            if (!_scroll.position.isScrollingNotifier.value) _rememberSoon();
+            return false;
+          },
+          child: NotificationListener<ScrollEndNotification>(
+            onNotification: (_) {
+              _rememberSoon();
+              return false;
+            },
+            child: Stack(
+              children: [
+                list,
+                Positioned(
+                  left: 16,
+                  right: 16,
+                  bottom: 0,
+                  child: ValueListenableBuilder(
+                    valueListenable: _away,
+                    builder: (context, away, _) => away ? _PresentBar(onJump: _jumpToPresent) : const SizedBox.shrink(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
       },
+    );
+  }
+
+  Widget _tile(EventEntry event, bool grouped, MiscordColors c) {
+    final id = switch (event.id) {
+      ItemId_Event(:final field0) => field0,
+      ItemId_Transaction() => null,
+    };
+    final tile = MessageTile(
+      key: id == null ? ValueKey(event.id) : _keys.putIfAbsent(id, GlobalKey.new),
+      event: event,
+      grouped: grouped,
+      actions: _actions,
+    );
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 300),
+      color: id != null && id == _flash ? c.accent.withValues(alpha: 0.18) : Colors.transparent,
+      child: tile,
+    );
+  }
+}
+
+/// Discord's strip above the message box once you've scrolled back.
+class _PresentBar extends StatelessWidget {
+  const _PresentBar({required this.onJump});
+
+  final VoidCallback onJump;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Material(
+      color: c.elevated,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+      child: InkWell(
+        onTap: onJump,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text('You\'re viewing older messages', style: TextStyle(color: c.textMuted, fontSize: 13)),
+              ),
+              Text(
+                'Jump to present',
+                style: TextStyle(color: c.text, fontSize: 13, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(width: 4),
+              Icon(Icons.arrow_downward_rounded, size: 16, color: c.text),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
