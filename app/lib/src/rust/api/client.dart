@@ -87,6 +87,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Stop pushes to `pushkey`.
   Future<void> removePusher({required String pushkey});
 
+  /// While sync is reconnecting, skip the rest of the wait and try now.
+  void retrySyncNow();
+
   /// Downloads a whole attachment, decrypted, to `path`. Parent folders
   /// are created; an existing file is replaced.
   Future<void> saveAttachment({required String sourceJson, required String path});

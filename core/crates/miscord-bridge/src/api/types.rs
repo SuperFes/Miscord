@@ -220,6 +220,8 @@ impl From<miscord_core::SessionEvent> for SessionEvent {
 #[derive(Debug, Clone)]
 pub enum SyncStatus {
     Running,
+    /// The connection dropped; sync tries again by itself.
+    Reconnecting { message: String },
     Stopped,
     Failed { message: String },
 }

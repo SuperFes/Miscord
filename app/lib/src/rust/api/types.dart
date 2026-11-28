@@ -542,6 +542,9 @@ sealed class SyncStatus with _$SyncStatus {
   const SyncStatus._();
 
   const factory SyncStatus.running() = SyncStatus_Running;
+
+  /// The connection dropped; sync tries again by itself.
+  const factory SyncStatus.reconnecting({required String message}) = SyncStatus_Reconnecting;
   const factory SyncStatus.stopped() = SyncStatus_Stopped;
   const factory SyncStatus.failed({required String message}) = SyncStatus_Failed;
 }

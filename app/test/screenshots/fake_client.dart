@@ -503,6 +503,13 @@ class FakeTimeline implements RoomTimeline {
 }
 
 class FakeClient implements MiscordClient {
+  FakeClient({this.sync});
+
+  /// Sync status updates; just "running" when left out.
+  final Stream<SyncStatus>? sync;
+
+  int retries = 0;
+
   @override
   String? userId() => me;
 
@@ -513,7 +520,10 @@ class FakeClient implements MiscordClient {
   Stream<Security> watchSecurity() => Stream.value(const Security(verified: true, recovery: Recovery.enabled));
 
   @override
-  Stream<SyncStatus> startSync() => Stream.value(const SyncStatus.running());
+  Stream<SyncStatus> startSync() => sync ?? Stream.value(const SyncStatus.running());
+
+  @override
+  void retrySyncNow() => retries++;
 
   @override
   Future<Profile> profile() async =>

@@ -120,6 +120,11 @@ class _HomeScreenState extends State<HomeScreen> {
   late final _media = MediaCache(widget.media ?? ClientMediaLoader(widget.client));
   SyncStatus _sync = const SyncStatus.running();
 
+  /// Brief drops come back by themselves; only say so once one lasts.
+  static const _reconnectingGrace = Duration(seconds: 5);
+  Timer? _reconnectingTimer;
+  bool _showReconnecting = false;
+
   /// Selected server, or null for home (DMs and loose rooms).
   String? _serverId;
   _OpenRoom? _room;
@@ -148,11 +153,24 @@ class _HomeScreenState extends State<HomeScreen> {
       _openLaunchRoom();
       _clearReadNotifications();
     });
-    _lifecycle = AppLifecycleListener(onStateChange: (state) => _foreground = state == AppLifecycleState.resumed);
+    _lifecycle = AppLifecycleListener(
+      onStateChange: (state) => _foreground = state == AppLifecycleState.resumed,
+      // The connection usually dropped while away; don't sit out the wait.
+      onResume: () {
+        if (_sync is SyncStatus_Reconnecting) widget.client.retrySyncNow();
+      },
+    );
     _startNotifications();
     _securitySub = widget.client.watchSecurity().listen((s) => setState(() => _security = s));
     _syncSub = widget.client.startSync().listen((status) {
       setState(() => _sync = status);
+      if (status is! SyncStatus_Reconnecting) {
+        _reconnectingTimer?.cancel();
+        _reconnectingTimer = null;
+        if (_showReconnecting) setState(() => _showReconnecting = false);
+      } else {
+        _reconnectingTimer ??= Timer(_reconnectingGrace, () => setState(() => _showReconnecting = true));
+      }
       // Tokens may have rotated during sync; keep the keychain copy current.
       widget.onSessionChanged();
     });
@@ -373,6 +391,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _lifecycle.dispose();
     _serversSub?.cancel();
     _syncSub?.cancel();
+    _reconnectingTimer?.cancel();
     _securitySub?.cancel();
     super.dispose();
   }
@@ -585,6 +604,8 @@ class _HomeScreenState extends State<HomeScreen> {
               return Column(
                 children: [
                   if (_sync case SyncStatus_Failed(:final message)) _SyncBanner(message: message),
+                  if (_sync case SyncStatus_Reconnecting(:final message) when _showReconnecting)
+                    _ReconnectingBanner(error: message),
                   if (_security case final security? when !security.verified && security.recovery != Recovery.unknown)
                     VerifyBanner(client: widget.client, security: security),
                   Expanded(
@@ -707,6 +728,34 @@ class _Conversation extends StatelessWidget {
       onMessage: onMessage,
       direct: room.direct,
       group: room.group,
+    );
+  }
+}
+
+/// The connection dropped and sync is trying again by itself.
+class _ReconnectingBanner extends StatelessWidget {
+  const _ReconnectingBanner({required this.error});
+
+  final String error;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Tooltip(
+      message: error,
+      child: Container(
+        width: double.infinity,
+        color: c.elevated,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            SizedBox.square(dimension: 12, child: CircularProgressIndicator(strokeWidth: 2, color: c.textMuted)),
+            const SizedBox(width: 8),
+            Text('Reconnecting…', style: TextStyle(color: c.textMuted, fontSize: 13)),
+          ],
+        ),
+      ),
     );
   }
 }

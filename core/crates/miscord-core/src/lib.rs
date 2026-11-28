@@ -18,4 +18,4 @@ pub mod snapshot;
 pub mod timeline;
 
 pub use miscord_model as model;
-pub use session::{Error, Profile, Recovery, Security, Session, SessionEvent};
+pub use session::{Error, Profile, Recovery, Security, Session, SessionEvent, SyncState};

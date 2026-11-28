@@ -7,7 +7,7 @@ use std::sync::{Arc, LazyLock, Mutex, Weak};
 use std::time::Duration;
 
 use flutter_rust_bridge::frb;
-use miscord_core::Session;
+use miscord_core::{Session, SyncState};
 use tokio::runtime::Runtime;
 use tokio::task::JoinHandle;
 
@@ -127,11 +127,24 @@ impl MiscordClient {
         let session = self.session.clone();
         *task = Some(RUNTIME.spawn(async move {
             let _ = status.add(SyncStatus::Running);
-            let _ = status.add(match session.sync().await {
+            let reconnecting = |state| {
+                let _ = status.add(match state {
+                    SyncState::Connected => SyncStatus::Running,
+                    SyncState::Reconnecting { error } => SyncStatus::Reconnecting { message: error },
+                });
+            };
+            let result = session.sync(reconnecting).await;
+            let _ = status.add(match result {
                 Ok(()) => SyncStatus::Stopped,
                 Err(e) => SyncStatus::Failed { message: e.to_string() },
             });
         }));
+    }
+
+    /// While sync is reconnecting, skip the rest of the wait and try now.
+    #[frb(sync)]
+    pub fn retry_sync_now(&self) {
+        self.session.retry_sync_now();
     }
 
     /// Stream the server tree: the current value immediately, then every change.

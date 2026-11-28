@@ -32,6 +32,10 @@ use crate::timeline::{RoomTimeline, TimelineKind};
 
 pub(crate) const DEVICE_NAME: &str = "Miscord";
 const JOIN_SYNC_TIMEOUT: Duration = Duration::from_secs(30);
+/// How long the sync loop waits after a failed request, doubling up to the
+/// maximum while the network stays down.
+const RETRY_MIN: Duration = Duration::from_secs(1);
+const RETRY_MAX: Duration = Duration::from_secs(30);
 /// Notifications kept for a background check while nothing is listening.
 const MAX_PENDING: usize = 50;
 /// Identifies our pushers on the homeserver.
@@ -120,6 +124,43 @@ pub enum SessionEvent {
     SignedOut { soft_logout: bool },
 }
 
+/// How the sync loop is getting on, for the UI.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SyncState {
+    Connected,
+    /// The last request failed and the loop is about to try again.
+    Reconnecting { error: String },
+}
+
+/// Doubling waits between failed sync requests.
+struct Backoff(Mutex<Option<Duration>>);
+
+impl Backoff {
+    fn new() -> Self {
+        Self(Mutex::new(None))
+    }
+
+    /// The wait before the next try, which then doubles.
+    fn next(&self) -> Duration {
+        let mut d = self.0.lock().unwrap();
+        let wait = d.unwrap_or(RETRY_MIN);
+        *d = Some((wait * 2).min(RETRY_MAX));
+        wait
+    }
+
+    /// Back to normal; true if it had been failing.
+    fn reset(&self) -> bool {
+        self.0.lock().unwrap().take().is_some()
+    }
+}
+
+/// Errors the loop can't get past by trying again: the server has
+/// signed this session out.
+fn sync_error_is_fatal(e: &matrix_sdk::Error) -> bool {
+    use matrix_sdk::ruma::api::error::ErrorKind;
+    matches!(e.client_api_error_kind(), Some(ErrorKind::UnknownToken { .. }))
+}
+
 pub struct Session {
     client: Client,
     data_dir: PathBuf,
@@ -130,6 +171,8 @@ pub struct Session {
     notification_handler: AtomicBool,
     /// The continuous sync loop is running.
     syncing: AtomicBool,
+    /// Cuts short the wait before the sync loop's next try.
+    retry: tokio::sync::Notify,
 }
 
 /// Shared with the notification handler, which outlives a borrow of the session.
@@ -212,6 +255,7 @@ impl Session {
             }),
             notification_handler: AtomicBool::new(false),
             syncing: AtomicBool::new(false),
+            retry: tokio::sync::Notify::new(),
         }
     }
 
@@ -291,6 +335,12 @@ impl Session {
         // Someone is showing them now; older ones would only be stale.
         self.notify.pending.lock().unwrap().clear();
         self.notify.sender.subscribe()
+    }
+
+    /// If the sync loop is waiting to try again, try now; say, when the app
+    /// comes back to the foreground or the network returns.
+    pub fn retry_sync_now(&self) {
+        self.retry.notify_waiters();
     }
 
     /// Whether the continuous sync loop is running.
@@ -502,28 +552,60 @@ impl Session {
         });
     }
 
-    /// Sync until the client is logged out or an unrecoverable error occurs.
-    pub async fn sync(&self) -> Result<()> {
+    /// Sync until the client is logged out. A dropped connection or a
+    /// failing server doesn't end it: it reports
+    /// [`SyncState::Reconnecting`] and tries again, waiting longer each time.
+    pub async fn sync(&self, on_state: impl Fn(SyncState) + Send + Sync) -> Result<()> {
         if self.syncing.swap(true, Ordering::SeqCst) {
             return Ok(());
         }
         let _guard = SyncingGuard(&self.syncing);
         let settings = SyncSettings::default();
+        let backoff = Backoff::new();
         self.notify.live.store(false, Ordering::SeqCst);
         self.register_notification_handler().await;
-        self.client.sync_once(settings.clone()).await?;
+        loop {
+            match self.client.sync_once(settings.clone()).await {
+                Ok(_) => break,
+                Err(e) if sync_error_is_fatal(&e) => return Err(e.into()),
+                Err(e) => self.wait_to_retry(&e, &backoff, &on_state).await,
+            }
+        }
+        if backoff.reset() {
+            on_state(SyncState::Connected);
+        }
         self.notify.live.store(true, Ordering::SeqCst);
         self.refresh_servers().await;
 
-        let sync = self.client.sync_with_callback(settings, |_response| async {
-            self.refresh_servers().await;
-            LoopCtrl::Continue
+        let (backoff, on_state) = (&backoff, &on_state);
+        let sync = self.client.sync_with_result_callback(settings, |result| async move {
+            match result {
+                Ok(_) => {
+                    if backoff.reset() {
+                        on_state(SyncState::Connected);
+                    }
+                    self.refresh_servers().await;
+                }
+                Err(e) if sync_error_is_fatal(&e) => return Err(e),
+                Err(e) => self.wait_to_retry(&e, backoff, on_state).await,
+            }
+            Ok(LoopCtrl::Continue)
         });
         tokio::select! {
             result = sync => result?,
             () = self.follow_room_updates() => {}
         }
         Ok(())
+    }
+
+    async fn wait_to_retry(&self, e: &matrix_sdk::Error, backoff: &Backoff, on_state: &impl Fn(SyncState)) {
+        let wait = backoff.next();
+        warn!("sync failed, trying again in {wait:?}: {e}");
+        on_state(SyncState::Reconnecting { error: e.to_string() });
+        tokio::select! {
+            () = tokio::time::sleep(wait) => {}
+            () = self.retry.notified() => {}
+        }
     }
 
     /// Rooms change between syncs too: a message we send shows in the DM
@@ -784,6 +866,16 @@ fn parse_via(via: &[String]) -> Result<Vec<OwnedServerName>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sync_retries_back_off_and_reset() {
+        let backoff = Backoff::new();
+        assert!(!backoff.reset());
+        let waits: Vec<u64> = (0..7).map(|_| backoff.next().as_secs()).collect();
+        assert_eq!(waits, [1, 2, 4, 8, 16, 30, 30]);
+        assert!(backoff.reset());
+        assert_eq!(backoff.next(), RETRY_MIN);
+    }
 
     #[test]
     fn password_sessions_saved_before_oauth_still_load() {
