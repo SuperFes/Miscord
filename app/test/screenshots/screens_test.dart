@@ -15,12 +15,14 @@ import 'package:flutter/services.dart' show FontLoader;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/clock.dart';
 import 'package:miscord/src/media.dart';
 import 'package:miscord/src/session_store.dart';
 import 'package:miscord/src/background.dart' show Delivery;
 import 'package:miscord/src/rust/api/auth.dart' show LoginOptions;
 import 'package:miscord/src/screens/home_screen.dart';
 import 'package:miscord/src/screens/login_screen.dart';
+import 'package:miscord/src/screens/profile_editor.dart';
 import 'package:miscord/src/screens/settings_screen.dart';
 import 'package:miscord/src/timeline/composer.dart';
 import 'package:miscord/src/timeline/message_list.dart';
@@ -31,6 +33,7 @@ import 'package:miscord/src/rust/api/types.dart' show NotifyLevel;
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/widgets/channel_list.dart';
 import 'package:miscord/src/widgets/new_message_dialog.dart';
+import 'package:miscord/src/widgets/roles.dart';
 import 'package:miscord/src/widgets/notify_menu.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -338,6 +341,29 @@ Future<void> _renderLogin(WidgetTester tester) async {
   await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/login.png'));
 }
 
+Future<void> _renderProfileEditor(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(1100, 900);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: _theme(),
+      home: MediaScope(
+        cache: MediaCache(FixtureMedia()),
+        child: ProfileEditor(client: FakeClient()),
+      ),
+    ),
+  );
+  await _settleImages(tester);
+  await tester.enterText(find.widgetWithText(TextField, 'reviewing'), 'reviewing the profile PR');
+  for (var i = 0; i < 4; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  await _settleImages(tester);
+  await expectLater(find.byType(ProfileEditor), matchesGoldenFile('goldens/profile_editor.png'));
+}
+
 void main() {
   setUpAll(_loadFonts);
   // An hour after the sample messages' 10:00, for "5m ago" and the like.
@@ -396,6 +422,28 @@ void main() {
       capture: find.byType(ThreadPanel),
     );
   });
+
+  testWidgets('desktop: profile card from the member list', (tester) async {
+    await _render(
+      tester,
+      const Size(1440, 900),
+      'profile_desktop.png',
+      then: (t) => t.tap(find.descendant(of: find.byType(MemberList), matching: find.text('Mira'))),
+      capture: find.byType(MaterialApp),
+    );
+  });
+
+  testWidgets('phone: profile card sheet', (tester) async {
+    await _render(
+      tester,
+      const Size(400, 860),
+      'profile_phone.png',
+      then: (t) => t.tap(find.text('Mira').first),
+      capture: find.byType(MaterialApp),
+    );
+  });
+
+  testWidgets('profile editor with unsaved changes', _renderProfileEditor);
 
   testWidgets('home: direct messages and invites', (tester) async {
     await _render(tester, const Size(1440, 900), 'home_dms.png', server: null, room: '!dm2');

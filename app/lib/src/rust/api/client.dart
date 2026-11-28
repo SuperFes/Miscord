@@ -52,8 +52,13 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// tokens may have been refreshed.
   Future<List<MessageNotification>> backgroundCheck();
 
+  /// Whether the server lets us set pronouns, bio, banner and status.
+  Future<bool> canEditProfileExtras();
+
   /// Decline an invite; `block` also ignores whoever sent it.
   Future<void> declineInvite({required String roomId, required bool block});
+
+  Future<void> editProfile({required ProfileEdit edit});
 
   /// Join a single room, such as an unjoined channel of a server.
   Future<void> joinRoom({required String room, required List<String> via});
@@ -108,6 +113,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// When a room notifies: every message, mentions only, or never.
   Future<void> setNotifyLevel({required String roomId, required NotifyLevel level});
 
+  /// Upload a new avatar or banner, or remove it when `data` is `None`.
+  Future<void> setProfileImage({required ProfileImage which, Uint8List? data, required String filename});
+
   /// Have the homeserver push to `pushkey` (a UnifiedPush endpoint)
   /// through the Matrix gateway at `gateway_url`. Pushes carry only IDs.
   Future<void> setPusher({required String pushkey, required String gatewayUrl, required String deviceName});
@@ -125,6 +133,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Image bytes for an `mxc://` URI (an avatar or server icon), scaled
   /// by the server to about `size` pixels square. Cached locally.
   Future<Uint8List> thumbnail({required String mxc, required int size});
+
+  /// Someone's profile card, fetched from their server.
+  Future<UserCard> userCard({required String userId});
 
   String? userId();
 

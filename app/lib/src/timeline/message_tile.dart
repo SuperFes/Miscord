@@ -34,6 +34,7 @@ class MessageActions {
     this.onMatrixLink,
     this.onShowEvent,
     this.onOpenThread,
+    this.onShowProfile,
     this.linkPreviews = false,
   });
 
@@ -61,8 +62,21 @@ class MessageActions {
   /// Open the thread a message starts, or start one. Null inside a thread.
   final ValueChanged<EventEntry>? onOpenThread;
 
+  /// Show someone's profile card beside where they were clicked.
+  final void Function(String userId, Offset at)? onShowProfile;
+
   /// Preview linked pages; off in encrypted rooms.
   final bool linkPreviews;
+
+  /// Makes [child] open [userId]'s profile card when tapped.
+  Widget profileTap(String userId, Widget child) {
+    final show = onShowProfile;
+    if (show == null) return child;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(onTapUp: (d) => show(userId, d.globalPosition), child: child),
+    );
+  }
 
   /// Whether [event] can start a thread here: a sent message, outside a thread.
   bool canThread(EventEntry event) =>
@@ -222,9 +236,12 @@ class _MessageTileState extends State<MessageTile> {
               spacing: 8,
               runSpacing: 2,
               children: [
-                Text(
-                  name,
-                  style: TextStyle(color: nameColor, fontWeight: FontWeight.w600, fontSize: 15),
+                widget.actions.profileTap(
+                  e.sender,
+                  Text(
+                    name,
+                    style: TextStyle(color: nameColor, fontWeight: FontWeight.w600, fontSize: 15),
+                  ),
                 ),
                 if (role != null) RoleBadge(role: role),
                 Text(formatStamp(context, e.timestampMs), style: TextStyle(color: c.textFaint, fontSize: 12)),
@@ -310,7 +327,10 @@ class _MessageTileState extends State<MessageTile> {
                                 padding: const EdgeInsets.only(top: 2),
                                 child: Align(
                                   alignment: Alignment.topLeft,
-                                  child: Avatar(userId: e.sender, name: name, mxc: e.senderAvatar),
+                                  child: widget.actions.profileTap(
+                                    e.sender,
+                                    Avatar(userId: e.sender, name: name, mxc: e.senderAvatar),
+                                  ),
                                 ),
                               ),
                       ),

@@ -14,8 +14,8 @@ use tokio::task::JoinHandle;
 use futures_util::StreamExt;
 
 use crate::api::types::{
-    LinkPreview, MemberGroup, MessageNotification, NotifyLevel, Profile, Security, ServerList, SessionEvent,
-    SyncStatus,
+    LinkPreview, MemberGroup, MessageNotification, NotifyLevel, Profile, ProfileEdit, ProfileImage, Security,
+    ServerList, SessionEvent, SyncStatus, UserCard,
 };
 use crate::frb_generated::StreamSink;
 
@@ -245,6 +245,35 @@ impl MiscordClient {
     pub async fn profile(&self) -> anyhow::Result<Profile> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.profile().await }).await?.into())
+    }
+
+    /// Someone's profile card, fetched from their server.
+    pub async fn user_card(&self, user_id: String) -> anyhow::Result<UserCard> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.user_card(&user_id).await }).await?.into())
+    }
+
+    /// Whether the server lets us set pronouns, bio, banner and status.
+    pub async fn can_edit_profile_extras(&self) -> bool {
+        let session = self.session.clone();
+        on_runtime(async move { session.can_edit_profile_extras().await }).await
+    }
+
+    pub async fn edit_profile(&self, edit: ProfileEdit) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.edit_profile(edit.into()).await }).await?)
+    }
+
+    /// Upload a new avatar or banner, or remove it when `data` is `None`.
+    pub async fn set_profile_image(
+        &self,
+        which: ProfileImage,
+        data: Option<Vec<u8>>,
+        filename: String,
+    ) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_profile_image(which.into(), data.map(|d| (d, filename))).await })
+            .await?)
     }
 
     /// Image bytes for an `mxc://` URI (an avatar or server icon), scaled

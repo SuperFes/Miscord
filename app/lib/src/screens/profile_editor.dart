@@ -1,0 +1,564 @@
+import 'dart:typed_data';
+
+import 'package:file_selector/file_selector.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../rust/api/client.dart';
+import '../rust/api/types.dart';
+import '../theme.dart';
+import '../widgets/avatar.dart';
+import '../widgets/emoji_picker.dart';
+import '../widgets/profile_card.dart';
+
+/// Accent colours offered as swatches; any `#rrggbb` can be typed too.
+const accentSwatches = [
+  '#5865f2', '#7c5cff', '#eb459e', '#ed4245', '#f47b67', //
+  '#faa61a', '#fee75c', '#57f287', '#3ba55d', '#45ddc0', '#00b0f4',
+];
+
+/// Matches `BIO_MAX` in `miscord_core::profiles`.
+const _bioMax = 400;
+
+/// Below this width the preview sits above the form instead of beside it.
+const _sideBySide = 820.0;
+
+/// A picture chosen in the editor: new bytes, or removed.
+sealed class _Picture {}
+
+class _NewPicture extends _Picture {
+  _NewPicture(this.bytes, this.filename);
+  final Uint8List bytes;
+  final String filename;
+}
+
+class _Removed extends _Picture {}
+
+/// Edit your own profile card, with a live preview.
+class ProfileEditor extends StatefulWidget {
+  const ProfileEditor({super.key, required this.client, this.pickImage});
+
+  final MiscordClient client;
+
+  /// Overrides the file picker, for tests.
+  final Future<(Uint8List, String)?> Function()? pickImage;
+
+  @override
+  State<ProfileEditor> createState() => _ProfileEditorState();
+}
+
+class _ProfileEditorState extends State<ProfileEditor> {
+  UserCard? _saved;
+  bool? _extras;
+  Object? _loadError;
+  bool _saving = false;
+
+  final _name = TextEditingController();
+  final _pronouns = TextEditingController();
+  final _bio = TextEditingController();
+  final _statusText = TextEditingController();
+  final _accentText = TextEditingController();
+  String _statusEmoji = '';
+  String? _accent;
+  _Picture? _avatar;
+  _Picture? _banner;
+
+  String get _me => widget.client.userId() ?? '';
+
+  @override
+  void initState() {
+    super.initState();
+    for (final c in [_name, _pronouns, _bio, _statusText]) {
+      c.addListener(() => setState(() {}));
+    }
+    _load();
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_name, _pronouns, _bio, _statusText, _accentText]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final (card, extras) = await (widget.client.userCard(userId: _me), widget.client.canEditProfileExtras()).wait;
+      if (!mounted) return;
+      setState(() {
+        _saved = card;
+        _extras = extras;
+        _reset();
+      });
+    } catch (e) {
+      if (mounted) setState(() => _loadError = e);
+    }
+  }
+
+  void _reset() {
+    final card = _saved;
+    _name.text = card?.displayName ?? '';
+    _pronouns.text = card?.pronouns ?? '';
+    _bio.text = card?.bio ?? '';
+    _statusText.text = card?.status?.text ?? '';
+    _statusEmoji = card?.status?.emoji ?? '';
+    _accent = card?.accentColor;
+    _accentText.text = _accent ?? '';
+    _avatar = null;
+    _banner = null;
+  }
+
+  String? _value(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
+
+  UserStatus? get _status {
+    final text = _statusText.text.trim();
+    return text.isEmpty && _statusEmoji.isEmpty ? null : UserStatus(emoji: _statusEmoji, text: text);
+  }
+
+  /// The edits that differ from what's saved.
+  List<ProfileEdit> get _edits {
+    final saved = _saved;
+    if (saved == null) return const [];
+    final status = _status;
+    return [
+      if (_value(_name) != saved.displayName) ProfileEdit.displayName(_value(_name)),
+      if (_extras == true) ...[
+        if (_value(_pronouns) != saved.pronouns) ProfileEdit.pronouns(_value(_pronouns)),
+        if (_value(_bio) != saved.bio) ProfileEdit.bio(_value(_bio)),
+        if (_accent != saved.accentColor) ProfileEdit.accentColor(_accent),
+        if (status?.emoji != saved.status?.emoji || status?.text != saved.status?.text) ProfileEdit.status(status),
+      ],
+    ];
+  }
+
+  bool get _dirty => _edits.isNotEmpty || _avatar != null || _banner != null;
+
+  Future<(Uint8List, String)?> _pick() async {
+    final pick = widget.pickImage;
+    if (pick != null) return pick();
+    const images = XTypeGroup(
+      label: 'Images',
+      extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp'],
+      mimeTypes: ['image/png', 'image/jpeg', 'image/gif', 'image/webp'],
+      uniformTypeIdentifiers: ['public.image'],
+    );
+    final file = await openFile(acceptedTypeGroups: const [images]);
+    if (file == null) return null;
+    return (await file.readAsBytes(), file.name);
+  }
+
+  Future<void> _choose({required bool banner}) async {
+    final picked = await _pick();
+    if (picked == null || !mounted) return;
+    setState(() {
+      final picture = _NewPicture(picked.$1, picked.$2);
+      if (banner) {
+        _banner = picture;
+      } else {
+        _avatar = picture;
+      }
+    });
+  }
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    final client = widget.client;
+    final failures = <String>[];
+    Future<void> attempt(String what, Future<void> Function() f) async {
+      try {
+        await f();
+      } catch (e) {
+        failures.add('$what: $e');
+      }
+    }
+
+    for (final edit in _edits) {
+      await attempt('Profile', () => client.editProfile(edit: edit));
+    }
+    for (final (which, picture) in [(ProfileImage.avatar, _avatar), (ProfileImage.banner, _banner)]) {
+      final what = which == ProfileImage.avatar ? 'Avatar' : 'Banner';
+      switch (picture) {
+        case _NewPicture(:final bytes, :final filename):
+          await attempt(what, () => client.setProfileImage(which: which, data: bytes, filename: filename));
+        case _Removed():
+          await attempt(what, () => client.setProfileImage(which: which, data: null, filename: ''));
+        case null:
+      }
+    }
+    if (!mounted) return;
+    setState(() => _saving = false);
+    if (failures.isNotEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(failures.join('\n'))));
+    }
+    await _load();
+  }
+
+  /// What the card will look like once saved.
+  Widget _preview() {
+    final saved = _saved;
+    final status = _status;
+    final card = UserCard(
+      userId: _me,
+      displayName: _value(_name),
+      avatarUrl: _avatar == null ? saved?.avatarUrl : null,
+      pronouns: _value(_pronouns),
+      bio: _value(_bio),
+      bannerUrl: _banner == null ? saved?.bannerUrl : null,
+      accentColor: _accent,
+      status: status,
+      timeZone: saved?.timeZone,
+      utcOffsetMinutes: saved?.utcOffsetMinutes,
+    );
+    return ProfileCardView(
+      userId: _me,
+      name: card.displayName,
+      avatarUrl: card.avatarUrl,
+      card: card,
+      avatar: switch (_avatar) {
+        _NewPicture(:final bytes) => MemoryImage(bytes),
+        _ => null,
+      },
+      banner: switch (_banner) {
+        _NewPicture(:final bytes) => MemoryImage(bytes),
+        _ => null,
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final Widget body;
+    if (_loadError != null) {
+      body = Center(
+        child: Text('Couldn\'t load your profile: $_loadError', style: TextStyle(color: c.textMuted)),
+      );
+    } else if (_saved == null) {
+      body = const Center(child: CircularProgressIndicator());
+    } else {
+      body = LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= _sideBySide;
+          final form = _form(c);
+          final preview = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'PREVIEW',
+                style: TextStyle(color: c.textMuted, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.4),
+              ),
+              const SizedBox(height: 8),
+              _preview(),
+            ],
+          );
+          return Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 960),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 96),
+                children: [
+                  if (wide)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: form),
+                        const SizedBox(width: 32),
+                        SizedBox(width: profileCardWidth, child: preview),
+                      ],
+                    )
+                  else ...[
+                    Center(
+                      child: SizedBox(width: profileCardWidth, child: preview),
+                    ),
+                    const SizedBox(height: 24),
+                    form,
+                  ],
+                ],
+              ),
+            ),
+          );
+        },
+      );
+    }
+    return Scaffold(
+      backgroundColor: c.chat,
+      appBar: AppBar(backgroundColor: c.sidebar, foregroundColor: c.text, title: const Text('Profile')),
+      body: Stack(
+        children: [
+          Positioned.fill(child: body),
+          AnimatedPositioned(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOut,
+            left: 16,
+            right: 16,
+            bottom: _dirty ? 16 : -80,
+            child: _UnsavedBar(saving: _saving, onReset: () => setState(_reset), onSave: _save),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _form(MiscordColors c) {
+    final extras = _extras == true;
+    Widget label(String text, {String? hint}) => Padding(
+      padding: const EdgeInsets.only(top: 20, bottom: 6),
+      child: Row(
+        children: [
+          Text(
+            text,
+            style: TextStyle(color: c.textMuted, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.4),
+          ),
+          if (hint != null) ...[
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(hint, style: TextStyle(color: c.textFaint, fontSize: 12)),
+            ),
+          ],
+        ],
+      ),
+    );
+    InputDecoration field(String hint) => InputDecoration(
+      hintText: hint,
+      filled: true,
+      fillColor: c.sidebar,
+      isDense: true,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+    );
+    Widget pictureButtons({required bool banner}) {
+      final current = banner ? _banner : _avatar;
+      final hasOne = switch (current) {
+        _NewPicture() => true,
+        _Removed() => false,
+        null => banner ? _saved?.bannerUrl != null : _saved?.avatarUrl != null,
+      };
+      return Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          FilledButton.tonal(
+            // The theme's filled buttons stretch to fill their row.
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+            onPressed: banner && !extras ? null : () => _choose(banner: banner),
+            child: Text(banner ? 'Change banner' : 'Change avatar'),
+          ),
+          if (hasOne)
+            TextButton(
+              onPressed: () => setState(() {
+                if (banner) {
+                  _banner = _Removed();
+                } else {
+                  _avatar = _Removed();
+                }
+              }),
+              child: Text(banner ? 'Remove banner' : 'Remove avatar'),
+            ),
+        ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!extras)
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: c.warning.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: c.warning.withValues(alpha: 0.4)),
+            ),
+            child: Text(
+              'Your homeserver doesn\'t support extended profiles yet, so only your name and avatar can be changed.',
+              style: TextStyle(color: c.text),
+            ),
+          ),
+        label('DISPLAY NAME'),
+        TextField(controller: _name, maxLength: 64, decoration: field(displayName(_me, null))),
+        label('PRONOUNS'),
+        TextField(controller: _pronouns, enabled: extras, maxLength: 40, decoration: field('they/them')),
+        label('AVATAR'),
+        pictureButtons(banner: false),
+        label('BANNER', hint: 'A wide picture across the top of your card'),
+        pictureButtons(banner: true),
+        label('ACCENT COLOUR', hint: 'Tints your card'),
+        _AccentPicker(
+          enabled: extras,
+          value: _accent,
+          text: _accentText,
+          onChanged: (hex) => setState(() => _accent = hex),
+        ),
+        label('STATUS'),
+        Row(
+          children: [
+            EmojiPickerAnchor(
+              onPick: (emoji) => setState(() => _statusEmoji = emoji),
+              builder: (context, toggle, _) => IconButton(
+                tooltip: 'Status emoji',
+                onPressed: extras ? toggle : null,
+                icon: _statusEmoji.isEmpty
+                    ? Icon(Icons.add_reaction_outlined, color: c.textMuted)
+                    : Text(_statusEmoji, style: const TextStyle(fontSize: 22)),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextField(
+                controller: _statusText,
+                enabled: extras,
+                maxLength: 128,
+                decoration: field('What\'s up?'),
+              ),
+            ),
+            if (_status != null)
+              IconButton(
+                tooltip: 'Clear status',
+                onPressed: () => setState(() {
+                  _statusEmoji = '';
+                  _statusText.clear();
+                }),
+                icon: Icon(Icons.close_rounded, color: c.textMuted),
+              ),
+          ],
+        ),
+        label('ABOUT ME'),
+        TextField(
+          controller: _bio,
+          enabled: extras,
+          minLines: 3,
+          maxLines: 8,
+          maxLength: _bioMax,
+          decoration: field('Tell people a little about yourself'),
+        ),
+      ],
+    );
+  }
+}
+
+class _AccentPicker extends StatelessWidget {
+  const _AccentPicker({required this.enabled, required this.value, required this.text, required this.onChanged});
+
+  final bool enabled;
+  final String? value;
+  final TextEditingController text;
+  final ValueChanged<String?> onChanged;
+
+  static final _hex = RegExp(r'^#[0-9a-fA-F]{6}$');
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    void pick(String? hex) {
+      text.text = hex ?? '';
+      onChanged(hex);
+    }
+
+    Widget swatch(String? hex) {
+      final selected = value == hex;
+      final color = parseHexColor(hex);
+      return Tooltip(
+        message: hex ?? 'No accent',
+        child: InkWell(
+          onTap: enabled ? () => pick(hex) : null,
+          customBorder: const CircleBorder(),
+          child: Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              color: color ?? c.sidebar,
+              shape: BoxShape.circle,
+              border: Border.all(color: selected ? c.text : c.border, width: selected ? 2.5 : 1),
+            ),
+            child: color == null ? Icon(Icons.block_rounded, size: 16, color: c.textFaint) : null,
+          ),
+        ),
+      );
+    }
+
+    return Opacity(
+      opacity: enabled ? 1 : 0.5,
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          swatch(null),
+          for (final hex in accentSwatches) swatch(hex),
+          SizedBox(
+            width: 110,
+            child: TextField(
+              controller: text,
+              enabled: enabled,
+              decoration: InputDecoration(
+                hintText: '#rrggbb',
+                isDense: true,
+                filled: true,
+                fillColor: c.sidebar,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+              ),
+              onChanged: (typed) {
+                final t = typed.trim();
+                if (t.isEmpty) {
+                  onChanged(null);
+                } else if (_hex.hasMatch(t)) {
+                  onChanged(t.toLowerCase());
+                }
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Discord's "Careful, you have unsaved changes!" bar.
+class _UnsavedBar extends StatelessWidget {
+  const _UnsavedBar({required this.saving, required this.onReset, required this.onSave});
+
+  final bool saving;
+  final VoidCallback onReset;
+  final VoidCallback onSave;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 720),
+        child: Material(
+          color: c.elevated,
+          elevation: 2,
+          shadowColor: Colors.black26,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+            side: BorderSide(color: c.border),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Careful, you have unsaved changes!',
+                    style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                TextButton(onPressed: saving ? null : onReset, child: const Text('Reset')),
+                const SizedBox(width: 4),
+                FilledButton(
+                  onPressed: saving ? null : onSave,
+                  style: FilledButton.styleFrom(backgroundColor: c.online, minimumSize: const Size(0, 40)),
+                  child: saving
+                      ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Text('Save changes'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

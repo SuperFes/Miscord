@@ -81,6 +81,20 @@ String safeFilename(String name) {
 
 /// Makes a [MediaCache] available below it. Create the cache once and keep
 /// it, so scrolling back over the same avatars doesn't go back to Rust.
+/// A page route that keeps [context]'s [MediaScope]: pages pushed from
+/// HomeScreen sit above it in the navigator, outside its cache.
+MaterialPageRoute<T> mediaRoute<T>(BuildContext context, WidgetBuilder builder) {
+  final cache = MediaScope.maybeOf(context);
+  return MaterialPageRoute<T>(
+    builder: (page) => cache == null
+        ? builder(page)
+        : MediaScope(
+            cache: cache,
+            child: Builder(builder: builder),
+          ),
+  );
+}
+
 class MediaScope extends InheritedWidget {
   const MediaScope({super.key, required this.cache, required super.child});
 

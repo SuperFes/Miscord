@@ -310,6 +310,33 @@ final sampleThreads = [
   ),
 ];
 
+/// Profile cards: Mira has everything set, everyone else just a name.
+UserCard sampleCard(String userId) => switch (userId) {
+  '@mira:example.org' => UserCard(
+    userId: userId,
+    displayName: 'Mira',
+    avatarUrl: 'mxc://example.org/avatar0',
+    pronouns: 'she/her',
+    bio: 'Runs Nerd Haven. Rust by day, synths by night. Ask me about modular!',
+    bannerUrl: 'mxc://example.org/landscape',
+    accentColor: '#eb459e',
+    status: const UserStatus(emoji: '🎹', text: 'patching a new synth voice'),
+    timeZone: 'Europe/Berlin',
+    // Whatever this machine's zone, her clock reads the samples' 11:00.
+    utcOffsetMinutes: DateTime.now().timeZoneOffset.inMinutes,
+  ),
+  me => const UserCard(
+    userId: me,
+    displayName: 'Sam',
+    avatarUrl: 'mxc://example.org/avatar5',
+    pronouns: 'they/them',
+    bio: 'Reviewing PRs, one channel at a time.',
+    accentColor: '#00b0f4',
+    status: UserStatus(emoji: '🔍', text: 'reviewing'),
+  ),
+  _ => UserCard(userId: userId),
+};
+
 class FakeThreadList implements ThreadList {
   @override
   Stream<List<ThreadItem>> watch() => Stream.value(sampleThreads);
@@ -616,6 +643,12 @@ class FakeClient implements MiscordClient {
 
   @override
   Future<ThreadList> openThreads({required String roomId}) async => FakeThreadList();
+
+  @override
+  Future<UserCard> userCard({required String userId}) async => sampleCard(userId);
+
+  @override
+  Future<bool> canEditProfileExtras() async => true;
 
   @override
   Future<List<Profile>> searchUsers({required String term}) async => [

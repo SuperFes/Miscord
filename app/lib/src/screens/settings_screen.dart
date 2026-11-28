@@ -4,12 +4,13 @@ import '../background.dart';
 import '../rust/api/client.dart';
 import '../theme.dart';
 
-/// User settings. Only notifications so far; privacy toggles (typing,
-/// receipts, link previews) join it next.
+/// User settings: profile and notifications so far; privacy toggles
+/// (typing, receipts, link previews) join it next.
 class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({super.key, required this.client});
+  const SettingsScreen({super.key, required this.client, this.onEditProfile});
 
   final MiscordClient client;
+  final VoidCallback? onEditProfile;
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +24,28 @@ class SettingsScreen extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 680),
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
-            children: [NotificationSettings(client: client)],
+            children: [
+              if (onEditProfile case final onEdit?)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 24),
+                  child: ListTile(
+                    tileColor: c.sidebar,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    leading: Icon(Icons.badge_outlined, color: c.textMuted),
+                    title: Text(
+                      'Profile',
+                      style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: Text(
+                      'Name, avatar, banner, accent colour, status and about me',
+                      style: TextStyle(color: c.textMuted),
+                    ),
+                    trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
+                    onTap: onEdit,
+                  ),
+                ),
+              NotificationSettings(client: client),
+            ],
           ),
         ),
       ),

@@ -341,6 +341,85 @@ impl From<miscord_core::Profile> for Profile {
     }
 }
 
+/// An emoji and a few words, like Discord's custom status.
+#[derive(Debug, Clone)]
+pub struct UserStatus {
+    pub emoji: String,
+    pub text: String,
+}
+
+/// Everything a profile card shows; see `miscord_core::profiles`.
+#[derive(Debug, Clone)]
+pub struct UserCard {
+    pub user_id: String,
+    pub display_name: Option<String>,
+    pub avatar_url: Option<String>,
+    pub pronouns: Option<String>,
+    pub bio: Option<String>,
+    pub banner_url: Option<String>,
+    /// `#rrggbb`.
+    pub accent_color: Option<String>,
+    pub status: Option<UserStatus>,
+    pub time_zone: Option<String>,
+    /// Their time zone's offset from UTC now, for their local time.
+    pub utc_offset_minutes: Option<i32>,
+}
+
+impl From<miscord_core::profiles::UserCard> for UserCard {
+    fn from(c: miscord_core::profiles::UserCard) -> Self {
+        Self {
+            user_id: c.user_id,
+            display_name: c.display_name,
+            avatar_url: c.avatar_url,
+            pronouns: c.pronouns,
+            bio: c.bio,
+            banner_url: c.banner_url,
+            accent_color: c.accent_color,
+            status: c.status.map(|s| UserStatus { emoji: s.emoji, text: s.text }),
+            time_zone: c.time_zone,
+            utc_offset_minutes: c.utc_offset_minutes,
+        }
+    }
+}
+
+/// One change to our own profile. `None` clears the field.
+#[derive(Debug, Clone)]
+pub enum ProfileEdit {
+    DisplayName(Option<String>),
+    Pronouns(Option<String>),
+    Bio(Option<String>),
+    AccentColor(Option<String>),
+    Status(Option<UserStatus>),
+}
+
+impl From<ProfileEdit> for miscord_core::profiles::ProfileEdit {
+    fn from(e: ProfileEdit) -> Self {
+        use miscord_core::profiles::Status;
+        match e {
+            ProfileEdit::DisplayName(v) => Self::DisplayName(v),
+            ProfileEdit::Pronouns(v) => Self::Pronouns(v),
+            ProfileEdit::Bio(v) => Self::Bio(v),
+            ProfileEdit::AccentColor(v) => Self::AccentColor(v),
+            ProfileEdit::Status(v) => Self::Status(v.map(|s| Status { emoji: s.emoji, text: s.text })),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProfileImage {
+    Avatar,
+    Banner,
+}
+
+impl From<ProfileImage> for miscord_core::profiles::ProfileImage {
+    fn from(i: ProfileImage) -> Self {
+        match i {
+            ProfileImage::Avatar => Self::Avatar,
+            ProfileImage::Banner => Self::Banner,
+        }
+    }
+}
+
 /// What a linked page says about itself, from the homeserver.
 #[derive(Debug, Clone)]
 pub struct LinkPreview {

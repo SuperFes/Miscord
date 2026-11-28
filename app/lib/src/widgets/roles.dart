@@ -101,7 +101,7 @@ class RoleBadge extends StatelessWidget {
 
 /// The right-hand column: a channel's members grouped by role.
 class MemberList extends StatelessWidget {
-  const MemberList({super.key, required this.groups, this.fill = false, this.onMessage, this.me});
+  const MemberList({super.key, required this.groups, this.fill = false, this.onMessage, this.onShowProfile, this.me});
 
   /// Null while loading.
   final List<MemberGroup>? groups;
@@ -111,6 +111,9 @@ class MemberList extends StatelessWidget {
 
   /// Opens a DM with a member, from their menu; [me] doesn't get one.
   final ValueChanged<Member>? onMessage;
+
+  /// Opens a member's profile card when their row is clicked.
+  final void Function(Member member, Offset at)? onShowProfile;
   final String? me;
 
   @override
@@ -144,7 +147,11 @@ class MemberList extends StatelessWidget {
                     ),
                   ),
                   for (final m in g.members)
-                    _MemberRow(member: m, onMessage: m.userId == me || onMessage == null ? null : () => onMessage!(m)),
+                    _MemberRow(
+                      member: m,
+                      onMessage: m.userId == me || onMessage == null ? null : () => onMessage!(m),
+                      onShowProfile: onShowProfile == null ? null : (at) => onShowProfile!(m, at),
+                    ),
                 ],
               ],
             ),
@@ -153,10 +160,11 @@ class MemberList extends StatelessWidget {
 }
 
 class _MemberRow extends StatefulWidget {
-  const _MemberRow({required this.member, this.onMessage});
+  const _MemberRow({required this.member, this.onMessage, this.onShowProfile});
 
   final Member member;
   final VoidCallback? onMessage;
+  final ValueChanged<Offset>? onShowProfile;
 
   @override
   State<_MemberRow> createState() => _MemberRowState();
@@ -183,12 +191,21 @@ class _MemberRowState extends State<_MemberRow> {
         ),
       ),
     ]);
+    final onShowProfile = widget.onShowProfile;
     return MouseRegion(
-      cursor: onMessage == null ? MouseCursor.defer : SystemMouseCursors.click,
+      cursor: onMessage == null && onShowProfile == null ? MouseCursor.defer : SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
       child: GestureDetector(
-        onTapUp: onMessage == null ? null : (d) => menu(d.globalPosition),
+        onTapUp: onShowProfile != null
+            // From the row's left edge, so the card opens beside the list, not over it.
+            ? (d) {
+                final box = context.findRenderObject() as RenderBox;
+                onShowProfile(Offset(box.localToGlobal(Offset.zero).dx, d.globalPosition.dy));
+              }
+            : onMessage == null
+            ? null
+            : (d) => menu(d.globalPosition),
         onSecondaryTapUp: onMessage == null ? null : (d) => menu(d.globalPosition),
         onLongPressStart: onMessage == null ? null : (d) => menu(d.globalPosition),
         child: Tooltip(

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../clock.dart';
 import '../links.dart';
 import '../rust/api/client.dart';
 import '../rust/api/timeline.dart';
@@ -18,10 +19,6 @@ const threadIcon = Icons.forum_outlined;
 
 /// Width of the thread and thread list panels beside the channel.
 const threadPanelWidth = 420.0;
-
-/// The current time, for "5m ago"; tests pin it.
-@visibleForTesting
-DateTime Function() clock = DateTime.now;
 
 /// "just now", "5m ago", "3h ago", "2d ago", then the date.
 String ago(BuildContext context, BigInt timestampMs) {
@@ -215,6 +212,7 @@ class ThreadPanel extends StatefulWidget {
     this.members = const [],
     this.channels = const [],
     this.onMatrixLink,
+    this.onShowProfile,
   });
 
   final MiscordClient client;
@@ -235,6 +233,7 @@ class ThreadPanel extends StatefulWidget {
   final List<Member> members;
   final List<Channel> channels;
   final bool Function(MatrixLink link)? onMatrixLink;
+  final void Function(String userId, Offset at)? onShowProfile;
 
   @override
   State<ThreadPanel> createState() => _ThreadPanelState();
@@ -312,6 +311,7 @@ class _ThreadPanelState extends State<ThreadPanel> {
                 onMatrixLink: widget.onMatrixLink,
                 memoryKey: '${widget.roomId}/thread/${widget.rootId}',
                 inThread: true,
+                onShowProfile: widget.onShowProfile,
               ),
             },
           ),

@@ -20,6 +20,7 @@ tracing.workspace = true
 mime = "0.3"
 mime_guess = "2"
 imagesize = "0.14"
+jiff = "1"
 
 # Desktop OAuth sign-in comes back to a server on localhost; Android uses
 # a custom URL scheme instead.

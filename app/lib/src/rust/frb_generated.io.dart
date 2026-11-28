@@ -124,6 +124,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   EventEntry dco_decode_box_autoadd_event_entry(dynamic raw);
 
   @protected
+  int dco_decode_box_autoadd_i_32(dynamic raw);
+
+  @protected
   ItemId dco_decode_box_autoadd_item_id(dynamic raw);
 
   @protected
@@ -134,6 +137,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MemberRole dco_decode_box_autoadd_member_role(dynamic raw);
+
+  @protected
+  ProfileEdit dco_decode_box_autoadd_profile_edit(dynamic raw);
 
   @protected
   ReplyPreview dco_decode_box_autoadd_reply_preview(dynamic raw);
@@ -152,6 +158,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BigInt dco_decode_box_autoadd_u_64(dynamic raw);
+
+  @protected
+  UserStatus dco_decode_box_autoadd_user_status(dynamic raw);
 
   @protected
   Category dco_decode_category(dynamic raw);
@@ -259,6 +268,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String? dco_decode_opt_String(dynamic raw);
 
   @protected
+  int? dco_decode_opt_box_autoadd_i_32(dynamic raw);
+
+  @protected
   LastMessage? dco_decode_opt_box_autoadd_last_message(dynamic raw);
 
   @protected
@@ -283,7 +295,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw);
 
   @protected
+  UserStatus? dco_decode_opt_box_autoadd_user_status(dynamic raw);
+
+  @protected
+  Uint8List? dco_decode_opt_list_prim_u_8_strict(dynamic raw);
+
+  @protected
   Profile dco_decode_profile(dynamic raw);
+
+  @protected
+  ProfileEdit dco_decode_profile_edit(dynamic raw);
+
+  @protected
+  ProfileImage dco_decode_profile_image(dynamic raw);
 
   @protected
   Reaction dco_decode_reaction(dynamic raw);
@@ -350,6 +374,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Unread dco_decode_unread(dynamic raw);
+
+  @protected
+  UserCard dco_decode_user_card(dynamic raw);
+
+  @protected
+  UserStatus dco_decode_user_status(dynamic raw);
 
   @protected
   BigInt dco_decode_usize(dynamic raw);
@@ -451,6 +481,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   EventEntry sse_decode_box_autoadd_event_entry(SseDeserializer deserializer);
 
   @protected
+  int sse_decode_box_autoadd_i_32(SseDeserializer deserializer);
+
+  @protected
   ItemId sse_decode_box_autoadd_item_id(SseDeserializer deserializer);
 
   @protected
@@ -461,6 +494,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MemberRole sse_decode_box_autoadd_member_role(SseDeserializer deserializer);
+
+  @protected
+  ProfileEdit sse_decode_box_autoadd_profile_edit(SseDeserializer deserializer);
 
   @protected
   ReplyPreview sse_decode_box_autoadd_reply_preview(SseDeserializer deserializer);
@@ -479,6 +515,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer);
+
+  @protected
+  UserStatus sse_decode_box_autoadd_user_status(SseDeserializer deserializer);
 
   @protected
   Category sse_decode_category(SseDeserializer deserializer);
@@ -586,6 +625,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String? sse_decode_opt_String(SseDeserializer deserializer);
 
   @protected
+  int? sse_decode_opt_box_autoadd_i_32(SseDeserializer deserializer);
+
+  @protected
   LastMessage? sse_decode_opt_box_autoadd_last_message(SseDeserializer deserializer);
 
   @protected
@@ -610,7 +652,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer);
 
   @protected
+  UserStatus? sse_decode_opt_box_autoadd_user_status(SseDeserializer deserializer);
+
+  @protected
+  Uint8List? sse_decode_opt_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
   Profile sse_decode_profile(SseDeserializer deserializer);
+
+  @protected
+  ProfileEdit sse_decode_profile_edit(SseDeserializer deserializer);
+
+  @protected
+  ProfileImage sse_decode_profile_image(SseDeserializer deserializer);
 
   @protected
   Reaction sse_decode_reaction(SseDeserializer deserializer);
@@ -677,6 +731,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Unread sse_decode_unread(SseDeserializer deserializer);
+
+  @protected
+  UserCard sse_decode_user_card(SseDeserializer deserializer);
+
+  @protected
+  UserStatus sse_decode_user_status(SseDeserializer deserializer);
 
   @protected
   BigInt sse_decode_usize(SseDeserializer deserializer);
@@ -793,6 +853,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_event_entry(EventEntry self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_i_32(int self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_item_id(ItemId self, SseSerializer serializer);
 
   @protected
@@ -803,6 +866,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_member_role(MemberRole self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_profile_edit(ProfileEdit self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_reply_preview(ReplyPreview self, SseSerializer serializer);
@@ -821,6 +887,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_user_status(UserStatus self, SseSerializer serializer);
 
   @protected
   void sse_encode_category(Category self, SseSerializer serializer);
@@ -928,6 +997,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_String(String? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_i_32(int? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_last_message(LastMessage? self, SseSerializer serializer);
 
   @protected
@@ -952,7 +1024,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_user_status(UserStatus? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_list_prim_u_8_strict(Uint8List? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_profile(Profile self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_profile_edit(ProfileEdit self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_profile_image(ProfileImage self, SseSerializer serializer);
 
   @protected
   void sse_encode_reaction(Reaction self, SseSerializer serializer);
@@ -1019,6 +1103,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_unread(Unread self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_user_card(UserCard self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_user_status(UserStatus self, SseSerializer serializer);
 
   @protected
   void sse_encode_usize(BigInt self, SseSerializer serializer);

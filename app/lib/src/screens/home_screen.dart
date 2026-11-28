@@ -17,6 +17,8 @@ import '../widgets/channel_list.dart';
 import '../widgets/home_list.dart';
 import '../widgets/new_message_dialog.dart';
 import 'invite_view.dart';
+import 'profile_editor.dart';
+import '../widgets/profile_card.dart';
 import 'settings_screen.dart';
 import '../widgets/notify_menu.dart';
 import '../widgets/server_rail.dart';
@@ -116,6 +118,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Security? _security;
   Profile? _profile;
+
+  /// Our profile card, for the status in the user panel.
+  UserCard? _card;
   ServerList? _list;
   late final _media = MediaCache(widget.media ?? ClientMediaLoader(widget.client));
   SyncStatus _sync = const SyncStatus.running();
@@ -181,9 +186,30 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       final profile = await widget.client.profile();
       if (mounted) setState(() => _profile = profile);
+      final me = widget.client.userId();
+      if (me == null) return;
+      final card = await widget.client.userCard(userId: me);
+      if (mounted) setState(() => _card = card);
     } catch (e) {
       debugPrint('profile: $e');
     }
+  }
+
+  Future<void> _editProfile() async {
+    await Navigator.of(context).push(mediaRoute<void>(context, (_) => ProfileEditor(client: widget.client)));
+    _loadProfile();
+  }
+
+  void _showOwnProfile(Offset at) {
+    final me = widget.client.userId();
+    if (me == null) return;
+    showProfileCard(
+      context,
+      client: widget.client,
+      user: (userId: me, name: _profile?.displayName, avatarUrl: _profile?.avatarUrl, role: null),
+      at: at,
+      onEdit: _editProfile,
+    );
   }
 
   bool _initialOpened = false;
@@ -574,9 +600,15 @@ class _HomeScreenState extends State<HomeScreen> {
                       verified: _security?.verified ?? true,
                       onVerify: _verify,
                       onLogout: widget.onLogout,
-                      onSettings: () =>
-                          Navigator.of(context)
-                              .push(MaterialPageRoute<void>(builder: (_) => SettingsScreen(client: widget.client))),
+                      status: _card?.status,
+                      onShowProfile: _showOwnProfile,
+                      onEditProfile: _editProfile,
+                      onSettings: () => Navigator.of(context).push(
+                        mediaRoute<void>(
+                          context,
+                          (_) => SettingsScreen(client: widget.client, onEditProfile: _editProfile),
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -595,6 +627,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       client: widget.client,
                       room: _room,
                       onMessage: _messageMember,
+                      onEditProfile: _editProfile,
                       channels: _channelsOf(_room?.serverId),
                       resolveRoom: _roomName,
                       onMatrixLink: _openMatrixLink,
@@ -684,11 +717,13 @@ class _Conversation extends StatelessWidget {
     this.onMatrixLink,
     this.onBack,
     this.onMessage,
+    this.onEditProfile,
   });
 
   final MiscordClient client;
   final _OpenRoom? room;
   final ValueChanged<Member>? onMessage;
+  final VoidCallback? onEditProfile;
   final List<Channel> channels;
   final bool Function(MatrixLink link)? onMatrixLink;
   final String? Function(String roomId) resolveRoom;
@@ -726,6 +761,7 @@ class _Conversation extends StatelessWidget {
       onMatrixLink: onMatrixLink,
       onBack: onBack,
       onMessage: onMessage,
+      onEditProfile: onEditProfile,
       direct: room.direct,
       group: room.group,
     );

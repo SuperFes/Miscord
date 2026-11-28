@@ -10,7 +10,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'types.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `visible`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 class Category {
   final String spaceId;
@@ -392,6 +392,19 @@ class Profile {
           avatarUrl == other.avatarUrl;
 }
 
+@freezed
+sealed class ProfileEdit with _$ProfileEdit {
+  const ProfileEdit._();
+
+  const factory ProfileEdit.displayName([String? field0]) = ProfileEdit_DisplayName;
+  const factory ProfileEdit.pronouns([String? field0]) = ProfileEdit_Pronouns;
+  const factory ProfileEdit.bio([String? field0]) = ProfileEdit_Bio;
+  const factory ProfileEdit.accentColor([String? field0]) = ProfileEdit_AccentColor;
+  const factory ProfileEdit.status([UserStatus? field0]) = ProfileEdit_Status;
+}
+
+enum ProfileImage { avatar, banner }
+
 enum Recovery { unknown, enabled, disabled, incomplete }
 
 class RoomSummary {
@@ -569,4 +582,80 @@ class Unread {
           notifications == other.notifications &&
           highlights == other.highlights &&
           hasUnread == other.hasUnread;
+}
+
+/// Everything a profile card shows; see `miscord_core::profiles`.
+class UserCard {
+  final String userId;
+  final String? displayName;
+  final String? avatarUrl;
+  final String? pronouns;
+  final String? bio;
+  final String? bannerUrl;
+
+  /// `#rrggbb`.
+  final String? accentColor;
+  final UserStatus? status;
+  final String? timeZone;
+
+  /// Their time zone's offset from UTC now, for their local time.
+  final int? utcOffsetMinutes;
+
+  const UserCard({
+    required this.userId,
+    this.displayName,
+    this.avatarUrl,
+    this.pronouns,
+    this.bio,
+    this.bannerUrl,
+    this.accentColor,
+    this.status,
+    this.timeZone,
+    this.utcOffsetMinutes,
+  });
+
+  @override
+  int get hashCode =>
+      userId.hashCode ^
+      displayName.hashCode ^
+      avatarUrl.hashCode ^
+      pronouns.hashCode ^
+      bio.hashCode ^
+      bannerUrl.hashCode ^
+      accentColor.hashCode ^
+      status.hashCode ^
+      timeZone.hashCode ^
+      utcOffsetMinutes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is UserCard &&
+          runtimeType == other.runtimeType &&
+          userId == other.userId &&
+          displayName == other.displayName &&
+          avatarUrl == other.avatarUrl &&
+          pronouns == other.pronouns &&
+          bio == other.bio &&
+          bannerUrl == other.bannerUrl &&
+          accentColor == other.accentColor &&
+          status == other.status &&
+          timeZone == other.timeZone &&
+          utcOffsetMinutes == other.utcOffsetMinutes;
+}
+
+/// An emoji and a few words, like Discord's custom status.
+class UserStatus {
+  final String emoji;
+  final String text;
+
+  const UserStatus({required this.emoji, required this.text});
+
+  @override
+  int get hashCode => emoji.hashCode ^ text.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is UserStatus && runtimeType == other.runtimeType && emoji == other.emoji && text == other.text;
 }

@@ -11,6 +11,7 @@ pub mod auth;
 pub mod compose;
 pub mod link_preview;
 pub mod notifications;
+pub mod profiles;
 pub mod media;
 pub mod members;
 pub mod session;

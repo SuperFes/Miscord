@@ -76,6 +76,8 @@ pub enum Error {
     OAuth(String),
     #[error("sync: {0}")]
     Sync(String),
+    #[error("profile: {0}")]
+    Profile(String),
 }
 
 /// Whether the account has secure backup set up, from this session's view.
@@ -1002,6 +1004,29 @@ impl Session {
                 .flatten()
                 .map(|u| u.to_string()),
         })
+    }
+
+    /// Someone's profile card: name, avatar and the extended fields.
+    pub async fn user_card(&self, user_id: &str) -> Result<crate::profiles::UserCard> {
+        crate::profiles::fetch(&self.client, &matrix_sdk::ruma::OwnedUserId::try_from(user_id)?).await
+    }
+
+    /// Whether the server lets us set pronouns, bio, banner and the like.
+    pub async fn can_edit_profile_extras(&self) -> bool {
+        crate::profiles::can_edit_extras(&self.client).await
+    }
+
+    pub async fn edit_profile(&self, edit: crate::profiles::ProfileEdit) -> Result<()> {
+        crate::profiles::edit(&self.client, edit).await
+    }
+
+    /// A new avatar or banner from image bytes, or `None` to remove it.
+    pub async fn set_profile_image(
+        &self,
+        which: crate::profiles::ProfileImage,
+        image: Option<(Vec<u8>, String)>,
+    ) -> Result<()> {
+        crate::profiles::set_image(&self.client, which, image).await
     }
 
     pub async fn thumbnail(&self, mxc: &str, size: u32) -> Result<Vec<u8>> {

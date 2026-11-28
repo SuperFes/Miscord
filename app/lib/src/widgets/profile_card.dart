@@ -1,0 +1,394 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../clock.dart';
+import '../media.dart';
+import '../rust/api/client.dart';
+import '../rust/api/types.dart';
+import '../theme.dart';
+import 'avatar.dart';
+import 'roles.dart';
+
+/// Below this width the card slides up as a sheet instead of popping up
+/// beside what was clicked.
+const _sheetBelowWidth = 600.0;
+
+const profileCardWidth = 340.0;
+const _bannerHeight = 120.0;
+const _avatarSize = 88.0;
+
+/// What we already know about someone, shown while their profile loads.
+typedef KnownUser = ({String userId, String? name, String? avatarUrl, MemberRole? role});
+
+/// Show someone's profile card next to [at] (where they were clicked), or
+/// as a bottom sheet on a phone.
+Future<void> showProfileCard(
+  BuildContext context, {
+  required MiscordClient client,
+  required KnownUser user,
+  Offset? at,
+  VoidCallback? onMessage,
+  VoidCallback? onEdit,
+}) {
+  // The card is a route above HomeScreen, outside its media cache.
+  final media = MediaScope.maybeOf(context);
+  Widget card(BuildContext route, {required bool sheet}) {
+    VoidCallback? closing(VoidCallback? then) => then == null
+        ? null
+        : () {
+            Navigator.pop(route);
+            then();
+          };
+    final child = ProfileCard(
+      user: user,
+      load: () => client.userCard(userId: user.userId),
+      sheet: sheet,
+      onMessage: closing(onMessage),
+      onEdit: closing(onEdit),
+    );
+    return media == null ? child : MediaScope(cache: media, child: child);
+  }
+
+  if (MediaQuery.sizeOf(context).width < _sheetBelowWidth || at == null) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (route) => SafeArea(child: SingleChildScrollView(child: card(route, sheet: true))),
+    );
+  }
+  return showGeneralDialog<void>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: 'Close profile',
+    barrierColor: Colors.transparent,
+    transitionDuration: const Duration(milliseconds: 120),
+    transitionBuilder: (_, animation, _, child) => FadeTransition(
+      opacity: animation,
+      child: ScaleTransition(scale: Tween(begin: 0.96, end: 1.0).animate(animation), child: child),
+    ),
+    pageBuilder: (route, _, _) => CustomSingleChildLayout(delegate: _BesidePoint(at), child: card(route, sheet: false)),
+  );
+}
+
+/// Puts the card to the right of the point, or to its left when there's no
+/// room, and keeps it on screen.
+class _BesidePoint extends SingleChildLayoutDelegate {
+  _BesidePoint(this.at);
+
+  final Offset at;
+  static const _gap = 16.0;
+  static const _margin = 8.0;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      BoxConstraints(maxWidth: profileCardWidth, maxHeight: constraints.maxHeight - 2 * _margin);
+
+  @override
+  Offset getPositionForChild(Size size, Size child) {
+    var x = at.dx + _gap;
+    if (x + child.width > size.width - _margin) x = at.dx - _gap - child.width;
+    x = x.clamp(_margin, size.width - child.width - _margin);
+    final y = (at.dy - 60).clamp(_margin, size.height - child.height - _margin);
+    return Offset(x, y);
+  }
+
+  @override
+  bool shouldRelayout(_BesidePoint old) => old.at != at;
+}
+
+/// Someone's local time from their time zone's offset, like "10:42 PM".
+String localTime(BuildContext context, int utcOffsetMinutes) {
+  final time = clock().toUtc().add(Duration(minutes: utcOffsetMinutes));
+  return MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(time));
+}
+
+/// The card: banner, avatar, name, status, about me, role and local time.
+class ProfileCard extends StatefulWidget {
+  const ProfileCard({
+    super.key,
+    required this.user,
+    required this.load,
+    this.sheet = false,
+    this.onMessage,
+    this.onEdit,
+  });
+
+  final KnownUser user;
+
+  /// Fetches the full profile; the card shows [user] until it arrives.
+  final Future<UserCard> Function() load;
+
+  /// Fills a bottom sheet instead of floating.
+  final bool sheet;
+  final VoidCallback? onMessage;
+  final VoidCallback? onEdit;
+
+  @override
+  State<ProfileCard> createState() => _ProfileCardState();
+}
+
+class _ProfileCardState extends State<ProfileCard> {
+  UserCard? _card;
+
+  @override
+  void initState() {
+    super.initState();
+    widget
+        .load()
+        .then((card) {
+          if (mounted) setState(() => _card = card);
+        })
+        .catchError((Object e) => debugPrint('profile of ${widget.user.userId}: $e'));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final card = _card;
+    return ProfileCardView(
+      userId: widget.user.userId,
+      // A room's own name for them wins over their global one, as in the member list.
+      name: widget.user.name ?? card?.displayName,
+      avatarUrl: widget.user.avatarUrl ?? card?.avatarUrl,
+      role: widget.user.role,
+      card: card,
+      sheet: widget.sheet,
+      onMessage: widget.onMessage,
+      onEdit: widget.onEdit,
+    );
+  }
+}
+
+/// The card's look, from plain values; the editor's preview uses it too.
+class ProfileCardView extends StatelessWidget {
+  const ProfileCardView({
+    super.key,
+    required this.userId,
+    this.name,
+    this.avatarUrl,
+    this.role,
+    this.card,
+    this.sheet = false,
+    this.onMessage,
+    this.onEdit,
+    this.banner,
+    this.avatar,
+  });
+
+  final String userId;
+  final String? name;
+  final String? avatarUrl;
+  final MemberRole? role;
+  final UserCard? card;
+  final bool sheet;
+  final VoidCallback? onMessage;
+  final VoidCallback? onEdit;
+
+  /// Pictures picked in the editor but not uploaded yet.
+  final ImageProvider? banner;
+  final ImageProvider? avatar;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final card = this.card;
+    final shown = displayName(userId, name);
+    final accent = parseHexColor(card?.accentColor);
+    final bannerColor = accent ?? userColor(userId);
+    final radius = sheet ? const BorderRadius.vertical(top: Radius.circular(16)) : BorderRadius.circular(12);
+    final bannerUrl = card?.bannerUrl;
+    final status = card?.status;
+    final bio = card?.bio;
+    final offset = card?.utcOffsetMinutes;
+
+    Widget section(String title, Widget body) => Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: TextStyle(color: c.textMuted, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.4),
+          ),
+          const SizedBox(height: 4),
+          body,
+        ],
+      ),
+    );
+
+    final details = [
+      if (bio != null) section('ABOUT ME', SelectableText(bio, style: TextStyle(color: c.text, fontSize: 14))),
+      if (role case final role?)
+        section(
+          'ROLE',
+          Align(
+            alignment: Alignment.centerLeft,
+            child: RoleBadge(role: role),
+          ),
+        ),
+      if (offset != null)
+        section(
+          'LOCAL TIME',
+          Text(
+            card?.timeZone == null
+                ? localTime(context, offset)
+                : '${localTime(context, offset)}  ·  ${card!.timeZone!.replaceAll('_', ' ')}',
+            style: TextStyle(color: c.text, fontSize: 14),
+          ),
+        ),
+    ];
+
+    return Material(
+      type: MaterialType.transparency,
+      child: Container(
+        width: sheet ? null : profileCardWidth,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          // An accent colour tints the whole card, like Discord's profile themes.
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color.alphaBlend((accent ?? c.panel).withValues(alpha: 0.28), c.panel), c.panel],
+          ),
+          border: Border.all(color: accent?.withValues(alpha: 0.6) ?? c.border),
+          boxShadow: sheet ? null : const [BoxShadow(color: Color(0x66000000), blurRadius: 24, offset: Offset(0, 8))],
+        ),
+        child: Stack(
+          children: [
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  height: _bannerHeight,
+                  child: switch ((banner, bannerUrl)) {
+                    (final ImageProvider image, _) => Image(image: image, fit: BoxFit.cover),
+                    (null, final String url) => MxcImage(
+                      mxc: url,
+                      size: profileCardWidth * 2,
+                      placeholder: ColoredBox(color: bannerColor),
+                    ),
+                    _ => ColoredBox(color: bannerColor),
+                  },
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, _avatarSize / 2 + 8, 16, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SelectableText(
+                        shown,
+                        style: TextStyle(color: c.text, fontWeight: FontWeight.w800, fontSize: 20),
+                      ),
+                      const SizedBox(height: 2),
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          GestureDetector(
+                            onTap: () => Clipboard.setData(ClipboardData(text: userId)),
+                            child: Tooltip(
+                              message: 'Copy user ID',
+                              child: Text(userId, style: TextStyle(color: c.textMuted, fontSize: 13)),
+                            ),
+                          ),
+                          if (card?.pronouns case final pronouns?)
+                            Text('  ·  $pronouns', style: TextStyle(color: c.textMuted, fontSize: 13)),
+                        ],
+                      ),
+                      if (status != null) ...[const SizedBox(height: 10), _StatusBubble(status: status)],
+                      if (details.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                          decoration: BoxDecoration(
+                            color: c.chat.withValues(alpha: 0.7),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: details),
+                        ),
+                      ],
+                      if (onMessage != null || onEdit != null) ...[
+                        const SizedBox(height: 14),
+                        SizedBox(
+                          width: double.infinity,
+                          child: onEdit != null
+                              ? OutlinedButton.icon(
+                                  onPressed: onEdit,
+                                  icon: const Icon(Icons.edit_rounded, size: 18),
+                                  label: const Text('Edit profile'),
+                                )
+                              : FilledButton.icon(
+                                  onPressed: onMessage,
+                                  style: FilledButton.styleFrom(backgroundColor: accent ?? c.accent),
+                                  icon: const Icon(Icons.chat_bubble_rounded, size: 18),
+                                  label: Text('Message $shown', maxLines: 1, overflow: TextOverflow.ellipsis),
+                                ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            Positioned(
+              left: 12,
+              top: _bannerHeight - _avatarSize / 2,
+              child: Container(
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Color.alphaBlend((accent ?? c.panel).withValues(alpha: 0.2), c.panel),
+                ),
+                child: avatar != null
+                    ? ClipOval(
+                        child: Image(image: avatar!, width: _avatarSize, height: _avatarSize, fit: BoxFit.cover),
+                      )
+                    : Avatar(userId: userId, name: shown, mxc: avatarUrl, size: _avatarSize),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Discord's speech-bubble status: an emoji and a few words.
+class _StatusBubble extends StatelessWidget {
+  const _StatusBubble({required this.status});
+
+  final UserStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: c.elevated,
+        borderRadius: const BorderRadius.only(
+          topRight: Radius.circular(12),
+          bottomLeft: Radius.circular(12),
+          bottomRight: Radius.circular(12),
+          topLeft: Radius.circular(3),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (status.emoji.isNotEmpty) Text(status.emoji, style: const TextStyle(fontSize: 16)),
+          if (status.emoji.isNotEmpty && status.text.isNotEmpty) const SizedBox(width: 6),
+          if (status.text.isNotEmpty)
+            Flexible(
+              child: Text(status.text, style: TextStyle(color: c.text, fontSize: 14)),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A status in one line, for the user panel: "🎮 raiding".
+String statusLine(UserStatus status) => [status.emoji, status.text].where((s) => s.isNotEmpty).join(' ');

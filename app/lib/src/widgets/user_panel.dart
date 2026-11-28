@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import 'avatar.dart';
+import 'profile_card.dart';
 
 /// The card at the bottom left: who you're signed in as, and account actions.
 class UserPanel extends StatelessWidget {
@@ -15,6 +16,9 @@ class UserPanel extends StatelessWidget {
     required this.onVerify,
     required this.onLogout,
     this.onSettings,
+    this.status,
+    this.onShowProfile,
+    this.onEditProfile,
   });
 
   final String userId;
@@ -25,6 +29,13 @@ class UserPanel extends StatelessWidget {
   final VoidCallback onVerify;
   final VoidCallback onLogout;
   final VoidCallback? onSettings;
+
+  /// Our custom status, shown instead of "Online".
+  final UserStatus? status;
+
+  /// Opens our own profile card, from the avatar and name.
+  final ValueChanged<Offset>? onShowProfile;
+  final VoidCallback? onEditProfile;
 
   @override
   Widget build(BuildContext context) {
@@ -54,32 +65,50 @@ class UserPanel extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Avatar(userId: userId, name: name, mxc: profile?.avatarUrl, size: 36, presence: c.online),
-          const SizedBox(width: 10),
           Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: c.text, fontWeight: FontWeight.w600, fontSize: 14),
+            child: MouseRegion(
+              cursor: onShowProfile == null ? MouseCursor.defer : SystemMouseCursors.click,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: onShowProfile == null ? null : (d) => onShowProfile!(d.globalPosition),
+                child: Row(
+                  children: [
+                    Avatar(userId: userId, name: name, mxc: profile?.avatarUrl, size: 36, presence: c.online),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: c.text, fontWeight: FontWeight.w600, fontSize: 14),
+                          ),
+                          Text(
+                            !verified
+                                ? 'Session not verified'
+                                : status == null
+                                ? 'Online'
+                                : statusLine(status!),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: verified ? c.textMuted : c.warning, fontSize: 12),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                Text(
-                  verified ? 'Online' : 'Session not verified',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: verified ? c.textMuted : c.warning, fontSize: 12),
-                ),
-              ],
+              ),
             ),
           ),
           MenuAnchor(
             alignmentOffset: const Offset(-160, 8),
             menuChildren: [
               if (!verified) item(Icons.verified_user_rounded, 'Verify this session', onVerify, color: c.warning),
+              if (onEditProfile case final onEdit?) item(Icons.badge_outlined, 'Edit profile', onEdit),
               if (onSettings case final onSettings?) item(Icons.tune_rounded, 'Settings', onSettings),
               item(Icons.alternate_email_rounded, 'Copy user ID', () => Clipboard.setData(ClipboardData(text: userId))),
               item(Icons.logout_rounded, 'Log out', onLogout, color: c.mention),

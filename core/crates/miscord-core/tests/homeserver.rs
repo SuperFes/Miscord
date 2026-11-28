@@ -510,3 +510,45 @@ async fn reading_a_channel_clears_thread_replies_too() {
     })
     .await;
 }
+
+/// Everything on a profile card round-trips through the server, and other
+/// people see it.
+#[tokio::test(flavor = "multi_thread")]
+async fn profile_card_fields_round_trip() {
+    use miscord_core::profiles::{ProfileEdit, ProfileImage, Status};
+
+    let hs = homeserver_or_skip!();
+    let me = register(&hs, "card").await;
+    let other = register(&hs, "viewer").await;
+    let (session, _) = Session::login(&scratch_dir(), &hs, &localpart(&me), PASSWORD, None).await.unwrap();
+    assert!(session.can_edit_profile_extras().await, "the test server should allow extended profile fields");
+
+    session.edit_profile(ProfileEdit::DisplayName(Some("Card Person".into()))).await.unwrap();
+    session.edit_profile(ProfileEdit::Pronouns(Some("they/them".into()))).await.unwrap();
+    session.edit_profile(ProfileEdit::Bio(Some("Builds chat apps.".into()))).await.unwrap();
+    session.edit_profile(ProfileEdit::AccentColor(Some("#FF8800".into()))).await.unwrap();
+    session.edit_profile(ProfileEdit::Status(Some(Status { emoji: "🎮".into(), text: "raiding".into() }))).await.unwrap();
+    const PNG: &[u8] = include_bytes!("../../../../app/test/fixtures/avatar0.png");
+    session.set_profile_image(ProfileImage::Banner, Some((PNG.to_vec(), "banner.png".into()))).await.unwrap();
+    session.set_profile_image(ProfileImage::Avatar, Some((PNG.to_vec(), "me.png".into()))).await.unwrap();
+    assert!(session.edit_profile(ProfileEdit::AccentColor(Some("orange".into()))).await.is_err());
+
+    let viewer = Session::login(&scratch_dir(), &hs, &localpart(&other), PASSWORD, None).await.unwrap().0;
+    let card = viewer.user_card(me.user_id().unwrap().as_str()).await.unwrap();
+    assert_eq!(card.display_name.as_deref(), Some("Card Person"));
+    assert_eq!(card.pronouns.as_deref(), Some("they/them"));
+    assert_eq!(card.bio.as_deref(), Some("Builds chat apps."));
+    assert_eq!(card.accent_color.as_deref(), Some("#ff8800"));
+    assert_eq!(card.status, Some(Status { emoji: "🎮".into(), text: "raiding".into() }));
+    assert!(card.banner_url.as_deref().is_some_and(|u| u.starts_with("mxc://")));
+    assert!(card.avatar_url.is_some());
+
+    // Clearing removes them, including ones that were never set.
+    session.edit_profile(ProfileEdit::Bio(None)).await.unwrap();
+    session.edit_profile(ProfileEdit::Status(None)).await.unwrap();
+    session.set_profile_image(ProfileImage::Banner, None).await.unwrap();
+    session.edit_profile(ProfileEdit::Pronouns(None)).await.unwrap();
+    session.edit_profile(ProfileEdit::Pronouns(None)).await.unwrap();
+    let card = viewer.user_card(me.user_id().unwrap().as_str()).await.unwrap();
+    assert_eq!((card.bio, card.status, card.banner_url, card.pronouns), (None, None, None, None));
+}

@@ -33,6 +33,7 @@ class MessageList extends StatefulWidget {
     this.onMatrixLink,
     this.memoryKey,
     this.onOpenThread,
+    this.onShowProfile,
     this.inThread = false,
   });
 
@@ -49,6 +50,9 @@ class MessageList extends StatefulWidget {
 
   /// Open or start a message's thread; null leaves threads out.
   final ValueChanged<EventEntry>? onOpenThread;
+
+  /// Show someone's profile card beside where they were clicked.
+  final void Function(String userId, Offset at)? onShowProfile;
 
   /// A thread's timeline, which starts at its root message instead of the
   /// channel's welcome.
@@ -317,6 +321,7 @@ class _MessageListState extends State<MessageList> {
     onMatrixLink: widget.onMatrixLink,
     onShowEvent: _showEvent,
     onOpenThread: widget.onOpenThread,
+    onShowProfile: widget.onShowProfile,
     linkPreviews: _c.previewsAllowed,
   );
 

@@ -6,6 +6,8 @@ import '../rust/api/client.dart';
 import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
+import '../widgets/avatar.dart';
+import '../widgets/profile_card.dart';
 import '../widgets/roles.dart';
 import 'composer.dart';
 import 'message_list.dart';
@@ -33,6 +35,7 @@ class RoomView extends StatefulWidget {
     this.onMatrixLink,
     this.onBack,
     this.onMessage,
+    this.onEditProfile,
     this.direct = false,
     this.group = false,
   });
@@ -57,6 +60,9 @@ class RoomView extends StatefulWidget {
 
   /// Opens a DM with someone from the member list.
   final ValueChanged<Member>? onMessage;
+
+  /// Opens the profile editor, from our own card.
+  final VoidCallback? onEditProfile;
 
   /// A DM, and whether it's a group one.
   final bool direct;
@@ -155,6 +161,22 @@ class _RoomViewState extends State<RoomView> {
 
   Member? _memberOf(String userId) => _memberById[userId];
 
+  void _showProfile(String userId, Offset? at) {
+    final member = _memberById[userId];
+    final me = userId == widget.client.userId();
+    final onMessage = widget.onMessage;
+    showProfileCard(
+      context,
+      client: widget.client,
+      user: (userId: userId, name: member?.name, avatarUrl: member?.avatarUrl, role: member?.role),
+      at: at,
+      onMessage: me || onMessage == null
+          ? null
+          : () => onMessage(member ?? Member(userId: userId, name: displayName(userId, null))),
+      onEdit: me ? widget.onEditProfile : null,
+    );
+  }
+
   Widget _threadPanel(String rootId, String title, {required VoidCallback onClose, VoidCallback? onBack}) =>
       ThreadPanel(
         key: ValueKey(('thread', widget.roomId, rootId)),
@@ -172,6 +194,7 @@ class _RoomViewState extends State<RoomView> {
         members: _memberById.values.toList(),
         channels: widget.channels,
         onMatrixLink: widget.onMatrixLink,
+        onShowProfile: _showProfile,
       );
 
   Widget _threadList({required VoidCallback onClose, required void Function(String rootId, String title) onOpen}) =>
@@ -186,17 +209,13 @@ class _RoomViewState extends State<RoomView> {
       );
 
   void _push(Widget Function(BuildContext page) build) {
-    // The page sits above HomeScreen, outside its media cache.
-    final media = MediaScope.maybeOf(context);
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (page) {
-          final scaffold = Scaffold(
-            backgroundColor: context.colors.chat,
-            body: SafeArea(child: build(page)),
-          );
-          return media == null ? scaffold : MediaScope(cache: media, child: scaffold);
-        },
+      mediaRoute<void>(
+        context,
+        (page) => Scaffold(
+          backgroundColor: context.colors.chat,
+          body: SafeArea(child: build(page)),
+        ),
       ),
     );
   }
@@ -249,6 +268,7 @@ class _RoomViewState extends State<RoomView> {
           groups: _members,
           fill: true,
           me: widget.client.userId(),
+          onShowProfile: (m, at) => _showProfile(m.userId, at),
           onMessage: widget.onMessage == null
               ? null
               : (m) {
@@ -323,6 +343,7 @@ class _RoomViewState extends State<RoomView> {
                                   memberOf: _memberOf,
                                   onMatrixLink: widget.onMatrixLink,
                                   memoryKey: '${widget.roomId}/${widget.kind.name}',
+                                  onShowProfile: _showProfile,
                                   onOpenThread: widget._activity
                                       ? null
                                       : (e) => switch (e.id) {
@@ -375,7 +396,12 @@ class _RoomViewState extends State<RoomView> {
                               ),
                       ),
                     if (membersOpen)
-                      MemberList(groups: _members, me: widget.client.userId(), onMessage: widget.onMessage),
+                      MemberList(
+                        groups: _members,
+                        me: widget.client.userId(),
+                        onMessage: widget.onMessage,
+                        onShowProfile: (m, at) => _showProfile(m.userId, at),
+                      ),
                   ],
                 ),
               ),

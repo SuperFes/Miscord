@@ -121,8 +121,18 @@ What's missing before Miscord can replace another client for everyday chat.
 
 The features that make it Miscord rather than a Matrix client with a Discord skin.
 
-- [ ] **Profile cards**: click a name or avatar for a popover with roles,
-      bio, "message" button
+- [x] **Profile cards**: click a name, avatar or member for a popover (a
+      sheet on phones) with banner, accent-tinted card, pronouns, status,
+      about me, role, local time and a "Message" button. Extended profile
+      fields (Matrix 1.16): pronouns, bio, banner and accent colour under
+      `com.miscord.*`, status in MSC4426's field (shared with Element), local
+      time from `m.tz`
+  - [x] Profile editor with a live preview, from Settings, the user panel and
+        your own card; your status shows in the user panel
+  - [ ] Per-server nicknames and avatars (room member events), set from the
+        server menu
+  - [ ] Set `m.tz` from the device, "member since" for the server, mutual
+        servers, and a note about each person (private account data)
 - [ ] **Mentions inbox** per server and globally (Armada's Mentions view)
 - [x] **Threads** (Matrix threads) shown Discord-style: replies stay out of
       the channel and show as a chip under the message (count, newest reply),
@@ -175,7 +185,7 @@ Admin and moderator tools, built on the `com.miscord.roles` model in
 - [ ] Session/device list with sign-out and verification status
 - [ ] Message shields: unverified device, decryption failures explained
 - [ ] Multiple accounts
-- [ ] Settings screen: profile, avatar, privacy, notifications, sessions
+- [~] Settings screen: profile and notifications done; privacy and sessions to come
 
 ## 6. Platforms and release
 

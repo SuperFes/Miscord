@@ -13,6 +13,529 @@ part of 'types.dart';
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
+mixin _$ProfileEdit {
+
+ Object? get field0;
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as ProfileEdit;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProfileEdit&&const DeepCollectionEquality().equals(other.field0, _this.field0));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as ProfileEdit;
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.field0));
+}
+
+@override
+String toString() {
+  final _this = this as ProfileEdit;
+  return 'ProfileEdit(field0: ${_this.field0})';
+}
+
+
+}
+
+/// @nodoc
+class $ProfileEditCopyWith<$Res>  {
+$ProfileEditCopyWith(ProfileEdit _, $Res Function(ProfileEdit) __);
+}
+
+
+/// Adds pattern-matching-related methods to [ProfileEdit].
+extension ProfileEditPatterns on ProfileEdit {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( ProfileEdit_DisplayName value)?  displayName,TResult Function( ProfileEdit_Pronouns value)?  pronouns,TResult Function( ProfileEdit_Bio value)?  bio,TResult Function( ProfileEdit_AccentColor value)?  accentColor,TResult Function( ProfileEdit_Status value)?  status,required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case ProfileEdit_DisplayName() when displayName != null:
+return displayName(_that);case ProfileEdit_Pronouns() when pronouns != null:
+return pronouns(_that);case ProfileEdit_Bio() when bio != null:
+return bio(_that);case ProfileEdit_AccentColor() when accentColor != null:
+return accentColor(_that);case ProfileEdit_Status() when status != null:
+return status(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( ProfileEdit_DisplayName value)  displayName,required TResult Function( ProfileEdit_Pronouns value)  pronouns,required TResult Function( ProfileEdit_Bio value)  bio,required TResult Function( ProfileEdit_AccentColor value)  accentColor,required TResult Function( ProfileEdit_Status value)  status,}){
+final _that = this;
+switch (_that) {
+case ProfileEdit_DisplayName():
+return displayName(_that);case ProfileEdit_Pronouns():
+return pronouns(_that);case ProfileEdit_Bio():
+return bio(_that);case ProfileEdit_AccentColor():
+return accentColor(_that);case ProfileEdit_Status():
+return status(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( ProfileEdit_DisplayName value)?  displayName,TResult? Function( ProfileEdit_Pronouns value)?  pronouns,TResult? Function( ProfileEdit_Bio value)?  bio,TResult? Function( ProfileEdit_AccentColor value)?  accentColor,TResult? Function( ProfileEdit_Status value)?  status,}){
+final _that = this;
+switch (_that) {
+case ProfileEdit_DisplayName() when displayName != null:
+return displayName(_that);case ProfileEdit_Pronouns() when pronouns != null:
+return pronouns(_that);case ProfileEdit_Bio() when bio != null:
+return bio(_that);case ProfileEdit_AccentColor() when accentColor != null:
+return accentColor(_that);case ProfileEdit_Status() when status != null:
+return status(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String? field0)?  displayName,TResult Function( String? field0)?  pronouns,TResult Function( String? field0)?  bio,TResult Function( String? field0)?  accentColor,TResult Function( UserStatus? field0)?  status,required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case ProfileEdit_DisplayName() when displayName != null:
+return displayName(_that.field0);case ProfileEdit_Pronouns() when pronouns != null:
+return pronouns(_that.field0);case ProfileEdit_Bio() when bio != null:
+return bio(_that.field0);case ProfileEdit_AccentColor() when accentColor != null:
+return accentColor(_that.field0);case ProfileEdit_Status() when status != null:
+return status(_that.field0);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String? field0)  displayName,required TResult Function( String? field0)  pronouns,required TResult Function( String? field0)  bio,required TResult Function( String? field0)  accentColor,required TResult Function( UserStatus? field0)  status,}) {final _that = this;
+switch (_that) {
+case ProfileEdit_DisplayName():
+return displayName(_that.field0);case ProfileEdit_Pronouns():
+return pronouns(_that.field0);case ProfileEdit_Bio():
+return bio(_that.field0);case ProfileEdit_AccentColor():
+return accentColor(_that.field0);case ProfileEdit_Status():
+return status(_that.field0);}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String? field0)?  displayName,TResult? Function( String? field0)?  pronouns,TResult? Function( String? field0)?  bio,TResult? Function( String? field0)?  accentColor,TResult? Function( UserStatus? field0)?  status,}) {final _that = this;
+switch (_that) {
+case ProfileEdit_DisplayName() when displayName != null:
+return displayName(_that.field0);case ProfileEdit_Pronouns() when pronouns != null:
+return pronouns(_that.field0);case ProfileEdit_Bio() when bio != null:
+return bio(_that.field0);case ProfileEdit_AccentColor() when accentColor != null:
+return accentColor(_that.field0);case ProfileEdit_Status() when status != null:
+return status(_that.field0);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class ProfileEdit_DisplayName extends ProfileEdit {
+  const ProfileEdit_DisplayName([this.field0]): super._();
+  
+
+@override final  String? field0;
+
+/// Create a copy of ProfileEdit
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ProfileEdit_DisplayNameCopyWith<ProfileEdit_DisplayName> get copyWith => _$ProfileEdit_DisplayNameCopyWithImpl<ProfileEdit_DisplayName>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ProfileEdit_DisplayName&&(identical(other.field0, field0) || other.field0 == field0));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,field0);
+}
+
+@override
+String toString() {
+    return 'ProfileEdit.displayName(field0: $field0)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ProfileEdit_DisplayNameCopyWith<$Res> implements $ProfileEditCopyWith<$Res> {
+  factory $ProfileEdit_DisplayNameCopyWith(ProfileEdit_DisplayName value, $Res Function(ProfileEdit_DisplayName) _then) = _$ProfileEdit_DisplayNameCopyWithImpl;
+@useResult
+$Res call({
+ String? field0
+});
+
+
+
+
+}
+/// @nodoc
+class _$ProfileEdit_DisplayNameCopyWithImpl<$Res>
+    implements $ProfileEdit_DisplayNameCopyWith<$Res> {
+  _$ProfileEdit_DisplayNameCopyWithImpl(this._self, this._then);
+
+  final ProfileEdit_DisplayName _self;
+  final $Res Function(ProfileEdit_DisplayName) _then;
+
+/// Create a copy of ProfileEdit
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? field0 = freezed,}) {
+  return _then(ProfileEdit_DisplayName(
+freezed == field0 ? _self.field0 : field0 // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class ProfileEdit_Pronouns extends ProfileEdit {
+  const ProfileEdit_Pronouns([this.field0]): super._();
+  
+
+@override final  String? field0;
+
+/// Create a copy of ProfileEdit
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ProfileEdit_PronounsCopyWith<ProfileEdit_Pronouns> get copyWith => _$ProfileEdit_PronounsCopyWithImpl<ProfileEdit_Pronouns>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ProfileEdit_Pronouns&&(identical(other.field0, field0) || other.field0 == field0));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,field0);
+}
+
+@override
+String toString() {
+    return 'ProfileEdit.pronouns(field0: $field0)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ProfileEdit_PronounsCopyWith<$Res> implements $ProfileEditCopyWith<$Res> {
+  factory $ProfileEdit_PronounsCopyWith(ProfileEdit_Pronouns value, $Res Function(ProfileEdit_Pronouns) _then) = _$ProfileEdit_PronounsCopyWithImpl;
+@useResult
+$Res call({
+ String? field0
+});
+
+
+
+
+}
+/// @nodoc
+class _$ProfileEdit_PronounsCopyWithImpl<$Res>
+    implements $ProfileEdit_PronounsCopyWith<$Res> {
+  _$ProfileEdit_PronounsCopyWithImpl(this._self, this._then);
+
+  final ProfileEdit_Pronouns _self;
+  final $Res Function(ProfileEdit_Pronouns) _then;
+
+/// Create a copy of ProfileEdit
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? field0 = freezed,}) {
+  return _then(ProfileEdit_Pronouns(
+freezed == field0 ? _self.field0 : field0 // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class ProfileEdit_Bio extends ProfileEdit {
+  const ProfileEdit_Bio([this.field0]): super._();
+  
+
+@override final  String? field0;
+
+/// Create a copy of ProfileEdit
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ProfileEdit_BioCopyWith<ProfileEdit_Bio> get copyWith => _$ProfileEdit_BioCopyWithImpl<ProfileEdit_Bio>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ProfileEdit_Bio&&(identical(other.field0, field0) || other.field0 == field0));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,field0);
+}
+
+@override
+String toString() {
+    return 'ProfileEdit.bio(field0: $field0)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ProfileEdit_BioCopyWith<$Res> implements $ProfileEditCopyWith<$Res> {
+  factory $ProfileEdit_BioCopyWith(ProfileEdit_Bio value, $Res Function(ProfileEdit_Bio) _then) = _$ProfileEdit_BioCopyWithImpl;
+@useResult
+$Res call({
+ String? field0
+});
+
+
+
+
+}
+/// @nodoc
+class _$ProfileEdit_BioCopyWithImpl<$Res>
+    implements $ProfileEdit_BioCopyWith<$Res> {
+  _$ProfileEdit_BioCopyWithImpl(this._self, this._then);
+
+  final ProfileEdit_Bio _self;
+  final $Res Function(ProfileEdit_Bio) _then;
+
+/// Create a copy of ProfileEdit
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? field0 = freezed,}) {
+  return _then(ProfileEdit_Bio(
+freezed == field0 ? _self.field0 : field0 // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class ProfileEdit_AccentColor extends ProfileEdit {
+  const ProfileEdit_AccentColor([this.field0]): super._();
+  
+
+@override final  String? field0;
+
+/// Create a copy of ProfileEdit
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ProfileEdit_AccentColorCopyWith<ProfileEdit_AccentColor> get copyWith => _$ProfileEdit_AccentColorCopyWithImpl<ProfileEdit_AccentColor>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ProfileEdit_AccentColor&&(identical(other.field0, field0) || other.field0 == field0));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,field0);
+}
+
+@override
+String toString() {
+    return 'ProfileEdit.accentColor(field0: $field0)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ProfileEdit_AccentColorCopyWith<$Res> implements $ProfileEditCopyWith<$Res> {
+  factory $ProfileEdit_AccentColorCopyWith(ProfileEdit_AccentColor value, $Res Function(ProfileEdit_AccentColor) _then) = _$ProfileEdit_AccentColorCopyWithImpl;
+@useResult
+$Res call({
+ String? field0
+});
+
+
+
+
+}
+/// @nodoc
+class _$ProfileEdit_AccentColorCopyWithImpl<$Res>
+    implements $ProfileEdit_AccentColorCopyWith<$Res> {
+  _$ProfileEdit_AccentColorCopyWithImpl(this._self, this._then);
+
+  final ProfileEdit_AccentColor _self;
+  final $Res Function(ProfileEdit_AccentColor) _then;
+
+/// Create a copy of ProfileEdit
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? field0 = freezed,}) {
+  return _then(ProfileEdit_AccentColor(
+freezed == field0 ? _self.field0 : field0 // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class ProfileEdit_Status extends ProfileEdit {
+  const ProfileEdit_Status([this.field0]): super._();
+  
+
+@override final  UserStatus? field0;
+
+/// Create a copy of ProfileEdit
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ProfileEdit_StatusCopyWith<ProfileEdit_Status> get copyWith => _$ProfileEdit_StatusCopyWithImpl<ProfileEdit_Status>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ProfileEdit_Status&&(identical(other.field0, field0) || other.field0 == field0));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,field0);
+}
+
+@override
+String toString() {
+    return 'ProfileEdit.status(field0: $field0)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ProfileEdit_StatusCopyWith<$Res> implements $ProfileEditCopyWith<$Res> {
+  factory $ProfileEdit_StatusCopyWith(ProfileEdit_Status value, $Res Function(ProfileEdit_Status) _then) = _$ProfileEdit_StatusCopyWithImpl;
+@useResult
+$Res call({
+ UserStatus? field0
+});
+
+
+
+
+}
+/// @nodoc
+class _$ProfileEdit_StatusCopyWithImpl<$Res>
+    implements $ProfileEdit_StatusCopyWith<$Res> {
+  _$ProfileEdit_StatusCopyWithImpl(this._self, this._then);
+
+  final ProfileEdit_Status _self;
+  final $Res Function(ProfileEdit_Status) _then;
+
+/// Create a copy of ProfileEdit
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? field0 = freezed,}) {
+  return _then(ProfileEdit_Status(
+freezed == field0 ? _self.field0 : field0 // ignore: cast_nullable_to_non_nullable
+as UserStatus?,
+  ));
+}
+
+
+}
+
+/// @nodoc
 mixin _$SessionEvent {
 
 
