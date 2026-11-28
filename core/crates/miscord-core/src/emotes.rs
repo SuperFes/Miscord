@@ -22,6 +22,8 @@ use serde::Serialize;
 use serde_json::Value;
 use tokio::sync::Mutex;
 
+use crate::session::{Error, Result};
+
 /// The spec's pack state event, and MSC2545's.
 pub const ROOM_PACK: &str = "m.room.image_pack";
 pub const LEGACY_ROOM_PACK: &str = "im.ponies.room_emotes";
@@ -282,6 +284,189 @@ async fn fetched_legacy_pack(client: &Client, room: &Room, cache: &PackCache) ->
     Some(pack)
 }
 
+/// Where a pack lives, from its [`Pack::id`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PackTarget {
+    /// The user's own pack, in account data of this type.
+    Personal(String),
+    Room { room_id: OwnedRoomId, event_type: String, state_key: String },
+}
+
+impl PackTarget {
+    /// Parses a pack ID. `user` means the personal pack, kept in whichever
+    /// format the user already has (MSC2545's when new, which more clients read).
+    pub async fn from_id(client: &Client, id: &str) -> Option<Self> {
+        if id == "user" {
+            let event_type = if account_data(client, USER_PACK).await.is_some() { USER_PACK } else { LEGACY_USER_PACK };
+            return Some(Self::Personal(event_type.to_owned()));
+        }
+        let mut parts = id.splitn(3, '|');
+        let room_id = OwnedRoomId::try_from(parts.next()?).ok()?;
+        let event_type = parts.next()?.to_owned();
+        let state_key = parts.next()?.to_owned();
+        (event_type == ROOM_PACK || event_type == LEGACY_ROOM_PACK).then_some(Self::Room { room_id, event_type, state_key })
+    }
+}
+
+/// The ID of a room's pack that doesn't exist yet: MSC2545's format, which
+/// more clients read today.
+pub fn new_room_pack_id(room: &RoomId) -> String {
+    pack_id(room, LEGACY_ROOM_PACK, "")
+}
+
+/// A room's own packs, both formats, and whether we may change them.
+pub async fn room_own_packs(client: &Client, room: &Room, cache: &PackCache, fetch_missing: bool) -> (Vec<Pack>, bool) {
+    let mut packs = room_packs(room, ROOM_PACK).await;
+    let legacy = room_packs(room, LEGACY_ROOM_PACK).await;
+    if legacy.is_empty() && fetch_missing {
+        packs.extend(fetched_legacy_pack(client, room, cache).await);
+    } else {
+        packs.extend(legacy);
+    }
+    let me = room.own_user_id();
+    let can_edit = match room.power_levels().await {
+        Ok(levels) => [ROOM_PACK, LEGACY_ROOM_PACK]
+            .iter()
+            .all(|t| levels.user_can_send_state(me, StateEventType::from(*t))),
+        Err(_) => false,
+    };
+    (packs, can_edit)
+}
+
+/// The user's own pack, possibly without images.
+pub async fn personal_pack(client: &Client) -> Pack {
+    for event_type in [USER_PACK, LEGACY_USER_PACK] {
+        if let Some(content) = account_data(client, event_type).await
+            && let Some(pack) = parse(&content, "user".to_owned(), None, String::new(), "Personal")
+        {
+            return pack;
+        }
+    }
+    Pack {
+        id: "user".to_owned(),
+        name: "Personal".to_owned(),
+        avatar_url: None,
+        room_id: None,
+        state_key: String::new(),
+        images: Vec::new(),
+    }
+}
+
+/// A pack's whole content as stored, or an empty one.
+async fn stored_content(client: &Client, target: &PackTarget, cache: &PackCache) -> Value {
+    let content = match target {
+        PackTarget::Personal(event_type) => account_data(client, event_type).await,
+        PackTarget::Room { room_id, event_type, state_key } => {
+            let local = match client.get_room(room_id) {
+                Some(room) => room
+                    .get_state_event(StateEventType::from(event_type.as_str()), state_key)
+                    .await
+                    .ok()
+                    .flatten()
+                    .and_then(|raw| {
+                        let json = match &raw {
+                            RawAnySyncOrStrippedState::Sync(raw) => raw.json().get().to_owned(),
+                            RawAnySyncOrStrippedState::Stripped(raw) => raw.json().get().to_owned(),
+                        };
+                        serde_json::from_str::<Value>(&json).ok()?.get("content").cloned()
+                    }),
+                None => None,
+            };
+            match local {
+                Some(c) => Some(c),
+                None if event_type == LEGACY_ROOM_PACK && state_key.is_empty() => {
+                    cache.legacy.lock().await.get(room_id).cloned().flatten()
+                }
+                None => None,
+            }
+        }
+    };
+    content.filter(Value::is_object).unwrap_or_else(|| serde_json::json!({ "images": {} }))
+}
+
+async fn store(client: &Client, target: &PackTarget, content: Value, cache: &PackCache) -> Result<()> {
+    match target {
+        PackTarget::Personal(event_type) => {
+            let raw = matrix_sdk::ruma::serde::Raw::new(&content)
+                .map_err(|e| Error::Media(e.to_string()))?
+                .cast_unchecked();
+            client.account().set_account_data_raw(GlobalAccountDataEventType::from(event_type.as_str()), raw).await?;
+        }
+        PackTarget::Room { room_id, event_type, state_key } => {
+            let room = client.get_room(room_id).ok_or_else(|| Error::UnknownRoom(room_id.to_string()))?;
+            room.send_state_event_raw(event_type, state_key, content.clone()).await?;
+            if event_type == LEGACY_ROOM_PACK && state_key.is_empty() {
+                cache.legacy.lock().await.insert(room_id.clone(), Some(content));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// A shortcode Matrix clients agree on: letters, digits, `_`, `-` and `+`.
+pub fn valid_shortcode(code: &str) -> bool {
+    !code.is_empty() && code.len() <= 64 && code.chars().all(|c| c.is_alphanumeric() || matches!(c, '_' | '-' | '+'))
+}
+
+/// Upload an image and add it to a pack under `shortcode`, replacing any
+/// image already there.
+pub async fn add_image(
+    client: &Client,
+    cache: &PackCache,
+    pack_id: &str,
+    shortcode: &str,
+    data: Vec<u8>,
+    filename: &str,
+    wanted: (bool, bool),
+) -> Result<()> {
+    let shortcode = shortcode.trim().trim_matches(':');
+    if !valid_shortcode(shortcode) {
+        return Err(Error::Media(format!(":{shortcode}: can only have letters, numbers, _, - and +")));
+    }
+    let target = PackTarget::from_id(client, pack_id).await.ok_or_else(|| Error::Media(format!("unknown pack {pack_id}")))?;
+    let dims = imagesize::blob_size(&data).ok();
+    let mime = match imagesize::image_type(&data) {
+        Ok(imagesize::ImageType::Png) => mime::IMAGE_PNG,
+        Ok(imagesize::ImageType::Jpeg) => mime::IMAGE_JPEG,
+        Ok(imagesize::ImageType::Gif) => mime::IMAGE_GIF,
+        Ok(imagesize::ImageType::Webp) => "image/webp".parse().map_err(|_| Error::Media("webp".into()))?,
+        _ => return Err(Error::Media(format!("{filename} isn't a PNG, JPEG, GIF or WebP picture"))),
+    };
+    let size = data.len();
+    let url = client.media().upload(&mime, data, None).await?.content_uri;
+
+    let mut content = stored_content(client, &target, cache).await;
+    let mut image = serde_json::json!({
+        "url": url.to_string(),
+        "body": shortcode,
+        "info": { "mimetype": mime.to_string(), "size": size },
+    });
+    if let Some(d) = dims {
+        image["info"]["w"] = d.width.into();
+        image["info"]["h"] = d.height.into();
+    }
+    // Only say how an image is used when it differs from the pack's default.
+    let pack_usage = usage(content.get("pack").and_then(|p| p.get("usage"))).unwrap_or((true, true));
+    if wanted != pack_usage {
+        let list: Vec<&str> = [(wanted.0, "emoticon"), (wanted.1, "sticker")].iter().filter(|(on, _)| *on).map(|(_, u)| *u).collect();
+        image["usage"] = list.into();
+    }
+    if !content.get("images").is_some_and(Value::is_object) {
+        content["images"] = serde_json::json!({});
+    }
+    content["images"][shortcode] = image;
+    store(client, &target, content, cache).await
+}
+
+pub async fn remove_image(client: &Client, cache: &PackCache, pack_id: &str, shortcode: &str) -> Result<()> {
+    let target = PackTarget::from_id(client, pack_id).await.ok_or_else(|| Error::Media(format!("unknown pack {pack_id}")))?;
+    let mut content = stored_content(client, &target, cache).await;
+    if let Some(images) = content.get_mut("images").and_then(Value::as_object_mut) {
+        images.remove(shortcode);
+    }
+    store(client, &target, content, cache).await
+}
+
 /// Shortcode → URL for the custom emoji a message uses.
 pub type Emotes = BTreeMap<String, String>;
 
@@ -409,6 +594,14 @@ mod tests {
         assert_eq!(pack.name, "Room");
         assert!(pack.images[0].emoticon && pack.images[0].sticker);
         assert!(parse(&json!({ "images": {} }), "id".into(), None, String::new(), "Room").is_none());
+    }
+
+    #[test]
+    fn shortcodes_are_checked() {
+        assert!(valid_shortcode("blob_cat-2+"));
+        assert!(!valid_shortcode(""));
+        assert!(!valid_shortcode("two words"));
+        assert!(!valid_shortcode("a:b"));
     }
 
     #[test]

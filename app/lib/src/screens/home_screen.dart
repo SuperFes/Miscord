@@ -16,6 +16,7 @@ import '../widgets/emoji_picker.dart';
 import '../widgets/channel_list.dart';
 import '../widgets/home_list.dart';
 import '../widgets/new_message_dialog.dart';
+import 'emoji_manager.dart';
 import 'invite_view.dart';
 import 'profile_editor.dart';
 import '../widgets/profile_card.dart';
@@ -198,6 +199,15 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _editProfile() async {
     await Navigator.of(context).push(mediaRoute<void>(context, (_) => ProfileEditor(client: widget.client)));
     _loadProfile();
+  }
+
+  /// Bumped after managing emoji, so the open room reloads its packs.
+  int _packsVersion = 0;
+
+  Future<void> _manageEmoji(EmojiSource source) async {
+    await Navigator.of(context)
+        .push(mediaRoute<void>(context, (_) => EmojiManager(client: widget.client, source: source)));
+    if (mounted) setState(() => _packsVersion++);
   }
 
   void _showOwnProfile(Offset at) {
@@ -628,6 +638,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       room: _room,
                       onMessage: _messageMember,
                       onEditProfile: _editProfile,
+                      packsVersion: _packsVersion,
                       channels: _channelsOf(_room?.serverId),
                       resolveRoom: _roomName,
                       onMatrixLink: _openMatrixLink,
@@ -684,6 +695,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onSelect: _openChannel,
         activitySelected: activity,
         notify: _notify,
+        onEmoji: () => _manageEmoji(ServerEmoji(server.spaceId, server.name ?? 'Server')),
         onActivity: () => _openRoom(
           _OpenRoom(
             roomId: server.spaceId,
@@ -718,10 +730,12 @@ class _Conversation extends StatelessWidget {
     this.onBack,
     this.onMessage,
     this.onEditProfile,
+    this.packsVersion = 0,
   });
 
   final MiscordClient client;
   final _OpenRoom? room;
+  final int packsVersion;
   final ValueChanged<Member>? onMessage;
   final VoidCallback? onEditProfile;
   final List<Channel> channels;
@@ -762,6 +776,7 @@ class _Conversation extends StatelessWidget {
       onBack: onBack,
       onMessage: onMessage,
       onEditProfile: onEditProfile,
+      packsVersion: packsVersion,
       direct: room.direct,
       group: room.group,
     );

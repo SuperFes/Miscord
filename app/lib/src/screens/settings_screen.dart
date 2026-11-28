@@ -7,10 +7,11 @@ import '../theme.dart';
 /// User settings: profile and notifications so far; privacy toggles
 /// (typing, receipts, link previews) join it next.
 class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({super.key, required this.client, this.onEditProfile});
+  const SettingsScreen({super.key, required this.client, this.onEditProfile, this.onManageEmoji});
 
   final MiscordClient client;
   final VoidCallback? onEditProfile;
+  final VoidCallback? onManageEmoji;
 
   @override
   Widget build(BuildContext context) {
@@ -42,6 +43,25 @@ class SettingsScreen extends StatelessWidget {
                     ),
                     trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
                     onTap: onEdit,
+                  ),
+                ),
+              if (onManageEmoji case final onEmoji?)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 24),
+                  child: ListTile(
+                    tileColor: c.sidebar,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    leading: Icon(Icons.emoji_emotions_outlined, color: c.textMuted),
+                    title: Text(
+                      'Your emoji',
+                      style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: Text(
+                      'Custom emoji and stickers you can use in every room',
+                      style: TextStyle(color: c.textMuted),
+                    ),
+                    trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
+                    onTap: onEmoji,
                   ),
                 ),
               NotificationSettings(client: client),

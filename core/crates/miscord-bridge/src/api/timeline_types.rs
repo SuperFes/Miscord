@@ -377,3 +377,12 @@ impl From<miscord_core::emotes::Pack> for ImagePack {
         }
     }
 }
+
+/// A room's own packs, and whether we may change them.
+#[derive(Debug, Clone)]
+pub struct RoomPacks {
+    pub packs: Vec<ImagePack>,
+    pub can_edit: bool,
+    /// The ID to add to when the room has no pack yet.
+    pub new_pack_id: String,
+}

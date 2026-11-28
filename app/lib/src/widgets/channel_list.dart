@@ -17,6 +17,7 @@ class ChannelList extends StatefulWidget {
     required this.activitySelected,
     required this.onActivity,
     this.notify,
+    this.onEmoji,
   });
 
   final Server server;
@@ -27,6 +28,9 @@ class ChannelList extends StatefulWidget {
 
   /// Mark read and notification levels, from the menus; none without it.
   final NotifyActions? notify;
+
+  /// Opens the server's emoji and stickers.
+  final VoidCallback? onEmoji;
 
   @override
   State<ChannelList> createState() => _ChannelListState();
@@ -42,7 +46,7 @@ class _ChannelListState extends State<ChannelList> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ServerHeader(server: s, onActivity: widget.onActivity, notify: widget.notify),
+        ServerHeader(server: s, onActivity: widget.onActivity, notify: widget.notify, onEmoji: widget.onEmoji),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(8, 8, 8, 88),
@@ -168,10 +172,13 @@ class SidebarHeader extends StatelessWidget {
 
 /// A server's header: its name, with a dropdown of server actions.
 class ServerHeader extends StatelessWidget {
-  const ServerHeader({super.key, required this.server, required this.onActivity, this.notify});
+  const ServerHeader({super.key, required this.server, required this.onActivity, this.notify, this.onEmoji});
 
   final Server server;
   final VoidCallback onActivity;
+
+  /// Opens the server's emoji and stickers.
+  final VoidCallback? onEmoji;
   final NotifyActions? notify;
 
   /// The level every joined channel shares, or null when they differ.
@@ -202,6 +209,7 @@ class ServerHeader extends StatelessWidget {
       title: server.name ?? server.spaceId,
       menu: [
         item(Icons.notifications_none_rounded, 'Server activity', onActivity),
+        if (onEmoji case final onEmoji?) item(Icons.emoji_emotions_outlined, 'Emoji and stickers', onEmoji),
         if (notify case final notify?) ...[
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),

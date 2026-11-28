@@ -967,6 +967,41 @@ impl Session {
         Ok(crate::emotes::packs_for(&self.client, &room, &ancestors, &self.packs, sliding).await)
     }
 
+    /// A room's (or server's) own packs, and whether we may change them.
+    pub async fn room_packs(&self, room_id: &str) -> Result<(Vec<crate::emotes::Pack>, bool)> {
+        let id = matrix_sdk::ruma::OwnedRoomId::try_from(room_id)?;
+        let room = self.client.get_room(&id).ok_or_else(|| Error::UnknownRoom(room_id.to_owned()))?;
+        let sliding = self.uses_sliding_sync() == Some(true);
+        Ok(crate::emotes::room_own_packs(&self.client, &room, &self.packs, sliding).await)
+    }
+
+    /// Where to add images in a room that has no pack yet.
+    pub fn new_room_pack_id(&self, room_id: &str) -> Result<String> {
+        Ok(crate::emotes::new_room_pack_id(&matrix_sdk::ruma::OwnedRoomId::try_from(room_id)?))
+    }
+
+    pub async fn personal_pack(&self) -> crate::emotes::Pack {
+        crate::emotes::personal_pack(&self.client).await
+    }
+
+    /// Add an image to a pack by its ID; see [`crate::emotes::new_room_pack_id`]
+    /// for a room that has none yet.
+    pub async fn add_pack_image(
+        &self,
+        pack_id: &str,
+        shortcode: &str,
+        data: Vec<u8>,
+        filename: &str,
+        emoticon: bool,
+        sticker: bool,
+    ) -> Result<()> {
+        crate::emotes::add_image(&self.client, &self.packs, pack_id, shortcode, data, filename, (emoticon, sticker)).await
+    }
+
+    pub async fn remove_pack_image(&self, pack_id: &str, shortcode: &str) -> Result<()> {
+        crate::emotes::remove_image(&self.client, &self.packs, pack_id, shortcode).await
+    }
+
     /// The spaces a room is in, closest first: its category, then its server.
     fn spaces_containing(&self, room_id: &str) -> Vec<matrix_sdk::ruma::OwnedRoomId> {
         let list = self.servers.borrow();

@@ -10,7 +10,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'timeline_types.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `all`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 @freezed
 sealed class EntryContent with _$EntryContent {
@@ -252,6 +252,29 @@ class ReplyPreview {
           sender == other.sender &&
           senderName == other.senderName &&
           body == other.body;
+}
+
+/// A room's own packs, and whether we may change them.
+class RoomPacks {
+  final List<ImagePack> packs;
+  final bool canEdit;
+
+  /// The ID to add to when the room has no pack yet.
+  final String newPackId;
+
+  const RoomPacks({required this.packs, required this.canEdit, required this.newPackId});
+
+  @override
+  int get hashCode => packs.hashCode ^ canEdit.hashCode ^ newPackId.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RoomPacks &&
+          runtimeType == other.runtimeType &&
+          packs == other.packs &&
+          canEdit == other.canEdit &&
+          newPackId == other.newPackId;
 }
 
 @freezed

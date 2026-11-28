@@ -43,6 +43,16 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Accept an invite. A server invite also joins its suggested channels.
   Future<void> acceptInvite({required String roomId});
 
+  /// Upload a picture into a pack under `shortcode`.
+  Future<void> addPackImage({
+    required String packId,
+    required String shortcode,
+    required List<int> data,
+    required String filename,
+    required bool emoticon,
+    required bool sticker,
+  });
+
   /// A message attachment from its `source_json`, decrypted if needed.
   /// `max_size` asks for a thumbnail instead of the whole file.
   Future<Uint8List> attachment({required String sourceJson, int? maxSize});
@@ -90,17 +100,25 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// thread's. Keep the handle while it's on screen.
   Future<RoomTimeline> openTimeline({required String roomId, required TimelineKind kind, String? thread});
 
+  /// Our own pack, which may have no images yet. Its ID is `user`.
+  Future<ImagePack> personalPack();
+
   /// Your display name and avatar.
   Future<Profile> profile();
 
   /// Verify this session with the recovery key or passphrase.
   Future<void> recover({required String key});
 
+  Future<void> removePackImage({required String packId, required String shortcode});
+
   /// Stop pushes to `pushkey`.
   Future<void> removePusher({required String pushkey});
 
   /// While sync is reconnecting, skip the rest of the wait and try now.
   void retrySyncNow();
+
+  /// A room's (or server's) own packs, for managing them.
+  Future<RoomPacks> roomPacks({required String roomId});
 
   /// Downloads a whole attachment, decrypted, to `path`. Parent folders
   /// are created; an existing file is replaced.

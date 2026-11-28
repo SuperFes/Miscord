@@ -153,8 +153,11 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
       enabled everywhere, its own and its server's. Server emoji come first in
       the picker and `:` autocomplete, show inline (big when alone), work as
       reactions; a sticker picker sends `m.sticker`
-  - [ ] Manage packs: upload emoji and stickers to a server or your
-        personal pack, rename and remove them, enable a pack everywhere
+  - [x] Manage packs: upload emoji and stickers to a server (for those
+        allowed to change its state) or your personal pack, and remove them,
+        from the server menu and Settings → Your emoji
+  - [ ] Rename emoji, edit a pack's name and icon, enable a pack everywhere,
+        bulk upload
   - [ ] Animated custom emoji (they show their first frame for now)
 - [~] **Searchable emoji picker** with names, skin tones and recently used
       (names and search are in `emoji.dart`; the picker doesn't use them yet)

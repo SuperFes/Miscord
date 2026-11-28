@@ -20,6 +20,7 @@ import 'package:miscord/src/media.dart';
 import 'package:miscord/src/session_store.dart';
 import 'package:miscord/src/background.dart' show Delivery;
 import 'package:miscord/src/rust/api/auth.dart' show LoginOptions;
+import 'package:miscord/src/screens/emoji_manager.dart';
 import 'package:miscord/src/screens/home_screen.dart';
 import 'package:miscord/src/screens/login_screen.dart';
 import 'package:miscord/src/screens/profile_editor.dart';
@@ -341,6 +342,41 @@ Future<void> _renderLogin(WidgetTester tester) async {
   await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/login.png'));
 }
 
+Future<void> _renderEmojiManager(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(900, 820);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final client = FakeClient();
+  await tester.pumpWidget(
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: _theme(),
+      home: MediaScope(
+        cache: MediaCache(FixtureMedia()),
+        child: EmojiManager(
+          client: client,
+          source: const ServerEmoji('!haven', 'Nerd Haven'),
+          pickImage: () async => (File('test/fixtures/avatar3.png').readAsBytesSync(), 'Party Parrot.png'),
+        ),
+      ),
+    ),
+  );
+  await _settleImages(tester);
+  await expectLater(find.byType(EmojiManager), matchesGoldenFile('goldens/emoji_manager.png'));
+
+  // Uploading suggests a name from the file and adds it to the server's pack.
+  await tester.tap(find.text('Upload'));
+  for (var i = 0; i < 4; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  expect(find.widgetWithText(TextField, 'party_parrot'), findsOneWidget);
+  await tester.tap(find.text('Add'));
+  for (var i = 0; i < 4; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  expect(client.added, [('!haven|m.room.image_pack|', 'party_parrot', true, false)]);
+}
+
 Future<void> _renderProfileEditor(WidgetTester tester) async {
   tester.view.physicalSize = const Size(1100, 900);
   tester.view.devicePixelRatio = 1;
@@ -454,6 +490,8 @@ void main() {
       capture: find.byType(MaterialApp),
     );
   });
+
+  testWidgets('server emoji manager and uploading', _renderEmojiManager);
 
   testWidgets('sticker picker', (tester) async {
     await _render(

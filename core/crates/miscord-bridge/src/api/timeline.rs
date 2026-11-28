@@ -9,7 +9,7 @@ use miscord_core::threads::ThreadList as CoreThreadList;
 use miscord_core::timeline::{RoomTimeline as CoreTimeline, Upload};
 
 use crate::api::client::{on_runtime, MiscordClient, RUNTIME};
-use crate::api::timeline_types::{ImagePack, ItemId, PackImage, ThreadItem, TimelineDiff, TimelineKind};
+use crate::api::timeline_types::{ImagePack, ItemId, PackImage, RoomPacks, ThreadItem, TimelineDiff, TimelineKind};
 use crate::frb_generated::StreamSink;
 
 #[frb(opaque)]
@@ -36,6 +36,45 @@ impl MiscordClient {
         let session = self.session();
         let packs = on_runtime(async move { session.image_packs(&room_id).await }).await?;
         Ok(packs.into_iter().map(Into::into).collect())
+    }
+
+    /// A room's (or server's) own packs, for managing them.
+    pub async fn room_packs(&self, room_id: String) -> anyhow::Result<RoomPacks> {
+        let session = self.session();
+        let (packs, can_edit, new_pack_id) = on_runtime(async move {
+            let (packs, can_edit) = session.room_packs(&room_id).await?;
+            anyhow::Ok((packs, can_edit, session.new_room_pack_id(&room_id)?))
+        })
+        .await?;
+        Ok(RoomPacks { packs: packs.into_iter().map(Into::into).collect(), can_edit, new_pack_id })
+    }
+
+    /// Our own pack, which may have no images yet. Its ID is `user`.
+    pub async fn personal_pack(&self) -> ImagePack {
+        let session = self.session();
+        on_runtime(async move { session.personal_pack().await }).await.into()
+    }
+
+    /// Upload a picture into a pack under `shortcode`.
+    pub async fn add_pack_image(
+        &self,
+        pack_id: String,
+        shortcode: String,
+        data: Vec<u8>,
+        filename: String,
+        emoticon: bool,
+        sticker: bool,
+    ) -> anyhow::Result<()> {
+        let session = self.session();
+        Ok(on_runtime(async move {
+            session.add_pack_image(&pack_id, &shortcode, data, &filename, emoticon, sticker).await
+        })
+        .await?)
+    }
+
+    pub async fn remove_pack_image(&self, pack_id: String, shortcode: String) -> anyhow::Result<()> {
+        let session = self.session();
+        Ok(on_runtime(async move { session.remove_pack_image(&pack_id, &shortcode).await }).await?)
     }
 
     /// A joined room's threads. Keep the handle while the list is on screen.

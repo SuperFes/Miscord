@@ -36,6 +36,7 @@ class RoomView extends StatefulWidget {
     this.onBack,
     this.onMessage,
     this.onEditProfile,
+    this.packsVersion = 0,
     this.direct = false,
     this.group = false,
   });
@@ -63,6 +64,9 @@ class RoomView extends StatefulWidget {
 
   /// Opens the profile editor, from our own card.
   final VoidCallback? onEditProfile;
+
+  /// Changes when packs may have changed, to load them again.
+  final int packsVersion;
 
   /// A DM, and whether it's a group one.
   final bool direct;
@@ -106,7 +110,11 @@ class _RoomViewState extends State<RoomView> {
   @override
   void didUpdateWidget(RoomView old) {
     super.didUpdateWidget(old);
-    if (old.roomId != widget.roomId || old.kind != widget.kind) _open();
+    if (old.roomId != widget.roomId || old.kind != widget.kind) {
+      _open();
+    } else if (old.packsVersion != widget.packsVersion) {
+      _loadPacks(widget.roomId);
+    }
   }
 
   @override

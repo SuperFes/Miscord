@@ -629,3 +629,58 @@ async fn sliding_sync_packs_reach_channels() {
 async fn plain_sync_packs_reach_channels() {
     packs_reach_channels(false).await;
 }
+
+/// Server admins can add emoji and stickers to the server's pack, members
+/// can't, and anyone can fill their personal pack.
+#[tokio::test(flavor = "multi_thread")]
+async fn packs_can_be_managed() {
+    const PNG: &[u8] = include_bytes!("../../../../app/test/fixtures/avatar1.png");
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "emojiadmin").await;
+    let member = register(&hs, "emojimember").await;
+    let space = create_room(&owner, "Managed", true, &[member.user_id().unwrap().to_owned()]).await;
+    let channel = create_room(&owner, "general", false, &[member.user_id().unwrap().to_owned()]).await;
+    add_child(&owner, &space, &channel).await;
+    member.join_room_by_id(&space).await.unwrap();
+    member.join_room_by_id(&channel).await.unwrap();
+
+    let admin = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    wait_for(&admin, "the server", |list| list.servers.iter().any(|s| s.space_id == space.as_str())).await;
+    let (packs, can_edit) = admin.room_packs(space.as_str()).await.unwrap();
+    assert!(packs.is_empty() && can_edit);
+
+    let new_pack = miscord_core::emotes::new_room_pack_id(&space);
+    admin.add_pack_image(&new_pack, ":wave:", PNG.to_vec(), "wave.png", true, false).await.unwrap();
+    admin.add_pack_image(&new_pack, "big_wave", PNG.to_vec(), "wave.png", false, true).await.unwrap();
+    assert!(admin.add_pack_image(&new_pack, "no spaces", PNG.to_vec(), "x.png", true, false).await.is_err());
+    assert!(admin.add_pack_image(&new_pack, "text", b"hello".to_vec(), "x.txt", true, false).await.is_err());
+
+    let (packs, _) = admin.room_packs(space.as_str()).await.unwrap();
+    let images: Vec<_> = packs[0].images.iter().map(|i| (i.shortcode.as_str(), i.emoticon, i.sticker)).collect();
+    assert_eq!(images, [("big_wave", false, true), ("wave", true, false)]);
+    assert!(packs[0].images[1].width.is_some(), "sizes are recorded");
+
+    admin.remove_pack_image(&packs[0].id, "big_wave").await.unwrap();
+    admin.add_pack_image("user", "mine", PNG.to_vec(), "mine.png", true, true).await.unwrap();
+
+    // A member sees the server's emoji in its channels but can't change them.
+    let viewer = start(&hs, &localpart(&member), &scratch_dir(), false).await;
+    wait_for(&viewer, "the server", |list| list.servers.iter().any(|s| s.space_id == space.as_str())).await;
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        let packs = viewer.image_packs(channel.as_str()).await.unwrap();
+        let codes: Vec<_> = packs.iter().flat_map(|p| p.images.iter().map(|i| i.shortcode.clone())).collect();
+        if codes == ["wave"] {
+            break;
+        }
+        assert!(tokio::time::Instant::now() < deadline, "server emoji missing: {codes:?}");
+        tokio::time::sleep(Duration::from_millis(300)).await;
+    }
+    assert!(!viewer.room_packs(space.as_str()).await.unwrap().1, "members can't edit the server's emoji");
+
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while admin.personal_pack().await.images.is_empty() {
+        assert!(tokio::time::Instant::now() < deadline, "personal pack never updated");
+        tokio::time::sleep(Duration::from_millis(300)).await;
+    }
+}

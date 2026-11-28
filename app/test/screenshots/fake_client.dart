@@ -712,6 +712,23 @@ class FakeClient implements MiscordClient {
   Future<List<ImagePack>> imagePacks({required String roomId}) async => samplePacks;
 
   @override
+  Future<RoomPacks> roomPacks({required String roomId}) async =>
+      RoomPacks(packs: samplePacks, canEdit: true, newPackId: '$roomId|im.ponies.room_emotes|');
+
+  /// Pictures added through the emoji manager: pack, shortcode, emoji, sticker.
+  final added = <(String, String, bool, bool)>[];
+
+  @override
+  Future<void> addPackImage({
+    required String packId,
+    required String shortcode,
+    required List<int> data,
+    required String filename,
+    required bool emoticon,
+    required bool sticker,
+  }) async => added.add((packId, shortcode, emoticon, sticker));
+
+  @override
   Future<List<Profile>> searchUsers({required String term}) async => [
     for (final p in sampleProfiles)
       if ('${p.displayName} ${p.userId}'.toLowerCase().contains(term.toLowerCase())) p,
