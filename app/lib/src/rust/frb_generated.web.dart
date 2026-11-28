@@ -36,6 +36,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_RoomTimelinePtr =>
       wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline;
 
+  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_ThreadListPtr =>
+      wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList;
+
   @protected
   AnyhowException dco_decode_AnyhowException(dynamic raw);
 
@@ -55,6 +58,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  ThreadList dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
+    dynamic raw,
+  );
+
+  @protected
   MiscordClient dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
     dynamic raw,
   );
@@ -70,6 +78,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  ThreadList dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(dynamic raw);
+
+  @protected
   MiscordClient dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(dynamic raw);
 
   @protected
@@ -79,7 +90,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RoomTimeline dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(dynamic raw);
 
   @protected
+  ThreadList dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(dynamic raw);
+
+  @protected
   RustStreamSink<List<String>> dco_decode_StreamSink_list_String_Sse(dynamic raw);
+
+  @protected
+  RustStreamSink<List<ThreadItem>> dco_decode_StreamSink_list_thread_item_Sse(dynamic raw);
 
   @protected
   RustStreamSink<List<TimelineDiff>> dco_decode_StreamSink_list_timeline_diff_Sse(dynamic raw);
@@ -122,6 +139,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ReplyPreview dco_decode_box_autoadd_reply_preview(dynamic raw);
+
+  @protected
+  ThreadEvent dco_decode_box_autoadd_thread_event(dynamic raw);
+
+  @protected
+  ThreadSummary dco_decode_box_autoadd_thread_summary(dynamic raw);
 
   @protected
   TimelineEntry dco_decode_box_autoadd_timeline_entry(dynamic raw);
@@ -205,6 +228,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Server> dco_decode_list_server(dynamic raw);
 
   @protected
+  List<ThreadItem> dco_decode_list_thread_item(dynamic raw);
+
+  @protected
   List<TimelineDiff> dco_decode_list_timeline_diff(dynamic raw);
 
   @protected
@@ -247,6 +273,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ReplyPreview? dco_decode_opt_box_autoadd_reply_preview(dynamic raw);
 
   @protected
+  ThreadEvent? dco_decode_opt_box_autoadd_thread_event(dynamic raw);
+
+  @protected
+  ThreadSummary? dco_decode_opt_box_autoadd_thread_summary(dynamic raw);
+
+  @protected
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
 
   @protected
@@ -284,6 +316,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SyncStatus dco_decode_sync_status(dynamic raw);
+
+  @protected
+  ThreadEvent dco_decode_thread_event(dynamic raw);
+
+  @protected
+  ThreadItem dco_decode_thread_item(dynamic raw);
+
+  @protected
+  ThreadSummary dco_decode_thread_summary(dynamic raw);
 
   @protected
   TimelineDiff dco_decode_timeline_diff(dynamic raw);
@@ -334,6 +375,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  ThreadList sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   MiscordClient sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
     SseDeserializer deserializer,
   );
@@ -345,6 +391,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RoomTimeline sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ThreadList sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
     SseDeserializer deserializer,
   );
 
@@ -364,7 +415,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  ThreadList sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   RustStreamSink<List<String>> sse_decode_StreamSink_list_String_Sse(SseDeserializer deserializer);
+
+  @protected
+  RustStreamSink<List<ThreadItem>> sse_decode_StreamSink_list_thread_item_Sse(SseDeserializer deserializer);
 
   @protected
   RustStreamSink<List<TimelineDiff>> sse_decode_StreamSink_list_timeline_diff_Sse(SseDeserializer deserializer);
@@ -407,6 +466,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ReplyPreview sse_decode_box_autoadd_reply_preview(SseDeserializer deserializer);
+
+  @protected
+  ThreadEvent sse_decode_box_autoadd_thread_event(SseDeserializer deserializer);
+
+  @protected
+  ThreadSummary sse_decode_box_autoadd_thread_summary(SseDeserializer deserializer);
 
   @protected
   TimelineEntry sse_decode_box_autoadd_timeline_entry(SseDeserializer deserializer);
@@ -490,6 +555,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Server> sse_decode_list_server(SseDeserializer deserializer);
 
   @protected
+  List<ThreadItem> sse_decode_list_thread_item(SseDeserializer deserializer);
+
+  @protected
   List<TimelineDiff> sse_decode_list_timeline_diff(SseDeserializer deserializer);
 
   @protected
@@ -532,6 +600,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ReplyPreview? sse_decode_opt_box_autoadd_reply_preview(SseDeserializer deserializer);
 
   @protected
+  ThreadEvent? sse_decode_opt_box_autoadd_thread_event(SseDeserializer deserializer);
+
+  @protected
+  ThreadSummary? sse_decode_opt_box_autoadd_thread_summary(SseDeserializer deserializer);
+
+  @protected
   int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
 
   @protected
@@ -569,6 +643,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SyncStatus sse_decode_sync_status(SseDeserializer deserializer);
+
+  @protected
+  ThreadEvent sse_decode_thread_event(SseDeserializer deserializer);
+
+  @protected
+  ThreadItem sse_decode_thread_item(SseDeserializer deserializer);
+
+  @protected
+  ThreadSummary sse_decode_thread_summary(SseDeserializer deserializer);
 
   @protected
   TimelineDiff sse_decode_timeline_diff(SseDeserializer deserializer);
@@ -622,6 +705,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
+    ThreadList self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
     MiscordClient self,
     SseSerializer serializer,
@@ -636,6 +725,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
     RoomTimeline self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
+    ThreadList self,
     SseSerializer serializer,
   );
 
@@ -658,7 +753,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
+    ThreadList self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_StreamSink_list_String_Sse(RustStreamSink<List<String>> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_StreamSink_list_thread_item_Sse(RustStreamSink<List<ThreadItem>> self, SseSerializer serializer);
 
   @protected
   void sse_encode_StreamSink_list_timeline_diff_Sse(RustStreamSink<List<TimelineDiff>> self, SseSerializer serializer);
@@ -704,6 +808,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_reply_preview(ReplyPreview self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_thread_event(ThreadEvent self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_thread_summary(ThreadSummary self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_timeline_entry(TimelineEntry self, SseSerializer serializer);
@@ -787,6 +897,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_server(List<Server> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_thread_item(List<ThreadItem> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_timeline_diff(List<TimelineDiff> self, SseSerializer serializer);
 
   @protected
@@ -829,6 +942,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_reply_preview(ReplyPreview? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_thread_event(ThreadEvent? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_thread_summary(ThreadSummary? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
 
   @protected
@@ -866,6 +985,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_sync_status(SyncStatus self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_thread_event(ThreadEvent self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_thread_item(ThreadItem self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_thread_summary(ThreadSummary self, SseSerializer serializer);
 
   @protected
   void sse_encode_timeline_diff(TimelineDiff self, SseSerializer serializer);
@@ -932,6 +1060,16 @@ class RustLibWire implements BaseWire {
     int ptr,
   ) => wasmModule
       .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(ptr);
+
+  void rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
+    int ptr,
+  ) => wasmModule
+      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(ptr);
+
+  void rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
+    int ptr,
+  ) => wasmModule
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(ptr);
 }
 
 @JS('wasm_bindgen')
@@ -957,4 +1095,10 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
 
   external void
   rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(int ptr);
+
+  external void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(int ptr);
+
+  external void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(int ptr);
 }

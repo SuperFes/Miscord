@@ -24,6 +24,7 @@ class Composer extends StatefulWidget {
     required this.controller,
     required this.roomName,
     this.roomPrefix = '#',
+    this.hint,
     required this.onError,
     this.members = const [],
     this.channels = const [],
@@ -34,6 +35,9 @@ class Composer extends StatefulWidget {
 
   /// Before the name in the placeholder: `#` for channels, `@` for DMs.
   final String roomPrefix;
+
+  /// Placeholder text instead of "Message #room".
+  final String? hint;
   final ValueChanged<String> onError;
 
   /// Who `@` suggests.
@@ -374,7 +378,7 @@ class _ComposerState extends State<Composer> {
                       ),
                       style: TextStyle(color: c.text, fontSize: 15),
                       decoration: InputDecoration(
-                        hintText: 'Message ${widget.roomPrefix}${widget.roomName}',
+                        hintText: widget.hint ?? 'Message ${widget.roomPrefix}${widget.roomName}',
                         hintStyle: TextStyle(color: c.textFaint),
                         filled: false,
                         border: InputBorder.none,

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../links.dart';
+import '../media.dart';
 import '../rust/api/client.dart';
 import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
@@ -8,6 +9,7 @@ import '../theme.dart';
 import '../widgets/roles.dart';
 import 'composer.dart';
 import 'message_list.dart';
+import 'threads.dart';
 import 'timeline_controller.dart';
 import 'typing.dart';
 import 'uploads.dart';
@@ -77,6 +79,13 @@ class _RoomViewState extends State<RoomView> {
   bool _membersInRooms = true;
   bool _membersInDms = false;
 
+  /// The thread open beside the channel, and whether it came from the list.
+  ({String rootId, String title, bool fromList})? _thread;
+  bool _threadsOpen = false;
+
+  /// Wide enough for side panels; narrower, they open as pages.
+  bool _wide = false;
+
   bool get _showMembers => widget._oneToOne ? _membersInDms : _membersInRooms;
 
   @override
@@ -105,6 +114,8 @@ class _RoomViewState extends State<RoomView> {
       _error = null;
       _members = null;
       _memberById = const {};
+      _thread = null;
+      _threadsOpen = false;
     });
     _loadMembers(roomId);
     try {
@@ -142,9 +153,84 @@ class _RoomViewState extends State<RoomView> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Member? _memberOf(String userId) => _memberById[userId];
+
+  Widget _threadPanel(String rootId, String title, {required VoidCallback onClose, VoidCallback? onBack}) =>
+      ThreadPanel(
+        key: ValueKey(('thread', widget.roomId, rootId)),
+        client: widget.client,
+        roomId: widget.roomId,
+        rootId: rootId,
+        title: title,
+        roomName: widget.name,
+        kind: widget.kind,
+        resolveRoom: widget.resolveRoom,
+        onClose: onClose,
+        onBack: onBack,
+        onError: _toast,
+        memberOf: _memberOf,
+        members: _memberById.values.toList(),
+        channels: widget.channels,
+        onMatrixLink: widget.onMatrixLink,
+      );
+
+  Widget _threadList({required VoidCallback onClose, required void Function(String rootId, String title) onOpen}) =>
+      ThreadListPanel(
+        key: ValueKey(('threads', widget.roomId)),
+        client: widget.client,
+        roomId: widget.roomId,
+        roomName: widget.name,
+        memberOf: _memberOf,
+        onClose: onClose,
+        onOpen: onOpen,
+      );
+
+  void _push(Widget Function(BuildContext page) build) {
+    // The page sits above HomeScreen, outside its media cache.
+    final media = MediaScope.maybeOf(context);
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (page) {
+          final scaffold = Scaffold(
+            backgroundColor: context.colors.chat,
+            body: SafeArea(child: build(page)),
+          );
+          return media == null ? scaffold : MediaScope(cache: media, child: scaffold);
+        },
+      ),
+    );
+  }
+
+  /// Open a thread beside the channel, or as its own page on a phone.
+  void _openThread(String rootId, String title, {bool fromList = false}) {
+    if (_wide) {
+      setState(() => _thread = (rootId: rootId, title: title, fromList: fromList));
+      return;
+    }
+    _push((page) => _threadPanel(rootId, title, onClose: () => Navigator.pop(page)));
+  }
+
+  void _toggleThreads() {
+    if (_wide) {
+      setState(() {
+        _threadsOpen = !(_threadsOpen && _thread == null);
+        _thread = null;
+      });
+      return;
+    }
+    _push(
+      (page) => _threadList(
+        onClose: () => Navigator.pop(page),
+        onOpen: (rootId, title) => _openThread(rootId, title, fromList: true),
+      ),
+    );
+  }
+
   void _toggleMembers(bool column) {
     if (column) {
       setState(() {
+        _thread = null;
+        _threadsOpen = false;
         if (widget._oneToOne) {
           _membersInDms = !_membersInDms;
         } else {
@@ -181,7 +267,10 @@ class _RoomViewState extends State<RoomView> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final column = constraints.maxWidth >= _memberColumnMinWidth;
-        final membersOpen = column && _showMembers;
+        _wide = column;
+        final thread = column ? _thread : null;
+        final threadsOpen = column && _threadsOpen && thread == null;
+        final membersOpen = column && _showMembers && thread == null && !threadsOpen;
         return Container(
           color: c.chat,
           child: Column(
@@ -203,6 +292,8 @@ class _RoomViewState extends State<RoomView> {
                     : widget.topic,
                 membersOpen: membersOpen,
                 onToggleMembers: () => _toggleMembers(column),
+                threadsOpen: threadsOpen || thread != null,
+                onToggleThreads: widget._activity ? null : _toggleThreads,
                 onBack: widget.onBack,
               ),
               Expanded(
@@ -229,9 +320,15 @@ class _RoomViewState extends State<RoomView> {
                                   roomName: widget.name,
                                   onError: _toast,
                                   resolveRoom: widget.resolveRoom,
-                                  memberOf: (userId) => _memberById[userId],
+                                  memberOf: _memberOf,
                                   onMatrixLink: widget.onMatrixLink,
                                   memoryKey: '${widget.roomId}/${widget.kind.name}',
+                                  onOpenThread: widget._activity
+                                      ? null
+                                      : (e) => switch (e.id) {
+                                          ItemId_Event(:final field0) => _openThread(field0, threadTitle(e)),
+                                          ItemId_Transaction() => null,
+                                        },
                                 ),
                               },
                             ),
@@ -251,6 +348,32 @@ class _RoomViewState extends State<RoomView> {
                         ),
                       ),
                     ),
+                    if (thread != null || threadsOpen)
+                      Container(
+                        width: threadPanelWidth,
+                        decoration: BoxDecoration(
+                          border: Border(left: BorderSide(color: c.border)),
+                        ),
+                        child: thread != null
+                            ? _threadPanel(
+                                thread.rootId,
+                                thread.title,
+                                onClose: () => setState(() {
+                                  _thread = null;
+                                  _threadsOpen = false;
+                                }),
+                                onBack: thread.fromList
+                                    ? () => setState(() {
+                                        _thread = null;
+                                        _threadsOpen = true;
+                                      })
+                                    : null,
+                              )
+                            : _threadList(
+                                onClose: () => setState(() => _threadsOpen = false),
+                                onOpen: (rootId, title) => _openThread(rootId, title, fromList: true),
+                              ),
+                      ),
                     if (membersOpen)
                       MemberList(groups: _members, me: widget.client.userId(), onMessage: widget.onMessage),
                   ],
@@ -273,6 +396,8 @@ class RoomHeader extends StatelessWidget {
     this.onBack,
     this.membersOpen = false,
     this.onToggleMembers,
+    this.threadsOpen = false,
+    this.onToggleThreads,
   });
 
   final String? name;
@@ -285,6 +410,8 @@ class RoomHeader extends StatelessWidget {
   final VoidCallback? onBack;
   final bool membersOpen;
   final VoidCallback? onToggleMembers;
+  final bool threadsOpen;
+  final VoidCallback? onToggleThreads;
 
   @override
   Widget build(BuildContext context) {
@@ -337,6 +464,12 @@ class RoomHeader extends StatelessWidget {
               ),
             ] else
               const Spacer(),
+            if (onToggleThreads != null)
+              IconButton(
+                tooltip: 'Threads',
+                onPressed: onToggleThreads,
+                icon: Icon(threadIcon, size: 22, color: threadsOpen ? c.text : c.textMuted),
+              ),
             if (onToggleMembers != null)
               IconButton(
                 tooltip: membersOpen ? 'Hide member list' : 'Show member list',

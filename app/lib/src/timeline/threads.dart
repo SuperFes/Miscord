@@ -1,0 +1,579 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../links.dart';
+import '../rust/api/client.dart';
+import '../rust/api/timeline.dart';
+import '../rust/api/timeline_types.dart';
+import '../rust/api/types.dart';
+import '../theme.dart';
+import '../widgets/avatar.dart';
+import 'composer.dart';
+import 'message_list.dart';
+import 'timeline_controller.dart';
+import 'typing.dart';
+
+const threadIcon = Icons.forum_outlined;
+
+/// Width of the thread and thread list panels beside the channel.
+const threadPanelWidth = 420.0;
+
+/// The current time, for "5m ago"; tests pin it.
+@visibleForTesting
+DateTime Function() clock = DateTime.now;
+
+/// "just now", "5m ago", "3h ago", "2d ago", then the date.
+String ago(BuildContext context, BigInt timestampMs) {
+  final time = DateTime.fromMillisecondsSinceEpoch(timestampMs.toInt());
+  final gap = clock().difference(time);
+  if (gap.inMinutes < 1) return 'just now';
+  if (gap.inHours < 1) return '${gap.inMinutes}m ago';
+  if (gap.inDays < 1) return '${gap.inHours}h ago';
+  if (gap.inDays < 7) return '${gap.inDays}d ago';
+  return MaterialLocalizations.of(context).formatCompactDate(time);
+}
+
+String _replies(int n) => n == 1 ? '1 reply' : '$n replies';
+
+/// A thread's name, Discord-style: the start of the message it grew from.
+String threadTitle(EventEntry root) {
+  final text = switch (root.content) {
+    EntryContent_Text(:final body) => body,
+    EntryContent_Media(:final caption, :final filename) => caption ?? filename,
+    EntryContent_Sticker(:final body) => body,
+    EntryContent_Poll(:final question) => question,
+    _ => '',
+  };
+  final line = text.replaceAll('\n', ' ').trim();
+  return line.isEmpty ? 'Thread' : line;
+}
+
+/// Under a message that starts a thread: the reply count and the newest reply.
+class ThreadChip extends StatelessWidget {
+  const ThreadChip({super.key, required this.thread, required this.onTap, this.memberOf});
+
+  final ThreadSummary thread;
+  final VoidCallback onTap;
+  final Member? Function(String userId)? memberOf;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final latest = thread.latest;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 480),
+      child: Material(
+        color: c.panel,
+        borderRadius: BorderRadius.circular(6),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(6),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(10, 7, 10, 7),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: c.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(threadIcon, size: 15, color: c.accent),
+                    const SizedBox(width: 6),
+                    Text(
+                      _replies(thread.replies),
+                      style: TextStyle(color: c.accent, fontWeight: FontWeight.w600, fontSize: 13),
+                    ),
+                    Icon(Icons.chevron_right_rounded, size: 16, color: c.accent),
+                  ],
+                ),
+                if (latest != null) ...[const SizedBox(height: 4), _LatestLine(event: latest, memberOf: memberOf)],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Avatar, name, one line of text and how long ago.
+class _LatestLine extends StatelessWidget {
+  const _LatestLine({required this.event, this.memberOf});
+
+  final ThreadEvent event;
+  final Member? Function(String userId)? memberOf;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final member = memberOf?.call(event.sender);
+    final name = displayName(event.sender, member?.name ?? event.senderName);
+    return Row(
+      children: [
+        Avatar(userId: event.sender, name: name, mxc: member?.avatarUrl ?? event.senderAvatar, size: 18),
+        const SizedBox(width: 6),
+        Text(
+          name,
+          style: TextStyle(color: userColor(event.sender), fontWeight: FontWeight.w600, fontSize: 13),
+        ),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            event.body.replaceAll('\n', ' '),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: c.textMuted, fontSize: 13),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(ago(context, event.timestampMs), style: TextStyle(color: c.textFaint, fontSize: 12)),
+      ],
+    );
+  }
+}
+
+/// Header of the thread and thread list panels.
+class _PanelHeader extends StatelessWidget {
+  const _PanelHeader({required this.title, required this.onClose, this.subtitle, this.onBack});
+
+  final String title;
+  final String? subtitle;
+  final VoidCallback onClose;
+  final VoidCallback? onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      height: 48,
+      padding: EdgeInsets.only(left: onBack == null ? 16 : 4, right: 4),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: c.border)),
+      ),
+      child: Row(
+        children: [
+          if (onBack != null)
+            IconButton(
+              tooltip: 'Back',
+              onPressed: onBack,
+              icon: Icon(Icons.arrow_back_rounded, color: c.textMuted),
+            ),
+          Icon(threadIcon, color: c.textFaint, size: 20),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: subtitle == null ? 16 : 15),
+                ),
+                if (subtitle != null)
+                  Text(
+                    subtitle!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: c.textMuted, fontSize: 12),
+                  ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Close',
+            onPressed: onClose,
+            icon: Icon(Icons.close_rounded, color: c.textMuted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One thread: its messages from the root on, and a composer that replies in it.
+class ThreadPanel extends StatefulWidget {
+  const ThreadPanel({
+    super.key,
+    required this.client,
+    required this.roomId,
+    required this.rootId,
+    required this.title,
+    required this.roomName,
+    required this.kind,
+    required this.resolveRoom,
+    required this.onClose,
+    required this.onError,
+    this.onBack,
+    this.memberOf,
+    this.members = const [],
+    this.channels = const [],
+    this.onMatrixLink,
+  });
+
+  final MiscordClient client;
+  final String roomId;
+  final String rootId;
+  final String title;
+
+  /// The channel the thread is in, shown beside its title.
+  final String roomName;
+  final TimelineKind kind;
+  final String? Function(String roomId) resolveRoom;
+  final VoidCallback onClose;
+  final ValueChanged<String> onError;
+
+  /// Back to the thread list, when the thread was opened from it.
+  final VoidCallback? onBack;
+  final Member? Function(String userId)? memberOf;
+  final List<Member> members;
+  final List<Channel> channels;
+  final bool Function(MatrixLink link)? onMatrixLink;
+
+  @override
+  State<ThreadPanel> createState() => _ThreadPanelState();
+}
+
+class _ThreadPanelState extends State<ThreadPanel> {
+  TimelineController? _controller;
+  Object? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _open();
+  }
+
+  @override
+  void didUpdateWidget(ThreadPanel old) {
+    super.didUpdateWidget(old);
+    if (old.roomId != widget.roomId || old.rootId != widget.rootId) _open();
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _open() async {
+    final rootId = widget.rootId;
+    _controller?.dispose();
+    setState(() {
+      _controller = null;
+      _error = null;
+    });
+    try {
+      final timeline = await widget.client.openTimeline(roomId: widget.roomId, kind: widget.kind, thread: rootId);
+      if (!mounted || widget.rootId != rootId) {
+        timeline.dispose();
+        return;
+      }
+      setState(() => _controller = TimelineController(timeline));
+    } catch (e) {
+      if (mounted && widget.rootId == rootId) setState(() => _error = e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final controller = _controller;
+    return Container(
+      color: c.chat,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _PanelHeader(
+            title: widget.title,
+            subtitle: '#${widget.roomName}',
+            onClose: widget.onClose,
+            onBack: widget.onBack,
+          ),
+          Expanded(
+            child: switch ((controller, _error)) {
+              (_, final Object error) => Center(
+                child: Text('Couldn\'t open this thread: $error', style: TextStyle(color: c.textMuted)),
+              ),
+              (null, _) => const Center(child: CircularProgressIndicator()),
+              (final TimelineController controller, _) => MessageList(
+                key: ValueKey(('thread', widget.roomId, widget.rootId)),
+                controller: controller,
+                roomName: widget.roomName,
+                onError: widget.onError,
+                resolveRoom: widget.resolveRoom,
+                memberOf: widget.memberOf,
+                onMatrixLink: widget.onMatrixLink,
+                memoryKey: '${widget.roomId}/thread/${widget.rootId}',
+                inThread: true,
+              ),
+            },
+          ),
+          if (controller != null) ...[
+            Composer(
+              key: ValueKey(('thread', widget.rootId)),
+              controller: controller,
+              roomName: widget.roomName,
+              hint: 'Reply in thread',
+              onError: widget.onError,
+              members: widget.members,
+              channels: widget.channels,
+            ),
+            TypingIndicator(controller: controller, memberOf: widget.memberOf),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// A channel's threads, most recently active first.
+class ThreadListPanel extends StatefulWidget {
+  const ThreadListPanel({
+    super.key,
+    required this.client,
+    required this.roomId,
+    required this.roomName,
+    required this.onOpen,
+    required this.onClose,
+    this.memberOf,
+  });
+
+  final MiscordClient client;
+  final String roomId;
+  final String roomName;
+
+  /// Called with the root's event ID and the thread's title.
+  final void Function(String rootId, String title) onOpen;
+  final VoidCallback onClose;
+  final Member? Function(String userId)? memberOf;
+
+  @override
+  State<ThreadListPanel> createState() => _ThreadListPanelState();
+}
+
+class _ThreadListPanelState extends State<ThreadListPanel> {
+  ThreadList? _list;
+  StreamSubscription<List<ThreadItem>>? _sub;
+  List<ThreadItem> _items = const [];
+  bool _loading = true;
+  bool _end = false;
+  Object? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _open();
+  }
+
+  @override
+  void didUpdateWidget(ThreadListPanel old) {
+    super.didUpdateWidget(old);
+    if (old.roomId != widget.roomId) _open();
+  }
+
+  @override
+  void dispose() {
+    _close();
+    super.dispose();
+  }
+
+  void _close() {
+    _sub?.cancel();
+    _list?.dispose();
+    _sub = null;
+    _list = null;
+  }
+
+  Future<void> _open() async {
+    final roomId = widget.roomId;
+    _close();
+    setState(() {
+      _items = const [];
+      _loading = true;
+      _end = false;
+      _error = null;
+    });
+    try {
+      final list = await widget.client.openThreads(roomId: roomId);
+      if (!mounted || widget.roomId != roomId) {
+        list.dispose();
+        return;
+      }
+      _list = list;
+      _sub = list.watch().listen((items) {
+        if (mounted) setState(() => _items = items);
+      });
+      await _more();
+    } catch (e) {
+      if (mounted && widget.roomId == roomId) setState(() => _error = e);
+    }
+  }
+
+  Future<void> _more() async {
+    final list = _list;
+    if (list == null || _end) return;
+    setState(() => _loading = true);
+    try {
+      final end = await list.paginate();
+      if (mounted) setState(() => _end = end);
+    } catch (e) {
+      if (mounted) setState(() => _error = e);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final Widget body;
+    if (_error != null && _items.isEmpty) {
+      body = Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text('Couldn\'t load threads: $_error', style: TextStyle(color: c.textMuted)),
+        ),
+      );
+    } else if (_items.isEmpty && _loading) {
+      body = const Center(child: CircularProgressIndicator());
+    } else if (_items.isEmpty) {
+      body = Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(threadIcon, size: 48, color: c.textFaint),
+              const SizedBox(height: 12),
+              Text(
+                'No threads yet',
+                style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: 16),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Start one from any message with "Create thread".',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: c.textMuted),
+              ),
+            ],
+          ),
+        ),
+      );
+    } else {
+      body = NotificationListener<ScrollNotification>(
+        onNotification: (n) {
+          if (!_loading && !_end && n.metrics.extentAfter < 300) _more();
+          return false;
+        },
+        child: ListView.builder(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          itemCount: _items.length + (_end ? 0 : 1),
+          itemBuilder: (context, i) {
+            if (i == _items.length) {
+              return Padding(
+                padding: const EdgeInsets.all(16),
+                child: Center(
+                  child: SizedBox.square(
+                    dimension: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: c.textFaint),
+                  ),
+                ),
+              );
+            }
+            final item = _items[i];
+            return _ThreadRow(
+              item: item,
+              memberOf: widget.memberOf,
+              onTap: () => widget.onOpen(item.root.eventId, _title(item.root.body)),
+            );
+          },
+        ),
+      );
+    }
+    return Container(
+      color: c.chat,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _PanelHeader(title: 'Threads', subtitle: '#${widget.roomName}', onClose: widget.onClose),
+          Expanded(child: body),
+        ],
+      ),
+    );
+  }
+}
+
+String _title(String body) {
+  final line = body.replaceAll('\n', ' ').trim();
+  return line.isEmpty ? 'Thread' : line;
+}
+
+class _ThreadRow extends StatelessWidget {
+  const _ThreadRow({required this.item, required this.onTap, this.memberOf});
+
+  final ThreadItem item;
+  final VoidCallback onTap;
+  final Member? Function(String userId)? memberOf;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final root = item.root;
+    final latest = item.latest;
+    final member = memberOf?.call(root.sender);
+    final name = displayName(root.sender, member?.name ?? root.senderName);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      child: Material(
+        color: c.panel,
+        borderRadius: BorderRadius.circular(8),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(8),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _title(root.body),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: c.text, fontWeight: FontWeight.w600, fontSize: 15),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Avatar(userId: root.sender, name: name, mxc: member?.avatarUrl ?? root.senderAvatar, size: 18),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: userColor(root.sender), fontSize: 13, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '${_replies(item.replies)} · ${ago(context, (latest ?? root).timestampMs)}',
+                      style: TextStyle(color: c.textFaint, fontSize: 12),
+                    ),
+                  ],
+                ),
+                if (latest != null) ...[const SizedBox(height: 6), _LatestLine(event: latest, memberOf: memberOf)],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

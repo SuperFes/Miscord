@@ -15,6 +15,7 @@ pub mod media;
 pub mod members;
 pub mod session;
 pub mod snapshot;
+pub mod threads;
 pub mod timeline;
 
 pub use miscord_model as model;

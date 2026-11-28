@@ -32,6 +32,8 @@ class MessageList extends StatefulWidget {
     this.memberOf,
     this.onMatrixLink,
     this.memoryKey,
+    this.onOpenThread,
+    this.inThread = false,
   });
 
   final TimelineController controller;
@@ -44,6 +46,13 @@ class MessageList extends StatefulWidget {
   /// Remembers where the user was reading under this key, to come back to
   /// it when the list is shown again.
   final String? memoryKey;
+
+  /// Open or start a message's thread; null leaves threads out.
+  final ValueChanged<EventEntry>? onOpenThread;
+
+  /// A thread's timeline, which starts at its root message instead of the
+  /// channel's welcome.
+  final bool inThread;
 
   @override
   State<MessageList> createState() => _MessageListState();
@@ -307,6 +316,7 @@ class _MessageListState extends State<MessageList> {
     memberOf: widget.memberOf,
     onMatrixLink: widget.onMatrixLink,
     onShowEvent: _showEvent,
+    onOpenThread: widget.onOpenThread,
     linkPreviews: _c.previewsAllowed,
   );
 
@@ -344,7 +354,8 @@ class _MessageListState extends State<MessageList> {
               TimelineEntry_Event(:final field0) => _tile(field0, continuesGroup(previous, entry), c),
               TimelineEntry_DateDivider(:final timestampMs) => _DateDivider(timestampMs: timestampMs),
               TimelineEntry_ReadMarker() => const _NewMarker(),
-              TimelineEntry_TimelineStart() => _RoomStart(name: widget.roomName),
+              TimelineEntry_TimelineStart() =>
+                widget.inThread ? const SizedBox(height: 8) : _RoomStart(name: widget.roomName),
               TimelineEntry_Other() => const SizedBox.shrink(),
             };
           },

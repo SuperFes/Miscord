@@ -75,8 +75,12 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// room's server so its named roles are used.
   Future<List<MemberGroup>> members({required String roomId, String? serverId});
 
-  /// Open a joined room's timeline. Keep the handle while the room is on screen.
-  Future<RoomTimeline> openTimeline({required String roomId, required TimelineKind kind});
+  /// A joined room's threads. Keep the handle while the list is on screen.
+  Future<ThreadList> openThreads({required String roomId});
+
+  /// Open a joined room's timeline, or with `thread` (a root event ID) one
+  /// thread's. Keep the handle while it's on screen.
+  Future<RoomTimeline> openTimeline({required String roomId, required TimelineKind kind, String? thread});
 
   /// Your display name and avatar.
   Future<Profile> profile();

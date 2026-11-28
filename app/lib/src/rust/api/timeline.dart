@@ -48,3 +48,12 @@ abstract class RoomTimeline implements RustOpaqueInterface {
   /// Stream of who else is typing, after every change.
   Stream<List<String>> watchTyping();
 }
+
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ThreadList>>
+abstract class ThreadList implements RustOpaqueInterface {
+  /// Load the next page. Returns `true` once there are no more.
+  Future<bool> paginate();
+
+  /// The loaded threads, newest activity first, now and after every change.
+  Stream<List<ThreadItem>> watch();
+}

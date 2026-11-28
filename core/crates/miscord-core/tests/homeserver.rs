@@ -214,7 +214,7 @@ async fn restored_session_catches_up() {
 
     // An open room gets every new message, not just the newest.
     let timeline =
-        session.timeline(shared.as_str(), miscord_core::timeline::TimelineKind::Standalone).await.unwrap();
+        session.timeline(shared.as_str(), miscord_core::timeline::TimelineKind::Standalone, None).await.unwrap();
     send("one").await;
     send("two").await;
     send("three").await;
@@ -359,4 +359,154 @@ async fn sliding_sync_survives_a_server_restart() {
     })
     .await;
     assert!(connected.is_ok(), "never said connected");
+}
+
+/// Polls a timeline until its entries satisfy `f`.
+async fn wait_for_entries(
+    timeline: &miscord_core::timeline::RoomTimeline,
+    what: &str,
+    f: impl Fn(&[miscord_core::timeline::TimelineEntry]) -> bool,
+) {
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        let (entries, _) = timeline.subscribe().await;
+        if f(&entries) {
+            return;
+        }
+        assert!(tokio::time::Instant::now() < deadline, "timed out waiting for {what}: {entries:#?}");
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+}
+
+fn texts(entries: &[miscord_core::timeline::TimelineEntry]) -> Vec<&str> {
+    use miscord_core::timeline::{EntryContent, TimelineEntry};
+    entries
+        .iter()
+        .filter_map(|e| match e {
+            TimelineEntry::Event(e) => match &e.content {
+                EntryContent::Text { body, .. } => Some(body.as_str()),
+                _ => None,
+            },
+            _ => None,
+        })
+        .collect()
+}
+
+fn thread_replies(entries: &[miscord_core::timeline::TimelineEntry], root: &str) -> u32 {
+    use miscord_core::timeline::{EntryContent, TimelineEntry};
+    entries
+        .iter()
+        .find_map(|e| match e {
+            TimelineEntry::Event(e) if matches!(&e.content, EntryContent::Text { body, .. } if body == root) => {
+                Some(e.thread.as_ref().map_or(0, |t| t.replies))
+            }
+            _ => None,
+        })
+        .unwrap_or(0)
+}
+
+/// Thread replies stay out of the channel and show as a count on their
+/// root; the thread's own timeline has them, and replies sent there join
+/// the thread. The thread list finds it.
+#[tokio::test(flavor = "multi_thread")]
+async fn threads_have_their_own_timeline() {
+    use matrix_sdk::ruma::events::relation::Thread;
+    use matrix_sdk::ruma::events::room::message::Relation;
+    use miscord_core::timeline::TimelineKind;
+
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "owner").await;
+    let friend = register(&hs, "friend").await;
+    let me = owner.user_id().unwrap().to_owned();
+    let shared = create_room(&friend, "threads", false, &[me]).await;
+    owner.join_room_by_id(&shared).await.unwrap();
+    friend.sync_once(Default::default()).await.unwrap();
+    let room = friend.get_room(&shared).unwrap();
+    let root = room.send(RoomMessageEventContent::text_plain("thread root")).await.unwrap().response.event_id;
+    let mut reply = RoomMessageEventContent::text_plain("in the thread");
+    reply.relates_to = Some(Relation::Thread(Thread::plain(root.clone(), root.clone())));
+    room.send(reply).await.unwrap();
+    room.send(RoomMessageEventContent::text_plain("in the channel")).await.unwrap();
+
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
+
+    let channel = session.timeline(shared.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    wait_for_entries(&channel, "the channel messages", |e| {
+        texts(e).contains(&"in the channel") && thread_replies(e, "thread root") == 1
+    })
+    .await;
+    let (entries, _) = channel.subscribe().await;
+    assert!(!texts(&entries).contains(&"in the thread"), "a thread reply showed in the channel");
+
+    let thread = session.timeline(shared.as_str(), TimelineKind::Standalone, Some(root.as_str())).await.unwrap();
+    // The root comes with the start of the thread, as the list scrolls up.
+    while !thread.paginate_back(20).await.unwrap() {}
+    wait_for_entries(&thread, "the thread", |e| {
+        let t = texts(e);
+        t.contains(&"thread root") && t.contains(&"in the thread") && !t.contains(&"in the channel")
+    })
+    .await;
+
+    thread.send("my reply", None).await.unwrap();
+    wait_for_entries(&thread, "my reply in the thread", |e| texts(e).contains(&"my reply")).await;
+    wait_for_entries(&channel, "the count to go up", |e| thread_replies(e, "thread root") == 2).await;
+    let (entries, _) = channel.subscribe().await;
+    assert!(!texts(&entries).contains(&"my reply"), "my thread reply showed in the channel");
+
+    let threads = session.threads(shared.as_str()).unwrap();
+    threads.paginate().await.unwrap();
+    let mut list = Box::pin(threads.subscribe());
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        let items = tokio::time::timeout_at(deadline, futures_util::StreamExt::next(&mut list))
+            .await
+            .expect("timed out waiting for the thread list")
+            .unwrap();
+        if let [item] = items.as_slice()
+            && item.root.event_id == root.as_str()
+            && item.replies == 2
+        {
+            assert_eq!(item.root.body, "thread root");
+            break;
+        }
+    }
+}
+
+/// Reading a channel clears its unread count, even when the newest message
+/// is a thread reply the server counts but the channel doesn't show.
+#[tokio::test(flavor = "multi_thread")]
+async fn reading_a_channel_clears_thread_replies_too() {
+    use matrix_sdk::ruma::events::relation::Thread;
+    use matrix_sdk::ruma::events::room::message::Relation;
+    use miscord_core::timeline::TimelineKind;
+
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "owner").await;
+    let friend = register(&hs, "friend").await;
+    let me = owner.user_id().unwrap().to_owned();
+    let shared = create_room(&friend, "unreads", false, &[me]).await;
+    owner.join_room_by_id(&shared).await.unwrap();
+    friend.sync_once(Default::default()).await.unwrap();
+    let room = friend.get_room(&shared).unwrap();
+
+    // Plain sync, where the badge comes from the server's count.
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), false).await;
+    wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
+    let root = room.send(RoomMessageEventContent::text_plain("start here")).await.unwrap().response.event_id;
+    let mut reply = RoomMessageEventContent::text_plain("newest, in a thread");
+    reply.relates_to = Some(Relation::Thread(Thread::plain(root.clone(), root.clone())));
+    room.send(reply).await.unwrap();
+    wait_for(&session, "the unread count", |list| {
+        list.orphans.iter().any(|r| r.room_id == shared.as_str() && r.unread.notifications >= 2)
+    })
+    .await;
+
+    let channel = session.timeline(shared.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    wait_for_entries(&channel, "the root", |e| thread_replies(e, "start here") == 1).await;
+    channel.mark_read().await.unwrap();
+    wait_for(&session, "the count to clear", |list| {
+        list.orphans.iter().any(|r| r.room_id == shared.as_str() && r.unread.notifications == 0)
+    })
+    .await;
 }

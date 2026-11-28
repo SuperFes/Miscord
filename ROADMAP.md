@@ -124,8 +124,14 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
 - [ ] **Profile cards**: click a name or avatar for a popover with roles,
       bio, "message" button
 - [ ] **Mentions inbox** per server and globally (Armada's Mentions view)
-- [ ] **Threads** (Matrix threads) shown Discord-style: thread chip on the
-      message, side panel, thread list per channel
+- [x] **Threads** (Matrix threads) shown Discord-style: replies stay out of
+      the channel and show as a chip under the message (count, newest reply),
+      "Create thread" on any message, the thread beside the channel (its own
+      page on a phone), and a thread list per channel from the header
+  - [ ] Notifications for thread replies open the thread, not just the
+        channel; unread and mention dots on threads and in the thread list
+  - [ ] Follow / unfollow threads (MSC4306 thread subscriptions), so
+        followed threads notify like Discord's
 - [ ] **Pinned messages** (`m.room.pinned_events`) with a header button
 - [ ] **Search**: server-side for unencrypted rooms, local index for
       encrypted ones; header search box scoped to the server

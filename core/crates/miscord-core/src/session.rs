@@ -20,7 +20,7 @@ use matrix_sdk::encryption::{BackupDownloadStrategy, EncryptionSettings, Verific
 use matrix_sdk::notification_settings::NotificationSettings;
 use matrix_sdk::ruma::{OwnedRoomOrAliasId, OwnedServerName, OwnedUserId};
 use matrix_sdk::sliding_sync::Version as SlidingSyncVersion;
-use matrix_sdk::{AuthSession, Client, LoopCtrl, SessionChange};
+use matrix_sdk::{AuthSession, Client, LoopCtrl, SessionChange, ThreadingSupport};
 use matrix_sdk_ui::room_list_service::State as RoomListState;
 use matrix_sdk_ui::sync_service::{State as ServiceState, SyncService};
 use serde::{Deserialize, Serialize};
@@ -261,6 +261,9 @@ impl Session {
             // OAuth access tokens last minutes; refresh them as they expire.
             .handle_refresh_tokens()
             .sqlite_store(data_dir.join("store"), passphrase)
+            // Thread replies get their own timelines and read receipts, and
+            // don't make the channel itself unread.
+            .with_threading_support(ThreadingSupport::Enabled { with_subscriptions: false })
             .with_encryption_settings(EncryptionSettings {
                 auto_enable_cross_signing: true,
                 // Fetch a message's key from backup when it fails to decrypt;
@@ -937,8 +940,8 @@ impl Session {
         Ok(found)
     }
 
-    /// Open the timeline of a joined room.
-    pub async fn timeline(&self, room_id: &str, kind: TimelineKind) -> Result<RoomTimeline> {
+    /// Open a joined room's timeline, or with `thread` (its root event ID) one thread's.
+    pub async fn timeline(&self, room_id: &str, kind: TimelineKind, thread: Option<&str>) -> Result<RoomTimeline> {
         let id = matrix_sdk::ruma::OwnedRoomId::try_from(room_id)?;
         let room = self.client.get_room(&id).ok_or_else(|| Error::UnknownRoom(room_id.to_owned()))?;
         // The room list only brings each room's newest message; subscribe to
@@ -946,7 +949,14 @@ impl Session {
         if let Some(Some(service)) = self.sliding.get() {
             service.room_list_service().set_room_subscriptions(&[&id]).await;
         }
-        RoomTimeline::open(&room, kind).await
+        RoomTimeline::open(&room, kind, thread).await
+    }
+
+    /// The threads in a joined room.
+    pub fn threads(&self, room_id: &str) -> Result<crate::threads::ThreadList> {
+        let id = matrix_sdk::ruma::OwnedRoomId::try_from(room_id)?;
+        let room = self.client.get_room(&id).ok_or_else(|| Error::UnknownRoom(room_id.to_owned()))?;
+        Ok(crate::threads::ThreadList::new(room))
     }
 
     /// Whether this session can read encrypted history, updated as it changes.

@@ -74,6 +74,51 @@ pub struct ReplyPreview {
     pub body: Option<String>,
 }
 
+/// A thread's root or newest reply.
+#[derive(Debug, Clone)]
+pub struct ThreadEvent {
+    pub event_id: String,
+    pub sender: String,
+    pub sender_name: Option<String>,
+    pub sender_avatar: Option<String>,
+    pub timestamp_ms: u64,
+    pub body: String,
+}
+
+/// Under a message that starts a thread.
+#[derive(Debug, Clone)]
+pub struct ThreadSummary {
+    pub replies: u32,
+    pub latest: Option<ThreadEvent>,
+}
+
+/// One row of a channel's thread list.
+#[derive(Debug, Clone)]
+pub struct ThreadItem {
+    pub root: ThreadEvent,
+    pub latest: Option<ThreadEvent>,
+    pub replies: u32,
+}
+
+impl From<core::ThreadEvent> for ThreadEvent {
+    fn from(e: core::ThreadEvent) -> Self {
+        Self {
+            event_id: e.event_id,
+            sender: e.sender,
+            sender_name: e.sender_name,
+            sender_avatar: e.sender_avatar,
+            timestamp_ms: e.timestamp_ms,
+            body: e.body,
+        }
+    }
+}
+
+impl From<miscord_core::threads::ThreadItem> for ThreadItem {
+    fn from(i: miscord_core::threads::ThreadItem) -> Self {
+        Self { root: i.root.into(), latest: i.latest.map(Into::into), replies: i.replies }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub enum SendState {
     Sent,
@@ -97,7 +142,7 @@ pub struct EventEntry {
     pub content: EntryContent,
     pub reactions: Vec<Reaction>,
     pub reply_to: Option<ReplyPreview>,
-    pub thread_replies: u32,
+    pub thread: Option<ThreadSummary>,
     pub send_state: SendState,
     pub read_by: Vec<String>,
 }
@@ -223,7 +268,7 @@ impl From<core::EventEntry> for EventEntry {
                 sender_name: r.sender_name,
                 body: r.body,
             }),
-            thread_replies: e.thread_replies,
+            thread: e.thread.map(|t| ThreadSummary { replies: t.replies, latest: t.latest.map(Into::into) }),
             send_state: match e.send_state {
                 core::SendState::Sent => SendState::Sent,
                 core::SendState::Sending { sent, total } => SendState::Sending { sent, total },

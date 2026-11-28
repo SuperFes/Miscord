@@ -15,6 +15,7 @@ import 'link_preview.dart';
 import 'open_link.dart' as open_link;
 import 'mentions.dart';
 import 'receipts.dart';
+import 'threads.dart';
 import 'uploads.dart';
 
 /// Reactions offered in the hover bar and long-press sheet.
@@ -32,6 +33,7 @@ class MessageActions {
     this.memberOf,
     this.onMatrixLink,
     this.onShowEvent,
+    this.onOpenThread,
     this.linkPreviews = false,
   });
 
@@ -56,8 +58,15 @@ class MessageActions {
   /// quotes.
   final ValueChanged<String>? onShowEvent;
 
+  /// Open the thread a message starts, or start one. Null inside a thread.
+  final ValueChanged<EventEntry>? onOpenThread;
+
   /// Preview linked pages; off in encrypted rooms.
   final bool linkPreviews;
+
+  /// Whether [event] can start a thread here: a sent message, outside a thread.
+  bool canThread(EventEntry event) =>
+      onOpenThread != null && event.canReply && event.id is ItemId_Event && event.sendState is SendState_Sent;
 
   void openLink(BuildContext context, String href, {String? text}) =>
       open_link.openLink(context, href, text: text, onMatrix: onMatrixLink);
@@ -138,6 +147,12 @@ class _MessageTileState extends State<MessageTile> {
                   leading: const Icon(Icons.reply_rounded),
                   title: const Text('Reply'),
                   onTap: () => run(() => a.onReply(e)),
+                ),
+              if (a.canThread(e))
+                ListTile(
+                  leading: const Icon(threadIcon),
+                  title: Text(e.thread == null ? 'Create thread' : 'Open thread'),
+                  onTap: () => run(() => a.onOpenThread!(e)),
                 ),
               if (e.editable)
                 ListTile(
@@ -238,6 +253,15 @@ class _MessageTileState extends State<MessageTile> {
                 for (final r in e.reactions) _ReactionChip(reaction: r, onTap: () => widget.actions.onReact(e, r.key)),
                 _AddReactionChip(onPick: (key) => widget.actions.onReact(e, key)),
               ],
+            ),
+          ),
+        if (e.thread case final thread? when widget.actions.onOpenThread != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: ThreadChip(
+              thread: thread,
+              memberOf: widget.actions.memberOf,
+              onTap: () => widget.actions.onOpenThread!(e),
             ),
           ),
       ],
@@ -618,6 +642,12 @@ class _HoverBar extends StatelessWidget {
               ),
             _ReactionMenu(onPick: (r) => actions.onReact(event, r)),
             if (event.canReply) button(Icons.reply_rounded, 'Reply', () => actions.onReply(event)),
+            if (actions.canThread(event))
+              button(
+                threadIcon,
+                event.thread == null ? 'Create thread' : 'Open thread',
+                () => actions.onOpenThread!(event),
+              ),
             if (event.editable) button(Icons.edit_rounded, 'Edit', () => actions.onEdit(event)),
             if (event.isOwn) button(Icons.delete_rounded, 'Delete', () => actions.onDelete(event), color: c.mention),
           ],

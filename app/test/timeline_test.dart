@@ -15,7 +15,7 @@ TimelineEntry _msg(String id, {String sender = '@a:x', int minute = 0, ReplyPrev
         content: content ?? EntryContent.text(body: id, emote: false, notice: false, edited: false, emojiOnly: false),
         reactions: const [],
         replyTo: reply,
-        threadReplies: 0,
+        thread: null,
         sendState: const SendState.sent(),
         readBy: const [],
       ),

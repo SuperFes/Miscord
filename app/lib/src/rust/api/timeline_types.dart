@@ -10,7 +10,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'timeline_types.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `all`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 @freezed
 sealed class EntryContent with _$EntryContent {
@@ -59,7 +59,7 @@ class EventEntry {
   final EntryContent content;
   final List<Reaction> reactions;
   final ReplyPreview? replyTo;
-  final int threadReplies;
+  final ThreadSummary? thread;
   final SendState sendState;
   final List<String> readBy;
 
@@ -76,7 +76,7 @@ class EventEntry {
     required this.content,
     required this.reactions,
     this.replyTo,
-    required this.threadReplies,
+    this.thread,
     required this.sendState,
     required this.readBy,
   });
@@ -95,7 +95,7 @@ class EventEntry {
       content.hashCode ^
       reactions.hashCode ^
       replyTo.hashCode ^
-      threadReplies.hashCode ^
+      thread.hashCode ^
       sendState.hashCode ^
       readBy.hashCode;
 
@@ -116,7 +116,7 @@ class EventEntry {
           content == other.content &&
           reactions == other.reactions &&
           replyTo == other.replyTo &&
-          threadReplies == other.threadReplies &&
+          thread == other.thread &&
           sendState == other.sendState &&
           readBy == other.readBy;
 }
@@ -185,6 +185,83 @@ sealed class SendState with _$SendState {
   /// there's nothing to upload or no progress yet.
   const factory SendState.sending({required BigInt sent, required BigInt total}) = SendState_Sending;
   const factory SendState.failed({required String message, required bool recoverable}) = SendState_Failed;
+}
+
+/// A thread's root or newest reply.
+class ThreadEvent {
+  final String eventId;
+  final String sender;
+  final String? senderName;
+  final String? senderAvatar;
+  final BigInt timestampMs;
+  final String body;
+
+  const ThreadEvent({
+    required this.eventId,
+    required this.sender,
+    this.senderName,
+    this.senderAvatar,
+    required this.timestampMs,
+    required this.body,
+  });
+
+  @override
+  int get hashCode =>
+      eventId.hashCode ^
+      sender.hashCode ^
+      senderName.hashCode ^
+      senderAvatar.hashCode ^
+      timestampMs.hashCode ^
+      body.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ThreadEvent &&
+          runtimeType == other.runtimeType &&
+          eventId == other.eventId &&
+          sender == other.sender &&
+          senderName == other.senderName &&
+          senderAvatar == other.senderAvatar &&
+          timestampMs == other.timestampMs &&
+          body == other.body;
+}
+
+/// One row of a channel's thread list.
+class ThreadItem {
+  final ThreadEvent root;
+  final ThreadEvent? latest;
+  final int replies;
+
+  const ThreadItem({required this.root, this.latest, required this.replies});
+
+  @override
+  int get hashCode => root.hashCode ^ latest.hashCode ^ replies.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ThreadItem &&
+          runtimeType == other.runtimeType &&
+          root == other.root &&
+          latest == other.latest &&
+          replies == other.replies;
+}
+
+/// Under a message that starts a thread.
+class ThreadSummary {
+  final int replies;
+  final ThreadEvent? latest;
+
+  const ThreadSummary({required this.replies, this.latest});
+
+  @override
+  int get hashCode => replies.hashCode ^ latest.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ThreadSummary && runtimeType == other.runtimeType && replies == other.replies && latest == other.latest;
 }
 
 @freezed

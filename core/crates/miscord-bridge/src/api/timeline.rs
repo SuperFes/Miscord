@@ -4,10 +4,11 @@ use std::sync::Arc;
 
 use flutter_rust_bridge::frb;
 use futures_util::StreamExt;
+use miscord_core::threads::ThreadList as CoreThreadList;
 use miscord_core::timeline::{RoomTimeline as CoreTimeline, Upload};
 
 use crate::api::client::{on_runtime, MiscordClient, RUNTIME};
-use crate::api::timeline_types::{ItemId, TimelineDiff, TimelineKind};
+use crate::api::timeline_types::{ItemId, ThreadItem, TimelineDiff, TimelineKind};
 use crate::frb_generated::StreamSink;
 
 #[frb(opaque)]
@@ -16,11 +17,51 @@ pub struct RoomTimeline {
 }
 
 impl MiscordClient {
-    /// Open a joined room's timeline. Keep the handle while the room is on screen.
-    pub async fn open_timeline(&self, room_id: String, kind: TimelineKind) -> anyhow::Result<RoomTimeline> {
+    /// Open a joined room's timeline, or with `thread` (a root event ID) one
+    /// thread's. Keep the handle while it's on screen.
+    pub async fn open_timeline(
+        &self,
+        room_id: String,
+        kind: TimelineKind,
+        thread: Option<String>,
+    ) -> anyhow::Result<RoomTimeline> {
         let session = self.session();
-        let inner = on_runtime(async move { session.timeline(&room_id, kind.into()).await }).await?;
+        let inner = on_runtime(async move { session.timeline(&room_id, kind.into(), thread.as_deref()).await }).await?;
         Ok(RoomTimeline { inner: Arc::new(inner) })
+    }
+
+    /// A joined room's threads. Keep the handle while the list is on screen.
+    pub async fn open_threads(&self, room_id: String) -> anyhow::Result<ThreadList> {
+        let session = self.session();
+        let inner = on_runtime(async move { session.threads(&room_id) }).await?;
+        Ok(ThreadList { inner: Arc::new(inner) })
+    }
+}
+
+#[frb(opaque)]
+pub struct ThreadList {
+    inner: Arc<CoreThreadList>,
+}
+
+impl ThreadList {
+    /// The loaded threads, newest activity first, now and after every change.
+    #[frb(sync)]
+    pub fn watch(&self, sink: StreamSink<Vec<ThreadItem>>) {
+        let inner = self.inner.clone();
+        RUNTIME.spawn(async move {
+            let mut stream = Box::pin(inner.subscribe());
+            while let Some(items) = stream.next().await {
+                if sink.add(items.into_iter().map(Into::into).collect()).is_err() {
+                    break;
+                }
+            }
+        });
+    }
+
+    /// Load the next page. Returns `true` once there are no more.
+    pub async fn paginate(&self) -> anyhow::Result<bool> {
+        let inner = self.inner.clone();
+        Ok(on_runtime(async move { inner.paginate().await }).await?)
     }
 }
 

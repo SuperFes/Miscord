@@ -33,7 +33,7 @@ TimelineEntry _message(int i) => TimelineEntry.event(
     ),
     reactions: const [],
     replyTo: i == _total - 1 ? const ReplyPreview(eventId: '\$m5', body: 'message 5') : null,
-    threadReplies: 0,
+    thread: null,
     sendState: const SendState.sent(),
     readBy: const [],
   ),

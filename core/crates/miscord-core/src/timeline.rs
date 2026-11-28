@@ -14,6 +14,7 @@ use matrix_sdk::Room;
 use matrix_sdk::attachment::{AttachmentInfo, BaseAudioInfo, BaseFileInfo, BaseImageInfo, BaseVideoInfo};
 use matrix_sdk::room::edit::EditedContent;
 use matrix_sdk::ruma::api::client::receipt::create_receipt::v3::ReceiptType;
+use matrix_sdk::ruma::events::receipt::ReceiptThread;
 use matrix_sdk::ruma::events::room::MediaSource;
 use matrix_sdk::ruma::events::room::message::{
     MessageFormat, MessageType, RoomMessageEventContentWithoutRelation,
@@ -24,8 +25,8 @@ use matrix_sdk::ruma::events::room::member::MembershipChange as MemberChange;
 use matrix_sdk::ruma::events::{AnySyncStateEvent, AnySyncTimelineEvent, StateEventContentChange, SyncStateEvent};
 use matrix_sdk::ruma::room_version_rules::RoomVersionRules;
 use matrix_sdk_ui::timeline::{
-    AnyOtherStateEventContentChange, AttachmentConfig, AttachmentSource, EventSendState, EventTimelineItem, MembershipChange, MsgLikeKind, RoomExt,
-    Timeline, TimelineDetails, TimelineEventItemId, TimelineItem, TimelineItemContent, TimelineItemKind,
+    AnyOtherStateEventContentChange, AttachmentConfig, AttachmentSource, EventSendState, EventTimelineItem, MembershipChange, MsgLikeKind, Profile, RoomExt,
+    Timeline, TimelineDetails, TimelineEventItemId, TimelineFocus, TimelineItem, TimelineItemContent, TimelineItemKind,
     VirtualTimelineItem, default_event_filter,
 };
 use serde::Serialize;
@@ -135,6 +136,26 @@ pub struct ReplyPreview {
     pub body: Option<String>,
 }
 
+/// What a thread root shows under it: how many replies and the newest one.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ThreadSummary {
+    pub replies: u32,
+    /// `None` until the newest reply has been loaded.
+    pub latest: Option<ThreadEvent>,
+}
+
+/// A thread's root or newest reply, for summaries and the thread list.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ThreadEvent {
+    pub event_id: String,
+    pub sender: String,
+    pub sender_name: Option<String>,
+    pub sender_avatar: Option<String>,
+    pub timestamp_ms: u64,
+    /// One line, like a reply preview.
+    pub body: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub enum SendState {
     Sent,
@@ -158,7 +179,8 @@ pub struct EventEntry {
     pub content: EntryContent,
     pub reactions: Vec<Reaction>,
     pub reply_to: Option<ReplyPreview>,
-    pub thread_replies: u32,
+    /// Set on a message that starts a thread.
+    pub thread: Option<ThreadSummary>,
     pub send_state: SendState,
     /// Who has read up to this message and no further, most recent first.
     /// Leaves out us and the sender.
@@ -225,11 +247,16 @@ pub fn entry(item: &TimelineItem, me: &UserId) -> TimelineEntry {
     }
 }
 
-fn event_entry(event: &EventTimelineItem, me: &UserId) -> EventEntry {
-    let (sender_name, sender_avatar) = match event.sender_profile() {
+/// Display name and avatar, once loaded.
+pub(crate) fn profile(profile: &TimelineDetails<Profile>) -> (Option<String>, Option<String>) {
+    match profile {
         TimelineDetails::Ready(p) => (p.display_name.clone(), p.avatar_url.as_ref().map(|u| u.to_string())),
         _ => (None, None),
-    };
+    }
+}
+
+fn event_entry(event: &EventTimelineItem, me: &UserId) -> EventEntry {
+    let (sender_name, sender_avatar) = profile(event.sender_profile());
     let msg_like = event.content().as_msglike();
     let who = display_name(event.sender(), sender_name.as_deref());
 
@@ -258,17 +285,33 @@ fn event_entry(event: &EventTimelineItem, me: &UserId) -> EventEntry {
             let (sender, sender_name, body) = match &r.event {
                 TimelineDetails::Ready(e) => (
                     Some(e.sender.to_string()),
-                    match &e.sender_profile {
-                        TimelineDetails::Ready(p) => p.display_name.clone(),
-                        _ => None,
-                    },
+                    profile(&e.sender_profile).0,
                     Some(summary(&e.content, &display_name(&e.sender, None))),
                 ),
                 _ => (None, None, None),
             };
             ReplyPreview { event_id: r.event_id.to_string(), sender, sender_name, body }
         }),
-        thread_replies: msg_like.and_then(|m| m.thread_summary.as_ref()).map_or(0, |t| t.num_replies),
+        thread: msg_like.and_then(|m| m.thread_summary.as_ref()).map(|t| ThreadSummary {
+            replies: t.num_replies,
+            latest: match &t.latest_event {
+                TimelineDetails::Ready(e) => {
+                    let (name, avatar) = profile(&e.sender_profile);
+                    Some(ThreadEvent {
+                        event_id: match &e.identifier {
+                            TimelineEventItemId::EventId(id) => id.to_string(),
+                            TimelineEventItemId::TransactionId(id) => id.to_string(),
+                        },
+                        sender: e.sender.to_string(),
+                        body: summary(&e.content, &display_name(&e.sender, name.as_deref())),
+                        sender_name: name,
+                        sender_avatar: avatar,
+                        timestamp_ms: e.timestamp.0.into(),
+                    })
+                }
+                _ => None,
+            },
+        }),
         send_state: match event.send_state() {
             None | Some(EventSendState::Sent { .. }) => SendState::Sent,
             Some(EventSendState::NotSentYet { progress }) => {
@@ -297,12 +340,12 @@ fn read_by(event: &EventTimelineItem, me: &UserId) -> Vec<String> {
 }
 
 /// A display name, falling back to the localpart of the user ID.
-fn display_name(user: &UserId, name: Option<&str>) -> String {
+pub(crate) fn display_name(user: &UserId, name: Option<&str>) -> String {
     name.filter(|n| !n.trim().is_empty()).map_or_else(|| user.localpart().to_owned(), str::to_owned)
 }
 
 /// One-line summary of any content, for reply previews.
-fn summary(content: &TimelineItemContent, who: &str) -> String {
+pub(crate) fn summary(content: &TimelineItemContent, who: &str) -> String {
     match self::content(content, false, who) {
         EntryContent::Text { body, .. } => body,
         EntryContent::Media { caption: Some(caption), .. } => caption,
@@ -586,11 +629,22 @@ fn server_channel_filter(event: &AnySyncTimelineEvent, rules: &RoomVersionRules)
 pub struct RoomTimeline {
     timeline: Timeline,
     me: OwnedUserId,
+    /// A thread's timeline rather than the channel's.
+    threaded: bool,
+    /// The last event a channel's read receipt went to, to skip repeats.
+    last_read: std::sync::Mutex<Option<OwnedEventId>>,
 }
 
 impl RoomTimeline {
-    pub async fn open(room: &Room, kind: TimelineKind) -> Result<Self> {
-        let builder = room.timeline_builder();
+    /// The room's live timeline, or with `thread` (a root event ID) that
+    /// thread's. Replies in threads stay out of the live timeline; their
+    /// root shows a [`ThreadSummary`] instead.
+    pub async fn open(room: &Room, kind: TimelineKind, thread: Option<&str>) -> Result<Self> {
+        let focus = match thread {
+            Some(root) => TimelineFocus::Thread { thread_id: OwnedEventId::try_from(root)? },
+            None => TimelineFocus::Live { hide_threaded_events: true },
+        };
+        let builder = room.timeline_builder().with_focus(focus);
         let builder = match kind {
             TimelineKind::ServerChannel => builder.event_filter(server_channel_filter),
             TimelineKind::Standalone | TimelineKind::ServerActivity => builder,
@@ -598,6 +652,8 @@ impl RoomTimeline {
         Ok(Self {
             timeline: builder.build().await.map_err(|e| Error::Timeline(e.to_string()))?,
             me: room.own_user_id().to_owned(),
+            threaded: thread.is_some(),
+            last_read: std::sync::Mutex::new(None),
         })
     }
 
@@ -607,6 +663,13 @@ impl RoomTimeline {
         let me = self.me.clone();
         let stream = stream.map(move |diffs| diffs.into_iter().map(|d| diff(d, &me)).collect());
         (entries(items, &self.me), stream)
+    }
+
+    /// The room's newest loaded event, in a thread or not.
+    async fn newest_event(&self) -> Option<OwnedEventId> {
+        let room = self.timeline.room();
+        let (cache, _handles) = room.client().event_cache()?.room(room.room_id()).await.ok()?;
+        cache.rfind_map_event_in_memory_by(|e| e.event_id().map(ToOwned::to_owned)).await.ok().flatten()
     }
 
     /// Load older messages. Returns `true` once the start of the room is reached.
@@ -720,11 +783,40 @@ impl RoomTimeline {
     }
 
     pub async fn mark_read(&self) -> Result<()> {
-        self.timeline
-            .mark_as_read(ReceiptType::Read)
-            .await
-            .map(|_| ())
-            .map_err(|e| Error::Timeline(e.to_string()))
+        if self.threaded {
+            return self
+                .timeline
+                .mark_as_read(ReceiptType::Read)
+                .await
+                .map(|_| ())
+                .map_err(|e| Error::Timeline(e.to_string()));
+        }
+        // A channel sends an unthreaded receipt at the room's newest event,
+        // thread replies included: servers count thread replies in a room's
+        // unread count, so the channel would otherwise stay unread after
+        // reading it. The SDK's own count only takes receipts on channel
+        // messages, so when the newest event is in a thread the channel's
+        // newest message gets a main-timeline receipt too.
+        let channel = self.timeline.latest_event_id().await;
+        let Some(newest) = self.newest_event().await.or_else(|| channel.clone()) else { return Ok(()) };
+        {
+            let mut last = self.last_read.lock().unwrap();
+            if last.as_ref() == Some(&newest) {
+                return Ok(());
+            }
+            *last = Some(newest.clone());
+        }
+        let room = self.timeline.room();
+        let mut sent = room.send_single_receipt(ReceiptType::Read, ReceiptThread::Unthreaded, newest.clone()).await;
+        if let Some(channel) = channel.filter(|c| *c != newest)
+            && sent.is_ok()
+        {
+            sent = room.send_single_receipt(ReceiptType::Read, ReceiptThread::Main, channel).await;
+        }
+        if sent.is_err() {
+            *self.last_read.lock().unwrap() = None;
+        }
+        sent.map_err(|e| Error::Timeline(e.to_string()))
     }
 }
 

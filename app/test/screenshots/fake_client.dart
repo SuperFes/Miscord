@@ -233,6 +233,7 @@ TimelineEntry _msg(
   bool highlighted = false,
   SendState sendState = const SendState.sent(),
   List<String> readBy = const [],
+  ThreadSummary? thread,
 }) => TimelineEntry.event(
   EventEntry(
     id: sendState is SendState_Sent ? ItemId.event('\$e${_seq++}') : ItemId.transaction('t${_seq++}'),
@@ -247,7 +248,7 @@ TimelineEntry _msg(
     content: content,
     reactions: reactions,
     replyTo: reply,
-    threadReplies: 0,
+    thread: thread,
     sendState: sendState,
     readBy: readBy,
   ),
@@ -255,6 +256,76 @@ TimelineEntry _msg(
 
 EntryContent _text(String body, {String? html, bool emojiOnly = false, bool edited = false}) =>
     EntryContent.text(body: body, html: html, emote: false, notice: false, edited: edited, emojiOnly: emojiOnly);
+
+final _threadLatest = ThreadEvent(
+  eventId: r'$t4',
+  sender: '@mira:example.org',
+  senderName: 'Mira',
+  senderAvatar: 'mxc://example.org/avatar0',
+  timestampMs: BigInt.from(_base + 38 * 60000),
+  body: 'Ship it. We can tweak the colours later.',
+);
+
+/// The thread under Lena's icon draft.
+List<TimelineEntry> sampleThread() => [
+  const TimelineEntry.timelineStart(),
+  _msg('@lena:example.org', 'Lena', 30, _text('New server icon draft, thoughts?'), avatar: 3),
+  _msg('@kai:example.org', 'Kai', 33, _text('Love it. Does it still read at 16px?'), avatar: 2),
+  _msg('@lena:example.org', 'Lena', 34, _text('Barely, I\'ll make a simpler small version.'), avatar: 3),
+  _msg(me, 'Sam', 36, _text('The orange is great on the dark rail'), avatar: 5),
+  _msg('@mira:example.org', 'Mira', 38, _text('Ship it. We can tweak the colours later.'), avatar: 0),
+];
+
+final sampleThreads = [
+  ThreadItem(
+    root: ThreadEvent(
+      eventId: r'$lena-icon',
+      sender: '@lena:example.org',
+      senderName: 'Lena',
+      senderAvatar: 'mxc://example.org/avatar3',
+      timestampMs: BigInt.from(_base + 30 * 60000),
+      body: 'New server icon draft, thoughts?',
+    ),
+    latest: _threadLatest,
+    replies: 4,
+  ),
+  ThreadItem(
+    root: ThreadEvent(
+      eventId: r'$release',
+      sender: '@jonas:example.org',
+      senderName: 'Jonas',
+      senderAvatar: 'mxc://example.org/avatar1',
+      timestampMs: BigInt.from(_base - 1300 * 60000),
+      body: 'Release checklist for 0.2: what is still missing?',
+    ),
+    latest: ThreadEvent(
+      eventId: r'$release-9',
+      sender: '@kai:example.org',
+      senderName: 'Kai',
+      senderAvatar: 'mxc://example.org/avatar2',
+      timestampMs: BigInt.from(_base - 200 * 60000),
+      body: 'AppImage signing is done, only the changelog left',
+    ),
+    replies: 9,
+  ),
+];
+
+class FakeThreadList implements ThreadList {
+  @override
+  Stream<List<ThreadItem>> watch() => Stream.value(sampleThreads);
+
+  @override
+  Future<bool> paginate() async => true;
+
+  @override
+  void dispose() {}
+
+  @override
+  bool get isDisposed => false;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 Reaction _r(String key, int count, {bool mine = false}) =>
     Reaction(key: key, count: count, byMe: mine, senders: List.generate(count, (i) => '@user$i:example.org'));
@@ -300,7 +371,14 @@ List<TimelineEntry> sampleTimeline() => [
     ),
   ),
   const TimelineEntry.readMarker(),
-  _msg('@lena:example.org', 'Lena', 30, _text('New server icon draft, thoughts?'), avatar: 3),
+  _msg(
+    '@lena:example.org',
+    'Lena',
+    30,
+    _text('New server icon draft, thoughts?'),
+    avatar: 3,
+    thread: ThreadSummary(replies: 4, latest: _threadLatest),
+  ),
   _msg(
     '@lena:example.org',
     'Lena',
@@ -533,8 +611,11 @@ class FakeClient implements MiscordClient {
   Future<List<MemberGroup>> members({required String roomId, String? serverId}) async => sampleMembers;
 
   @override
-  Future<RoomTimeline> openTimeline({required String roomId, required TimelineKind kind}) async =>
-      FakeTimeline(sampleTimeline());
+  Future<RoomTimeline> openTimeline({required String roomId, required TimelineKind kind, String? thread}) async =>
+      FakeTimeline(thread == null ? sampleTimeline() : sampleThread());
+
+  @override
+  Future<ThreadList> openThreads({required String roomId}) async => FakeThreadList();
 
   @override
   Future<List<Profile>> searchUsers({required String term}) async => [

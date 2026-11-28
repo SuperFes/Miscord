@@ -24,6 +24,7 @@ import 'package:miscord/src/screens/login_screen.dart';
 import 'package:miscord/src/screens/settings_screen.dart';
 import 'package:miscord/src/timeline/composer.dart';
 import 'package:miscord/src/timeline/message_list.dart';
+import 'package:miscord/src/timeline/threads.dart';
 import 'package:miscord/src/timeline/timeline_controller.dart';
 import 'package:miscord/src/timeline/uploads.dart';
 import 'package:miscord/src/rust/api/types.dart' show NotifyLevel;
@@ -85,6 +86,8 @@ Future<void> _render(
   String golden, {
   String? server = '!haven',
   String? room = '!miscord',
+  Future<void> Function(WidgetTester tester)? then,
+  Finder? capture,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -108,7 +111,15 @@ Future<void> _render(
     ),
   );
   await _settleImages(tester);
-  await expectLater(find.byType(HomeScreen), matchesGoldenFile('goldens/$golden'));
+  if (then != null) {
+    await then(tester);
+    // Not pumpAndSettle: the typing dots never stop.
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    await _settleImages(tester);
+  }
+  await expectLater(capture ?? find.byType(HomeScreen), matchesGoldenFile('goldens/$golden'));
 }
 
 Future<void> _renderComposer(WidgetTester tester) async {
@@ -329,6 +340,11 @@ Future<void> _renderLogin(WidgetTester tester) async {
 
 void main() {
   setUpAll(_loadFonts);
+  // An hour after the sample messages' 10:00, for "5m ago" and the like.
+  setUp(() {
+    final now = DateTime.now();
+    clock = () => DateTime(now.year, now.month, now.day, 11);
+  });
 
   testWidgets('login: browser sign-in offered', _renderLogin);
 
@@ -342,6 +358,43 @@ void main() {
 
   testWidgets('phone: conversation', (tester) async {
     await _render(tester, const Size(400, 860), 'home_phone.png');
+  });
+
+  testWidgets('desktop: thread beside the channel', (tester) async {
+    await _render(
+      tester,
+      const Size(1440, 900),
+      'thread_desktop.png',
+      then: (t) async {
+        final list = find.descendant(of: find.byType(MessageList), matching: find.byType(Scrollable)).first;
+        await t.scrollUntilVisible(find.text('4 replies'), 200, scrollable: list);
+        // It may already be built just above the view; bring it in.
+        await t.ensureVisible(find.text('4 replies'));
+        // Up from the bottom edge, where the jump-to-present bar covers it.
+        await t.drag(list, const Offset(0, -420));
+        await t.pump();
+        await t.pump();
+        await t.tap(find.text('4 replies'));
+      },
+    );
+  });
+
+  testWidgets('desktop: thread list', (tester) async {
+    await _render(tester, const Size(1440, 900), 'threads_desktop.png', then: (t) => t.tap(find.byTooltip('Threads')));
+  });
+
+  testWidgets('phone: thread page', (tester) async {
+    await _render(
+      tester,
+      const Size(400, 860),
+      'thread_phone.png',
+      then: (t) async {
+        await t.tap(find.byTooltip('Threads'));
+        await t.pumpAndSettle();
+        await t.tap(find.text('New server icon draft, thoughts?'));
+      },
+      capture: find.byType(ThreadPanel),
+    );
   });
 
   testWidgets('home: direct messages and invites', (tester) async {
