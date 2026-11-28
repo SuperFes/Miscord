@@ -50,6 +50,7 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName(if (keystore != null) "release" else "debug")
+            proguardFiles("proguard-rules.pro")
         }
     }
 }
@@ -64,7 +65,37 @@ flutter {
     source = "../.."
 }
 
+// Rust's HTTPS checks certificates with Android's verifier through this
+// Kotlin library, which must be the version Cargo.lock picked for
+// rustls-platform-verifier-android.
+abstract class RustlsVersion : ValueSource<String, RustlsVersion.Params> {
+    interface Params : ValueSourceParameters {
+        val lockFile: RegularFileProperty
+    }
+
+    override fun obtain(): String {
+        val lines = parameters.lockFile.get().asFile.readLines()
+        val name = lines.indexOfFirst { it.trim() == "name = \"rustls-platform-verifier-android\"" }
+        return lines.drop(name + 1).firstOrNull { it.startsWith("version = ") }
+            ?.substringAfter('"')?.substringBefore('"')
+            ?.takeIf { name >= 0 }
+            ?: error("rustls-platform-verifier-android not found in Cargo.lock")
+    }
+}
+
+val rustlsPlatformVerifierVersion = providers.of(RustlsVersion::class.java) {
+    parameters.lockFile.set(rootProject.layout.projectDirectory.file("../../core/Cargo.lock"))
+}
+
+repositories {
+    maven {
+        url = uri("https://raw.githubusercontent.com/rustls/rustls-platform-verifier/maven-archive/android-release-support/maven/")
+        content { includeGroup("org.rustls") }
+    }
+}
+
 dependencies {
+    implementation(rustlsPlatformVerifierVersion.map { "org.rustls:rustls-platform-verifier:$it" })
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     // UnifiedPush's connector wants Tink 1.24 as `tink`, flutter_secure_storage
     // brings `tink-android`: the same classes twice. Keep the Android build,

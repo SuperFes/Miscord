@@ -16,5 +16,10 @@ miscord-core = { path = "../miscord-core" }
 tokio.workspace = true
 futures-util.workspace = true
 
+# Started from MiscordApplication, see src/android.rs.
+[target.'cfg(target_os = "android")'.dependencies]
+jni = { version = "0.22", default-features = false }
+rustls-platform-verifier = "0.7"
+
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }

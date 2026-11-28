@@ -2555,7 +2555,9 @@ dependencies = [
  "anyhow",
  "flutter_rust_bridge",
  "futures-util",
+ "jni",
  "miscord-core",
+ "rustls-platform-verifier",
  "tokio",
 ]
 
