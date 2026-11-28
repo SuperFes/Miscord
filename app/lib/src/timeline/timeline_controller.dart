@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../rust/api/timeline.dart';
 import '../rust/api/timeline_types.dart';
+import 'emotes.dart';
 import 'uploads.dart';
 
 /// Applies a batch of timeline diffs to [entries] in place.
@@ -127,6 +128,16 @@ class TimelineController extends ChangeNotifier {
   /// Message being edited in the composer.
   EventEntry? editing;
 
+  /// Custom emoji and sticker packs usable here, loaded by whoever opened
+  /// the timeline.
+  List<ImagePack> get packs => _packs;
+  List<ImagePack> _packs = const [];
+  set packs(List<ImagePack> packs) {
+    if (identical(packs, _packs)) return;
+    _packs = packs;
+    if (!_disposed) notifyListeners();
+  }
+
   /// Files waiting in the composer, sent with the next message.
   final List<PendingUpload> attachments = [];
 
@@ -196,11 +207,12 @@ class TimelineController extends ChangeNotifier {
     this.editing = null;
     this.replyingTo = null;
     notifyListeners();
+    final emotes = emotesIn(text, packs);
     if (editing != null) {
       if (text.isEmpty) {
         await timeline.redact(item: editing.id);
       } else {
-        await timeline.edit(item: editing.id, markdown: text);
+        await timeline.edit(item: editing.id, markdown: text, emotes: emotes);
       }
       return;
     }
@@ -210,7 +222,7 @@ class TimelineController extends ChangeNotifier {
     };
     final files = List.of(attachments);
     if (files.isEmpty) {
-      if (text.isNotEmpty) await timeline.send(markdown: text, replyTo: replyId);
+      if (text.isNotEmpty) await timeline.send(markdown: text, replyTo: replyId, emotes: emotes);
       return;
     }
     attachments.clear();
@@ -221,7 +233,7 @@ class TimelineController extends ChangeNotifier {
     String? caption = files.length == 1 && text.isNotEmpty ? text : null;
     if (files.length > 1 && text.isNotEmpty) {
       try {
-        await timeline.send(markdown: text, replyTo: replyId);
+        await timeline.send(markdown: text, replyTo: replyId, emotes: emotes);
       } catch (_) {
         attach(files);
         rethrow;
@@ -234,9 +246,15 @@ class TimelineController extends ChangeNotifier {
       try {
         final path = file.path;
         if (path != null) {
-          await timeline.sendFile(path: path, caption: caption, replyTo: replyId);
+          await timeline.sendFile(path: path, caption: caption, replyTo: replyId, emotes: emotes);
         } else {
-          await timeline.sendBytes(data: file.bytes!, filename: file.name, caption: caption, replyTo: replyId);
+          await timeline.sendBytes(
+            data: file.bytes!,
+            filename: file.name,
+            caption: caption,
+            replyTo: replyId,
+            emotes: emotes,
+          );
         }
         replyId = null;
       } catch (e) {

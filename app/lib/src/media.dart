@@ -185,13 +185,20 @@ class MediaCache {
 /// An `mxc://` image filling its box, or [placeholder] while it loads, when
 /// there is no URI, or when it can't be fetched.
 class MxcImage extends StatefulWidget {
-  const MxcImage({super.key, required this.mxc, required this.size, required this.placeholder});
+  const MxcImage({
+    super.key,
+    required this.mxc,
+    required this.size,
+    required this.placeholder,
+    this.fit = BoxFit.cover,
+  });
 
   final String? mxc;
 
   /// Logical size used to pick a thumbnail resolution.
   final double size;
   final Widget placeholder;
+  final BoxFit fit;
 
   @override
   State<MxcImage> createState() => _MxcImageState();
@@ -239,7 +246,7 @@ class _MxcImageState extends State<MxcImage> {
         if (provider == null) return widget.placeholder;
         return Image(
           image: provider,
-          fit: BoxFit.cover,
+          fit: widget.fit,
           gaplessPlayback: true,
           errorBuilder: (_, _, _) => widget.placeholder,
         );

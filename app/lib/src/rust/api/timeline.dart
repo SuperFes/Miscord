@@ -13,7 +13,7 @@ import 'timeline_types.dart';
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RoomTimeline>>
 abstract class RoomTimeline implements RustOpaqueInterface {
-  Future<void> edit({required ItemId item, required String markdown});
+  Future<void> edit({required ItemId item, required String markdown, required Map<String, String> emotes});
 
   Future<void> fetchReply({required String eventId});
 
@@ -29,13 +29,23 @@ abstract class RoomTimeline implements RustOpaqueInterface {
   Future<void> redact({required ItemId item, String? reason});
 
   /// Send Markdown, optionally replying to `reply_to` (an event ID).
-  Future<void> send({required String markdown, String? replyTo});
+  /// `emotes` maps the custom emoji's shortcodes to their `mxc://` URIs.
+  Future<void> send({required String markdown, String? replyTo, required Map<String, String> emotes});
 
   /// Send in-memory data, such as a pasted image, as `filename`.
-  Future<void> sendBytes({required List<int> data, required String filename, String? caption, String? replyTo});
+  Future<void> sendBytes({
+    required List<int> data,
+    required String filename,
+    String? caption,
+    String? replyTo,
+    required Map<String, String> emotes,
+  });
 
   /// Upload the file at `path` and send it, with an optional Markdown caption.
-  Future<void> sendFile({required String path, String? caption, String? replyTo});
+  Future<void> sendFile({required String path, String? caption, String? replyTo, required Map<String, String> emotes});
+
+  /// Send a pack image as a sticker.
+  Future<void> sendSticker({required PackImage image});
 
   /// Whether we're typing. Cheap to call often; repeats aren't sent.
   Future<void> setTyping({required bool typing});

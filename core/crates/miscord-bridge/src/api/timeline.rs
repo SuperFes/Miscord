@@ -1,5 +1,6 @@
 //! A room timeline handle for Dart.
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use flutter_rust_bridge::frb;
@@ -8,7 +9,7 @@ use miscord_core::threads::ThreadList as CoreThreadList;
 use miscord_core::timeline::{RoomTimeline as CoreTimeline, Upload};
 
 use crate::api::client::{on_runtime, MiscordClient, RUNTIME};
-use crate::api::timeline_types::{ItemId, ThreadItem, TimelineDiff, TimelineKind};
+use crate::api::timeline_types::{ImagePack, ItemId, PackImage, ThreadItem, TimelineDiff, TimelineKind};
 use crate::frb_generated::StreamSink;
 
 #[frb(opaque)]
@@ -28,6 +29,13 @@ impl MiscordClient {
         let session = self.session();
         let inner = on_runtime(async move { session.timeline(&room_id, kind.into(), thread.as_deref()).await }).await?;
         Ok(RoomTimeline { inner: Arc::new(inner) })
+    }
+
+    /// The custom emoji and sticker packs usable in a room.
+    pub async fn image_packs(&self, room_id: String) -> anyhow::Result<Vec<ImagePack>> {
+        let session = self.session();
+        let packs = on_runtime(async move { session.image_packs(&room_id).await }).await?;
+        Ok(packs.into_iter().map(Into::into).collect())
     }
 
     /// A joined room's threads. Keep the handle while the list is on screen.
@@ -111,9 +119,22 @@ impl RoomTimeline {
     }
 
     /// Send Markdown, optionally replying to `reply_to` (an event ID).
-    pub async fn send(&self, markdown: String, reply_to: Option<String>) -> anyhow::Result<()> {
+    /// `emotes` maps the custom emoji's shortcodes to their `mxc://` URIs.
+    pub async fn send(
+        &self,
+        markdown: String,
+        reply_to: Option<String>,
+        emotes: HashMap<String, String>,
+    ) -> anyhow::Result<()> {
         let inner = self.inner.clone();
-        Ok(on_runtime(async move { inner.send(&markdown, reply_to.as_deref()).await }).await?)
+        let emotes = emotes.into_iter().collect();
+        Ok(on_runtime(async move { inner.send(&markdown, reply_to.as_deref(), &emotes).await }).await?)
+    }
+
+    /// Send a pack image as a sticker.
+    pub async fn send_sticker(&self, image: PackImage) -> anyhow::Result<()> {
+        let inner = self.inner.clone();
+        Ok(on_runtime(async move { inner.send_sticker(&image.into()).await }).await?)
     }
 
     /// Upload the file at `path` and send it, with an optional Markdown caption.
@@ -122,8 +143,9 @@ impl RoomTimeline {
         path: String,
         caption: Option<String>,
         reply_to: Option<String>,
+        emotes: HashMap<String, String>,
     ) -> anyhow::Result<()> {
-        self.send_upload(Upload::Path(path.into()), caption, reply_to).await
+        self.send_upload(Upload::Path(path.into()), caption, reply_to, emotes).await
     }
 
     /// Send in-memory data, such as a pasted image, as `filename`.
@@ -133,19 +155,30 @@ impl RoomTimeline {
         filename: String,
         caption: Option<String>,
         reply_to: Option<String>,
+        emotes: HashMap<String, String>,
     ) -> anyhow::Result<()> {
-        self.send_upload(Upload::Bytes { data, filename }, caption, reply_to).await
+        self.send_upload(Upload::Bytes { data, filename }, caption, reply_to, emotes).await
     }
 
-    async fn send_upload(&self, upload: Upload, caption: Option<String>, reply_to: Option<String>) -> anyhow::Result<()> {
+    async fn send_upload(
+        &self,
+        upload: Upload,
+        caption: Option<String>,
+        reply_to: Option<String>,
+        emotes: HashMap<String, String>,
+    ) -> anyhow::Result<()> {
         let inner = self.inner.clone();
-        Ok(on_runtime(async move { inner.send_attachment(upload, caption.as_deref(), reply_to.as_deref()).await })
-            .await?)
+        let emotes = emotes.into_iter().collect();
+        Ok(on_runtime(async move {
+            inner.send_attachment(upload, caption.as_deref(), reply_to.as_deref(), &emotes).await
+        })
+        .await?)
     }
 
-    pub async fn edit(&self, item: ItemId, markdown: String) -> anyhow::Result<()> {
+    pub async fn edit(&self, item: ItemId, markdown: String, emotes: HashMap<String, String>) -> anyhow::Result<()> {
         let inner = self.inner.clone();
-        Ok(on_runtime(async move { inner.edit(&item.into(), &markdown).await }).await?)
+        let emotes = emotes.into_iter().collect();
+        Ok(on_runtime(async move { inner.edit(&item.into(), &markdown, &emotes).await }).await?)
     }
 
     pub async fn toggle_reaction(&self, item: ItemId, key: String) -> anyhow::Result<()> {

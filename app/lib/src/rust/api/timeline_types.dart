@@ -10,7 +10,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'timeline_types.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `all`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 @freezed
 sealed class EntryContent with _$EntryContent {
@@ -121,6 +121,41 @@ class EventEntry {
           readBy == other.readBy;
 }
 
+/// An image pack usable in a room; see `miscord_core::emotes`.
+class ImagePack {
+  final String id;
+  final String name;
+  final String? avatarUrl;
+  final String? roomId;
+  final String stateKey;
+  final List<PackImage> images;
+
+  const ImagePack({
+    required this.id,
+    required this.name,
+    this.avatarUrl,
+    this.roomId,
+    required this.stateKey,
+    required this.images,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^ name.hashCode ^ avatarUrl.hashCode ^ roomId.hashCode ^ stateKey.hashCode ^ images.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ImagePack &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          avatarUrl == other.avatarUrl &&
+          roomId == other.roomId &&
+          stateKey == other.stateKey &&
+          images == other.images;
+}
+
 @freezed
 sealed class ItemId with _$ItemId {
   const ItemId._();
@@ -130,6 +165,50 @@ sealed class ItemId with _$ItemId {
 }
 
 enum MediaKind { image, video, audio, file }
+
+/// A custom emoji or sticker from a pack.
+class PackImage {
+  final String shortcode;
+  final String url;
+  final String? body;
+  final int? width;
+  final int? height;
+  final bool emoticon;
+  final bool sticker;
+
+  const PackImage({
+    required this.shortcode,
+    required this.url,
+    this.body,
+    this.width,
+    this.height,
+    required this.emoticon,
+    required this.sticker,
+  });
+
+  @override
+  int get hashCode =>
+      shortcode.hashCode ^
+      url.hashCode ^
+      body.hashCode ^
+      width.hashCode ^
+      height.hashCode ^
+      emoticon.hashCode ^
+      sticker.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PackImage &&
+          runtimeType == other.runtimeType &&
+          shortcode == other.shortcode &&
+          url == other.url &&
+          body == other.body &&
+          width == other.width &&
+          height == other.height &&
+          emoticon == other.emoticon &&
+          sticker == other.sticker;
+}
 
 class Reaction {
   final String key;

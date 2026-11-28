@@ -9,6 +9,7 @@
 
 pub mod auth;
 pub mod compose;
+pub mod emotes;
 pub mod link_preview;
 pub mod notifications;
 pub mod profiles;

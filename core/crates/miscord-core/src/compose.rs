@@ -8,17 +8,34 @@
 //! `m.mentions` so their clients notify them.
 
 use matrix_sdk::ruma::events::Mentions;
-use matrix_sdk::ruma::events::room::message::TextMessageEventContent;
+use matrix_sdk::ruma::events::room::message::{FormattedBody, TextMessageEventContent};
 use matrix_sdk::ruma::{OwnedUserId, UserId};
+
+use crate::emotes::{Emotes, emotes_to_html};
 
 const MATRIX_TO: &str = "https://matrix.to/#/";
 
-/// Message content for `markdown`, plus who it mentions.
-pub fn compose(markdown: &str) -> (TextMessageEventContent, Mentions) {
+/// Message content for `markdown`, plus who it mentions. `:shortcode:`s
+/// found in `emotes` become custom emoji in the HTML body.
+pub fn compose(markdown: &str, emotes: &Emotes) -> (TextMessageEventContent, Mentions) {
     let (body, users) = strip_links(markdown);
     let mut content = TextMessageEventContent::markdown(markdown);
     content.body = body;
+    if !emotes.is_empty() {
+        let html = match &content.formatted {
+            Some(f) => f.body.clone(),
+            None => escape_html(markdown).replace('\n', "<br />"),
+        };
+        let with_emotes = emotes_to_html(&html, emotes);
+        if with_emotes != html {
+            content.formatted = Some(FormattedBody::html(with_emotes));
+        }
+    }
     (content, Mentions::with_user_ids(users))
+}
+
+fn escape_html(s: &str) -> String {
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
 }
 
 /// The plain body, with `matrix.to` links replaced by their text, and the
@@ -96,6 +113,7 @@ mod tests {
     fn mentions_become_names_and_m_mentions() {
         let (content, mentions) = compose(
             "hey [Mira](https://matrix.to/#/@mira:example.org), see [#general](https://matrix.to/#/!abc:x?via=x)",
+            &Emotes::new(),
         );
         assert_eq!(content.body, "hey Mira, see #general");
         let html = content.formatted.expect("html").body;
@@ -120,13 +138,25 @@ mod tests {
 
     #[test]
     fn plain_text_and_other_links_are_left_alone() {
-        let (content, mentions) = compose("a [b] c [docs](https://example.org) and [x](https://matrix.to/#/");
+        let (content, mentions) = compose("a [b] c [docs](https://example.org) and [x](https://matrix.to/#/", &Emotes::new());
         assert_eq!(
             content.body,
             "a [b] c [docs](https://example.org) and [x](https://matrix.to/#/"
         );
         assert!(mentions.user_ids.is_empty());
-        let (content, _) = compose("just text");
+        let (content, _) = compose("just text", &Emotes::new());
         assert!(content.formatted.is_none());
+    }
+
+    #[test]
+    fn custom_emoji_go_into_the_html_body() {
+        let emotes = Emotes::from([("blobcat".to_owned(), "mxc://x/cat".to_owned())]);
+        let (content, _) = compose("hi :blobcat: <3", &emotes);
+        assert_eq!(content.body, "hi :blobcat: <3");
+        let html = content.formatted.expect("html").body;
+        assert!(html.starts_with("hi <img data-mx-emoticon"), "{html}");
+        assert!(html.ends_with(" &lt;3"), "{html}");
+        let (content, _) = compose("no emoji here", &emotes);
+        assert!(content.formatted.is_none(), "unused emotes leave plain messages plain");
     }
 }

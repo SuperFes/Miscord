@@ -38,6 +38,7 @@ final _channels = [_channel('!dev:example.org', 'miscord-dev'), _channel('!gen:e
 /// Records what the composer sends.
 class _Recorder implements RoomTimeline {
   final sent = <String>[];
+  final emotes = <Map<String, String>>[];
 
   @override
   Stream<List<TimelineDiff>> watch() => const Stream.empty();
@@ -52,7 +53,10 @@ class _Recorder implements RoomTimeline {
   Future<bool> previewsAllowed() async => false;
 
   @override
-  Future<void> send({required String markdown, String? replyTo}) async => sent.add(markdown);
+  Future<void> send({required String markdown, String? replyTo, required Map<String, String> emotes}) async {
+    sent.add(markdown);
+    this.emotes.add(emotes);
+  }
 
   @override
   void dispose() {}
@@ -223,6 +227,40 @@ void main() {
       await tester.pump();
       final field = tester.widget<TextField>(find.byType(TextField)).controller!;
       expect(field.text, 'so 🎉 ');
+    });
+
+    testWidgets('the room\'s custom emoji come first and go out with the message', (tester) async {
+      await pump(tester);
+      controller.packs = const [
+        ImagePack(
+          id: 'p',
+          name: 'Haven',
+          stateKey: '',
+          images: [
+            PackImage(shortcode: 'tada_cat', url: 'mxc://x/cat', emoticon: true, sticker: false),
+            PackImage(shortcode: 'fire', url: 'mxc://x/fire', emoticon: true, sticker: false),
+          ],
+        ),
+      ];
+      await tester.enterText(find.byType(TextField), 'so :tad');
+      await tester.pump();
+      // The name, and the image's stand-in while it loads.
+      expect(find.text(':tada_cat:'), findsNWidgets(2));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      final field = tester.widget<TextField>(find.byType(TextField)).controller!;
+      expect(field.text, 'so :tada_cat: ');
+
+      // A custom :fire: isn't turned into the standard one.
+      await tester.enterText(find.byType(TextField), '${field.text}and :fire:');
+      await tester.pump();
+      expect(field.text, 'so :tada_cat: and :fire:');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(timeline.sent, ['so :tada_cat: and :fire:']);
+      expect(timeline.emotes, [
+        {'tada_cat': 'mxc://x/cat', 'fire': 'mxc://x/fire'},
+      ]);
     });
   });
 }

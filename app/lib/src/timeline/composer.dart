@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../widgets/avatar.dart';
 import '../widgets/emoji_picker.dart';
 import 'autocomplete.dart';
+import 'emotes.dart';
 import 'timeline_controller.dart';
 import 'uploads.dart';
 
@@ -118,7 +119,9 @@ class _ComposerState extends State<Composer> {
     final cursor = value.selection.baseOffset;
     if (!value.selection.isCollapsed || cursor <= 0) return false;
     final match = _closedShortcode.firstMatch(value.text.substring(0, cursor));
-    final emoji = match == null ? null : emojiForShortcode(match[1]!);
+    // The room's custom emoji win over standard ones of the same name.
+    final custom = match != null && emoticonsOf(_c.packs).any((i) => i.shortcode == match[1]);
+    final emoji = match == null || custom ? null : emojiForShortcode(match[1]!);
     if (emoji == null) return false;
     final start = cursor - match![1]!.length - 2;
     _replace(start, cursor, emoji.emoji);
@@ -133,7 +136,7 @@ class _ComposerState extends State<Composer> {
     if (trigger?.start != _dismissedAt) _dismissedAt = null;
     final suggestions = trigger == null || trigger.start == _dismissedAt
         ? const <Suggestion>[]
-        : suggestionsFor(trigger, members: widget.members, channels: widget.channels);
+        : suggestionsFor(trigger, members: widget.members, channels: widget.channels, emoticons: emoticonsOf(_c.packs));
     if (trigger != _trigger) _selected = 0;
     _trigger = trigger;
     _suggestions = suggestions;
@@ -157,6 +160,8 @@ class _ComposerState extends State<Composer> {
         insert = mention.text;
       case EmojiSuggestion(:final emoji):
         insert = emoji.emoji;
+      case CustomEmojiSuggestion(:final image):
+        insert = ':${image.shortcode}:';
     }
     _replace(trigger.start, _text.selection.baseOffset, '$insert ');
     _focus.requestFocus();
@@ -387,10 +392,27 @@ class _ComposerState extends State<Composer> {
                     ),
                   ),
                 ),
+                if (stickersOf(_c.packs) case final stickers when stickers.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: StickerPickerAnchor(
+                      packs: stickers,
+                      onPick: (image) => _c.timeline
+                          .sendSticker(image: image)
+                          .catchError((Object e) => widget.onError('Couldn\'t send the sticker: $e')),
+                      builder: (context, toggle, open) => IconButton(
+                        tooltip: 'Stickers',
+                        onPressed: toggle,
+                        icon: Icon(Icons.sticky_note_2_outlined, color: open ? c.text : c.textMuted),
+                      ),
+                    ),
+                  ),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 6),
                   child: EmojiPickerAnchor(
                     onPick: _insert,
+                    packs: _c.packs,
+                    onPickImage: (image) => _insert(':${image.shortcode}: '),
                     closeOnPick: false,
                     builder: (context, toggle, open) => IconButton(
                       tooltip: 'Emoji',

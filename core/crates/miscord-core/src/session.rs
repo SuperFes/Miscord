@@ -185,6 +185,8 @@ pub struct Session {
     /// Sliding sync, once we know the server offers it; `None` inside when
     /// it doesn't and the loop uses `/sync` instead.
     sliding: OnceCell<Option<Arc<SyncService>>>,
+    /// Image packs fetched from the server, for rooms sync doesn't bring them for.
+    packs: crate::emotes::PackCache,
 }
 
 /// Shared with the notification handler, which outlives a borrow of the session.
@@ -295,6 +297,7 @@ impl Session {
             syncing: AtomicBool::new(false),
             retry: tokio::sync::Notify::new(),
             sliding: OnceCell::new(),
+            packs: Default::default(),
         }
     }
 
@@ -952,6 +955,37 @@ impl Session {
             service.room_list_service().set_room_subscriptions(&[&id]).await;
         }
         RoomTimeline::open(&room, kind, thread).await
+    }
+
+    /// The custom emoji and sticker packs usable in a room: the user's own,
+    /// the ones they enabled everywhere, the room's and its spaces'.
+    pub async fn image_packs(&self, room_id: &str) -> Result<Vec<crate::emotes::Pack>> {
+        let id = matrix_sdk::ruma::OwnedRoomId::try_from(room_id)?;
+        let room = self.client.get_room(&id).ok_or_else(|| Error::UnknownRoom(room_id.to_owned()))?;
+        let ancestors = self.spaces_containing(room_id);
+        let sliding = self.uses_sliding_sync() == Some(true);
+        Ok(crate::emotes::packs_for(&self.client, &room, &ancestors, &self.packs, sliding).await)
+    }
+
+    /// The spaces a room is in, closest first: its category, then its server.
+    fn spaces_containing(&self, room_id: &str) -> Vec<matrix_sdk::ruma::OwnedRoomId> {
+        let list = self.servers.borrow();
+        let ids = list.servers.iter().find_map(|server| {
+            if server.space_id == room_id {
+                return Some(vec![]);
+            }
+            if server.channels.iter().any(|c| c.room_id == room_id) {
+                return Some(vec![server.space_id.clone()]);
+            }
+            server
+                .categories
+                .iter()
+                .find(|cat| cat.space_id == room_id || cat.channels.iter().any(|c| c.room_id == room_id))
+                .map(|cat| {
+                    if cat.space_id == room_id { vec![server.space_id.clone()] } else { vec![cat.space_id.clone(), server.space_id.clone()] }
+                })
+        });
+        ids.unwrap_or_default().into_iter().filter_map(|id| matrix_sdk::ruma::OwnedRoomId::try_from(id).ok()).collect()
     }
 
     /// The threads in a joined room.

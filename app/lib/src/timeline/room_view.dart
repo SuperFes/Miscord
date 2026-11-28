@@ -92,6 +92,9 @@ class _RoomViewState extends State<RoomView> {
   /// Wide enough for side panels; narrower, they open as pages.
   bool _wide = false;
 
+  /// Custom emoji and sticker packs usable here.
+  List<ImagePack> _packs = const [];
+
   bool get _showMembers => widget._oneToOne ? _membersInDms : _membersInRooms;
 
   @override
@@ -122,8 +125,10 @@ class _RoomViewState extends State<RoomView> {
       _memberById = const {};
       _thread = null;
       _threadsOpen = false;
+      _packs = const [];
     });
     _loadMembers(roomId);
+    _loadPacks(roomId);
     try {
       final timeline = await widget.client.openTimeline(roomId: roomId, kind: widget.kind);
       // The user switched rooms while this one was opening.
@@ -131,9 +136,20 @@ class _RoomViewState extends State<RoomView> {
         timeline.dispose();
         return;
       }
-      setState(() => _controller = TimelineController(timeline));
+      setState(() => _controller = TimelineController(timeline)..packs = _packs);
     } catch (e) {
       if (mounted && widget.roomId == roomId) setState(() => _error = e);
+    }
+  }
+
+  Future<void> _loadPacks(String roomId) async {
+    try {
+      final packs = await widget.client.imagePacks(roomId: roomId);
+      if (!mounted || widget.roomId != roomId) return;
+      setState(() => _packs = packs);
+      _controller?.packs = packs;
+    } catch (e) {
+      debugPrint('image packs of $roomId: $e');
     }
   }
 
@@ -195,6 +211,7 @@ class _RoomViewState extends State<RoomView> {
         channels: widget.channels,
         onMatrixLink: widget.onMatrixLink,
         onShowProfile: _showProfile,
+        packs: _packs,
       );
 
   Widget _threadList({required VoidCallback onClose, required void Function(String rootId, String title) onOpen}) =>

@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../emoji.dart';
+import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import '../widgets/avatar.dart';
 import '../widgets/emoji_picker.dart';
+import 'emotes.dart';
 import '../widgets/roles.dart';
 
 /// What the word being typed asks for.
@@ -64,6 +66,12 @@ class EmojiSuggestion extends Suggestion {
   final Emoji emoji;
 }
 
+/// A custom emoji from one of the room's packs.
+class CustomEmojiSuggestion extends Suggestion {
+  const CustomEmojiSuggestion(this.image);
+  final PackImage image;
+}
+
 const maxSuggestions = 8;
 
 /// How well [name] matches [q] (lower case): 0 starts with it, 1 has a word
@@ -76,11 +84,23 @@ int? _matchRank(String name, String q) {
   return null;
 }
 
-List<Suggestion> suggestionsFor(Trigger trigger, {List<Member> members = const [], List<Channel> channels = const []}) {
+List<Suggestion> suggestionsFor(
+  Trigger trigger, {
+  List<Member> members = const [],
+  List<Channel> channels = const [],
+  List<PackImage> emoticons = const [],
+}) {
   final q = trigger.query.toLowerCase();
   switch (trigger.kind) {
     case TriggerKind.emoji:
-      return [for (final e in searchEmoji(q, limit: maxSuggestions)) EmojiSuggestion(e)];
+      // The room's own emoji first, as Discord lists server emoji.
+      final ranked = <(int, PackImage)>[];
+      for (final i in emoticons) {
+        final rank = _matchRank(i.shortcode, q);
+        if (rank != null) ranked.add((rank, i));
+      }
+      final custom = [for (final i in _best(ranked)) CustomEmojiSuggestion(i)];
+      return [...custom, for (final e in searchEmoji(q, limit: maxSuggestions - custom.length)) EmojiSuggestion(e)];
     case TriggerKind.user:
       final ranked = <(int, Member)>[];
       for (final m in members) {
@@ -259,6 +279,11 @@ class _SuggestionRow extends StatelessWidget {
         SizedBox(width: 24, child: Center(child: EmojiGlyph(emoji.emoji, size: 20))),
         Text(':${emoji.shortcodes.first}:', maxLines: 1, overflow: TextOverflow.ellipsis, style: main),
         emoji.name,
+      ),
+      CustomEmojiSuggestion(:final image) => (
+        EmoteImage(url: image.url, alt: ':${image.shortcode}:', size: 22),
+        Text(':${image.shortcode}:', maxLines: 1, overflow: TextOverflow.ellipsis, style: main),
+        image.body ?? '',
       ),
     };
     return Row(

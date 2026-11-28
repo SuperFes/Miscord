@@ -313,3 +313,67 @@ impl From<core::EntryDiff> for TimelineDiff {
         }
     }
 }
+
+/// A custom emoji or sticker from a pack.
+#[derive(Debug, Clone)]
+pub struct PackImage {
+    pub shortcode: String,
+    pub url: String,
+    pub body: Option<String>,
+    pub width: Option<u32>,
+    pub height: Option<u32>,
+    pub emoticon: bool,
+    pub sticker: bool,
+}
+
+/// An image pack usable in a room; see `miscord_core::emotes`.
+#[derive(Debug, Clone)]
+pub struct ImagePack {
+    pub id: String,
+    pub name: String,
+    pub avatar_url: Option<String>,
+    pub room_id: Option<String>,
+    pub state_key: String,
+    pub images: Vec<PackImage>,
+}
+
+impl From<miscord_core::emotes::PackImage> for PackImage {
+    fn from(i: miscord_core::emotes::PackImage) -> Self {
+        Self {
+            shortcode: i.shortcode,
+            url: i.url,
+            body: i.body,
+            width: i.width,
+            height: i.height,
+            emoticon: i.emoticon,
+            sticker: i.sticker,
+        }
+    }
+}
+
+impl From<PackImage> for miscord_core::emotes::PackImage {
+    fn from(i: PackImage) -> Self {
+        Self {
+            shortcode: i.shortcode,
+            url: i.url,
+            body: i.body,
+            width: i.width,
+            height: i.height,
+            emoticon: i.emoticon,
+            sticker: i.sticker,
+        }
+    }
+}
+
+impl From<miscord_core::emotes::Pack> for ImagePack {
+    fn from(p: miscord_core::emotes::Pack) -> Self {
+        Self {
+            id: p.id,
+            name: p.name,
+            avatar_url: p.avatar_url,
+            room_id: p.room_id,
+            state_key: p.state_key,
+            images: p.images.into_iter().map(Into::into).collect(),
+        }
+    }
+}

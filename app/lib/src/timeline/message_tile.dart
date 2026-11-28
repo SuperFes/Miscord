@@ -11,6 +11,7 @@ import '../widgets/emoji_picker.dart';
 import '../widgets/roles.dart';
 import '../links.dart';
 import 'attachments.dart';
+import 'emotes.dart';
 import 'link_preview.dart';
 import 'open_link.dart' as open_link;
 import 'mentions.dart';
@@ -36,6 +37,7 @@ class MessageActions {
     this.onOpenThread,
     this.onShowProfile,
     this.linkPreviews = false,
+    this.packs = const [],
   });
 
   final void Function(EventEntry event, String key) onReact;
@@ -67,6 +69,9 @@ class MessageActions {
 
   /// Preview linked pages; off in encrypted rooms.
   final bool linkPreviews;
+
+  /// Custom emoji packs, for reacting with them and naming custom reactions.
+  final List<ImagePack> packs;
 
   /// Makes [child] open [userId]'s profile card when tapped.
   Widget profileTap(String userId, Widget child) {
@@ -271,8 +276,13 @@ class _MessageTileState extends State<MessageTile> {
               runSpacing: 4,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                for (final r in e.reactions) _ReactionChip(reaction: r, onTap: () => widget.actions.onReact(e, r.key)),
-                _AddReactionChip(onPick: (key) => widget.actions.onReact(e, key)),
+                for (final r in e.reactions)
+                  _ReactionChip(
+                    reaction: r,
+                    packs: widget.actions.packs,
+                    onTap: () => widget.actions.onReact(e, r.key),
+                  ),
+                _AddReactionChip(packs: widget.actions.packs, onPick: (key) => widget.actions.onReact(e, key)),
               ],
             ),
           ),
@@ -385,6 +395,7 @@ class _Content extends StatelessWidget {
           );
         }
         final text = emote ? '_${name}_ $body' : body;
+        final emotes = htmlEmotes(html);
         final mentions = htmlMentions(html);
         final masked = maskedLinks(html, body);
         final previews = actions.linkPreviews
@@ -404,10 +415,13 @@ class _Content extends StatelessWidget {
               softLineBreak: true,
               extensionSet: messageMarkdown,
               inlineSyntaxes: [
+                if (emotes.isNotEmpty) EmoteSyntax(emotes),
                 if (mentions.isNotEmpty) MentionSyntax(mentions),
                 if (masked.isNotEmpty) MaskedLinkSyntax(masked),
               ],
               builders: {
+                // Only custom emoji: big, like jumbo emoji.
+                'emote': EmoteBuilder(size: onlyEmotes(body, emotes) ? 48 : 22),
                 'mention': MentionBuilder(
                   colors: c,
                   userName: (id) => actions.memberOf?.call(id)?.name,
@@ -593,17 +607,21 @@ class _ReplyLine extends StatelessWidget {
 }
 
 class _ReactionChip extends StatelessWidget {
-  const _ReactionChip({required this.reaction, required this.onTap});
+  const _ReactionChip({required this.reaction, required this.onTap, this.packs = const []});
 
   final Reaction reaction;
   final VoidCallback onTap;
+  final List<ImagePack> packs;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final mine = reaction.byMe;
+    final custom = reaction.key.startsWith('mxc://');
+    final shortcode = custom ? emoteByUrl(packs, reaction.key)?.shortcode : null;
+    final who = reaction.senders.map((s) => displayName(s, null)).join(', ');
     return Tooltip(
-      message: reaction.senders.map((s) => displayName(s, null)).join(', '),
+      message: shortcode == null ? who : ':$shortcode: · $who',
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(8),
@@ -619,7 +637,10 @@ class _ReactionChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(reaction.key, style: const TextStyle(fontSize: 15)),
+              if (custom)
+                EmoteImage(url: reaction.key, alt: shortcode == null ? '' : ':$shortcode:', size: 18)
+              else
+                Text(reaction.key, style: const TextStyle(fontSize: 15)),
               const SizedBox(width: 5),
               Text(
                 '${reaction.count}',
@@ -674,7 +695,7 @@ class _HoverBar extends StatelessWidget {
                   child: Text(r, style: const TextStyle(fontSize: 17)),
                 ),
               ),
-            _ReactionMenu(onPick: (r) => actions.onReact(event, r)),
+            _ReactionMenu(packs: actions.packs, onPick: (r) => actions.onReact(event, r)),
             if (event.canReply) button(Icons.reply_rounded, 'Reply', () => actions.onReply(event)),
             if (actions.canThread(event))
               button(
@@ -692,15 +713,19 @@ class _HoverBar extends StatelessWidget {
 }
 
 class _ReactionMenu extends StatelessWidget {
-  const _ReactionMenu({required this.onPick});
+  const _ReactionMenu({required this.onPick, this.packs = const []});
 
+  /// Called with an emoji, or a custom emoji's `mxc://` URI.
   final ValueChanged<String> onPick;
+  final List<ImagePack> packs;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     return EmojiPickerAnchor(
       onPick: onPick,
+      packs: packs,
+      onPickImage: (image) => onPick(image.url),
       builder: (context, toggle, _) => Tooltip(
         message: 'Add reaction',
         child: InkWell(
@@ -718,15 +743,19 @@ class _ReactionMenu extends StatelessWidget {
 
 /// The faint smiley after a message's reactions, for adding another.
 class _AddReactionChip extends StatelessWidget {
-  const _AddReactionChip({required this.onPick});
+  const _AddReactionChip({required this.onPick, this.packs = const []});
 
+  /// Called with an emoji, or a custom emoji's `mxc://` URI.
   final ValueChanged<String> onPick;
+  final List<ImagePack> packs;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     return EmojiPickerAnchor(
       onPick: onPick,
+      packs: packs,
+      onPickImage: (image) => onPick(image.url),
       builder: (context, toggle, open) => Tooltip(
         message: 'Add reaction',
         child: InkWell(

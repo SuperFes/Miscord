@@ -323,6 +323,7 @@ class _MessageListState extends State<MessageList> {
     onOpenThread: widget.onOpenThread,
     onShowProfile: widget.onShowProfile,
     linkPreviews: _c.previewsAllowed,
+    packs: _c.packs,
   );
 
   @override

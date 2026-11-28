@@ -147,7 +147,15 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
       encrypted ones; header search box scoped to the server
 - [ ] **Presence and status**: online dots, custom status, online/offline
       split in the member list
-- [ ] **Custom emoji and stickers** (image packs, MSC2545), per-server packs
+- [x] **Custom emoji and stickers** from image packs, in both the spec's
+      `m.room.image_pack` and MSC2545's `im.ponies.*` (what Cinny, FluffyChat
+      and Nheko packs use): a channel gets your personal pack, packs you
+      enabled everywhere, its own and its server's. Server emoji come first in
+      the picker and `:` autocomplete, show inline (big when alone), work as
+      reactions; a sticker picker sends `m.sticker`
+  - [ ] Manage packs: upload emoji and stickers to a server or your
+        personal pack, rename and remove them, enable a pack everywhere
+  - [ ] Animated custom emoji (they show their first frame for now)
 - [~] **Searchable emoji picker** with names, skin tones and recently used
       (names and search are in `emoji.dart`; the picker doesn't use them yet)
 - [ ] **Quick switcher** (Ctrl+K) and keyboard shortcuts throughout

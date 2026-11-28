@@ -29,7 +29,7 @@ void main() {
     for (var i = 0; i < 5; i++) {
       await tester.pump(const Duration(milliseconds: 200));
     }
-    await tester.longPress(find.text('Love it. Quick way to try the build:'));
+    await tester.longPress(find.textContaining('ship it', findRichText: true).first);
     for (var i = 0; i < 5; i++) {
       await tester.pump(const Duration(milliseconds: 200));
     }

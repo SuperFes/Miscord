@@ -79,6 +79,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ThreadList dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(dynamic raw);
 
   @protected
+  Map<String, String> dco_decode_Map_String_String_None(dynamic raw);
+
+  @protected
   MiscordClient dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(dynamic raw);
 
   @protected
@@ -139,6 +142,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MemberRole dco_decode_box_autoadd_member_role(dynamic raw);
 
   @protected
+  PackImage dco_decode_box_autoadd_pack_image(dynamic raw);
+
+  @protected
   ProfileEdit dco_decode_box_autoadd_profile_edit(dynamic raw);
 
   @protected
@@ -184,6 +190,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlatformInt64 dco_decode_i_64(dynamic raw);
 
   @protected
+  ImagePack dco_decode_image_pack(dynamic raw);
+
+  @protected
   Invite dco_decode_invite(dynamic raw);
 
   @protected
@@ -205,6 +214,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Channel> dco_decode_list_channel(dynamic raw);
 
   @protected
+  List<ImagePack> dco_decode_list_image_pack(dynamic raw);
+
+  @protected
   List<Invite> dco_decode_list_invite(dynamic raw);
 
   @protected
@@ -217,6 +229,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<MessageNotification> dco_decode_list_message_notification(dynamic raw);
 
   @protected
+  List<PackImage> dco_decode_list_pack_image(dynamic raw);
+
+  @protected
   List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
 
   @protected
@@ -227,6 +242,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<Reaction> dco_decode_list_reaction(dynamic raw);
+
+  @protected
+  List<(String, String)> dco_decode_list_record_string_string(dynamic raw);
 
   @protected
   List<RoomSummary> dco_decode_list_room_summary(dynamic raw);
@@ -301,6 +319,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List? dco_decode_opt_list_prim_u_8_strict(dynamic raw);
 
   @protected
+  PackImage dco_decode_pack_image(dynamic raw);
+
+  @protected
   Profile dco_decode_profile(dynamic raw);
 
   @protected
@@ -311,6 +332,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Reaction dco_decode_reaction(dynamic raw);
+
+  @protected
+  (String, String) dco_decode_record_string_string(dynamic raw);
 
   @protected
   Recovery dco_decode_recovery(dynamic raw);
@@ -428,6 +452,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  Map<String, String> sse_decode_Map_String_String_None(SseDeserializer deserializer);
+
+  @protected
   MiscordClient sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
     SseDeserializer deserializer,
   );
@@ -496,6 +523,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MemberRole sse_decode_box_autoadd_member_role(SseDeserializer deserializer);
 
   @protected
+  PackImage sse_decode_box_autoadd_pack_image(SseDeserializer deserializer);
+
+  @protected
   ProfileEdit sse_decode_box_autoadd_profile_edit(SseDeserializer deserializer);
 
   @protected
@@ -541,6 +571,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
 
   @protected
+  ImagePack sse_decode_image_pack(SseDeserializer deserializer);
+
+  @protected
   Invite sse_decode_invite(SseDeserializer deserializer);
 
   @protected
@@ -562,6 +595,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Channel> sse_decode_list_channel(SseDeserializer deserializer);
 
   @protected
+  List<ImagePack> sse_decode_list_image_pack(SseDeserializer deserializer);
+
+  @protected
   List<Invite> sse_decode_list_invite(SseDeserializer deserializer);
 
   @protected
@@ -574,6 +610,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<MessageNotification> sse_decode_list_message_notification(SseDeserializer deserializer);
 
   @protected
+  List<PackImage> sse_decode_list_pack_image(SseDeserializer deserializer);
+
+  @protected
   List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
 
   @protected
@@ -584,6 +623,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<Reaction> sse_decode_list_reaction(SseDeserializer deserializer);
+
+  @protected
+  List<(String, String)> sse_decode_list_record_string_string(SseDeserializer deserializer);
 
   @protected
   List<RoomSummary> sse_decode_list_room_summary(SseDeserializer deserializer);
@@ -658,6 +700,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List? sse_decode_opt_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
+  PackImage sse_decode_pack_image(SseDeserializer deserializer);
+
+  @protected
   Profile sse_decode_profile(SseDeserializer deserializer);
 
   @protected
@@ -668,6 +713,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Reaction sse_decode_reaction(SseDeserializer deserializer);
+
+  @protected
+  (String, String) sse_decode_record_string_string(SseDeserializer deserializer);
 
   @protected
   Recovery sse_decode_recovery(SseDeserializer deserializer);
@@ -793,6 +841,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_Map_String_String_None(Map<String, String> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
     MiscordClient self,
     SseSerializer serializer,
@@ -868,6 +919,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_member_role(MemberRole self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_pack_image(PackImage self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_profile_edit(ProfileEdit self, SseSerializer serializer);
 
   @protected
@@ -913,6 +967,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
 
   @protected
+  void sse_encode_image_pack(ImagePack self, SseSerializer serializer);
+
+  @protected
   void sse_encode_invite(Invite self, SseSerializer serializer);
 
   @protected
@@ -934,6 +991,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_channel(List<Channel> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_image_pack(List<ImagePack> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_invite(List<Invite> self, SseSerializer serializer);
 
   @protected
@@ -946,6 +1006,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_message_notification(List<MessageNotification> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_pack_image(List<PackImage> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer);
 
   @protected
@@ -956,6 +1019,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_reaction(List<Reaction> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_record_string_string(List<(String, String)> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_room_summary(List<RoomSummary> self, SseSerializer serializer);
@@ -1030,6 +1096,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_list_prim_u_8_strict(Uint8List? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_pack_image(PackImage self, SseSerializer serializer);
+
+  @protected
   void sse_encode_profile(Profile self, SseSerializer serializer);
 
   @protected
@@ -1040,6 +1109,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_reaction(Reaction self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_record_string_string((String, String) self, SseSerializer serializer);
 
   @protected
   void sse_encode_recovery(Recovery self, SseSerializer serializer);

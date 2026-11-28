@@ -60,6 +60,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   Future<void> editProfile({required ProfileEdit edit});
 
+  /// The custom emoji and sticker packs usable in a room.
+  Future<List<ImagePack>> imagePacks({required String roomId});
+
   /// Join a single room, such as an unjoined channel of a server.
   Future<void> joinRoom({required String room, required List<String> via});
 

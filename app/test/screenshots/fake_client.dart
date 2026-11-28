@@ -310,6 +310,51 @@ final sampleThreads = [
   ),
 ];
 
+/// Nerd Haven's emoji, and a sticker pack.
+const samplePacks = [
+  ImagePack(
+    id: '!haven|m.room.image_pack|',
+    name: 'Nerd Haven',
+    avatarUrl: 'mxc://example.org/server0',
+    roomId: '!haven',
+    stateKey: '',
+    images: [
+      PackImage(shortcode: 'haven', url: 'mxc://example.org/server0', emoticon: true, sticker: false),
+      PackImage(shortcode: 'blobmira', url: 'mxc://example.org/avatar0', emoticon: true, sticker: false),
+      PackImage(shortcode: 'jonas_wave', url: 'mxc://example.org/avatar1', emoticon: true, sticker: false),
+      PackImage(shortcode: 'kai_think', url: 'mxc://example.org/avatar2', emoticon: true, sticker: false),
+      PackImage(shortcode: 'lena_yay', url: 'mxc://example.org/avatar3', emoticon: true, sticker: false),
+      PackImage(shortcode: 'theo_fire', url: 'mxc://example.org/avatar4', emoticon: true, sticker: false),
+      PackImage(shortcode: 'sam_ok', url: 'mxc://example.org/avatar5', emoticon: true, sticker: false),
+    ],
+  ),
+  ImagePack(
+    id: '!haven|m.room.image_pack|stickers',
+    name: 'Haven stickers',
+    avatarUrl: 'mxc://example.org/server1',
+    roomId: '!haven',
+    stateKey: 'stickers',
+    images: [
+      PackImage(
+        shortcode: 'logo',
+        body: 'Haven logo',
+        url: 'mxc://example.org/server1',
+        emoticon: false,
+        sticker: true,
+      ),
+      PackImage(shortcode: 'ring', body: 'The ring', url: 'mxc://example.org/server2', emoticon: false, sticker: true),
+      PackImage(shortcode: 'gem', body: 'A gem', url: 'mxc://example.org/server3', emoticon: false, sticker: true),
+      PackImage(
+        shortcode: 'sunset',
+        body: 'Sunset',
+        url: 'mxc://example.org/landscape',
+        emoticon: false,
+        sticker: true,
+      ),
+    ],
+  ),
+];
+
 /// Profile cards: Mira has everything set, everyone else just a name.
 UserCard sampleCard(String userId) => switch (userId) {
   '@mira:example.org' => UserCard(
@@ -495,6 +540,19 @@ List<TimelineEntry> sampleTimeline() => [
     readBy: ['@lena:example.org', '@jonas:example.org', '@kai:example.org', '@theo:example.org'],
   ),
   _msg(
+    '@kai:example.org',
+    'Kai',
+    47,
+    _text(
+      'ship it :blobmira: :haven:',
+      html:
+          'ship it <img data-mx-emoticon height="32" src="mxc://example.org/avatar0" alt=":blobmira:"> '
+          '<img data-mx-emoticon height="32" src="mxc://example.org/server0" alt=":haven:">',
+    ),
+    avatar: 2,
+    reactions: [_r('mxc://example.org/server0', 3, mine: true), _r('🚀', 2)],
+  ),
+  _msg(
     me,
     'Sam',
     48,
@@ -649,6 +707,9 @@ class FakeClient implements MiscordClient {
 
   @override
   Future<bool> canEditProfileExtras() async => true;
+
+  @override
+  Future<List<ImagePack>> imagePacks({required String roomId}) async => samplePacks;
 
   @override
   Future<List<Profile>> searchUsers({required String term}) async => [

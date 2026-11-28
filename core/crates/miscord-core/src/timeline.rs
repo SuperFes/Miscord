@@ -19,7 +19,10 @@ use matrix_sdk::ruma::events::room::MediaSource;
 use matrix_sdk::ruma::events::room::message::{
     MessageFormat, MessageType, RoomMessageEventContentWithoutRelation,
 };
-use matrix_sdk::ruma::{OwnedEventId, OwnedTransactionId, OwnedUserId, UInt, UserId};
+use matrix_sdk::ruma::events::AnyMessageLikeEventContent;
+use matrix_sdk::ruma::events::room::ImageInfo;
+use matrix_sdk::ruma::events::sticker::StickerEventContent;
+use matrix_sdk::ruma::{OwnedEventId, OwnedMxcUri, OwnedTransactionId, OwnedUserId, UInt, UserId};
 use matrix_sdk_ui::eyeball_im::VectorDiff;
 use matrix_sdk::ruma::events::room::member::MembershipChange as MemberChange;
 use matrix_sdk::ruma::events::{AnySyncStateEvent, AnySyncTimelineEvent, StateEventContentChange, SyncStateEvent};
@@ -33,6 +36,7 @@ use serde::Serialize;
 use tokio::sync::broadcast::error::RecvError;
 
 use crate::compose::compose;
+use crate::emotes::{Emotes, PackImage};
 use crate::session::{Error, Result};
 
 /// How the UI refers to an event when acting on it.
@@ -679,8 +683,8 @@ impl RoomTimeline {
 
     /// Send a message written in Markdown, optionally as a reply. Mentions
     /// are `matrix.to` links; see [`compose`].
-    pub async fn send(&self, markdown: &str, reply_to: Option<&str>) -> Result<()> {
-        let content = message(markdown);
+    pub async fn send(&self, markdown: &str, reply_to: Option<&str>, emotes: &Emotes) -> Result<()> {
+        let content = message(markdown, emotes);
         let result = match reply_to {
             Some(event_id) => self.timeline.send_reply(content, OwnedEventId::try_from(event_id)?).await,
             None => self.timeline.send(content.with_relation(None).into()).await,
@@ -691,7 +695,13 @@ impl RoomTimeline {
     /// Upload a file and send it, with an optional Markdown caption. The
     /// send queue shows it in the timeline straight away, reports upload
     /// progress there, and encrypts it in encrypted rooms.
-    pub async fn send_attachment(&self, upload: Upload, caption: Option<&str>, reply_to: Option<&str>) -> Result<()> {
+    pub async fn send_attachment(
+        &self,
+        upload: Upload,
+        caption: Option<&str>,
+        reply_to: Option<&str>,
+        emotes: &Emotes,
+    ) -> Result<()> {
         let (data, filename) = match upload {
             Upload::Bytes { data, filename } => (data, filename),
             Upload::Path(path) => {
@@ -717,7 +727,7 @@ impl RoomTimeline {
             )));
         }
         let (mime, info) = describe(&filename, &data);
-        let (caption, mentions) = caption.map(str::trim).filter(|c| !c.is_empty()).map(compose).unzip();
+        let (caption, mentions) = caption.map(str::trim).filter(|c| !c.is_empty()).map(|c| compose(c, emotes)).unzip();
         let config = AttachmentConfig {
             info: Some(info),
             caption,
@@ -732,11 +742,26 @@ impl RoomTimeline {
             .map_err(|e| Error::Timeline(e.to_string()))
     }
 
-    pub async fn edit(&self, item: &ItemId, markdown: &str) -> Result<()> {
-        let content = EditedContent::RoomMessage(message(markdown));
+    pub async fn edit(&self, item: &ItemId, markdown: &str, emotes: &Emotes) -> Result<()> {
+        let content = EditedContent::RoomMessage(message(markdown, emotes));
         self.timeline.edit(&item.try_into()?, content).await.map_err(|e| Error::Timeline(e.to_string()))
     }
 
+    /// Send a pack image as a sticker; in a thread's timeline it joins the thread.
+    pub async fn send_sticker(&self, image: &PackImage) -> Result<()> {
+        let mut info = ImageInfo::new();
+        info.width = image.width.map(UInt::from);
+        info.height = image.height.map(UInt::from);
+        let body = image.body.clone().unwrap_or_else(|| format!(":{}:", image.shortcode));
+        let content = StickerEventContent::new(body, info, OwnedMxcUri::from(image.url.as_str()));
+        self.timeline
+            .send(AnyMessageLikeEventContent::Sticker(content))
+            .await
+            .map(|_| ())
+            .map_err(|e| Error::Timeline(e.to_string()))
+    }
+
+    /// A reaction's key is an emoji, or an `mxc://` URI for a custom one.
     pub async fn toggle_reaction(&self, item: &ItemId, key: &str) -> Result<()> {
         self.timeline
             .toggle_reaction(&item.try_into()?, key)
@@ -821,8 +846,8 @@ impl RoomTimeline {
 }
 
 /// A text message from the composer's Markdown, with its mentions.
-fn message(markdown: &str) -> RoomMessageEventContentWithoutRelation {
-    let (text, mentions) = compose(markdown);
+fn message(markdown: &str, emotes: &Emotes) -> RoomMessageEventContentWithoutRelation {
+    let (text, mentions) = compose(markdown, emotes);
     RoomMessageEventContentWithoutRelation::new(MessageType::Text(text)).add_mentions(mentions)
 }
 

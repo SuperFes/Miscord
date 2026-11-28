@@ -213,6 +213,7 @@ class ThreadPanel extends StatefulWidget {
     this.channels = const [],
     this.onMatrixLink,
     this.onShowProfile,
+    this.packs = const [],
   });
 
   final MiscordClient client;
@@ -235,6 +236,9 @@ class ThreadPanel extends StatefulWidget {
   final bool Function(MatrixLink link)? onMatrixLink;
   final void Function(String userId, Offset at)? onShowProfile;
 
+  /// The channel's custom emoji and sticker packs.
+  final List<ImagePack> packs;
+
   @override
   State<ThreadPanel> createState() => _ThreadPanelState();
 }
@@ -252,7 +256,11 @@ class _ThreadPanelState extends State<ThreadPanel> {
   @override
   void didUpdateWidget(ThreadPanel old) {
     super.didUpdateWidget(old);
-    if (old.roomId != widget.roomId || old.rootId != widget.rootId) _open();
+    if (old.roomId != widget.roomId || old.rootId != widget.rootId) {
+      _open();
+    } else {
+      _controller?.packs = widget.packs;
+    }
   }
 
   @override
@@ -274,7 +282,7 @@ class _ThreadPanelState extends State<ThreadPanel> {
         timeline.dispose();
         return;
       }
-      setState(() => _controller = TimelineController(timeline));
+      setState(() => _controller = TimelineController(timeline)..packs = widget.packs);
     } catch (e) {
       if (mounted && widget.rootId == rootId) setState(() => _error = e);
     }

@@ -1,6 +1,8 @@
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../media.dart';
+import '../rust/api/timeline_types.dart';
 import '../theme.dart';
 
 /// A curated emoji set by category. Not the full Unicode list: enough for
@@ -68,9 +70,20 @@ const emojiCategories = <(IconData, String, List<String>)>[
 /// Wraps [builder]'s button in a popup emoji grid. Picking keeps the popup
 /// open unless [closeOnPick] is set.
 class EmojiPickerAnchor extends StatelessWidget {
-  const EmojiPickerAnchor({super.key, required this.onPick, required this.builder, this.closeOnPick = true});
+  const EmojiPickerAnchor({
+    super.key,
+    required this.onPick,
+    required this.builder,
+    this.closeOnPick = true,
+    this.packs = const [],
+    this.onPickImage,
+  });
 
   final ValueChanged<String> onPick;
+
+  /// Custom emoji packs, shown first; picking one calls [onPickImage].
+  final List<ImagePack> packs;
+  final ValueChanged<PackImage>? onPickImage;
   final bool closeOnPick;
   final Widget Function(BuildContext context, VoidCallback toggle, bool open) builder;
 
@@ -86,6 +99,11 @@ class EmojiPickerAnchor extends StatelessWidget {
               onPick(emoji);
               if (closeOnPick) MenuController.maybeOf(context)?.close();
             },
+            packs: onPickImage == null ? const [] : packs,
+            onPickImage: (image) {
+              onPickImage?.call(image);
+              if (closeOnPick) MenuController.maybeOf(context)?.close();
+            },
           ),
         ),
       ],
@@ -96,9 +114,13 @@ class EmojiPickerAnchor extends StatelessWidget {
 }
 
 class EmojiGrid extends StatefulWidget {
-  const EmojiGrid({super.key, required this.onPick});
+  const EmojiGrid({super.key, required this.onPick, this.packs = const [], this.onPickImage});
 
   final ValueChanged<String> onPick;
+
+  /// Custom emoji packs, as tabs before the standard categories.
+  final List<ImagePack> packs;
+  final ValueChanged<PackImage>? onPickImage;
 
   @override
   State<EmojiGrid> createState() => _EmojiGridState();
@@ -107,10 +129,36 @@ class EmojiGrid extends StatefulWidget {
 class _EmojiGridState extends State<EmojiGrid> {
   int _category = 0;
 
+  List<ImagePack> get _packs => [
+    for (final p in widget.packs)
+      if (p.images.any((i) => i.emoticon)) p,
+  ];
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final (_, label, emoji) = emojiCategories[_category];
+    final packs = _packs;
+    final tabs = packs.length + emojiCategories.length;
+    final selected = _category.clamp(0, tabs - 1);
+    final pack = selected < packs.length ? packs[selected] : null;
+    final label = pack?.name ?? emojiCategories[selected - packs.length].$2;
+
+    Widget tab(int i, String name, Widget icon) => Expanded(
+      child: Tooltip(
+        message: name,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(6),
+          onTap: () => setState(() => _category = i),
+          child: Container(
+            height: 34,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: i == selected ? c.selected : null, borderRadius: BorderRadius.circular(6)),
+            child: icon,
+          ),
+        ),
+      ),
+    );
+
     return SizedBox(
       width: 352,
       height: 340,
@@ -120,23 +168,28 @@ class _EmojiGridState extends State<EmojiGrid> {
             padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
             child: Row(
               children: [
-                for (final (i, (icon, name, _)) in emojiCategories.indexed)
-                  Expanded(
-                    child: Tooltip(
-                      message: name,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(6),
-                        onTap: () => setState(() => _category = i),
-                        child: Container(
-                          height: 34,
-                          decoration: BoxDecoration(
-                            color: i == _category ? c.selected : null,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Icon(icon, size: 20, color: i == _category ? c.text : c.textFaint),
+                for (final (i, p) in packs.indexed)
+                  tab(
+                    i,
+                    p.name,
+                    SizedBox.square(
+                      dimension: 22,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(5),
+                        child: MxcImage(
+                          mxc: p.avatarUrl ?? p.images.firstWhere((i) => i.emoticon).url,
+                          size: 22,
+                          fit: BoxFit.contain,
+                          placeholder: Icon(Icons.emoji_emotions_outlined, size: 20, color: c.textFaint),
                         ),
                       ),
                     ),
+                  ),
+                for (final (i, (icon, name, _)) in emojiCategories.indexed)
+                  tab(
+                    packs.length + i,
+                    name,
+                    Icon(icon, size: 20, color: packs.length + i == selected ? c.text : c.textFaint),
                   ),
               ],
             ),
@@ -147,22 +200,48 @@ class _EmojiGridState extends State<EmojiGrid> {
               alignment: Alignment.centerLeft,
               child: Text(
                 label.toUpperCase(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(color: c.textFaint, fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 0.5),
               ),
             ),
           ),
           Expanded(
             child: GridView.count(
+              // The menu around it scrolls too; both claiming the primary
+              // controller breaks its scrollbar on phones.
+              primary: false,
               crossAxisCount: 8,
               padding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
-              children: [
-                for (final e in emoji)
-                  InkWell(
-                    borderRadius: BorderRadius.circular(6),
-                    onTap: () => widget.onPick(e),
-                    child: Center(child: EmojiGlyph(e, size: 24)),
-                  ),
-              ],
+              children: pack != null
+                  ? [
+                      for (final image in pack.images.where((i) => i.emoticon))
+                        Tooltip(
+                          message: ':${image.shortcode}:',
+                          waitDuration: const Duration(milliseconds: 400),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(6),
+                            onTap: () => widget.onPickImage?.call(image),
+                            child: Padding(
+                              padding: const EdgeInsets.all(6),
+                              child: MxcImage(
+                                mxc: image.url,
+                                size: 28,
+                                fit: BoxFit.contain,
+                                placeholder: const SizedBox.shrink(),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ]
+                  : [
+                      for (final e in emojiCategories[selected - packs.length].$3)
+                        InkWell(
+                          borderRadius: BorderRadius.circular(6),
+                          onTap: () => widget.onPick(e),
+                          child: Center(child: EmojiGlyph(e, size: 24)),
+                        ),
+                    ],
             ),
           ),
         ],

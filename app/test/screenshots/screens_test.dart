@@ -445,6 +445,26 @@ void main() {
 
   testWidgets('profile editor with unsaved changes', _renderProfileEditor);
 
+  testWidgets('emoji picker with the server\'s emoji', (tester) async {
+    await _render(
+      tester,
+      const Size(1100, 800),
+      'emoji_picker.png',
+      then: (t) => t.tap(find.byTooltip('Emoji')),
+      capture: find.byType(MaterialApp),
+    );
+  });
+
+  testWidgets('sticker picker', (tester) async {
+    await _render(
+      tester,
+      const Size(1100, 800),
+      'sticker_picker.png',
+      then: (t) => t.tap(find.byTooltip('Stickers')),
+      capture: find.byType(MaterialApp),
+    );
+  });
+
   testWidgets('home: direct messages and invites', (tester) async {
     await _render(tester, const Size(1440, 900), 'home_dms.png', server: null, room: '!dm2');
   });

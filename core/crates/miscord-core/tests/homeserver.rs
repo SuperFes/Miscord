@@ -448,7 +448,7 @@ async fn threads_have_their_own_timeline() {
     })
     .await;
 
-    thread.send("my reply", None).await.unwrap();
+    thread.send("my reply", None, &Default::default()).await.unwrap();
     wait_for_entries(&thread, "my reply in the thread", |e| texts(e).contains(&"my reply")).await;
     wait_for_entries(&channel, "the count to go up", |e| thread_replies(e, "thread root") == 2).await;
     let (entries, _) = channel.subscribe().await;
@@ -551,4 +551,81 @@ async fn profile_card_fields_round_trip() {
     session.edit_profile(ProfileEdit::Pronouns(None)).await.unwrap();
     let card = viewer.user_card(me.user_id().unwrap().as_str()).await.unwrap();
     assert_eq!((card.bio, card.status, card.banner_url, card.pronouns), (None, None, None, None));
+}
+
+/// A channel can use its server's packs, its own and the user's, in both
+/// pack formats, and custom emoji go out as images.
+async fn packs_reach_channels(sliding: bool) {
+    use miscord_core::timeline::{EntryContent, TimelineEntry, TimelineKind};
+    use serde_json::json;
+
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "packs").await;
+    let space = create_room(&owner, "Emoji Server", true, &[]).await;
+    let channel = create_room(&owner, "general", false, &[]).await;
+    add_child(&owner, &space, &channel).await;
+    owner.sync_once(Default::default()).await.unwrap();
+    let image = |code: &str| json!({ "url": format!("mxc://example.org/{code}") });
+    let space_room = owner.get_room(&space).unwrap();
+    space_room
+        .send_state_event_raw(
+            "m.room.image_pack",
+            "",
+            json!({ "pack": { "display_name": "Server emoji" }, "images": { "haven": image("haven") } }),
+        )
+        .await
+        .unwrap();
+    owner
+        .get_room(&channel)
+        .unwrap()
+        .send_state_event_raw("im.ponies.room_emotes", "", json!({ "images": { "chan": image("chan") } }))
+        .await
+        .unwrap();
+    owner
+        .account()
+        .set_account_data_raw(
+            "im.ponies.user_emotes".into(),
+            matrix_sdk::ruma::serde::Raw::new(&json!({ "images": { "mine": image("mine") } })).unwrap().cast_unchecked(),
+        )
+        .await
+        .unwrap();
+
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), sliding).await;
+    wait_for(&session, "the server", |list| list.servers.iter().any(|s| s.space_id == space.as_str())).await;
+    let deadline = tokio::time::Instant::now() + WAIT;
+    let packs = loop {
+        let packs = session.image_packs(channel.as_str()).await.unwrap();
+        if packs.len() == 3 {
+            break packs;
+        }
+        assert!(tokio::time::Instant::now() < deadline, "packs missing: {packs:#?}");
+        tokio::time::sleep(Duration::from_millis(300)).await;
+    };
+    let codes: Vec<_> = packs.iter().map(|p| (p.name.as_str(), p.images[0].shortcode.as_str())).collect();
+    assert_eq!(codes, [("Personal", "mine"), ("general", "chan"), ("Server emoji", "haven")]);
+
+    let timeline = session.timeline(channel.as_str(), TimelineKind::ServerChannel, None).await.unwrap();
+    let emotes = [("haven".to_owned(), "mxc://example.org/haven".to_owned())].into();
+    timeline.send("gg :haven:", None, &emotes).await.unwrap();
+    wait_for_entries(&timeline, "the custom emoji", |entries| {
+        entries.iter().any(|e| match e {
+            TimelineEntry::Event(e) => matches!(
+                &e.content,
+                EntryContent::Text { body, html: Some(html), .. }
+                    if body == "gg :haven:" && html.contains("data-mx-emoticon") && html.contains("mxc://example.org/haven")
+            ),
+            _ => false,
+        })
+    })
+    .await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn sliding_sync_packs_reach_channels() {
+    packs_reach_channels(true).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn plain_sync_packs_reach_channels() {
+    packs_reach_channels(false).await;
 }
