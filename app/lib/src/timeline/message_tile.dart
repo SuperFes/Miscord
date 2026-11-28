@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../clock.dart';
 import '../media.dart';
 import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
@@ -102,13 +103,13 @@ String formatTime(BuildContext context, BigInt timestampMs) {
 
 String formatStamp(BuildContext context, BigInt timestampMs) {
   final time = DateTime.fromMillisecondsSinceEpoch(timestampMs.toInt());
-  final now = DateTime.now();
+  final now = clock();
   final today = DateTime(now.year, now.month, now.day);
   final day = DateTime(time.year, time.month, time.day);
-  final clock = formatTime(context, timestampMs);
-  if (day == today) return clock;
-  if (day == today.subtract(const Duration(days: 1))) return 'Yesterday at $clock';
-  return '${MaterialLocalizations.of(context).formatCompactDate(time)}, $clock';
+  final at = formatTime(context, timestampMs);
+  if (day == today) return at;
+  if (day == today.subtract(const Duration(days: 1))) return 'Yesterday at $at';
+  return '${MaterialLocalizations.of(context).formatCompactDate(time)}, $at';
 }
 
 class MessageTile extends StatefulWidget {

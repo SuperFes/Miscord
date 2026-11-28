@@ -665,6 +665,85 @@ class FakeTimeline implements RoomTimeline {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+Mention _mention(
+  String room,
+  String roomName,
+  String sender,
+  String name,
+  int minutes,
+  String body, {
+  int avatar = -1,
+  bool read = false,
+  bool direct = false,
+  String? thread,
+}) => Mention(
+  message: MessageNotification(
+    roomId: room,
+    eventId: '\$m$room$minutes',
+    senderId: sender,
+    senderName: name,
+    senderAvatar: avatar < 0 ? null : 'mxc://example.org/avatar$avatar',
+    roomName: roomName,
+    isDirect: direct,
+    body: body,
+    highlight: true,
+    invite: false,
+    timestamp: BigInt.from(_base + minutes * 60000),
+    threadRoot: thread,
+  ),
+  read: read,
+);
+
+final sampleMentions = [
+  _mention(
+    '!showcase',
+    'showcase',
+    '@jonas:example.org',
+    'Jonas',
+    -5,
+    'Sam, the new server rail looks amazing. Can you share how you did the pill animation?',
+    avatar: 1,
+  ),
+  _mention(
+    '!showcase',
+    'showcase',
+    '@mira:example.org',
+    'Mira',
+    -12,
+    'Sam: screenshot of the dark theme please 🙏',
+    avatar: 0,
+  ),
+  _mention(
+    '!dm2',
+    'Jonas',
+    '@jonas:example.org',
+    'Jonas',
+    -8,
+    'Sam, pushed the fix, can you try it on your phone?',
+    avatar: 1,
+    direct: true,
+  ),
+  _mention(
+    '!general',
+    'general',
+    '@lena:example.org',
+    'Lena',
+    -95,
+    'Sam would know, they wrote the sync code',
+    read: true,
+    thread: r'$root',
+  ),
+  _mention(
+    '!miscord',
+    'miscord-dev',
+    '@kai:example.org',
+    'Kai',
+    -24 * 60 - 30,
+    '@Sam review when you get a chance?',
+    read: true,
+  ),
+];
+
 class FakeClient implements MiscordClient {
   FakeClient({this.sync});
 
@@ -736,6 +815,21 @@ class FakeClient implements MiscordClient {
 
   @override
   Future<String> startDm({required List<String> userIds}) async => '!new';
+
+  /// Mentions taken out of the inbox, by event ID.
+  final dismissed = <String>[];
+
+  @override
+  Future<List<Mention>> mentions() async => [
+    for (final m in sampleMentions)
+      if (!dismissed.contains(m.message.eventId)) m,
+  ];
+
+  @override
+  Future<bool> olderMentions() async => false;
+
+  @override
+  Future<void> dismissMention({required String eventId}) async => dismissed.add(eventId);
 
   @override
   void dispose() {}

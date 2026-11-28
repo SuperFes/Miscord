@@ -684,3 +684,76 @@ async fn packs_can_be_managed() {
         tokio::time::sleep(Duration::from_millis(300)).await;
     }
 }
+
+async fn wait_for_mentions(
+    session: &Session,
+    what: &str,
+    f: impl Fn(&[miscord_core::mentions::Mention]) -> bool,
+) -> Vec<miscord_core::mentions::Mention> {
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        let mentions = session.mentions().await.unwrap();
+        if f(&mentions) {
+            return mentions;
+        }
+        assert!(tokio::time::Instant::now() < deadline, "timed out waiting for {what}: {mentions:#?}");
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+}
+
+/// Mentions reach the inbox from plain rooms (which the server lists too)
+/// and encrypted ones (which only the device can read), with thread replies
+/// knowing their thread. Reading the channel marks them read; dismissing
+/// takes them out.
+#[tokio::test(flavor = "multi_thread")]
+async fn mentions_reach_the_inbox() {
+    use matrix_sdk::ruma::events::Mentions;
+    use matrix_sdk::ruma::events::relation::Thread;
+    use matrix_sdk::ruma::events::room::encryption::RoomEncryptionEventContent;
+    use matrix_sdk::ruma::events::room::message::Relation;
+    use miscord_core::timeline::TimelineKind;
+
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "inbox").await;
+    let friend = register(&hs, "pinger").await;
+    let me = owner.user_id().unwrap().to_owned();
+    let plain = create_room(&friend, "plain", false, std::slice::from_ref(&me)).await;
+    let secret = create_room(&friend, "secret", false, std::slice::from_ref(&me)).await;
+    owner.join_room_by_id(&plain).await.unwrap();
+    owner.join_room_by_id(&secret).await.unwrap();
+    friend.sync_once(Default::default()).await.unwrap();
+    friend.get_room(&secret).unwrap().send_state_event(RoomEncryptionEventContent::with_recommended_defaults()).await.unwrap();
+
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), false).await;
+    wait_for(&session, "both rooms", |list| list.orphans.len() == 2).await;
+    friend.sync_once(Default::default()).await.unwrap();
+
+    let ping = |text: &str| RoomMessageEventContent::text_plain(text).add_mentions(Mentions::with_user_ids([me.clone()]));
+    let room = friend.get_room(&plain).unwrap();
+    let root = room.send(ping("look at this")).await.unwrap().response.event_id;
+    room.send(RoomMessageEventContent::text_plain("not about you")).await.unwrap();
+    let mut reply = ping("and this, in a thread");
+    reply.relates_to = Some(Relation::Thread(Thread::plain(root.clone(), root.clone())));
+    room.send(reply).await.unwrap();
+    friend.get_room(&secret).unwrap().send(ping("psst, encrypted")).await.unwrap();
+
+    let mentions = wait_for_mentions(&session, "three mentions", |m| m.len() == 3).await;
+    let bodies: Vec<_> = mentions.iter().map(|m| m.message.body.as_str()).collect();
+    assert_eq!(bodies, ["psst, encrypted", "and this, in a thread", "look at this"]);
+    assert!(mentions.iter().all(|m| !m.read));
+    assert_eq!(mentions[1].message.thread_root.as_deref(), Some(root.as_str()));
+    assert_eq!(mentions[0].message.room_id, secret.as_str());
+
+    let channel = session.timeline(plain.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    wait_for_entries(&channel, "the root", |e| thread_replies(e, "look at this") == 1).await;
+    channel.mark_read().await.unwrap();
+    wait_for_mentions(&session, "the plain room read", |m| {
+        m.iter().all(|m| m.read == (m.message.room_id == plain.as_str()))
+    })
+    .await;
+
+    session.dismiss_mention(mentions[0].message.event_id.as_deref().unwrap()).await;
+    session.dismiss_mentions(&[plain.to_string()]).await;
+    assert!(session.mentions().await.unwrap().is_empty());
+    assert!(!session.older_mentions().await.unwrap());
+}

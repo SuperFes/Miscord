@@ -196,6 +196,7 @@ struct NotifyState {
     sender: broadcast::Sender<MessageNotification>,
     /// Kept when nothing listens (the UI is gone), for a background check.
     pending: Mutex<VecDeque<MessageNotification>>,
+    mentions: crate::mentions::MentionStore,
 }
 
 /// Clears [`Session::syncing`] however the sync loop ends.
@@ -292,6 +293,7 @@ impl Session {
                 live: AtomicBool::new(false),
                 sender: broadcast::Sender::new(64),
                 pending: Mutex::new(VecDeque::new()),
+                mentions: Default::default(),
             }),
             notification_handler: AtomicBool::new(false),
             syncing: AtomicBool::new(false),
@@ -370,6 +372,27 @@ impl Session {
     /// Latest server tree; updates after every sync response.
     pub fn servers(&self) -> watch::Receiver<ServerList> {
         self.servers.subscribe()
+    }
+
+    /// The mentions inbox, newest first: what the server lists, plus
+    /// mentions in encrypted rooms this device saw.
+    pub async fn mentions(&self) -> Result<Vec<crate::mentions::Mention>> {
+        self.notify.mentions.list(&self.client).await
+    }
+
+    /// Fetch older mentions from the server. Returns whether there are more.
+    pub async fn older_mentions(&self) -> Result<bool> {
+        self.notify.mentions.fetch_page(&self.client).await
+    }
+
+    /// Take a mention out of the inbox.
+    pub async fn dismiss_mention(&self, event_id: &str) {
+        self.notify.mentions.dismiss(&self.client, event_id).await;
+    }
+
+    /// Take every mention in `rooms` out of the inbox, or all of them.
+    pub async fn dismiss_mentions(&self, rooms: &[String]) {
+        self.notify.mentions.dismiss_all(&self.client, rooms).await;
     }
 
     /// Messages that should notify, as they arrive. Only live ones: what the
@@ -550,12 +573,21 @@ impl Session {
             .register_notification_handler(move |notification, room, client| {
                 let state = state.clone();
                 async move {
-                    if !state.live.load(Ordering::SeqCst) {
+                    let live = state.live.load(Ordering::SeqCst);
+                    let highlight = notification.actions.iter().any(|a| a.is_highlight());
+                    // Mentions from the catch-up sync still belong in the inbox.
+                    if !live && !highlight {
                         return;
                     }
                     let Some(n) = crate::notifications::describe(&client, &room, &notification).await else {
                         return;
                     };
+                    if n.highlight && !n.invite {
+                        state.mentions.record(&client, n.clone()).await;
+                    }
+                    if !live {
+                        return;
+                    }
                     if state.sender.receiver_count() > 0 {
                         let _ = state.sender.send(n);
                     } else {

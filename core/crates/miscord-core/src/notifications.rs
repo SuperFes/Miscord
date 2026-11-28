@@ -18,7 +18,9 @@ use matrix_sdk::ruma::events::{
 use matrix_sdk::sync::Notification;
 use matrix_sdk::{Client, Room};
 use miscord_model::spaces::NotifyLevel;
-use serde::Serialize;
+use matrix_sdk::ruma::events::room::message::Relation;
+use matrix_sdk::ruma::serde::Raw;
+use serde::{Deserialize, Serialize};
 
 use crate::session::{Error, Result};
 
@@ -26,7 +28,7 @@ use crate::session::{Error, Result};
 const MAX_BODY_CHARS: usize = 400;
 
 /// A message (or invite) that should notify.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MessageNotification {
     pub room_id: String,
     pub event_id: Option<String>,
@@ -42,6 +44,9 @@ pub struct MessageNotification {
     pub invite: bool,
     /// Milliseconds since the epoch.
     pub timestamp: u64,
+    /// The thread's root, for a reply in a thread.
+    #[serde(default)]
+    pub thread_root: Option<String>,
 }
 
 fn level(mode: RoomNotificationMode) -> NotifyLevel {
@@ -115,46 +120,70 @@ pub async fn mark_room_read(client: &Client, room: &Room) -> Result<()> {
 /// What to show for `notification`, or `None` for events not worth one
 /// (our own, redacted, or kinds we don't display).
 pub async fn describe(client: &Client, room: &Room, notification: &Notification) -> Option<MessageNotification> {
-    let me = client.user_id()?;
     let highlight = notification.actions.iter().any(|a| a.is_highlight());
-    let (sender, event_id, timestamp, body, invite) = match &notification.event {
-        RawAnySyncOrStrippedTimelineEvent::Sync(raw) => {
-            let event = raw.deserialize().ok()?;
-            let body = body(&event)?;
-            (
-                event.sender().to_owned(),
-                Some(event.event_id().to_string()),
-                event.origin_server_ts().0.into(),
-                body,
-                false,
-            )
-        }
-        RawAnySyncOrStrippedTimelineEvent::Stripped(raw) => match raw.deserialize().ok()? {
-            AnyStrippedStateEvent::RoomMember(ev)
-                if ev.content.membership == MembershipState::Invite && ev.state_key == me =>
-            {
-                let ts = std::time::SystemTime::now()
-                    .duration_since(std::time::UNIX_EPOCH)
-                    .map(|d| d.as_millis() as u64)
-                    .unwrap_or_default();
-                (ev.sender, None, ts, Body::Plain("Invited you".to_owned()), true)
+    match &notification.event {
+        RawAnySyncOrStrippedTimelineEvent::Sync(raw) => describe_event(client, room, raw, highlight).await,
+        RawAnySyncOrStrippedTimelineEvent::Stripped(raw) => {
+            let me = client.user_id()?;
+            match raw.deserialize().ok()? {
+                AnyStrippedStateEvent::RoomMember(ev)
+                    if ev.content.membership == MembershipState::Invite && ev.state_key == me =>
+                {
+                    let ts = std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .map(|d| d.as_millis() as u64)
+                        .unwrap_or_default();
+                    let mut n = notification_for(room, &ev.sender, None, ts, "Invited you".to_owned()).await;
+                    n.highlight = highlight;
+                    n.invite = true;
+                    Some(n)
+                }
+                _ => None,
             }
-            _ => return None,
-        },
-    };
-    if sender == me {
+        }
+    }
+}
+
+/// The same for a timeline event, from sync or the server's notification list.
+pub async fn describe_event(
+    client: &Client,
+    room: &Room,
+    raw: &Raw<AnySyncTimelineEvent>,
+    highlight: bool,
+) -> Option<MessageNotification> {
+    let event = raw.deserialize().ok()?;
+    if Some(event.sender()) == client.user_id() {
         return None;
     }
+    let body = body(&event)?;
+    let mut n = notification_for(
+        room,
+        event.sender(),
+        Some(event.event_id().to_string()),
+        event.origin_server_ts().0.into(),
+        String::new(),
+    )
+    .await;
+    n.body = truncate(&body.render(&n.sender_name));
+    n.highlight = highlight;
+    n.thread_root = thread_root(&event);
+    Some(n)
+}
 
-    let member = room.get_member_no_sync(&sender).await.ok().flatten();
+async fn notification_for(
+    room: &Room,
+    sender: &matrix_sdk::ruma::UserId,
+    event_id: Option<String>,
+    timestamp: u64,
+    body: String,
+) -> MessageNotification {
+    let member = room.get_member_no_sync(sender).await.ok().flatten();
     let sender_name = member
         .as_ref()
         .and_then(|m| m.display_name().map(str::to_owned))
         .unwrap_or_else(|| sender.localpart().to_owned());
     let sender_avatar = member.as_ref().and_then(|m| m.avatar_url()).map(|u| u.to_string());
-    let body = body.render(&sender_name);
-
-    Some(MessageNotification {
+    MessageNotification {
         room_id: room.room_id().to_string(),
         event_id,
         sender_id: sender.to_string(),
@@ -167,11 +196,25 @@ pub async fn describe(client: &Client, room: &Room, notification: &Notification)
             .map(|n| n.to_string())
             .or_else(|| room.name()),
         is_direct: room.is_direct().await.unwrap_or(false),
-        body: truncate(&body),
-        highlight,
-        invite,
+        body,
+        highlight: false,
+        invite: false,
         timestamp,
-    })
+        thread_root: None,
+    }
+}
+
+/// The thread a message is a reply in.
+fn thread_root(event: &AnySyncTimelineEvent) -> Option<String> {
+    match event {
+        AnySyncTimelineEvent::MessageLike(AnySyncMessageLikeEvent::RoomMessage(SyncMessageLikeEvent::Original(ev))) => {
+            match &ev.content.relates_to {
+                Some(Relation::Thread(thread)) => Some(thread.event_id.to_string()),
+                _ => None,
+            }
+        }
+        _ => None,
+    }
 }
 
 pub(crate) enum Body {

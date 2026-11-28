@@ -68,6 +68,8 @@ pub struct MessageNotification {
     pub invite: bool,
     /// Milliseconds since the epoch.
     pub timestamp: u64,
+    /// The thread's root, for a reply in a thread.
+    pub thread_root: Option<String>,
 }
 
 impl From<miscord_core::notifications::MessageNotification> for MessageNotification {
@@ -84,7 +86,22 @@ impl From<miscord_core::notifications::MessageNotification> for MessageNotificat
             highlight: n.highlight,
             invite: n.invite,
             timestamp: n.timestamp,
+            thread_root: n.thread_root,
         }
+    }
+}
+
+/// A message in the mentions inbox.
+#[derive(Debug, Clone)]
+pub struct Mention {
+    pub message: MessageNotification,
+    /// You've read the channel (or thread) past it.
+    pub read: bool,
+}
+
+impl From<miscord_core::mentions::Mention> for Mention {
+    fn from(m: miscord_core::mentions::Mention) -> Self {
+        Self { message: m.message.into(), read: m.read }
     }
 }
 

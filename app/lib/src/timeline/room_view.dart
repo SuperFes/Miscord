@@ -39,6 +39,7 @@ class RoomView extends StatefulWidget {
     this.packsVersion = 0,
     this.direct = false,
     this.group = false,
+    this.openThread,
   });
 
   final MiscordClient client;
@@ -71,6 +72,9 @@ class RoomView extends StatefulWidget {
   /// A DM, and whether it's a group one.
   final bool direct;
   final bool group;
+
+  /// A thread (its root's ID) to open once the room is showing.
+  final String? openThread;
 
   /// One-to-one DMs start without the member list; there's only the two of you.
   bool get _oneToOne => direct && !group;
@@ -105,16 +109,29 @@ class _RoomViewState extends State<RoomView> {
   void initState() {
     super.initState();
     _open();
+    _showRequestedThread();
   }
 
   @override
   void didUpdateWidget(RoomView old) {
     super.didUpdateWidget(old);
-    if (old.roomId != widget.roomId || old.kind != widget.kind) {
+    final moved = old.roomId != widget.roomId || old.kind != widget.kind;
+    if (moved) {
       _open();
     } else if (old.packsVersion != widget.packsVersion) {
       _loadPacks(widget.roomId);
     }
+    if (moved || old.openThread != widget.openThread) _showRequestedThread();
+  }
+
+  /// Opens [RoomView.openThread] after the next layout, which decides
+  /// whether it goes beside the channel or on a page of its own.
+  void _showRequestedThread() {
+    final root = widget.openThread;
+    if (root == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && widget.openThread == root) _openThread(root, 'Thread');
+    });
   }
 
   @override
@@ -449,6 +466,7 @@ class RoomHeader extends StatelessWidget {
     this.onToggleMembers,
     this.threadsOpen = false,
     this.onToggleThreads,
+    this.actions = const [],
   });
 
   final String? name;
@@ -463,6 +481,9 @@ class RoomHeader extends StatelessWidget {
   final VoidCallback? onToggleMembers;
   final bool threadsOpen;
   final VoidCallback? onToggleThreads;
+
+  /// More buttons at the end.
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
@@ -527,6 +548,7 @@ class RoomHeader extends StatelessWidget {
                 onPressed: onToggleMembers,
                 icon: Icon(Icons.people_alt_rounded, size: 22, color: membersOpen ? c.text : c.textMuted),
               ),
+            ...actions,
           ],
         ],
       ),

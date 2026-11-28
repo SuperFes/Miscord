@@ -16,6 +16,8 @@ class ChannelList extends StatefulWidget {
     required this.onSelect,
     required this.activitySelected,
     required this.onActivity,
+    this.mentionsSelected = false,
+    this.onMentions,
     this.notify,
     this.onEmoji,
   });
@@ -25,6 +27,10 @@ class ChannelList extends StatefulWidget {
   final ValueChanged<Channel> onSelect;
   final bool activitySelected;
   final VoidCallback onActivity;
+  final bool mentionsSelected;
+
+  /// Opens the server's mentions; no shortcut without it.
+  final VoidCallback? onMentions;
 
   /// Mark read and notification levels, from the menus; none without it.
   final NotifyActions? notify;
@@ -57,6 +63,14 @@ class _ChannelListState extends State<ChannelList> {
                 selected: widget.activitySelected,
                 onTap: widget.onActivity,
               ),
+              if (widget.onMentions case final onMentions?)
+                ShortcutRow(
+                  icon: Icons.alternate_email_rounded,
+                  label: 'Mentions',
+                  selected: widget.mentionsSelected,
+                  onTap: onMentions,
+                  badge: s.unread.highlights.toInt(),
+                ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                 child: Divider(height: 1, color: c.border),
@@ -239,12 +253,22 @@ class ServerHeader extends StatelessWidget {
 
 /// A row above the channels for a server-wide view, like Discord's Events.
 class ShortcutRow extends StatelessWidget {
-  const ShortcutRow({super.key, required this.icon, required this.label, required this.selected, required this.onTap});
+  const ShortcutRow({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.badge = 0,
+  });
 
   final IconData icon;
   final String label;
   final bool selected;
   final VoidCallback onTap;
+
+  /// A mention count on the right, when there is one.
+  final int badge;
 
   @override
   Widget build(BuildContext context) => RowShell(
@@ -258,6 +282,7 @@ class ShortcutRow extends StatelessWidget {
           label,
           style: TextStyle(color: color, fontWeight: FontWeight.w500, fontSize: 15),
         ),
+        if (badge > 0) ...[const Spacer(), MentionBadge(count: badge)],
       ],
     ),
   );

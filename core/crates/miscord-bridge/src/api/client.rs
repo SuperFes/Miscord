@@ -14,7 +14,7 @@ use tokio::task::JoinHandle;
 use futures_util::StreamExt;
 
 use crate::api::types::{
-    LinkPreview, MemberGroup, MessageNotification, NotifyLevel, Profile, ProfileEdit, ProfileImage, Security,
+    LinkPreview, MemberGroup, Mention, MessageNotification, NotifyLevel, Profile, ProfileEdit, ProfileImage, Security,
     ServerList, SessionEvent, SyncStatus, UserCard,
 };
 use crate::frb_generated::StreamSink;
@@ -239,6 +239,31 @@ impl MiscordClient {
         let session = self.session.clone();
         on_runtime(async move { session.recover(&key).await }).await?;
         Ok(())
+    }
+
+    /// The mentions inbox, newest first.
+    pub async fn mentions(&self) -> anyhow::Result<Vec<Mention>> {
+        let session = self.session.clone();
+        let mentions = on_runtime(async move { session.mentions().await }).await?;
+        Ok(mentions.into_iter().map(Into::into).collect())
+    }
+
+    /// Fetch older mentions from the server; false once there are no more.
+    pub async fn older_mentions(&self) -> anyhow::Result<bool> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.older_mentions().await }).await?)
+    }
+
+    /// Take a mention out of the inbox.
+    pub async fn dismiss_mention(&self, event_id: String) {
+        let session = self.session.clone();
+        on_runtime(async move { session.dismiss_mention(&event_id).await }).await;
+    }
+
+    /// Take every mention in `room_ids` out of the inbox, or all of them when empty.
+    pub async fn dismiss_mentions(&self, room_ids: Vec<String>) {
+        let session = self.session.clone();
+        on_runtime(async move { session.dismiss_mentions(&room_ids).await }).await;
     }
 
     /// Your display name and avatar.

@@ -10,7 +10,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'types.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `visible`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 class Category {
   final String spaceId;
@@ -291,6 +291,24 @@ class MemberRole {
           rank == other.rank;
 }
 
+/// A message in the mentions inbox.
+class Mention {
+  final MessageNotification message;
+
+  /// You've read the channel (or thread) past it.
+  final bool read;
+
+  const Mention({required this.message, required this.read});
+
+  @override
+  int get hashCode => message.hashCode ^ read.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Mention && runtimeType == other.runtimeType && message == other.message && read == other.read;
+}
+
 /// A message (or invite) that should notify; see [`crate::api::client::MiscordClient::watch_notifications`].
 class MessageNotification {
   final String roomId;
@@ -311,6 +329,9 @@ class MessageNotification {
   /// Milliseconds since the epoch.
   final BigInt timestamp;
 
+  /// The thread's root, for a reply in a thread.
+  final String? threadRoot;
+
   const MessageNotification({
     required this.roomId,
     this.eventId,
@@ -323,6 +344,7 @@ class MessageNotification {
     required this.highlight,
     required this.invite,
     required this.timestamp,
+    this.threadRoot,
   });
 
   @override
@@ -337,7 +359,8 @@ class MessageNotification {
       body.hashCode ^
       highlight.hashCode ^
       invite.hashCode ^
-      timestamp.hashCode;
+      timestamp.hashCode ^
+      threadRoot.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -354,7 +377,8 @@ class MessageNotification {
           body == other.body &&
           highlight == other.highlight &&
           invite == other.invite &&
-          timestamp == other.timestamp;
+          timestamp == other.timestamp &&
+          threadRoot == other.threadRoot;
 }
 
 /// When a channel notifies.

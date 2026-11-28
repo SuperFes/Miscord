@@ -503,6 +503,27 @@ void main() {
     );
   });
 
+  testWidgets('mentions inbox, everywhere', (tester) async {
+    await _render(
+      tester,
+      const Size(1440, 900),
+      'mentions_desktop.png',
+      server: null,
+      room: null,
+      then: (t) => t.tap(find.text('Mentions')),
+    );
+  });
+
+  testWidgets('phone: a server\'s mentions', (tester) async {
+    await _render(
+      tester,
+      const Size(400, 860),
+      'mentions_phone.png',
+      room: null,
+      then: (t) => t.tap(find.text('Mentions')),
+    );
+  });
+
   testWidgets('home: direct messages and invites', (tester) async {
     await _render(tester, const Size(1440, 900), 'home_dms.png', server: null, room: '!dm2');
   });

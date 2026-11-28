@@ -68,6 +68,12 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Decline an invite; `block` also ignores whoever sent it.
   Future<void> declineInvite({required String roomId, required bool block});
 
+  /// Take a mention out of the inbox.
+  Future<void> dismissMention({required String eventId});
+
+  /// Take every mention in `room_ids` out of the inbox, or all of them when empty.
+  Future<void> dismissMentions({required List<String> roomIds});
+
   Future<void> editProfile({required ProfileEdit edit});
 
   /// The custom emoji and sticker packs usable in a room.
@@ -92,6 +98,12 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// A room's joined members grouped by role, most senior first. Pass the
   /// room's server so its named roles are used.
   Future<List<MemberGroup>> members({required String roomId, String? serverId});
+
+  /// The mentions inbox, newest first.
+  Future<List<Mention>> mentions();
+
+  /// Fetch older mentions from the server; false once there are no more.
+  Future<bool> olderMentions();
 
   /// A joined room's threads. Keep the handle while the list is on screen.
   Future<ThreadList> openThreads({required String roomId});

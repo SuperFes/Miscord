@@ -228,6 +228,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<MemberGroup> dco_decode_list_member_group(dynamic raw);
 
   @protected
+  List<Mention> dco_decode_list_mention(dynamic raw);
+
+  @protected
   List<MessageNotification> dco_decode_list_message_notification(dynamic raw);
 
   @protected
@@ -277,6 +280,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MemberRole dco_decode_member_role(dynamic raw);
+
+  @protected
+  Mention dco_decode_mention(dynamic raw);
 
   @protected
   MessageNotification dco_decode_message_notification(dynamic raw);
@@ -612,6 +618,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<MemberGroup> sse_decode_list_member_group(SseDeserializer deserializer);
 
   @protected
+  List<Mention> sse_decode_list_mention(SseDeserializer deserializer);
+
+  @protected
   List<MessageNotification> sse_decode_list_message_notification(SseDeserializer deserializer);
 
   @protected
@@ -661,6 +670,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MemberRole sse_decode_member_role(SseDeserializer deserializer);
+
+  @protected
+  Mention sse_decode_mention(SseDeserializer deserializer);
 
   @protected
   MessageNotification sse_decode_message_notification(SseDeserializer deserializer);
@@ -1011,6 +1023,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_member_group(List<MemberGroup> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_mention(List<Mention> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_message_notification(List<MessageNotification> self, SseSerializer serializer);
 
   @protected
@@ -1060,6 +1075,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_member_role(MemberRole self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_mention(Mention self, SseSerializer serializer);
 
   @protected
   void sse_encode_message_notification(MessageNotification self, SseSerializer serializer);

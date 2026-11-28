@@ -20,9 +20,17 @@ class HomeList extends StatelessWidget {
     required this.onDecline,
     required this.onNewMessage,
     required this.notify,
+    this.mentionsSelected = false,
+    this.unreadMentions = 0,
+    this.onMentions,
   });
 
   final ServerList list;
+  final bool mentionsSelected;
+  final int unreadMentions;
+
+  /// Opens every mention; no shortcut without it.
+  final VoidCallback? onMentions;
 
   /// The open room or previewed invite.
   final String? selected;
@@ -44,6 +52,17 @@ class HomeList extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(8, 0, 8, 88),
             children: [
+              if (onMentions case final onMentions?)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: ShortcutRow(
+                    icon: Icons.alternate_email_rounded,
+                    label: 'Mentions',
+                    selected: mentionsSelected,
+                    onTap: onMentions,
+                    badge: unreadMentions,
+                  ),
+                ),
               if (list.invites.isNotEmpty) ...[
                 SectionTitle(title: 'Invites — ${list.invites.length}'),
                 for (final invite in list.invites)

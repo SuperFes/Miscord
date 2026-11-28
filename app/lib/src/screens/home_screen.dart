@@ -15,6 +15,7 @@ import '../timeline/room_view.dart';
 import '../widgets/emoji_picker.dart';
 import '../widgets/channel_list.dart';
 import '../widgets/home_list.dart';
+import '../widgets/mentions_inbox.dart';
 import '../widgets/new_message_dialog.dart';
 import 'emoji_manager.dart';
 import 'invite_view.dart';
@@ -43,7 +44,14 @@ class _OpenRoom {
     this.serverId,
     this.direct = false,
     this.group = false,
+    this.thread,
+    this.mentions = false,
   });
+
+  /// The mentions inbox for a server, or for everything; [roomId] is the
+  /// server's ID or [_allMentions].
+  const _OpenRoom.mentions(String scope)
+    : this(roomId: scope, name: 'Mentions', kind: TimelineKind.standalone, mentions: true);
 
   final String roomId;
   final String name;
@@ -53,7 +61,14 @@ class _OpenRoom {
   final String? serverId;
   final bool direct;
   final bool group;
+
+  /// A thread to open beside the channel.
+  final String? thread;
+  final bool mentions;
 }
+
+/// [_OpenRoom.roomId] of the inbox covering every room.
+const _allMentions = '';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
@@ -454,6 +469,52 @@ class _HomeScreenState extends State<HomeScreen> {
     return const [];
   }
 
+  /// Mentions not yet read, everywhere; the inbox reloads when it changes.
+  int get _unreadMentions {
+    final list = _list;
+    if (list == null) return 0;
+    var n = BigInt.zero;
+    for (final s in list.servers) {
+      n += s.unread.highlights;
+    }
+    for (final r in [...list.directMessages, ...list.orphans]) {
+      n += r.unread.highlights;
+    }
+    return n.toInt();
+  }
+
+  /// Where a mention was, for the inbox.
+  MentionPlace _mentionPlace(Mention m) {
+    final roomId = m.message.roomId;
+    for (final s in _list?.servers ?? const <Server>[]) {
+      for (final ch in [...s.channels, ...s.categories.expand((c) => c.channels)]) {
+        if (ch.roomId == roomId) return (name: ch.name ?? 'channel', server: s.name ?? 'Server', direct: false);
+      }
+    }
+    final direct = _list?.directMessages.any((d) => d.roomId == roomId) ?? m.message.isDirect;
+    return (name: m.message.roomName ?? m.message.senderName, server: null, direct: direct);
+  }
+
+  void _openMention(Mention m) {
+    _openRoomById(m.message.roomId);
+    final open = _room;
+    if (open != null && open.roomId == m.message.roomId && m.message.threadRoot != null) {
+      _openRoom(
+        _OpenRoom(
+          roomId: open.roomId,
+          name: open.name,
+          kind: open.kind,
+          voice: open.voice,
+          topic: open.topic,
+          serverId: open.serverId,
+          direct: open.direct,
+          group: open.group,
+          thread: m.message.threadRoot,
+        ),
+      );
+    }
+  }
+
   /// Opens the server or channel a message links to, if it's one of ours.
   /// Aliases and people aren't looked up yet, so they open in the browser.
   bool _openMatrixLink(MatrixLink link) => link.kind == MatrixKind.room && _openServerRoom(link.id);
@@ -624,6 +685,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               );
               final invite = _invite;
+              final room = _room;
               final back = mobile ? () => setState(() => _mobileChat = false) : null;
               final chat = invite != null
                   ? InviteView(
@@ -631,6 +693,17 @@ class _HomeScreenState extends State<HomeScreen> {
                       invite: invite,
                       onAccept: () => _acceptInvite(invite),
                       onDecline: ({required block}) => _declineInvite(invite, block: block),
+                      onBack: back,
+                    )
+                  : room != null && room.mentions
+                  ? MentionsInbox(
+                      key: ValueKey('mentions:${room.roomId}'),
+                      client: widget.client,
+                      rooms: room.roomId == _allMentions ? null : {..._channelsOf(room.roomId).map((c) => c.roomId)},
+                      scope: room.roomId == _allMentions ? null : _roomName(room.roomId),
+                      place: _mentionPlace,
+                      refreshKey: _unreadMentions,
+                      onOpen: _openMention,
                       onBack: back,
                     )
                   : _Conversation(
@@ -689,11 +762,14 @@ class _HomeScreenState extends State<HomeScreen> {
     final server = _server;
     if (server != null) {
       final activity = _room?.kind == TimelineKind.serverActivity && _room?.roomId == server.spaceId;
+      final mentions = (_room?.mentions ?? false) && _room?.roomId == server.spaceId;
       return ChannelList(
         server: server,
-        selected: activity ? null : _room?.roomId,
+        selected: activity || mentions ? null : _room?.roomId,
         onSelect: _openChannel,
         activitySelected: activity,
+        mentionsSelected: mentions,
+        onMentions: () => _openRoom(_OpenRoom.mentions(server.spaceId)),
         notify: _notify,
         onEmoji: () => _manageEmoji(ServerEmoji(server.spaceId, server.name ?? 'Server')),
         onActivity: () => _openRoom(
@@ -706,9 +782,13 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       );
     }
+    final mentions = _room?.mentions ?? false;
     return HomeList(
       list: list,
-      selected: _inviteId ?? _room?.roomId,
+      selected: mentions ? null : _inviteId ?? _room?.roomId,
+      mentionsSelected: mentions && _room?.roomId == _allMentions,
+      unreadMentions: _unreadMentions,
+      onMentions: () => _openRoom(const _OpenRoom.mentions(_allMentions)),
       onOpen: _openHomeRoom,
       onInvite: _showInvite,
       onAccept: _acceptInvite,
@@ -779,6 +859,7 @@ class _Conversation extends StatelessWidget {
       packsVersion: packsVersion,
       direct: room.direct,
       group: room.group,
+      openThread: room.thread,
     );
   }
 }

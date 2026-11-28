@@ -133,7 +133,12 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
         server menu
   - [ ] Set `m.tz` from the device, "member since" for the server, mutual
         servers, and a note about each person (private account data)
-- [ ] **Mentions inbox** per server and globally (Armada's Mentions view)
+- [x] **Mentions inbox** per server and globally (Armada's Mentions view):
+      a Mentions shortcut with the unread count, mentions grouped by channel,
+      unread ones marked, "unread only", dismiss one or clear all; the
+      server's list plus mentions in encrypted rooms caught on the device
+  - [ ] Jump to the message itself (event-focused timeline), not just the
+        channel or thread
 - [x] **Threads** (Matrix threads) shown Discord-style: replies stay out of
       the channel and show as a chip under the message (count, newest reply),
       "Create thread" on any message, the thread beside the channel (its own
