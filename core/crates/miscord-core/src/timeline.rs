@@ -16,8 +16,7 @@ use matrix_sdk::room::edit::EditedContent;
 use matrix_sdk::ruma::api::client::receipt::create_receipt::v3::ReceiptType;
 use matrix_sdk::ruma::events::room::MediaSource;
 use matrix_sdk::ruma::events::room::message::{
-    MessageFormat, MessageType, RoomMessageEventContent, RoomMessageEventContentWithoutRelation,
-    TextMessageEventContent,
+    MessageFormat, MessageType, RoomMessageEventContentWithoutRelation,
 };
 use matrix_sdk::ruma::{OwnedEventId, OwnedTransactionId, OwnedUserId, UInt, UserId};
 use matrix_sdk_ui::eyeball_im::VectorDiff;
@@ -32,6 +31,7 @@ use matrix_sdk_ui::timeline::{
 use serde::Serialize;
 use tokio::sync::broadcast::error::RecvError;
 
+use crate::compose::compose;
 use crate::session::{Error, Result};
 
 /// How the UI refers to an event when acting on it.
@@ -614,14 +614,13 @@ impl RoomTimeline {
         self.timeline.paginate_backwards(count).await.map_err(|e| Error::Timeline(e.to_string()))
     }
 
-    /// Send a message written in Markdown, optionally as a reply.
+    /// Send a message written in Markdown, optionally as a reply. Mentions
+    /// are `matrix.to` links; see [`compose`].
     pub async fn send(&self, markdown: &str, reply_to: Option<&str>) -> Result<()> {
+        let content = message(markdown);
         let result = match reply_to {
-            Some(event_id) => {
-                let content = RoomMessageEventContentWithoutRelation::text_markdown(markdown);
-                self.timeline.send_reply(content, OwnedEventId::try_from(event_id)?).await
-            }
-            None => self.timeline.send(RoomMessageEventContent::text_markdown(markdown).into()).await,
+            Some(event_id) => self.timeline.send_reply(content, OwnedEventId::try_from(event_id)?).await,
+            None => self.timeline.send(content.with_relation(None).into()).await,
         };
         result.map(|_| ()).map_err(|e| Error::Timeline(e.to_string()))
     }
@@ -655,9 +654,11 @@ impl RoomTimeline {
             )));
         }
         let (mime, info) = describe(&filename, &data);
+        let (caption, mentions) = caption.map(str::trim).filter(|c| !c.is_empty()).map(compose).unzip();
         let config = AttachmentConfig {
             info: Some(info),
-            caption: caption.map(str::trim).filter(|c| !c.is_empty()).map(TextMessageEventContent::markdown),
+            caption,
+            mentions,
             in_reply_to: reply_to.map(OwnedEventId::try_from).transpose()?,
             ..Default::default()
         };
@@ -669,7 +670,7 @@ impl RoomTimeline {
     }
 
     pub async fn edit(&self, item: &ItemId, markdown: &str) -> Result<()> {
-        let content = EditedContent::RoomMessage(RoomMessageEventContentWithoutRelation::text_markdown(markdown));
+        let content = EditedContent::RoomMessage(message(markdown));
         self.timeline.edit(&item.try_into()?, content).await.map_err(|e| Error::Timeline(e.to_string()))
     }
 
@@ -720,6 +721,12 @@ impl RoomTimeline {
             .map(|_| ())
             .map_err(|e| Error::Timeline(e.to_string()))
     }
+}
+
+/// A text message from the composer's Markdown, with its mentions.
+fn message(markdown: &str) -> RoomMessageEventContentWithoutRelation {
+    let (text, mentions) = compose(markdown);
+    RoomMessageEventContentWithoutRelation::new(MessageType::Text(text)).add_mentions(mentions)
 }
 
 fn megabytes(bytes: u64) -> String {

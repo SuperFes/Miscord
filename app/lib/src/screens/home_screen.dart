@@ -147,6 +147,14 @@ class _HomeScreenState extends State<HomeScreen> {
     return null;
   }
 
+  /// Every channel of a server, for `#` suggestions.
+  List<Channel> _channelsOf(String? serverId) {
+    for (final s in _list?.servers ?? const <Server>[]) {
+      if (s.spaceId == serverId) return [...s.channels, ...s.categories.expand((c) => c.channels)];
+    }
+    return const [];
+  }
+
   Server? get _server {
     for (final s in _list?.servers ?? const <Server>[]) {
       if (s.spaceId == _serverId) return s;
@@ -280,6 +288,7 @@ class _HomeScreenState extends State<HomeScreen> {
               final chat = _Conversation(
                 client: widget.client,
                 room: _room,
+                channels: _channelsOf(_room?.serverId),
                 resolveRoom: _roomName,
                 onBack: mobile ? () => setState(() => _mobileChat = false) : null,
               );
@@ -405,10 +414,17 @@ class _HomeList extends StatelessWidget {
 
 /// The conversation pane, or a prompt when nothing is open.
 class _Conversation extends StatelessWidget {
-  const _Conversation({required this.client, required this.room, required this.resolveRoom, this.onBack});
+  const _Conversation({
+    required this.client,
+    required this.room,
+    required this.resolveRoom,
+    this.channels = const [],
+    this.onBack,
+  });
 
   final MiscordClient client;
   final _OpenRoom? room;
+  final List<Channel> channels;
   final String? Function(String roomId) resolveRoom;
   final VoidCallback? onBack;
 
@@ -440,6 +456,7 @@ class _Conversation extends StatelessWidget {
       voice: room.voice,
       kind: room.kind,
       resolveRoom: resolveRoom,
+      channels: channels,
       onBack: onBack,
     );
   }

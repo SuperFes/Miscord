@@ -1,10 +1,13 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../emoji.dart';
 import '../rust/api/timeline_types.dart';
+import '../rust/api/types.dart';
 import '../theme.dart';
 import '../widgets/avatar.dart';
 import '../widgets/emoji_picker.dart';
+import 'autocomplete.dart';
 import 'timeline_controller.dart';
 import 'uploads.dart';
 
@@ -12,13 +15,28 @@ import 'uploads.dart';
 /// touch devices Enter adds a line and the send button sends. Up arrow in an
 /// empty box edits your last message, Escape cancels a reply or edit.
 /// Files come from the "+" button, pasting or dropping them on the room,
-/// and wait above the box until the message is sent.
+/// and wait above the box until the message is sent. Typing `@`, `#` or
+/// `:` and two letters suggests people, channels and emoji; `:name:` turns
+/// into its emoji as soon as it's closed.
 class Composer extends StatefulWidget {
-  const Composer({super.key, required this.controller, required this.roomName, required this.onError});
+  const Composer({
+    super.key,
+    required this.controller,
+    required this.roomName,
+    required this.onError,
+    this.members = const [],
+    this.channels = const [],
+  });
 
   final TimelineController controller;
   final String roomName;
   final ValueChanged<String> onError;
+
+  /// Who `@` suggests.
+  final List<Member> members;
+
+  /// What `#` suggests: the server's channels.
+  final List<Channel> channels;
 
   @override
   State<Composer> createState() => _ComposerState();
@@ -28,6 +46,19 @@ class _ComposerState extends State<Composer> {
   final _text = TextEditingController();
   final _focus = FocusNode();
   EventEntry? _lastEditing;
+
+  final _popup = OverlayPortalController();
+  final _anchor = LayerLink();
+  double _width = 0;
+  Trigger? _trigger;
+  List<Suggestion> _suggestions = const [];
+  int _selected = 0;
+
+  /// Where Escape closed the list, so it stays closed for that word.
+  int? _dismissedAt;
+
+  /// People and channels picked from the list, linked when sent.
+  final List<PickedMention> _mentions = [];
 
   TimelineController get _c => widget.controller;
 
@@ -41,6 +72,7 @@ class _ComposerState extends State<Composer> {
     super.initState();
     _c.addListener(_onControllerChange);
     _text.addListener(_onTextChange);
+    _focus.addListener(_updateSuggestions);
   }
 
   @override
@@ -50,6 +82,7 @@ class _ComposerState extends State<Composer> {
       old.controller.removeListener(_onControllerChange);
       widget.controller.addListener(_onControllerChange);
       _text.clear();
+      _mentions.clear();
     }
   }
 
@@ -63,7 +96,71 @@ class _ComposerState extends State<Composer> {
 
   void _onTextChange() {
     _c.composing(_text.text.trim().isNotEmpty && _c.editing == null);
+    if (_expandShortcode()) return;
+    _updateSuggestions();
     setState(() {});
+  }
+
+  static final _closedShortcode = RegExp(r'(?:^|[\s(]):([\w+-]+):$');
+
+  /// Replaces a just-closed `:name:` with its emoji. True if it did, which
+  /// re-runs the listener with the new text.
+  bool _expandShortcode() {
+    final value = _text.value;
+    final cursor = value.selection.baseOffset;
+    if (!value.selection.isCollapsed || cursor <= 0) return false;
+    final match = _closedShortcode.firstMatch(value.text.substring(0, cursor));
+    final emoji = match == null ? null : emojiForShortcode(match[1]!);
+    if (emoji == null) return false;
+    final start = cursor - match![1]!.length - 2;
+    _replace(start, cursor, emoji.emoji);
+    return true;
+  }
+
+  void _updateSuggestions() {
+    final value = _text.value;
+    final trigger = _focus.hasFocus && value.selection.isCollapsed && _c.editing == null
+        ? findTrigger(value.text, value.selection.baseOffset)
+        : null;
+    if (trigger?.start != _dismissedAt) _dismissedAt = null;
+    final suggestions = trigger == null || trigger.start == _dismissedAt
+        ? const <Suggestion>[]
+        : suggestionsFor(trigger, members: widget.members, channels: widget.channels);
+    if (trigger != _trigger) _selected = 0;
+    _trigger = trigger;
+    _suggestions = suggestions;
+    _selected = _selected.clamp(0, suggestions.isEmpty ? 0 : suggestions.length - 1);
+    suggestions.isEmpty ? _popup.hide() : _popup.show();
+    if (mounted) setState(() {});
+  }
+
+  void _pickSuggestion(Suggestion s) {
+    final trigger = _trigger;
+    if (trigger == null) return;
+    final String insert;
+    switch (s) {
+      case UserSuggestion(:final member):
+        final mention = PickedMention.user(member);
+        _mentions.add(mention);
+        insert = mention.text;
+      case ChannelSuggestion(:final channel):
+        final mention = PickedMention.channel(channel);
+        _mentions.add(mention);
+        insert = mention.text;
+      case EmojiSuggestion(:final emoji):
+        insert = emoji.emoji;
+    }
+    _replace(trigger.start, _text.selection.baseOffset, '$insert ');
+    _focus.requestFocus();
+  }
+
+  /// Replaces [start]..[end] of the text and puts the cursor after it.
+  void _replace(int start, int end, String with_) {
+    final text = _text.text.replaceRange(start, end, with_);
+    _text.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: start + with_.length),
+    );
   }
 
   void _onControllerChange() {
@@ -93,10 +190,12 @@ class _ComposerState extends State<Composer> {
   Future<void> _send() async {
     final text = _text.text;
     if (!_canSend) return;
+    final markdown = linkMentions(text, _mentions);
     _text.clear();
     _lastEditing = null;
     try {
-      await _c.submit(text);
+      await _c.submit(markdown);
+      _mentions.clear();
     } on UploadFailed catch (e) {
       if (e.captionLost && _text.text.isEmpty) _text.text = text;
       widget.onError(e.message);
@@ -149,9 +248,26 @@ class _ComposerState extends State<Composer> {
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
-    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) return KeyEventResult.ignored;
     final key = event.logicalKey;
     final shift = HardwareKeyboard.instance.isShiftPressed;
+    if (_suggestions.isNotEmpty) {
+      final count = _suggestions.length;
+      if (key == LogicalKeyboardKey.arrowDown || key == LogicalKeyboardKey.arrowUp) {
+        setState(() => _selected = (_selected + (key == LogicalKeyboardKey.arrowDown ? 1 : -1)) % count);
+        return KeyEventResult.handled;
+      }
+      if (key == LogicalKeyboardKey.tab || (key == LogicalKeyboardKey.enter && !shift)) {
+        _pickSuggestion(_suggestions[_selected]);
+        return KeyEventResult.handled;
+      }
+      if (key == LogicalKeyboardKey.escape) {
+        _dismissedAt = _trigger?.start;
+        _updateSuggestions();
+        return KeyEventResult.handled;
+      }
+    }
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
     if (key == LogicalKeyboardKey.enter && !shift && !_touch) {
       _send();
       return KeyEventResult.handled;
@@ -211,7 +327,7 @@ class _ComposerState extends State<Composer> {
       );
     }
 
-    return Padding(
+    final box = Padding(
       // The typing indicator below fills the space under the box.
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Container(
@@ -291,6 +407,42 @@ class _ComposerState extends State<Composer> {
           ],
         ),
       ),
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        _width = constraints.maxWidth - 32;
+        return CompositedTransformTarget(
+          link: _anchor,
+          child: OverlayPortal(
+            controller: _popup,
+            overlayChildBuilder: (context) {
+              final trigger = _trigger;
+              if (trigger == null || _suggestions.isEmpty) return const SizedBox.shrink();
+              return Positioned(
+                width: _width,
+                child: CompositedTransformFollower(
+                  link: _anchor,
+                  targetAnchor: Alignment.topLeft,
+                  followerAnchor: Alignment.bottomLeft,
+                  offset: const Offset(16, -8),
+                  // Taps on the list count as inside the text field, so it keeps focus.
+                  child: TextFieldTapRegion(
+                    child: SuggestionList(
+                      trigger: trigger,
+                      suggestions: _suggestions,
+                      selected: _selected,
+                      onPick: _pickSuggestion,
+                      onHover: (i) => setState(() => _selected = i),
+                    ),
+                  ),
+                ),
+              );
+            },
+            child: box,
+          ),
+        );
+      },
     );
   }
 }

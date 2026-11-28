@@ -1,0 +1,224 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/emoji.dart';
+import 'package:miscord/src/rust/api/timeline.dart';
+import 'package:miscord/src/rust/api/timeline_types.dart';
+import 'package:miscord/src/rust/api/types.dart';
+import 'package:miscord/src/theme.dart';
+import 'package:miscord/src/timeline/autocomplete.dart';
+import 'package:miscord/src/timeline/composer.dart';
+import 'package:miscord/src/timeline/mentions.dart';
+import 'package:miscord/src/timeline/timeline_controller.dart';
+
+final _unread = Unread(notifications: BigInt.zero, highlights: BigInt.zero, hasUnread: false);
+
+Member _member(String id, String name) => Member(userId: id, name: name);
+
+Channel _channel(String id, String name) => Channel(
+  roomId: id,
+  name: name,
+  kind: ChannelKind.text,
+  joined: true,
+  suggested: false,
+  via: const ['example.org'],
+  unread: _unread,
+);
+
+final _members = [
+  _member('@mira:example.org', 'Mira'),
+  _member('@jonas:example.org', 'Jonas'),
+  _member('@sam:example.org', 'Sam Smith'),
+  _member('@amira:example.org', 'Amira'),
+];
+
+final _channels = [_channel('!dev:example.org', 'miscord-dev'), _channel('!gen:example.org', 'general')];
+
+/// Records what the composer sends.
+class _Recorder implements RoomTimeline {
+  final sent = <String>[];
+
+  @override
+  Stream<List<TimelineDiff>> watch() => const Stream.empty();
+
+  @override
+  Stream<List<String>> watchTyping() => const Stream.empty();
+
+  @override
+  Future<void> setTyping({required bool typing}) async {}
+
+  @override
+  Future<void> send({required String markdown, String? replyTo}) async => sent.add(markdown);
+
+  @override
+  void dispose() {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+void main() {
+  group('triggers', () {
+    Trigger? at(String text) => findTrigger(text, text.length);
+
+    test('open after a space or at the start', () {
+      expect(at('@mi'), const Trigger(TriggerKind.user, 0, 'mi'));
+      expect(at('hi #gen'), const Trigger(TriggerKind.channel, 3, 'gen'));
+      expect(at('nice :fi'), const Trigger(TriggerKind.emoji, 5, 'fi'));
+      expect(at('@'), const Trigger(TriggerKind.user, 0, ''));
+    });
+
+    test('stay closed inside words, times and smileys', () {
+      expect(at('mail@example'), isNull);
+      expect(at('at 10:30'), isNull);
+      expect(at('hi :)'), isNull);
+      expect(at('hi :f'), isNull, reason: 'emoji need two letters');
+      expect(at('@mira done'), isNull, reason: 'a space ends the word');
+    });
+
+    test('follow the cursor', () {
+      expect(findTrigger('@mi and more', 3), const Trigger(TriggerKind.user, 0, 'mi'));
+    });
+  });
+
+  test('members rank by name start, then word start, then anywhere', () {
+    final names = [
+      for (final s in suggestionsFor(const Trigger(TriggerKind.user, 0, 'mi'), members: _members))
+        (s as UserSuggestion).member.name,
+    ];
+    expect(names, ['Mira', 'Sam Smith', 'Amira'], reason: 'a name start first; Smith and Amira contain it');
+    final bySurname = suggestionsFor(const Trigger(TriggerKind.user, 0, 'smi'), members: _members);
+    expect((bySurname.single as UserSuggestion).member.name, 'Sam Smith');
+    expect(suggestionsFor(const Trigger(TriggerKind.user, 0, ''), members: _members), hasLength(4));
+  });
+
+  test('channels match by name', () {
+    final found = suggestionsFor(const Trigger(TriggerKind.channel, 0, 'dev'), channels: _channels);
+    expect((found.single as ChannelSuggestion).channel.name, 'miscord-dev');
+  });
+
+  test('emoji search puts exact shortcodes first', () {
+    expect(searchEmoji('joy').first.emoji, '😂');
+    expect(searchEmoji('thumbsup').first.name, 'thumbs up');
+    expect(searchEmoji('fire').first.emoji, '🔥');
+    expect(searchEmoji('heart').first.name, 'red heart');
+    expect(searchEmoji('tada').first.emoji, '🎉');
+    expect(emojiForShortcode('FIRE')?.emoji, '🔥');
+    expect(searchEmoji('zzzzqq'), isEmpty);
+  });
+
+  test('picked mentions become matrix.to links, except in code', () {
+    final mentions = [
+      PickedMention.user(_members[2]),
+      PickedMention.user(_member('@sam2:example.org', 'Sam')),
+      PickedMention.channel(_channels[0]),
+    ];
+    expect(
+      linkMentions('@Sam Smith and @Sam, see #miscord-dev but not `@Sam`', mentions),
+      '[Sam Smith](https://matrix.to/#/@sam:example.org) and [Sam](https://matrix.to/#/@sam2:example.org), '
+      'see [#miscord-dev](https://matrix.to/#/!dev:example.org?via=example.org) but not `@Sam`',
+    );
+    expect(linkMentions('@Samuel', mentions), '@Samuel', reason: 'only whole names');
+    expect(
+      linkMentions('@Odd [name]', [PickedMention.user(_member('@o:x', 'Odd [name]'))]),
+      r'[Odd \[name\]](https://matrix.to/#/@o:x)',
+    );
+  });
+
+  test('mentions are read from HTML bodies', () {
+    expect(
+      htmlMentions(
+        '<a href="https://matrix.to/#/@mira:example.org">Mira</a>: see '
+        '<a href="https://matrix.to/#/%23dev%3Aexample.org?via=x">#dev &amp; co</a> '
+        '<a href="https://example.org">site</a>',
+      ),
+      [(text: 'Mira', target: '@mira:example.org'), (text: '#dev & co', target: '#dev:example.org')],
+    );
+    expect(htmlMentions(null), isEmpty);
+  });
+
+  group('composer', () {
+    late _Recorder timeline;
+    late TimelineController controller;
+
+    Future<void> pump(WidgetTester tester) async {
+      timeline = _Recorder();
+      controller = TimelineController(timeline);
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          // Desktop, where Enter sends.
+          theme: ThemeData(platform: TargetPlatform.linux, extensions: const [MiscordColors.dark]),
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.bottomCenter,
+              child: Composer(
+                controller: controller,
+                roomName: 'dev',
+                onError: (e) => fail(e),
+                members: _members,
+                channels: _channels,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byType(TextField));
+    }
+
+    testWidgets('picks a member with the keyboard and sends a mention', (tester) async {
+      await pump(tester);
+      await tester.enterText(find.byType(TextField), 'hey @mi');
+      await tester.pump();
+      expect(find.text('MEMBERS'), findsOneWidget);
+      expect(find.text('Amira'), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(find.text('MEMBERS'), findsNothing);
+      final field = tester.widget<TextField>(find.byType(TextField)).controller!;
+      expect(field.text, 'hey @Mira ');
+
+      await tester.enterText(find.byType(TextField), '${field.text}look');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(timeline.sent, ['hey [Mira](https://matrix.to/#/@mira:example.org) look']);
+    });
+
+    testWidgets('escape closes the list for that word', (tester) async {
+      await pump(tester);
+      await tester.enterText(find.byType(TextField), '#ge');
+      await tester.pump();
+      expect(find.text('general'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      expect(find.text('general'), findsNothing);
+      await tester.enterText(find.byType(TextField), '#gen');
+      await tester.pump();
+      expect(find.text('general'), findsNothing);
+    });
+
+    testWidgets('a closed :shortcode: becomes its emoji', (tester) async {
+      await pump(tester);
+      await tester.enterText(find.byType(TextField), 'nice :fire:');
+      await tester.pump();
+      final field = tester.widget<TextField>(find.byType(TextField)).controller!;
+      expect(field.text, 'nice 🔥');
+      await tester.enterText(find.byType(TextField), 'ratio 10:30:');
+      await tester.pump();
+      expect(field.text, 'ratio 10:30:', reason: 'not a shortcode');
+    });
+
+    testWidgets('tapping an emoji suggestion inserts it', (tester) async {
+      await pump(tester);
+      await tester.enterText(find.byType(TextField), 'so :tad');
+      await tester.pump();
+      await tester.tap(find.text(':tada:'));
+      await tester.pump();
+      final field = tester.widget<TextField>(find.byType(TextField)).controller!;
+      expect(field.text, 'so 🎉 ');
+    });
+  });
+}

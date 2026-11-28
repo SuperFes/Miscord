@@ -1,0 +1,276 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../emoji.dart';
+import '../rust/api/types.dart';
+import '../theme.dart';
+import '../widgets/avatar.dart';
+import '../widgets/emoji_picker.dart';
+import '../widgets/roles.dart';
+
+/// What the word being typed asks for.
+enum TriggerKind { user, channel, emoji }
+
+/// A `@`, `#` or `:` word ending at the cursor, from [start] (the trigger
+/// character) to the cursor.
+class Trigger {
+  const Trigger(this.kind, this.start, this.query);
+
+  final TriggerKind kind;
+  final int start;
+  final String query;
+
+  @override
+  bool operator ==(Object other) =>
+      other is Trigger && other.kind == kind && other.start == start && other.query == query;
+
+  @override
+  int get hashCode => Object.hash(kind, start, query);
+}
+
+final _triggerPattern = RegExp(r'(?:^|[\s(])([@#:])([^\s@#:]*)$');
+
+/// The trigger the cursor is in, if any. `:` needs two characters first,
+/// so times like 10:30 and smileys like :) don't open the emoji list.
+Trigger? findTrigger(String text, int cursor) {
+  if (cursor < 0 || cursor > text.length) return null;
+  final match = _triggerPattern.firstMatch(text.substring(0, cursor));
+  if (match == null) return null;
+  final query = match.group(2)!;
+  final start = cursor - query.length - 1;
+  return switch (match.group(1)) {
+    '@' => Trigger(TriggerKind.user, start, query),
+    '#' => Trigger(TriggerKind.channel, start, query),
+    ':' when query.length >= 2 && RegExp(r'^[\w+-]+$').hasMatch(query) => Trigger(TriggerKind.emoji, start, query),
+    _ => null,
+  };
+}
+
+sealed class Suggestion {
+  const Suggestion();
+}
+
+class UserSuggestion extends Suggestion {
+  const UserSuggestion(this.member);
+  final Member member;
+}
+
+class ChannelSuggestion extends Suggestion {
+  const ChannelSuggestion(this.channel);
+  final Channel channel;
+}
+
+class EmojiSuggestion extends Suggestion {
+  const EmojiSuggestion(this.emoji);
+  final Emoji emoji;
+}
+
+const maxSuggestions = 8;
+
+/// How well [name] matches [q] (lower case): 0 starts with it, 1 has a word
+/// starting with it, 2 contains it, null no match.
+int? _matchRank(String name, String q) {
+  final n = name.toLowerCase();
+  if (n.startsWith(q)) return 0;
+  if (n.split(RegExp(r'[\s_.\-]+')).any((w) => w.startsWith(q))) return 1;
+  if (n.contains(q)) return 2;
+  return null;
+}
+
+List<Suggestion> suggestionsFor(Trigger trigger, {List<Member> members = const [], List<Channel> channels = const []}) {
+  final q = trigger.query.toLowerCase();
+  switch (trigger.kind) {
+    case TriggerKind.emoji:
+      return [for (final e in searchEmoji(q, limit: maxSuggestions)) EmojiSuggestion(e)];
+    case TriggerKind.user:
+      final ranked = <(int, Member)>[];
+      for (final m in members) {
+        final localpart = displayName(m.userId, null);
+        final rank = [
+          _matchRank(m.name, q),
+          _matchRank(localpart, q),
+        ].nonNulls.fold<int?>(null, (a, b) => a == null || b < a ? b : a);
+        if (rank != null) ranked.add((rank, m));
+      }
+      return [for (final m in _best(ranked)) UserSuggestion(m)];
+    case TriggerKind.channel:
+      final ranked = <(int, Channel)>[];
+      for (final ch in channels) {
+        final rank = _matchRank(ch.name ?? '', q);
+        if (rank != null) ranked.add((rank, ch));
+      }
+      return [for (final ch in _best(ranked)) ChannelSuggestion(ch)];
+  }
+}
+
+/// The best-ranked items, keeping the given order (members by role,
+/// channels as listed) within a rank.
+List<T> _best<T>(List<(int, T)> ranked) {
+  final indexed = [for (final (i, (rank, item)) in ranked.indexed) (rank, i, item)];
+  indexed.sort((a, b) => a.$1 != b.$1 ? a.$1 - b.$1 : a.$2 - b.$2);
+  return [for (final (_, _, item) in indexed.take(maxSuggestions)) item];
+}
+
+/// A person or channel picked from the list, which goes out as a link when
+/// [text] is still in the message.
+class PickedMention {
+  const PickedMention(this.text, this.href);
+
+  /// As shown in the box: `@Mira` or `#general`.
+  final String text;
+  final String href;
+
+  factory PickedMention.user(Member m) => PickedMention('@${m.name}', 'https://matrix.to/#/${m.userId}');
+
+  factory PickedMention.channel(Channel ch) {
+    final via = ch.via.take(3).map((s) => 'via=${Uri.encodeQueryComponent(s)}').join('&');
+    return PickedMention('#${ch.name ?? ch.roomId}', 'https://matrix.to/#/${ch.roomId}${via.isEmpty ? '' : '?$via'}');
+  }
+
+  /// Link text: a person's plain name, as other clients expect; a channel
+  /// keeps its `#`.
+  String get label => text.startsWith('@') ? text.substring(1) : text;
+}
+
+String _escapeLinkText(String s) => s.replaceAllMapped(RegExp(r'[\[\]\\]'), (m) => '\\${m[0]}');
+
+/// [text] with each picked mention still in it turned into a Markdown link.
+/// Mentions inside code are left as typed.
+String linkMentions(String text, List<PickedMention> mentions) {
+  if (mentions.isEmpty) return text;
+  // Longest first, so "@Sam Smith" wins over "@Sam".
+  final sorted = [...mentions]..sort((a, b) => b.text.length - a.text.length);
+  final pattern = RegExp('(`+[^`]*`+)|(?<![\\w])(${sorted.map((m) => RegExp.escape(m.text)).join('|')})(?![\\w])');
+  final byText = {for (final m in sorted) m.text: m};
+  return text.replaceAllMapped(pattern, (match) {
+    final code = match[1];
+    if (code != null) return code;
+    final m = byText[match[2]]!;
+    return '[${_escapeLinkText(m.label)}](${m.href})';
+  });
+}
+
+/// The popup list over the message box.
+class SuggestionList extends StatelessWidget {
+  const SuggestionList({
+    super.key,
+    required this.trigger,
+    required this.suggestions,
+    required this.selected,
+    required this.onPick,
+    required this.onHover,
+  });
+
+  final Trigger trigger;
+  final List<Suggestion> suggestions;
+  final int selected;
+  final ValueChanged<Suggestion> onPick;
+  final ValueChanged<int> onHover;
+
+  String get _title => switch (trigger.kind) {
+    TriggerKind.user => 'Members',
+    TriggerKind.channel => 'Channels',
+    TriggerKind.emoji => 'Emoji matching :${trigger.query}',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Material(
+      color: c.panel,
+      elevation: 3,
+      shadowColor: Colors.black38,
+      borderRadius: BorderRadius.circular(8),
+      clipBehavior: Clip.antiAlias,
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border.all(color: c.border),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 2, 12, 6),
+              child: Text(
+                _title.toUpperCase(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: c.textMuted, fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 0.3),
+              ),
+            ),
+            for (final (i, s) in suggestions.indexed)
+              MouseRegion(
+                onEnter: (_) => onHover(i),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onPick(s),
+                  child: Container(
+                    height: 36,
+                    margin: const EdgeInsets.symmetric(horizontal: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    decoration: BoxDecoration(
+                      color: i == selected ? c.selected : null,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: _SuggestionRow(suggestion: s),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SuggestionRow extends StatelessWidget {
+  const _SuggestionRow({required this.suggestion});
+
+  final Suggestion suggestion;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final main = TextStyle(color: c.text, fontSize: 15, fontWeight: FontWeight.w500);
+    final faint = TextStyle(color: c.textFaint, fontSize: 13);
+    final (leading, title, detail) = switch (suggestion) {
+      UserSuggestion(:final member) => (
+        Avatar(userId: member.userId, name: member.name, mxc: member.avatarUrl, size: 24),
+        Text(
+          member.name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: main.copyWith(color: member.role == null ? null : roleColor(context, member.role!)),
+        ),
+        member.userId,
+      ),
+      ChannelSuggestion(:final channel) => (
+        Icon(
+          channel.kind == ChannelKind.voice ? Icons.volume_up_rounded : Icons.tag_rounded,
+          size: 20,
+          color: c.textFaint,
+        ),
+        Text(channel.name ?? channel.roomId, maxLines: 1, overflow: TextOverflow.ellipsis, style: main),
+        channel.topic?.replaceAll('\n', ' ') ?? '',
+      ),
+      EmojiSuggestion(:final emoji) => (
+        SizedBox(width: 24, child: Center(child: EmojiGlyph(emoji.emoji, size: 20))),
+        Text(':${emoji.shortcodes.first}:', maxLines: 1, overflow: TextOverflow.ellipsis, style: main),
+        emoji.name,
+      ),
+    };
+    return Row(
+      children: [
+        SizedBox(width: 24, child: Center(child: leading)),
+        const SizedBox(width: 10),
+        Flexible(flex: 0, child: title),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: faint),
+        ),
+      ],
+    );
+  }
+}

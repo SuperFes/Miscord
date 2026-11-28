@@ -44,7 +44,10 @@ What's missing before Miscord can replace another client for everyday chat.
       names on hover, full list on tap
   - [ ] Settings to stop sending typing notices and read receipts (private
         receipts, `m.read.private`)
-- [ ] **Autocomplete** in the composer: `@user`, `#channel`, `:emoji:`
+- [x] **Autocomplete** in the composer: `@user`, `#channel`, `:emoji:`;
+      mentions go out as `m.mentions` with matrix.to links and show as pills
+  - [ ] `@room` / `@everyone`, mention pills in captions, keeping mentions
+        when editing a message
 - [ ] **Link previews** via the homeserver's URL preview API
 - [ ] **Notifications**: desktop notifications, unread/mention counts in the
       window title and taskbar, per-channel and per-server mute
@@ -71,7 +74,8 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
 - [ ] **Presence and status**: online dots, custom status, online/offline
       split in the member list
 - [ ] **Custom emoji and stickers** (image packs, MSC2545), per-server packs
-- [ ] **Searchable emoji picker** with names, skin tones and recently used
+- [~] **Searchable emoji picker** with names, skin tones and recently used
+      (names and search are in `emoji.dart`; the picker doesn't use them yet)
 - [ ] **Quick switcher** (Ctrl+K) and keyboard shortcuts throughout
 - [ ] **Server banner** and server/channel icons shown Armada-style
 

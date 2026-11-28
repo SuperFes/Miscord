@@ -11,6 +11,7 @@ import '../widgets/avatar.dart';
 import '../widgets/emoji_picker.dart';
 import '../widgets/roles.dart';
 import 'attachments.dart';
+import 'mentions.dart';
 import 'receipts.dart';
 import 'uploads.dart';
 
@@ -199,7 +200,7 @@ class _MessageTileState extends State<MessageTile> {
           ),
         Opacity(
           opacity: e.sendState is SendState_Sending ? 0.55 : 1,
-          child: _Content(event: e, name: name),
+          child: _Content(event: e, name: name, actions: widget.actions),
         ),
         if (e.sendState case SendState_Sending(:final sent, :final total) when total > BigInt.zero)
           _UploadProgress(sent: sent.toInt(), total: total.toInt()),
@@ -285,10 +286,11 @@ class _MessageTileState extends State<MessageTile> {
 }
 
 class _Content extends StatelessWidget {
-  const _Content({required this.event, required this.name});
+  const _Content({required this.event, required this.name, required this.actions});
 
   final EventEntry event;
   final String name;
+  final MessageActions actions;
 
   @override
   Widget build(BuildContext context) {
@@ -298,7 +300,7 @@ class _Content extends StatelessWidget {
     final faint = TextStyle(color: c.textFaint, fontStyle: FontStyle.italic, fontSize: 14);
 
     switch (event.content) {
-      case EntryContent_Text(:final body, :final emote, :final notice, :final edited, :final emojiOnly):
+      case EntryContent_Text(:final body, :final html, :final emote, :final notice, :final edited, :final emojiOnly):
         final edit = edited ? Text(' (edited)', style: TextStyle(color: c.textFaint, fontSize: 11)) : null;
         if (emojiOnly) {
           return Wrap(
@@ -310,6 +312,7 @@ class _Content extends StatelessWidget {
           );
         }
         final text = emote ? '_${name}_ $body' : body;
+        final mentions = htmlMentions(html);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -317,6 +320,14 @@ class _Content extends StatelessWidget {
               data: text,
               selectable: true,
               softLineBreak: true,
+              inlineSyntaxes: [if (mentions.isNotEmpty) MentionSyntax(mentions)],
+              builders: {
+                'mention': MentionBuilder(
+                  colors: c,
+                  userName: (id) => actions.memberOf?.call(id)?.name,
+                  roomName: actions.roomName,
+                ),
+              },
               onTapLink: (_, href, _) {
                 if (href != null) launchUrl(Uri.parse(href), mode: LaunchMode.externalApplication);
               },

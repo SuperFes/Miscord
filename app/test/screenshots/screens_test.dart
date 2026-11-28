@@ -121,6 +121,47 @@ Future<void> _renderComposer(WidgetTester tester) async {
   await expectLater(find.byType(Scaffold), matchesGoldenFile('goldens/composer_attachments.png'));
 }
 
+/// The message box with [text] typed, showing its suggestion list.
+Future<void> _renderSuggestions(WidgetTester tester, String text, String golden) async {
+  tester.view.physicalSize = const Size(760, 420);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+
+  final controller = TimelineController(FakeTimeline(const []));
+  addTearDown(controller.dispose);
+  final server = sampleServers.servers.first;
+  await tester.pumpWidget(
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: _theme().copyWith(platform: TargetPlatform.linux),
+      home: MediaScope(
+        cache: MediaCache(FixtureMedia()),
+        child: Scaffold(
+          backgroundColor: _theme().extension<MiscordColors>()!.chat,
+          body: Align(
+            alignment: Alignment.bottomCenter,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 24),
+              child: Composer(
+                controller: controller,
+                roomName: 'miscord-dev',
+                onError: (_) {},
+                members: [for (final g in sampleMembers) ...g.members],
+                channels: [...server.channels, ...server.categories.expand((c) => c.channels)],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.tap(find.byType(TextField));
+  await tester.enterText(find.byType(TextField), text);
+  await _settleImages(tester);
+  // The list floats in the app's overlay, above the Scaffold.
+  await expectLater(find.byType(Overlay).first, matchesGoldenFile('goldens/$golden'));
+}
+
 void main() {
   setUpAll(_loadFonts);
 
@@ -137,4 +178,12 @@ void main() {
   });
 
   testWidgets('composer: attachments waiting to send', _renderComposer);
+
+  testWidgets('composer: member suggestions', (tester) async {
+    await _renderSuggestions(tester, 'Thanks @', 'suggest_members.png');
+  });
+
+  testWidgets('composer: emoji suggestions', (tester) async {
+    await _renderSuggestions(tester, 'Ship it :ro', 'suggest_emoji.png');
+  });
 }

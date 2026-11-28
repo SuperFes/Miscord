@@ -1,0 +1,70 @@
+import 'emoji_data.dart';
+
+export 'emoji_data.dart' show allEmoji;
+
+/// Unicode's emoji groups, in picker order.
+enum EmojiGroup { smileys, people, nature, food, travel, activities, objects, symbols, flags }
+
+/// One emoji with what it's called. Generated into `emoji_data.dart` by
+/// `tool/gen_emoji.py`.
+class Emoji {
+  const Emoji(this.emoji, this.name, this.shortcodes, this.group, this.tags);
+
+  final String emoji;
+
+  /// Unicode's name, such as "face with tears of joy".
+  final String name;
+
+  /// Names to type between colons, Discord's (Slack's) first: `joy`, `lmao`.
+  final List<String> shortcodes;
+  final EmojiGroup group;
+
+  /// Space-separated search words beyond the name and shortcodes.
+  final String tags;
+
+  @override
+  String toString() => ':${shortcodes.first}: $emoji';
+}
+
+final Map<String, Emoji> _byShortcode = {
+  for (final e in allEmoji)
+    for (final code in e.shortcodes) code: e,
+};
+
+/// The emoji typed as `:code:`, if any.
+Emoji? emojiForShortcode(String code) => _byShortcode[code.toLowerCase()];
+
+/// Emoji whose shortcode, name or tags match [query], best first: an exact
+/// shortcode, then shortcodes starting with it, then a word of a shortcode
+/// or name starting with it, then tags. Ties keep Unicode's order, which
+/// puts common emoji first.
+List<Emoji> searchEmoji(String query, {int limit = 10}) {
+  final q = query.toLowerCase().replaceAll(' ', '_');
+  if (q.isEmpty) return const [];
+  final ranked = <(int, int, Emoji)>[];
+  for (final (i, e) in allEmoji.indexed) {
+    final rank = _rank(e, q);
+    if (rank != null) ranked.add((rank, i, e));
+  }
+  ranked.sort((a, b) => a.$1 != b.$1 ? a.$1 - b.$1 : a.$2 - b.$2);
+  return [for (final (_, _, e) in ranked.take(limit)) e];
+}
+
+int? _rank(Emoji e, String q) {
+  int? best;
+  void consider(int rank) {
+    if (best == null || rank < best!) best = rank;
+  }
+
+  for (final code in e.shortcodes) {
+    if (code == q) return 0;
+    if (code.startsWith(q)) consider(1);
+    if (code.split('_').skip(1).any((w) => w.startsWith(q))) consider(2);
+  }
+  if (best != null) return best;
+  final words = q.split('_');
+  bool startsAll(Iterable<String> haystack) => words.every((w) => haystack.any((h) => h.startsWith(w)));
+  if (startsAll(e.name.toLowerCase().split(' '))) return 3;
+  if (q.length >= 3 && startsAll(e.tags.split(' '))) return 4;
+  return null;
+}

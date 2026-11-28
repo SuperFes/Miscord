@@ -7,6 +7,7 @@
 // matrix-sdk-ui timeline futures nest deeply enough to hit the default limit.
 #![recursion_limit = "256"]
 
+pub mod compose;
 pub mod media;
 pub mod members;
 pub mod session;

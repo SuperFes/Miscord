@@ -26,6 +26,7 @@ class RoomView extends StatefulWidget {
     required this.resolveRoom,
     this.topic,
     this.serverId,
+    this.channels = const [],
     this.onBack,
   });
 
@@ -39,6 +40,9 @@ class RoomView extends StatefulWidget {
   /// The server this room belongs to, whose roles name the member groups.
   final String? serverId;
   final String? Function(String roomId) resolveRoom;
+
+  /// The server's channels, for `#` suggestions.
+  final List<Channel> channels;
   final VoidCallback? onBack;
 
   bool get _activity => kind == TimelineKind.serverActivity;
@@ -192,6 +196,8 @@ class _RoomViewState extends State<RoomView> {
                                 controller: controller,
                                 roomName: widget.name,
                                 onError: _toast,
+                                members: _memberById.values.toList(),
+                                channels: widget.channels,
                               ),
                               TypingIndicator(controller: controller, memberOf: (userId) => _memberById[userId]),
                             ],

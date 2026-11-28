@@ -167,8 +167,8 @@ TimelineEntry _msg(
   ),
 );
 
-EntryContent _text(String body, {bool emojiOnly = false, bool edited = false}) =>
-    EntryContent.text(body: body, emote: false, notice: false, edited: edited, emojiOnly: emojiOnly);
+EntryContent _text(String body, {String? html, bool emojiOnly = false, bool edited = false}) =>
+    EntryContent.text(body: body, html: html, emote: false, notice: false, edited: edited, emojiOnly: emojiOnly);
 
 Reaction _r(String key, int count, {bool mine = false}) =>
     Reaction(key: key, count: count, byMe: mine, senders: List.generate(count, (i) => '@user$i:example.org'));
@@ -278,7 +278,12 @@ List<TimelineEntry> sampleTimeline() => [
     '@mira:example.org',
     'Mira',
     47,
-    _text('@Sam can you review the member list PR tonight?'),
+    _text(
+      'Sam can you review the member list PR tonight? Context is in #announcements',
+      html:
+          '<a href="https://matrix.to/#/@sam:example.org">Sam</a> can you review the member list PR tonight? '
+          'Context is in <a href="https://matrix.to/#/!announcements?via=example.org">#announcements</a>',
+    ),
     avatar: 0,
     highlighted: true,
   ),
