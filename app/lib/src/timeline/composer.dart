@@ -87,11 +87,11 @@ class _ComposerState extends State<Composer> {
   @override
   void didUpdateWidget(Composer old) {
     super.didUpdateWidget(old);
+    // Same room (the composer is keyed by it), so the draft stays: the
+    // timeline under it swaps between live and around an older message.
     if (old.controller != widget.controller) {
       old.controller.removeListener(_onControllerChange);
       widget.controller.addListener(_onControllerChange);
-      _text.clear();
-      _mentions.clear();
     }
   }
 

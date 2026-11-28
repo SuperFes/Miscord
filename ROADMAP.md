@@ -137,8 +137,9 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
       a Mentions shortcut with the unread count, mentions grouped by channel,
       unread ones marked, "unread only", dismiss one or clear all; the
       server's list plus mentions in encrypted rooms caught on the device
-  - [ ] Jump to the message itself (event-focused timeline), not just the
-        channel or thread
+  - [x] Jump to the message itself, in the channel or its thread; one too
+        old to scroll back to opens the history around it (an event-focused
+        timeline) with "Jump to present" back to live. Reply quotes too.
 - [x] **Threads** (Matrix threads) shown Discord-style: replies stay out of
       the channel and show as a chip under the message (count, newest reply),
       "Create thread" on any message, the thread beside the channel (its own

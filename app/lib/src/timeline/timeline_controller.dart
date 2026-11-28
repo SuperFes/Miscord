@@ -80,7 +80,7 @@ class UploadFailed implements Exception {
 
 /// Owns one room's timeline handle and the entries it streams.
 class TimelineController extends ChangeNotifier {
-  TimelineController(this.timeline) {
+  TimelineController(this.timeline, {this.focused = false}) : reachedEnd = !focused {
     _sub = timeline.watch().listen((diffs) {
       applyDiffs(entries, diffs);
       notifyListeners();
@@ -117,6 +117,18 @@ class TimelineController extends ChangeNotifier {
 
   bool _paginating = false;
   bool reachedStart = false;
+
+  /// Opened around an older message instead of live: new messages don't
+  /// arrive, and newer history loads with [loadNewer].
+  final bool focused;
+
+  /// The newest message is loaded; always so for a live timeline.
+  bool reachedEnd;
+  bool _paginatingForward = false;
+
+  /// Called after sending from a [focused] timeline, which won't show what
+  /// was sent; the live one should take over.
+  VoidCallback? onSent;
 
   /// Set when loading history failed; automatic loading stops until the
   /// user scrolls up again.
@@ -179,6 +191,17 @@ class TimelineController extends ChangeNotifier {
     }
   }
 
+  Future<void> loadNewer() async {
+    if (_paginatingForward || reachedEnd) return;
+    _paginatingForward = true;
+    try {
+      reachedEnd = await timeline.paginateForward(count: 40);
+    } finally {
+      _paginatingForward = false;
+      notifyListeners();
+    }
+  }
+
   void replyTo(EventEntry? event) {
     replyingTo = event;
     editing = null;
@@ -200,6 +223,12 @@ class TimelineController extends ChangeNotifier {
   }
 
   Future<void> submit(String markdown) async {
+    final edit = editing != null;
+    await _submit(markdown);
+    if (focused && !edit) onSent?.call();
+  }
+
+  Future<void> _submit(String markdown) async {
     final text = markdown.trim();
     composing(false);
     final editing = this.editing;

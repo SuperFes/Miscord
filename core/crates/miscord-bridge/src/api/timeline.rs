@@ -31,6 +31,19 @@ impl MiscordClient {
         Ok(RoomTimeline { inner: Arc::new(inner) })
     }
 
+    /// A room's history around `event_id`, for a message too old to scroll
+    /// back to in the live timeline. New messages don't arrive in it.
+    pub async fn open_timeline_around(
+        &self,
+        room_id: String,
+        kind: TimelineKind,
+        event_id: String,
+    ) -> anyhow::Result<RoomTimeline> {
+        let session = self.session();
+        let inner = on_runtime(async move { session.timeline_around(&room_id, kind.into(), &event_id).await }).await?;
+        Ok(RoomTimeline { inner: Arc::new(inner) })
+    }
+
     /// The custom emoji and sticker packs usable in a room.
     pub async fn image_packs(&self, room_id: String) -> anyhow::Result<Vec<ImagePack>> {
         let session = self.session();
@@ -155,6 +168,13 @@ impl RoomTimeline {
     pub async fn paginate_back(&self, count: u16) -> anyhow::Result<bool> {
         let inner = self.inner.clone();
         Ok(on_runtime(async move { inner.paginate_back(count).await }).await?)
+    }
+
+    /// Load newer messages into a timeline opened around a message. Returns
+    /// `true` once the newest message is in.
+    pub async fn paginate_forward(&self, count: u16) -> anyhow::Result<bool> {
+        let inner = self.inner.clone();
+        Ok(on_runtime(async move { inner.paginate_forward(count).await }).await?)
     }
 
     /// Send Markdown, optionally replying to `reply_to` (an event ID).

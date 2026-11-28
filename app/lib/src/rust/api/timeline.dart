@@ -22,6 +22,10 @@ abstract class RoomTimeline implements RustOpaqueInterface {
   /// Load older messages. Returns `true` once the start of the room is reached.
   Future<bool> paginateBack({required int count});
 
+  /// Load newer messages into a timeline opened around a message. Returns
+  /// `true` once the newest message is in.
+  Future<bool> paginateForward({required int count});
+
   /// Whether to show link previews in this room: not in encrypted rooms,
   /// where asking would tell the homeserver what was linked.
   Future<bool> previewsAllowed();

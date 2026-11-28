@@ -11,6 +11,7 @@ import '../rust/api/client.dart';
 import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
+import '../timeline/message_list.dart' show Reveal;
 import '../timeline/room_view.dart';
 import '../widgets/emoji_picker.dart';
 import '../widgets/channel_list.dart';
@@ -45,6 +46,7 @@ class _OpenRoom {
     this.direct = false,
     this.group = false,
     this.thread,
+    this.reveal,
     this.mentions = false,
   });
 
@@ -64,6 +66,9 @@ class _OpenRoom {
 
   /// A thread to open beside the channel.
   final String? thread;
+
+  /// A message to scroll to.
+  final Reveal? reveal;
   final bool mentions;
 }
 
@@ -498,7 +503,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void _openMention(Mention m) {
     _openRoomById(m.message.roomId);
     final open = _room;
-    if (open != null && open.roomId == m.message.roomId && m.message.threadRoot != null) {
+    if (open != null && open.roomId == m.message.roomId) {
       _openRoom(
         _OpenRoom(
           roomId: open.roomId,
@@ -510,6 +515,7 @@ class _HomeScreenState extends State<HomeScreen> {
           direct: open.direct,
           group: open.group,
           thread: m.message.threadRoot,
+          reveal: m.message.eventId == null ? null : Reveal(m.message.eventId!),
         ),
       );
     }
@@ -860,6 +866,7 @@ class _Conversation extends StatelessWidget {
       direct: room.direct,
       group: room.group,
       openThread: room.thread,
+      reveal: room.reveal,
     );
   }
 }

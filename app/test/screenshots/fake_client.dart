@@ -234,9 +234,10 @@ TimelineEntry _msg(
   SendState sendState = const SendState.sent(),
   List<String> readBy = const [],
   ThreadSummary? thread,
+  String? id,
 }) => TimelineEntry.event(
   EventEntry(
-    id: sendState is SendState_Sent ? ItemId.event('\$e${_seq++}') : ItemId.transaction('t${_seq++}'),
+    id: sendState is SendState_Sent ? ItemId.event(id ?? '\$e${_seq++}') : ItemId.transaction('t${_seq++}'),
     sender: sender,
     senderName: name,
     senderAvatar: avatar < 0 ? null : 'mxc://example.org/avatar$avatar',
@@ -522,6 +523,7 @@ List<TimelineEntry> sampleTimeline() => [
     ),
     avatar: 0,
     highlighted: true,
+    id: reviewRequestId,
   ),
   _msg(
     '@mira:example.org',
@@ -676,10 +678,11 @@ Mention _mention(
   bool read = false,
   bool direct = false,
   String? thread,
+  String? id,
 }) => Mention(
   message: MessageNotification(
     roomId: room,
-    eventId: '\$m$room$minutes',
+    eventId: id ?? '\$m$room$minutes',
     senderId: sender,
     senderName: name,
     senderAvatar: avatar < 0 ? null : 'mxc://example.org/avatar$avatar',
@@ -694,7 +697,21 @@ Mention _mention(
   read: read,
 );
 
+/// Mira's "can you review" message in the sample timeline, which mentions Sam.
+const reviewRequestId = r'$review-request';
+
 final sampleMentions = [
+  _mention(
+    '!miscord',
+    'miscord-dev',
+    '@mira:example.org',
+    'Mira',
+    47,
+    'Sam can you review the member list PR tonight? Context is in #announcements',
+    avatar: 0,
+    read: true,
+    id: reviewRequestId,
+  ),
   _mention(
     '!showcase',
     'showcase',
@@ -777,6 +794,22 @@ class FakeClient implements MiscordClient {
   @override
   Future<RoomTimeline> openTimeline({required String roomId, required TimelineKind kind, String? thread}) async =>
       FakeTimeline(thread == null ? sampleTimeline() : sampleThread());
+
+  /// Messages timelines were opened around.
+  final openedAround = <String>[];
+
+  @override
+  Future<RoomTimeline> openTimelineAround({
+    required String roomId,
+    required TimelineKind kind,
+    required String eventId,
+  }) async {
+    openedAround.add(eventId);
+    return FakeTimeline([
+      _msg('@kai:example.org', 'Kai', -24 * 60 - 31, _text('Long ago, in this very channel'), id: r'$older'),
+      _msg('@kai:example.org', 'Kai', -24 * 60 - 30, _text('@Sam review when you get a chance?'), id: eventId),
+    ]);
+  }
 
   @override
   Future<ThreadList> openThreads({required String roomId}) async => FakeThreadList();

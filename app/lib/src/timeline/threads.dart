@@ -214,11 +214,15 @@ class ThreadPanel extends StatefulWidget {
     this.onMatrixLink,
     this.onShowProfile,
     this.packs = const [],
+    this.reveal,
   });
 
   final MiscordClient client;
   final String roomId;
   final String rootId;
+
+  /// A reply to scroll to once the thread has loaded.
+  final Reveal? reveal;
   final String title;
 
   /// The channel the thread is in, shown beside its title.
@@ -320,6 +324,7 @@ class _ThreadPanelState extends State<ThreadPanel> {
                 memoryKey: '${widget.roomId}/thread/${widget.rootId}',
                 inThread: true,
                 onShowProfile: widget.onShowProfile,
+                reveal: widget.reveal,
               ),
             },
           ),

@@ -757,3 +757,55 @@ async fn mentions_reach_the_inbox() {
     assert!(session.mentions().await.unwrap().is_empty());
     assert!(!session.older_mentions().await.unwrap());
 }
+
+/// A timeline opened around an old message has it with its neighbours,
+/// pages forward to the newest message, and reading it marks nothing read.
+#[tokio::test(flavor = "multi_thread")]
+async fn timeline_opens_around_an_old_message() {
+    use miscord_core::timeline::TimelineKind;
+
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "reader").await;
+    let friend = register(&hs, "chatty").await;
+    let me = owner.user_id().unwrap().to_owned();
+    let shared = create_room(&friend, "history", false, &[me]).await;
+    owner.join_room_by_id(&shared).await.unwrap();
+    friend.sync_once(Default::default()).await.unwrap();
+    let room = friend.get_room(&shared).unwrap();
+    let mut target = None;
+    for i in 0..150 {
+        let id = room.send(RoomMessageEventContent::text_plain(format!("message {i}"))).await.unwrap().response.event_id;
+        if i == 10 {
+            target = Some(id);
+        }
+    }
+    let target = target.unwrap();
+
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), false).await;
+    wait_for(&session, "the unread room", |list| {
+        list.orphans.iter().any(|r| r.room_id == shared.as_str() && r.unread.notifications > 0)
+    })
+    .await;
+
+    let around = session.timeline_around(shared.as_str(), TimelineKind::Standalone, target.as_str()).await.unwrap();
+    wait_for_entries(&around, "the old message", |e| texts(e).contains(&"message 10")).await;
+    let (entries, _) = around.subscribe().await;
+    assert!(texts(&entries).contains(&"message 9"), "with what came before it");
+    assert!(texts(&entries).contains(&"message 11"), "and after it");
+    assert!(!texts(&entries).contains(&"message 149"));
+
+    let mut reached = false;
+    for _ in 0..10 {
+        if around.paginate_forward(50).await.unwrap() {
+            reached = true;
+            break;
+        }
+    }
+    assert!(reached, "never reached the newest message");
+    wait_for_entries(&around, "the newest message", |e| texts(e).contains(&"message 149")).await;
+
+    around.mark_read().await.unwrap();
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    let unread = session.servers().borrow().orphans.iter().find(|r| r.room_id == shared.as_str()).unwrap().unread.notifications;
+    assert!(unread > 0, "reading around a message shouldn't mark the room read");
+}

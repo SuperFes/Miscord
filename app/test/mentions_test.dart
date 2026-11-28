@@ -41,9 +41,37 @@ void main() {
     expect(find.byType(ThreadPanel), findsOneWidget);
   });
 
+  testWidgets('a mention scrolls its channel to the message', (tester) async {
+    await _home(tester);
+    await tester.tap(find.textContaining('Context is in #announcements'));
+    await _settle(tester);
+    expect(tester.widget<RoomView>(find.byType(RoomView)).name, 'miscord-dev');
+    final message = find.textContaining('can you review the member list PR tonight', findRichText: true);
+    expect(message.hitTestable(), findsOneWidget);
+    expect(find.text('Couldn\'t find that message.'), findsNothing);
+  });
+
+  testWidgets('a mention too old to scroll back to opens the history around it', (tester) async {
+    final client = await _home(tester);
+    await tester.tap(find.text('@Sam review when you get a chance?'));
+    await _settle(tester);
+    expect(client.openedAround, [sampleMentions.last.message.eventId]);
+    expect(find.textContaining('Long ago, in this very channel', findRichText: true), findsOneWidget);
+    expect(find.text('Couldn\'t find that message.'), findsNothing);
+
+    // Old history doesn't get live messages; the bar goes back to them,
+    // keeping what was being typed.
+    await tester.enterText(find.byType(TextField), 'half a thought');
+    await tester.tap(find.text('Jump to present'));
+    await _settle(tester);
+    expect(find.textContaining('Long ago, in this very channel', findRichText: true), findsNothing);
+    expect(find.text('Jump to present'), findsNothing);
+    expect(find.widgetWithText(TextField, 'half a thought'), findsOneWidget);
+  });
+
   testWidgets('a channel\'s header opens the channel', (tester) async {
     await _home(tester);
-    await tester.tap(find.text('miscord-dev'));
+    await tester.tap(find.text('miscord-dev').first);
     await _settle(tester);
     expect(tester.widget<RoomView>(find.byType(RoomView)).name, 'miscord-dev');
     expect(find.byType(ThreadPanel), findsNothing);

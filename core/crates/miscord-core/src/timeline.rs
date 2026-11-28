@@ -29,7 +29,7 @@ use matrix_sdk::ruma::events::{AnySyncStateEvent, AnySyncTimelineEvent, StateEve
 use matrix_sdk::ruma::room_version_rules::RoomVersionRules;
 use matrix_sdk_ui::timeline::{
     AnyOtherStateEventContentChange, AttachmentConfig, AttachmentSource, EventSendState, EventTimelineItem, MembershipChange, MsgLikeKind, Profile, RoomExt,
-    Timeline, TimelineDetails, TimelineEventItemId, TimelineFocus, TimelineItem, TimelineItemContent, TimelineItemKind,
+    Timeline, TimelineDetails, TimelineEventFocusThreadMode, TimelineEventItemId, TimelineFocus, TimelineItem, TimelineItemContent, TimelineItemKind,
     VirtualTimelineItem, default_event_filter,
 };
 use serde::Serialize;
@@ -635,6 +635,8 @@ pub struct RoomTimeline {
     me: OwnedUserId,
     /// A thread's timeline rather than the channel's.
     threaded: bool,
+    /// Around an older message rather than live: reading it marks nothing read.
+    focused: bool,
     /// The last event a channel's read receipt went to, to skip repeats.
     last_read: std::sync::Mutex<Option<OwnedEventId>>,
 }
@@ -648,6 +650,22 @@ impl RoomTimeline {
             Some(root) => TimelineFocus::Thread { thread_id: OwnedEventId::try_from(root)? },
             None => TimelineFocus::Live { hide_threaded_events: true },
         };
+        Self::build(room, kind, focus, thread.is_some(), false).await
+    }
+
+    /// The room's history around `event_id`, for a message too old to page
+    /// back to. Loads further with [`Self::paginate_back`] and
+    /// [`Self::paginate_forward`]; new messages don't arrive in it.
+    pub async fn open_around(room: &Room, kind: TimelineKind, event_id: &str) -> Result<Self> {
+        let focus = TimelineFocus::Event {
+            target: OwnedEventId::try_from(event_id)?,
+            num_context_events: 40,
+            thread_mode: TimelineEventFocusThreadMode::Automatic { hide_threaded_events: true },
+        };
+        Self::build(room, kind, focus, false, true).await
+    }
+
+    async fn build(room: &Room, kind: TimelineKind, focus: TimelineFocus, threaded: bool, focused: bool) -> Result<Self> {
         let builder = room.timeline_builder().with_focus(focus);
         let builder = match kind {
             TimelineKind::ServerChannel => builder.event_filter(server_channel_filter),
@@ -656,7 +674,8 @@ impl RoomTimeline {
         Ok(Self {
             timeline: builder.build().await.map_err(|e| Error::Timeline(e.to_string()))?,
             me: room.own_user_id().to_owned(),
-            threaded: thread.is_some(),
+            threaded,
+            focused,
             last_read: std::sync::Mutex::new(None),
         })
     }
@@ -679,6 +698,12 @@ impl RoomTimeline {
     /// Load older messages. Returns `true` once the start of the room is reached.
     pub async fn paginate_back(&self, count: u16) -> Result<bool> {
         self.timeline.paginate_backwards(count).await.map_err(|e| Error::Timeline(e.to_string()))
+    }
+
+    /// Load newer messages into a timeline opened with [`Self::open_around`].
+    /// Returns `true` once the newest message is in; a live timeline always is.
+    pub async fn paginate_forward(&self, count: u16) -> Result<bool> {
+        self.timeline.paginate_forwards(count).await.map_err(|e| Error::Timeline(e.to_string()))
     }
 
     /// Send a message written in Markdown, optionally as a reply. Mentions
@@ -808,6 +833,9 @@ impl RoomTimeline {
     }
 
     pub async fn mark_read(&self) -> Result<()> {
+        if self.focused {
+            return Ok(());
+        }
         if self.threaded {
             return self
                 .timeline

@@ -40,6 +40,7 @@ class RoomView extends StatefulWidget {
     this.direct = false,
     this.group = false,
     this.openThread,
+    this.reveal,
   });
 
   final MiscordClient client;
@@ -76,6 +77,9 @@ class RoomView extends StatefulWidget {
   /// A thread (its root's ID) to open once the room is showing.
   final String? openThread;
 
+  /// A message to scroll to: in [openThread] when there is one, else in the channel.
+  final Reveal? reveal;
+
   /// One-to-one DMs start without the member list; there's only the two of you.
   bool get _oneToOne => direct && !group;
 
@@ -87,6 +91,9 @@ class RoomView extends StatefulWidget {
 
 class _RoomViewState extends State<RoomView> {
   TimelineController? _controller;
+
+  /// The room [_controller] is for.
+  String? _controllerRoom;
   Object? _error;
   List<MemberGroup>? _members;
   Map<String, Member> _memberById = const {};
@@ -94,7 +101,7 @@ class _RoomViewState extends State<RoomView> {
   bool _membersInDms = false;
 
   /// The thread open beside the channel, and whether it came from the list.
-  ({String rootId, String title, bool fromList})? _thread;
+  ({String rootId, String title, bool fromList, Reveal? reveal})? _thread;
   bool _threadsOpen = false;
 
   /// Wide enough for side panels; narrower, they open as pages.
@@ -103,11 +110,16 @@ class _RoomViewState extends State<RoomView> {
   /// Custom emoji and sticker packs usable here.
   List<ImagePack> _packs = const [];
 
+  /// The message to scroll the channel to: [RoomView.reveal] at first, then
+  /// one too old to scroll back to, once the timeline is opened around it.
+  Reveal? _reveal;
+
   bool get _showMembers => widget._oneToOne ? _membersInDms : _membersInRooms;
 
   @override
   void initState() {
     super.initState();
+    _reveal = widget.reveal;
     _open();
     _showRequestedThread();
   }
@@ -116,6 +128,7 @@ class _RoomViewState extends State<RoomView> {
   void didUpdateWidget(RoomView old) {
     super.didUpdateWidget(old);
     final moved = old.roomId != widget.roomId || old.kind != widget.kind;
+    if (moved || !identical(old.reveal, widget.reveal)) _reveal = widget.reveal;
     if (moved) {
       _open();
     } else if (old.packsVersion != widget.packsVersion) {
@@ -130,7 +143,7 @@ class _RoomViewState extends State<RoomView> {
     final root = widget.openThread;
     if (root == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && widget.openThread == root) _openThread(root, 'Thread');
+      if (mounted && widget.openThread == root) _openThread(root, 'Thread', reveal: widget.reveal);
     });
   }
 
@@ -142,9 +155,7 @@ class _RoomViewState extends State<RoomView> {
 
   Future<void> _open() async {
     final roomId = widget.roomId;
-    _controller?.dispose();
     setState(() {
-      _controller = null;
       _error = null;
       _members = null;
       _memberById = const {};
@@ -154,17 +165,62 @@ class _RoomViewState extends State<RoomView> {
     });
     _loadMembers(roomId);
     _loadPacks(roomId);
+    await _openTimeline();
+  }
+
+  /// Opens the live timeline, or with [around] the room's history around
+  /// that message.
+  Future<void> _openTimeline({String? around}) async {
+    final roomId = widget.roomId;
+    // Between rooms, nothing shows until the new one is ready; within one,
+    // the old timeline (and the composer's draft) stays until the swap.
+    final old = _controller;
+    final sameRoom = old != null && _controllerRoom == roomId;
+    if (!sameRoom) {
+      old?.dispose();
+      setState(() => _controller = null);
+    }
     try {
-      final timeline = await widget.client.openTimeline(roomId: roomId, kind: widget.kind);
+      final timeline = around == null
+          ? await widget.client.openTimeline(roomId: roomId, kind: widget.kind)
+          : await widget.client.openTimelineAround(roomId: roomId, kind: widget.kind, eventId: around);
       // The user switched rooms while this one was opening.
       if (!mounted || widget.roomId != roomId) {
         timeline.dispose();
         return;
       }
-      setState(() => _controller = TimelineController(timeline)..packs = _packs);
+      final controller = TimelineController(timeline, focused: around != null)..packs = _packs;
+      if (around != null) controller.onSent = _backToLive;
+      setState(() {
+        _controller = controller;
+        _controllerRoom = roomId;
+        if (around != null) _reveal = Reveal(around);
+      });
+      if (sameRoom) old.dispose();
     } catch (e) {
-      if (mounted && widget.roomId == roomId) setState(() => _error = e);
+      if (!mounted || widget.roomId != roomId) return;
+      // What was showing still works; keep it.
+      if (sameRoom) {
+        _toast(around == null ? 'Couldn\'t load new messages: $e' : 'Couldn\'t load that message: $e');
+      } else {
+        setState(() => _error = e);
+      }
     }
+  }
+
+  /// A message too old to scroll back to: show the history around it.
+  void _openAround(String eventId) {
+    // Already opened around it and still not there: deleted, or never ours to see.
+    if ((_controller?.focused ?? false) && _reveal?.eventId == eventId) {
+      _toast('Couldn\'t find that message.');
+      return;
+    }
+    _openTimeline(around: eventId);
+  }
+
+  void _backToLive() {
+    _reveal = null;
+    _openTimeline();
   }
 
   Future<void> _loadPacks(String roomId) async {
@@ -218,26 +274,32 @@ class _RoomViewState extends State<RoomView> {
     );
   }
 
-  Widget _threadPanel(String rootId, String title, {required VoidCallback onClose, VoidCallback? onBack}) =>
-      ThreadPanel(
-        key: ValueKey(('thread', widget.roomId, rootId)),
-        client: widget.client,
-        roomId: widget.roomId,
-        rootId: rootId,
-        title: title,
-        roomName: widget.name,
-        kind: widget.kind,
-        resolveRoom: widget.resolveRoom,
-        onClose: onClose,
-        onBack: onBack,
-        onError: _toast,
-        memberOf: _memberOf,
-        members: _memberById.values.toList(),
-        channels: widget.channels,
-        onMatrixLink: widget.onMatrixLink,
-        onShowProfile: _showProfile,
-        packs: _packs,
-      );
+  Widget _threadPanel(
+    String rootId,
+    String title, {
+    required VoidCallback onClose,
+    VoidCallback? onBack,
+    Reveal? reveal,
+  }) => ThreadPanel(
+    reveal: reveal,
+    key: ValueKey(('thread', widget.roomId, rootId)),
+    client: widget.client,
+    roomId: widget.roomId,
+    rootId: rootId,
+    title: title,
+    roomName: widget.name,
+    kind: widget.kind,
+    resolveRoom: widget.resolveRoom,
+    onClose: onClose,
+    onBack: onBack,
+    onError: _toast,
+    memberOf: _memberOf,
+    members: _memberById.values.toList(),
+    channels: widget.channels,
+    onMatrixLink: widget.onMatrixLink,
+    onShowProfile: _showProfile,
+    packs: _packs,
+  );
 
   Widget _threadList({required VoidCallback onClose, required void Function(String rootId, String title) onOpen}) =>
       ThreadListPanel(
@@ -263,12 +325,12 @@ class _RoomViewState extends State<RoomView> {
   }
 
   /// Open a thread beside the channel, or as its own page on a phone.
-  void _openThread(String rootId, String title, {bool fromList = false}) {
+  void _openThread(String rootId, String title, {bool fromList = false, Reveal? reveal}) {
     if (_wide) {
-      setState(() => _thread = (rootId: rootId, title: title, fromList: fromList));
+      setState(() => _thread = (rootId: rootId, title: title, fromList: fromList, reveal: reveal));
       return;
     }
-    _push((page) => _threadPanel(rootId, title, onClose: () => Navigator.pop(page)));
+    _push((page) => _threadPanel(rootId, title, onClose: () => Navigator.pop(page), reveal: reveal));
   }
 
   void _toggleThreads() {
@@ -377,7 +439,7 @@ class _RoomViewState extends State<RoomView> {
                                 ),
                                 (null, _) => const Center(child: CircularProgressIndicator()),
                                 (final TimelineController controller, _) => MessageList(
-                                  key: ValueKey((widget.roomId, widget.kind)),
+                                  key: ValueKey((widget.roomId, widget.kind, controller.focused)),
                                   controller: controller,
                                   roomName: widget.name,
                                   onError: _toast,
@@ -385,6 +447,9 @@ class _RoomViewState extends State<RoomView> {
                                   memberOf: _memberOf,
                                   onMatrixLink: widget.onMatrixLink,
                                   memoryKey: '${widget.roomId}/${widget.kind.name}',
+                                  reveal: widget.openThread == null ? _reveal : null,
+                                  onNotLoaded: _openAround,
+                                  onJumpToPresent: _backToLive,
                                   onShowProfile: _showProfile,
                                   onOpenThread: widget._activity
                                       ? null
@@ -421,6 +486,7 @@ class _RoomViewState extends State<RoomView> {
                             ? _threadPanel(
                                 thread.rootId,
                                 thread.title,
+                                reveal: thread.reveal,
                                 onClose: () => setState(() {
                                   _thread = null;
                                   _threadsOpen = false;

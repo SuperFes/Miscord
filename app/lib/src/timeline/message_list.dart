@@ -22,6 +22,14 @@ String? _eventId(TimelineEntry entry) => switch (entry) {
   _ => null,
 };
 
+/// A request to scroll to a message and light it up. Each one is acted on
+/// once, so asking for the same message again makes a new one.
+class Reveal {
+  Reveal(this.eventId);
+
+  final String eventId;
+}
+
 class MessageList extends StatefulWidget {
   const MessageList({
     super.key,
@@ -35,6 +43,9 @@ class MessageList extends StatefulWidget {
     this.onOpenThread,
     this.onShowProfile,
     this.inThread = false,
+    this.reveal,
+    this.onNotLoaded,
+    this.onJumpToPresent,
   });
 
   final TimelineController controller;
@@ -57,6 +68,17 @@ class MessageList extends StatefulWidget {
   /// A thread's timeline, which starts at its root message instead of the
   /// channel's welcome.
   final bool inThread;
+
+  /// A message to show as soon as the timeline has loaded, instead of
+  /// where the user was reading.
+  final Reveal? reveal;
+
+  /// Called with a message that couldn't be found by scrolling back, to
+  /// open the timeline around it instead; without it, an error is shown.
+  final ValueChanged<String>? onNotLoaded;
+
+  /// Back to the live timeline from a [TimelineController.focused] one.
+  final VoidCallback? onJumpToPresent;
 
   @override
   State<MessageList> createState() => _MessageListState();
@@ -83,6 +105,9 @@ class _MessageListState extends State<MessageList> {
   /// Scrolling to a message; where it passes on the way isn't worth keeping.
   bool _revealing = false;
 
+  /// [MessageList.reveal], until the timeline has something to look in.
+  Reveal? _pendingReveal;
+
   TimelineController get _c => widget.controller;
 
   @override
@@ -92,6 +117,8 @@ class _MessageListState extends State<MessageList> {
       final key? => readingPositions[key],
       null => null,
     };
+    _pendingReveal = widget.reveal;
+    if (_pendingReveal != null) _restore = null;
     _scroll.addListener(_onScroll);
     _c.addListener(_onChange);
     _onChange();
@@ -103,6 +130,11 @@ class _MessageListState extends State<MessageList> {
     if (old.controller != widget.controller) {
       old.controller.removeListener(_onChange);
       widget.controller.addListener(_onChange);
+      _onChange();
+    }
+    if (!identical(old.reveal, widget.reveal) && widget.reveal != null) {
+      _pendingReveal = widget.reveal;
+      _restore = null;
       _onChange();
     }
   }
@@ -122,6 +154,7 @@ class _MessageListState extends State<MessageList> {
   void _onScroll() {
     // The list is reversed: the oldest messages sit at the max extent.
     if (_scroll.position.extentAfter < 600) _guard(_c.loadOlder);
+    if (_c.focused && _scroll.position.extentBefore < 600) _guard(_c.loadNewer);
     if (_atBottom) {
       _scheduleRead();
     } else {
@@ -134,6 +167,12 @@ class _MessageListState extends State<MessageList> {
     // Not enough history to fill the screen yet: keep loading.
     if (_c.entries.length < 30 && !_c.reachedStart && !_c.paginationFailed) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _guard(_c.loadOlder));
+    }
+    if (_pendingReveal case final reveal? when _c.entries.isNotEmpty) {
+      _pendingReveal = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _showEvent(reveal.eventId);
+      });
     }
     if (_restore case final position? when _c.entries.isNotEmpty) {
       _restore = null;
@@ -149,6 +188,8 @@ class _MessageListState extends State<MessageList> {
   }
 
   void _scheduleRead() {
+    // Older messages, not what's new.
+    if (_c.focused) return;
     _readTimer?.cancel();
     _readTimer = Timer(const Duration(milliseconds: 800), () => _guard(_c.timeline.markRead));
   }
@@ -196,7 +237,7 @@ class _MessageListState extends State<MessageList> {
   /// Saves the message at the bottom edge of the view, or forgets the
   /// position when the user is back at the newest messages.
   void _remember() {
-    final key = widget.memoryKey;
+    final key = _c.focused ? null : widget.memoryKey;
     if (key == null || !_scroll.hasClients) return;
     if (_atBottom) {
       readingPositions.remove(key);
@@ -298,10 +339,19 @@ class _MessageListState extends State<MessageList> {
   }
 
   Future<void> _showEvent(String eventId) async {
-    if (!await _reveal(eventId) && mounted) widget.onError('Couldn\'t find that message.');
+    if (await _reveal(eventId) || !mounted) return;
+    if (widget.onNotLoaded case final onNotLoaded?) {
+      onNotLoaded(eventId);
+    } else {
+      widget.onError('Couldn\'t find that message.');
+    }
   }
 
   void _jumpToPresent() {
+    if (_c.focused) {
+      widget.onJumpToPresent?.call();
+      return;
+    }
     // A long way back, gliding there would take ages.
     if (_scroll.offset > _viewportHeight * 5) {
       _scroll.jumpTo(0);
@@ -386,7 +436,8 @@ class _MessageListState extends State<MessageList> {
                   bottom: 0,
                   child: ValueListenableBuilder(
                     valueListenable: _away,
-                    builder: (context, away, _) => away ? _PresentBar(onJump: _jumpToPresent) : const SizedBox.shrink(),
+                    builder: (context, away, _) =>
+                        away || _c.focused ? _PresentBar(onJump: _jumpToPresent) : const SizedBox.shrink(),
                   ),
                 ),
               ],

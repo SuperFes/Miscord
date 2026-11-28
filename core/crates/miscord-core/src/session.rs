@@ -989,6 +989,13 @@ impl Session {
         RoomTimeline::open(&room, kind, thread).await
     }
 
+    /// A room's history around `event_id`; see [`RoomTimeline::open_around`].
+    pub async fn timeline_around(&self, room_id: &str, kind: TimelineKind, event_id: &str) -> Result<RoomTimeline> {
+        let id = matrix_sdk::ruma::OwnedRoomId::try_from(room_id)?;
+        let room = self.client.get_room(&id).ok_or_else(|| Error::UnknownRoom(room_id.to_owned()))?;
+        RoomTimeline::open_around(&room, kind, event_id).await
+    }
+
     /// The custom emoji and sticker packs usable in a room: the user's own,
     /// the ones they enabled everywhere, the room's and its spaces'.
     pub async fn image_packs(&self, room_id: &str) -> Result<Vec<crate::emotes::Pack>> {

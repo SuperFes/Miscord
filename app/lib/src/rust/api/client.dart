@@ -112,6 +112,14 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// thread's. Keep the handle while it's on screen.
   Future<RoomTimeline> openTimeline({required String roomId, required TimelineKind kind, String? thread});
 
+  /// A room's history around `event_id`, for a message too old to scroll
+  /// back to in the live timeline. New messages don't arrive in it.
+  Future<RoomTimeline> openTimelineAround({
+    required String roomId,
+    required TimelineKind kind,
+    required String eventId,
+  });
+
   /// Our own pack, which may have no images yet. Its ID is `user`.
   Future<ImagePack> personalPack();
 
