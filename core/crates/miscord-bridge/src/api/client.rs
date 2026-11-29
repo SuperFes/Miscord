@@ -14,7 +14,7 @@ use tokio::task::JoinHandle;
 use futures_util::StreamExt;
 
 use crate::api::types::{
-    AccountPage, ChannelKind, DeviceInfo, LinkPreview, MemberGroup, Mention, MessageNotification, MutualServer, NotifyLevel,
+    AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, MutualServer, NotifyLevel,
     PresenceStatus, PrivacySettings, Profile, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, SessionEvent, SignOut,
     SyncStatus, UserCard, UserPresence,
 };
@@ -531,10 +531,36 @@ impl MiscordClient {
         Ok(on_runtime(async move { session.set_server_access(&server_id, access.into()).await }).await?)
     }
 
+    /// Lists a server in our homeserver's directory, for Discover, or not.
+    pub async fn set_server_listed(&self, server_id: String, listed: bool) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_server_listed(&server_id, listed).await }).await?)
+    }
+
+    /// Public servers matching `term` from `homeserver`'s directory (ours
+    /// when none), from `since` of an earlier page.
+    pub async fn discover(
+        &self,
+        homeserver: Option<String>,
+        term: Option<String>,
+        since: Option<String>,
+    ) -> anyhow::Result<DiscoverPage> {
+        let session = self.session.clone();
+        let page =
+            on_runtime(async move { session.discover(homeserver.as_deref(), term.as_deref(), since).await }).await?;
+        Ok(page.into())
+    }
+
     /// A link anyone can join the server with; none when it's invite-only.
     pub async fn server_invite_link(&self, server_id: String) -> anyhow::Result<Option<String>> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.server_invite_link(&server_id).await }).await?)
+    }
+
+    /// Asks to join a server that takes knocks.
+    pub async fn knock(&self, space: String, via: Vec<String>) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.knock(&space, &via).await }).await?)
     }
 
     /// Accept an invite. A server invite also joins its suggested channels.

@@ -59,6 +59,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   final _topic = TextEditingController();
   _Icon? _icon;
   bool _open = false;
+  bool _listed = false;
 
   bool get _server => widget.kind == SettingsKind.server;
   bool get _hasTopic => widget.kind != SettingsKind.category;
@@ -98,6 +99,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     _topic.text = saved?.topic ?? '';
     _icon = null;
     _open = saved?.open ?? false;
+    _listed = saved?.listed ?? false;
   }
 
   String get _nameValue => _name.text.trim();
@@ -106,7 +108,9 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   bool get _nameChanged => _nameValue.isNotEmpty && _nameValue != (_saved?.name ?? '');
   bool get _topicChanged => _hasTopic && _topicValue != (_saved?.topic ?? '');
   bool get _accessChanged => _server && _open != _saved?.open;
-  bool get _dirty => _saved != null && (_nameChanged || _topicChanged || _icon != null || _accessChanged);
+  bool get _listedChanged => _server && _listed != _saved?.listed;
+  bool get _dirty =>
+      _saved != null && (_nameChanged || _topicChanged || _icon != null || _accessChanged || _listedChanged);
 
   Future<void> _save() async {
     final saved = _saved;
@@ -155,6 +159,10 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     if (_accessChanged && await attempt('Who can join', () => client.setServerAccess(serverId: id, access: access))) {
       open = _open;
     }
+    var listed = saved.listed;
+    if (_listedChanged && await attempt('Discover', () => client.setServerListed(serverId: id, listed: _listed))) {
+      listed = _listed;
+    }
     if (!mounted) return;
     setState(() {
       _saving = false;
@@ -164,6 +172,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         avatarUrl: avatarUrl,
         open: open,
         encrypted: saved.encrypted,
+        listed: listed,
         canRename: saved.canRename,
         canChangeTopic: saved.canChangeTopic,
         canChangeAvatar: saved.canChangeAvatar,
@@ -334,6 +343,23 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
               style: TextStyle(color: c.warning, fontSize: 13),
             ),
           ),
+        gap(),
+        SwitchListTile(
+          value: _listed && _open,
+          onChanged: !_open || !saved.canChangeAccess || _saving ? null : (v) => setState(() => _listed = v),
+          tileColor: c.sidebar,
+          title: Text(
+            'Show in Discover',
+            style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
+          ),
+          subtitle: Text(
+            _open
+                ? 'List it in your homeserver\'s directory, where anyone can find it. Some homeservers only '
+                      'let their admins do this.'
+                : 'Only servers anyone can join can be listed.',
+            style: TextStyle(color: c.textMuted, fontSize: 12),
+          ),
+        ),
         if (widget.onEmoji case final onEmoji?) ...[
           gap(),
           ListTile(

@@ -273,6 +273,8 @@ pub struct RoomSettings {
     /// Anyone may join it, not just people invited (or a server's members).
     pub open: bool,
     pub encrypted: bool,
+    /// Listed in the homeserver's directory, so Discover shows it.
+    pub listed: bool,
     pub can_rename: bool,
     pub can_change_topic: bool,
     pub can_change_avatar: bool,
@@ -289,11 +291,30 @@ pub async fn settings(room: &Room) -> Result<RoomSettings> {
         avatar_url: room.avatar_url().map(|u| u.to_string()),
         open: !encrypts_channels(room),
         encrypted: room.latest_encryption_state().await?.is_encrypted(),
+        listed: listed(room).await,
         can_rename: can(StateEventType::RoomName),
         can_change_topic: can(StateEventType::RoomTopic),
         can_change_avatar: can(StateEventType::RoomAvatar),
         can_change_access: can(StateEventType::RoomJoinRules),
     })
+}
+
+/// Whether the room is in its homeserver's directory; false when the
+/// homeserver won't say.
+async fn listed(room: &Room) -> bool {
+    use matrix_sdk::ruma::api::client::directory::get_room_visibility;
+    use matrix_sdk::ruma::api::client::room::Visibility;
+    let request = get_room_visibility::v3::Request::new(room.room_id().to_owned());
+    room.client().send(request).await.is_ok_and(|r| r.visibility == Visibility::Public)
+}
+
+/// Lists the room in its homeserver's directory, or takes it out.
+pub async fn set_listed(room: &Room, listed: bool) -> Result<()> {
+    use matrix_sdk::ruma::api::client::directory::set_room_visibility;
+    use matrix_sdk::ruma::api::client::room::Visibility;
+    let visibility = if listed { Visibility::Public } else { Visibility::Private };
+    room.client().send(set_room_visibility::v3::Request::new(room.room_id().to_owned(), visibility)).await?;
+    Ok(())
 }
 
 /// A new icon from picture bytes, or none.

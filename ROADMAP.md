@@ -288,7 +288,11 @@ gets as close as it can and says what's different.
 - [ ] **Moderation**: delete others' messages (and in bulk), pins by
       moderators, reports; every action listed in the Activity feed as an
       audit log
-- [ ] **Server discovery** from the public room directory
+- [x] **Discover**: the rail's compass browses public servers (spaces)
+      in our homeserver's directory, or another's; search, join, or ask to
+      join servers that take knocks. "Show in Discover" in server settings
+      lists a server, where the homeserver allows it
+  - [ ] Categories and featured servers, as Discord's Discover has
 - [ ] Emoji and stickers per server (done, see Discord feel)
 
 ## 4. Voice and video

@@ -309,6 +309,7 @@ void settingsTests() {
         name: 'general',
         open: false,
         encrypted: true,
+        listed: false,
         canRename: true,
         canChangeTopic: false,
         canChangeAvatar: true,

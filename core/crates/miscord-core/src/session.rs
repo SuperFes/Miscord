@@ -1144,9 +1144,32 @@ impl Session {
         crate::servers::set_access(&self.joined_room(server_id)?, access).await
     }
 
+    /// Lists a server in our homeserver's directory, for Discover, or not.
+    pub async fn set_server_listed(&self, server_id: &str, listed: bool) -> Result<()> {
+        crate::servers::set_listed(&self.joined_room(server_id)?, listed).await
+    }
+
+    /// Public servers from a homeserver's directory (ours when `None`).
+    pub async fn discover(
+        &self,
+        homeserver: Option<&str>,
+        term: Option<&str>,
+        since: Option<String>,
+    ) -> Result<crate::discover::DiscoverPage> {
+        crate::discover::discover(&self.client, homeserver, term, since).await
+    }
+
     /// A link anyone can join the server with, when it's open to anyone.
     pub async fn server_invite_link(&self, server_id: &str) -> Result<Option<String>> {
         crate::servers::invite_link(&self.joined_room(server_id)?).await
+    }
+
+    /// Asks to join a server that takes knocks; its admins let us in.
+    pub async fn knock(&self, space: &str, via: &[String]) -> Result<()> {
+        let (id, mut servers) = crate::servers::parse_address(space)?;
+        servers.extend(parse_via(via)?);
+        self.client.knock(id, None, servers).await?;
+        Ok(())
     }
 
     /// Join a single room, such as an unjoined channel of a server.

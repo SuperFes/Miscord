@@ -24,6 +24,7 @@ import '../widgets/channel_list.dart';
 import '../widgets/home_list.dart';
 import '../widgets/mentions_inbox.dart';
 import '../widgets/new_message_dialog.dart';
+import 'discover_screen.dart';
 import 'emoji_manager.dart';
 import 'invite_view.dart';
 import 'profile_editor.dart';
@@ -857,11 +858,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final me = widget.client.userId() ?? '';
     final id = await showAddServerDialog(context, widget.client, ownerName: displayName(me, _profile?.displayName));
     if (id == null || !mounted) return;
-    _openServer(id);
-    final server = _server;
-    final first = server?.channels.followedBy(server.categories.expand((c) => c.channels)).where((c) => c.joined);
-    final text = first?.where((c) => c.kind == ChannelKind.text).firstOrNull ?? first?.firstOrNull;
-    if (text != null) _openChannel(text);
+    _openJoinedServer(id);
   }
 
   Future<void> _settingsPage(String roomId, SettingsKind kind, {VoidCallback? onEmoji, VoidCallback? onDelete}) =>
@@ -877,6 +874,27 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       );
+
+  /// Public servers to browse and join.
+  void _discover() => Navigator.of(context).push(
+    mediaRoute<void>(
+      context,
+      (_) => DiscoverScreen(
+        client: widget.client,
+        joined: {for (final s in _list?.servers ?? const <Server>[]) s.spaceId},
+        onOpen: _openJoinedServer,
+      ),
+    ),
+  );
+
+  /// Shows a server just joined at its first text channel.
+  void _openJoinedServer(String id) {
+    _openServer(id);
+    final server = _server;
+    final first = server?.channels.followedBy(server.categories.expand((c) => c.channels)).where((c) => c.joined);
+    final text = first?.where((c) => c.kind == ChannelKind.text).firstOrNull ?? first?.firstOrNull;
+    if (text != null) _openChannel(text);
+  }
 
   late final ServerActions _serverActions = ServerActions(
     settings: (server) => _settingsPage(
@@ -997,6 +1015,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           },
                           onOpenDm: _openHomeRoom,
                           onAddServer: _addServer,
+                          onDiscover: _discover,
                         ),
                         Expanded(
                           child: Container(

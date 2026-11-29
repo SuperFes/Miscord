@@ -21,6 +21,7 @@ class ServerRail extends StatelessWidget {
     this.directMessages = const [],
     this.invites = 0,
     this.onOpenDm,
+    this.onDiscover,
   });
 
   final List<Server> servers;
@@ -36,6 +37,9 @@ class ServerRail extends StatelessWidget {
   final String? selected;
   final ValueChanged<String?> onSelect;
   final VoidCallback onAddServer;
+
+  /// Opens Discover, for public servers; no compass without it.
+  final VoidCallback? onDiscover;
 
   @override
   Widget build(BuildContext context) {
@@ -109,6 +113,14 @@ class ServerRail extends StatelessWidget {
                   onTap: onAddServer,
                   child: const Icon(Icons.add_rounded, size: 26),
                 ),
+                if (onDiscover case final onDiscover?)
+                  RailIcon(
+                    tooltip: 'Discover',
+                    selected: false,
+                    accentIdle: true,
+                    onTap: onDiscover,
+                    child: const Icon(Icons.explore_outlined, size: 24),
+                  ),
                 // Room for the floating user panel that overlaps the rail's foot.
                 const SizedBox(height: 72),
               ],

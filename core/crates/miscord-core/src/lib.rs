@@ -10,6 +10,7 @@
 pub mod auth;
 pub mod compose;
 pub mod devices;
+pub mod discover;
 pub mod dms;
 pub mod emotes;
 pub mod link_preview;

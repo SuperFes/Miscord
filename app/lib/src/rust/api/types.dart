@@ -10,7 +10,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'types.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `visible`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 /// A page of the account's website.
 enum AccountPage { account, sessions }
@@ -154,6 +154,27 @@ class DeviceInfo {
           lastSeenIp == other.lastSeenIp &&
           current == other.current &&
           verified == other.verified;
+}
+
+/// A page of Discover, and where the next starts.
+class DiscoverPage {
+  final List<PublicServer> servers;
+  final String? next;
+  final BigInt? total;
+
+  const DiscoverPage({required this.servers, this.next, this.total});
+
+  @override
+  int get hashCode => servers.hashCode ^ next.hashCode ^ total.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DiscoverPage &&
+          runtimeType == other.runtimeType &&
+          servers == other.servers &&
+          next == other.next &&
+          total == other.total;
 }
 
 /// A room, DM or server someone invited us to.
@@ -566,6 +587,60 @@ sealed class ProfileEdit with _$ProfileEdit {
 
 enum ProfileImage { avatar, banner }
 
+/// A public server from a homeserver's directory.
+class PublicServer {
+  final String roomId;
+  final String? name;
+  final String? topic;
+  final String? avatarUrl;
+
+  /// Its address, like `#community:example.org`.
+  final String? alias;
+  final BigInt members;
+
+  /// Joining takes a knock its admins accept.
+  final bool knock;
+
+  /// The homeserver to join through.
+  final String? via;
+
+  const PublicServer({
+    required this.roomId,
+    this.name,
+    this.topic,
+    this.avatarUrl,
+    this.alias,
+    required this.members,
+    required this.knock,
+    this.via,
+  });
+
+  @override
+  int get hashCode =>
+      roomId.hashCode ^
+      name.hashCode ^
+      topic.hashCode ^
+      avatarUrl.hashCode ^
+      alias.hashCode ^
+      members.hashCode ^
+      knock.hashCode ^
+      via.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PublicServer &&
+          runtimeType == other.runtimeType &&
+          roomId == other.roomId &&
+          name == other.name &&
+          topic == other.topic &&
+          avatarUrl == other.avatarUrl &&
+          alias == other.alias &&
+          members == other.members &&
+          knock == other.knock &&
+          via == other.via;
+}
+
 enum Recovery { unknown, enabled, disabled, incomplete }
 
 /// What a server's or channel's settings page shows, and what we may change.
@@ -578,6 +653,9 @@ class RoomSettings {
   /// Anyone may join, not just people invited (or a server's members).
   final bool open;
   final bool encrypted;
+
+  /// Listed in the homeserver's directory, so Discover shows it.
+  final bool listed;
   final bool canRename;
   final bool canChangeTopic;
   final bool canChangeAvatar;
@@ -589,6 +667,7 @@ class RoomSettings {
     this.avatarUrl,
     required this.open,
     required this.encrypted,
+    required this.listed,
     required this.canRename,
     required this.canChangeTopic,
     required this.canChangeAvatar,
@@ -602,6 +681,7 @@ class RoomSettings {
       avatarUrl.hashCode ^
       open.hashCode ^
       encrypted.hashCode ^
+      listed.hashCode ^
       canRename.hashCode ^
       canChangeTopic.hashCode ^
       canChangeAvatar.hashCode ^
@@ -617,6 +697,7 @@ class RoomSettings {
           avatarUrl == other.avatarUrl &&
           open == other.open &&
           encrypted == other.encrypted &&
+          listed == other.listed &&
           canRename == other.canRename &&
           canChangeTopic == other.canChangeTopic &&
           canChangeAvatar == other.canChangeAvatar &&

@@ -450,6 +450,8 @@ pub struct RoomSettings {
     /// Anyone may join, not just people invited (or a server's members).
     pub open: bool,
     pub encrypted: bool,
+    /// Listed in the homeserver's directory, so Discover shows it.
+    pub listed: bool,
     pub can_rename: bool,
     pub can_change_topic: bool,
     pub can_change_avatar: bool,
@@ -464,10 +466,58 @@ impl From<miscord_core::servers::RoomSettings> for RoomSettings {
             avatar_url: s.avatar_url,
             open: s.open,
             encrypted: s.encrypted,
+            listed: s.listed,
             can_rename: s.can_rename,
             can_change_topic: s.can_change_topic,
             can_change_avatar: s.can_change_avatar,
             can_change_access: s.can_change_access,
+        }
+    }
+}
+
+/// A public server from a homeserver's directory.
+#[derive(Debug, Clone)]
+pub struct PublicServer {
+    pub room_id: String,
+    pub name: Option<String>,
+    pub topic: Option<String>,
+    pub avatar_url: Option<String>,
+    /// Its address, like `#community:example.org`.
+    pub alias: Option<String>,
+    pub members: u64,
+    /// Joining takes a knock its admins accept.
+    pub knock: bool,
+    /// The homeserver to join through.
+    pub via: Option<String>,
+}
+
+/// A page of Discover, and where the next starts.
+#[derive(Debug, Clone)]
+pub struct DiscoverPage {
+    pub servers: Vec<PublicServer>,
+    pub next: Option<String>,
+    pub total: Option<u64>,
+}
+
+impl From<miscord_core::discover::DiscoverPage> for DiscoverPage {
+    fn from(p: miscord_core::discover::DiscoverPage) -> Self {
+        Self {
+            servers: p
+                .servers
+                .into_iter()
+                .map(|s| PublicServer {
+                    room_id: s.room_id,
+                    name: s.name,
+                    topic: s.topic,
+                    avatar_url: s.avatar_url,
+                    alias: s.alias,
+                    members: s.members,
+                    knock: s.knock,
+                    via: s.via,
+                })
+                .collect(),
+            next: p.next,
+            total: p.total,
         }
     }
 }

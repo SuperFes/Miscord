@@ -115,6 +115,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// The account's sessions, this one first.
   Future<List<DeviceInfo>> devices();
 
+  /// Public servers matching `term` from `homeserver`'s directory (ours
+  /// when none), from `since` of an earlier page.
+  Future<DiscoverPage> discover({String? homeserver, String? term, String? since});
+
   /// Take a mention out of the inbox.
   Future<void> dismissMention({required String eventId});
 
@@ -134,6 +138,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Join a server (Matrix space) by address, ID or link, plus its suggested
   /// channels. Returns its room ID.
   Future<String> joinServer({required String space, required List<String> via});
+
+  /// Asks to join a server that takes knocks.
+  Future<void> knock({required String space, required List<String> via});
 
   /// Leave a room, such as a group DM.
   Future<void> leaveRoom({required String roomId});
@@ -267,6 +274,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Who can join a server: invitees only, or anyone with its link.
   Future<void> setServerAccess({required String serverId, required ServerAccess access});
+
+  /// Lists a server in our homeserver's directory, for Discover, or not.
+  Future<void> setServerListed({required String serverId, required bool listed});
 
   /// Set every joined channel of a server to `level`.
   Future<void> setServerNotifyLevel({required String spaceId, required NotifyLevel level});

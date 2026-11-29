@@ -1475,3 +1475,35 @@ async fn settled(
         tokio::time::sleep(Duration::from_millis(200)).await;
     }
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn listed_servers_can_be_discovered_and_joined() {
+    use miscord_core::servers::Access;
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "lister").await;
+    let friend = register(&hs, "browser").await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let guest = start(&hs, &localpart(&friend), &scratch_dir(), true).await;
+    let name = unique("Plaza");
+    let server = session.create_server(&name, None, Access::Link, true).await.unwrap();
+    assert!(!session.room_settings(&server).await.unwrap().listed);
+
+    session.set_server_listed(&server, true).await.unwrap();
+    assert!(session.room_settings(&server).await.unwrap().listed);
+    let page = guest.discover(None, Some(&name), None).await.unwrap();
+    let found = page.servers.iter().find(|s| s.room_id == server).expect("the listed server");
+    assert_eq!(found.name.as_deref(), Some(name.as_str()));
+    assert!(!found.knock && found.via.is_some());
+    // Rooms that aren't spaces stay out of it.
+    assert!(page.servers.iter().all(|s| s.room_id == server));
+
+    assert_eq!(guest.join_server(&found.room_id, &[found.via.clone().unwrap()]).await.unwrap(), server);
+    wait_for(&guest, "the server's channels", |list| {
+        list.servers.iter().any(|s| s.space_id == server && s.all_channels().filter(|c| c.joined).count() == 2)
+    })
+    .await;
+
+    session.set_server_listed(&server, false).await.unwrap();
+    let page = guest.discover(None, Some(&name), None).await.unwrap();
+    assert!(page.servers.iter().all(|s| s.room_id != server));
+}

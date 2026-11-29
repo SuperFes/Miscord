@@ -122,7 +122,16 @@ final sampleServers = ServerList(
       canManage: false,
       canInvite: false,
     ),
-    Server(spaceId: '!book', name: 'Book Nook', channels: const [], categories: const [], unread: _none, muted: false, canManage: false, canInvite: false),
+    Server(
+      spaceId: '!book',
+      name: 'Book Nook',
+      channels: const [],
+      categories: const [],
+      unread: _none,
+      muted: false,
+      canManage: false,
+      canInvite: false,
+    ),
   ],
   orphans: const [],
   directMessages: [
@@ -200,6 +209,46 @@ LastMessage _last(String sender, String name, String body, int minutes) => LastM
   timestamp: BigInt.from(_base + minutes * 60000),
   own: sender == me,
 );
+
+final samplePublicServers = [
+  PublicServer(
+    roomId: '!haven',
+    name: 'Nerd Haven',
+    topic: 'Programming, games and whatever else',
+    avatarUrl: 'mxc://example.org/server0',
+    alias: '#haven:example.org',
+    members: BigInt.from(128),
+    knock: false,
+    via: 'example.org',
+  ),
+  PublicServer(
+    roomId: '!synth',
+    name: 'Synth Lab',
+    topic: 'Modular synths, patches and the occasional soldering disaster. Share what you are building.',
+    avatarUrl: 'mxc://example.org/server2',
+    alias: '#synth:example.org',
+    members: BigInt.from(4210),
+    knock: false,
+    via: 'example.org',
+  ),
+  PublicServer(
+    roomId: '!climb',
+    name: 'Bouldering Crew',
+    topic: 'Gym sessions, outdoor trips and beta for every problem in town.',
+    avatarUrl: 'mxc://example.org/server3',
+    members: BigInt.from(37),
+    knock: true,
+    via: 'example.org',
+  ),
+  PublicServer(
+    roomId: '!retro',
+    name: 'Retro Computing',
+    topic: 'Old machines, new tricks.',
+    members: BigInt.from(1),
+    knock: false,
+    via: 'example.org',
+  ),
+];
 
 const sampleProfiles = [
   Profile(userId: '@kai:example.org', displayName: 'Kai', avatarUrl: 'mxc://example.org/avatar2'),
@@ -1163,6 +1212,7 @@ class FakeClient implements MiscordClient {
     avatarUrl: 'mxc://example.org/server0',
     open: false,
     encrypted: false,
+    listed: false,
     canRename: true,
     canChangeTopic: true,
     canChangeAvatar: true,
@@ -1171,6 +1221,30 @@ class FakeClient implements MiscordClient {
 
   @override
   Future<RoomSettings> roomSettings({required String roomId}) async => roomSettingsValue;
+
+  @override
+  Future<void> setServerListed({required String serverId, required bool listed}) async =>
+      serverCalls.add('listed $serverId $listed');
+
+  /// Discover searches: (homeserver, term, since).
+  final discoverCalls = <(String?, String?, String?)>[];
+  List<PublicServer> publicServers = samplePublicServers;
+
+  @override
+  Future<DiscoverPage> discover({String? homeserver, String? term, String? since}) async {
+    discoverCalls.add((homeserver, term, since));
+    final t = term?.toLowerCase() ?? '';
+    return DiscoverPage(
+      servers: [
+        for (final s in publicServers)
+          if ('${s.name} ${s.topic}'.toLowerCase().contains(t)) s,
+      ],
+    );
+  }
+
+  @override
+  Future<void> knock({required String space, required List<String> via}) async =>
+      serverCalls.add('knock $space ${via.join(',')}');
 
   @override
   Future<void> setTopic({required String roomId, required String topic}) async =>

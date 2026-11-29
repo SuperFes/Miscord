@@ -21,6 +21,7 @@ import 'package:miscord/src/media.dart';
 import 'package:miscord/src/session_store.dart';
 import 'package:miscord/src/background.dart' show Delivery;
 import 'package:miscord/src/rust/api/auth.dart' show LoginOptions;
+import 'package:miscord/src/screens/discover_screen.dart';
 import 'package:miscord/src/screens/emoji_manager.dart';
 import 'package:miscord/src/screens/home_screen.dart';
 import 'package:miscord/src/screens/login_screen.dart';
@@ -422,12 +423,7 @@ Future<void> _renderServerSettings(WidgetTester tester) async {
       theme: _theme(),
       home: MediaScope(
         cache: MediaCache(FixtureMedia()),
-        child: RoomSettingsScreen(
-          client: FakeClient(),
-          roomId: '!haven',
-          kind: SettingsKind.server,
-          onEmoji: () {},
-        ),
+        child: RoomSettingsScreen(client: FakeClient(), roomId: '!haven', kind: SettingsKind.server, onEmoji: () {}),
       ),
     ),
   );
@@ -714,6 +710,25 @@ void main() {
   testWidgets('invite people to a server', _renderInvitePeople);
 
   testWidgets('server settings', _renderServerSettings);
+
+  testWidgets('discover', (tester) async {
+    tester.view.physicalSize = const Size(1100, 760);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: _theme(),
+        home: MediaScope(
+          cache: MediaCache(FixtureMedia()),
+          child: DiscoverScreen(client: FakeClient(), joined: const {'!haven'}, onOpen: (_) {}),
+        ),
+      ),
+    );
+    await tester.pump();
+    await _settleImages(tester);
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/discover.png'));
+  });
 
   testWidgets('composer: attachments waiting to send', _renderComposer);
 

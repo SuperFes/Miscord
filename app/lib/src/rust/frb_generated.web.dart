@@ -218,6 +218,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DeviceInfo dco_decode_device_info(dynamic raw);
 
   @protected
+  DiscoverPage dco_decode_discover_page(dynamic raw);
+
+  @protected
   EntryContent dco_decode_entry_content(dynamic raw);
 
   @protected
@@ -288,6 +291,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<Profile> dco_decode_list_profile(dynamic raw);
+
+  @protected
+  List<PublicServer> dco_decode_list_public_server(dynamic raw);
 
   @protected
   List<Reaction> dco_decode_list_reaction(dynamic raw);
@@ -402,6 +408,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ProfileImage dco_decode_profile_image(dynamic raw);
+
+  @protected
+  PublicServer dco_decode_public_server(dynamic raw);
 
   @protected
   Reaction dco_decode_reaction(dynamic raw);
@@ -692,6 +701,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DeviceInfo sse_decode_device_info(SseDeserializer deserializer);
 
   @protected
+  DiscoverPage sse_decode_discover_page(SseDeserializer deserializer);
+
+  @protected
   EntryContent sse_decode_entry_content(SseDeserializer deserializer);
 
   @protected
@@ -762,6 +774,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<Profile> sse_decode_list_profile(SseDeserializer deserializer);
+
+  @protected
+  List<PublicServer> sse_decode_list_public_server(SseDeserializer deserializer);
 
   @protected
   List<Reaction> sse_decode_list_reaction(SseDeserializer deserializer);
@@ -876,6 +891,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ProfileImage sse_decode_profile_image(SseDeserializer deserializer);
+
+  @protected
+  PublicServer sse_decode_public_server(SseDeserializer deserializer);
 
   @protected
   Reaction sse_decode_reaction(SseDeserializer deserializer);
@@ -1184,6 +1202,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_device_info(DeviceInfo self, SseSerializer serializer);
 
   @protected
+  void sse_encode_discover_page(DiscoverPage self, SseSerializer serializer);
+
+  @protected
   void sse_encode_entry_content(EntryContent self, SseSerializer serializer);
 
   @protected
@@ -1254,6 +1275,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_profile(List<Profile> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_public_server(List<PublicServer> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_reaction(List<Reaction> self, SseSerializer serializer);
@@ -1368,6 +1392,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_profile_image(ProfileImage self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_public_server(PublicServer self, SseSerializer serializer);
 
   @protected
   void sse_encode_reaction(Reaction self, SseSerializer serializer);
