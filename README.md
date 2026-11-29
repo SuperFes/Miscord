@@ -46,6 +46,13 @@ cd app && flutter run -d linux
 cd app && flutter test --update-goldens test/screenshots
 ```
 
+## Other clients
+
+Miscord sticks to the spec and to Matrix proposals wherever they cover
+something, and keeps its own `com.miscord.*` fields for what only it has.
+[docs/matrix-fields.md](docs/matrix-fields.md) lists everything it stores,
+for anyone building a client that wants to show the same things.
+
 ## Releases
 
 Pushing a `v*` tag builds AppImages and Android APKs and drafts a GitHub

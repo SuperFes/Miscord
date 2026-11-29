@@ -556,6 +556,13 @@ async fn profile_card_fields_round_trip() {
     assert!(card.banner_url.as_deref().is_some_and(|u| u.starts_with("mxc://")));
     assert!(card.avatar_url.is_some());
 
+    // Under the proposals' keys, where other clients look.
+    let raw = me.account().fetch_user_profile().await.unwrap();
+    assert_eq!(raw.get("io.fsky.nyx.pronouns"), Some(&serde_json::json!([{ "language": "en", "summary": "they/them" }])));
+    assert_eq!(raw.get("gay.fomx.biography"), Some(&serde_json::json!({ "m.text": [{ "body": "Builds chat apps." }] })));
+    assert!(raw.get("chat.commet.profile_banner").is_some());
+    assert!(raw.get("com.miscord.bio").is_none());
+
     // Clearing removes them, including ones that were never set.
     session.edit_profile(ProfileEdit::Bio(None)).await.unwrap();
     session.edit_profile(ProfileEdit::Status(None)).await.unwrap();
@@ -564,6 +571,37 @@ async fn profile_card_fields_round_trip() {
     session.edit_profile(ProfileEdit::Pronouns(None)).await.unwrap();
     let card = viewer.user_card(me.user_id().unwrap().as_str()).await.unwrap();
     assert_eq!((card.bio, card.status, card.banner_url, card.pronouns), (None, None, None, None));
+}
+
+/// Profiles older Miscords saved under `com.miscord.*` names move to the
+/// proposals' keys, and what's already under the new keys wins.
+#[tokio::test(flavor = "multi_thread")]
+async fn old_profile_fields_move_to_the_proposals_keys() {
+    use matrix_sdk::ruma::api::client::profile::ProfileFieldValue;
+    use serde_json::json;
+
+    let hs = homeserver_or_skip!();
+    let me = register(&hs, "oldprofile").await;
+    let set = |key: &'static str, value: serde_json::Value| {
+        let me = me.clone();
+        async move { me.account().set_profile_field(ProfileFieldValue::new(key, value).unwrap()).await.unwrap() }
+    };
+    set("com.miscord.pronouns", json!("she/her")).await;
+    set("com.miscord.bio", json!("Old bio")).await;
+    set("com.miscord.banner", json!("mxc://example.org/old")).await;
+    set("chat.commet.profile_banner", json!("mxc://example.org/newer")).await;
+
+    miscord_core::profiles::migrate(&me).await.unwrap();
+
+    let raw = me.account().fetch_user_profile().await.unwrap();
+    assert_eq!(raw.get("io.fsky.nyx.pronouns"), Some(&json!([{ "language": "en", "summary": "she/her" }])));
+    assert_eq!(raw.get("gay.fomx.biography"), Some(&json!({ "m.text": [{ "body": "Old bio" }] })));
+    assert_eq!(raw.get("chat.commet.profile_banner"), Some(&json!("mxc://example.org/newer")));
+    for old in ["com.miscord.pronouns", "com.miscord.bio", "com.miscord.banner"] {
+        assert!(raw.get(old).is_none(), "{old} should be gone");
+    }
+    // Nothing left to move the second time.
+    miscord_core::profiles::migrate(&me).await.unwrap();
 }
 
 /// A channel can use its server's packs, its own and the user's, in both
@@ -1725,6 +1763,11 @@ async fn server_and_channel_settings_change() {
     .await;
     let after = settled(&session, &server, |s| s.open).await;
     assert!(after.can_change_look && after.banner_url.is_some());
+    // In MSC4221's event, where other clients look for a room banner.
+    let space = <&matrix_sdk::ruma::RoomId>::try_from(server.as_str()).unwrap();
+    let banner = state_content(&owner, space, "page.codeberg.everypizza.room.banner").await;
+    assert_eq!(banner["url"].as_str(), after.banner_url.as_deref());
+    assert_eq!(banner["info"]["mimetype"], "image/png");
     // Clearing the banner keeps the accent colour.
     session.set_server_banner(&server, None).await.unwrap();
     let after = settled(&session, &server, |s| s.banner_url.is_none()).await;
@@ -1737,6 +1780,41 @@ async fn server_and_channel_settings_change() {
     wait_for(&session, "the icon to go", |list| list.servers.iter().any(|s| s.space_id == server && s.avatar_url.is_none()))
         .await;
     settled(&session, &server, |s| !s.open).await;
+}
+
+/// A state event's content, straight from the homeserver.
+async fn state_content(client: &matrix_sdk::Client, room: &matrix_sdk::ruma::RoomId, event_type: &str) -> serde_json::Value {
+    use matrix_sdk::ruma::api::client::state::get_state_event_for_key;
+    let request = get_state_event_for_key::v3::Request::new(room.to_owned(), event_type.into(), String::new());
+    serde_json::from_str(client.send(request).await.unwrap().event_or_content.get()).unwrap()
+}
+
+/// A banner older Miscords kept in `com.miscord.server` still shows, and
+/// moves to MSC4221's event when the banner changes, keeping the accent.
+#[tokio::test(flavor = "multi_thread")]
+async fn older_server_banners_still_show_and_move() {
+    use miscord_core::servers::Access;
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "oldlook").await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let server = session.create_server("Old Look", None, Access::Invite, false).await.unwrap();
+    owner_room(&session, &server)
+        .send_state_event_raw(
+            "com.miscord.server",
+            "",
+            serde_json::json!({ "banner": "mxc://example.org/old", "accent_color": "#abcdef" }),
+        )
+        .await
+        .unwrap();
+    let before = settled(&session, &server, |s| s.banner_url.is_some()).await;
+    assert_eq!(before.banner_url.as_deref(), Some("mxc://example.org/old"));
+
+    session.set_server_banner(&server, None).await.unwrap();
+    let after = settled(&session, &server, |s| s.banner_url.is_none()).await;
+    assert_eq!(after.accent_color.as_deref(), Some("#abcdef"));
+    let space = <&matrix_sdk::ruma::RoomId>::try_from(server.as_str()).unwrap();
+    let ours = state_content(&owner, space, "com.miscord.server").await;
+    assert!(ours.get("banner").is_none(), "the old banner should be gone: {ours}");
 }
 
 /// A room's settings once sync has brought back what we changed.

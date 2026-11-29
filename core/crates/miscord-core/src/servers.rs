@@ -343,26 +343,59 @@ pub async fn invite_link(server: &Room) -> Result<Option<String>> {
     Ok(Some(server.matrix_to_permalink().await?.to_string()))
 }
 
-/// The state event with what Matrix has no field for: a server's banner
-/// and accent colour. Other clients ignore it.
+/// The state event with what Matrix has no field for: a server's accent
+/// colour. Other clients ignore it. Older Miscords kept the banner here too.
 pub const LOOK_EVENT: &str = "com.miscord.server";
+
+/// A server's banner, as MSC4221 proposes for room banners: its unstable
+/// event type, which we write, and the spec's once it's merged, read first.
+pub const BANNER_EVENT: &str = "page.codeberg.everypizza.room.banner";
+const STABLE_BANNER_EVENT: &str = "m.room.banner";
+
+/// The state events a server's look comes from.
+const LOOK_EVENTS: [&str; 3] = [STABLE_BANNER_EVENT, BANNER_EVENT, LOOK_EVENT];
 
 /// A server's banner and accent colour.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Look {
-    #[serde(rename = "banner", default, skip_serializing_if = "Option::is_none")]
     pub banner_url: Option<String>,
-    #[serde(rename = "accent_color", default, skip_serializing_if = "Option::is_none")]
     pub accent_color: Option<String>,
 }
 
 type Content = serde_json::Map<String, serde_json::Value>;
 
-/// The event's content from the store, which has it with `/sync` but not
+/// The contents of a server's look events, by type; missing ones are empty.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct LookParts(std::collections::HashMap<&'static str, Content>);
+
+impl LookParts {
+    fn get(&self, event_type: &str) -> Option<&Content> {
+        self.0.get(event_type)
+    }
+
+    fn set(&mut self, event_type: &'static str, content: Content) {
+        self.0.insert(event_type, content);
+    }
+
+    pub fn look(&self) -> Look {
+        let text = |event_type: &str, key: &str| {
+            self.get(event_type)?.get(key)?.as_str().filter(|s| !s.is_empty()).map(str::to_owned)
+        };
+        let mxc = |url: Option<String>| url.filter(|u| u.starts_with("mxc://"));
+        Look {
+            banner_url: mxc(text(STABLE_BANNER_EVENT, "url"))
+                .or_else(|| mxc(text(BANNER_EVENT, "url")))
+                .or_else(|| mxc(text(LOOK_EVENT, "banner"))),
+            accent_color: text(LOOK_EVENT, "accent_color").filter(|c| valid_color(c)),
+        }
+    }
+}
+
+/// An event's content from the store, which has it with `/sync` but not
 /// with sliding sync: that only brings the state types it asks for.
-async fn stored_content(room: &Room) -> Option<Content> {
+async fn stored_content(room: &Room, event_type: &str) -> Option<Content> {
     use matrix_sdk::deserialized_responses::RawAnySyncOrStrippedState;
-    let raw = room.get_state_event(StateEventType::from(LOOK_EVENT), "").await.ok()??;
+    let raw = room.get_state_event(StateEventType::from(event_type), "").await.ok()??;
     let json = match raw {
         RawAnySyncOrStrippedState::Sync(raw) => raw.json().get().to_owned(),
         RawAnySyncOrStrippedState::Stripped(raw) => raw.json().get().to_owned(),
@@ -374,10 +407,10 @@ async fn stored_content(room: &Room) -> Option<Content> {
     }
 }
 
-/// The event's content from the homeserver; empty when there's none.
-async fn fetched_content(client: &Client, room_id: &RoomId) -> Result<Content> {
+/// An event's content from the homeserver; empty when there's none.
+async fn fetched_content(client: &Client, room_id: &RoomId, event_type: &str) -> Result<Content> {
     use matrix_sdk::ruma::api::client::state::get_state_event_for_key;
-    let request = get_state_event_for_key::v3::Request::new(room_id.to_owned(), LOOK_EVENT.into(), String::new());
+    let request = get_state_event_for_key::v3::Request::new(room_id.to_owned(), event_type.into(), String::new());
     match client.send(request).await {
         Ok(response) => Ok(serde_json::from_str(response.event_or_content.get()).unwrap_or_default()),
         Err(e) if e.client_api_error_kind() == Some(&matrix_sdk::ruma::api::error::ErrorKind::NotFound) => {
@@ -387,22 +420,30 @@ async fn fetched_content(client: &Client, room_id: &RoomId) -> Result<Content> {
     }
 }
 
-fn parse_look(content: &Content) -> Look {
-    let text = |key: &str| content.get(key).and_then(|v| v.as_str()).filter(|s| !s.is_empty()).map(str::to_owned);
-    Look {
-        banner_url: text("banner").filter(|u| u.starts_with("mxc://")),
-        accent_color: text("accent_color").filter(|c| valid_color(c)),
-    }
-}
-
 /// The look as the store has it; see [`LookCache`] for sliding sync.
 pub async fn look(room: &Room) -> Look {
-    stored_content(room).await.map(|c| parse_look(&c)).unwrap_or_default()
+    let mut parts = LookParts::default();
+    for event_type in LOOK_EVENTS {
+        if let Some(content) = stored_content(room, event_type).await {
+            parts.set(event_type, content);
+        }
+    }
+    parts.look()
 }
 
-/// The look straight from the homeserver.
-pub async fn fetch_look(client: &Client, room_id: &RoomId) -> Result<Look> {
-    Ok(parse_look(&fetched_content(client, room_id).await?))
+/// The look's events straight from the homeserver.
+pub async fn fetch_look(client: &Client, room_id: &RoomId) -> Result<LookParts> {
+    let (stable, unstable, ours) = futures_util::future::try_join3(
+        fetched_content(client, room_id, STABLE_BANNER_EVENT),
+        fetched_content(client, room_id, BANNER_EVENT),
+        fetched_content(client, room_id, LOOK_EVENT),
+    )
+    .await?;
+    let mut parts = LookParts::default();
+    parts.set(STABLE_BANNER_EVENT, stable);
+    parts.set(BANNER_EVENT, unstable);
+    parts.set(LOOK_EVENT, ours);
+    Ok(parts)
 }
 
 pub(crate) fn valid_color(c: &str) -> bool {
@@ -410,19 +451,19 @@ pub(crate) fn valid_color(c: &str) -> bool {
 }
 
 /// Servers' looks fetched from the homeserver, since sliding sync doesn't
-/// bring the event; kept up to date by sync's events and our own changes.
+/// bring their events; kept up to date by sync's events and our own changes.
 #[derive(Default)]
 pub struct LookCache {
-    looks: std::sync::Mutex<std::collections::HashMap<String, Look>>,
+    looks: std::sync::Mutex<std::collections::HashMap<String, LookParts>>,
 }
 
 impl LookCache {
     pub fn get(&self, room_id: &str) -> Option<Look> {
-        self.looks.lock().unwrap().get(room_id).cloned()
+        self.looks.lock().unwrap().get(room_id).map(LookParts::look)
     }
 
-    pub fn set(&self, room_id: &str, look: Look) {
-        self.looks.lock().unwrap().insert(room_id.to_owned(), look);
+    pub fn set(&self, room_id: &str, parts: LookParts) {
+        self.looks.lock().unwrap().insert(room_id.to_owned(), parts);
     }
 
     /// Fetches the looks of `rooms` not asked about yet. A failure is
@@ -435,65 +476,77 @@ impl LookCache {
         let fetches = missing.into_iter().map(|id| async move {
             let room_id = matrix_sdk::ruma::OwnedRoomId::try_from(id.as_str()).ok()?;
             match fetch_look(client, &room_id).await {
-                Ok(look) => Some((id.clone(), look)),
+                Ok(parts) => Some((id.clone(), parts)),
                 Err(e) => {
                     tracing::debug!(%id, "couldn't fetch the server's look: {e}");
                     None
                 }
             }
         });
-        for (id, look) in futures_util::future::join_all(fetches).await.into_iter().flatten() {
-            self.set(&id, look);
+        for (id, parts) in futures_util::future::join_all(fetches).await.into_iter().flatten() {
+            self.set(&id, parts);
         }
     }
 
-    /// Follows a `com.miscord.server` event that sync brought.
+    /// Follows a banner or `com.miscord.server` event that sync brought,
+    /// once the server's look is known.
     pub fn handle_event(&self, room_id: &RoomId, json: &str) {
         let Ok(event) = serde_json::from_str::<serde_json::Value>(json) else { return };
-        if event.get("type").and_then(|t| t.as_str()) != Some(LOOK_EVENT)
-            || event.get("state_key").and_then(|k| k.as_str()) != Some("")
-        {
+        let Some(event_type) = event.get("type").and_then(|t| t.as_str()) else { return };
+        let Some(event_type) = LOOK_EVENTS.into_iter().find(|t| *t == event_type) else { return };
+        if event.get("state_key").and_then(|k| k.as_str()) != Some("") {
             return;
         }
         let content = match event.get("content") {
             Some(serde_json::Value::Object(map)) => map.clone(),
             _ => Content::new(),
         };
-        self.set(room_id.as_str(), parse_look(&content));
+        if let Some(parts) = self.looks.lock().unwrap().get_mut(room_id.as_str()) {
+            parts.set(event_type, content);
+        }
     }
 }
 
-/// Changes one field of the server's look, keeping the rest; `None` clears
-/// it. Returns the look as it now is.
-async fn set_look_field(room: &Room, key: &str, value: Option<String>) -> Result<Look> {
-    let mut content = fetched_content(&room.client(), room.room_id()).await?;
-    match value {
-        Some(v) => content.insert(key.to_owned(), serde_json::Value::String(v)),
-        None => content.remove(key),
-    };
-    let look = parse_look(&content);
-    room.send_state_event_raw(LOOK_EVENT, "", serde_json::Value::Object(content)).await?;
-    Ok(look)
+/// A new banner from picture bytes, or none. It goes in MSC4221's event,
+/// and any banner older Miscords left in ours is dropped. Returns the
+/// look's events as they now are.
+pub async fn set_banner(client: &Client, room: &Room, banner: Option<(Vec<u8>, String)>) -> Result<LookParts> {
+    let mut content = Content::new();
+    if let Some((data, filename)) = banner {
+        let mime = mime_guess::from_path(&filename).first_or_octet_stream().essence_str().to_owned();
+        let url = crate::media::upload_picture(client, data, &filename).await?;
+        content.insert("url".into(), url.to_string().into());
+        content.insert("info".into(), serde_json::json!({ "mimetype": mime }));
+    }
+    room.send_state_event_raw(BANNER_EVENT, "", serde_json::Value::Object(content)).await?;
+    let mut parts = fetch_look(client, room.room_id()).await?;
+    if let Some(mut ours) = parts.get(LOOK_EVENT).cloned()
+        && ours.remove("banner").is_some()
+    {
+        room.send_state_event_raw(LOOK_EVENT, "", serde_json::Value::Object(ours.clone())).await?;
+        parts.set(LOOK_EVENT, ours);
+    }
+    Ok(parts)
 }
 
-/// A new banner from picture bytes, or none.
-pub async fn set_banner(client: &Client, room: &Room, banner: Option<(Vec<u8>, String)>) -> Result<Look> {
-    let url = match banner {
-        Some((data, filename)) => Some(crate::media::upload_picture(client, data, &filename).await?.to_string()),
-        None => None,
-    };
-    set_look_field(room, "banner", url).await
-}
-
-/// The server's accent colour as `#rrggbb`, or none.
-pub async fn set_accent(room: &Room, color: Option<&str>) -> Result<Look> {
+/// The server's accent colour as `#rrggbb`, or none, kept beside the rest
+/// of our event. Returns the look's events as they now are.
+pub async fn set_accent(room: &Room, color: Option<&str>) -> Result<LookParts> {
     let color = color.map(str::trim).filter(|c| !c.is_empty()).map(str::to_lowercase);
     if let Some(c) = &color
         && !valid_color(c)
     {
         return Err(Error::Invalid(format!("{c} isn't a #rrggbb colour")));
     }
-    set_look_field(room, "accent_color", color).await
+    let mut parts = fetch_look(&room.client(), room.room_id()).await?;
+    let mut ours = parts.get(LOOK_EVENT).cloned().unwrap_or_default();
+    match color {
+        Some(c) => ours.insert("accent_color".to_owned(), serde_json::Value::String(c)),
+        None => ours.remove("accent_color"),
+    };
+    room.send_state_event_raw(LOOK_EVENT, "", serde_json::Value::Object(ours.clone())).await?;
+    parts.set(LOOK_EVENT, ours);
+    Ok(parts)
 }
 
 /// What a server's or channel's settings page shows, and what we may change.
@@ -528,7 +581,7 @@ pub async fn settings(room: &Room) -> Result<RoomSettings> {
     let levels = room.power_levels().await.ok();
     let me = room.own_user_id();
     let can = |event: StateEventType| levels.as_ref().is_some_and(|l| l.user_can_send_state(me, event));
-    let look = if room.is_space() { fetch_look(&room.client(), room.room_id()).await? } else { Look::default() };
+    let look = if room.is_space() { fetch_look(&room.client(), room.room_id()).await?.look() } else { Look::default() };
     Ok(RoomSettings {
         name: room.name(),
         topic: room.topic(),
@@ -545,7 +598,7 @@ pub async fn settings(room: &Room) -> Result<RoomSettings> {
         roles: Vec::new(),
         banner_url: look.banner_url,
         accent_color: look.accent_color,
-        can_change_look: can(StateEventType::from(LOOK_EVENT)),
+        can_change_look: can(StateEventType::from(LOOK_EVENT)) && can(StateEventType::from(BANNER_EVENT)),
     })
 }
 
@@ -613,6 +666,22 @@ pub fn parse_address(input: &str) -> Result<(OwnedRoomOrAliasId, Vec<OwnedServer
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn banners_come_from_the_proposal_then_older_miscords() {
+        let content = |v: serde_json::Value| v.as_object().unwrap().clone();
+        let mut parts = LookParts::default();
+        parts.set(LOOK_EVENT, content(serde_json::json!({ "banner": "mxc://x/old", "accent_color": "#abcdef" })));
+        assert_eq!(parts.look().banner_url.as_deref(), Some("mxc://x/old"));
+        parts.set(BANNER_EVENT, content(serde_json::json!({ "url": "mxc://x/unstable" })));
+        assert_eq!(parts.look().banner_url.as_deref(), Some("mxc://x/unstable"));
+        parts.set(STABLE_BANNER_EVENT, content(serde_json::json!({ "url": "mxc://x/stable" })));
+        assert_eq!(parts.look().banner_url.as_deref(), Some("mxc://x/stable"));
+        assert_eq!(parts.look().accent_color.as_deref(), Some("#abcdef"));
+        // A banner that isn't an mxc:// picture doesn't count.
+        parts.set(STABLE_BANNER_EVENT, content(serde_json::json!({ "url": "https://x/no" })));
+        assert_eq!(parts.look().banner_url.as_deref(), Some("mxc://x/unstable"));
+    }
+
     use super::*;
 
     #[test]

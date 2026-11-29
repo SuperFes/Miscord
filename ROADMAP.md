@@ -143,9 +143,10 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
 - [x] **Profile cards**: click a name, avatar or member for a popover (a
       sheet on phones) with banner, accent-tinted card, pronouns, status,
       about me, role, local time and a "Message" button. Extended profile
-      fields (Matrix 1.16): pronouns, bio, banner and accent colour under
-      `com.miscord.*`, status in MSC4426's field (shared with Element), local
-      time from `m.tz`
+      fields (Matrix 1.16): pronouns, bio, banner and status in the fields
+      their proposals name (MSC4247, MSC4440, MSC4427, MSC4426), shared
+      with other clients that follow them; accent colour under
+      `com.miscord.*`; local time from `m.tz`. See docs/matrix-fields.md
   - [x] Profile editor with a live preview, from Settings, the user panel and
         your own card; your status shows in the user panel
   - [ ] Per-server nicknames and avatars (room member events), set from the
@@ -217,10 +218,11 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
       more keyboard shortcuts throughout to come
 - [x] **Server banner** above the channel list, Armada-style
 - [ ] **Server look**
-  - [x] Banner and accent colour (which tints the channel list) in a
-        `com.miscord.server` state event, set from server settings. Sliding
-        sync doesn't bring custom state, so it's fetched once per server and
-        then followed from sync and our own changes
+  - [x] Banner (in MSC4221's room banner event) and accent colour (which
+        tints the channel list, in a `com.miscord.server` state event), set
+        from server settings. Sliding sync doesn't bring custom state, so
+        they're fetched once per server and then followed from sync and our
+        own changes
   - [ ] Splash for invites and a tagline (invite previews only carry
         standard state, so these need a room summary or a fetch on join)
       and a "server guide" welcome page (rules, starter channels, roles to
@@ -249,9 +251,9 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
 
 - [ ] **Extras, free for everyone.** What Discord sells as Nitro and Armada
       hands out as Ultra (behind a joke $0 checkout), Miscord just has: no
-      tiers, no upsell, nothing to unlock. The flair is stored in
-      `com.miscord.*` profile fields so other Miscord users see it; other
-      clients see a plain profile
+      tiers, no upsell, nothing to unlock. Flair goes in a proposal's field
+      where there is one, so other clients can show it too, and in
+      `com.miscord.*` profile fields where it's Miscord's alone
   - [x] Themes, light mode, accent colours and following the desktop (above)
   - [ ] Gradient themes, like Nitro's client themes: two or three colours
         washed across the app's surfaces, built in and in theme files
@@ -268,6 +270,9 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
           on hover
     - [ ] Profile effects across the whole card
   - [ ] Nameplates: a picture or gradient behind your name in member lists
+  - [ ] Name colours of your own, as [MSC4522] proposes
+        (`eu.she-a.color`, a colour for dark themes and one for light),
+        per account and per server, below role colours
   - [ ] Server tags: wear a server's short tag and badge next to your name
         everywhere, in the server's colours. Where your flair and the
         server's meet (your card in its member list, its tag on your name)
@@ -464,3 +469,5 @@ Ideas worth keeping that wait until the list above is shorter.
         minimised, maybe periodic checks with keepalive
       - Builds in Jolla's Docker SDK; OpenRepos/Chum first, then the store
         (no Flutter app is known to have been accepted there yet)
+
+[MSC4522]: https://github.com/matrix-org/matrix-spec-proposals/pull/4522

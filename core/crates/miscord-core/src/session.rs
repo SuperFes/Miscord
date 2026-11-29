@@ -243,6 +243,8 @@ pub struct Session {
     packs: crate::emotes::PackCache,
     /// The background sweep that fills the search index has started.
     search_sweep: AtomicBool,
+    /// Whether our profile's old field names have been moved this session.
+    profile_moved: AtomicBool,
     privacy: Arc<crate::privacy::Privacy>,
     closed_dms: crate::dms::ClosedDms,
     presence: Arc<crate::presence::Presences>,
@@ -419,6 +421,7 @@ impl Session {
             sliding: OnceCell::new(),
             packs: Default::default(),
             search_sweep: AtomicBool::new(false),
+            profile_moved: AtomicBool::new(false),
             privacy: Arc::new(crate::privacy::Privacy::load(data_dir)),
             closed_dms: Default::default(),
             presence: Default::default(),
@@ -928,9 +931,17 @@ impl Session {
     }
 
     /// Once the rooms are in, pages back through recent history in the
-    /// background so search finds older messages, encrypted ones included.
-    /// Once per session.
+    /// background so search finds older messages, encrypted ones included,
+    /// and moves our profile's old field names. Once per session.
     fn start_search_sweep(&self) {
+        if !self.profile_moved.swap(true, Ordering::SeqCst) {
+            let client = self.client.clone();
+            tokio::spawn(async move {
+                if let Err(e) = crate::profiles::migrate(&client).await {
+                    warn!("couldn't move old profile fields: {e}");
+                }
+            });
+        }
         if self.search_sweep.swap(true, Ordering::SeqCst) {
             return;
         }

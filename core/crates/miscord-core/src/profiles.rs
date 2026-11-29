@@ -1,32 +1,69 @@
 //! Profile cards: the standard name and avatar plus the extended profile
 //! fields of Matrix 1.16 (MSC4133).
 //!
-//! Pronouns, bio, banner, accent colour and the free extras (a profile theme's
-//! two colours, an avatar decoration) have no spec'd names yet, so they live
-//! under `com.miscord.*`; other clients ignore them. Status uses
-//! MSC4426's field, which Element writes too, and local time comes from the
-//! spec's `m.tz`.
+//! Where a proposal names a field, we write it under the proposal's unstable
+//! key and read the stable `m.*` key too, so other clients that follow the
+//! same proposals see the same profile: bio (MSC4440), banner (MSC4427),
+//! pronouns (MSC4247) and status (MSC4426). Time zone is the spec's `m.tz`.
+//! What only Miscord has, the accent colour, profile theme and avatar
+//! decoration, lives under `com.miscord.*`; other clients ignore it.
+//! Profiles saved by older Miscords under `com.miscord.*` names are still
+//! read, and moved to the proposals' keys by [`migrate`].
 
 use matrix_sdk::Client;
 use matrix_sdk::ruma::api::client::profile::{ProfileFieldName, ProfileFieldValue};
 use matrix_sdk::ruma::{OwnedMxcUri, UserId};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::session::{Error, Result};
 
-pub const PRONOUNS: &str = "com.miscord.pronouns";
-pub const BIO: &str = "com.miscord.bio";
-pub const BANNER: &str = "com.miscord.banner";
+/// A field's keys, the one we write first.
+struct Field {
+    /// The proposal's unstable key, or ours, which we write.
+    write: &'static str,
+    /// The spec's key once the proposal is merged, read first.
+    stable: Option<&'static str>,
+    /// What older Miscords wrote, read last and moved by [`migrate`].
+    legacy: Option<&'static str>,
+}
+
+impl Field {
+    fn read(&self, get: &impl Fn(&str) -> Option<Value>) -> Option<Value> {
+        self.stable.into_iter().chain([self.write]).chain(self.legacy).find_map(get)
+    }
+}
+
+const BIO: Field = Field {
+    write: "gay.fomx.biography",
+    stable: Some("m.biography"),
+    legacy: Some("com.miscord.bio"),
+};
+const BANNER: Field = Field {
+    write: "chat.commet.profile_banner",
+    stable: Some("m.banner_url"),
+    legacy: Some("com.miscord.banner"),
+};
+const PRONOUNS: Field = Field {
+    write: "io.fsky.nyx.pronouns",
+    stable: Some("m.pronouns"),
+    legacy: Some("com.miscord.pronouns"),
+};
+const STATUS: Field = Field {
+    write: "org.matrix.msc4426.status",
+    stable: Some("m.status"),
+    legacy: None,
+};
 pub const ACCENT: &str = "com.miscord.accent_color";
 /// `["#primary", "#accent"]`: the card's gradient, top to bottom.
 pub const THEME: &str = "com.miscord.profile_theme";
 /// The id of a decoration from Miscord's built-in set.
 pub const DECORATION: &str = "com.miscord.avatar_decoration";
-pub const STATUS: &str = "org.matrix.msc4426.status";
 pub const TIME_ZONE: &str = "m.tz";
-/// MSC4247's pronouns, read when ours aren't set.
-const NYX_PRONOUNS: &str = "io.fsky.nyx.pronouns";
+
+/// The language we tag pronouns with, as MSC4247 asks; Miscord is in
+/// English for now.
+const PRONOUNS_LANGUAGE: &str = "en";
 
 /// Longest bio we send, in characters; Discord's is 190.
 pub const BIO_MAX: usize = 400;
@@ -98,16 +135,64 @@ pub fn utc_offset_minutes(zone: &str) -> Option<i32> {
     Some(tz.to_offset(jiff::Timestamp::now()).seconds() / 60)
 }
 
+/// Pronouns from MSC4247's list, most preferred first, or older Miscords'
+/// plain text.
+fn pronouns(value: Option<Value>) -> Option<String> {
+    match value? {
+        Value::Array(list) => {
+            let all: Vec<String> = list.iter().filter_map(|p| text(p.get("summary"))).collect();
+            (!all.is_empty()).then(|| all.join(", "))
+        }
+        other => text(Some(&other)),
+    }
+}
+
+/// A bio from MSC4440's `m.text` list, plain text preferred, or older
+/// Miscords' plain text.
+fn bio(value: Option<Value>) -> Option<String> {
+    let value = value?;
+    let Some(texts) = value.get("m.text").and_then(Value::as_array) else {
+        return text(Some(&value));
+    };
+    let plain = texts
+        .iter()
+        .find(|t| t.get("mimetype").and_then(Value::as_str).is_none_or(|m| m == "text/plain"));
+    match plain {
+        Some(t) => text(t.get("body")),
+        // Only HTML: show its words.
+        None => texts.first().and_then(|t| text(t.get("body"))).map(|html| strip_html(&html)),
+    }
+}
+
+fn strip_html(html: &str) -> String {
+    let mut out = String::new();
+    let mut in_tag = false;
+    let mut tag = String::new();
+    for ch in html.chars() {
+        match (in_tag, ch) {
+            (false, '<') => {
+                in_tag = true;
+                tag.clear();
+            }
+            (true, '>') => {
+                in_tag = false;
+                let name = tag.trim_start_matches('/').split_whitespace().next().unwrap_or("").to_ascii_lowercase();
+                if matches!(name.as_str(), "br" | "br/" | "p" | "li" | "div") {
+                    out.push('\n');
+                }
+            }
+            (true, c) => tag.push(c),
+            (false, c) => out.push(c),
+        }
+    }
+    let out = out.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'").replace("&amp;", "&");
+    out.lines().map(str::trim_end).collect::<Vec<_>>().join("\n").trim().to_owned()
+}
+
 /// Builds a card from a profile's fields, keyed by field name.
 pub fn card(user_id: &str, get: impl Fn(&str) -> Option<Value>) -> UserCard {
-    let pronouns = text(get(PRONOUNS).as_ref()).or_else(|| {
-        // MSC4247: [{"language": "en", "summary": "she/her"}, ...]
-        get(NYX_PRONOUNS)?
-            .as_array()?
-            .iter()
-            .find_map(|p| text(p.get("summary")))
-    });
-    let status = get(STATUS)
+    let status = STATUS
+        .read(&get)
         .and_then(|v| serde_json::from_value::<Status>(v).ok())
         .map(|s| Status {
             emoji: s.emoji.trim().to_owned(),
@@ -119,9 +204,9 @@ pub fn card(user_id: &str, get: impl Fn(&str) -> Option<Value>) -> UserCard {
         user_id: user_id.to_owned(),
         display_name: text(get("displayname").as_ref()),
         avatar_url: mxc(get("avatar_url").as_ref()),
-        pronouns,
-        bio: text(get(BIO).as_ref()),
-        banner_url: mxc(get(BANNER).as_ref()),
+        pronouns: pronouns(PRONOUNS.read(&get)),
+        bio: bio(BIO.read(&get)),
+        banner_url: mxc(BANNER.read(&get).as_ref()),
         accent_color: get(ACCENT).as_ref().and_then(Value::as_str).and_then(color),
         theme_colors: theme(get(THEME).as_ref()),
         avatar_decoration: get(DECORATION).as_ref().and_then(Value::as_str).and_then(decoration_id),
@@ -140,7 +225,7 @@ pub async fn fetch(client: &Client, user_id: &UserId) -> Result<UserCard> {
 /// Whether the server lets us set our own extended fields.
 pub async fn can_edit_extras(client: &Client) -> bool {
     match client.homeserver_capabilities().extended_profile_fields().await {
-        Ok(cap) => cap.can_set_field(&ProfileFieldName::from(BIO)),
+        Ok(cap) => cap.can_set_field(&ProfileFieldName::from(BIO.write)),
         Err(e) => {
             tracing::warn!("profile field capability: {e}");
             false
@@ -178,6 +263,15 @@ async fn set(client: &Client, field: &str, value: Option<Value>) -> Result<()> {
     Ok(())
 }
 
+/// Writes a field under its key, and drops what older Miscords wrote.
+async fn set_field(client: &Client, field: &Field, value: Option<Value>) -> Result<()> {
+    set(client, field.write, value).await?;
+    if let Some(legacy) = field.legacy {
+        set(client, legacy, None).await?;
+    }
+    Ok(())
+}
+
 fn trimmed(value: Option<String>) -> Option<String> {
     value.map(|v| v.trim().to_owned()).filter(|v| !v.is_empty())
 }
@@ -188,10 +282,13 @@ pub async fn edit(client: &Client, edit: ProfileEdit) -> Result<()> {
             client.account().set_display_name(trimmed(name).as_deref()).await?;
             Ok(())
         }
-        ProfileEdit::Pronouns(p) => set(client, PRONOUNS, trimmed(p).map(Value::String)).await,
+        ProfileEdit::Pronouns(p) => {
+            let p = trimmed(p).map(|p| json!([{ "language": PRONOUNS_LANGUAGE, "summary": p }]));
+            set_field(client, &PRONOUNS, p).await
+        }
         ProfileEdit::Bio(bio) => {
             let bio = trimmed(bio).map(|b| b.chars().take(BIO_MAX).collect::<String>());
-            set(client, BIO, bio.map(Value::String)).await
+            set_field(client, &BIO, bio.map(|b| json!({ "m.text": [{ "body": b }] }))).await
         }
         ProfileEdit::AccentColor(c) => {
             let c = match c.as_deref().map(str::trim).filter(|c| !c.is_empty()) {
@@ -229,7 +326,7 @@ pub async fn edit(client: &Client, edit: ProfileEdit) -> Result<()> {
                 .map(serde_json::to_value)
                 .transpose()
                 .map_err(|e| Error::Profile(e.to_string()))?;
-            set(client, STATUS, value).await
+            set_field(client, &STATUS, value).await
         }
     }
 }
@@ -249,7 +346,34 @@ pub async fn set_image(client: &Client, which: ProfileImage, image: Option<(Vec<
     };
     match which {
         ProfileImage::Avatar => client.account().set_avatar_url(url.as_deref()).await?,
-        ProfileImage::Banner => set(client, BANNER, url.map(|u| Value::String(u.to_string()))).await?,
+        ProfileImage::Banner => set_field(client, &BANNER, url.map(|u| Value::String(u.to_string()))).await?,
+    }
+    Ok(())
+}
+
+/// Moves our own fields that older Miscords saved under `com.miscord.*`
+/// names to the proposals' keys, where other clients look. Fields already
+/// set under the new keys win, and the old names are removed either way.
+pub async fn migrate(client: &Client) -> Result<()> {
+    let Some(me) = client.user_id().map(ToOwned::to_owned) else { return Ok(()) };
+    let profile = client.account().fetch_user_profile_of(&me).await?;
+    let get = |key: &str| profile.get(key).cloned();
+    for field in [&BIO, &BANNER, &PRONOUNS] {
+        let Some(legacy) = field.legacy else { continue };
+        let Some(old) = get(legacy) else { continue };
+        let already = field.stable.into_iter().chain([field.write]).any(|k| get(k).is_some());
+        if !already {
+            let new = match field.write {
+                w if w == BIO.write => bio(Some(old)).map(|b| json!({ "m.text": [{ "body": b }] })),
+                w if w == PRONOUNS.write => {
+                    pronouns(Some(old)).map(|p| json!([{ "language": PRONOUNS_LANGUAGE, "summary": p }]))
+                }
+                _ => mxc(Some(&old)).map(Value::String),
+            };
+            set(client, field.write, new).await?;
+        }
+        set(client, legacy, None).await?;
+        tracing::info!("moved profile field {legacy} to {}", field.write);
     }
     Ok(())
 }
@@ -269,9 +393,9 @@ mod tests {
         let c = from(json!({
             "displayname": " Ada ",
             "avatar_url": "mxc://x/a",
-            "com.miscord.pronouns": "she/her",
-            "com.miscord.bio": "  hi  ",
-            "com.miscord.banner": "https://not-mxc",
+            "io.fsky.nyx.pronouns": [{ "language": "en", "summary": "she/her" }],
+            "gay.fomx.biography": { "m.text": [{ "body": "<b>hi</b>", "mimetype": "text/html" }, { "body": "  hi  " }] },
+            "chat.commet.profile_banner": "https://not-mxc",
             "com.miscord.accent_color": "#FF8800",
             "com.miscord.profile_theme": ["#112233", "#AABBCC"],
             "com.miscord.avatar_decoration": "aurora",
@@ -297,9 +421,40 @@ mod tests {
     }
 
     #[test]
-    fn other_clients_pronouns_fill_in() {
-        let c = from(json!({ "io.fsky.nyx.pronouns": [{ "language": "en", "summary": "they/them" }] }));
-        assert_eq!(c.pronouns.as_deref(), Some("they/them"));
+    fn stable_keys_win_once_the_proposals_land() {
+        let c = from(json!({
+            "m.pronouns": [{ "language": "en", "summary": "it/its" }, { "language": "en", "summary": "she/her" }],
+            "io.fsky.nyx.pronouns": [{ "language": "en", "summary": "they/them" }],
+            "m.biography": { "m.text": [{ "body": "stable" }] },
+            "gay.fomx.biography": { "m.text": [{ "body": "unstable" }] },
+            "m.banner_url": "mxc://x/stable",
+            "chat.commet.profile_banner": "mxc://x/unstable",
+            "m.status": { "emoji": "🌴", "text": "away" },
+        }));
+        assert_eq!(c.pronouns.as_deref(), Some("it/its, she/her"));
+        assert_eq!(c.bio.as_deref(), Some("stable"));
+        assert_eq!(c.banner_url.as_deref(), Some("mxc://x/stable"));
+        assert_eq!(c.status.map(|s| s.text).as_deref(), Some("away"));
+    }
+
+    #[test]
+    fn older_miscords_profiles_still_read() {
+        let c = from(json!({
+            "com.miscord.pronouns": "she/her",
+            "com.miscord.bio": "hi",
+            "com.miscord.banner": "mxc://x/b",
+        }));
+        assert_eq!(c.pronouns.as_deref(), Some("she/her"));
+        assert_eq!(c.bio.as_deref(), Some("hi"));
+        assert_eq!(c.banner_url.as_deref(), Some("mxc://x/b"));
+    }
+
+    #[test]
+    fn an_html_only_bio_shows_its_words() {
+        let c = from(json!({
+            "gay.fomx.biography": { "m.text": [{ "body": "hello<br/>a &amp; b<ul><li>cats</li></ul>", "mimetype": "text/html" }] },
+        }));
+        assert_eq!(c.bio.as_deref(), Some("hello\na & b\ncats"));
     }
 
     #[test]

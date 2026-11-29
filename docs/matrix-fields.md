@@ -1,0 +1,113 @@
+# What Miscord stores in Matrix
+
+Miscord tries to be a good neighbour to other Matrix clients. Where the spec
+has a field, we use it. Where a proposal (MSC) names one, we write its
+unstable key and also read the stable `m.*` key, so other clients following
+the same proposal see the same thing, and nothing changes for anyone when it
+lands. Only what's unique to Miscord uses our own `com.miscord.*` namespace,
+as the spec asks of anything it doesn't define.
+
+If you're writing a client and want to read or write any of this, go ahead.
+Fields under `com.miscord.*` are described below so you can.
+
+## Profile fields
+
+Extended profile fields ([MSC4133], in the spec since 1.16).
+
+| What | We write | We also read | Format |
+|---|---|---|---|
+| Time zone | `m.tz` | | IANA name, `"Europe/Berlin"` (spec) |
+| Pronouns | `io.fsky.nyx.pronouns` | `m.pronouns` | `[{"language": "en", "summary": "they/them"}]` ([MSC4247]) |
+| Bio | `gay.fomx.biography` | `m.biography` | `{"m.text": [{"body": "…"}]}`; an HTML entry is read too ([MSC4440]) |
+| Banner | `chat.commet.profile_banner` | `m.banner_url` | `mxc://` URI ([MSC4427]) |
+| Status | `org.matrix.msc4426.status` | `m.status` | `{"emoji": "🎮", "text": "raiding"}` ([MSC4426]) |
+| Accent colour | `com.miscord.accent_color` | | `"#rrggbb"`; tints the profile card and wherever the user's flair shows |
+| Profile theme | `com.miscord.profile_theme` | | `["#rrggbb", "#rrggbb"]`: the card's gradient, top then bottom; exactly two |
+| Avatar decoration | `com.miscord.avatar_decoration` | | The id of a frame from Miscord's set: `aurora`, `neon`, `orbit`, `sparkles`, `bubbles`, `halo`, `crown`. Unknown ids draw nothing |
+
+Miscord 0.5 and earlier wrote pronouns, bio and banner as
+`com.miscord.pronouns`, `com.miscord.bio` and `com.miscord.banner` (plain
+strings). Those are still read, and moved to the keys above the next time
+their owner opens Miscord.
+
+## Servers
+
+A Miscord server is a Matrix space; channels are its child rooms and
+categories are subspaces, all with the spec's `m.space.child` and
+`m.space.parent`.
+
+| What | Event | Format |
+|---|---|---|
+| Banner | `page.codeberg.everypizza.room.banner` (state, `""`); `m.room.banner` is read first | `{"url": "mxc://…", "info": {"mimetype": "image/png"}}` ([MSC4221]); empty content for none |
+| Accent colour | `com.miscord.server` (state, `""`) | `{"accent_color": "#rrggbb"}` |
+| Roles | `com.miscord.roles` (state, `""`, in the space) | See below |
+| Channel overrides | `com.miscord.overrides` (state, `""`, in a channel) | `{"overrides": [{"role_id": "…", "allow": "SEND_MESSAGES", "deny": "ADD_REACTIONS \| CONNECT_VOICE"}]}` |
+| Role room | Room type `com.miscord.role` | A hidden room whose members hold the role |
+
+Older Miscords kept the banner in `com.miscord.server` as `"banner"`; it's
+still read, and dropped from there when the banner next changes.
+
+### Roles
+
+```json
+{
+  "roles": [
+    {
+      "id": "everyone",
+      "name": "@everyone",
+      "color": null,
+      "position": 0,
+      "permissions": "SEND_MESSAGES | ADD_REACTIONS | CONNECT_VOICE | INVITE"
+    },
+    {
+      "id": "mods",
+      "name": "Moderators",
+      "color": "#3ba55d",
+      "position": 2,
+      "permissions": "MANAGE_MESSAGES | KICK",
+      "room": "!roleroom:example.org"
+    }
+  ],
+  "members": { "@sam:example.org": ["mods"] }
+}
+```
+
+Permissions are any of `SEND_MESSAGES`, `ADD_REACTIONS`, `CONNECT_VOICE`,
+`MANAGE_MESSAGES`, `MANAGE_CHANNELS`, `MENTION_EVERYONE`, `INVITE`, `KICK`,
+`BAN`, `MANAGE_ROLES` and `ADMINISTRATOR`, joined with `|`.
+
+Roles are a layer on top of power levels, never a replacement: an admin's
+Miscord compiles them into each room's `m.room.power_levels`, so every client
+sees ordinary power levels and every server enforces them. A private channel
+or category is restricted (`m.room.join_rules`, `restricted`) to the role
+rooms of the roles it's open to, which every client and server understands.
+
+## Account data
+
+Per-user settings that only Miscord uses, kept in the account so every
+Miscord device agrees.
+
+| Type | Format |
+|---|---|
+| `com.miscord.presence` | `{"status": "online" \| "idle" \| "invisible"}`: the status chosen in the user menu |
+| `com.miscord.closed_dms` | `{"rooms": {"!room:example.org": 1764400000000}}`: closed DMs, each with the newest message's timestamp (ms) when it was closed; a newer message reopens it |
+
+## Also from the spec and proposals
+
+- Custom emoji and stickers: `m.room.image_pack`, `m.image_pack` and
+  `m.image_pack.rooms` ([MSC2545]), and their older `im.ponies.*` names,
+  read and written.
+- Calls in voice channels: `org.matrix.msc3401.call.member` ([MSC3401]),
+  as Element Call uses.
+- Room creators' power ([MSC4289]) is honoured when working out who's an
+  owner.
+
+[MSC2545]: https://github.com/matrix-org/matrix-spec-proposals/pull/2545
+[MSC3401]: https://github.com/matrix-org/matrix-spec-proposals/pull/3401
+[MSC4133]: https://github.com/matrix-org/matrix-spec-proposals/pull/4133
+[MSC4221]: https://github.com/matrix-org/matrix-spec-proposals/pull/4221
+[MSC4247]: https://github.com/matrix-org/matrix-spec-proposals/pull/4247
+[MSC4289]: https://github.com/matrix-org/matrix-spec-proposals/pull/4289
+[MSC4426]: https://github.com/matrix-org/matrix-spec-proposals/pull/4426
+[MSC4427]: https://github.com/matrix-org/matrix-spec-proposals/pull/4427
+[MSC4440]: https://github.com/matrix-org/matrix-spec-proposals/pull/4440
