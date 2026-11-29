@@ -125,6 +125,9 @@ class _RoomViewState extends State<RoomView> {
   /// Where the members' presence is followed from, once they've loaded.
   PresenceStore? _presence;
   Map<String, Member> _memberById = const {};
+
+  /// The server's roles, for giving and taking them from the member list.
+  ServerRoles? _roles;
   bool _membersInRooms = true;
   bool _membersInDms = true;
 
@@ -215,6 +218,7 @@ class _RoomViewState extends State<RoomView> {
       _error = null;
       _members = null;
       _memberById = const {};
+      _roles = null;
       _thread = null;
       _threadsOpen = false;
       _pinsOpen = false;
@@ -448,6 +452,7 @@ class _RoomViewState extends State<RoomView> {
   }
 
   Future<void> _loadMembers(String roomId) async {
+    if (widget.serverId case final server?) _loadRoles(roomId, server);
     try {
       final groups = await widget.client.members(roomId: roomId, serverId: widget.serverId);
       if (!mounted || widget.roomId != roomId) return;
@@ -470,6 +475,26 @@ class _RoomViewState extends State<RoomView> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Future<void> _loadRoles(String roomId, String serverId) async {
+    try {
+      final roles = await widget.client.serverRoles(serverId: serverId);
+      if (mounted && widget.roomId == roomId) setState(() => _roles = roles);
+    } catch (e) {
+      debugPrint('roles of $serverId: $e');
+    }
+  }
+
+  Future<void> _setRole(Member member, ServerRole role, bool has) async {
+    final server = widget.serverId;
+    if (server == null) return;
+    try {
+      await widget.client.setRoleMembers(serverId: server, roleId: role.id, userIds: [member.userId], has: has);
+    } catch (e) {
+      _toast(has ? 'Couldn\'t give ${role.name}: $e' : 'Couldn\'t take ${role.name} away: $e');
+    }
+    if (mounted) _loadMembers(widget.roomId);
+  }
+
   Member? _memberOf(String userId) => _memberById[userId];
 
   void _showProfile(String userId, Offset? at) {
@@ -485,6 +510,10 @@ class _RoomViewState extends State<RoomView> {
           ? null
           : () => onMessage(member ?? Member(userId: userId, name: displayName(userId, null))),
       onEdit: me ? widget.onEditProfile : null,
+      serverId: widget.serverId,
+      onRolesChanged: () {
+        if (mounted) _loadMembers(widget.roomId);
+      },
     );
   }
 
@@ -629,6 +658,8 @@ class _RoomViewState extends State<RoomView> {
                   fill: true,
                   me: widget.client.userId(),
                   onShowProfile: (m, at) => _showProfile(m.userId, at),
+                  roles: _roles,
+                  onSetRole: _setRole,
                   onMessage: widget.onMessage == null
                       ? null
                       : (m) {
@@ -819,6 +850,8 @@ class _RoomViewState extends State<RoomView> {
                           me: widget.client.userId(),
                           onMessage: widget.onMessage,
                           onShowProfile: (m, at) => _showProfile(m.userId, at),
+                          roles: _roles,
+                          onSetRole: _setRole,
                         ),
                     ],
                   ),

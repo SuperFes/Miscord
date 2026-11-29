@@ -711,6 +711,22 @@ void main() {
     );
   });
 
+  testWidgets('desktop: profile card with roles to give and take', (tester) async {
+    await _render(
+      tester,
+      const Size(1440, 900),
+      'profile_roles.png',
+      then: (t) async {
+        await t.tap(find.descendant(of: find.byType(MemberList), matching: find.text('Kai')));
+        for (var i = 0; i < 5; i++) {
+          await t.pump(const Duration(milliseconds: 100));
+        }
+        await t.tap(find.byTooltip('Add role'));
+      },
+      capture: find.byType(MaterialApp),
+    );
+  });
+
   testWidgets('phone: profile card sheet', (tester) async {
     await _render(
       tester,

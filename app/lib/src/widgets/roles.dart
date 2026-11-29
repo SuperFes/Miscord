@@ -18,6 +18,116 @@ Color roleColor(BuildContext context, MemberRole role) {
       };
 }
 
+/// A server role's colour, or the muted text colour for none.
+Color serverRoleColor(BuildContext context, ServerRole role) => parseHexColor(role.color) ?? context.colors.textMuted;
+
+/// A "Roles" submenu with every role that can be handed out, ticked where
+/// [userId] has it; picking one gives it or takes it away.
+Widget rolesSubmenu(
+  BuildContext context,
+  ServerRoles roles,
+  String userId,
+  void Function(ServerRole role, bool has) onSet,
+) {
+  final c = context.colors;
+  return SubmenuButton(
+    leadingIcon: Icon(Icons.shield_outlined, size: 18, color: c.textMuted),
+    style: SubmenuButton.styleFrom(minimumSize: const Size(200, 36)),
+    menuChildren: [
+      for (final role in roles.roles.where((r) => !r.everyone))
+        MenuItemButton(
+          onPressed: () => onSet(role, !role.members.contains(userId)),
+          leadingIcon: _RoleDot(color: serverRoleColor(context, role)),
+          trailingIcon: role.members.contains(userId) ? Icon(Icons.check_rounded, size: 18, color: c.accent) : null,
+          style: MenuItemButton.styleFrom(minimumSize: const Size(200, 36)),
+          child: Text(
+            role.name,
+            style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+          ),
+        ),
+    ],
+    child: Text(
+      'Roles',
+      style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+    ),
+  );
+}
+
+class _RoleDot extends StatelessWidget {
+  const _RoleDot({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: 18,
+    child: Center(
+      child: Container(
+        width: 12,
+        height: 12,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      ),
+    ),
+  );
+}
+
+/// One of someone's roles on their profile card: a dot in its colour and
+/// its name. Removable ones show an ✕ in place of the dot on hover, and
+/// a tap takes the role away.
+class ServerRoleChip extends StatefulWidget {
+  const ServerRoleChip({super.key, required this.role, this.onRemove});
+
+  final ServerRole role;
+  final VoidCallback? onRemove;
+
+  @override
+  State<ServerRoleChip> createState() => _ServerRoleChipState();
+}
+
+class _ServerRoleChipState extends State<ServerRoleChip> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final color = serverRoleColor(context, widget.role);
+    final onRemove = widget.onRemove;
+    final chip = Container(
+      height: 26,
+      padding: const EdgeInsets.fromLTRB(4, 0, 10, 0),
+      decoration: ShapeDecoration(
+        color: _hover && onRemove != null ? c.hover : c.elevated,
+        shape: context.shapes.control(6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_hover && onRemove != null)
+            SizedBox.square(dimension: 18, child: Icon(Icons.close_rounded, size: 14, color: c.text))
+          else
+            _RoleDot(color: color),
+          const SizedBox(width: 2),
+          Text(
+            widget.role.name,
+            style: TextStyle(color: c.text, fontSize: 13, fontWeight: FontWeight.w500),
+          ),
+        ],
+      ),
+    );
+    if (onRemove == null) return chip;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: Tooltip(
+        message: 'Remove ${widget.role.name}',
+        waitDuration: const Duration(milliseconds: 600),
+        child: GestureDetector(onTap: onRemove, child: chip),
+      ),
+    );
+  }
+}
+
 /// The small icon that goes with a role: a crown for the owner, a shield
 /// for staff, a dot for anything else.
 class RoleIcon extends StatelessWidget {
@@ -101,7 +211,16 @@ class RoleBadge extends StatelessWidget {
 
 /// The right-hand column: a channel's members grouped by role.
 class MemberList extends StatelessWidget {
-  const MemberList({super.key, required this.groups, this.fill = false, this.onMessage, this.onShowProfile, this.me});
+  const MemberList({
+    super.key,
+    required this.groups,
+    this.fill = false,
+    this.onMessage,
+    this.onShowProfile,
+    this.me,
+    this.roles,
+    this.onSetRole,
+  });
 
   /// Null while loading.
   final List<MemberGroup>? groups;
@@ -117,10 +236,18 @@ class MemberList extends StatelessWidget {
   final void Function(Member member, Offset at)? onShowProfile;
   final String? me;
 
+  /// The server's roles; members' menus can give and take them when we
+  /// may manage them.
+  final ServerRoles? roles;
+  final void Function(Member member, ServerRole role, bool has)? onSetRole;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final presence = PresenceScope.maybeOf(context);
+    final roles = this.roles;
+    final onSetRole = this.onSetRole;
+    final managing = roles != null && roles.canManage && onSetRole != null && roles.roles.any((r) => !r.everyone);
     final groups = switch (this.groups) {
       final groups? when presence != null => splitByPresence(groups, presence),
       final groups => groups,
@@ -158,6 +285,8 @@ class MemberList extends StatelessWidget {
                       offline: presence?.of(m.userId)?.activity == Activity.offline,
                       onMessage: m.userId == me || onMessage == null ? null : () => onMessage!(m),
                       onShowProfile: onShowProfile == null ? null : (at) => onShowProfile!(m, at),
+                      roles: managing ? roles : null,
+                      onSetRole: managing ? (role, has) => onSetRole(m, role, has) : null,
                     ),
                 ],
               ],
@@ -167,7 +296,14 @@ class MemberList extends StatelessWidget {
 }
 
 class _MemberRow extends StatefulWidget {
-  const _MemberRow({required this.member, this.offline = false, this.onMessage, this.onShowProfile});
+  const _MemberRow({
+    required this.member,
+    this.offline = false,
+    this.onMessage,
+    this.onShowProfile,
+    this.roles,
+    this.onSetRole,
+  });
 
   final Member member;
 
@@ -175,6 +311,8 @@ class _MemberRow extends StatefulWidget {
   final bool offline;
   final VoidCallback? onMessage;
   final ValueChanged<Offset>? onShowProfile;
+  final ServerRoles? roles;
+  final void Function(ServerRole role, bool has)? onSetRole;
 
   @override
   State<_MemberRow> createState() => _MemberRowState();
@@ -190,20 +328,25 @@ class _MemberRowState extends State<_MemberRow> {
     final role = m.role;
     final color = role == null ? c.textMuted : roleColor(context, role);
     final onMessage = widget.onMessage;
+    final roles = widget.roles;
+    final onSetRole = widget.onSetRole;
+    final hasMenu = onMessage != null || (roles != null && onSetRole != null);
     void menu(Offset position) => showContextMenu(context, position, [
-      MenuItemButton(
-        onPressed: onMessage,
-        leadingIcon: Icon(Icons.chat_bubble_outline_rounded, size: 18, color: c.textMuted),
-        style: MenuItemButton.styleFrom(minimumSize: const Size(200, 36)),
-        child: Text(
-          'Message',
-          style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+      if (onMessage != null)
+        MenuItemButton(
+          onPressed: onMessage,
+          leadingIcon: Icon(Icons.chat_bubble_outline_rounded, size: 18, color: c.textMuted),
+          style: MenuItemButton.styleFrom(minimumSize: const Size(200, 36)),
+          child: Text(
+            'Message',
+            style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+          ),
         ),
-      ),
+      if (roles != null && onSetRole != null) rolesSubmenu(context, roles, m.userId, onSetRole),
     ]);
     final onShowProfile = widget.onShowProfile;
     return MouseRegion(
-      cursor: onMessage == null && onShowProfile == null ? MouseCursor.defer : SystemMouseCursors.click,
+      cursor: !hasMenu && onShowProfile == null ? MouseCursor.defer : SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
       child: GestureDetector(
@@ -213,11 +356,11 @@ class _MemberRowState extends State<_MemberRow> {
                 final box = context.findRenderObject() as RenderBox;
                 onShowProfile(Offset(box.localToGlobal(Offset.zero).dx, d.globalPosition.dy));
               }
-            : onMessage == null
+            : !hasMenu
             ? null
             : (d) => menu(d.globalPosition),
-        onSecondaryTapUp: onMessage == null ? null : (d) => menu(d.globalPosition),
-        onLongPressStart: onMessage == null ? null : (d) => menu(d.globalPosition),
+        onSecondaryTapUp: !hasMenu ? null : (d) => menu(d.globalPosition),
+        onLongPressStart: !hasMenu ? null : (d) => menu(d.globalPosition),
         child: Tooltip(
           message: m.userId,
           waitDuration: const Duration(milliseconds: 600),

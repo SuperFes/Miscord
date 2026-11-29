@@ -1,9 +1,12 @@
+import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/media.dart';
 import 'package:miscord/src/rust/api/types.dart';
 import 'package:miscord/src/screens/roles_screen.dart';
 import 'package:miscord/src/theme.dart';
+import 'package:miscord/src/widgets/profile_card.dart';
+import 'package:miscord/src/widgets/roles.dart';
 
 import 'screenshots/fake_client.dart';
 
@@ -29,7 +32,144 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
+const _kai = '@kai:example.org';
+
+Future<void> _card(WidgetTester tester, FakeClient client, {String userId = _kai, MemberRole? role}) async {
+  tester.view.physicalSize = const Size(900, 1000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: buildTheme(Brightness.dark),
+      home: Scaffold(
+        body: MediaScope(
+          cache: MediaCache(FixtureMedia()),
+          child: Center(
+            child: ProfileCard(
+              user: (userId: userId, name: null, avatarUrl: null, role: role),
+              load: () => client.userCard(userId: userId),
+              loadRoles: () => client.serverRoles(serverId: '!haven'),
+              setRole: (roleId, has) =>
+                  client.setRoleMembers(serverId: '!haven', roleId: roleId, userIds: [userId], has: has),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await _settle(tester);
+}
+
+Future<void> _memberList(WidgetTester tester, FakeClient client, List<String> calls) async {
+  tester.view.physicalSize = const Size(900, 1000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: buildTheme(Brightness.dark),
+      home: Scaffold(
+        body: MediaScope(
+          cache: MediaCache(FixtureMedia()),
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: MemberList(
+              groups: const [
+                MemberGroup(
+                  name: 'Members',
+                  members: [Member(userId: _kai, name: 'Kai')],
+                ),
+              ],
+              roles: client.serverRolesValue,
+              onSetRole: (m, role, has) => calls.add('${has ? 'give' : 'take'} ${role.id} ${m.userId}'),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+}
+
 void main() {
+  testWidgets('a profile card lists someone\'s roles, and gives and takes them', (tester) async {
+    final client = FakeClient();
+    await _card(tester, client);
+    expect(find.text('ROLES'), findsOneWidget);
+    expect(find.text('Moderator'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Add role'));
+    await _settle(tester);
+    // Only roles they don't have are offered.
+    expect(find.widgetWithText(MenuItemButton, 'Moderator'), findsNothing);
+    await tester.tap(find.widgetWithText(MenuItemButton, 'Event Host'));
+    await _settle(tester);
+    expect(client.serverCalls, ['give !role-host $_kai']);
+    expect(find.byType(ServerRoleChip), findsNWidgets(2));
+
+    await tester.tap(find.widgetWithText(ServerRoleChip, 'Moderator'));
+    await _settle(tester);
+    expect(client.serverCalls.last, 'take !role-mod $_kai');
+    expect(find.text('Moderator'), findsNothing);
+  });
+
+  testWidgets('without roles, a card shows their power in the room beside "+"', (tester) async {
+    final client = FakeClient();
+    await _card(
+      tester,
+      client,
+      userId: '@mira:example.org',
+      role: MemberRole(name: 'Owner', rank: 100),
+    );
+    expect(find.text('ROLES'), findsOneWidget);
+    expect(find.text('ROLE'), findsNothing);
+    expect(find.text('Owner'), findsOneWidget);
+    expect(find.byTooltip('Add role'), findsOneWidget);
+  });
+
+  testWidgets('without the power to, a card only lists roles', (tester) async {
+    final client = FakeClient()..serverRolesValue = ServerRoles(roles: sampleRoles.roles, canManage: false);
+    await _card(tester, client);
+    expect(find.text('Moderator'), findsOneWidget);
+    expect(find.byTooltip('Add role'), findsNothing);
+    await tester.tap(find.text('Moderator'));
+    await _settle(tester);
+    expect(client.serverCalls, isEmpty);
+  });
+
+  testWidgets('roles are given and taken from a member\'s menu', (tester) async {
+    final calls = <String>[];
+    await _memberList(tester, FakeClient(), calls);
+    await tester.tap(find.text('Kai'), buttons: kSecondaryButton);
+    await _settle(tester);
+    await tester.tap(find.text('Roles'));
+    await _settle(tester);
+    // Kai is a moderator: ticked.
+    expect(
+      find.descendant(of: find.widgetWithText(MenuItemButton, 'Moderator'), matching: find.byIcon(Icons.check_rounded)),
+      findsOneWidget,
+    );
+    expect(find.text('@everyone'), findsNothing);
+    await tester.tap(find.text('Contributor'));
+    await _settle(tester);
+    expect(calls, ['give !role-dev $_kai']);
+
+    await tester.tap(find.text('Kai'), buttons: kSecondaryButton);
+    await _settle(tester);
+    await tester.tap(find.text('Roles'));
+    await _settle(tester);
+    await tester.tap(find.text('Moderator'));
+    await _settle(tester);
+    expect(calls.last, 'take !role-mod $_kai');
+  });
+
+  testWidgets('a member\'s menu has no roles without the power to give them', (tester) async {
+    final client = FakeClient()..serverRolesValue = ServerRoles(roles: sampleRoles.roles, canManage: false);
+    await _memberList(tester, client, []);
+    await tester.tap(find.text('Kai'), buttons: kSecondaryButton);
+    await _settle(tester);
+    expect(find.text('Roles'), findsNothing);
+  });
+
   testWidgets('roles are listed most senior first, with how many have each', (tester) async {
     await _roles(tester, FakeClient());
     expect(find.text('ROLES — 3'), findsOneWidget);

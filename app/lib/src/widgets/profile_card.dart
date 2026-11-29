@@ -8,6 +8,7 @@ import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import 'avatar.dart';
+import 'notify_menu.dart' show showContextMenu;
 import 'roles.dart';
 
 /// Below this width the card slides up as a sheet instead of popping up
@@ -22,7 +23,9 @@ const _avatarSize = 88.0;
 typedef KnownUser = ({String userId, String? name, String? avatarUrl, MemberRole? role});
 
 /// Show someone's profile card next to [at] (where they were clicked), or
-/// as a bottom sheet on a phone.
+/// as a bottom sheet on a phone. Given the [serverId] they were clicked in,
+/// the card lists their roles there, and lets those who may hand roles out
+/// give and take them; [onRolesChanged] follows each change.
 Future<void> showProfileCard(
   BuildContext context, {
   required MiscordClient client,
@@ -30,6 +33,8 @@ Future<void> showProfileCard(
   Offset? at,
   VoidCallback? onMessage,
   VoidCallback? onEdit,
+  String? serverId,
+  VoidCallback? onRolesChanged,
 }) {
   // The card is a route above HomeScreen, outside its media cache and presence.
   final media = MediaScope.maybeOf(context);
@@ -46,6 +51,13 @@ Future<void> showProfileCard(
     final child = ProfileCard(
       user: user,
       load: () => client.userCard(userId: user.userId),
+      loadRoles: serverId == null ? null : () => client.serverRoles(serverId: serverId),
+      setRole: serverId == null
+          ? null
+          : (roleId, has) async {
+              await client.setRoleMembers(serverId: serverId, roleId: roleId, userIds: [user.userId], has: has);
+              onRolesChanged?.call();
+            },
       sheet: sheet,
       onMessage: closing(onMessage),
       onEdit: closing(onEdit),
@@ -116,6 +128,8 @@ class ProfileCard extends StatefulWidget {
     super.key,
     required this.user,
     required this.load,
+    this.loadRoles,
+    this.setRole,
     this.sheet = false,
     this.panel = false,
     this.onMessage,
@@ -126,6 +140,12 @@ class ProfileCard extends StatefulWidget {
 
   /// Fetches the full profile; the card shows [user] until it arrives.
   final Future<UserCard> Function() load;
+
+  /// Fetches the roles of the server they were clicked in, if any.
+  final Future<ServerRoles> Function()? loadRoles;
+
+  /// Gives them a role or takes it away.
+  final Future<void> Function(String roleId, bool has)? setRole;
 
   /// Fills a bottom sheet instead of floating.
   final bool sheet;
@@ -141,6 +161,7 @@ class ProfileCard extends StatefulWidget {
 
 class _ProfileCardState extends State<ProfileCard> {
   UserCard? _card;
+  ServerRoles? _roles;
 
   @override
   void initState() {
@@ -151,6 +172,30 @@ class _ProfileCardState extends State<ProfileCard> {
           if (mounted) setState(() => _card = card);
         })
         .catchError((Object e) => debugPrint('profile of ${widget.user.userId}: $e'));
+    widget.loadRoles
+        ?.call()
+        .then((roles) {
+          if (mounted) setState(() => _roles = roles);
+        })
+        .catchError((Object e) => debugPrint('roles for ${widget.user.userId}: $e'));
+  }
+
+  /// Shown as done at once, and put back if it fails.
+  Future<void> _setRole(ServerRole role, bool has) async {
+    final before = _roles;
+    if (before == null) return;
+    final userId = widget.user.userId;
+    setState(() => _roles = _withMember(before, role.id, userId, has));
+    try {
+      await widget.setRole!(role.id, has);
+    } catch (e) {
+      debugPrint('role ${role.id} for $userId: $e');
+      if (!mounted) return;
+      setState(() => _roles = _withMember(_roles ?? before, role.id, userId, !has));
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(content: Text(has ? 'Couldn\'t give ${role.name}: $e' : 'Couldn\'t take ${role.name} away: $e')),
+      );
+    }
   }
 
   @override
@@ -167,9 +212,28 @@ class _ProfileCardState extends State<ProfileCard> {
       panel: widget.panel,
       onMessage: widget.onMessage,
       onEdit: widget.onEdit,
+      roles: _roles,
+      onSetRole: widget.setRole == null || _roles?.canManage != true ? null : _setRole,
     );
   }
 }
+
+ServerRoles _withMember(ServerRoles roles, String roleId, String userId, bool has) => ServerRoles(
+  canManage: roles.canManage,
+  roles: [
+    for (final r in roles.roles)
+      r.id != roleId
+          ? r
+          : ServerRole(
+              id: r.id,
+              name: r.name,
+              color: r.color,
+              permissions: r.permissions,
+              members: has ? ({...r.members, userId}.toList()..sort()) : [...r.members.where((m) => m != userId)],
+              everyone: r.everyone,
+            ),
+  ],
+);
 
 /// The card's look, from plain values; the editor's preview uses it too.
 class ProfileCardView extends StatelessWidget {
@@ -184,6 +248,8 @@ class ProfileCardView extends StatelessWidget {
     this.panel = false,
     this.onMessage,
     this.onEdit,
+    this.roles,
+    this.onSetRole,
     this.banner,
     this.avatar,
   });
@@ -199,6 +265,12 @@ class ProfileCardView extends StatelessWidget {
   final bool panel;
   final VoidCallback? onMessage;
   final VoidCallback? onEdit;
+
+  /// The roles of the server they were clicked in; theirs are listed.
+  final ServerRoles? roles;
+
+  /// Gives or takes a role, from the ROLES section; null when we may not.
+  final void Function(ServerRole role, bool has)? onSetRole;
 
   /// Pictures picked in the editor but not uploaded yet.
   final ImageProvider? banner;
@@ -219,6 +291,11 @@ class ProfileCardView extends StatelessWidget {
     final bio = card?.bio;
     final offset = card?.utcOffsetMinutes;
     final presence = PresenceScope.maybeOf(context)?.of(userId);
+    final assignable = [...?roles?.roles.where((r) => !r.everyone)];
+    final held = [...assignable.where((r) => r.members.contains(userId))];
+    final addable = [...assignable.where((r) => !r.members.contains(userId))];
+    final onSetRole = this.onSetRole;
+    final rolesShown = held.isNotEmpty || (onSetRole != null && addable.isNotEmpty);
 
     Widget section(String title, Widget body) => Padding(
       padding: const EdgeInsets.only(top: 12),
@@ -237,7 +314,24 @@ class ProfileCardView extends StatelessWidget {
 
     final details = [
       if (bio != null) section('ABOUT ME', SelectableText(bio, style: TextStyle(color: c.text, fontSize: 14))),
-      if (role case final role?)
+      if (rolesShown)
+        section(
+          'ROLES',
+          Wrap(
+            spacing: 4,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              // Their power in the room (Owner, Admin) when no role gives them one.
+              if ((role, held.isEmpty) case (final role?, true)) RoleBadge(role: role),
+              for (final r in held)
+                ServerRoleChip(role: r, onRemove: onSetRole == null ? null : () => onSetRole(r, false)),
+              if (onSetRole != null && addable.isNotEmpty)
+                _AddRoleButton(roles: addable, onAdd: (r) => onSetRole(r, true)),
+            ],
+          ),
+        ),
+      if ((role, rolesShown) case (final role?, false))
         section(
           'ROLE',
           Align(
@@ -372,6 +466,43 @@ class ProfileCardView extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The "+" after someone's roles: a menu of the roles they don't have yet.
+class _AddRoleButton extends StatelessWidget {
+  const _AddRoleButton({required this.roles, required this.onAdd});
+
+  final List<ServerRole> roles;
+  final ValueChanged<ServerRole> onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Tooltip(
+      message: 'Add role',
+      child: Material(
+        color: c.elevated,
+        shape: context.shapes.control(6),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTapUp: (d) => showContextMenu(context, d.globalPosition, [
+            for (final r in roles)
+              MenuItemButton(
+                onPressed: () => onAdd(r),
+                leadingIcon: Icon(Icons.circle, size: 12, color: serverRoleColor(context, r)),
+                style: MenuItemButton.styleFrom(minimumSize: const Size(180, 36)),
+                child: Text(
+                  r.name,
+                  style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+                ),
+              ),
+          ]),
+          onTap: () {},
+          child: SizedBox(width: 26, height: 26, child: Icon(Icons.add_rounded, size: 16, color: c.textMuted)),
         ),
       ),
     );

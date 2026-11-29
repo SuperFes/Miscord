@@ -5,6 +5,7 @@ import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import '../widgets/avatar.dart';
+import '../widgets/roles.dart' show serverRoleColor;
 import '../widgets/server_setup.dart' show FieldLabel;
 import 'profile_editor.dart' show AccentPicker, UnsavedBar;
 
@@ -25,9 +26,6 @@ const permissionInfo = <Permission, (String, String)>{
     'Every permission, and power over everything in the server. Give it carefully.',
   ),
 };
-
-/// A role's colour, or the muted text colour for none.
-Color serverRoleColor(BuildContext context, ServerRole role) => parseHexColor(role.color) ?? context.colors.textMuted;
 
 /// A server's roles, most senior first: create, reorder and open one.
 class RolesScreen extends StatefulWidget {

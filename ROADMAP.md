@@ -301,7 +301,9 @@ gets as close as it can and says what's different.
         every role), so moderators made in other clients keep their powers
   - [x] Member lists grouped by role and names in role colours, from the
         same event
-  - [ ] Give roles from the member list and profile card
+  - [x] Give roles from the member list (right-click → Roles) and the
+        profile card (its ROLES section: "+" to add, click a role to take
+        it away), for those who may manage roles
   - [ ] Mentionable roles (`@Moderator`)
   - [ ] Per-channel permission overrides (`com.miscord.overrides`, already
         compiled into power levels; no UI yet)
