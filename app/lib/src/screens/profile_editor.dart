@@ -1,7 +1,6 @@
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show listEquals;
-import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../profiles.dart' show nameColorOn;
@@ -14,6 +13,7 @@ import '../widgets/decorations.dart';
 import '../widgets/nameplates.dart';
 import '../widgets/emoji_picker.dart';
 import '../widgets/profile_card.dart';
+import '../widgets/server_setup.dart' show pickPicture;
 
 /// Accent colours offered as swatches; any `#rrggbb` can be typed too.
 const accentSwatches = [
@@ -49,7 +49,7 @@ const nameColorSwatches = [
 ];
 
 /// Matches `BIO_MAX` in `miscord_core::profiles`.
-const _bioMax = 400;
+const bioMax = 400;
 
 /// Below this width the preview sits above the form instead of beside it.
 const _sideBySide = 820.0;
@@ -177,19 +177,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
 
   bool get _dirty => _edits.isNotEmpty || _avatar != null || _banner != null;
 
-  Future<(Uint8List, String)?> _pick() async {
-    final pick = widget.pickImage;
-    if (pick != null) return pick();
-    const images = XTypeGroup(
-      label: 'Images',
-      extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp'],
-      mimeTypes: ['image/png', 'image/jpeg', 'image/gif', 'image/webp'],
-      uniformTypeIdentifiers: ['public.image'],
-    );
-    final file = await openFile(acceptedTypeGroups: const [images]);
-    if (file == null) return null;
-    return (await file.readAsBytes(), file.name);
-  }
+  Future<(Uint8List, String)?> _pick() => (widget.pickImage ?? pickPicture)();
 
   Future<void> _choose({required bool banner}) async {
     final picked = await _pick();
@@ -507,7 +495,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
           enabled: extras,
           minLines: 3,
           maxLines: 8,
-          maxLength: _bioMax,
+          maxLength: bioMax,
           decoration: field('Tell people a little about yourself'),
         ),
       ],

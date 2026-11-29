@@ -15,7 +15,7 @@ use futures_util::StreamExt;
 
 use crate::api::types::{
     AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, MutualServer, NameColor, NotifyLevel, Permission,
-    PresenceStatus, PrivacySettings, Profile, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerRoles, ServerTag, ServerTagState, SessionEvent, SignOut,
+    PresenceStatus, PrivacySettings, Profile, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerProfile, ServerRoles, ServerTag, ServerTagState, SessionEvent, SignOut,
     SyncStatus, UserCard, UserPresence, to_flags,
 };
 use crate::frb_generated::StreamSink;
@@ -441,6 +441,33 @@ impl MiscordClient {
     pub async fn server_name_color(&self, space_id: String) -> anyhow::Result<Option<NameColor>> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.server_name_color(&space_id).await }).await?.map(Into::into))
+    }
+
+    /// How we look in one server: a nickname, avatar, bio and banner of its
+    /// own over our profile's. Pictures are `mxc://` URIs from
+    /// [`Self::upload_picture`]; an empty profile goes back to our own.
+    pub async fn set_server_profile(&self, space_id: String, profile: ServerProfile) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_server_profile(&space_id, profile.into()).await }).await?)
+    }
+
+    /// The profile we set for a server; all unset when we haven't.
+    pub async fn server_profile(&self, space_id: String) -> anyhow::Result<ServerProfile> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.server_profile(&space_id).await }).await.into())
+    }
+
+    /// Uploads image bytes, giving their `mxc://` URI.
+    pub async fn upload_picture(&self, data: Vec<u8>, filename: String) -> anyhow::Result<String> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.upload_picture(data, &filename).await }).await?)
+    }
+
+    /// Someone's profile card as a server shows it: the bio and banner they
+    /// set for that server over their profile's.
+    pub async fn user_card_in(&self, user_id: String, server_id: String) -> anyhow::Result<UserCard> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.user_card_in(&user_id, &server_id).await }).await?.into())
     }
 
     /// A room's joined members grouped by role, most senior first. Pass the

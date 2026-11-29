@@ -1992,6 +1992,95 @@ async fn server_name_colours_stay_in_their_server() {
     assert_eq!(shown, None, "cleared");
 }
 
+/// A server profile's nickname and avatar land in our memberships of the
+/// server and its channels, its bio and banner beside them; they show in
+/// the member list and on our card there, outlive a change of display
+/// name, and go back to the profile's when cleared.
+#[tokio::test(flavor = "multi_thread")]
+async fn server_profiles_stay_in_their_server() {
+    use miscord_core::profiles::{ProfileEdit, ServerProfile};
+    use miscord_core::servers::{Access, ChannelKind};
+
+    let hs = homeserver_or_skip!();
+    let me = register(&hs, "nicked").await;
+    let session = start(&hs, &localpart(&me), &scratch_dir(), true).await;
+    let my_id = me.user_id().unwrap().to_string();
+    session.edit_profile(ProfileEdit::DisplayName(Some("Plain".into()))).await.unwrap();
+    let server = session.create_server("Nicks", None, Access::Invite, false).await.unwrap();
+    let channel = session.create_channel(&server, None, "chat", ChannelKind::Text, false).await.unwrap();
+    wait_for(&session, "the channel", |list| {
+        list.servers.iter().any(|s| s.space_id == server && s.all_channels().any(|c| c.room_id == channel && c.joined))
+    })
+    .await;
+
+    let not_a_picture = ServerProfile { avatar_url: Some("https://example.org/a.png".into()), ..Default::default() };
+    assert!(session.set_server_profile(&server, not_a_picture).await.is_err());
+    const PNG: &[u8] = include_bytes!("../../../../app/test/fixtures/landscape.png");
+    let banner = session.upload_picture(PNG.to_vec(), "banner.png").await.unwrap();
+    let profile = ServerProfile {
+        name: Some(" Captain ".into()),
+        bio: Some("Here for the raids".into()),
+        banner_url: Some(banner.clone()),
+        ..Default::default()
+    };
+    session.set_server_profile(&server, profile).await.unwrap();
+    let saved = session.server_profile(&server).await;
+    assert_eq!((saved.name.as_deref(), saved.banner_url.as_deref()), (Some("Captain"), Some(banner.as_str())));
+
+    let my_name = |groups: Vec<miscord_model::members::MemberGroup>| {
+        groups.into_iter().flat_map(|g| g.members).find(|m| m.user_id == my_id).map(|m| m.name)
+    };
+    let mut shown = None;
+    for _ in 0..50 {
+        shown = my_name(session.member_groups(&channel, Some(&server)).await.unwrap());
+        if shown.as_deref() == Some("Captain") {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    assert_eq!(shown.as_deref(), Some("Captain"), "the channel's member list shows the nickname");
+    let mut card = session.user_card_in(&my_id, &server).await.unwrap();
+    for _ in 0..50 {
+        if card.bio.as_deref() == Some("Here for the raids") {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        card = session.user_card_in(&my_id, &server).await.unwrap();
+    }
+    assert_eq!((card.bio.as_deref(), card.banner_url.as_deref()), (Some("Here for the raids"), Some(banner.as_str())));
+    assert_eq!(card.display_name.as_deref(), Some("Plain"), "the card keeps the profile's own name");
+    assert_eq!(session.user_card(&my_id).await.unwrap().bio, None, "outside the server, the profile's bio");
+
+    // The homeserver rewrites our memberships with our new name; Miscord
+    // puts the nickname back.
+    session.edit_profile(ProfileEdit::DisplayName(Some("Renamed".into()))).await.unwrap();
+    let room = <&matrix_sdk::ruma::RoomId>::try_from(channel.as_str()).unwrap();
+    let membership = || async {
+        use matrix_sdk::ruma::api::client::state::get_state_event_for_key;
+        let request = get_state_event_for_key::v3::Request::new(room.to_owned(), "m.room.member".into(), my_id.clone());
+        serde_json::from_str::<serde_json::Value>(me.send(request).await.unwrap().event_or_content.get()).unwrap()
+    };
+    // Wait for the rename to reach the room, then for Miscord to undo it.
+    tokio::time::sleep(Duration::from_secs(4)).await;
+    let mut member = membership().await;
+    for _ in 0..50 {
+        if member["displayname"] == "Captain" {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        member = membership().await;
+    }
+    assert_eq!(member["displayname"], "Captain", "{member}");
+    assert_eq!(member["com.miscord.server_profile"]["bio"], "Here for the raids", "{member}");
+
+    // Cleared, it's the profile's name again.
+    session.set_server_profile(&server, ServerProfile::default()).await.unwrap();
+    let member = membership().await;
+    assert_eq!(member["displayname"], "Renamed", "{member}");
+    assert!(member.get("com.miscord.server_profile").is_none(), "{member}");
+    assert!(session.server_profile(&server).await.is_empty());
+}
+
 /// A server's tag, worn by its members: people in the server see the tag
 /// as the server has it now, and everyone else the copy in the profile.
 #[tokio::test(flavor = "multi_thread")]

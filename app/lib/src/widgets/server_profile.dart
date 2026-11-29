@@ -1,26 +1,33 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../profiles.dart';
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
-import '../screens/profile_editor.dart' show NameColorPicker;
+import '../screens/profile_editor.dart' show NameColorPicker, bioMax;
 import '../theme.dart';
 import 'avatar.dart';
+import 'profile_card.dart';
 import 'server_setup.dart';
 import 'server_tags.dart';
 
-/// How you look in one server: a name colour of its own over your
-/// profile's, and whether you wear its tag everywhere.
+/// How you look in one server: a nickname, avatar, banner, bio and name
+/// colour of its own over your profile's, and whether you wear its tag
+/// everywhere.
 Future<void> showServerProfileDialog(BuildContext context, MiscordClient client, Server server) => showDialog<void>(
   context: context,
   builder: (_) => ServerProfileDialog(client: client, server: server, profiles: ProfileScope.read(context)),
 );
 
 class ServerProfileDialog extends StatefulWidget {
-  const ServerProfileDialog({super.key, required this.client, required this.server, this.profiles});
+  const ServerProfileDialog({super.key, required this.client, required this.server, this.profiles, this.pickImage});
 
   final MiscordClient client;
   final Server server;
+
+  /// Overrides the file picker, for tests.
+  final PickImage? pickImage;
 
   /// For your name in the samples.
   final ProfileStore? profiles;
@@ -29,7 +36,23 @@ class ServerProfileDialog extends StatefulWidget {
   State<ServerProfileDialog> createState() => _ServerProfileDialogState();
 }
 
+/// A picture being changed: a new one, or back to the profile's.
+sealed class _Picture {}
+
+class _NewPicture extends _Picture {
+  _NewPicture(this.bytes, this.filename);
+  final Uint8List bytes;
+  final String filename;
+}
+
+class _ProfilesPicture extends _Picture {}
+
 class _ServerProfileDialogState extends State<ServerProfileDialog> {
+  ServerProfile _savedProfile = const ServerProfile();
+  final _nickname = TextEditingController();
+  final _bio = TextEditingController();
+  _Picture? _avatar;
+  _Picture? _banner;
   NameColor? _saved;
   NameColor? _color;
   ServerTagState? _tag;
@@ -43,18 +66,32 @@ class _ServerProfileDialogState extends State<ServerProfileDialog> {
   @override
   void initState() {
     super.initState();
+    for (final c in [_nickname, _bio]) {
+      c.addListener(() => setState(() {}));
+    }
     _load();
+  }
+
+  @override
+  void dispose() {
+    _nickname.dispose();
+    _bio.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
     try {
       final id = widget.server.spaceId;
-      final (color, tag) = await (
+      final (profile, color, tag) = await (
+        widget.client.serverProfile(spaceId: id),
         widget.client.serverNameColor(spaceId: id),
         widget.client.serverTag(serverId: id),
       ).wait;
       if (mounted) {
         setState(() {
+          _savedProfile = profile;
+          _nickname.text = profile.name ?? '';
+          _bio.text = profile.bio ?? '';
           _saved = _color = color;
           _tag = tag;
           _wear = tag.wearing;
@@ -78,6 +115,20 @@ class _ServerProfileDialogState extends State<ServerProfileDialog> {
     });
     try {
       final id = widget.server.spaceId;
+      if (_profileChanged) {
+        Future<String?> picture(_Picture? picture, String? saved) async => switch (picture) {
+          _NewPicture(:final bytes, :final filename) => widget.client.uploadPicture(data: bytes, filename: filename),
+          _ProfilesPicture() => null,
+          null => saved,
+        };
+        final profile = ServerProfile(
+          name: _value(_nickname),
+          avatarUrl: await picture(_avatar, _savedProfile.avatarUrl),
+          bio: _value(_bio),
+          bannerUrl: await picture(_banner, _savedProfile.bannerUrl),
+        );
+        await widget.client.setServerProfile(spaceId: id, profile: profile);
+      }
       if (_color != _saved) await widget.client.setServerNameColor(spaceId: id, color: _color);
       if (_wearChanged) {
         await widget.client.wearServerTag(serverId: _wear ? id : null);
@@ -97,6 +148,105 @@ class _ServerProfileDialogState extends State<ServerProfileDialog> {
 
   bool get _wearChanged => _tag != null && _wear != _tag!.wearing;
 
+  String? _value(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
+
+  bool get _profileChanged =>
+      _avatar != null ||
+      _banner != null ||
+      _value(_nickname) != _savedProfile.name ||
+      _value(_bio) != _savedProfile.bio;
+
+  /// The picture shown for [picture]: a new one, the server's, or none to
+  /// fall back to the profile's.
+  String? _url(_Picture? picture, String? saved) => picture == null ? saved : null;
+
+  Future<void> _choose({required bool banner}) async {
+    final picked = await (widget.pickImage ?? pickPicture)();
+    if (picked == null || !mounted) return;
+    setState(() {
+      final picture = _NewPicture(picked.$1, picked.$2);
+      if (banner) {
+        _banner = picture;
+      } else {
+        _avatar = picture;
+      }
+    });
+  }
+
+  /// How the server will show your card once saved.
+  Widget _preview() {
+    final own = widget.profiles?.of(_me);
+    final avatarUrl = _url(_avatar, _savedProfile.avatarUrl) ?? (_avatar is _NewPicture ? null : own?.avatarUrl);
+    final bannerUrl = _url(_banner, _savedProfile.bannerUrl) ?? (_banner is _NewPicture ? null : own?.bannerUrl);
+    final card = UserCard(
+      userId: _me,
+      displayName: own?.displayName,
+      avatarUrl: avatarUrl,
+      pronouns: own?.pronouns,
+      bio: _value(_bio) ?? own?.bio,
+      bannerUrl: bannerUrl,
+      accentColor: own?.accentColor,
+      themeColors: own?.themeColors ?? const [],
+      avatarDecoration: own?.avatarDecoration,
+      nameplate: own?.nameplate,
+      serverTag: own?.serverTag,
+      nameColor: own?.nameColor,
+      status: own?.status,
+      timeZone: own?.timeZone,
+      utcOffsetMinutes: own?.utcOffsetMinutes,
+    );
+    return ProfileCardView(
+      userId: _me,
+      name: _value(_nickname) ?? own?.displayName,
+      avatarUrl: avatarUrl,
+      card: card,
+      avatar: switch (_avatar) {
+        _NewPicture(:final bytes) => MemoryImage(bytes),
+        _ => null,
+      },
+      banner: switch (_banner) {
+        _NewPicture(:final bytes) => MemoryImage(bytes),
+        _ => null,
+      },
+    );
+  }
+
+  Widget _pictureButtons({required bool banner}) {
+    final current = banner ? _banner : _avatar;
+    final saved = banner ? _savedProfile.bannerUrl : _savedProfile.avatarUrl;
+    final own = switch (current) {
+      _NewPicture() => true,
+      _ProfilesPicture() => false,
+      null => saved != null,
+    };
+    final enabled = !_loading && !_working;
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        FilledButton.tonal(
+          // The theme's filled buttons stretch to fill their row.
+          style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+          onPressed: enabled ? () => _choose(banner: banner) : null,
+          child: Text(banner ? 'Change banner' : 'Change avatar'),
+        ),
+        if (own)
+          TextButton(
+            onPressed: enabled
+                ? () => setState(() {
+                    if (banner) {
+                      _banner = _ProfilesPicture();
+                    } else {
+                      _avatar = _ProfilesPicture();
+                    }
+                  })
+                : null,
+            child: const Text('Use your profile\'s'),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -112,11 +262,45 @@ class _ServerProfileDialogState extends State<ServerProfileDialog> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Center(
+            child: SizedBox(width: profileCardWidth, child: _preview()),
+          ),
+          const SizedBox(height: 20),
+          FieldLabel('Nickname'),
+          TextField(
+            controller: _nickname,
+            enabled: !_loading && !_working,
+            maxLength: 32,
+            decoration: InputDecoration(
+              hintText: displayName(_me, widget.profiles?.of(_me)?.displayName),
+              counterText: '',
+            ),
+          ),
+          const SizedBox(height: 16),
+          FieldLabel('Avatar'),
+          _pictureButtons(banner: false),
+          const SizedBox(height: 16),
+          FieldLabel('Banner'),
+          _pictureButtons(banner: true),
+          const SizedBox(height: 16),
+          FieldLabel('About me'),
+          TextField(
+            controller: _bio,
+            enabled: !_loading && !_working,
+            minLines: 2,
+            maxLines: 5,
+            maxLength: bioMax,
+            decoration: InputDecoration(
+              hintText: widget.profiles?.of(_me)?.bio ?? 'What people in this server should know about you',
+              hintMaxLines: 2,
+            ),
+          ),
+          const SizedBox(height: 16),
           FieldLabel('Name colour'),
           NameColorPicker(
             enabled: !_loading && !_working,
             userId: _me,
-            name: displayName(_me, widget.profiles?.of(_me)?.displayName),
+            name: _value(_nickname) ?? displayName(_me, widget.profiles?.of(_me)?.displayName),
             value: _color,
             noneLabel: 'Your profile\'s colour',
             fallback: widget.profiles?.of(_me)?.nameColor,
@@ -156,7 +340,7 @@ class _ServerProfileDialogState extends State<ServerProfileDialog> {
         WorkingButton(
           label: 'Save',
           working: _working,
-          onPressed: _loading || (_color == _saved && !_wearChanged) ? null : _save,
+          onPressed: _loading || (_color == _saved && !_wearChanged && !_profileChanged) ? null : _save,
         ),
       ],
     );

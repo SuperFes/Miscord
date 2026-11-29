@@ -1360,6 +1360,26 @@ class FakeClient implements MiscordClient {
   @override
   Future<void> wearServerTag({String? serverId}) async => worn.add(serverId);
 
+  /// Server profiles saved, by space.
+  final serverProfiles = <String, ServerProfile>{};
+
+  @override
+  Future<ServerProfile> serverProfile({required String spaceId}) async =>
+      serverProfiles[spaceId] ?? const ServerProfile();
+
+  @override
+  Future<void> setServerProfile({required String spaceId, required ServerProfile profile}) async =>
+      serverProfiles[spaceId] = profile;
+
+  @override
+  Future<NameColor?> serverNameColor({required String spaceId}) async => null;
+
+  @override
+  Future<String> uploadPicture({required List<int> data, required String filename}) async => 'mxc://fake/$filename';
+
+  @override
+  Future<UserCard> userCardIn({required String userId, required String serverId}) async => sampleCard(userId);
+
   @override
   Future<void> setServerListed({required String serverId, required bool listed}) async =>
       serverCalls.add('listed $serverId $listed');

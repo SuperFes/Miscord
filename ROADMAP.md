@@ -287,8 +287,11 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
           list, its tag on your name) they're drawn together, as the
           channel list and user panel do now
     - [ ] Pick which server's tag to wear in the profile editor too
-  - [ ] Per-server profiles: a nickname, avatar, banner and bio per server
-        (room member events, with the extras in `com.miscord.*`)
+  - [x] Per-server profiles: a nickname, avatar, banner and bio per server,
+        from "Server profile" with a preview of the card (the spec's
+        per-room name and avatar in member events, the bio and banner
+        beside them in `com.miscord.server_profile`; put back when the
+        homeserver rewrites them)
   - [ ] Animated avatars, banners and emoji play on hover (Matrix already
         allows them; Nitro charges for it)
   - [ ] Super reactions: a burst of the emoji when you react, shown to

@@ -191,6 +191,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SearchFilters dco_decode_box_autoadd_search_filters(dynamic raw);
 
   @protected
+  ServerProfile dco_decode_box_autoadd_server_profile(dynamic raw);
+
+  @protected
   ServerTag dco_decode_box_autoadd_server_tag(dynamic raw);
 
   @protected
@@ -488,6 +491,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ServerList dco_decode_server_list(dynamic raw);
 
   @protected
+  ServerProfile dco_decode_server_profile(dynamic raw);
+
+  @protected
   ServerRole dco_decode_server_role(dynamic raw);
 
   @protected
@@ -717,6 +723,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SearchFilters sse_decode_box_autoadd_search_filters(SseDeserializer deserializer);
+
+  @protected
+  ServerProfile sse_decode_box_autoadd_server_profile(SseDeserializer deserializer);
 
   @protected
   ServerTag sse_decode_box_autoadd_server_tag(SseDeserializer deserializer);
@@ -1016,6 +1025,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ServerList sse_decode_server_list(SseDeserializer deserializer);
 
   @protected
+  ServerProfile sse_decode_server_profile(SseDeserializer deserializer);
+
+  @protected
   ServerRole sse_decode_server_role(SseDeserializer deserializer);
 
   @protected
@@ -1263,6 +1275,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_search_filters(SearchFilters self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_server_profile(ServerProfile self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_server_tag(ServerTag self, SseSerializer serializer);
@@ -1560,6 +1575,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_server_list(ServerList self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_server_profile(ServerProfile self, SseSerializer serializer);
 
   @protected
   void sse_encode_server_role(ServerRole self, SseSerializer serializer);

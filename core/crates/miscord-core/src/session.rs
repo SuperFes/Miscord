@@ -939,7 +939,7 @@ impl Session {
     /// and moves our profile's old field names. Once per session.
     fn start_search_sweep(&self) {
         if !self.profile_moved.swap(true, Ordering::SeqCst) {
-            self.restore_server_name_colors(std::time::Duration::ZERO);
+            self.restore_server_looks(std::time::Duration::ZERO);
             let client = self.client.clone();
             tokio::spawn(async move {
                 if let Err(e) = crate::profiles::migrate(&client).await {
@@ -2210,7 +2210,7 @@ impl Session {
         let renamed = matches!(edit, crate::profiles::ProfileEdit::DisplayName(_));
         crate::profiles::edit(&self.client, edit).await?;
         if renamed {
-            self.restore_server_name_colors(RESTORE_NAME_COLORS_AFTER);
+            self.restore_server_looks(RESTORE_NAME_COLORS_AFTER);
         }
         Ok(())
     }
@@ -2224,7 +2224,7 @@ impl Session {
         let avatar = which == crate::profiles::ProfileImage::Avatar;
         crate::profiles::set_image(&self.client, which, image).await?;
         if avatar {
-            self.restore_server_name_colors(RESTORE_NAME_COLORS_AFTER);
+            self.restore_server_looks(RESTORE_NAME_COLORS_AFTER);
         }
         Ok(())
     }
@@ -2267,10 +2267,61 @@ impl Session {
         Ok(crate::profiles::server_name_colors(&self.client).await.remove(space_id))
     }
 
-    /// Puts our server name colours back into our memberships, in the
-    /// background: the homeserver drops them when our name or avatar
-    /// changes, and channels joined since need them too.
-    fn restore_server_name_colors(&self, after: std::time::Duration) {
+    /// How we look in one server, over our profile: a nickname, avatar,
+    /// bio and banner of its own, set in our membership of the server and
+    /// each of its channels we're in, and remembered in the account to be
+    /// put back when the homeserver rewrites them. An empty profile goes
+    /// back to our own.
+    pub async fn set_server_profile(&self, space_id: &str, profile: crate::profiles::ServerProfile) -> Result<()> {
+        let profile = profile.checked()?;
+        let space = self.joined_room(space_id)?;
+        crate::profiles::remember_server_profile(&self.client, space_id, &profile).await?;
+        let global = crate::profiles::global_name_and_avatar(&self.client).await?;
+        for room in std::iter::once(space).chain(self.server_rooms(space_id)) {
+            crate::profiles::put_server_look(&room, Some(&profile), None, &global).await?;
+        }
+        Ok(())
+    }
+
+    /// The profile we set for a server; empty when we haven't.
+    pub async fn server_profile(&self, space_id: &str) -> crate::profiles::ServerProfile {
+        crate::profiles::server_profiles(&self.client).await.remove(space_id).unwrap_or_default()
+    }
+
+    /// Uploads a picture for later use, such as a server avatar, giving its
+    /// `mxc://` URI.
+    pub async fn upload_picture(&self, data: Vec<u8>, filename: &str) -> Result<String> {
+        Ok(crate::media::upload_picture(&self.client, data, filename).await?.to_string())
+    }
+
+    /// Someone's profile card as a server shows it: the bio and banner they
+    /// set for it over their profile's.
+    pub async fn user_card_in(&self, user_id: &str, server_id: &str) -> Result<crate::profiles::UserCard> {
+        use matrix_sdk::deserialized_responses::RawAnySyncOrStrippedState;
+        use matrix_sdk::ruma::events::StateEventType;
+
+        let mut card = self.user_card(user_id).await?;
+        let Ok(space) = self.joined_room(server_id) else { return Ok(card) };
+        let Ok(Some(RawAnySyncOrStrippedState::Sync(raw))) =
+            space.get_state_event(StateEventType::RoomMember, user_id).await
+        else {
+            return Ok(card);
+        };
+        let event: serde_json::Value = serde_json::from_str(raw.json().get()).unwrap_or_default();
+        let content = event.get("content").cloned().unwrap_or_default();
+        if content.get("membership").and_then(serde_json::Value::as_str) != Some("join") {
+            return Ok(card);
+        }
+        let extras = crate::profiles::ServerProfile::extras_of(&content);
+        card.bio = extras.bio.or(card.bio);
+        card.banner_url = extras.banner_url.or(card.banner_url);
+        Ok(card)
+    }
+
+    /// Puts our server profiles and name colours back into our memberships,
+    /// in the background: the homeserver rewrites them when our name or
+    /// avatar changes, and channels joined since need them too.
+    fn restore_server_looks(&self, after: std::time::Duration) {
         let rooms: Vec<(String, Vec<matrix_sdk::Room>)> = self
             .servers
             .borrow()
@@ -2288,11 +2339,23 @@ impl Session {
         tokio::spawn(async move {
             tokio::time::sleep(after).await;
             let colors = crate::profiles::server_name_colors(&client).await;
+            let profiles = crate::profiles::server_profiles(&client).await;
+            if colors.is_empty() && profiles.is_empty() {
+                return;
+            }
+            let global = match crate::profiles::global_name_and_avatar(&client).await {
+                Ok(global) => global,
+                Err(e) => return warn!("couldn't fetch our profile to put server profiles back: {e}"),
+            };
             for (space, rooms) in rooms {
-                let Some(name) = colors.get(&space) else { continue };
+                let profile = profiles.get(&space);
+                let color = colors.get(&space).map(|c| Some(c.clone()));
+                if profile.is_none() && color.is_none() {
+                    continue;
+                }
                 for room in rooms {
-                    if let Err(e) = crate::profiles::set_room_name_color(&room, Some(name.clone())).await {
-                        warn!("couldn't put the name colour back in {}: {e}", room.room_id());
+                    if let Err(e) = crate::profiles::put_server_look(&room, profile, color.clone(), &global).await {
+                        warn!("couldn't put our server profile back in {}: {e}", room.room_id());
                     }
                 }
             }

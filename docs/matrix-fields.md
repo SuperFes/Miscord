@@ -35,6 +35,16 @@ comes before the profile's colour there. Homeservers drop it from those
 events when the user's name or avatar changes, so Miscord also keeps it in
 account data (below) and puts it back.
 
+A server profile (a nickname, avatar, bio and banner for one server) goes
+in the user's `m.room.member` event in the server's space and each of its
+channels. The nickname and avatar are the spec's own per-room
+`displayname` and `avatar_url`, so every client shows them. The bio and
+banner sit beside them as `com.miscord.server_profile`:
+`{"bio": "…", "banner_url": "mxc://…"}`, either optional, read from the
+space's member event over the profile's. Homeservers rewrite member events
+with the profile's name and avatar when those change, so Miscord keeps
+server profiles in account data too (below) and puts them back.
+
 Miscord 0.5 and earlier wrote pronouns, bio and banner as
 `com.miscord.pronouns`, `com.miscord.bio` and `com.miscord.banner` (plain
 strings). Those are still read, and moved to the keys above the next time
@@ -109,6 +119,7 @@ Miscord device agrees.
 |---|---|
 | `com.miscord.presence` | `{"status": "online" \| "idle" \| "invisible"}`: the status chosen in the user menu |
 | `com.miscord.server_name_colors` | `{"servers": {"!space:example.org": {"on_dark": "#ffd866", "on_light": "#8a6100"}}}`: the name colour picked for each server, to put back in the user's memberships when the homeserver drops it |
+| `com.miscord.server_profiles` | `{"servers": {"!space:example.org": {"name": "Captain", "avatar_url": "mxc://…", "bio": "…", "banner_url": "mxc://…"}}}`: the profile set for each server, any part optional, to put back in the user's memberships when the homeserver rewrites them |
 | `com.miscord.closed_dms` | `{"rooms": {"!room:example.org": 1764400000000}}`: closed DMs, each with the newest message's timestamp (ms) when it was closed; a newer message reopens it |
 
 ## Also from the spec and proposals

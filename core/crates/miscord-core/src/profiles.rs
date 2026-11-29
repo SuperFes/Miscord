@@ -199,9 +199,27 @@ fn name_color_value(name: Option<NameColor>) -> Result<Option<Value>> {
 /// MSC4522 puts per-room colours); `None` clears it. Nothing is sent when
 /// it's already so.
 pub async fn set_room_name_color(room: &matrix_sdk::Room, name: Option<NameColor>) -> Result<()> {
+    let value = name_color_value(name)?;
+    edit_own_membership(room, |content| put_name_color(content, value)).await
+}
+
+fn put_name_color(content: &mut serde_json::Map<String, Value>, value: Option<Value>) {
+    for key in NAME_COLOR.stable.into_iter().chain([NAME_COLOR.write]) {
+        content.remove(key);
+    }
+    if let Some(value) = value {
+        content.insert(NAME_COLOR.write.to_owned(), value);
+    }
+}
+
+/// Changes our member event in `room` with `change`, sending it only if
+/// anything changed.
+pub async fn edit_own_membership(
+    room: &matrix_sdk::Room,
+    change: impl FnOnce(&mut serde_json::Map<String, Value>),
+) -> Result<()> {
     use matrix_sdk::ruma::api::client::state::get_state_event_for_key;
 
-    let value = name_color_value(name)?;
     let me = room.own_user_id().to_owned();
     // Asked fresh: the homeserver rewrites our memberships when our name or
     // avatar changes, which may not have reached us yet.
@@ -211,15 +229,159 @@ pub async fn set_room_name_color(room: &matrix_sdk::Room, name: Option<NameColor
         return Err(Error::Profile("membership without content".into()));
     };
     let before = content.clone();
-    for key in NAME_COLOR.stable.into_iter().chain([NAME_COLOR.write]) {
-        content.remove(key);
-    }
-    if let Some(value) = value {
-        content.insert(NAME_COLOR.write.to_owned(), value);
-    }
+    change(&mut content);
     if content != before {
         room.send_state_event_raw("m.room.member", me.as_str(), Value::Object(content)).await?;
     }
+    Ok(())
+}
+
+/// What a server's bio and banner go under in our member events there.
+pub const SERVER_PROFILE: &str = "com.miscord.server_profile";
+
+/// How we look in one server, over our profile: each part left unset comes
+/// from the profile. The name and avatar are the spec's per-room ones in
+/// our member events; the bio and banner sit beside them under
+/// [`SERVER_PROFILE`].
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ServerProfile {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub avatar_url: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bio: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub banner_url: Option<String>,
+}
+
+/// The longest nickname, as Discord allows.
+pub const NICKNAME_MAX: usize = 32;
+
+impl ServerProfile {
+    /// Tidied: blanks dropped, a long name or bio cut short, and anything
+    /// that isn't an `mxc://` picture refused.
+    pub fn checked(self) -> Result<Self> {
+        let picture = |url: Option<String>| match trimmed(url) {
+            Some(url) if url.starts_with("mxc://") => Ok(Some(url)),
+            Some(url) => Err(Error::Profile(format!("{url} isn't an mxc:// picture"))),
+            None => Ok(None),
+        };
+        Ok(Self {
+            name: trimmed(self.name).map(|n| n.chars().take(NICKNAME_MAX).collect()),
+            avatar_url: picture(self.avatar_url)?,
+            bio: trimmed(self.bio).map(|b| b.chars().take(BIO_MAX).collect()),
+            banner_url: picture(self.banner_url)?,
+        })
+    }
+
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
+
+    /// The bio and banner from a member event's content, tidied.
+    pub fn extras_of(content: &Value) -> Self {
+        let extras = content.get(SERVER_PROFILE);
+        Self {
+            bio: text(extras.and_then(|e| e.get("bio"))),
+            banner_url: mxc(extras.and_then(|e| e.get("banner_url"))),
+            ..Self::default()
+        }
+    }
+
+    /// Puts this into our member event's content, with `global` (our
+    /// profile's name and avatar) where it has no name or avatar.
+    fn put(&self, content: &mut serde_json::Map<String, Value>, global: &(Option<String>, Option<String>)) {
+        let name = self.name.as_ref().or(global.0.as_ref());
+        let avatar = self.avatar_url.as_ref().or(global.1.as_ref());
+        for (key, value) in [("displayname", name), ("avatar_url", avatar)] {
+            match value {
+                Some(value) => content.insert(key.to_owned(), Value::String(value.clone())),
+                None => content.remove(key),
+            };
+        }
+        let mut extras = serde_json::Map::new();
+        extras.extend(self.bio.clone().map(|b| ("bio".to_owned(), Value::String(b))));
+        extras.extend(self.banner_url.clone().map(|b| ("banner_url".to_owned(), Value::String(b))));
+        if extras.is_empty() {
+            content.remove(SERVER_PROFILE);
+        } else {
+            content.insert(SERVER_PROFILE.to_owned(), Value::Object(extras));
+        }
+    }
+}
+
+/// Our profile's own name and avatar, for what a server profile leaves unset.
+pub async fn global_name_and_avatar(client: &Client) -> Result<(Option<String>, Option<String>)> {
+    use matrix_sdk::ruma::api::client::profile::{AvatarUrl, DisplayName};
+    let profile = client.account().fetch_user_profile().await?;
+    Ok((
+        profile.get_static::<DisplayName>().ok().flatten(),
+        profile.get_static::<AvatarUrl>().ok().flatten().map(|u| u.to_string()),
+    ))
+}
+
+/// Our membership in `room` as a server's profile and name colour have it,
+/// either of them left alone when `None`.
+pub async fn put_server_look(
+    room: &matrix_sdk::Room,
+    profile: Option<&ServerProfile>,
+    color: Option<Option<NameColor>>,
+    global: &(Option<String>, Option<String>),
+) -> Result<()> {
+    let color = color.map(name_color_value).transpose()?;
+    edit_own_membership(room, |content| {
+        if let Some(profile) = profile {
+            profile.put(content, global);
+        }
+        if let Some(color) = color {
+            put_name_color(content, color);
+        }
+    })
+    .await
+}
+
+/// Where we remember each server's profile, by space ID, so it can be put
+/// back in our memberships when the homeserver rewrites them, and in
+/// channels joined later.
+const SERVER_PROFILES: &str = "com.miscord.server_profiles";
+
+#[derive(Default, Serialize, Deserialize)]
+struct ServerProfiles {
+    #[serde(default)]
+    servers: std::collections::BTreeMap<String, Value>,
+}
+
+/// The profile we set for each server, by space ID.
+pub async fn server_profiles(client: &Client) -> std::collections::BTreeMap<String, ServerProfile> {
+    use matrix_sdk::ruma::events::GlobalAccountDataEventType;
+    let Ok(Some(raw)) = client.account().account_data_raw(GlobalAccountDataEventType::from(SERVER_PROFILES)).await
+    else {
+        return Default::default();
+    };
+    let stored: ServerProfiles = serde_json::from_str(raw.json().get()).unwrap_or_default();
+    stored
+        .servers
+        .into_iter()
+        .filter_map(|(space, value)| {
+            let profile = serde_json::from_value::<ServerProfile>(value).ok()?.checked().ok()?;
+            (!profile.is_empty()).then_some((space, profile))
+        })
+        .collect()
+}
+
+/// Remembers a server's profile, or forgets it when it's empty.
+pub async fn remember_server_profile(client: &Client, space_id: &str, profile: &ServerProfile) -> Result<()> {
+    use matrix_sdk::ruma::events::GlobalAccountDataEventType;
+    let mut all = server_profiles(client).await;
+    if profile.is_empty() {
+        all.remove(space_id);
+    } else {
+        all.insert(space_id.to_owned(), profile.clone());
+    }
+    let servers = all.into_iter().map(|(space, p)| Ok((space, serde_json::to_value(p)?))).collect::<Result<_>>()?;
+    let raw = matrix_sdk::ruma::serde::Raw::new(&ServerProfiles { servers })?.cast_unchecked();
+    client.account().set_account_data_raw(GlobalAccountDataEventType::from(SERVER_PROFILES), raw).await?;
     Ok(())
 }
 
@@ -587,6 +749,34 @@ mod tests {
 
     fn from(fields: Value) -> UserCard {
         card("@a:x", |f| fields.get(f).cloned())
+    }
+
+    #[test]
+    fn server_profiles_are_tidied_and_put_in_memberships() {
+        let long = "n".repeat(40);
+        let p = ServerProfile { name: Some(format!("  {long} ")), bio: Some("  ".into()), ..Default::default() };
+        let p = p.checked().unwrap();
+        assert_eq!(p.name.as_deref().map(str::len), Some(NICKNAME_MAX));
+        assert_eq!(p.bio, None);
+        assert!(ServerProfile { avatar_url: Some("https://x/a.png".into()), ..Default::default() }.checked().is_err());
+        assert!(ServerProfile { name: Some(" ".into()), ..Default::default() }.checked().unwrap().is_empty());
+
+        let global = (Some("Sam".to_owned()), Some("mxc://x/sam".to_owned()));
+        let mut content = json!({"membership": "join", "displayname": "Sam", "avatar_url": "mxc://x/sam"});
+        let mut map = content.as_object().unwrap().clone();
+        let p = ServerProfile { name: Some("Captain".into()), bio: Some("Here for raids".into()), ..Default::default() };
+        p.put(&mut map, &global);
+        content = Value::Object(map.clone());
+        assert_eq!(content["displayname"], "Captain");
+        assert_eq!(content["avatar_url"], "mxc://x/sam");
+        assert_eq!(ServerProfile::extras_of(&content).bio.as_deref(), Some("Here for raids"));
+
+        // Emptied, it goes back to the profile's name and drops the extras.
+        ServerProfile::default().put(&mut map, &global);
+        assert_eq!(Value::Object(map.clone()), json!({"membership": "join", "displayname": "Sam", "avatar_url": "mxc://x/sam"}));
+        ServerProfile::default().put(&mut map, &(None, None));
+        assert_eq!(Value::Object(map), json!({"membership": "join"}));
+        assert!(ServerProfile::extras_of(&json!({SERVER_PROFILE: {"bio": 5, "banner_url": "http://x"}})).is_empty());
     }
 
     #[test]

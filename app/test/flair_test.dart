@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +11,7 @@ import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/themes.dart' show contrast;
 import 'package:miscord/src/widgets/decorations.dart';
 import 'package:miscord/src/widgets/nameplates.dart';
+import 'package:miscord/src/widgets/profile_card.dart' show ProfileCardView;
 import 'package:miscord/src/widgets/roles.dart';
 import 'package:miscord/src/widgets/server_profile.dart';
 import 'package:miscord/src/widgets/server_tags.dart';
@@ -41,6 +44,15 @@ class _EditingClient extends FakeClient {
   @override
   Future<void> editProfile({required ProfileEdit edit}) async => edits.add(edit);
 }
+
+/// A 1×1 transparent PNG.
+final _png = Uint8List.fromList([
+  0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52, //
+  0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4, //
+  0x89, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00, //
+  0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, //
+  0x42, 0x60, 0x82,
+]);
 
 Widget _app(Widget child) => MaterialApp(
   theme: buildTheme(Brightness.dark),
@@ -312,11 +324,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('How you look in Nerd Haven'), findsOneWidget);
 
+    await tester.ensureVisible(find.byTooltip('Sky'));
     await tester.tap(find.byTooltip('Sky'));
     await tester.pump();
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(client.saved, [('!haven', const NameColor(onDark: '#8fd3ff', onLight: '#0b5f99'))]);
+    // Only what changed is saved.
+    expect(client.serverProfiles, isEmpty);
     expect(find.text('Server profile'), findsNothing);
   });
 
@@ -333,13 +348,65 @@ void main() {
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    expect(find.descendant(of: find.byType(ServerTagChip), matching: find.text('NERD')), findsOneWidget);
+    expect(find.descendant(of: find.byType(SwitchListTile), matching: find.text('NERD')), findsOneWidget);
 
+    await tester.ensureVisible(find.byType(Switch));
     await tester.tap(find.byType(Switch));
     await tester.pump();
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(client.worn, ['!haven']);
+  });
+
+  testWidgets('a server profile saves a nickname, avatar and bio for that server', (tester) async {
+    final client = _ServerColorClient()
+      ..serverProfiles['!haven'] = const ServerProfile(bannerUrl: 'mxc://fake/old-banner');
+    final server = sampleServers.servers.first;
+    await tester.pumpWidget(
+      _app(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showDialog<void>(
+              context: context,
+              builder: (_) =>
+                  ServerProfileDialog(client: client, server: server, pickImage: () async => (_png, 'me.png')),
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    final nickname = find.byType(TextField).first;
+    await tester.enterText(nickname, '  Captain Sam ');
+    await tester.pump();
+    // The preview shows the nickname, with their own name beside the ID.
+    expect(find.descendant(of: find.byType(ProfileCardView), matching: find.text('Captain Sam')), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Change avatar'));
+    await tester.tap(find.text('Change avatar'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Change banner'));
+    // The banner goes back to the profile's.
+    await tester.tap(
+      find.descendant(
+        of: find.ancestor(of: find.text('Change banner'), matching: find.byType(Wrap)),
+        matching: find.text('Use your profile\'s'),
+      ),
+    );
+    await tester.pump();
+    await tester.enterText(find.byType(TextField).at(1), 'Raids on Thursdays');
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(
+      client.serverProfiles['!haven'],
+      const ServerProfile(name: 'Captain Sam', avatarUrl: 'mxc://fake/me.png', bio: 'Raids on Thursdays'),
+    );
+    expect(client.saved, isEmpty);
   });
 
   testWidgets('worn tags show beside names in the member list', (tester) async {

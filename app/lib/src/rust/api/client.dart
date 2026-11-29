@@ -272,6 +272,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// The name colour we picked for a server, if any.
   Future<NameColor?> serverNameColor({required String spaceId});
 
+  /// The profile we set for a server; all unset when we haven't.
+  Future<ServerProfile> serverProfile({required String spaceId});
+
   /// A server's roles, most senior first, and whether we may change them.
   Future<ServerRoles> serverRoles({required String serverId});
 
@@ -345,6 +348,11 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Set every joined channel of a server to `level`.
   Future<void> setServerNotifyLevel({required String spaceId, required NotifyLevel level});
 
+  /// How we look in one server: a nickname, avatar, bio and banner of its
+  /// own over our profile's. Pictures are `mxc://` URIs from
+  /// [`Self::upload_picture`]; an empty profile goes back to our own.
+  Future<void> setServerProfile({required String spaceId, required ServerProfile profile});
+
   /// A server's tag, or `None` to remove it.
   Future<void> setServerTag({required String serverId, ServerTag? tag});
 
@@ -370,8 +378,15 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// whoever was followed before.
   Future<void> trackPresence({required List<String> userIds});
 
+  /// Uploads image bytes, giving their `mxc://` URI.
+  Future<String> uploadPicture({required List<int> data, required String filename});
+
   /// Someone's profile card, fetched from their server.
   Future<UserCard> userCard({required String userId});
+
+  /// Someone's profile card as a server shows it: the bio and banner they
+  /// set for that server over their profile's.
+  Future<UserCard> userCardIn({required String userId, required String serverId});
 
   String? userId();
 

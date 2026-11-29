@@ -31,12 +31,14 @@ import 'package:miscord/src/screens/room_settings.dart';
 import 'package:miscord/src/screens/sessions_screen.dart';
 import 'package:miscord/src/screens/settings_screen.dart';
 import 'package:miscord/src/timeline/composer.dart';
+import 'package:miscord/src/profiles.dart';
+import 'package:miscord/src/widgets/server_profile.dart';
 import 'package:miscord/src/widgets/server_setup.dart';
 import 'package:miscord/src/timeline/message_list.dart';
 import 'package:miscord/src/timeline/threads.dart';
 import 'package:miscord/src/timeline/timeline_controller.dart';
 import 'package:miscord/src/timeline/uploads.dart';
-import 'package:miscord/src/rust/api/types.dart' show DeviceInfo, NotifyLevel, RoomSettings;
+import 'package:miscord/src/rust/api/types.dart' show DeviceInfo, NotifyLevel, RoomSettings, ServerProfile;
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/themes.dart';
 import 'package:miscord/src/timeline/search.dart';
@@ -402,6 +404,27 @@ Future<void> _renderCreateChannel(WidgetTester tester) async {
   // Past the button's fade from disabled.
   await tester.pump(const Duration(milliseconds: 300));
   await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/create_channel.png'));
+}
+
+/// How Sam looks in Nerd Haven: a nickname, banner and bio of their own.
+Future<void> _renderServerProfile(WidgetTester tester) async {
+  final client = FakeClient()
+    ..serverProfiles['!haven'] = const ServerProfile(
+      name: 'Sam the Synth Tech',
+      bio: 'Ask me about patch cables, MIDI clocks and why the bass is out of tune.',
+      bannerUrl: 'mxc://example.org/landscape',
+    );
+  final profiles = ProfileStore(client);
+  addTearDown(profiles.dispose);
+  profiles.of(me);
+  await _renderDialog(
+    tester,
+    ServerProfileDialog(client: client, server: sampleServers.servers.first, profiles: profiles),
+    height: 700,
+  );
+  await tester.pump(const Duration(milliseconds: 200));
+  await _settleImages(tester);
+  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/server_profile.png'));
 }
 
 /// Inviting to an open server: one person invited, the link below.
@@ -816,6 +839,8 @@ void main() {
   testWidgets('invite people to a server', _renderInvitePeople);
 
   testWidgets('server settings', _renderServerSettings);
+
+  testWidgets('server profile: a nickname, banner and bio', _renderServerProfile);
 
   testWidgets('roles and a role being edited', _renderRoles);
 

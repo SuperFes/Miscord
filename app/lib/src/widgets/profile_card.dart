@@ -53,7 +53,9 @@ Future<void> showProfileCard(
           };
     final child = ProfileCard(
       user: user,
-      load: () => client.userCard(userId: user.userId),
+      load: serverId == null
+          ? () => client.userCard(userId: user.userId)
+          : () => client.userCardIn(userId: user.userId, serverId: serverId),
       loadRoles: serverId == null ? null : () => client.serverRoles(serverId: serverId),
       setRole: serverId == null
           ? null
@@ -424,6 +426,9 @@ class ProfileCardView extends StatelessWidget {
                         Wrap(
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
+                            // A nickname in a server: their own name too.
+                            if (card?.displayName case final global? when name != null && global != name)
+                              Text('$global  ·  ', style: TextStyle(color: c.textMuted, fontSize: 13)),
                             GestureDetector(
                               onTap: () => Clipboard.setData(ClipboardData(text: userId)),
                               child: Tooltip(

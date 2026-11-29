@@ -506,6 +506,30 @@ impl From<miscord_core::profiles::UserCard> for UserCard {
     }
 }
 
+/// How we look in one server, over our profile; anything unset comes from
+/// the profile.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ServerProfile {
+    pub name: Option<String>,
+    /// `mxc://`.
+    pub avatar_url: Option<String>,
+    pub bio: Option<String>,
+    /// `mxc://`.
+    pub banner_url: Option<String>,
+}
+
+impl From<miscord_core::profiles::ServerProfile> for ServerProfile {
+    fn from(p: miscord_core::profiles::ServerProfile) -> Self {
+        Self { name: p.name, avatar_url: p.avatar_url, bio: p.bio, banner_url: p.banner_url }
+    }
+}
+
+impl From<ServerProfile> for miscord_core::profiles::ServerProfile {
+    fn from(p: ServerProfile) -> Self {
+        Self { name: p.name, avatar_url: p.avatar_url, bio: p.bio, banner_url: p.banner_url }
+    }
+}
+
 /// One change to our own profile. `None` clears the field.
 #[derive(Debug, Clone)]
 pub enum ProfileEdit {
