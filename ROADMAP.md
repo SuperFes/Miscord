@@ -194,15 +194,20 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
       and a "server guide" welcome page (rules, starter channels, roles to
       pick), kept in a `com.miscord.server` state event on the space so any
       Miscord sees it; other clients ignore it
-- [ ] **Activities, Root-style**: apps that live inside a server or channel
-      and know who's there. Built on Matrix widgets (MSC2762/MSC2764, what
-      Element Call runs on): a widget gets the room's members and can send
-      and read events it's allowed to, so a game, whiteboard or tool sees
-      the players in the channel
-  - [ ] Game sessions: start a session in a channel (a `com.miscord.session`
-        event with game, slots and time), others join from the card, the
-        session gets its own thread and a who's-in list; ends and archives
-        itself
+- [ ] **Apps in servers, Root-style**: Root ships built-in apps (Raid
+      Planner, Task Tracker, a sticker wall) and lets communities write their
+      own in JavaScript. Matrix widgets (MSC2762/MSC2764, what Element Call
+      runs on) are the same idea: a web app pinned to a room that knows who's
+      there and can send and read the events it's allowed to, so they work
+      in any widget-capable client too
+  - [ ] Raid / session planner: schedule a group session in a channel (a
+        `com.miscord.session` event: game, time, slots by role such as
+        tank/healer/DPS), sign up or bench from the card, reminders, its
+        own thread and a who's-in list; archives itself afterwards
+  - [ ] Task tracker per server: a board of tasks with owners and status,
+        kept in room state so everyone sees the same board
+  - [ ] Add any widget to a channel as a tab beside chat and pins, with a
+        permission prompt for what it may see and send
   - [ ] "Playing …" rich presence beside your status, set by hand or by a
         game/launcher integration (a profile field, like status)
   - [ ] Scheduled events for a server (Discord's Events): time, channel,
