@@ -31,12 +31,19 @@ class SearchFilters {
   /// Sent before this.
   final BigInt? before;
 
-  const SearchFilters({required this.senders, required this.has, this.after, this.before});
+  const SearchFilters({
+    required this.senders,
+    required this.has,
+    this.after,
+    this.before,
+  });
 
-  static Future<SearchFilters> default_() => RustLib.instance.api.crateApiSearchSearchFiltersDefault();
+  static Future<SearchFilters> default_() =>
+      RustLib.instance.api.crateApiSearchSearchFiltersDefault();
 
   @override
-  int get hashCode => senders.hashCode ^ has.hashCode ^ after.hashCode ^ before.hashCode;
+  int get hashCode =>
+      senders.hashCode ^ has.hashCode ^ after.hashCode ^ before.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -65,5 +72,8 @@ class SearchPage {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is SearchPage && runtimeType == other.runtimeType && results == other.results && more == other.more;
+      other is SearchPage &&
+          runtimeType == other.runtimeType &&
+          results == other.results &&
+          more == other.more;
 }

@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../themes.dart' show legible;
 import 'avatar.dart';
 import 'decorations.dart';
+import 'nameplates.dart';
 import 'notify_menu.dart' show showContextMenu;
 
 /// Colour for a role: its own, else a default for the built-in ones, made
@@ -379,34 +380,40 @@ class _MemberRowState extends State<_MemberRow> {
           waitDuration: const Duration(milliseconds: 600),
           child: Container(
             height: 44,
-            padding: const EdgeInsets.symmetric(horizontal: 8),
             decoration: ShapeDecoration(color: _hover ? c.hover : Colors.transparent, shape: context.shapes.control()),
-            child: Row(
-              children: [
-                Opacity(
-                  opacity: widget.offline && !_hover ? 0.4 : 1,
-                  child: FlairAvatar(userId: m.userId, name: m.name, mxc: m.avatarUrl, size: 32, play: _hover),
-                ),
-                const SizedBox(width: 10),
-                Flexible(
-                  child: Text(
-                    m.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: (color ?? (_hover ? c.text : c.textMuted)).withValues(
-                        alpha: widget.offline && !_hover ? 0.4 : 1,
-                      ),
-                      fontWeight: FontWeight.w500,
-                      fontSize: 15,
+            child: FlairNameplate(
+              userId: m.userId,
+              opacity: widget.offline && !_hover ? 0.4 : 1,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Row(
+                  children: [
+                    Opacity(
+                      opacity: widget.offline && !_hover ? 0.4 : 1,
+                      child: FlairAvatar(userId: m.userId, name: m.name, mxc: m.avatarUrl, size: 32, play: _hover),
                     ),
-                  ),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Text(
+                        m.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: (color ?? (_hover ? c.text : c.textMuted)).withValues(
+                            alpha: widget.offline && !_hover ? 0.4 : 1,
+                          ),
+                          fontWeight: FontWeight.w500,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ),
+                    if (role?.name == 'Owner') ...[
+                      const SizedBox(width: 6),
+                      RoleIcon(role: role!, color: c.warning, size: 14),
+                    ],
+                  ],
                 ),
-                if (role?.name == 'Owner') ...[
-                  const SizedBox(width: 6),
-                  RoleIcon(role: role!, color: c.warning, size: 14),
-                ],
-              ],
+              ),
             ),
           ),
         ),

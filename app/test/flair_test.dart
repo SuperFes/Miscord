@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/media.dart';
@@ -7,6 +8,7 @@ import 'package:miscord/src/screens/profile_editor.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/themes.dart' show contrast;
 import 'package:miscord/src/widgets/decorations.dart';
+import 'package:miscord/src/widgets/nameplates.dart';
 import 'package:miscord/src/widgets/roles.dart';
 import 'package:miscord/src/widgets/server_profile.dart';
 
@@ -167,6 +169,110 @@ void main() {
     expect(client.edits, hasLength(2));
     expect(client.edits, contains(const ProfileEdit.themeColors(['#ff7a59', '#8e2de2'])));
     expect(client.edits, contains(const ProfileEdit.avatarDecoration('halo')));
+  });
+
+  testWidgets('the editor saves a nameplate', (tester) async {
+    tester.view.physicalSize = const Size(1100, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final client = _EditingClient();
+    await tester.pumpWidget(_app(ProfileEditor(client: client)));
+    await tester.pump();
+    await tester.pump();
+
+    await tester.tap(find.byTooltip('Northern Lights'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save changes'));
+    await tester.pumpAndSettle();
+
+    expect(client.edits, [const ProfileEdit.nameplate('lights')]);
+  });
+
+  testWidgets('the member list draws nameplates behind those who have one', (tester) async {
+    final store = ProfileStore(FakeClient());
+    addTearDown(store.dispose);
+    store
+      ..of('@mira:example.org')
+      ..of('@theo:example.org');
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpWidget(
+      _app(
+        ProfileScope(
+          store: store,
+          child: Scaffold(
+            body: MemberList(
+              groups: [
+                MemberGroup(
+                  name: 'Members',
+                  members: [
+                    Member(userId: '@mira:example.org', name: 'Mira'),
+                    Member(userId: '@theo:example.org', name: 'Theo'),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+    final plates = find.byType(NameplateBackdrop);
+    expect(plates, findsOneWidget);
+    expect(find.descendant(of: plates, matching: find.text('Mira')), findsOneWidget);
+    expect(tester.widget<NameplateBackdrop>(plates).nameplate, 'stars');
+  });
+
+  testWidgets('a nameplate moves while hovered and settles after', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        const Center(
+          child: NameplateBackdrop(
+            nameplate: 'tide',
+            colors: [Colors.red, Colors.green, Colors.blue],
+            child: SizedBox(width: 200, height: 44),
+          ),
+        ),
+      ),
+    );
+    expect(tester.hasRunningAnimations, isFalse);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(tester.getCenter(find.byType(NameplateBackdrop)));
+    await tester.pump(const Duration(seconds: 10));
+    expect(tester.hasRunningAnimations, isTrue);
+    await mouse.moveTo(Offset.zero);
+    await tester.pumpAndSettle();
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('nameplates stay still for reduced motion, and unknown ones draw nothing', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        const MediaQuery(
+          data: MediaQueryData(disableAnimations: true),
+          child: Center(
+            child: NameplateBackdrop(
+              nameplate: 'tide',
+              colors: [Colors.red, Colors.green, Colors.blue],
+              playOnShow: true,
+              child: SizedBox(width: 200, height: 44),
+            ),
+          ),
+        ),
+      ),
+    );
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: tester.getCenter(find.byType(NameplateBackdrop)));
+    await tester.pump();
+    expect(tester.hasRunningAnimations, isFalse);
+
+    await tester.pumpWidget(
+      _app(const NameplateBackdrop(nameplate: 'from-the-future', colors: [], child: Text('name'))),
+    );
+    expect(find.text('name'), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is CustomPaint && w.painter is NameplatePainter), findsNothing);
   });
 
   testWidgets('the editor saves a name colour, typed or picked', (tester) async {

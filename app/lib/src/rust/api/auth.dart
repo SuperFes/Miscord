@@ -16,12 +16,15 @@ Future<LoginOptions> loginOptions({required String server}) =>
 
 /// Starts signing in through the browser: open [`PendingLogin::url`], then
 /// call [`PendingLogin::finish`]. Save [`MiscordClient::session_json`] after.
-Future<PendingLogin> startOauthLogin({required String dataDir, required String homeserver, String? storePassphrase}) =>
-    RustLib.instance.api.crateApiAuthStartOauthLogin(
-      dataDir: dataDir,
-      homeserver: homeserver,
-      storePassphrase: storePassphrase,
-    );
+Future<PendingLogin> startOauthLogin({
+  required String dataDir,
+  required String homeserver,
+  String? storePassphrase,
+}) => RustLib.instance.api.crateApiAuthStartOauthLogin(
+  dataDir: dataDir,
+  homeserver: homeserver,
+  storePassphrase: storePassphrase,
+);
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PendingLogin>>
 abstract class PendingLogin implements RustOpaqueInterface {
@@ -47,7 +50,11 @@ class LoginOptions {
   /// Username and password.
   final bool password;
 
-  const LoginOptions({required this.homeserver, required this.oauth, required this.password});
+  const LoginOptions({
+    required this.homeserver,
+    required this.oauth,
+    required this.password,
+  });
 
   @override
   int get hashCode => homeserver.hashCode ^ oauth.hashCode ^ password.hashCode;

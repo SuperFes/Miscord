@@ -97,6 +97,7 @@ class ProfileStore extends ChangeNotifier {
 /// Whether two cards draw the same: only the flair matters to lists.
 bool _sameFlair(UserCard? a, UserCard? b) =>
     a?.avatarDecoration == b?.avatarDecoration &&
+    a?.nameplate == b?.nameplate &&
     a?.accentColor == b?.accentColor &&
     (a?.themeColors.join() ?? '') == (b?.themeColors.join() ?? '') &&
     a?.nameColor == b?.nameColor;

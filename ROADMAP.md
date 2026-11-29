@@ -269,7 +269,8 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
     - [x] In the member list, beside messages and on the user panel, playing
           on hover
     - [ ] Profile effects across the whole card
-  - [ ] Nameplates: a picture or gradient behind your name in member lists
+  - [x] Nameplates: a picture or gradient behind your name in member lists
+        (eight built-in ones in the profile's colours, moving on hover)
   - [x] Name colours of your own, as [MSC4522] proposes
         (`eu.she-a.color`, a colour for dark themes and one for light),
         below role colours

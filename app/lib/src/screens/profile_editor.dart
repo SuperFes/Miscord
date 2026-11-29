@@ -11,6 +11,7 @@ import '../theme.dart';
 import '../themes.dart' show legible;
 import '../widgets/avatar.dart';
 import '../widgets/decorations.dart';
+import '../widgets/nameplates.dart';
 import '../widgets/emoji_picker.dart';
 import '../widgets/profile_card.dart';
 
@@ -92,6 +93,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
   String? _accent;
   List<String> _theme = const [];
   String? _decoration;
+  String? _nameplate;
   NameColor? _nameColor;
   _Picture? _avatar;
   _Picture? _banner;
@@ -140,6 +142,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
     _accentText.text = _accent ?? '';
     _theme = card?.themeColors ?? const [];
     _decoration = card?.avatarDecoration;
+    _nameplate = card?.nameplate;
     _nameColor = card?.nameColor;
     _avatar = null;
     _banner = null;
@@ -165,6 +168,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
         if (_accent != saved.accentColor) ProfileEdit.accentColor(_accent),
         if (!listEquals(_theme, saved.themeColors)) ProfileEdit.themeColors(_theme),
         if (_decoration != saved.avatarDecoration) ProfileEdit.avatarDecoration(_decoration),
+        if (_nameplate != saved.nameplate) ProfileEdit.nameplate(_nameplate),
         if (_nameColor != saved.nameColor) ProfileEdit.nameColor(_nameColor),
         if (status?.emoji != saved.status?.emoji || status?.text != saved.status?.text) ProfileEdit.status(status),
       ],
@@ -247,6 +251,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
       accentColor: _accent,
       themeColors: _theme,
       avatarDecoration: _decoration,
+      nameplate: _nameplate,
       nameColor: _nameColor,
       status: status,
       timeZone: saved?.timeZone,
@@ -450,6 +455,17 @@ class _ProfileEditorState extends State<ProfileEditor> {
           colors: decorationColors(theme: _theme, accent: _accent, fallback: c.accent),
           value: _decoration,
           onChanged: (id) => setState(() => _decoration = id),
+        ),
+        label('NAMEPLATE', hint: 'Behind your name in member lists'),
+        NameplatePicker(
+          enabled: extras,
+          userId: _me,
+          name: displayName(_me, _value(_name)),
+          avatarUrl: _avatar == null ? _saved?.avatarUrl : null,
+          nameColor: nameColorOn(_nameColor, c.chat),
+          colors: decorationColors(theme: _theme, accent: _accent, fallback: c.accent),
+          value: _nameplate,
+          onChanged: (id) => setState(() => _nameplate = id),
         ),
         label('STATUS'),
         Row(
@@ -967,6 +983,107 @@ class DecorationPicker extends StatelessWidget {
     return Opacity(
       opacity: enabled ? 1 : 0.5,
       child: Wrap(spacing: 8, runSpacing: 8, children: [tile(null), for (final d in avatarDecorations) tile(d)]),
+    );
+  }
+}
+
+/// The built-in nameplates, each behind your own name as the member list
+/// shows it.
+class NameplatePicker extends StatelessWidget {
+  const NameplatePicker({
+    super.key,
+    required this.enabled,
+    required this.userId,
+    required this.name,
+    required this.avatarUrl,
+    required this.nameColor,
+    required this.colors,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final bool enabled;
+  final String userId;
+  final String name;
+  final String? avatarUrl;
+  final Color? nameColor;
+  final List<Color> colors;
+  final String? value;
+  final ValueChanged<String?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    Widget tile(Nameplate? plate) {
+      final selected = value == plate?.id;
+      final shape = context.shapes.control(10);
+      return Tooltip(
+        message: plate?.name ?? 'No nameplate',
+        child: Material(
+          color: selected ? c.selected : c.sidebar,
+          shape: shape.copyWith(
+            side: BorderSide(color: selected ? c.accent : c.border, width: selected ? 2 : 1),
+          ),
+          child: InkWell(
+            onTap: enabled ? () => onChanged(plate?.id) : null,
+            customBorder: shape,
+            child: SizedBox(
+              width: 196,
+              child: Padding(
+                padding: const EdgeInsets.all(6),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    NameplateBackdrop(
+                      // Each tile is its own sample, so a new pick plays at once.
+                      key: ValueKey((plate?.id, selected)),
+                      nameplate: plate?.id,
+                      colors: colors,
+                      playOnShow: selected,
+                      child: SizedBox(
+                        height: 44,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: Row(
+                            children: [
+                              Avatar(userId: userId, name: name, mxc: avatarUrl, size: 32),
+                              const SizedBox(width: 10),
+                              Flexible(
+                                child: Text(
+                                  name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: nameColor ?? c.text,
+                                    fontWeight: FontWeight.w500,
+                                    fontSize: 15,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 6, 4, 2),
+                      child: Text(
+                        plate?.name ?? 'None',
+                        style: TextStyle(color: selected ? c.text : c.textMuted, fontSize: 12),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Opacity(
+      opacity: enabled ? 1 : 0.5,
+      child: Wrap(spacing: 8, runSpacing: 8, children: [tile(null), for (final p in nameplates) tile(p)]),
     );
   }
 }

@@ -503,6 +503,7 @@ UserCard sampleCard(String userId) => switch (userId) {
     accentColor: '#eb459e',
     themeColors: const ['#eb459e', '#5b2bd1'],
     avatarDecoration: 'aurora',
+    nameplate: 'stars',
     status: const UserStatus(emoji: '🎹', text: 'patching a new synth voice'),
     timeZone: 'Europe/Berlin',
     // Whatever this machine's zone, her clock reads the samples' 11:00.
@@ -516,6 +517,7 @@ UserCard sampleCard(String userId) => switch (userId) {
     accentColor: '#3ba55d',
     themeColors: [],
     avatarDecoration: 'crown',
+    nameplate: 'tide',
     status: UserStatus(emoji: '📱', text: 'testing on three phones'),
   ),
   me => const UserCard(

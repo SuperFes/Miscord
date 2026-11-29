@@ -66,6 +66,8 @@ pub const ACCENT: &str = "com.miscord.accent_color";
 pub const THEME: &str = "com.miscord.profile_theme";
 /// The id of a decoration from Miscord's built-in set.
 pub const DECORATION: &str = "com.miscord.avatar_decoration";
+/// The id of a nameplate from Miscord's built-in set.
+pub const NAMEPLATE: &str = "com.miscord.nameplate";
 pub const TIME_ZONE: &str = "m.tz";
 
 /// The language we tag pronouns with, as MSC4247 asks; Miscord is in
@@ -97,6 +99,8 @@ pub struct UserCard {
     pub theme_colors: Vec<String>,
     /// A built-in avatar decoration's id.
     pub avatar_decoration: Option<String>,
+    /// A built-in nameplate's id.
+    pub nameplate: Option<String>,
     pub name_color: Option<NameColor>,
     pub status: Option<Status>,
     /// IANA name, such as `Europe/Berlin`.
@@ -239,7 +243,8 @@ fn theme(value: Option<&Value>) -> Vec<String> {
     if colors.len() == 2 { colors } else { Vec::new() }
 }
 
-/// A decoration id: a short run of lowercase letters, digits and dashes.
+/// A decoration or nameplate id: a short run of lowercase letters, digits
+/// and dashes.
 pub fn decoration_id(value: &str) -> Option<String> {
     let id = value.trim();
     (!id.is_empty() && id.len() <= 32 && id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-'))
@@ -331,6 +336,7 @@ pub fn card(user_id: &str, get: impl Fn(&str) -> Option<Value>) -> UserCard {
         accent_color: get(ACCENT).as_ref().and_then(Value::as_str).and_then(color),
         theme_colors: theme(get(THEME).as_ref()),
         avatar_decoration: get(DECORATION).as_ref().and_then(Value::as_str).and_then(decoration_id),
+        nameplate: get(NAMEPLATE).as_ref().and_then(Value::as_str).and_then(decoration_id),
         name_color: name_color(NAME_COLOR.read(&get)),
         status,
         utc_offset_minutes: time_zone.as_deref().and_then(utc_offset_minutes),
@@ -366,6 +372,7 @@ pub enum ProfileEdit {
     /// Two `#rrggbb` colours, top then bottom; empty clears it.
     ThemeColors(Vec<String>),
     AvatarDecoration(Option<String>),
+    Nameplate(Option<String>),
     /// Each side `#rrggbb`; `None`, or both sides empty, clears it.
     NameColor(Option<NameColor>),
     Status(Option<Status>),
@@ -438,6 +445,13 @@ pub async fn edit(client: &Client, edit: ProfileEdit) -> Result<()> {
                 None => None,
             };
             set(client, DECORATION, id.map(Value::String)).await
+        }
+        ProfileEdit::Nameplate(id) => {
+            let id = match id.as_deref().map(str::trim).filter(|d| !d.is_empty()) {
+                Some(d) => Some(decoration_id(d).ok_or_else(|| Error::Profile(format!("{d} isn't a nameplate")))?),
+                None => None,
+            };
+            set(client, NAMEPLATE, id.map(Value::String)).await
         }
         ProfileEdit::NameColor(name) => set_field(client, &NAME_COLOR, name_color_value(name)?).await,
         ProfileEdit::Status(status) => {
@@ -524,6 +538,7 @@ mod tests {
             "com.miscord.accent_color": "#FF8800",
             "com.miscord.profile_theme": ["#112233", "#AABBCC"],
             "com.miscord.avatar_decoration": "aurora",
+            "com.miscord.nameplate": " tide ",
             "org.matrix.msc4426.status": { "emoji": "🎮", "text": "raiding" },
             "eu.she-a.color": { "on_dark": "#FFD9F5", "on_light": "#400" },
             "m.tz": "Europe/Berlin",
@@ -535,6 +550,7 @@ mod tests {
         assert_eq!(c.accent_color.as_deref(), Some("#ff8800"));
         assert_eq!(c.theme_colors, ["#112233", "#aabbcc"]);
         assert_eq!(c.avatar_decoration.as_deref(), Some("aurora"));
+        assert_eq!(c.nameplate.as_deref(), Some("tide"));
         assert_eq!(
             c.name_color,
             Some(NameColor {
@@ -600,6 +616,7 @@ mod tests {
             "com.miscord.accent_color": "orange",
             "com.miscord.profile_theme": ["#112233"],
             "com.miscord.avatar_decoration": "../../etc",
+            "com.miscord.nameplate": "Big Plate",
             "org.matrix.msc4426.status": { "emoji": " ", "text": "" },
             "m.tz": "Mars/Olympus",
             "eu.she-a.color": { "on_dark": "pink", "on_light": "#12345" },
@@ -607,6 +624,7 @@ mod tests {
         assert_eq!((c.accent_color, c.status, c.utc_offset_minutes), (None, None, None));
         assert!(c.theme_colors.is_empty(), "a theme needs both colours");
         assert_eq!(c.avatar_decoration, None);
+        assert_eq!(c.nameplate, None);
         assert_eq!(c.name_color, None);
     }
 }

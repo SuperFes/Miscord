@@ -430,6 +430,8 @@ pub struct UserCard {
     pub theme_colors: Vec<String>,
     /// A built-in avatar decoration's id.
     pub avatar_decoration: Option<String>,
+    /// A built-in nameplate's id.
+    pub nameplate: Option<String>,
     pub name_color: Option<NameColor>,
     pub status: Option<UserStatus>,
     pub time_zone: Option<String>,
@@ -449,6 +451,7 @@ impl From<miscord_core::profiles::UserCard> for UserCard {
             accent_color: c.accent_color,
             theme_colors: c.theme_colors,
             avatar_decoration: c.avatar_decoration,
+            nameplate: c.nameplate,
             name_color: c.name_color.map(Into::into),
             status: c.status.map(|s| UserStatus { emoji: s.emoji, text: s.text }),
             time_zone: c.time_zone,
@@ -467,6 +470,7 @@ pub enum ProfileEdit {
     /// Two `#rrggbb` colours, top then bottom; empty clears it.
     ThemeColors(Vec<String>),
     AvatarDecoration(Option<String>),
+    Nameplate(Option<String>),
     /// `None` clears it.
     NameColor(Option<NameColor>),
     Status(Option<UserStatus>),
@@ -482,6 +486,7 @@ impl From<ProfileEdit> for miscord_core::profiles::ProfileEdit {
             ProfileEdit::AccentColor(v) => Self::AccentColor(v),
             ProfileEdit::ThemeColors(v) => Self::ThemeColors(v),
             ProfileEdit::AvatarDecoration(v) => Self::AvatarDecoration(v),
+            ProfileEdit::Nameplate(v) => Self::Nameplate(v),
             ProfileEdit::NameColor(v) => Self::NameColor(v.map(Into::into)),
             ProfileEdit::Status(v) => Self::Status(v.map(|s| Status { emoji: s.emoji, text: s.text })),
         }

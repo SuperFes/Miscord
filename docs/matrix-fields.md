@@ -25,6 +25,7 @@ Extended profile fields ([MSC4133], in the spec since 1.16).
 | Accent colour | `com.miscord.accent_color` | | `"#rrggbb"`; tints the profile card and wherever the user's flair shows |
 | Profile theme | `com.miscord.profile_theme` | | `["#rrggbb", "#rrggbb"]`: the card's gradient, top then bottom; exactly two |
 | Avatar decoration | `com.miscord.avatar_decoration` | | The id of a frame from Miscord's set: `aurora`, `neon`, `orbit`, `sparkles`, `bubbles`, `halo`, `crown`. Unknown ids draw nothing |
+| Nameplate | `com.miscord.nameplate` | | The id of a picture from Miscord's set, drawn behind the name in member lists in the profile's colours: `glow`, `tide`, `stars`, `petals`, `lights`, `embers`, `circuit`, `skyline`. Unknown ids draw nothing |
 
 A name colour for one server alone goes in the user's `m.room.member`
 event in the server's space and each of its channels, under the same key
