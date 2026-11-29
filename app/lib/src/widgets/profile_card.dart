@@ -211,7 +211,9 @@ class ProfileCardView extends StatelessWidget {
     final shown = displayName(userId, name);
     final accent = parseHexColor(card?.accentColor);
     final bannerColor = accent ?? userColor(userId);
-    final radius = sheet ? const BorderRadius.vertical(top: Radius.circular(16)) : BorderRadius.circular(12);
+    final shape = context.shapes.corners(
+      sheet ? const BorderRadius.vertical(top: Radius.circular(16)) : BorderRadius.circular(12),
+    );
     final bannerUrl = card?.bannerUrl;
     final status = card?.status;
     final bio = card?.bio;
@@ -260,16 +262,15 @@ class ProfileCardView extends StatelessWidget {
       child: Container(
         width: sheet || panel ? null : profileCardWidth,
         clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          borderRadius: radius,
+        decoration: ShapeDecoration(
+          shape: shape.copyWith(side: BorderSide(color: accent?.withValues(alpha: 0.6) ?? c.border)),
           // An accent colour tints the whole card, like Discord's profile themes.
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [Color.alphaBlend((accent ?? c.panel).withValues(alpha: 0.28), c.panel), c.panel],
           ),
-          border: Border.all(color: accent?.withValues(alpha: 0.6) ?? c.border),
-          boxShadow: sheet || panel
+          shadows: sheet || panel
               ? null
               : const [BoxShadow(color: Color(0x66000000), blurRadius: 24, offset: Offset(0, 8))],
         ),
@@ -323,9 +324,9 @@ class ProfileCardView extends StatelessWidget {
                         Container(
                           width: double.infinity,
                           padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                          decoration: BoxDecoration(
+                          decoration: ShapeDecoration(
                             color: c.chat.withValues(alpha: 0.7),
-                            borderRadius: BorderRadius.circular(8),
+                            shape: context.shapes.surface(8),
                           ),
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: details),
                         ),
@@ -358,12 +359,13 @@ class ProfileCardView extends StatelessWidget {
               top: _bannerHeight - _avatarSize / 2,
               child: Container(
                 padding: const EdgeInsets.all(5),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
+                decoration: ShapeDecoration(
+                  shape: context.shapes.avatar(_avatarSize + 10),
                   color: Color.alphaBlend((accent ?? c.panel).withValues(alpha: 0.2), c.panel),
                 ),
                 child: avatar != null
-                    ? ClipOval(
+                    ? ShapeClip(
+                        shape: context.shapes.avatar(_avatarSize),
                         child: Image(image: avatar!, width: _avatarSize, height: _avatarSize, fit: BoxFit.cover),
                       )
                     : PresenceAvatar(userId: userId, name: shown, mxc: avatarUrl, size: _avatarSize),
@@ -387,13 +389,15 @@ class _StatusBubble extends StatelessWidget {
     final c = context.colors;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: c.elevated,
-        borderRadius: const BorderRadius.only(
-          topRight: Radius.circular(12),
-          bottomLeft: Radius.circular(12),
-          bottomRight: Radius.circular(12),
-          topLeft: Radius.circular(3),
+        shape: context.shapes.corners(
+          const BorderRadius.only(
+            topRight: Radius.circular(12),
+            bottomLeft: Radius.circular(12),
+            bottomRight: Radius.circular(12),
+            topLeft: Radius.circular(3),
+          ),
         ),
       ),
       child: Row(

@@ -130,7 +130,8 @@ String initials(String name) {
   return words.take(3).map((w) => w.characters.first).join().toUpperCase();
 }
 
-/// A rail icon that morphs from a circle to a squircle on hover/selection,
+/// A rail icon that changes shape on hover/selection (Discord's circle to
+/// rounded square, with the rounded [ShapeStyle]),
 /// with the pill indicator on the left edge.
 class RailIcon extends StatefulWidget {
   const RailIcon({
@@ -206,9 +207,9 @@ class _RailIconState extends State<RailIcon> {
                     height: 48,
                     alignment: Alignment.center,
                     clipBehavior: Clip.antiAlias,
-                    decoration: BoxDecoration(
+                    decoration: ShapeDecoration(
                       color: active ? c.accent : c.elevated,
-                      borderRadius: BorderRadius.circular(active ? 16 : 24),
+                      shape: context.shapes.icon(48, active: active),
                     ),
                     child: IconTheme(
                       data: IconThemeData(color: active ? c.onAccent : (widget.accentIdle ? c.online : c.text)),
@@ -249,10 +250,11 @@ class MentionBadge extends StatelessWidget {
       height: 20,
       padding: const EdgeInsets.symmetric(horizontal: 5),
       alignment: Alignment.center,
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: c.mention,
-        borderRadius: BorderRadius.circular(10),
-        border: border == null ? null : Border.all(color: border!, width: 3),
+        shape: context.shapes
+            .control(10)
+            .copyWith(side: border == null ? BorderSide.none : BorderSide(color: border!, width: 3)),
       ),
       child: Text(
         count > 99 ? '99+' : '$count',

@@ -565,10 +565,9 @@ MarkdownStyleSheet _markdownStyle(BuildContext context, TextStyle base) {
     p: base,
     a: base.copyWith(color: linkColor),
     code: mono,
-    codeblockDecoration: BoxDecoration(
+    codeblockDecoration: ShapeDecoration(
       color: c.rail,
-      borderRadius: BorderRadius.circular(6),
-      border: Border.all(color: c.elevated),
+      shape: context.shapes.control(6).copyWith(side: BorderSide(color: c.elevated)),
     ),
     codeblockPadding: const EdgeInsets.all(10),
     blockquoteDecoration: BoxDecoration(
@@ -659,15 +658,14 @@ class _ReactionChip extends StatelessWidget {
       message: shortcode == null ? who : ':$shortcode: · $who',
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
+        customBorder: context.shapes.control(),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 120),
           height: 28,
           padding: const EdgeInsets.symmetric(horizontal: 8),
-          decoration: BoxDecoration(
+          decoration: ShapeDecoration(
             color: mine ? c.accent.withValues(alpha: 0.18) : c.panel,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: mine ? c.accent : c.border),
+            shape: context.shapes.control().copyWith(side: BorderSide(color: mine ? c.accent : c.border)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -703,7 +701,7 @@ class _HoverBar extends StatelessWidget {
       message: tip,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(4),
+        customBorder: context.shapes.control(4),
         child: Padding(
           padding: const EdgeInsets.all(6),
           child: Icon(icon, size: 19, color: color ?? c.textMuted),
@@ -715,7 +713,7 @@ class _HoverBar extends StatelessWidget {
       color: c.elevated,
       elevation: 4,
       shadowColor: Colors.black54,
-      borderRadius: BorderRadius.circular(8),
+      shape: context.shapes.control(),
       child: Padding(
         padding: const EdgeInsets.all(2),
         child: Row(
@@ -724,7 +722,7 @@ class _HoverBar extends StatelessWidget {
             for (final r in quickReactions.take(3))
               InkWell(
                 onTap: () => actions.onReact(event, r),
-                borderRadius: BorderRadius.circular(4),
+                customBorder: context.shapes.control(4),
                 child: Padding(
                   padding: const EdgeInsets.all(5),
                   child: Text(r, style: const TextStyle(fontSize: 17)),
@@ -769,7 +767,7 @@ class _ReactionMenu extends StatelessWidget {
         message: 'Add reaction',
         child: InkWell(
           onTap: toggle,
-          borderRadius: BorderRadius.circular(4),
+          customBorder: context.shapes.control(4),
           child: Padding(
             padding: const EdgeInsets.all(6),
             child: Icon(Icons.add_reaction_outlined, size: 19, color: c.textMuted),
@@ -799,14 +797,13 @@ class _AddReactionChip extends StatelessWidget {
         message: 'Add reaction',
         child: InkWell(
           onTap: toggle,
-          borderRadius: BorderRadius.circular(8),
+          customBorder: context.shapes.control(),
           child: Container(
             height: 28,
             padding: const EdgeInsets.symmetric(horizontal: 7),
-            decoration: BoxDecoration(
+            decoration: ShapeDecoration(
               color: open ? c.elevated : c.panel,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: c.border),
+              shape: context.shapes.control().copyWith(side: BorderSide(color: c.border)),
             ),
             child: Icon(Icons.add_reaction_outlined, size: 17, color: c.textMuted),
           ),
@@ -906,8 +903,8 @@ class _ImageAttachmentState extends State<_ImageAttachment> {
           cursor: SystemMouseCursors.click,
           child: GestureDetector(
             onTap: _open,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
+            child: ShapeClip(
+              shape: context.shapes.surface(8),
               child: Stack(
                 children: [
                   image,

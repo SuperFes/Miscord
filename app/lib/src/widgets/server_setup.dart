@@ -213,14 +213,15 @@ class _AddServerDialogState extends State<AddServerDialog> {
             child: InkWell(
               key: const Key('server-icon'),
               onTap: _working ? null : _chooseIcon,
-              customBorder: const CircleBorder(),
+              customBorder: context.shapes.icon(80, active: true),
               child: icon == null
                   ? Container(
                       width: 80,
                       height: 80,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: c.textFaint, width: 2),
+                      decoration: ShapeDecoration(
+                        shape: context.shapes
+                            .icon(80, active: true)
+                            .copyWith(side: BorderSide(color: c.textFaint, width: 2)),
                       ),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -234,7 +235,10 @@ class _AddServerDialogState extends State<AddServerDialog> {
                         ],
                       ),
                     )
-                  : ClipOval(child: Image.memory(icon.$1, width: 80, height: 80, fit: BoxFit.cover)),
+                  : ShapeClip(
+                      shape: context.shapes.icon(80, active: true),
+                      child: Image.memory(icon.$1, width: 80, height: 80, fit: BoxFit.cover),
+                    ),
             ),
           ),
         ),
@@ -625,7 +629,7 @@ class _InviteDialogState extends State<InviteDialog> with UserSearch {
                   FieldLabel('Or send a server invite link'),
                   Container(
                     padding: const EdgeInsets.only(left: 12),
-                    decoration: BoxDecoration(color: c.elevated, borderRadius: BorderRadius.circular(8)),
+                    decoration: ShapeDecoration(color: c.elevated, shape: context.shapes.field()),
                     child: Row(
                       children: [
                         Expanded(
@@ -757,7 +761,7 @@ class SetupDialog extends StatelessWidget {
     return Dialog(
       backgroundColor: c.sidebar,
       insetPadding: const EdgeInsets.all(16),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: context.shapes.surface(12),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 460, maxHeight: 640),
         child: Padding(
@@ -849,10 +853,10 @@ class ChoiceTile extends StatelessWidget {
     final c = context.colors;
     return Material(
       color: c.elevated,
-      borderRadius: BorderRadius.circular(10),
+      shape: context.shapes.surface(),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
+        customBorder: context.shapes.surface(),
         hoverColor: c.hover,
         child: Padding(
           padding: const EdgeInsets.all(14),
@@ -908,10 +912,10 @@ class OptionTile<T> extends StatelessWidget {
     final c = context.colors;
     return Material(
       color: selected ? c.hover : c.elevated,
-      borderRadius: BorderRadius.circular(8),
+      shape: context.shapes.control(),
       child: InkWell(
         onTap: () => RadioGroup.maybeOf<T>(context)?.onChanged(value),
-        borderRadius: BorderRadius.circular(8),
+        customBorder: context.shapes.control(),
         hoverColor: c.hover,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),

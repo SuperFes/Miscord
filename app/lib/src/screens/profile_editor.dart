@@ -324,7 +324,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
       filled: true,
       fillColor: c.sidebar,
       isDense: true,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+      border: ShapeInputBorder(context.shapes.field()),
     );
     Widget pictureButtons({required bool banner}) {
       final current = banner ? _banner : _avatar;
@@ -364,10 +364,9 @@ class _ProfileEditorState extends State<ProfileEditor> {
         if (!extras)
           Container(
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
+            decoration: ShapeDecoration(
               color: c.warning.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: c.warning.withValues(alpha: 0.4)),
+              shape: context.shapes.control().copyWith(side: BorderSide(color: c.warning.withValues(alpha: 0.4))),
             ),
             child: Text(
               'Your homeserver doesn\'t support extended profiles yet, so only your name and avatar can be changed.',
@@ -495,7 +494,7 @@ class _AccentPicker extends StatelessWidget {
                 isDense: true,
                 filled: true,
                 fillColor: c.sidebar,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+                border: ShapeInputBorder(context.shapes.field()),
               ),
               onChanged: (typed) {
                 final t = typed.trim();
@@ -532,10 +531,7 @@ class UnsavedBar extends StatelessWidget {
           color: c.elevated,
           elevation: 2,
           shadowColor: Colors.black26,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-            side: BorderSide(color: c.border),
-          ),
+          shape: context.shapes.surface(10).copyWith(side: BorderSide(color: c.border)),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
             child: Row(

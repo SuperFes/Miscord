@@ -96,7 +96,7 @@ class _LeavingDialog extends StatelessWidget {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: c.rail, borderRadius: BorderRadius.circular(6)),
+              decoration: ShapeDecoration(color: c.rail, shape: context.shapes.control(6)),
               child: SelectableText(
                 href,
                 style: TextStyle(color: c.text, fontWeight: FontWeight.w600),

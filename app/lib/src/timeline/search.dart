@@ -48,10 +48,10 @@ class SearchButton extends StatelessWidget {
         waitDuration: const Duration(milliseconds: 600),
         child: Material(
           color: c.rail,
-          borderRadius: BorderRadius.circular(6),
+          shape: context.shapes.control(6),
           child: InkWell(
             onTap: onPressed,
-            borderRadius: BorderRadius.circular(6),
+            customBorder: context.shapes.control(6),
             child: SizedBox(
               width: 180,
               height: 28,
@@ -371,7 +371,7 @@ class _SearchPanelState extends State<SearchPanel> {
     color: c.elevated,
     elevation: 6,
     shadowColor: Colors.black54,
-    borderRadius: BorderRadius.circular(8),
+    shape: context.shapes.control(),
     child: Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Column(
@@ -578,13 +578,10 @@ class _ResultTile extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 2),
             child: Material(
               color: selected ? c.hover : c.panel,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-                side: selected ? BorderSide(color: c.accent) : BorderSide.none,
-              ),
+              shape: context.shapes.control().copyWith(side: selected ? BorderSide(color: c.accent) : BorderSide.none),
               child: InkWell(
                 onTap: onTap,
-                borderRadius: BorderRadius.circular(8),
+                customBorder: context.shapes.control(),
                 child: Padding(
                   padding: const EdgeInsets.all(10),
                   child: Row(

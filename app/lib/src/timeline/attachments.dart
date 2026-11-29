@@ -135,10 +135,9 @@ class _Card extends StatelessWidget {
       margin: const EdgeInsets.only(top: 4),
       padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
       constraints: const BoxConstraints(maxWidth: 432),
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: c.panel,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: c.border),
+        shape: context.shapes.control().copyWith(side: BorderSide(color: c.border)),
       ),
       child: child,
     );
@@ -402,8 +401,8 @@ class _VideoAttachmentState extends State<VideoAttachment> with _Playback {
         child: Tooltip(
           message: error == null ? widget.filename : 'Couldn\'t play ${widget.filename}: $error',
           waitDuration: const Duration(milliseconds: 800),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(8),
+          child: ShapeClip(
+            shape: context.shapes.surface(8),
             child: SizedBox.fromSize(
               size: size,
               child: Stack(
@@ -415,7 +414,7 @@ class _VideoAttachmentState extends State<VideoAttachment> with _Playback {
                       top: 6,
                       right: 6,
                       child: DecoratedBox(
-                        decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(8)),
+                        decoration: ShapeDecoration(color: Colors.black54, shape: context.shapes.control()),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: _fileButtons(context, source, widget.filename, color: Colors.white),
@@ -441,7 +440,7 @@ class _Badge extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-    decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.65), borderRadius: BorderRadius.circular(4)),
+    decoration: ShapeDecoration(color: Colors.black.withValues(alpha: 0.65), shape: context.shapes.control(4)),
     child: Text(
       text,
       style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700),

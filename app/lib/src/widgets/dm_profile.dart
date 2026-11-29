@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
-import 'avatar.dart';
+import 'home_list.dart' show ServerIcon;
 import 'profile_card.dart';
 
 /// Beside a one-to-one DM, as in Discord: the other person's profile and
@@ -67,10 +67,9 @@ class _DmProfilePanelState extends State<DmProfilePanel> {
             Container(
               margin: const EdgeInsets.only(top: 8),
               padding: const EdgeInsets.symmetric(vertical: 8),
-              decoration: BoxDecoration(
+              decoration: ShapeDecoration(
                 color: c.panel,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: c.border),
+                shape: context.shapes.surface(12).copyWith(side: BorderSide(color: c.border)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -94,7 +93,7 @@ class _DmProfilePanelState extends State<DmProfilePanel> {
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                         child: Row(
                           children: [
-                            Avatar(userId: s.spaceId, name: s.name, mxc: s.avatarUrl, size: 32),
+                            ServerIcon(id: s.spaceId, name: s.name, mxc: s.avatarUrl, size: 32),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Text(

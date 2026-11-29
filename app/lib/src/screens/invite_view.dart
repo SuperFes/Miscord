@@ -58,10 +58,9 @@ class _InviteViewState extends State<InviteView> {
                   constraints: const BoxConstraints(maxWidth: 420),
                   child: Container(
                     padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
-                    decoration: BoxDecoration(
+                    decoration: ShapeDecoration(
                       color: c.sidebar,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: c.border),
+                      shape: context.shapes.surface(16).copyWith(side: BorderSide(color: c.border)),
                     ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,

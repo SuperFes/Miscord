@@ -1,3 +1,5 @@
+import 'dart:ui' show lerpDouble;
+
 import 'package:material_ui/material_ui.dart';
 
 /// Links in messages and embeds.
@@ -115,11 +117,257 @@ class MiscordColors extends ThemeExtension<MiscordColors> {
   }
 }
 
-extension MiscordTheme on BuildContext {
-  MiscordColors get colors => Theme.of(this).extension<MiscordColors>()!;
+/// How corners look across the app: Element's circles, Discord's rounded
+/// squares, smooth squircles, Armada's rounded shapes with a corner cut
+/// off, or sharp ones.
+enum ShapeStyle { round, rounded, squircle, clipped, sharp }
+
+/// Shapes for everything with corners, following a [ShapeStyle]. Sizes
+/// are given as the rounded style's corner radius; the other styles scale
+/// from it.
+@immutable
+class MiscordShapes extends ThemeExtension<MiscordShapes> {
+  const MiscordShapes(this.style);
+
+  final ShapeStyle style;
+
+  /// A person's picture, [size] across.
+  OutlinedBorder avatar(double size) => switch (style) {
+    ShapeStyle.round || ShapeStyle.rounded || ShapeStyle.clipped => const CircleBorder(),
+    ShapeStyle.squircle => _squircle(size * 0.8),
+    ShapeStyle.sharp => _sharp,
+  };
+
+  /// A server's icon, [size] across; [active] while hovered or selected,
+  /// when Discord's circle becomes a rounded square.
+  OutlinedBorder icon(double size, {bool active = false}) => switch (style) {
+    ShapeStyle.round => RoundedRectangleBorder(borderRadius: BorderRadius.circular(size / 2)),
+    ShapeStyle.rounded => RoundedRectangleBorder(borderRadius: BorderRadius.circular(active ? size / 3 : size / 2)),
+    ShapeStyle.squircle => _squircle(size * (active ? 0.6 : 0.8)),
+    ShapeStyle.clipped => CutCornerBorder(
+      radius: BorderRadius.circular(size * (active ? 0.18 : 0.24)),
+      cut: size * 0.2,
+      cutTopLeft: true,
+    ),
+    ShapeStyle.sharp => _sharp,
+  };
+
+  /// Buttons, chips, badges and row highlights.
+  OutlinedBorder control([double radius = 8]) => switch (style) {
+    ShapeStyle.round => const StadiumBorder(),
+    ShapeStyle.rounded => RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
+    ShapeStyle.squircle => _squircle(radius * 3),
+    ShapeStyle.clipped => CutCornerBorder(radius: BorderRadius.circular(radius), cut: _clip(radius)),
+    ShapeStyle.sharp => _sharp,
+  };
+
+  /// Text fields, which may grow to several lines.
+  OutlinedBorder field([double radius = 8]) => switch (style) {
+    ShapeStyle.round => RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius * 2.5)),
+    _ => control(radius),
+  };
+
+  /// Dialogs, cards, menus and panels.
+  OutlinedBorder surface([double radius = 10]) => switch (style) {
+    ShapeStyle.round => RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius * 1.6)),
+    ShapeStyle.rounded => RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
+    ShapeStyle.squircle => _squircle(radius * 3),
+    ShapeStyle.clipped => CutCornerBorder(radius: BorderRadius.circular(radius), cut: _clip(radius)),
+    ShapeStyle.sharp => _sharp,
+  };
+
+  /// A surface with its own corners, like a sheet rounded only on top.
+  OutlinedBorder corners(BorderRadius radius) => switch (style) {
+    ShapeStyle.round => RoundedRectangleBorder(borderRadius: radius * 1.6),
+    ShapeStyle.rounded => RoundedRectangleBorder(borderRadius: radius),
+    ShapeStyle.squircle => ContinuousRectangleBorder(borderRadius: radius * 3),
+    ShapeStyle.clipped => CutCornerBorder(radius: radius, cut: _clip(radius.bottomRight.x)),
+    ShapeStyle.sharp => _sharp,
+  };
+
+  /// iOS's smooth corners; they need a larger radius to look as round.
+  static OutlinedBorder _squircle(double radius) =>
+      ContinuousRectangleBorder(borderRadius: BorderRadius.circular(radius));
+
+  /// Square, with just enough softening not to look jagged.
+  static const OutlinedBorder _sharp = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(2)));
+
+  /// Armada's cut is a little larger than the curves beside it.
+  static double _clip(double radius) => (radius * 1.2).clamp(4, 14);
+
+  @override
+  MiscordShapes copyWith({ShapeStyle? style}) => MiscordShapes(style ?? this.style);
+
+  @override
+  MiscordShapes lerp(MiscordShapes? other, double t) => t < 0.5 ? this : (other ?? this);
 }
 
-ThemeData buildTheme(Brightness brightness) {
+/// Armada's shape: rounded corners, with the bottom-right one (and the
+/// top-left, for server icons) cut off straight. Corners with no radius
+/// stay square, cut or not.
+class CutCornerBorder extends OutlinedBorder {
+  const CutCornerBorder({
+    super.side,
+    this.radius = BorderRadius.zero,
+    this.cut = 0,
+    this.cutTopLeft = false,
+    this.cutBottomRight = true,
+  });
+
+  final BorderRadius radius;
+  final double cut;
+  final bool cutTopLeft;
+  final bool cutBottomRight;
+
+  @override
+  CutCornerBorder copyWith({BorderSide? side}) => CutCornerBorder(
+    side: side ?? this.side,
+    radius: radius,
+    cut: cut,
+    cutTopLeft: cutTopLeft,
+    cutBottomRight: cutBottomRight,
+  );
+
+  @override
+  EdgeInsetsGeometry get dimensions => EdgeInsets.all(side.strokeInset);
+
+  @override
+  CutCornerBorder scale(double t) => CutCornerBorder(
+    side: side.scale(t),
+    radius: radius * t,
+    cut: cut * t,
+    cutTopLeft: cutTopLeft,
+    cutBottomRight: cutBottomRight,
+  );
+
+  @override
+  ShapeBorder? lerpFrom(ShapeBorder? a, double t) => a is CutCornerBorder && a.cutTopLeft == cutTopLeft
+      ? CutCornerBorder(
+          side: BorderSide.lerp(a.side, side, t),
+          radius: BorderRadius.lerp(a.radius, radius, t)!,
+          cut: lerpDouble(a.cut, cut, t)!,
+          cutTopLeft: cutTopLeft,
+          cutBottomRight: cutBottomRight,
+        )
+      : super.lerpFrom(a, t);
+
+  Path _path(Rect rect) {
+    final most = rect.shortestSide / 2;
+    double size(Radius r, bool isCut) => r.x <= 0 ? 0 : (isCut ? cut : r.x).clamp(0, most);
+    final tl = size(radius.topLeft, cutTopLeft);
+    final tr = size(radius.topRight, false);
+    final br = size(radius.bottomRight, cutBottomRight);
+    final bl = size(radius.bottomLeft, false);
+    final path = Path()..moveTo(rect.left + tl, rect.top);
+    path.lineTo(rect.right - tr, rect.top);
+    path.arcToPoint(Offset(rect.right, rect.top + tr), radius: Radius.circular(tr));
+    path.lineTo(rect.right, rect.bottom - br);
+    if (cutBottomRight) {
+      path.lineTo(rect.right - br, rect.bottom);
+    } else {
+      path.arcToPoint(Offset(rect.right - br, rect.bottom), radius: Radius.circular(br));
+    }
+    path.lineTo(rect.left + bl, rect.bottom);
+    path.arcToPoint(Offset(rect.left, rect.bottom - bl), radius: Radius.circular(bl));
+    path.lineTo(rect.left, rect.top + tl);
+    if (cutTopLeft) {
+      path.lineTo(rect.left + tl, rect.top);
+    } else {
+      path.arcToPoint(Offset(rect.left + tl, rect.top), radius: Radius.circular(tl));
+    }
+    return path..close();
+  }
+
+  @override
+  Path getOuterPath(Rect rect, {TextDirection? textDirection}) => _path(rect);
+
+  @override
+  Path getInnerPath(Rect rect, {TextDirection? textDirection}) => _path(rect.deflate(side.strokeInset));
+
+  @override
+  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {
+    if (side.style == BorderStyle.none || side.width == 0) return;
+    canvas.drawPath(_path(rect.deflate(side.strokeInset / 2)), side.toPaint());
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is CutCornerBorder &&
+      other.side == side &&
+      other.radius == radius &&
+      other.cut == cut &&
+      other.cutTopLeft == cutTopLeft &&
+      other.cutBottomRight == cutBottomRight;
+
+  @override
+  int get hashCode => Object.hash(side, radius, cut, cutTopLeft, cutBottomRight);
+}
+
+/// Clips [child] to [shape].
+class ShapeClip extends StatelessWidget {
+  const ShapeClip({super.key, required this.shape, required this.child});
+
+  final ShapeBorder shape;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ClipPath(
+    clipper: ShapeBorderClipper(shape: shape, textDirection: Directionality.maybeOf(context)),
+    child: child,
+  );
+}
+
+/// A text field's outline in any [OutlinedBorder] shape: filled inside,
+/// with an optional line.
+class ShapeInputBorder extends InputBorder {
+  const ShapeInputBorder(this.shape, {super.borderSide = BorderSide.none});
+
+  final OutlinedBorder shape;
+
+  @override
+  bool get isOutline => true;
+
+  @override
+  EdgeInsetsGeometry get dimensions => EdgeInsets.all(borderSide.width);
+
+  @override
+  ShapeInputBorder copyWith({BorderSide? borderSide}) =>
+      ShapeInputBorder(shape, borderSide: borderSide ?? this.borderSide);
+
+  @override
+  ShapeInputBorder scale(double t) =>
+      ShapeInputBorder(shape.scale(t) as OutlinedBorder, borderSide: borderSide.scale(t));
+
+  @override
+  Path getInnerPath(Rect rect, {TextDirection? textDirection}) =>
+      shape.getInnerPath(rect.deflate(borderSide.width), textDirection: textDirection);
+
+  @override
+  Path getOuterPath(Rect rect, {TextDirection? textDirection}) =>
+      shape.getOuterPath(rect, textDirection: textDirection);
+
+  @override
+  void paint(
+    Canvas canvas,
+    Rect rect, {
+    double? gapStart,
+    double gapExtent = 0,
+    double gapPercentage = 0,
+    TextDirection? textDirection,
+  }) {
+    if (borderSide.style == BorderStyle.none) return;
+    shape.copyWith(side: borderSide).paint(canvas, rect, textDirection: textDirection);
+  }
+}
+
+extension MiscordTheme on BuildContext {
+  MiscordColors get colors => Theme.of(this).extension<MiscordColors>()!;
+
+  MiscordShapes get shapes => Theme.of(this).extension<MiscordShapes>() ?? const MiscordShapes(ShapeStyle.rounded);
+}
+
+ThemeData buildTheme(Brightness brightness, {ShapeStyle shape = ShapeStyle.rounded}) {
+  final shapes = MiscordShapes(shape);
   final c = brightness == Brightness.dark ? MiscordColors.dark : MiscordColors.light;
   final scheme = ColorScheme.fromSeed(
     seedColor: c.accent,
@@ -134,37 +382,42 @@ ThemeData buildTheme(Brightness brightness) {
     fontFamily: 'Inter',
     colorScheme: scheme,
     scaffoldBackgroundColor: c.chat,
-    extensions: [c],
+    extensions: [c, shapes],
     visualDensity: VisualDensity.compact,
     splashFactory: NoSplash.splashFactory,
     menuTheme: MenuThemeData(
       style: MenuStyle(
         backgroundColor: WidgetStatePropertyAll(c.elevated),
-        shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+        shape: WidgetStatePropertyAll(shapes.surface()),
         padding: const WidgetStatePropertyAll(EdgeInsets.all(6)),
       ),
     ),
-    popupMenuTheme: PopupMenuThemeData(
-      color: c.elevated,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-    ),
+    popupMenuTheme: PopupMenuThemeData(color: c.elevated, shape: shapes.surface()),
     dividerTheme: DividerThemeData(color: c.border, space: 1, thickness: 1),
     tooltipTheme: TooltipThemeData(
-      decoration: BoxDecoration(color: c.rail, borderRadius: BorderRadius.circular(6)),
+      decoration: ShapeDecoration(color: c.rail, shape: shapes.control(6)),
       textStyle: TextStyle(color: c.text, fontWeight: FontWeight.w600),
       waitDuration: const Duration(milliseconds: 250),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: c.rail,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+      border: ShapeInputBorder(shapes.field()),
       labelStyle: TextStyle(color: c.textMuted),
     ),
     filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(
-        minimumSize: const Size.fromHeight(44),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      ),
+      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(44), shape: shapes.control()),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(shape: shapes.control())),
+    textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(shape: shapes.control())),
+    iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(shape: shapes.control())),
+    menuButtonTheme: MenuButtonThemeData(style: MenuItemButton.styleFrom(shape: shapes.control(6))),
+    dialogTheme: DialogThemeData(shape: shapes.surface(12)),
+    chipTheme: ChipThemeData(shape: shapes.control()),
+    cardTheme: CardThemeData(shape: shapes.surface()),
+    listTileTheme: ListTileThemeData(shape: shapes.control()),
+    bottomSheetTheme: BottomSheetThemeData(
+      shape: shapes.corners(const BorderRadius.vertical(top: Radius.circular(16))),
     ),
   );
 }

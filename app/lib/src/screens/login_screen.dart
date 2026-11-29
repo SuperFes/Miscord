@@ -219,10 +219,10 @@ class _LoginScreenState extends State<LoginScreen> {
               constraints: const BoxConstraints(maxWidth: 420),
               child: Container(
                 padding: const EdgeInsets.all(28),
-                decoration: BoxDecoration(
+                decoration: ShapeDecoration(
                   color: c.sidebar,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 40, offset: Offset(0, 16))],
+                  shape: context.shapes.surface(16),
+                  shadows: const [BoxShadow(color: Color(0x66000000), blurRadius: 40, offset: Offset(0, 16))],
                 ),
                 child: AutofillGroup(
                   child: Column(
@@ -244,7 +244,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         const SizedBox(height: 16),
                         Container(
                           padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(color: c.elevated, borderRadius: BorderRadius.circular(8)),
+                          decoration: ShapeDecoration(color: c.elevated, shape: context.shapes.control()),
                           child: Text(notice, style: TextStyle(color: c.text, fontSize: 13)),
                         ),
                       ],

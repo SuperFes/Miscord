@@ -40,10 +40,7 @@ List<Widget> notifyMenuItems(
     onPressed: onPressed,
     leadingIcon: SizedBox(width: 18, child: checked ? Icon(Icons.check_rounded, size: 18, color: c.accent) : null),
     trailingIcon: icon == null ? null : Icon(icon, size: 18, color: c.textMuted),
-    style: MenuItemButton.styleFrom(
-      minimumSize: const Size(220, 36),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-    ),
+    style: MenuItemButton.styleFrom(minimumSize: const Size(220, 36)),
     child: Text(
       label,
       style: TextStyle(color: onPressed == null ? c.textFaint : c.text, fontWeight: FontWeight.w500),

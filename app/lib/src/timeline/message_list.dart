@@ -515,10 +515,10 @@ class _PresentBar extends StatelessWidget {
     final c = context.colors;
     return Material(
       color: c.elevated,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+      shape: context.shapes.corners(const BorderRadius.vertical(top: Radius.circular(8))),
       child: InkWell(
         onTap: onJump,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+        customBorder: context.shapes.corners(const BorderRadius.vertical(top: Radius.circular(8))),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           child: Row(
@@ -582,7 +582,7 @@ class _NewMarker extends StatelessWidget {
           Expanded(child: Divider(color: c.mention, height: 1)),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-            decoration: BoxDecoration(color: c.mention, borderRadius: BorderRadius.circular(4)),
+            decoration: ShapeDecoration(color: c.mention, shape: context.shapes.control(4)),
             child: const Text(
               'NEW',
               style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800),

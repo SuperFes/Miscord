@@ -281,10 +281,9 @@ class _MentionGroup extends StatelessWidget {
     final c = context.colors;
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: c.panel,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: c.border),
+        shape: context.shapes.surface().copyWith(side: BorderSide(color: c.border)),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(

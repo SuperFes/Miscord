@@ -15,6 +15,7 @@ import 'package:flutter/services.dart' show FontLoader;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/appearance.dart';
 import 'package:miscord/src/clock.dart';
 import 'package:miscord/src/media.dart';
 import 'package:miscord/src/session_store.dart';
@@ -67,8 +68,8 @@ Future<void> _loadFonts() async {
   await _loadFont('monospace', [_monoFont]);
 }
 
-ThemeData _theme() {
-  final theme = buildTheme(Brightness.dark);
+ThemeData _theme([ShapeStyle shape = ShapeStyle.rounded]) {
+  final theme = buildTheme(Brightness.dark, shape: shape);
   return theme.copyWith(
     textTheme: theme.textTheme.apply(fontFamily: 'Inter', fontFamilyFallback: const ['Noto Color Emoji']),
   );
@@ -96,6 +97,7 @@ Future<void> _render(
   String? room = '!miscord',
   Future<void> Function(WidgetTester tester)? then,
   Finder? capture,
+  ShapeStyle shape = ShapeStyle.rounded,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -104,7 +106,7 @@ Future<void> _render(
   await tester.pumpWidget(
     MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: _theme(),
+      theme: _theme(shape),
       home: DefaultTextStyle.merge(
         style: const TextStyle(fontFamilyFallback: ['Noto Color Emoji']),
         child: HomeScreen(
@@ -528,6 +530,32 @@ void main() {
 
   testWidgets('desktop: server, channel, members', (tester) async {
     await _render(tester, const Size(1440, 900), 'home_desktop.png');
+  });
+
+  for (final shape in [ShapeStyle.round, ShapeStyle.squircle, ShapeStyle.clipped, ShapeStyle.sharp]) {
+    testWidgets('desktop in ${shape.name} shapes', (tester) async {
+      await _render(tester, const Size(1440, 900), 'shapes_${shape.name}.png', shape: shape);
+    });
+  }
+
+  testWidgets('settings: shapes', (tester) async {
+    tester.view.physicalSize = const Size(720, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: _theme(ShapeStyle.clipped),
+        home: Scaffold(
+          body: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [AppearanceSection(appearance: Appearance(ShapeStyle.clipped))],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/settings_shapes.png'));
   });
 
   testWidgets('narrow desktop: member list collapses', (tester) async {

@@ -338,7 +338,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           gap(),
           ListTile(
             tileColor: c.sidebar,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            shape: context.shapes.surface(8),
             leading: Icon(Icons.emoji_emotions_outlined, color: c.textMuted),
             title: Text('Emoji and stickers', style: TextStyle(color: c.text)),
             trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
@@ -370,13 +370,18 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   Widget _iconRow(MiscordColors c, RoomSettings saved) {
     final icon = _icon;
     final shown = icon ?? _shownIcon;
+    final iconShape = context.shapes.icon(88, active: true);
     final picture = switch (shown) {
-      _NewIcon(:final bytes) => ClipOval(child: Image.memory(bytes, width: 88, height: 88, fit: BoxFit.cover)),
+      _NewIcon(:final bytes) => ShapeClip(
+        shape: iconShape,
+        child: Image.memory(bytes, width: 88, height: 88, fit: BoxFit.cover),
+      ),
       _ => Avatar(
         userId: widget.roomId,
         name: _nameValue.isEmpty ? '?' : _nameValue,
         mxc: shown is _NoIcon ? null : saved.avatarUrl,
         size: 88,
+        shape: iconShape,
       ),
     };
     final hasIcon = shown is _NewIcon || (shown is! _NoIcon && saved.avatarUrl != null);

@@ -184,10 +184,9 @@ class _EmojiManagerState extends State<EmojiManager> {
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
+              decoration: ShapeDecoration(
                 color: c.sidebar,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: c.border),
+                shape: context.shapes.control().copyWith(side: BorderSide(color: c.border)),
               ),
               child: Text(
                 'Only people with permission to manage the server can change these.',
@@ -265,7 +264,7 @@ class _ImageRow extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(color: c.sidebar, borderRadius: BorderRadius.circular(8)),
+      decoration: ShapeDecoration(color: c.sidebar, shape: context.shapes.control()),
       child: Row(
         children: [
           SizedBox.square(
@@ -345,7 +344,7 @@ class _UploadDialogState extends State<_UploadDialog> {
             Center(
               child: Container(
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: c.chat, borderRadius: BorderRadius.circular(8)),
+                decoration: ShapeDecoration(color: c.chat, shape: context.shapes.control()),
                 child: Image.memory(widget.bytes, height: _use == EmojiUse.emoji ? 48 : 120, fit: BoxFit.contain),
               ),
             ),

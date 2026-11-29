@@ -174,10 +174,10 @@ class _FindBar extends StatelessWidget {
       ),
       child: Material(
         color: c.rail,
-        borderRadius: BorderRadius.circular(6),
+        shape: context.shapes.control(6),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(6),
+          customBorder: context.shapes.control(6),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: Row(
@@ -394,8 +394,8 @@ class ServerIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(size / 3),
+    return ShapeClip(
+      shape: context.shapes.icon(size, active: true),
       child: SizedBox.square(
         dimension: size,
         child: MxcImage(

@@ -199,12 +199,11 @@ class SuggestionList extends StatelessWidget {
       color: c.panel,
       elevation: 3,
       shadowColor: Colors.black38,
-      borderRadius: BorderRadius.circular(8),
+      shape: context.shapes.control(),
       clipBehavior: Clip.antiAlias,
       child: Container(
-        decoration: BoxDecoration(
-          border: Border.all(color: c.border),
-          borderRadius: BorderRadius.circular(8),
+        decoration: ShapeDecoration(
+          shape: context.shapes.control().copyWith(side: BorderSide(color: c.border)),
         ),
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Column(
@@ -230,9 +229,9 @@ class SuggestionList extends StatelessWidget {
                     height: 36,
                     margin: const EdgeInsets.symmetric(horizontal: 6),
                     padding: const EdgeInsets.symmetric(horizontal: 8),
-                    decoration: BoxDecoration(
+                    decoration: ShapeDecoration(
                       color: i == selected ? c.selected : null,
-                      borderRadius: BorderRadius.circular(4),
+                      shape: context.shapes.control(4),
                     ),
                     child: _SuggestionRow(suggestion: s),
                   ),

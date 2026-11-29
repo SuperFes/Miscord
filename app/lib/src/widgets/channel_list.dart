@@ -188,10 +188,7 @@ Widget menuItem(BuildContext context, String label, IconData icon, VoidCallback 
   return MenuItemButton(
     onPressed: onTap,
     trailingIcon: Icon(icon, size: 18, color: danger ? c.mention : c.textMuted),
-    style: MenuItemButton.styleFrom(
-      minimumSize: const Size(200, 36),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-    ),
+    style: MenuItemButton.styleFrom(minimumSize: const Size(200, 36)),
     child: Text(
       label,
       style: TextStyle(color: color, fontWeight: FontWeight.w500),
@@ -301,10 +298,7 @@ class ServerHeader extends StatelessWidget {
           MenuItemButton(
             onPressed: () => actions.invite(server),
             trailingIcon: Icon(Icons.person_add_alt_1_rounded, size: 18, color: c.accent),
-            style: MenuItemButton.styleFrom(
-              minimumSize: const Size(200, 36),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-            ),
+            style: MenuItemButton.styleFrom(minimumSize: const Size(200, 36)),
             child: Text(
               'Invite people',
               style: TextStyle(color: c.accent, fontWeight: FontWeight.w600),
@@ -448,7 +442,7 @@ class _CategoryHeaderState extends State<_CategoryHeader> {
                   message: 'Create channel',
                   child: InkWell(
                     onTap: onAdd,
-                    borderRadius: BorderRadius.circular(4),
+                    customBorder: context.shapes.control(4),
                     child: Padding(
                       padding: const EdgeInsets.all(2),
                       child: Icon(Icons.add_rounded, size: 18, color: c.textFaint),
@@ -518,10 +512,10 @@ class _RowShellState extends State<RowShell> {
                 duration: const Duration(milliseconds: 120),
                 height: widget.height,
                 padding: const EdgeInsets.symmetric(horizontal: 8),
-                decoration: BoxDecoration(
+                decoration: ShapeDecoration(
                   color: widget.selected ? c.accent : (_hover ? c.hover : Colors.transparent),
-                  borderRadius: BorderRadius.circular(8),
-                  boxShadow: widget.selected
+                  shape: context.shapes.control(),
+                  shadows: widget.selected
                       ? [BoxShadow(color: c.accent.withValues(alpha: 0.35), blurRadius: 12, offset: const Offset(0, 2))]
                       : null,
                 ),
@@ -619,7 +613,7 @@ class ChannelRow extends StatelessWidget {
                 message: 'Edit channel',
                 child: InkWell(
                   onTap: onSettings,
-                  borderRadius: BorderRadius.circular(4),
+                  customBorder: context.shapes.control(4),
                   child: Padding(
                     padding: const EdgeInsets.all(2),
                     child: Icon(Icons.settings_rounded, size: 16, color: selected ? fg : c.textMuted),

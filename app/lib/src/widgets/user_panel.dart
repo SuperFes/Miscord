@@ -51,10 +51,7 @@ class UserPanel extends StatelessWidget {
     Widget item(IconData icon, String label, VoidCallback onTap, {Color? color}) => MenuItemButton(
       onPressed: onTap,
       leadingIcon: Icon(icon, size: 18, color: color ?? c.textMuted),
-      style: MenuItemButton.styleFrom(
-        minimumSize: const Size(200, 36),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-      ),
+      style: MenuItemButton.styleFrom(minimumSize: const Size(200, 36)),
       child: Text(
         label,
         style: TextStyle(color: color ?? c.text, fontWeight: FontWeight.w500),
@@ -64,11 +61,10 @@ class UserPanel extends StatelessWidget {
     return Container(
       height: 56,
       padding: const EdgeInsets.only(left: 8, right: 4),
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: c.panel,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: c.border),
-        boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 16, offset: Offset(0, 4))],
+        shape: context.shapes.surface(12).copyWith(side: BorderSide(color: c.border)),
+        shadows: const [BoxShadow(color: Color(0x40000000), blurRadius: 16, offset: Offset(0, 4))],
       ),
       child: Row(
         children: [
@@ -128,20 +124,14 @@ class UserPanel extends StatelessWidget {
                     color: statusColor(c, presence),
                     hollow: presence == PresenceStatus.invisible,
                   ),
-                  style: SubmenuButton.styleFrom(
-                    minimumSize: const Size(200, 36),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                  ),
+                  style: SubmenuButton.styleFrom(minimumSize: const Size(200, 36)),
                   menuChildren: [
                     for (final s in PresenceStatus.values)
                       MenuItemButton(
                         onPressed: () => onPresence(s),
                         leadingIcon: _StatusDot(color: statusColor(c, s), hollow: s == PresenceStatus.invisible),
                         trailingIcon: s == presence ? Icon(Icons.check_rounded, size: 18, color: c.text) : null,
-                        style: MenuItemButton.styleFrom(
-                          minimumSize: const Size(220, 44),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                        ),
+                        style: MenuItemButton.styleFrom(minimumSize: const Size(220, 44)),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,

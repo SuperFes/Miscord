@@ -344,10 +344,9 @@ class _ComposerState extends State<Composer> {
       // The typing indicator below fills the space under the box.
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Container(
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: c.panel,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: c.border),
+          shape: context.shapes.surface(12).copyWith(side: BorderSide(color: c.border)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -488,9 +487,9 @@ class _Banner extends StatelessWidget {
     final c = context.colors;
     return Container(
       padding: const EdgeInsets.only(left: 16),
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: c.elevated,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(11)),
+        shape: context.shapes.corners(const BorderRadius.vertical(top: Radius.circular(11))),
       ),
       child: Row(
         children: [

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../media.dart';
+import '../theme.dart';
 import 'server_rail.dart' show initials;
 
 /// Name colours tuned to read on both the dark and light chat surfaces.
@@ -48,6 +49,7 @@ class Avatar extends StatelessWidget {
     this.size = 40,
     this.presence,
     this.presenceHollow = false,
+    this.shape,
   });
 
   final String userId;
@@ -62,6 +64,9 @@ class Avatar extends StatelessWidget {
   /// The dot is a ring, Discord's sign for offline.
   final bool presenceHollow;
 
+  /// Overrides the person-picture shape, as server icons do.
+  final ShapeBorder? shape;
+
   @override
   Widget build(BuildContext context) {
     final fallback = Container(
@@ -74,10 +79,11 @@ class Avatar extends StatelessWidget {
     );
     final image = MxcImage(mxc: mxc, size: size, placeholder: fallback);
     final presence = this.presence;
+    final shape = this.shape ?? context.shapes.avatar(size);
     if (presence == null) {
       return SizedBox.square(
         dimension: size,
-        child: ClipOval(child: image),
+        child: ShapeClip(shape: shape, child: image),
       );
     }
     final dot = size * 0.3;
@@ -90,7 +96,7 @@ class Avatar extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           ClipPath(
-            clipper: _CutOut(centre, dot / 2),
+            clipper: _CutOut(shape, centre, dot / 2),
             child: SizedBox.square(dimension: size, child: image),
           ),
           Positioned(
@@ -112,20 +118,21 @@ class Avatar extends StatelessWidget {
   }
 }
 
-/// A circle with a round bite taken out for the status dot.
+/// The picture's shape with a round bite taken out for the status dot.
 class _CutOut extends CustomClipper<Path> {
-  const _CutOut(this.centre, this.radius);
+  const _CutOut(this.shape, this.centre, this.radius);
 
+  final ShapeBorder shape;
   final Offset centre;
   final double radius;
 
   @override
   Path getClip(Size size) => Path.combine(
     PathOperation.difference,
-    Path()..addOval(Offset.zero & size),
+    shape.getOuterPath(Offset.zero & size),
     Path()..addOval(Rect.fromCircle(center: centre, radius: radius)),
   );
 
   @override
-  bool shouldReclip(_CutOut old) => old.centre != centre || old.radius != radius;
+  bool shouldReclip(_CutOut old) => old.shape != shape || old.centre != centre || old.radius != radius;
 }

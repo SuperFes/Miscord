@@ -126,12 +126,11 @@ class _UploadDropTargetState extends State<UploadDropTarget> {
                   child: Container(
                     width: 300,
                     padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(color: c.accent, borderRadius: BorderRadius.circular(16)),
+                    decoration: ShapeDecoration(color: c.accent, shape: context.shapes.surface(16)),
                     child: Container(
                       padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Colors.white54, width: 2),
+                      decoration: ShapeDecoration(
+                        shape: context.shapes.surface(10).copyWith(side: BorderSide(color: Colors.white54, width: 2)),
                       ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
@@ -206,17 +205,16 @@ class _AttachmentCard extends StatelessWidget {
         children: [
           Container(
             padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
+            decoration: ShapeDecoration(
               color: c.elevated,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: c.border),
+              shape: context.shapes.control().copyWith(side: BorderSide(color: c.border)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
+                  child: ShapeClip(
+                    shape: context.shapes.surface(4),
                     child: Container(
                       color: c.panel,
                       alignment: Alignment.center,

@@ -125,6 +125,12 @@ What's missing before Miscord can replace another client for everyday chat.
 
 The features that make it Miscord rather than a Matrix client with a Discord skin.
 
+- [x] **Shapes** in Settings → Appearance: Round (Element), Rounded
+      (Discord), Squircle, Clipped (Armada's rounded shapes with a corner
+      cut) or Sharp, for icons, avatars, buttons, fields, rows and panels;
+      saved per device
+  - [ ] Theme colours and accent choices alongside, and light mode
+  - [ ] Sync appearance across devices in `com.miscord.*` account data
 - [x] **Profile cards**: click a name, avatar or member for a popover (a
       sheet on phones) with banner, accent-tinted card, pronouns, status,
       about me, role, local time and a "Message" button. Extended profile

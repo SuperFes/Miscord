@@ -150,7 +150,7 @@ class _NewMessageDialogState extends State<NewMessageDialog> with UserSearch {
     return Dialog(
       backgroundColor: c.sidebar,
       insetPadding: const EdgeInsets.all(16),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: context.shapes.surface(12),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 440, maxHeight: 560),
         child: Padding(
@@ -295,7 +295,7 @@ class PersonRow extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: enabled ? onTap : null,
-        borderRadius: BorderRadius.circular(8),
+        customBorder: context.shapes.control(),
         hoverColor: c.hover,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),

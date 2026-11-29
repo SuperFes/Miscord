@@ -239,7 +239,7 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
       backgroundColor: c.sidebar,
       alignment: touchPlatform(context) ? Alignment.topCenter : Alignment.center,
       insetPadding: const EdgeInsets.all(16),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: context.shapes.surface(12),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560, maxHeight: 480),
         child: Padding(
@@ -340,10 +340,10 @@ class _Row extends StatelessWidget {
     };
     return Material(
       color: selected ? c.selected : Colors.transparent,
-      borderRadius: BorderRadius.circular(6),
+      shape: context.shapes.control(6),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(6),
+        customBorder: context.shapes.control(6),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
           child: Row(

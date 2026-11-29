@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../appearance.dart';
 import '../background.dart';
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
@@ -57,6 +58,11 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
               _AccountPageTile(client: client),
+              if (AppearanceScope.maybeOf(context) case final appearance?) ...[
+                const SizedBox(height: 8),
+                AppearanceSection(appearance: appearance),
+                const SizedBox(height: 32),
+              ],
               NotificationSettings(client: client),
               const SizedBox(height: 32),
               PrivacySection(client: client),
@@ -215,6 +221,138 @@ class _NotificationSettingsState extends State<NotificationSettings> {
       _sectionHeading(context, text, small: small);
 }
 
+/// How the app looks: the shape of icons, buttons and panels.
+class AppearanceSection extends StatelessWidget {
+  const AppearanceSection({super.key, required this.appearance});
+
+  final Appearance appearance;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _sectionHeading(context, 'Appearance'),
+        _sectionHeading(context, 'Shapes', small: true),
+        Text(
+          'How icons, avatars, buttons and panels are cut, on this device.',
+          style: TextStyle(color: c.textMuted, height: 1.4),
+        ),
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            // Five across where they fit, otherwise as many as do.
+            final across = (constraints.maxWidth / 120).floor().clamp(2, 5);
+            final width = (constraints.maxWidth - 10 * (across - 1)) / across;
+            return Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                for (final (style, name, like) in const [
+                  (ShapeStyle.round, 'Round', 'Like Element'),
+                  (ShapeStyle.rounded, 'Rounded', 'Like Discord'),
+                  (ShapeStyle.squircle, 'Squircle', 'Smooth corners'),
+                  (ShapeStyle.clipped, 'Clipped', 'Like Armada'),
+                  (ShapeStyle.sharp, 'Sharp', 'Square cut'),
+                ])
+                  SizedBox(
+                    width: width,
+                    child: _ShapeChoice(
+                      style: style,
+                      name: name,
+                      like: like,
+                      selected: appearance.value == style,
+                      onTap: () => appearance.setShape(style),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+/// One shape style, drawn in its own shapes: a server icon, an avatar and
+/// a button.
+class _ShapeChoice extends StatelessWidget {
+  const _ShapeChoice({
+    required this.style,
+    required this.name,
+    required this.like,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final ShapeStyle style;
+  final String name;
+  final String like;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final shapes = MiscordShapes(style);
+    return Semantics(
+      selected: selected,
+      button: true,
+      label: '$name shapes',
+      child: Material(
+        color: c.sidebar,
+        shape: shapes.surface().copyWith(side: BorderSide(color: selected ? c.accent : c.border, width: 2)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: ShapeDecoration(color: c.accent, shape: shapes.icon(36, active: true)),
+                      child: Icon(Icons.videogame_asset_rounded, size: 20, color: c.onAccent),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      width: 28,
+                      height: 28,
+                      decoration: ShapeDecoration(color: c.online, shape: shapes.avatar(28)),
+                      alignment: Alignment.center,
+                      child: const Text(
+                        'S',
+                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  height: 24,
+                  width: 72,
+                  decoration: ShapeDecoration(color: c.elevated, shape: shapes.control(6)),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  name,
+                  style: TextStyle(color: c.text, fontWeight: FontWeight.w700),
+                ),
+                Text(like, style: TextStyle(color: c.textMuted, fontSize: 12)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// What reading, typing and links tell other people and the homeserver.
 class PrivacySection extends StatefulWidget {
   const PrivacySection({super.key, required this.client});
@@ -338,7 +476,7 @@ class _LinkTile extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 24),
       child: ListTile(
         tileColor: c.sidebar,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: context.shapes.surface(),
         leading: Icon(icon, color: c.textMuted),
         title: Text(
           title,

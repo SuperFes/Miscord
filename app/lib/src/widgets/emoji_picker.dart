@@ -147,12 +147,12 @@ class _EmojiGridState extends State<EmojiGrid> {
       child: Tooltip(
         message: name,
         child: InkWell(
-          borderRadius: BorderRadius.circular(6),
+          customBorder: context.shapes.control(6),
           onTap: () => setState(() => _category = i),
           child: Container(
             height: 34,
             alignment: Alignment.center,
-            decoration: BoxDecoration(color: i == selected ? c.selected : null, borderRadius: BorderRadius.circular(6)),
+            decoration: ShapeDecoration(color: i == selected ? c.selected : null, shape: context.shapes.control(6)),
             child: icon,
           ),
         ),
@@ -174,8 +174,8 @@ class _EmojiGridState extends State<EmojiGrid> {
                     p.name,
                     SizedBox.square(
                       dimension: 22,
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(5),
+                      child: ShapeClip(
+                        shape: context.shapes.surface(5),
                         child: MxcImage(
                           mxc: p.avatarUrl ?? p.images.firstWhere((i) => i.emoticon).url,
                           size: 22,
@@ -220,7 +220,7 @@ class _EmojiGridState extends State<EmojiGrid> {
                           message: ':${image.shortcode}:',
                           waitDuration: const Duration(milliseconds: 400),
                           child: InkWell(
-                            borderRadius: BorderRadius.circular(6),
+                            customBorder: context.shapes.control(6),
                             onTap: () => widget.onPickImage?.call(image),
                             child: Padding(
                               padding: const EdgeInsets.all(6),
@@ -237,7 +237,7 @@ class _EmojiGridState extends State<EmojiGrid> {
                   : [
                       for (final e in emojiCategories[selected - packs.length].$3)
                         InkWell(
-                          borderRadius: BorderRadius.circular(6),
+                          customBorder: context.shapes.control(6),
                           onTap: () => widget.onPick(e),
                           child: Center(child: EmojiGlyph(e, size: 24)),
                         ),

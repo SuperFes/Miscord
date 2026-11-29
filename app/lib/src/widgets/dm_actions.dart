@@ -23,10 +23,7 @@ List<Widget> dmMenuItems(BuildContext context, RoomSummary dm, DmActions actions
     onPressed: onPressed,
     leadingIcon: const SizedBox(width: 18),
     trailingIcon: Icon(icon, size: 18, color: danger ? c.mention : c.textMuted),
-    style: MenuItemButton.styleFrom(
-      minimumSize: const Size(220, 36),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-    ),
+    style: MenuItemButton.styleFrom(minimumSize: const Size(220, 36)),
     child: Text(
       label,
       style: TextStyle(color: danger ? c.mention : c.text, fontWeight: FontWeight.w500),

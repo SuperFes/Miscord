@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 
+import 'src/appearance.dart';
 import 'src/background.dart';
 import 'src/last_place.dart';
 import 'src/media.dart';
@@ -23,23 +24,29 @@ Future<void> main(List<String> args) async {
   if (args.contains('--unifiedpush-bg')) return;
   MediaKit.ensureInitialized();
   unawaited(clearMediaFiles());
-  runApp(const MiscordApp());
+  runApp(MiscordApp(appearance: await Appearance.load()));
 }
 
 class MiscordApp extends StatelessWidget {
-  const MiscordApp({super.key});
+  const MiscordApp({super.key, required this.appearance});
+
+  final Appearance appearance;
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Miscord',
-      debugShowCheckedModeBanner: false,
-      theme: buildTheme(Brightness.light),
-      darkTheme: buildTheme(Brightness.dark),
-      themeMode: ThemeMode.dark,
-      home: const AuthGate(),
-    );
-  }
+  Widget build(BuildContext context) => AppearanceScope(
+    appearance: appearance,
+    child: ValueListenableBuilder<ShapeStyle>(
+      valueListenable: appearance,
+      builder: (context, shape, _) => MaterialApp(
+        title: 'Miscord',
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(Brightness.light, shape: shape),
+        darkTheme: buildTheme(Brightness.dark, shape: shape),
+        themeMode: ThemeMode.dark,
+        home: const AuthGate(),
+      ),
+    ),
+  );
 }
 
 /// Restores the saved session on launch, otherwise shows the login screen.

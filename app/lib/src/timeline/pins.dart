@@ -246,7 +246,7 @@ class _PinnedCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       child: Material(
         color: c.panel,
-        borderRadius: BorderRadius.circular(8),
+        shape: context.shapes.control(),
         clipBehavior: Clip.antiAlias,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

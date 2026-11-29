@@ -3,6 +3,7 @@ import 'package:markdown/markdown.dart' as md;
 import 'package:material_ui/material_ui.dart';
 
 import '../media.dart';
+import '../theme.dart';
 import '../rust/api/timeline_types.dart';
 
 /// A custom emoji in a message: its `:shortcode:` text and image.
@@ -225,14 +226,14 @@ class _StickerGridState extends State<StickerGrid> {
                     Tooltip(
                       message: p.name,
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(6),
+                        customBorder: context.shapes.control(6),
                         onTap: () => setState(() => _pack = i),
                         child: Container(
                           width: 38,
                           padding: const EdgeInsets.all(5),
-                          decoration: BoxDecoration(
+                          decoration: ShapeDecoration(
                             color: i == selected ? c.onSurface.withValues(alpha: 0.12) : null,
-                            borderRadius: BorderRadius.circular(6),
+                            shape: context.shapes.control(6),
                           ),
                           child: MxcImage(
                             mxc: p.avatarUrl ?? s.first.url,
@@ -276,7 +277,7 @@ class _StickerGridState extends State<StickerGrid> {
                     message: s.body ?? ':${s.shortcode}:',
                     waitDuration: const Duration(milliseconds: 400),
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(8),
+                      customBorder: context.shapes.control(),
                       onTap: () => widget.onPick(s),
                       child: Padding(
                         padding: const EdgeInsets.all(6),

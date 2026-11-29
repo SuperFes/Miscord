@@ -218,7 +218,7 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
                   const SizedBox(height: 24),
                   ListTile(
                     tileColor: c.sidebar,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    shape: context.shapes.surface(),
                     leading: Icon(Icons.open_in_new_rounded, color: c.textMuted),
                     title: Text(
                       'Sessions on your account page',
@@ -298,7 +298,7 @@ class _SessionTile extends StatelessWidget {
       if (device.displayName != null) device.deviceId,
     ].join(' · ');
     return Container(
-      decoration: BoxDecoration(color: c.sidebar, borderRadius: BorderRadius.circular(10)),
+      decoration: ShapeDecoration(color: c.sidebar, shape: context.shapes.surface(10)),
       padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
       child: Row(
         children: [

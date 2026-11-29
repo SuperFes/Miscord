@@ -124,8 +124,8 @@ class LinkPreviewCard extends StatelessWidget {
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
         onTap: () => onOpen(preview.url),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(4),
+        child: ShapeClip(
+          shape: context.shapes.surface(4),
           child: SizedBox.fromSize(
             size: size,
             child: MxcImage(
@@ -144,7 +144,7 @@ class LinkPreviewCard extends StatelessWidget {
       constraints: const BoxConstraints(maxWidth: maxWidth),
       margin: const EdgeInsets.only(top: 6),
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(color: c.sidebar, borderRadius: BorderRadius.circular(4)),
+      decoration: ShapeDecoration(color: c.sidebar, shape: context.shapes.control(4)),
       child: Container(
         decoration: BoxDecoration(
           border: Border(left: BorderSide(color: c.elevated, width: 4)),

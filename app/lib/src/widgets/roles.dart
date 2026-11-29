@@ -80,10 +80,9 @@ class RoleBadge extends StatelessWidget {
     final color = roleColor(context, role);
     return Container(
       padding: const EdgeInsets.fromLTRB(5, 1, 6, 1),
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: color.withValues(alpha: 0.45)),
+        shape: context.shapes.control(6).copyWith(side: BorderSide(color: color.withValues(alpha: 0.45))),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -129,10 +128,11 @@ class MemberList extends StatelessWidget {
     return Container(
       width: fill ? null : 248,
       margin: fill ? null : const EdgeInsets.fromLTRB(0, 8, 8, 8),
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: c.sidebar,
-        borderRadius: fill ? const BorderRadius.horizontal(left: Radius.circular(16)) : BorderRadius.circular(12),
-        border: fill ? null : Border.all(color: c.border),
+        shape: context.shapes
+            .corners(fill ? const BorderRadius.horizontal(left: Radius.circular(16)) : BorderRadius.circular(12))
+            .copyWith(side: fill ? BorderSide.none : BorderSide(color: c.border)),
       ),
       child: groups == null
           ? const Center(child: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)))
@@ -224,10 +224,7 @@ class _MemberRowState extends State<_MemberRow> {
           child: Container(
             height: 44,
             padding: const EdgeInsets.symmetric(horizontal: 8),
-            decoration: BoxDecoration(
-              color: _hover ? c.hover : Colors.transparent,
-              borderRadius: BorderRadius.circular(8),
-            ),
+            decoration: ShapeDecoration(color: _hover ? c.hover : Colors.transparent, shape: context.shapes.control()),
             child: Row(
               children: [
                 Opacity(

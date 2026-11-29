@@ -63,15 +63,14 @@ class ThreadChip extends StatelessWidget {
       constraints: const BoxConstraints(maxWidth: 480),
       child: Material(
         color: c.panel,
-        borderRadius: BorderRadius.circular(6),
+        shape: context.shapes.control(6),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(6),
+          customBorder: context.shapes.control(6),
           child: Container(
             padding: const EdgeInsets.fromLTRB(10, 7, 10, 7),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: c.border),
+            decoration: ShapeDecoration(
+              shape: context.shapes.control(6).copyWith(side: BorderSide(color: c.border)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -561,10 +560,10 @@ class _ThreadRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       child: Material(
         color: c.panel,
-        borderRadius: BorderRadius.circular(8),
+        shape: context.shapes.control(),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(8),
+          customBorder: context.shapes.control(),
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Column(
