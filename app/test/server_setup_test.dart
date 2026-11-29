@@ -245,7 +245,7 @@ final _png = Uint8List.fromList([
 ]);
 
 Future<void> _settingsPage(WidgetTester tester, FakeClient client, SettingsKind kind, {VoidCallback? onDelete}) async {
-  tester.view.physicalSize = const Size(900, 900);
+  tester.view.physicalSize = const Size(900, 1500);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
@@ -270,11 +270,16 @@ void settingsTests() {
   testWidgets('server settings save only what changed', (tester) async {
     final client = FakeClient();
     await _settingsPage(tester, client, SettingsKind.server);
-    expect(tester.getTopLeft(find.byType(UnsavedBar)).dy, greaterThan(900));
-    await tester.enterText(find.widgetWithText(TextField, 'Nerd Haven'), 'Nerd Heaven');
+    expect(tester.getTopLeft(find.byType(UnsavedBar)).dy, greaterThan(1500));
+    // Before the unsaved-changes bar comes up over the bottom of the page.
+    await tester.ensureVisible(find.text('Anyone with the link'));
     await tester.tap(find.text('Anyone with the link'));
     await tester.pump();
+    await tester.ensureVisible(find.widgetWithText(TextField, 'Nerd Haven'));
+    await tester.enterText(find.widgetWithText(TextField, 'Nerd Haven'), 'Nerd Heaven');
+    await tester.pump();
     expect(find.textContaining('Ones that already are stay that way'), findsOneWidget);
+    await tester.ensureVisible(find.text('Change icon'));
     await tester.tap(find.text('Change icon'));
     await tester.pump();
     // The bar slides up first.
@@ -287,7 +292,22 @@ void settingsTests() {
     await tester.pump(const Duration(milliseconds: 300));
     // Saved: no more unsaved changes, and what was saved stays shown.
     expect(find.widgetWithText(TextField, 'Nerd Heaven'), findsOneWidget);
-    expect(tester.getTopLeft(find.byType(UnsavedBar)).dy, greaterThan(900));
+    expect(tester.getTopLeft(find.byType(UnsavedBar)).dy, greaterThan(1500));
+  });
+
+  testWidgets('a server\'s banner and accent colour', (tester) async {
+    final client = FakeClient();
+    await _settingsPage(tester, client, SettingsKind.server);
+    await tester.ensureVisible(find.byTooltip('#eb459e'));
+    await tester.tap(find.byTooltip('#eb459e'));
+    await tester.pump();
+    await tester.ensureVisible(find.text('Upload banner'));
+    await tester.tap(find.text('Upload banner'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Save changes'));
+    await tester.pump();
+    expect(client.serverCalls, ['banner !haven new.png', 'accent !haven #eb459e']);
   });
 
   testWidgets('reset puts things back', (tester) async {
@@ -314,6 +334,7 @@ void settingsTests() {
         canChangeTopic: false,
         canChangeAvatar: true,
         canChangeAccess: true,
+        canChangeLook: true,
       );
     await _settingsPage(tester, client, SettingsKind.textChannel, onDelete: () => deleted = true);
     expect(find.text('Who can join'.toUpperCase()), findsNothing);

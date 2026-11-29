@@ -6,7 +6,8 @@ import '../rust/api/types.dart';
 import '../theme.dart';
 import '../widgets/avatar.dart';
 import '../widgets/server_setup.dart';
-import 'profile_editor.dart' show UnsavedBar;
+import '../media.dart';
+import 'profile_editor.dart' show AccentPicker, UnsavedBar;
 
 /// What a settings page is for, which decides what it offers.
 enum SettingsKind { server, textChannel, voiceChannel, category }
@@ -58,6 +59,9 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   final _name = TextEditingController();
   final _topic = TextEditingController();
   _Icon? _icon;
+  _Icon? _banner;
+  String? _accent;
+  final _accentText = TextEditingController();
   bool _open = false;
   bool _listed = false;
 
@@ -77,6 +81,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   void dispose() {
     _name.dispose();
     _topic.dispose();
+    _accentText.dispose();
     super.dispose();
   }
 
@@ -98,6 +103,9 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     _name.text = saved?.name ?? '';
     _topic.text = saved?.topic ?? '';
     _icon = null;
+    _banner = null;
+    _accent = saved?.accentColor;
+    _accentText.text = _accent ?? '';
     _open = saved?.open ?? false;
     _listed = saved?.listed ?? false;
   }
@@ -109,8 +117,16 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   bool get _topicChanged => _hasTopic && _topicValue != (_saved?.topic ?? '');
   bool get _accessChanged => _server && _open != _saved?.open;
   bool get _listedChanged => _server && _listed != _saved?.listed;
+  bool get _accentChanged => _server && _accent != _saved?.accentColor;
   bool get _dirty =>
-      _saved != null && (_nameChanged || _topicChanged || _icon != null || _accessChanged || _listedChanged);
+      _saved != null &&
+      (_nameChanged ||
+          _topicChanged ||
+          _icon != null ||
+          _accessChanged ||
+          _listedChanged ||
+          _banner != null ||
+          _accentChanged);
 
   Future<void> _save() async {
     final saved = _saved;
@@ -159,6 +175,26 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     if (_accessChanged && await attempt('Who can join', () => client.setServerAccess(serverId: id, access: access))) {
       open = _open;
     }
+    var bannerUrl = saved.bannerUrl;
+    var shownBanner = _shownBanner;
+    switch (_banner) {
+      case final _NewIcon banner:
+        final ok = await attempt(
+          'Banner',
+          () => client.setServerBanner(serverId: id, data: banner.bytes, filename: banner.filename),
+        );
+        if (ok) shownBanner = banner;
+      case _NoIcon():
+        if (await attempt('Banner', () => client.setServerBanner(serverId: id, data: null, filename: ''))) {
+          bannerUrl = null;
+          shownBanner = null;
+        }
+      case null:
+    }
+    var accent = saved.accentColor;
+    if (_accentChanged && await attempt('Accent colour', () => client.setServerAccent(serverId: id, color: _accent))) {
+      accent = _accent;
+    }
     var listed = saved.listed;
     if (_listedChanged && await attempt('Discover', () => client.setServerListed(serverId: id, listed: _listed))) {
       listed = _listed;
@@ -177,8 +213,12 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         canChangeTopic: saved.canChangeTopic,
         canChangeAvatar: saved.canChangeAvatar,
         canChangeAccess: saved.canChangeAccess,
+        bannerUrl: bannerUrl,
+        accentColor: accent,
+        canChangeLook: saved.canChangeLook,
       );
       _reset();
+      _shownBanner = shownBanner;
       _shownIcon = shownIcon;
     });
     if (failures.isNotEmpty) {
@@ -189,10 +229,16 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   /// The last icon saved from this page, shown from its bytes since the
   /// settings loaded before it don't have its address.
   _NewIcon? _shownIcon;
+  _NewIcon? _shownBanner;
 
   Future<void> _chooseIcon() async {
     final picked = await widget.pickImage();
     if (picked != null && mounted) setState(() => _icon = _NewIcon(picked.$1, picked.$2));
+  }
+
+  Future<void> _chooseBanner() async {
+    final picked = await widget.pickImage();
+    if (picked != null && mounted) setState(() => _banner = _NewIcon(picked.$1, picked.$2));
   }
 
   String get _title => switch (widget.kind) {
@@ -261,6 +307,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         gap(),
         _iconRow(c, saved),
         gap(),
+        gap(),
       ],
       FieldLabel(switch (widget.kind) {
         SettingsKind.server => 'Server name',
@@ -297,6 +344,25 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           ),
         ),
         why(saved.canChangeTopic),
+      ],
+      if (_server) ...[
+        gap(),
+        FieldLabel('Banner'),
+        _bannerRow(c, saved),
+        why(saved.canChangeLook),
+        gap(),
+        FieldLabel('Accent colour'),
+        Text(
+          'Tints the server\'s channel list for everyone using Miscord.',
+          style: TextStyle(color: c.textMuted, fontSize: 13),
+        ),
+        const SizedBox(height: 8),
+        AccentPicker(
+          enabled: saved.canChangeLook && !_saving,
+          value: _accent,
+          text: _accentText,
+          onChanged: (hex) => setState(() => _accent = hex),
+        ),
       ],
       if (_server) ...[
         gap(),
@@ -391,6 +457,70 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         ),
       ],
     ];
+  }
+
+  Widget _bannerRow(MiscordColors c, RoomSettings saved) {
+    final shown = _banner ?? _shownBanner;
+    final hasBanner = shown is _NewIcon || (shown is! _NoIcon && saved.bannerUrl != null);
+    final allowed = saved.canChangeLook && !_saving;
+    final picture = switch (shown) {
+      _NewIcon(:final bytes) => Image.memory(bytes, fit: BoxFit.cover),
+      _NoIcon() => null,
+      null => switch (saved.bannerUrl) {
+        final url? => MxcImage(
+          mxc: url,
+          size: 480,
+          placeholder: ColoredBox(color: c.elevated),
+        ),
+        null => null,
+      },
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ShapeClip(
+          shape: context.shapes.surface(),
+          child: SizedBox(
+            height: 140,
+            width: double.infinity,
+            child:
+                picture ??
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        parseHexColor(_accent) ?? c.accent,
+                        (parseHexColor(_accent) ?? c.accent).withValues(alpha: 0.3),
+                      ],
+                    ),
+                  ),
+                  child: Center(
+                    child: Text(
+                      'Shown above the channels',
+                      style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          children: [
+            FilledButton.tonal(
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+              onPressed: allowed ? _chooseBanner : null,
+              child: Text(hasBanner ? 'Change banner' : 'Upload banner'),
+            ),
+            if (hasBanner)
+              TextButton(
+                onPressed: allowed ? () => setState(() => _banner = _NoIcon()) : null,
+                child: const Text('Remove'),
+              ),
+          ],
+        ),
+      ],
+    );
   }
 
   Widget _iconRow(MiscordColors c, RoomSettings saved) {

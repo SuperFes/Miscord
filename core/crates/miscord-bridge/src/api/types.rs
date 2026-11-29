@@ -145,6 +145,10 @@ pub struct Server {
     pub can_manage: bool,
     /// We may invite people.
     pub can_invite: bool,
+    /// A wide picture above the channels, Armada-style.
+    pub banner_url: Option<String>,
+    /// `#rrggbb` the server's channel list is tinted with.
+    pub accent_color: Option<String>,
 }
 
 /// The newest message in a DM.
@@ -309,6 +313,8 @@ impl From<spaces::Server> for Server {
             muted: s.muted,
             can_manage: s.can_manage,
             can_invite: s.can_invite,
+            banner_url: s.banner_url,
+            accent_color: s.accent_color,
         }
     }
 }
@@ -456,6 +462,10 @@ pub struct RoomSettings {
     pub can_change_topic: bool,
     pub can_change_avatar: bool,
     pub can_change_access: bool,
+    /// Servers only: Miscord's banner and accent colour.
+    pub banner_url: Option<String>,
+    pub accent_color: Option<String>,
+    pub can_change_look: bool,
 }
 
 impl From<miscord_core::servers::RoomSettings> for RoomSettings {
@@ -471,6 +481,9 @@ impl From<miscord_core::servers::RoomSettings> for RoomSettings {
             can_change_topic: s.can_change_topic,
             can_change_avatar: s.can_change_avatar,
             can_change_access: s.can_change_access,
+            banner_url: s.banner_url,
+            accent_color: s.accent_color,
+            can_change_look: s.can_change_look,
         }
     }
 }

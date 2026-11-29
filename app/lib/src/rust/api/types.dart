@@ -661,6 +661,11 @@ class RoomSettings {
   final bool canChangeAvatar;
   final bool canChangeAccess;
 
+  /// Servers only: Miscord's banner and accent colour.
+  final String? bannerUrl;
+  final String? accentColor;
+  final bool canChangeLook;
+
   const RoomSettings({
     this.name,
     this.topic,
@@ -672,6 +677,9 @@ class RoomSettings {
     required this.canChangeTopic,
     required this.canChangeAvatar,
     required this.canChangeAccess,
+    this.bannerUrl,
+    this.accentColor,
+    required this.canChangeLook,
   });
 
   @override
@@ -685,7 +693,10 @@ class RoomSettings {
       canRename.hashCode ^
       canChangeTopic.hashCode ^
       canChangeAvatar.hashCode ^
-      canChangeAccess.hashCode;
+      canChangeAccess.hashCode ^
+      bannerUrl.hashCode ^
+      accentColor.hashCode ^
+      canChangeLook.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -701,7 +712,10 @@ class RoomSettings {
           canRename == other.canRename &&
           canChangeTopic == other.canChangeTopic &&
           canChangeAvatar == other.canChangeAvatar &&
-          canChangeAccess == other.canChangeAccess;
+          canChangeAccess == other.canChangeAccess &&
+          bannerUrl == other.bannerUrl &&
+          accentColor == other.accentColor &&
+          canChangeLook == other.canChangeLook;
 }
 
 class RoomSummary {
@@ -788,6 +802,12 @@ class Server {
   /// We may invite people.
   final bool canInvite;
 
+  /// A wide picture above the channels, Armada-style.
+  final String? bannerUrl;
+
+  /// `#rrggbb` the server's channel list is tinted with.
+  final String? accentColor;
+
   const Server({
     required this.spaceId,
     this.name,
@@ -798,6 +818,8 @@ class Server {
     required this.muted,
     required this.canManage,
     required this.canInvite,
+    this.bannerUrl,
+    this.accentColor,
   });
 
   @override
@@ -810,7 +832,9 @@ class Server {
       unread.hashCode ^
       muted.hashCode ^
       canManage.hashCode ^
-      canInvite.hashCode;
+      canInvite.hashCode ^
+      bannerUrl.hashCode ^
+      accentColor.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -825,7 +849,9 @@ class Server {
           unread == other.unread &&
           muted == other.muted &&
           canManage == other.canManage &&
-          canInvite == other.canInvite;
+          canInvite == other.canInvite &&
+          bannerUrl == other.bannerUrl &&
+          accentColor == other.accentColor;
 }
 
 /// Who can join a new server.

@@ -45,6 +45,7 @@ final sampleServers = ServerList(
       spaceId: '!haven',
       name: 'Nerd Haven',
       avatarUrl: 'mxc://example.org/server0',
+      bannerUrl: 'mxc://example.org/landscape',
       channels: [
         _ch('!welcome', 'welcome', topic: 'Start here: rules, roles and how the bridges work'),
         _ch('!announcements', 'announcements'),
@@ -1217,10 +1218,19 @@ class FakeClient implements MiscordClient {
     canChangeTopic: true,
     canChangeAvatar: true,
     canChangeAccess: true,
+    canChangeLook: true,
   );
 
   @override
   Future<RoomSettings> roomSettings({required String roomId}) async => roomSettingsValue;
+
+  @override
+  Future<void> setServerBanner({required String serverId, List<int>? data, required String filename}) async =>
+      serverCalls.add('banner $serverId ${data == null ? 'none' : filename}');
+
+  @override
+  Future<void> setServerAccent({required String serverId, String? color}) async =>
+      serverCalls.add('accent $serverId ${color ?? 'none'}');
 
   @override
   Future<void> setServerListed({required String serverId, required bool listed}) async =>

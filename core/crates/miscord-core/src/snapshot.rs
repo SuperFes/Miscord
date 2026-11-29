@@ -140,6 +140,7 @@ pub async fn snapshot(room: &Room, settings: &NotificationSettings) -> RoomSnaps
     let dm = joined && is_direct;
     let partner = if dm { partner(room) } else { None };
     let space_powers = if kind == RoomKind::Space && joined { space_powers(room).await } else { (false, false) };
+    let look = if kind == RoomKind::Space { crate::servers::look(room).await } else { Default::default() };
     // The server can't see mentions in encrypted rooms and counts every
     // message there; matrix-sdk counts those from the decrypted events.
     // Elsewhere the server's counts win, except that Synapse's sliding sync
@@ -184,6 +185,8 @@ pub async fn snapshot(room: &Room, settings: &NotificationSettings) -> RoomSnaps
         dm_partner: partner.map(|id| id.to_string()),
         can_manage: space_powers.0,
         can_invite: space_powers.1,
+        banner_url: look.banner_url,
+        accent_color: look.accent_color,
     }
 }
 
@@ -369,6 +372,8 @@ pub async fn hierarchy(client: &Client, space_id: &str) -> Result<Vec<RoomSnapsh
                 dm_partner: None,
                 can_manage: false,
                 can_invite: false,
+                banner_url: None,
+                accent_color: None,
             });
         }
         match response.next_batch {

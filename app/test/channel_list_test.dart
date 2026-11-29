@@ -45,6 +45,29 @@ Future<void> _pump(WidgetTester tester, Widget child) => tester.pumpWidget(
 );
 
 void main() {
+  testWidgets('a server\'s accent colour fills its selected channel', (tester) async {
+    final plain = _server();
+    final tinted = Server(
+      spaceId: plain.spaceId,
+      name: plain.name,
+      channels: plain.channels,
+      categories: plain.categories,
+      unread: plain.unread,
+      muted: false,
+      canManage: false,
+      canInvite: false,
+      accentColor: '#eb459e',
+    );
+    await _pump(
+      tester,
+      ChannelList(server: tinted, selected: '!general', onSelect: (_) {}, activitySelected: false, onActivity: () {}),
+    );
+    final row = tester.widget<AnimatedContainer>(
+      find.ancestor(of: find.text('general'), matching: find.byType(AnimatedContainer)).first,
+    );
+    expect((row.decoration! as ShapeDecoration).color, const Color(0xFFEB459E));
+  });
+
   testWidgets('renders loose channels, category headers and mention badges', (tester) async {
     await _pump(
       tester,

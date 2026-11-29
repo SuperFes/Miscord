@@ -206,8 +206,14 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
 - [~] **Quick switcher** (Ctrl+K, and the Find box on Home): channels, DMs and
       servers by name, initials, `#`/`@`/`*` to narrow, recent places first;
       more keyboard shortcuts throughout to come
-- [ ] **Server banner** and server/channel icons shown Armada-style
-- [ ] **Server look**: banner, splash for invites, accent colour, tagline
+- [x] **Server banner** above the channel list, Armada-style
+- [ ] **Server look**
+  - [x] Banner and accent colour (which tints the channel list) in a
+        `com.miscord.server` state event, set from server settings. Sliding
+        sync doesn't bring custom state, so it's fetched once per server and
+        then followed from sync and our own changes
+  - [ ] Splash for invites and a tagline (invite previews only carry
+        standard state, so these need a room summary or a fetch on join)
       and a "server guide" welcome page (rules, starter channels, roles to
       pick), kept in a `com.miscord.server` state event on the space so any
       Miscord sees it; other clients ignore it

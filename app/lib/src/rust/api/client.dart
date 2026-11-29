@@ -272,8 +272,14 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// A server's or channel's icon from picture bytes, or none to remove it.
   Future<void> setRoomIcon({required String roomId, Uint8List? data, required String filename});
 
+  /// A server's accent colour as `#rrggbb`, or none for the app's own.
+  Future<void> setServerAccent({required String serverId, String? color});
+
   /// Who can join a server: invitees only, or anyone with its link.
   Future<void> setServerAccess({required String serverId, required ServerAccess access});
+
+  /// A server's banner from picture bytes, or none to remove it.
+  Future<void> setServerBanner({required String serverId, Uint8List? data, required String filename});
 
   /// Lists a server in our homeserver's directory, for Discover, or not.
   Future<void> setServerListed({required String serverId, required bool listed});

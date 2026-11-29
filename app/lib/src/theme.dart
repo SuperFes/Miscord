@@ -90,7 +90,31 @@ class MiscordColors extends ThemeExtension<MiscordColors> {
   );
 
   @override
-  MiscordColors copyWith() => this;
+  MiscordColors copyWith({Color? accent, Color? onAccent}) => MiscordColors(
+    rail: rail,
+    sidebar: sidebar,
+    chat: chat,
+    panel: panel,
+    elevated: elevated,
+    border: border,
+    hover: hover,
+    selected: selected,
+    text: text,
+    textMuted: textMuted,
+    textFaint: textFaint,
+    accent: accent ?? this.accent,
+    onAccent: onAccent ?? this.onAccent,
+    mention: mention,
+    online: online,
+    warning: warning,
+  );
+
+  /// These colours with [accent] in place of the app's, and text on it
+  /// that stays readable.
+  MiscordColors withAccent(Color accent) => copyWith(
+    accent: accent,
+    onAccent: accent.computeLuminance() > 0.5 ? const Color(0xFF16171D) : const Color(0xFFFFFFFF),
+  );
 
   @override
   MiscordColors lerp(MiscordColors? other, double t) {

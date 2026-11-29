@@ -414,7 +414,7 @@ Future<void> _renderInvitePeople(WidgetTester tester) async {
 
 /// Server settings with the server being opened up, not yet saved.
 Future<void> _renderServerSettings(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(900, 860);
+  tester.view.physicalSize = const Size(900, 1320);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(

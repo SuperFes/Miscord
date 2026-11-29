@@ -1,8 +1,10 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../media.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
+import 'avatar.dart' show parseHexColor;
 import 'notify_menu.dart';
 import 'server_setup.dart';
 import 'server_rail.dart' show MentionBadge;
@@ -56,6 +58,20 @@ class _ChannelListState extends State<ChannelList> {
 
   @override
   Widget build(BuildContext context) {
+    // A server's accent colour tints its channel list, Armada-style.
+    final accent = parseHexColor(widget.server.accentColor);
+    if (accent == null) return _list(context);
+    final theme = Theme.of(context);
+    return Theme(
+      data: theme.copyWith(
+        extensions: [context.colors.withAccent(accent), context.shapes],
+        colorScheme: theme.colorScheme.copyWith(primary: accent),
+      ),
+      child: Builder(builder: _list),
+    );
+  }
+
+  Widget _list(BuildContext context) {
     final c = context.colors;
     final s = widget.server;
     return Column(
@@ -72,6 +88,7 @@ class _ChannelListState extends State<ChannelList> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(8, 8, 8, 88),
             children: [
+              if (s.bannerUrl case final banner?) ServerBanner(mxc: banner),
               ShortcutRow(
                 icon: Icons.notifications_none_rounded,
                 label: 'Activity',
@@ -179,6 +196,31 @@ class _ChannelListState extends State<ChannelList> {
       onSettings: deletable && ch.joined ? () => actions.editChannel(s, category, ch) : null,
     );
   }
+}
+
+/// A server's banner above its channels.
+class ServerBanner extends StatelessWidget {
+  const ServerBanner({super.key, required this.mxc, this.height = 120});
+
+  final String mxc;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: ShapeClip(
+      shape: context.shapes.surface(),
+      child: SizedBox(
+        height: height,
+        width: double.infinity,
+        child: MxcImage(
+          mxc: mxc,
+          size: 480,
+          placeholder: ColoredBox(color: context.colors.elevated),
+        ),
+      ),
+    ),
+  );
 }
 
 /// A menu entry in the server menus' style.

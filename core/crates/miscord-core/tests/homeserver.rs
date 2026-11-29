@@ -1435,8 +1435,11 @@ async fn server_and_channel_settings_change() {
         0x0D, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00, 0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D,
         0xB4, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
     ];
-    session.set_room_icon(&server, Some((png, "icon.png".to_owned()))).await.unwrap();
+    session.set_room_icon(&server, Some((png.clone(), "icon.png".to_owned()))).await.unwrap();
     session.set_server_access(&server, Access::Link).await.unwrap();
+    session.set_server_banner(&server, Some((png.clone(), "banner.png".to_owned()))).await.unwrap();
+    session.set_server_accent(&server, Some("#FF00AA")).await.unwrap();
+    assert!(session.set_server_accent(&server, Some("pink")).await.is_err());
     session.rename_room(&channel, "lounge").await.unwrap();
     session.set_topic(&channel, "Sit down").await.unwrap();
     wait_for(&session, "the new name, icon and channel name", |list| {
@@ -1444,11 +1447,18 @@ async fn server_and_channel_settings_change() {
             s.space_id == server
                 && s.name.as_deref() == Some("Final")
                 && s.avatar_url.is_some()
+                && s.banner_url.is_some()
+                && s.accent_color.as_deref() == Some("#ff00aa")
                 && s.channels.iter().any(|c| c.name.as_deref() == Some("lounge") && c.topic.as_deref() == Some("Sit down"))
         })
     })
     .await;
     let after = settled(&session, &server, |s| s.open).await;
+    assert!(after.can_change_look && after.banner_url.is_some());
+    // Clearing the banner keeps the accent colour.
+    session.set_server_banner(&server, None).await.unwrap();
+    let after = settled(&session, &server, |s| s.banner_url.is_none()).await;
+    assert_eq!(after.accent_color.as_deref(), Some("#ff00aa"));
     assert_eq!(after.topic.as_deref(), Some("All about finals"));
     assert!(session.server_invite_link(&server).await.unwrap().is_some());
 
@@ -1500,6 +1510,13 @@ async fn listed_servers_can_be_discovered_and_joined() {
     assert_eq!(guest.join_server(&found.room_id, &[found.via.clone().unwrap()]).await.unwrap(), server);
     wait_for(&guest, "the server's channels", |list| {
         list.servers.iter().any(|s| s.space_id == server && s.all_channels().filter(|c| c.joined).count() == 2)
+    })
+    .await;
+
+    // A look set later reaches members on sliding sync too.
+    session.set_server_accent(&server, Some("#123456")).await.unwrap();
+    wait_for(&guest, "the accent colour", |list| {
+        list.servers.iter().any(|s| s.space_id == server && s.accent_color.as_deref() == Some("#123456"))
     })
     .await;
 

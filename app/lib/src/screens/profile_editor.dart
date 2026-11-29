@@ -382,7 +382,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
         label('BANNER', hint: 'A wide picture across the top of your card'),
         pictureButtons(banner: true),
         label('ACCENT COLOUR', hint: 'Tints your card'),
-        _AccentPicker(
+        AccentPicker(
           enabled: extras,
           value: _accent,
           text: _accentText,
@@ -435,8 +435,15 @@ class _ProfileEditorState extends State<ProfileEditor> {
   }
 }
 
-class _AccentPicker extends StatelessWidget {
-  const _AccentPicker({required this.enabled, required this.value, required this.text, required this.onChanged});
+/// Accent colour swatches, "none", and a box for any `#rrggbb`.
+class AccentPicker extends StatelessWidget {
+  const AccentPicker({
+    super.key,
+    required this.enabled,
+    required this.value,
+    required this.text,
+    required this.onChanged,
+  });
 
   final bool enabled;
   final String? value;

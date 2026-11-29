@@ -86,6 +86,8 @@ pub enum Error {
     Profile(String),
     #[error("sessions: {0}")]
     Devices(String),
+    #[error("{0}")]
+    Invalid(String),
 }
 
 /// Whether the account has secure backup set up, from this session's view.
@@ -201,6 +203,7 @@ pub struct Session {
     closed_dms: crate::dms::ClosedDms,
     presence: Arc<crate::presence::Presences>,
     presence_handler: AtomicBool,
+    looks: Arc<crate::servers::LookCache>,
 }
 
 /// Shared with the notification handler, which outlives a borrow of the session.
@@ -341,6 +344,7 @@ impl Session {
             closed_dms: Default::default(),
             presence: Default::default(),
             presence_handler: AtomicBool::new(false),
+            looks: Default::default(),
         }
     }
 
@@ -682,6 +686,16 @@ impl Session {
             }
         }
 
+        // Sliding sync doesn't bring servers' looks; the cache has them.
+        let spaces: Vec<String> = list.servers.iter().map(|s| s.space_id.clone()).collect();
+        self.looks.fill(&self.client, &spaces).await;
+        for server in &mut list.servers {
+            if let Some(look) = self.looks.get(&server.space_id) {
+                server.banner_url = look.banner_url;
+                server.accent_color = look.accent_color;
+            }
+        }
+
         // Follow a status chosen on another device.
         if let Err(e) = self.presence.apply(&self.client).await {
             debug!("couldn't set presence: {e}");
@@ -754,6 +768,19 @@ impl Session {
         self.client.add_event_handler(move |event: matrix_sdk::ruma::events::presence::PresenceEvent| {
             let presence = presence.clone();
             async move { presence.handle_sync(&event) }
+        });
+        // Servers' looks, whichever part of a sync response they come in.
+        use matrix_sdk::ruma::events::{AnySyncStateEvent, AnySyncTimelineEvent};
+        use matrix_sdk::ruma::serde::Raw;
+        let looks = self.looks.clone();
+        self.client.add_event_handler(move |event: Raw<AnySyncTimelineEvent>, room: matrix_sdk::Room| {
+            let looks = looks.clone();
+            async move { looks.handle_event(room.room_id(), event.json().get()) }
+        });
+        let looks = self.looks.clone();
+        self.client.add_event_handler(move |event: Raw<AnySyncStateEvent>, room: matrix_sdk::Room| {
+            let looks = looks.clone();
+            async move { looks.handle_event(room.room_id(), event.json().get()) }
         });
     }
 
@@ -1137,6 +1164,22 @@ impl Session {
     /// A server's or channel's icon from picture bytes, or `None` to remove it.
     pub async fn set_room_icon(&self, room_id: &str, icon: Option<(Vec<u8>, String)>) -> Result<()> {
         crate::servers::set_icon(&self.client, &self.joined_room(room_id)?, icon).await
+    }
+
+    /// A server's banner from picture bytes, or `None` to remove it.
+    pub async fn set_server_banner(&self, server_id: &str, banner: Option<(Vec<u8>, String)>) -> Result<()> {
+        let look = crate::servers::set_banner(&self.client, &self.joined_room(server_id)?, banner).await?;
+        self.looks.set(server_id, look);
+        self.refresh_servers().await;
+        Ok(())
+    }
+
+    /// A server's accent colour as `#rrggbb`, or `None` for the app's own.
+    pub async fn set_server_accent(&self, server_id: &str, color: Option<&str>) -> Result<()> {
+        let look = crate::servers::set_accent(&self.joined_room(server_id)?, color).await?;
+        self.looks.set(server_id, look);
+        self.refresh_servers().await;
+        Ok(())
     }
 
     /// Who can join a server: invitees only, or anyone with its link.

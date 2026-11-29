@@ -113,6 +113,9 @@ pub struct RoomSnapshot {
     pub can_manage: bool,
     /// Spaces only: we may invite people.
     pub can_invite: bool,
+    /// Spaces only: Miscord's banner and accent colour (`com.miscord.server`).
+    pub banner_url: Option<String>,
+    pub accent_color: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -153,6 +156,10 @@ pub struct Server {
     /// We may add channels and categories, and remove them.
     pub can_manage: bool,
     pub can_invite: bool,
+    /// A wide picture above the channels, Armada-style.
+    pub banner_url: Option<String>,
+    /// `#rrggbb` the server's channel list is tinted with.
+    pub accent_color: Option<String>,
 }
 
 impl Server {
@@ -294,6 +301,8 @@ impl<'a> Index<'a> {
             muted,
             can_manage: space.can_manage,
             can_invite: space.can_invite,
+            banner_url: space.banner_url.clone(),
+            accent_color: space.accent_color.clone(),
         }
     }
 

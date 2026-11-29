@@ -525,6 +525,23 @@ impl MiscordClient {
         Ok(on_runtime(async move { session.set_room_icon(&room_id, data.map(|d| (d, filename))).await }).await?)
     }
 
+    /// A server's banner from picture bytes, or none to remove it.
+    pub async fn set_server_banner(
+        &self,
+        server_id: String,
+        data: Option<Vec<u8>>,
+        filename: String,
+    ) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_server_banner(&server_id, data.map(|d| (d, filename))).await }).await?)
+    }
+
+    /// A server's accent colour as `#rrggbb`, or none for the app's own.
+    pub async fn set_server_accent(&self, server_id: String, color: Option<String>) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_server_accent(&server_id, color.as_deref()).await }).await?)
+    }
+
     /// Who can join a server: invitees only, or anyone with its link.
     pub async fn set_server_access(&self, server_id: String, access: ServerAccess) -> anyhow::Result<()> {
         let session = self.session.clone();
