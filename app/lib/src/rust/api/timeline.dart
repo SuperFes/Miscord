@@ -51,6 +51,9 @@ abstract class RoomTimeline implements RustOpaqueInterface {
   /// Send a pack image as a sticker.
   Future<void> sendSticker({required PackImage image});
 
+  /// Reacts with `key` as a super reaction, shown off with a burst.
+  Future<void> sendSuperReaction({required ItemId item, required String key});
+
   /// Whether we're typing. Cheap to call often; repeats aren't sent.
   Future<void> setTyping({required bool typing});
 

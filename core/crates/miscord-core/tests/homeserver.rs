@@ -2185,3 +2185,42 @@ async fn animated_thumbnails_move_only_when_asked() {
     assert!(animated(&moving), "animated thumbnail starts {:?}", &moving[..16.min(moving.len())]);
     assert!(!animated(&still), "still thumbnail starts {:?}", &still[..16.min(still.len())]);
 }
+
+/// A super reaction counts as an ordinary reaction in the timeline, and
+/// arrives as a super one for the burst, ours and others' alike.
+#[tokio::test(flavor = "multi_thread")]
+async fn super_reactions_burst_and_count() {
+    use miscord_core::timeline::{ItemId, TimelineEntry, TimelineKind};
+
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "superme").await;
+    let friend = register(&hs, "superfriend").await;
+    let me = owner.user_id().unwrap().to_owned();
+    let shared = create_room(&friend, "supers", false, &[me.clone()]).await;
+    owner.join_room_by_id(&shared).await.unwrap();
+    friend.sync_once(Default::default()).await.unwrap();
+    let room = friend.get_room(&shared).unwrap();
+    let message = room.send(RoomMessageEventContent::text_plain("gg")).await.unwrap().response.event_id;
+
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let mut supers = session.super_reactions();
+    wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
+    let timeline = session.timeline(shared.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    wait_for_entries(&timeline, "the message", |e| texts(e).contains(&"gg")).await;
+
+    let not_sent = timeline.send_super_reaction(&ItemId::Transaction("txn".into()), "🎉").await;
+    assert!(not_sent.is_err());
+    timeline.send_super_reaction(&ItemId::Event(message.to_string()), "🎉").await.unwrap();
+    let burst = tokio::time::timeout(WAIT, supers.recv()).await.expect("no super reaction came").unwrap();
+    assert_eq!(
+        (burst.room_id.as_str(), burst.event_id.as_str(), burst.key.as_str(), burst.sender.as_str()),
+        (shared.as_str(), message.as_str(), "🎉", me.as_str())
+    );
+    wait_for_entries(&timeline, "the reaction", |entries| {
+        entries.iter().any(|e| match e {
+            TimelineEntry::Event(e) => e.reactions.iter().any(|r| r.key == "🎉" && r.count == 1 && r.by_me),
+            _ => false,
+        })
+    })
+    .await;
+}

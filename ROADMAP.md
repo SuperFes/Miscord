@@ -307,8 +307,13 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
         1.11) rest on their first frame, move while their message, row,
         rail icon or picker cell is hovered and on an open profile card,
         and stay still for reduced motion
-  - [ ] Super reactions: a burst of the emoji when you react, shown to
-        everyone using Miscord
+  - [x] Super reactions: a burst of the emoji when you react, shown to
+        everyone using Miscord (`com.miscord.super` in the reaction, from
+        the hover bar's sparkle or the phone menu; joining in on one makes
+        yours super too; no burst with reduced motion)
+    - [ ] Remember which reactions were super after a restart (the
+          SDK's timeline drops reaction content; look them up in the
+          event cache)
   - [ ] App icons: pick Miscord's icon on the launcher (Android activity
         aliases) and the window (desktop)
   - [x] Chat font, text size, message density (cozy/compact), saturation and

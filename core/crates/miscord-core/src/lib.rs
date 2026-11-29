@@ -27,6 +27,7 @@ pub mod media;
 pub mod members;
 pub mod session;
 pub mod snapshot;
+pub mod super_reactions;
 pub mod threads;
 pub mod timeline;
 

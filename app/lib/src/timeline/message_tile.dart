@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,6 +28,7 @@ import 'receipts.dart';
 import 'pins.dart';
 import 'threads.dart';
 import 'uploads.dart';
+import 'super_reactions.dart';
 
 /// Reactions offered in the hover bar and long-press sheet.
 const quickReactions = ['👍', '❤️', '😂', '🎉', '😮', '😢', '🔥', '👀'];
@@ -33,6 +37,7 @@ const quickReactions = ['👍', '❤️', '😂', '🎉', '😮', '😢', '🔥'
 class MessageActions {
   const MessageActions({
     required this.onReact,
+    this.onSuperReact,
     required this.onReply,
     required this.onEdit,
     required this.onDelete,
@@ -49,6 +54,10 @@ class MessageActions {
   });
 
   final void Function(EventEntry event, String key) onReact;
+
+  /// Reacts with a super reaction, bursting on everyone's screen; null
+  /// leaves them out.
+  final void Function(EventEntry event, String key)? onSuperReact;
   final ValueChanged<EventEntry> onReply;
   final ValueChanged<EventEntry> onEdit;
   final ValueChanged<EventEntry> onDelete;
@@ -160,6 +169,73 @@ class MessageTile extends StatefulWidget {
 class _MessageTileState extends State<MessageTile> {
   bool _hover = false;
   bool _requestedReply = false;
+  StreamSubscription<SuperReaction>? _bursts;
+  SuperReactions? _supers;
+
+  /// Super reactions bursting over the message now: an ID, the emoji and
+  /// where in the message it bursts from, its reaction.
+  final _bursting = <(int, String, Offset)>[];
+  int _burstCount = 0;
+  final _tileKey = GlobalKey();
+
+  /// Each reaction's chip, to burst from.
+  final _chipKeys = <String, GlobalKey>{};
+
+  /// Bursts [key] from its reaction once it's laid out (a new one may not
+  /// be yet), or from the message's left side if it can't be found.
+  void _burst(String key) {
+    setState(() {});
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final tile = _tileKey.currentContext?.findRenderObject() as RenderBox?;
+      final chip = _chipKeys[key]?.currentContext?.findRenderObject() as RenderBox?;
+      if (tile == null || !tile.hasSize) return;
+      final at = chip != null && chip.attached
+          ? tile.globalToLocal(chip.localToGlobal(chip.size.center(Offset.zero)))
+          : Offset(math.min(120, tile.size.width / 2), tile.size.height / 2);
+      setState(() => _bursting.add((_burstCount++, key, at)));
+    });
+  }
+
+  String? get _eventId => switch (widget.event.id) {
+    ItemId_Event(:final field0) => field0,
+    _ => null,
+  };
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final supers = SuperReactionScope.maybeOf(context);
+    if (supers == _supers) return;
+    _supers = supers;
+    _bursts?.cancel();
+    _bursts = supers?.bursts.listen((r) {
+      if (r.eventId != _eventId || !mounted) return;
+      // Less motion: the reaction's sparkle shows it without the burst.
+      if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+        setState(() {});
+        return;
+      }
+      _burst(r.key);
+    });
+  }
+
+  @override
+  void dispose() {
+    _bursts?.cancel();
+    super.dispose();
+  }
+
+  /// Reacting with [key]: as a super reaction when [superReaction] and we may.
+  void _react(String key, {bool superReaction = false}) {
+    final e = widget.event;
+    final onSuper = widget.actions.onSuperReact;
+    if (superReaction && onSuper != null && _eventId != null) {
+      onSuper(e, key);
+    } else {
+      widget.actions.onReact(e, key);
+    }
+  }
 
   bool get _hasActions => widget.menu && widget.event.content is! EntryContent_Redacted;
 
@@ -198,6 +274,36 @@ class _MessageTileState extends State<MessageTile> {
                   ],
                 ),
               ),
+              if (a.onSuperReact != null && _eventId != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 12, 4),
+                  child: Row(
+                    children: [
+                      ShaderMask(
+                        shaderCallback: (rect) => const LinearGradient(colors: superColors).createShader(rect),
+                        child: const Icon(Icons.auto_awesome_rounded, size: 20, color: Colors.white),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Super',
+                        style: TextStyle(color: context.colors.textMuted, fontWeight: FontWeight.w600),
+                      ),
+                      Expanded(
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: [
+                            for (final r in quickReactions.take(5))
+                              IconButton(
+                                tooltip: 'Super reaction',
+                                onPressed: () => run(() => a.onSuperReact!(e, r)),
+                                icon: Text(r, style: const TextStyle(fontSize: 22)),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               if (e.canReply)
                 ListTile(
                   leading: const Icon(Icons.reply_rounded),
@@ -341,9 +447,15 @@ class _MessageTileState extends State<MessageTile> {
               children: [
                 for (final r in e.reactions)
                   _ReactionChip(
+                    key: _chipKeys.putIfAbsent(r.key, GlobalKey.new),
                     reaction: r,
                     packs: widget.actions.packs,
-                    onTap: () => widget.actions.onReact(e, r.key),
+                    superReaction: _eventId != null && (_supers?.isSuper(_eventId!, r.key) ?? false),
+                    // Joining in on a super reaction makes ours super too.
+                    onTap: () => _react(
+                      r.key,
+                      superReaction: !r.byMe && _eventId != null && (_supers?.isSuper(_eventId!, r.key) ?? false),
+                    ),
                   ),
                 if (widget.menu)
                   _AddReactionChip(packs: widget.actions.packs, onPick: (key) => widget.actions.onReact(e, key)),
@@ -418,6 +530,7 @@ class _MessageTileState extends State<MessageTile> {
     final spacing = compact ? look.groupSpacing / 2 : look.groupSpacing;
 
     Widget tile = MouseRegion(
+      key: _tileKey,
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
       child: GestureDetector(
@@ -460,6 +573,22 @@ class _MessageTileState extends State<MessageTile> {
     );
     // Animated avatars and emoji in the message move while it's hovered.
     tile = Playing(play: _hover, child: tile);
+    // Always a stack, so a burst starting doesn't rebuild the message.
+    tile = Stack(
+      clipBehavior: Clip.none,
+      children: [
+        tile,
+        for (final (id, key, at) in _bursting)
+          Positioned(
+            key: ValueKey(id),
+            left: at.dx - SuperBurst.size.width / 2,
+            top: at.dy - SuperBurst.size.height / 2,
+            width: SuperBurst.size.width,
+            height: SuperBurst.size.height,
+            child: SuperBurst(emoji: key, onDone: () => setState(() => _bursting.removeWhere((b) => b.$1 == id))),
+          ),
+      ],
+    );
     if (look.chatFont != ChatFont.inter) {
       tile = DefaultTextStyle.merge(
         style: TextStyle(fontFamily: look.chatFont.family),
@@ -736,11 +865,20 @@ class _ReplyLine extends StatelessWidget {
 }
 
 class _ReactionChip extends StatelessWidget {
-  const _ReactionChip({required this.reaction, required this.onTap, this.packs = const []});
+  const _ReactionChip({
+    super.key,
+    required this.reaction,
+    required this.onTap,
+    this.packs = const [],
+    this.superReaction = false,
+  });
 
   final Reaction reaction;
   final VoidCallback onTap;
   final List<ImagePack> packs;
+
+  /// Someone sent it as a super reaction: it sparkles.
+  final bool superReaction;
 
   @override
   Widget build(BuildContext context) {
@@ -749,8 +887,9 @@ class _ReactionChip extends StatelessWidget {
     final custom = reaction.key.startsWith('mxc://');
     final shortcode = custom ? emoteByUrl(packs, reaction.key)?.shortcode : null;
     final who = reaction.senders.map((s) => displayName(s, null)).join(', ');
+    final label = shortcode == null ? who : ':$shortcode: · $who';
     return Tooltip(
-      message: shortcode == null ? who : ':$shortcode: · $who',
+      message: superReaction ? 'Super reaction · $label' : label,
       child: InkWell(
         onTap: onTap,
         customBorder: context.shapes.control(),
@@ -759,8 +898,13 @@ class _ReactionChip extends StatelessWidget {
           height: 28,
           padding: const EdgeInsets.symmetric(horizontal: 8),
           decoration: ShapeDecoration(
-            color: mine ? c.accent.withValues(alpha: 0.18) : c.panel,
-            shape: context.shapes.control().copyWith(side: BorderSide(color: mine ? c.accent : c.border)),
+            color: superReaction ? null : (mine ? c.accent.withValues(alpha: 0.18) : c.panel),
+            gradient: superReaction
+                ? LinearGradient(colors: [for (final s in superColors) s.withValues(alpha: mine ? 0.32 : 0.2)])
+                : null,
+            shape: context.shapes.control().copyWith(
+              side: BorderSide(color: superReaction ? superColors[0] : (mine ? c.accent : c.border)),
+            ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -824,6 +968,8 @@ class _HoverBar extends StatelessWidget {
                 ),
               ),
             _ReactionMenu(packs: actions.packs, onPick: (r) => actions.onReact(event, r)),
+            if (actions.onSuperReact != null && event.id is ItemId_Event)
+              _ReactionMenu(packs: actions.packs, superReaction: true, onPick: (r) => actions.onSuperReact!(event, r)),
             if (event.canReply) button(Icons.reply_rounded, 'Reply', () => actions.onReply(event)),
             if (actions.canThread(event))
               button(
@@ -845,11 +991,12 @@ class _HoverBar extends StatelessWidget {
 }
 
 class _ReactionMenu extends StatelessWidget {
-  const _ReactionMenu({required this.onPick, this.packs = const []});
+  const _ReactionMenu({required this.onPick, this.packs = const [], this.superReaction = false});
 
   /// Called with an emoji, or a custom emoji's `mxc://` URI.
   final ValueChanged<String> onPick;
   final List<ImagePack> packs;
+  final bool superReaction;
 
   @override
   Widget build(BuildContext context) {
@@ -859,13 +1006,18 @@ class _ReactionMenu extends StatelessWidget {
       packs: packs,
       onPickImage: (image) => onPick(image.url),
       builder: (context, toggle, _) => Tooltip(
-        message: 'Add reaction',
+        message: superReaction ? 'Super reaction' : 'Add reaction',
         child: InkWell(
           onTap: toggle,
           customBorder: context.shapes.control(4),
           child: Padding(
             padding: const EdgeInsets.all(6),
-            child: Icon(Icons.add_reaction_outlined, size: 19, color: c.textMuted),
+            child: superReaction
+                ? ShaderMask(
+                    shaderCallback: (rect) => const LinearGradient(colors: superColors).createShader(rect),
+                    child: const Icon(Icons.auto_awesome_rounded, size: 19, color: Colors.white),
+                  )
+                : Icon(Icons.add_reaction_outlined, size: 19, color: c.textMuted),
           ),
         ),
       ),

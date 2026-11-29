@@ -1,0 +1,97 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/rust/api/types.dart' show SuperReaction;
+import 'package:miscord/src/screens/home_screen.dart';
+import 'package:miscord/src/theme.dart';
+import 'package:miscord/src/timeline/super_reactions.dart';
+
+import 'screenshots/fake_client.dart';
+
+void main() {
+  test('each super reaction bursts once, ours as we send it', () async {
+    final supers = SuperReactions('@me:example.org');
+    final bursts = <String>[];
+    supers.bursts.listen((r) => bursts.add('${r.sender} ${r.key}'));
+    supers.sent(r'$m', '🎉');
+    // The same one, back from the server.
+    supers.add(const SuperReaction(roomId: '!r', eventId: r'$m', key: '🎉', sender: '@me:example.org'));
+    supers.add(const SuperReaction(roomId: '!r', eventId: r'$m', key: '🎉', sender: '@ash:example.org'));
+    await Future<void>.delayed(Duration.zero);
+    expect(bursts, ['@me:example.org 🎉', '@ash:example.org 🎉']);
+    expect(supers.isSuper(r'$m', '🎉'), isTrue);
+    expect(supers.isSuper(r'$m', '🔥'), isFalse);
+    expect(supers.isSuper(r'$other', '🎉'), isFalse);
+  });
+
+  Future<FakeClient> open(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final client = FakeClient();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark).copyWith(platform: TargetPlatform.linux),
+        home: HomeScreen(
+          client: client,
+          media: FixtureMedia(),
+          onSessionChanged: () {},
+          onLogout: () {},
+          initialServer: '!haven',
+          initialRoom: '!miscord',
+        ),
+      ),
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    return client;
+  }
+
+  testWidgets('a super reaction bursts over its message and its reaction sparkles', (tester) async {
+    final client = await open(tester);
+    expect(find.byType(SuperBurst), findsNothing);
+    client.superReactions.add(
+      const SuperReaction(roomId: '!miscord', eventId: r'$shipit', key: '🚀', sender: '@kai:example.org'),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(SuperBurst), findsOneWidget);
+    expect(find.byTooltip(RegExp(r'^Super reaction · ')), findsOneWidget);
+    await tester.pump(SuperBurst.duration);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(SuperBurst), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    // Joining in on it sends ours as super too, bursting at once.
+    FakeTimeline.superSent.clear();
+    await tester.tap(find.byTooltip(RegExp(r'^Super reaction · ')));
+    await tester.pump();
+    expect(FakeTimeline.superSent, [(r'$shipit', '🚀')]);
+    await tester.pump();
+    expect(find.byType(SuperBurst), findsOneWidget);
+    await tester.pump(SuperBurst.duration);
+    await tester.pump();
+  });
+
+  testWidgets('the hover bar offers a super reaction', (tester) async {
+    await open(tester);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: tester.getCenter(find.textContaining('ship it', findRichText: true)));
+    await tester.pump();
+    expect(find.byTooltip('Super reaction'), findsOneWidget);
+    expect(find.byTooltip('Add reaction'), findsWidgets);
+  });
+
+  testWidgets('with less motion, super reactions sparkle without bursting', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final client = await open(tester);
+    client.superReactions.add(
+      const SuperReaction(roomId: '!miscord', eventId: r'$shipit', key: '🚀', sender: '@kai:example.org'),
+    );
+    await tester.pump();
+    expect(find.byType(SuperBurst), findsNothing);
+    expect(find.byTooltip(RegExp(r'^Super reaction · ')), findsOneWidget);
+  });
+}

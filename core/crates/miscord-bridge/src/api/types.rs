@@ -51,6 +51,23 @@ impl From<NotifyLevel> for spaces::NotifyLevel {
     }
 }
 
+/// A super reaction as it arrives; see
+/// [`crate::api::client::MiscordClient::watch_super_reactions`].
+#[derive(Debug, Clone)]
+pub struct SuperReaction {
+    pub room_id: String,
+    /// The message reacted to.
+    pub event_id: String,
+    pub key: String,
+    pub sender: String,
+}
+
+impl From<miscord_core::super_reactions::SuperReaction> for SuperReaction {
+    fn from(r: miscord_core::super_reactions::SuperReaction) -> Self {
+        Self { room_id: r.room_id, event_id: r.event_id, key: r.key, sender: r.sender }
+    }
+}
+
 /// A message (or invite) that should notify; see [`crate::api::client::MiscordClient::watch_notifications`].
 #[derive(Debug, Clone)]
 pub struct MessageNotification {

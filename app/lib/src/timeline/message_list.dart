@@ -10,6 +10,7 @@ import '../theme.dart';
 import 'message_tile.dart';
 import 'pins.dart';
 import 'timeline_controller.dart';
+import 'super_reactions.dart';
 
 /// Where someone was reading in a channel: a message, and how far its
 /// bottom edge sat above the bottom of the list.
@@ -398,6 +399,13 @@ class _MessageListState extends State<MessageList> {
 
   MessageActions get _actions => MessageActions(
     onReact: (e, key) => _guard(() => _c.timeline.toggleReaction(item: e.id, key: key)),
+    onSuperReact: switch (SuperReactionScope.maybeOf(context)) {
+      null => null,
+      final supers => (e, key) {
+        if (e.id case ItemId_Event(:final field0)) supers.sent(field0, key);
+        _guard(() => _c.timeline.sendSuperReaction(item: e.id, key: key));
+      },
+    },
     onReply: _c.replyTo,
     onEdit: _c.edit,
     onDelete: (e) => _guard(() => _c.timeline.redact(item: e.id)),

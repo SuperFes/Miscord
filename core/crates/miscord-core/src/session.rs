@@ -255,6 +255,7 @@ pub struct Session {
     presence_handler: AtomicBool,
     looks: Arc<crate::servers::LookCache>,
     roles: Arc<crate::roles::RolesCache>,
+    super_reactions: broadcast::Sender<crate::super_reactions::SuperReaction>,
 }
 
 /// Shared with the notification handler, which outlives a borrow of the session.
@@ -419,6 +420,7 @@ impl Session {
                 pending: Mutex::new(VecDeque::new()),
                 mentions: Default::default(),
             }),
+            super_reactions: broadcast::Sender::new(64),
             notification_handler: AtomicBool::new(false),
             syncing: AtomicBool::new(false),
             retry: tokio::sync::Notify::new(),
@@ -526,6 +528,11 @@ impl Session {
     /// Take every mention in `rooms` out of the inbox, or all of them.
     pub async fn dismiss_mentions(&self, rooms: &[String]) {
         self.notify.mentions.dismiss_all(&self.client, rooms).await;
+    }
+
+    /// Super reactions as they arrive, ours included.
+    pub fn super_reactions(&self) -> broadcast::Receiver<crate::super_reactions::SuperReaction> {
+        self.super_reactions.subscribe()
     }
 
     /// Messages that should notify, as they arrive. Only live ones: what the
@@ -910,10 +917,14 @@ impl Session {
         // come in, and changes to who their admins are.
         use matrix_sdk::ruma::events::{AnySyncStateEvent, AnySyncTimelineEvent};
         use matrix_sdk::ruma::serde::Raw;
-        let (looks, roles) = (self.looks.clone(), self.roles.clone());
+        let (looks, roles, supers) = (self.looks.clone(), self.roles.clone(), self.super_reactions.clone());
         self.client.add_event_handler(move |event: Raw<AnySyncTimelineEvent>, room: matrix_sdk::Room| {
-            let (looks, roles) = (looks.clone(), roles.clone());
+            let (looks, roles, supers) = (looks.clone(), roles.clone(), supers.clone());
             async move {
+                let now = matrix_sdk::ruma::MilliSecondsSinceUnixEpoch::now().0.into();
+                if let Some(reaction) = crate::super_reactions::parse(room.room_id().as_str(), event.json().get(), now) {
+                    let _ = supers.send(reaction);
+                }
                 looks.handle_event(room.room_id(), event.json().get());
                 roles.handle_event(room.room_id(), event.json().get());
                 if let Some(config) = roles.power_levels_changed(room.room_id(), event.json().get()) {

@@ -38,7 +38,7 @@ import 'package:miscord/src/timeline/message_list.dart';
 import 'package:miscord/src/timeline/threads.dart';
 import 'package:miscord/src/timeline/timeline_controller.dart';
 import 'package:miscord/src/timeline/uploads.dart';
-import 'package:miscord/src/rust/api/types.dart' show DeviceInfo, NotifyLevel, RoomSettings, ServerProfile;
+import 'package:miscord/src/rust/api/types.dart' show DeviceInfo, NotifyLevel, RoomSettings, ServerProfile, SuperReaction;
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/themes.dart';
 import 'package:miscord/src/timeline/search.dart';
@@ -111,6 +111,8 @@ Future<void> _render(
   ShapeStyle shape = ShapeStyle.rounded,
   AppTheme appTheme = AppTheme.miscordDark,
   AppearanceSettings? look,
+  FakeClient? client,
+  Future<void> Function(WidgetTester tester)? beforeCapture,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -125,7 +127,7 @@ Future<void> _render(
         child: DefaultTextStyle.merge(
           style: const TextStyle(fontFamilyFallback: ['Noto Color Emoji']),
           child: HomeScreen(
-            client: FakeClient(),
+            client: client ?? FakeClient(),
             media: FixtureMedia(),
             onSessionChanged: () {},
             onLogout: () {},
@@ -145,6 +147,7 @@ Future<void> _render(
     }
     await _settleImages(tester);
   }
+  await beforeCapture?.call(tester);
   await expectLater(capture ?? find.byType(HomeScreen), matchesGoldenFile('goldens/$golden'));
 }
 
@@ -662,6 +665,25 @@ void main() {
       'home_desktop_compact.png',
       look: const AppearanceSettings(density: MessageDensity.compact),
     );
+  });
+
+  testWidgets('desktop: a super reaction bursting', (tester) async {
+    final client = FakeClient();
+    await _render(
+      tester,
+      const Size(1440, 900),
+      'home_desktop_super_reaction.png',
+      client: client,
+      beforeCapture: (tester) async {
+        client.superReactions.add(
+          const SuperReaction(roomId: '!miscord', eventId: r'$shipit', key: '🚀', sender: '@lena:example.org'),
+        );
+        await tester.pump();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 450));
+      },
+    );
+    await tester.pump(const Duration(seconds: 2));
   });
 
   testWidgets('desktop: larger chat text', (tester) async {

@@ -122,6 +122,12 @@ Miscord device agrees.
 | `com.miscord.server_profiles` | `{"servers": {"!space:example.org": {"name": "Captain", "avatar_url": "mxc://…", "bio": "…", "banner_url": "mxc://…"}}}`: the profile set for each server, any part optional, to put back in the user's memberships when the homeserver rewrites them |
 | `com.miscord.closed_dms` | `{"rooms": {"!room:example.org": 1764400000000}}`: closed DMs, each with the newest message's timestamp (ms) when it was closed; a newer message reopens it |
 
+## Messages
+
+| What | Where | Format |
+|---|---|---|
+| Super reaction | `com.miscord.super` in an `m.reaction`'s content, beside `m.relates_to` | `true`. Every client counts it as the ordinary reaction it is; Miscord bursts the emoji on screen as it arrives and gives the reaction a sparkle |
+
 ## Also from the spec and proposals
 
 - Custom emoji and stickers: `m.room.image_pack`, `m.image_pack` and

@@ -15,7 +15,7 @@ use futures_util::StreamExt;
 
 use crate::api::types::{
     AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, MutualServer, NameColor, NotifyLevel, Permission,
-    PresenceStatus, PrivacySettings, Profile, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerProfile, ServerRoles, ServerTag, ServerTagState, SessionEvent, WearableTag, SignOut,
+    PresenceStatus, PrivacySettings, Profile, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerProfile, ServerRoles, ServerTag, ServerTagState, SessionEvent, SuperReaction, WearableTag, SignOut,
     SyncStatus, UserCard, UserPresence, to_flags,
 };
 use crate::frb_generated::StreamSink;
@@ -197,6 +197,27 @@ impl MiscordClient {
                         }
                     }
                     // Fell behind; the dropped ones still count as unread.
+                    Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
+                    Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
+                }
+            }
+        });
+    }
+
+    /// Stream super reactions as they arrive, ours included, to burst on
+    /// the messages they're on.
+    #[frb(sync)]
+    pub fn watch_super_reactions(&self, sink: StreamSink<SuperReaction>) {
+        let mut rx = self.session.super_reactions();
+        RUNTIME.spawn(async move {
+            loop {
+                match rx.recv().await {
+                    Ok(r) => {
+                        if sink.add(r.into()).is_err() {
+                            break;
+                        }
+                    }
+                    // Missed bursts are only missed bursts.
                     Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
                     Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
                 }

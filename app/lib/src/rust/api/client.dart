@@ -411,6 +411,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// and the server signing this session out.
   Stream<SessionEvent> watchSession();
 
+  /// Stream super reactions as they arrive, ours included, to burst on
+  /// the messages they're on.
+  Stream<SuperReaction> watchSuperReactions();
+
   /// Wears a server's tag beside our name everywhere, or none.
   Future<void> wearServerTag({String? serverId});
 

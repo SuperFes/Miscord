@@ -283,6 +283,12 @@ impl RoomTimeline {
         Ok(on_runtime(async move { inner.toggle_reaction(&item.into(), &key).await }).await?)
     }
 
+    /// Reacts with `key` as a super reaction, shown off with a burst.
+    pub async fn send_super_reaction(&self, item: ItemId, key: String) -> anyhow::Result<()> {
+        let inner = self.inner.clone();
+        Ok(on_runtime(async move { inner.send_super_reaction(&item.into(), &key).await }).await?)
+    }
+
     pub async fn redact(&self, item: ItemId, reason: Option<String>) -> anyhow::Result<()> {
         let inner = self.inner.clone();
         Ok(on_runtime(async move { inner.redact(&item.into(), reason.as_deref()).await }).await?)

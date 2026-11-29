@@ -716,6 +716,7 @@ List<TimelineEntry> sampleTimeline() => [
           '<img data-mx-emoticon height="32" src="mxc://example.org/server0" alt=":haven:">',
     ),
     avatar: 2,
+    id: r'$shipit',
     reactions: [_r('mxc://example.org/server0', 3, mine: true), _r('🚀', 2)],
   ),
   _msg(
@@ -814,6 +815,14 @@ class FakeTimeline implements RoomTimeline {
 
   @override
   Future<void> setTyping({required bool typing}) async {}
+
+  /// Super reactions sent, as (event ID, key).
+  static final superSent = <(String, String)>[];
+
+  @override
+  Future<void> sendSuperReaction({required ItemId item, required String key}) async {
+    if (item case ItemId_Event(:final field0)) superSent.add((field0, key));
+  }
 
   @override
   Future<bool> previewsAllowed() async => true;
@@ -993,6 +1002,12 @@ class FakeClient implements MiscordClient {
   final Stream<SyncStatus>? sync;
 
   int retries = 0;
+
+  /// Super reactions to hand the app, as if they came from the server.
+  final superReactions = StreamController<SuperReaction>.broadcast();
+
+  @override
+  Stream<SuperReaction> watchSuperReactions() => superReactions.stream;
 
   PrivacySettings privacySettings = const PrivacySettings(
     readReceipts: true,

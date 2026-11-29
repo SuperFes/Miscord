@@ -852,6 +852,15 @@ impl RoomTimeline {
             .map_err(|e| Error::Timeline(e.to_string()))
     }
 
+    /// Reacts with `key` as a super reaction, which Miscord shows off with a
+    /// burst. Only sent messages can have one.
+    pub async fn send_super_reaction(&self, item: &ItemId, key: &str) -> Result<()> {
+        let ItemId::Event(event_id) = item else {
+            return Err(Error::Timeline("the message hasn't been sent yet".into()));
+        };
+        crate::super_reactions::send(self.timeline.room(), event_id, key).await
+    }
+
     pub async fn redact(&self, item: &ItemId, reason: Option<&str>) -> Result<()> {
         self.timeline.redact(&item.try_into()?, reason).await.map_err(|e| Error::Timeline(e.to_string()))
     }

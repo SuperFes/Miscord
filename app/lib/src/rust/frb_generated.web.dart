@@ -137,6 +137,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustStreamSink<SessionEvent> dco_decode_StreamSink_session_event_Sse(dynamic raw);
 
   @protected
+  RustStreamSink<SuperReaction> dco_decode_StreamSink_super_reaction_Sse(dynamic raw);
+
+  @protected
   RustStreamSink<SyncStatus> dco_decode_StreamSink_sync_status_Sse(dynamic raw);
 
   @protected
@@ -515,6 +518,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SignOut dco_decode_sign_out(dynamic raw);
 
   @protected
+  SuperReaction dco_decode_super_reaction(dynamic raw);
+
+  @protected
   SyncStatus dco_decode_sync_status(dynamic raw);
 
   @protected
@@ -675,6 +681,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<SessionEvent> sse_decode_StreamSink_session_event_Sse(SseDeserializer deserializer);
+
+  @protected
+  RustStreamSink<SuperReaction> sse_decode_StreamSink_super_reaction_Sse(SseDeserializer deserializer);
 
   @protected
   RustStreamSink<SyncStatus> sse_decode_StreamSink_sync_status_Sse(SseDeserializer deserializer);
@@ -1055,6 +1064,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SignOut sse_decode_sign_out(SseDeserializer deserializer);
 
   @protected
+  SuperReaction sse_decode_super_reaction(SseDeserializer deserializer);
+
+  @protected
   SyncStatus sse_decode_sync_status(SseDeserializer deserializer);
 
   @protected
@@ -1233,6 +1245,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_StreamSink_session_event_Sse(RustStreamSink<SessionEvent> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_StreamSink_super_reaction_Sse(RustStreamSink<SuperReaction> self, SseSerializer serializer);
 
   @protected
   void sse_encode_StreamSink_sync_status_Sse(RustStreamSink<SyncStatus> self, SseSerializer serializer);
@@ -1611,6 +1626,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_sign_out(SignOut self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_super_reaction(SuperReaction self, SseSerializer serializer);
 
   @protected
   void sse_encode_sync_status(SyncStatus self, SseSerializer serializer);
