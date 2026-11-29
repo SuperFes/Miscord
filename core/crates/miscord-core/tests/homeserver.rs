@@ -890,3 +890,46 @@ async fn sliding_sync_pins_round_trip() {
 async fn plain_sync_pins_round_trip() {
     pins_round_trip(false).await;
 }
+
+/// A thread just started from a message has only its root; reading it
+/// mustn't send a thread receipt on the root, which servers reject.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_new_thread_can_be_read() {
+    use miscord_core::timeline::TimelineKind;
+
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "starter").await;
+    let shared = create_room(&owner, "fresh thread", false, &[]).await;
+    owner.sync_once(Default::default()).await.unwrap();
+    let room = owner.get_room(&shared).unwrap();
+    let root = room.send(RoomMessageEventContent::text_plain("start here")).await.unwrap().response.event_id;
+
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), false).await;
+    wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
+    let thread = session.timeline(shared.as_str(), TimelineKind::Standalone, Some(root.as_str())).await.unwrap();
+    while !thread.paginate_back(20).await.unwrap() {}
+    wait_for_entries(&thread, "the root", |e| texts(e).contains(&"start here")).await;
+    thread.mark_read().await.unwrap();
+}
+
+/// Opening the app offline keeps the session: restoring needs no network.
+/// And a sign-in over a store an earlier device left behind starts clean
+/// instead of failing on the old device's keys.
+#[tokio::test(flavor = "multi_thread")]
+async fn sessions_restore_offline_and_sign_in_over_leftovers() {
+    let hs = homeserver_or_skip!();
+    let user = register(&hs, "offline").await;
+    let dir = scratch_dir();
+    let (session, secret) = Session::login(&dir, &hs, &localpart(&user), PASSWORD, None).await.unwrap();
+    session.client().encryption().wait_for_e2ee_initialization_tasks().await;
+    drop(session);
+
+    // Nothing listens on port 9.
+    let mut offline: serde_json::Value = serde_json::from_str(&secret).unwrap();
+    offline["homeserver"] = "http://127.0.0.1:9/".into();
+    Session::restore(&dir, &offline.to_string(), None).await.expect("restoring shouldn't need the server");
+
+    // The saved session is lost, but its store is still there.
+    let (again, _) = Session::login(&dir, &hs, &localpart(&user), PASSWORD, None).await.expect("sign-in over a leftover store");
+    assert_ne!(again.client().device_id(), user.device_id());
+}

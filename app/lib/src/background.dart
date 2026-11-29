@@ -10,6 +10,7 @@ import 'package:workmanager/workmanager.dart';
 
 import 'notifications.dart';
 import 'rust/api/client.dart' as rust;
+import 'rust/api/types.dart' show MessageNotification;
 import 'rust/frb_generated.dart';
 import 'session_store.dart';
 
@@ -219,9 +220,14 @@ Future<void> notifyFromBackground() async {
     final store = SessionStore();
     final client = await store.restore();
     if (client == null) return;
-    final found = await client.backgroundCheck();
-    // Short-lived tokens may have been refreshed; the old ones stop working.
-    await store.save(client);
+    final List<MessageNotification> found;
+    try {
+      found = await client.backgroundCheck();
+    } finally {
+      // Short-lived tokens may have been refreshed even if the check failed;
+      // the old ones stop working.
+      await store.save(client);
+    }
     if (found.isEmpty) return;
     final notifier = await SystemNotifier.create(onOpen: (_) {}, askPermission: false);
     for (final n in found) {

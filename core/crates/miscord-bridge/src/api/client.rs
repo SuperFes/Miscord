@@ -36,6 +36,12 @@ fn live_session(data_dir: &str) -> Option<Arc<Session>> {
     SESSIONS.lock().unwrap().get(data_dir).and_then(Weak::upgrade)
 }
 
+/// Stops handing out `session`: it's signed out, though a background task
+/// may still hold it.
+fn unregister(session: &Arc<Session>) {
+    SESSIONS.lock().unwrap().retain(|_, live| !std::ptr::eq(live.as_ptr(), Arc::as_ptr(session)));
+}
+
 pub(crate) fn register(data_dir: &str, session: Session) -> Arc<Session> {
     let session = Arc::new(session);
     SESSIONS.lock().unwrap().insert(data_dir.to_owned(), Arc::downgrade(&session));
@@ -402,6 +408,13 @@ pub async fn restore(
     Ok(MiscordClient::new(shared_session(data_dir, session_json, store_passphrase).await?))
 }
 
+/// Delete local data without telling the server, for a saved session that
+/// can't be opened. The next sign-in starts clean.
+pub fn forget_local_data(data_dir: String) -> anyhow::Result<()> {
+    SESSIONS.lock().unwrap().remove(&data_dir);
+    Ok(miscord_core::session::forget_store(std::path::Path::new(&data_dir))?)
+}
+
 /// Log out on the server and delete local data. The client is unusable afterwards.
 pub async fn logout(client: MiscordClient) -> anyhow::Result<()> {
     let task = client.sync_task.lock().unwrap().take();
@@ -409,8 +422,8 @@ pub async fn logout(client: MiscordClient) -> anyhow::Result<()> {
         task.abort();
         let _ = task.await;
     }
-    let session = Arc::try_unwrap(client.session)
-        .map_err(|_| anyhow::anyhow!("client is still in use elsewhere"))?;
+    let session = client.session;
+    unregister(&session);
     on_runtime(async move { session.logout().await }).await?;
     Ok(())
 }

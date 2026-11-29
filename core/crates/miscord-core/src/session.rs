@@ -260,9 +260,22 @@ pub struct Profile {
 }
 
 impl Session {
-    pub(crate) async fn build_client(homeserver: &str, data_dir: &Path, passphrase: Option<&str>) -> Result<Client> {
-        Ok(Client::builder()
-            .server_name_or_homeserver_url(homeserver)
+    /// A client on the store in `data_dir`. A new sign-in looks `homeserver`
+    /// up (a server name or URL); a restored session already knows its
+    /// homeserver's URL, and builds without the network.
+    pub(crate) async fn build_client(
+        homeserver: &str,
+        data_dir: &Path,
+        passphrase: Option<&str>,
+        discover: bool,
+    ) -> Result<Client> {
+        let builder = Client::builder();
+        let builder = if discover {
+            builder.server_name_or_homeserver_url(homeserver)
+        } else {
+            builder.homeserver_url(homeserver)
+        };
+        Ok(builder
             // OAuth access tokens last minutes; refresh them as they expire.
             .handle_refresh_tokens()
             .sqlite_store(data_dir.join("store"), passphrase)
@@ -313,7 +326,8 @@ impl Session {
         password: &str,
         store_passphrase: Option<&str>,
     ) -> Result<(Self, String)> {
-        let client = Self::build_client(homeserver, data_dir, store_passphrase).await?;
+        forget_store(data_dir)?;
+        let client = Self::build_client(homeserver, data_dir, store_passphrase, true).await?;
         client
             .matrix_auth()
             .login_username(username, password)
@@ -333,7 +347,7 @@ impl Session {
             (None, None) => return Err(Error::NotLoggedIn),
         };
         forget_sync_v2_to_device_token(data_dir, store_passphrase).await;
-        let client = Self::build_client(&stored.homeserver, data_dir, store_passphrase).await?;
+        let client = Self::build_client(&stored.homeserver, data_dir, store_passphrase, false).await?;
         client.restore_session(session).await?;
         let session = Self::new(client, data_dir);
         session.refresh_servers().await;
@@ -1180,20 +1194,29 @@ impl Session {
     /// Log out on the server and delete local data.
     ///
     /// Local data goes even if the server can't be told (offline, or it
-    /// already ended the session), so the next login starts clean.
-    pub async fn logout(self) -> Result<()> {
+    /// already ended the session), so the next login starts clean. It goes
+    /// too while something else (a background check) still holds this
+    /// session; that only finishes on files no longer there.
+    pub async fn logout(&self) -> Result<()> {
         if let Some(Some(service)) = self.sliding.get() {
             service.stop().await;
         }
         let result = self.client.logout().await;
-        drop(self.client);
-        let store = self.data_dir.join("store");
-        if store.exists() {
-            std::fs::remove_dir_all(store)?;
-        }
-        let _ = std::fs::remove_file(self.data_dir.join(SLIDING_SYNC_READY));
+        forget_store(&self.data_dir)?;
         Ok(result?)
     }
+}
+
+/// Deletes the local store: on signing out, and before a new sign-in, when
+/// whatever is left belongs to a session that's no longer saved. The new
+/// device's keys can't share it with the old one's.
+pub fn forget_store(data_dir: &Path) -> Result<()> {
+    let store = data_dir.join("store");
+    if store.exists() {
+        std::fs::remove_dir_all(store)?;
+    }
+    let _ = std::fs::remove_file(data_dir.join(SLIDING_SYNC_READY));
+    Ok(())
 }
 
 /// Synapse keeps separate to-device positions for `/sync` and sliding sync,

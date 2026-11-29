@@ -11,7 +11,7 @@ import 'timeline.dart';
 import 'timeline_types.dart';
 import 'types.dart';
 
-// These functions are ignored because they are not marked as `pub`: `live_session`, `new`, `on_runtime`, `register`, `session`, `shared_session`
+// These functions are ignored because they are not marked as `pub`: `live_session`, `new`, `on_runtime`, `register`, `session`, `shared_session`, `unregister`
 
 /// Password login. Save [`MiscordClient::session_json`] afterwards.
 Future<MiscordClient> login({
@@ -34,6 +34,11 @@ Future<MiscordClient> restore({required String dataDir, required String sessionJ
       sessionJson: sessionJson,
       storePassphrase: storePassphrase,
     );
+
+/// Delete local data without telling the server, for a saved session that
+/// can't be opened. The next sign-in starts clean.
+Future<void> forgetLocalData({required String dataDir}) =>
+    RustLib.instance.api.crateApiClientForgetLocalData(dataDir: dataDir);
 
 /// Log out on the server and delete local data. The client is unusable afterwards.
 Future<void> logout({required MiscordClient client}) => RustLib.instance.api.crateApiClientLogout(client: client);

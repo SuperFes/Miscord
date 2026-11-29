@@ -67,4 +67,7 @@ class SessionStore {
   Future<void> save(rust.MiscordClient client) => _storage.write(key: _sessionKey, value: client.sessionJson());
 
   Future<void> clear() => _storage.delete(key: _sessionKey);
+
+  /// Deletes the local store, for a saved session that won't open.
+  Future<void> forgetLocalData() async => rust.forgetLocalData(dataDir: await dataDir());
 }

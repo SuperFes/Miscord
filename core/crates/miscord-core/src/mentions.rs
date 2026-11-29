@@ -44,6 +44,8 @@ struct Stored {
 
 #[derive(Default)]
 struct State {
+    /// The stored inbox has been read (or found missing or unreadable), so
+    /// saving won't overwrite mentions that are there.
     loaded: bool,
     stored: Stored,
     /// Where the server's list continues; `None` before the first page.
@@ -64,16 +66,25 @@ impl MentionStore {
             match client.state_store().get_custom_value(STORE_KEY).await {
                 Ok(Some(bytes)) => match serde_json::from_slice(&bytes) {
                     Ok(stored) => state.stored = stored,
+                    // Corrupt: starting over is all there is.
                     Err(e) => warn!("stored mentions unreadable: {e}"),
                 },
                 Ok(None) => {}
-                Err(e) => warn!("stored mentions unavailable: {e}"),
+                // Maybe only for now: try again next time rather than
+                // saving an empty inbox over the stored one.
+                Err(e) => {
+                    warn!("stored mentions unavailable: {e}");
+                    state.loaded = false;
+                }
             }
         }
         state
     }
 
     async fn save(client: &Client, state: &State) {
+        if !state.loaded {
+            return;
+        }
         let Ok(bytes) = serde_json::to_vec(&state.stored) else {
             return;
         };

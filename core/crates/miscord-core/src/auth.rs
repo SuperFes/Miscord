@@ -94,7 +94,8 @@ impl OAuthLogin {
     /// Registers with the server and prepares the browser URL. Open
     /// [`OAuthLogin::url`], then call [`OAuthLogin::finish`].
     pub async fn start(data_dir: &Path, homeserver: &str, store_passphrase: Option<&str>) -> Result<Self> {
-        let client = Session::build_client(homeserver, data_dir, store_passphrase).await?;
+        crate::session::forget_store(data_dir)?;
+        let client = Session::build_client(homeserver, data_dir, store_passphrase, true).await?;
 
         #[cfg(not(target_os = "android"))]
         let (redirect_uri, redirect) = {

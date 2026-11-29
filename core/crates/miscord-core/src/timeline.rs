@@ -641,8 +641,8 @@ fn server_channel_filter(event: &AnySyncTimelineEvent, rules: &RoomVersionRules)
 pub struct RoomTimeline {
     timeline: Timeline,
     me: OwnedUserId,
-    /// A thread's timeline rather than the channel's.
-    threaded: bool,
+    /// The root of the thread this is the timeline of, rather than the channel's.
+    thread: Option<OwnedEventId>,
     /// Around an older message rather than live: reading it marks nothing read.
     focused: bool,
     /// The last event a channel's read receipt went to, to skip repeats.
@@ -654,11 +654,12 @@ impl RoomTimeline {
     /// thread's. Replies in threads stay out of the live timeline; their
     /// root shows a [`ThreadSummary`] instead.
     pub async fn open(room: &Room, kind: TimelineKind, thread: Option<&str>) -> Result<Self> {
-        let focus = match thread {
-            Some(root) => TimelineFocus::Thread { thread_id: OwnedEventId::try_from(root)? },
+        let thread = thread.map(OwnedEventId::try_from).transpose()?;
+        let focus = match &thread {
+            Some(root) => TimelineFocus::Thread { thread_id: root.clone() },
             None => TimelineFocus::Live { hide_threaded_events: true },
         };
-        Self::build(room, kind, focus, thread.is_some(), false).await
+        Self::build(room, kind, focus, thread, false).await
     }
 
     /// The room's history around `event_id`, for a message too old to page
@@ -670,16 +671,22 @@ impl RoomTimeline {
             num_context_events: 40,
             thread_mode: TimelineEventFocusThreadMode::Automatic { hide_threaded_events: true },
         };
-        Self::build(room, kind, focus, false, true).await
+        Self::build(room, kind, focus, None, true).await
     }
 
     /// The room's pinned messages, oldest first. Pinning and unpinning
     /// update it; reading it marks nothing read.
     pub async fn open_pinned(room: &Room, kind: TimelineKind) -> Result<Self> {
-        Self::build(room, kind, TimelineFocus::PinnedEvents, false, true).await
+        Self::build(room, kind, TimelineFocus::PinnedEvents, None, true).await
     }
 
-    async fn build(room: &Room, kind: TimelineKind, focus: TimelineFocus, threaded: bool, focused: bool) -> Result<Self> {
+    async fn build(
+        room: &Room,
+        kind: TimelineKind,
+        focus: TimelineFocus,
+        thread: Option<OwnedEventId>,
+        focused: bool,
+    ) -> Result<Self> {
         let builder = room.timeline_builder().with_focus(focus);
         let builder = match kind {
             TimelineKind::ServerChannel => builder.event_filter(server_channel_filter),
@@ -688,7 +695,7 @@ impl RoomTimeline {
         Ok(Self {
             timeline: builder.build().await.map_err(|e| Error::Timeline(e.to_string()))?,
             me: room.own_user_id().to_owned(),
-            threaded,
+            thread,
             focused,
             last_read: std::sync::Mutex::new(None),
         })
@@ -850,7 +857,13 @@ impl RoomTimeline {
         if self.focused {
             return Ok(());
         }
-        if self.threaded {
+        if let Some(root) = &self.thread {
+            // A thread with no replies yet: servers won't take a thread
+            // receipt on the root, which isn't in its own thread, and
+            // there's nothing in it to read.
+            if self.timeline.latest_event_id().await.as_ref() == Some(root) {
+                return Ok(());
+            }
             return self
                 .timeline
                 .mark_as_read(ReceiptType::Read)

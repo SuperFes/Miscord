@@ -59,6 +59,10 @@ class _AuthGateState extends State<AuthGate> {
   /// Why the login screen is showing, when it isn't a fresh start.
   String? _notice;
 
+  /// The saved session wouldn't open. It's kept, so a passing problem
+  /// doesn't sign anyone out; they can try again or sign out.
+  Object? _restoreError;
+
   @override
   void initState() {
     super.initState();
@@ -66,15 +70,35 @@ class _AuthGateState extends State<AuthGate> {
   }
 
   Future<void> _restore() async {
+    setState(() {
+      _restoring = true;
+      _restoreError = null;
+    });
+    Object? error;
     try {
       final client = await _store.restore();
       if (client != null) _signedIn(client);
     } catch (e) {
-      // A stale or unreadable session: fall through to login.
       debugPrint('session restore failed: $e');
-      await _store.clear();
+      error = e;
     }
-    if (mounted) setState(() => _restoring = false);
+    if (mounted) {
+      setState(() {
+        _restoring = false;
+        _restoreError = error;
+      });
+    }
+  }
+
+  /// Gives up on a session that won't open: forgets it and its local data.
+  Future<void> _forgetSession() async {
+    try {
+      await _store.clear();
+      await _store.forgetLocalData();
+    } catch (e) {
+      debugPrint('forget session: $e');
+    }
+    if (mounted) setState(() => _restoreError = null);
   }
 
   @override
@@ -130,6 +154,9 @@ class _AuthGateState extends State<AuthGate> {
     if (_restoring) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
+    if (_restoreError case final error?) {
+      return _RestoreFailed(error: error, onRetry: _restore, onSignOut: _forgetSession);
+    }
     final client = _client;
     if (client == null) {
       return LoginScreen(store: _store, notice: _notice, onLoggedIn: (c) => setState(() => _signedIn(c)));
@@ -140,6 +167,81 @@ class _AuthGateState extends State<AuthGate> {
       onLogout: _logout,
       notifications: SystemNotifier.create,
       places: PrefsPlaceStore(client.userId() ?? ''),
+    );
+  }
+}
+
+/// The saved session didn't open: say why, and offer to try again or sign out.
+class _RestoreFailed extends StatelessWidget {
+  const _RestoreFailed({required this.error, required this.onRetry, required this.onSignOut});
+
+  final Object error;
+  final VoidCallback onRetry;
+  final VoidCallback onSignOut;
+
+  Future<void> _confirmSignOut(BuildContext context) async {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Sign out?'),
+        content: const Text(
+          'This forgets the session on this device. Messages in encrypted rooms can be read again '
+          'once you sign back in and verify, or unlock with your recovery key.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Sign out')),
+        ],
+      ),
+    );
+    if (sure ?? false) onSignOut();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Icon(Icons.cloud_off_rounded, size: 48, color: c.textFaint),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Couldn\'t open your session',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: 20),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'You\'re still signed in. This is often the connection; try again in a moment.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: c.textMuted),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    '$error',
+                    textAlign: TextAlign.center,
+                    maxLines: 4,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: c.textFaint, fontSize: 12),
+                  ),
+                  const SizedBox(height: 24),
+                  FilledButton(onPressed: onRetry, child: const Text('Try again')),
+                  const SizedBox(height: 8),
+                  TextButton(onPressed: () => _confirmSignOut(context), child: const Text('Sign out')),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
