@@ -15,6 +15,7 @@ const _themeKey = 'appearance.theme';
 const _darkThemeKey = 'appearance.dark_theme';
 const _lightThemeKey = 'appearance.light_theme';
 const _accentKey = 'appearance.accent';
+const _reduceMotionKey = 'appearance.reduce_motion';
 
 /// The theme setting that follows the desktop between a dark and a light
 /// theme.
@@ -33,6 +34,7 @@ class AppearanceSettings {
     this.lightTheme = 'miscord-light',
     this.accent = AccentSource.theme,
     this.customAccent,
+    this.reduceMotion = false,
   });
 
   final ShapeStyle shape;
@@ -46,6 +48,10 @@ class AppearanceSettings {
   final AccentSource accent;
   final Color? customAccent;
 
+  /// Keeps things still, such as avatar decorations, as the system's
+  /// reduce-motion setting does.
+  final bool reduceMotion;
+
   AppearanceSettings copyWith({
     ShapeStyle? shape,
     String? theme,
@@ -53,6 +59,7 @@ class AppearanceSettings {
     String? lightTheme,
     AccentSource? accent,
     Color? customAccent,
+    bool? reduceMotion,
   }) => AppearanceSettings(
     shape: shape ?? this.shape,
     theme: theme ?? this.theme,
@@ -60,6 +67,7 @@ class AppearanceSettings {
     lightTheme: lightTheme ?? this.lightTheme,
     accent: accent ?? this.accent,
     customAccent: customAccent ?? this.customAccent,
+    reduceMotion: reduceMotion ?? this.reduceMotion,
   );
 }
 
@@ -91,6 +99,7 @@ class Appearance extends ValueNotifier<AppearanceSettings> {
         lightTheme: prefs.getString(_lightThemeKey) ?? 'miscord-light',
         accent: custom != null ? AccentSource.custom : AccentSource.values.asNameMap()[accent] ?? AccentSource.theme,
         customAccent: custom,
+        reduceMotion: prefs.getBool(_reduceMotionKey) ?? false,
       );
     } catch (e) {
       debugPrint('appearance: $e');
@@ -193,11 +202,21 @@ class Appearance extends ValueNotifier<AppearanceSettings> {
       lightTheme: value.lightTheme,
       accent: source,
       customAccent: source == AccentSource.custom ? custom ?? value.customAccent : value.customAccent,
+      reduceMotion: value.reduceMotion,
     );
     final saved = source == AccentSource.custom && settings.customAccent != null
         ? hexColor(settings.customAccent!)
         : source.name;
     return _save(settings, _accentKey, saved);
+  }
+
+  Future<void> setReduceMotion(bool on) async {
+    value = value.copyWith(reduceMotion: on);
+    try {
+      await (await SharedPreferences.getInstance()).setBool(_reduceMotionKey, on);
+    } catch (e) {
+      debugPrint('save appearance: $e');
+    }
   }
 
   Future<void> _save(AppearanceSettings settings, String key, String saved) async {

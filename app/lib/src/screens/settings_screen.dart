@@ -37,43 +37,49 @@ class SettingsScreen extends StatelessWidget {
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 680),
-          child: ListView(
+          // One column, not a list that drops sections out of sight: some
+          // load as they're built and would change height on the way back,
+          // jolting the scroll.
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
-            children: [
-              if (onEditProfile case final onEdit?)
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (onEditProfile case final onEdit?)
+                  _LinkTile(
+                    icon: Icons.badge_outlined,
+                    title: 'Profile',
+                    subtitle: 'Name, avatar, banner, accent colour, status and about me',
+                    onTap: onEdit,
+                  ),
+                if (onManageEmoji case final onEmoji?)
+                  _LinkTile(
+                    icon: Icons.emoji_emotions_outlined,
+                    title: 'Your emoji',
+                    subtitle: 'Custom emoji and stickers you can use in every room',
+                    onTap: onEmoji,
+                  ),
                 _LinkTile(
-                  icon: Icons.badge_outlined,
-                  title: 'Profile',
-                  subtitle: 'Name, avatar, banner, accent colour, status and about me',
-                  onTap: onEdit,
-                ),
-              if (onManageEmoji case final onEmoji?)
-                _LinkTile(
-                  icon: Icons.emoji_emotions_outlined,
-                  title: 'Your emoji',
-                  subtitle: 'Custom emoji and stickers you can use in every room',
-                  onTap: onEmoji,
-                ),
-              _LinkTile(
-                icon: Icons.devices_rounded,
-                title: 'Sessions',
-                subtitle: 'Where you\'re signed in: verify, rename or sign out',
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => SessionsScreen(client: client, onVerify: onVerify),
+                  icon: Icons.devices_rounded,
+                  title: 'Sessions',
+                  subtitle: 'Where you\'re signed in: verify, rename or sign out',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => SessionsScreen(client: client, onVerify: onVerify),
+                    ),
                   ),
                 ),
-              ),
-              _AccountPageTile(client: client),
-              if (AppearanceScope.maybeOf(context) case final appearance?) ...[
-                const SizedBox(height: 8),
-                AppearanceSection(appearance: appearance),
+                _AccountPageTile(client: client),
+                if (AppearanceScope.maybeOf(context) case final appearance?) ...[
+                  const SizedBox(height: 8),
+                  AppearanceSection(appearance: appearance),
+                  const SizedBox(height: 32),
+                ],
+                NotificationSettings(client: client),
                 const SizedBox(height: 32),
+                PrivacySection(client: client),
               ],
-              NotificationSettings(client: client),
-              const SizedBox(height: 32),
-              PrivacySection(client: client),
-            ],
+            ),
           ),
         ),
       ),
@@ -475,6 +481,26 @@ class _AppearanceSectionState extends State<AppearanceSection> {
               ],
             );
           },
+        ),
+        const SizedBox(height: 20),
+        _sectionHeading(context, 'Motion', small: true),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: s.reduceMotion || (MediaQuery.maybeDisableAnimationsOf(context) ?? false),
+          // The system's setting can't be overruled from here.
+          onChanged: !s.reduceMotion && (MediaQuery.maybeDisableAnimationsOf(context) ?? false)
+              ? null
+              : appearance.setReduceMotion,
+          title: Text(
+            'Reduce motion',
+            style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+          ),
+          subtitle: Text(
+            !s.reduceMotion && (MediaQuery.maybeDisableAnimationsOf(context) ?? false)
+                ? 'On, because your system asks for less motion.'
+                : 'Avatar decorations and other flair stay still, and fewer things slide and fade.',
+            style: TextStyle(color: c.textMuted),
+          ),
         ),
       ],
     );

@@ -16,6 +16,16 @@ void main() {
     expect((await Appearance.load()).value.shape, ShapeStyle.clipped);
   });
 
+  test('reduce motion is saved and survives changing the accent', () async {
+    SharedPreferences.setMockInitialValues({});
+    final appearance = await Appearance.load();
+    expect(appearance.value.reduceMotion, isFalse);
+    await appearance.setReduceMotion(true);
+    await appearance.setAccent(AccentSource.desktop);
+    expect(appearance.value.reduceMotion, isTrue);
+    expect((await Appearance.load()).value.reduceMotion, isTrue);
+  });
+
   test('an unknown saved shape falls back to rounded', () async {
     SharedPreferences.setMockInitialValues({'appearance.shape': 'wobbly'});
     expect((await Appearance.load()).value.shape, ShapeStyle.rounded);

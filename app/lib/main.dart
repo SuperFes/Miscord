@@ -50,6 +50,11 @@ class MiscordApp extends StatelessWidget {
           theme: themes.light,
           darkTheme: themes.dark,
           themeMode: themes.mode,
+          // Asking for less motion here does what the system's setting does.
+          builder: appearance.value.reduceMotion
+              ? (context, child) =>
+                    MediaQuery(data: MediaQuery.of(context).copyWith(disableAnimations: true), child: child!)
+              : null,
           home: const AuthGate(),
         );
       },
