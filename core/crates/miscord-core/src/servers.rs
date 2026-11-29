@@ -355,11 +355,83 @@ const STABLE_BANNER_EVENT: &str = "m.room.banner";
 /// The state events a server's look comes from.
 const LOOK_EVENTS: [&str; 3] = [STABLE_BANNER_EVENT, BANNER_EVENT, LOOK_EVENT];
 
-/// A server's banner and accent colour.
+/// A server's banner, accent colour and tag.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Look {
     pub banner_url: Option<String>,
     pub accent_color: Option<String>,
+    pub tag: Option<ServerTag>,
+}
+
+/// A server's short tag and badge, which its members may wear beside their
+/// names, Discord-style. Kept under `tag` in [`LOOK_EVENT`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ServerTag {
+    /// One to [`TAG_MAX`] letters or digits.
+    pub text: String,
+    /// A built-in badge's id.
+    pub badge: Option<String>,
+    /// Two `#rrggbb`, start then end; empty for the app's accent.
+    pub colors: Vec<String>,
+}
+
+/// A server's tag and whether we wear it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct TagState {
+    pub tag: Option<ServerTag>,
+    pub wearing: bool,
+}
+
+/// Longest tag, in characters; Discord's is four too.
+pub const TAG_MAX: usize = 4;
+
+/// A tag's text, trimmed, when it's one to four letters or digits.
+pub fn tag_text(text: &str) -> Option<String> {
+    let text = text.trim();
+    let n = text.chars().count();
+    ((1..=TAG_MAX).contains(&n) && text.chars().all(char::is_alphanumeric)).then(|| text.to_owned())
+}
+
+impl ServerTag {
+    /// A tag from an event's or profile's JSON; junk gives none, and a bad
+    /// badge or colours just go.
+    pub fn from_json(value: &serde_json::Value) -> Option<Self> {
+        let text = tag_text(value.get("text")?.as_str()?)?;
+        let badge = value.get("badge").and_then(|b| b.as_str()).and_then(crate::profiles::decoration_id);
+        let colors: Vec<String> = value
+            .get("colors")
+            .and_then(|c| c.as_array())
+            .map(|c| c.iter().filter_map(|c| c.as_str()).map(str::to_lowercase).filter(|c| valid_color(c)).collect())
+            .unwrap_or_default();
+        let colors = if colors.len() == 2 { colors } else { Vec::new() };
+        Some(Self { text, badge, colors })
+    }
+
+    pub fn to_json(&self) -> serde_json::Value {
+        let mut tag = json!({ "text": self.text });
+        if let Some(badge) = &self.badge {
+            tag["badge"] = badge.clone().into();
+        }
+        if !self.colors.is_empty() {
+            tag["colors"] = self.colors.clone().into();
+        }
+        tag
+    }
+
+    /// The tag tidied, or why it can't be one.
+    pub fn checked(&self) -> Result<Self> {
+        let text = tag_text(&self.text)
+            .ok_or_else(|| Error::Invalid(format!("a tag is 1 to {TAG_MAX} letters or digits, not {:?}", self.text)))?;
+        let badge = match self.badge.as_deref().map(str::trim).filter(|b| !b.is_empty()) {
+            Some(b) => Some(crate::profiles::decoration_id(b).ok_or_else(|| Error::Invalid(format!("{b} isn't a badge")))?),
+            None => None,
+        };
+        let colors: Vec<String> = self.colors.iter().map(|c| c.trim().to_lowercase()).collect();
+        if !(colors.is_empty() || colors.len() == 2 && colors.iter().all(|c| valid_color(c))) {
+            return Err(Error::Invalid("a tag has two #rrggbb colours, or none".into()));
+        }
+        Ok(Self { text, badge, colors })
+    }
 }
 
 type Content = serde_json::Map<String, serde_json::Value>;
@@ -387,6 +459,7 @@ impl LookParts {
                 .or_else(|| mxc(text(BANNER_EVENT, "url")))
                 .or_else(|| mxc(text(LOOK_EVENT, "banner"))),
             accent_color: text(LOOK_EVENT, "accent_color").filter(|c| valid_color(c)),
+            tag: self.get(LOOK_EVENT).and_then(|ours| ours.get("tag")).and_then(ServerTag::from_json),
         }
     }
 }
@@ -549,6 +622,21 @@ pub async fn set_accent(room: &Room, color: Option<&str>) -> Result<LookParts> {
     Ok(parts)
 }
 
+/// The server's tag, or none, kept beside the rest of our event. Returns
+/// the look's events as they now are.
+pub async fn set_tag(room: &Room, tag: Option<&ServerTag>) -> Result<LookParts> {
+    let tag = tag.map(ServerTag::checked).transpose()?;
+    let mut parts = fetch_look(&room.client(), room.room_id()).await?;
+    let mut ours = parts.get(LOOK_EVENT).cloned().unwrap_or_default();
+    match tag {
+        Some(tag) => ours.insert("tag".to_owned(), tag.to_json()),
+        None => ours.remove("tag"),
+    };
+    room.send_state_event_raw(LOOK_EVENT, "", serde_json::Value::Object(ours.clone())).await?;
+    parts.set(LOOK_EVENT, ours);
+    Ok(parts)
+}
+
 /// What a server's or channel's settings page shows, and what we may change.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct RoomSettings {
@@ -571,9 +659,10 @@ pub struct RoomSettings {
     pub can_invite: bool,
     /// Private channels and categories: the roles whose members may join.
     pub roles: Vec<String>,
-    /// Servers only: Miscord's banner and accent colour.
+    /// Servers only: Miscord's banner, accent colour and tag.
     pub banner_url: Option<String>,
     pub accent_color: Option<String>,
+    pub tag: Option<ServerTag>,
     pub can_change_look: bool,
 }
 
@@ -598,6 +687,7 @@ pub async fn settings(room: &Room) -> Result<RoomSettings> {
         roles: Vec::new(),
         banner_url: look.banner_url,
         accent_color: look.accent_color,
+        tag: look.tag,
         can_change_look: can(StateEventType::from(LOOK_EVENT)) && can(StateEventType::from(BANNER_EVENT)),
     })
 }
@@ -683,6 +773,33 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn tags_are_short_and_tidy() {
+        let content = |v: serde_json::Value| v.as_object().unwrap().clone();
+        let mut parts = LookParts::default();
+        parts.set(
+            LOOK_EVENT,
+            content(json!({ "tag": { "text": " NËRD ", "badge": "leaf", "colors": ["#AABBCC", "#112233"] } })),
+        );
+        let tag = parts.look().tag.unwrap();
+        assert_eq!(tag.text, "NËRD");
+        assert_eq!(tag.badge.as_deref(), Some("leaf"));
+        assert_eq!(tag.colors, ["#aabbcc", "#112233"]);
+        assert_eq!(ServerTag::from_json(&tag.to_json()), Some(tag));
+
+        // A bad badge or colours just go; bad text means no tag.
+        let tag = ServerTag::from_json(&json!({ "text": "ok", "badge": "../x", "colors": ["#abcdef"] })).unwrap();
+        assert_eq!((tag.badge, tag.colors.len()), (None, 0));
+        for text in ["", "TOOLONG", "a b", "x!", "💀"] {
+            assert_eq!(ServerTag::from_json(&json!({ "text": text })), None, "{text:?}");
+        }
+
+        let typed = ServerTag { text: "Hi".into(), badge: Some(" star ".into()), colors: vec!["#FF0000".into(), "#00ff00".into()] };
+        assert_eq!(typed.checked().unwrap().colors, ["#ff0000", "#00ff00"]);
+        assert!(ServerTag { text: "HELLO".into(), ..typed.clone() }.checked().is_err());
+        assert!(ServerTag { colors: vec!["red".into(), "blue".into()], ..typed }.checked().is_err());
+    }
 
     #[test]
     fn addresses_come_as_aliases_ids_and_links() {

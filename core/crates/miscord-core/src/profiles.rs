@@ -68,6 +68,9 @@ pub const THEME: &str = "com.miscord.profile_theme";
 pub const DECORATION: &str = "com.miscord.avatar_decoration";
 /// The id of a nameplate from Miscord's built-in set.
 pub const NAMEPLATE: &str = "com.miscord.nameplate";
+/// The server tag we wear: the server's id and a copy of its tag, for
+/// people who aren't in the server.
+pub const SERVER_TAG: &str = "com.miscord.server_tag";
 pub const TIME_ZONE: &str = "m.tz";
 
 /// The language we tag pronouns with, as MSC4247 asks; Miscord is in
@@ -85,6 +88,29 @@ pub struct Status {
 
 pub use miscord_model::members::NameColor;
 
+pub use crate::servers::ServerTag;
+
+/// A server's tag worn beside someone's name.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct WornTag {
+    pub server_id: String,
+    pub tag: ServerTag,
+}
+
+impl WornTag {
+    fn from_json(value: &Value) -> Option<Self> {
+        let server_id = value.get("server")?.as_str()?;
+        matrix_sdk::ruma::RoomId::parse(server_id).ok()?;
+        Some(Self { server_id: server_id.to_owned(), tag: ServerTag::from_json(value)? })
+    }
+
+    fn to_json(&self) -> Value {
+        let mut value = self.tag.to_json();
+        value["server"] = self.server_id.clone().into();
+        value
+    }
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct UserCard {
     pub user_id: String,
@@ -101,6 +127,9 @@ pub struct UserCard {
     pub avatar_decoration: Option<String>,
     /// A built-in nameplate's id.
     pub nameplate: Option<String>,
+    /// The server tag they wear, as their profile has it; [`crate::session::Session::user_card`]
+    /// checks it against the server's when we're in it.
+    pub server_tag: Option<WornTag>,
     pub name_color: Option<NameColor>,
     pub status: Option<Status>,
     /// IANA name, such as `Europe/Berlin`.
@@ -337,6 +366,7 @@ pub fn card(user_id: &str, get: impl Fn(&str) -> Option<Value>) -> UserCard {
         theme_colors: theme(get(THEME).as_ref()),
         avatar_decoration: get(DECORATION).as_ref().and_then(Value::as_str).and_then(decoration_id),
         nameplate: get(NAMEPLATE).as_ref().and_then(Value::as_str).and_then(decoration_id),
+        server_tag: get(SERVER_TAG).as_ref().and_then(WornTag::from_json),
         name_color: name_color(NAME_COLOR.read(&get)),
         status,
         utc_offset_minutes: time_zone.as_deref().and_then(utc_offset_minutes),
@@ -490,6 +520,38 @@ pub async fn set_image(client: &Client, which: ProfileImage, image: Option<(Vec<
     Ok(())
 }
 
+/// The server tag we wear, as our profile has it.
+pub async fn own_worn_tag(client: &Client) -> Result<Option<WornTag>> {
+    let Some(me) = client.user_id().map(ToOwned::to_owned) else { return Ok(None) };
+    let profile = client.account().fetch_user_profile_of(&me).await?;
+    Ok(profile.get(SERVER_TAG).and_then(WornTag::from_json))
+}
+
+/// Wears a server's tag, or none.
+pub async fn set_worn_tag(client: &Client, worn: Option<&WornTag>) -> Result<()> {
+    set(client, SERVER_TAG, worn.map(WornTag::to_json)).await
+}
+
+/// Keeps the copy of the tag we wear in step with the server's: a changed
+/// tag is copied again, and one the server dropped, or a server we left,
+/// is taken off.
+pub async fn refresh_worn_tag(client: &Client) -> Result<()> {
+    let Some(worn) = own_worn_tag(client).await? else { return Ok(()) };
+    let Ok(room_id) = matrix_sdk::ruma::OwnedRoomId::try_from(worn.server_id.as_str()) else { return Ok(()) };
+    // Not known yet; leave it be.
+    let Some(room) = client.get_room(&room_id) else { return Ok(()) };
+    let live = match room.state() {
+        matrix_sdk::RoomState::Joined => crate::servers::fetch_look(client, &room_id).await?.look().tag,
+        matrix_sdk::RoomState::Left | matrix_sdk::RoomState::Banned => None,
+        _ => return Ok(()),
+    };
+    match live {
+        Some(tag) if tag == worn.tag => Ok(()),
+        Some(tag) => set_worn_tag(client, Some(&WornTag { server_id: worn.server_id, tag })).await,
+        None => set_worn_tag(client, None).await,
+    }
+}
+
 /// Moves our own fields that older Miscords saved under `com.miscord.*`
 /// names to the proposals' keys, where other clients look. Fields already
 /// set under the new keys win, and the old names are removed either way.
@@ -539,6 +601,7 @@ mod tests {
             "com.miscord.profile_theme": ["#112233", "#AABBCC"],
             "com.miscord.avatar_decoration": "aurora",
             "com.miscord.nameplate": " tide ",
+            "com.miscord.server_tag": { "server": "!hq:x", "text": "HQ", "badge": "star" },
             "org.matrix.msc4426.status": { "emoji": "🎮", "text": "raiding" },
             "eu.she-a.color": { "on_dark": "#FFD9F5", "on_light": "#400" },
             "m.tz": "Europe/Berlin",
@@ -551,6 +614,9 @@ mod tests {
         assert_eq!(c.theme_colors, ["#112233", "#aabbcc"]);
         assert_eq!(c.avatar_decoration.as_deref(), Some("aurora"));
         assert_eq!(c.nameplate.as_deref(), Some("tide"));
+        let worn = c.server_tag.unwrap();
+        assert_eq!((worn.server_id.as_str(), worn.tag.text.as_str()), ("!hq:x", "HQ"));
+        assert_eq!(WornTag::from_json(&worn.to_json()).unwrap(), worn);
         assert_eq!(
             c.name_color,
             Some(NameColor {
@@ -617,6 +683,7 @@ mod tests {
             "com.miscord.profile_theme": ["#112233"],
             "com.miscord.avatar_decoration": "../../etc",
             "com.miscord.nameplate": "Big Plate",
+            "com.miscord.server_tag": { "server": "not a room", "text": "HQ" },
             "org.matrix.msc4426.status": { "emoji": " ", "text": "" },
             "m.tz": "Mars/Olympus",
             "eu.she-a.color": { "on_dark": "pink", "on_light": "#12345" },
@@ -625,6 +692,7 @@ mod tests {
         assert!(c.theme_colors.is_empty(), "a theme needs both colours");
         assert_eq!(c.avatar_decoration, None);
         assert_eq!(c.nameplate, None);
+        assert_eq!(c.server_tag, None);
         assert_eq!(c.name_color, None);
     }
 }

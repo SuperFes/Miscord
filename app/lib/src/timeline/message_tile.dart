@@ -13,6 +13,7 @@ import '../widgets/avatar.dart';
 import '../widgets/decorations.dart';
 import '../widgets/emoji_picker.dart';
 import '../widgets/roles.dart';
+import '../widgets/server_tags.dart';
 import '../links.dart';
 import 'attachments.dart';
 import 'emotes.dart';
@@ -291,12 +292,20 @@ class _MessageTileState extends State<MessageTile> {
               spacing: 8,
               runSpacing: 2,
               children: [
-                widget.actions.profileTap(
-                  e.sender,
-                  Text(
-                    name,
-                    style: TextStyle(color: nameColor, fontWeight: FontWeight.w600, fontSize: 15),
-                  ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: widget.actions.profileTap(
+                        e.sender,
+                        Text(
+                          name,
+                          style: TextStyle(color: nameColor, fontWeight: FontWeight.w600, fontSize: 15),
+                        ),
+                      ),
+                    ),
+                    FlairTag(userId: e.sender),
+                  ],
                 ),
                 if (role != null) RoleBadge(role: role),
                 Text(formatStamp(context, e.timestampMs), style: TextStyle(color: c.textFaint, fontSize: 12)),

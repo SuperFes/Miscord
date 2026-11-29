@@ -1991,3 +1991,61 @@ async fn server_name_colours_stay_in_their_server() {
     }
     assert_eq!(shown, None, "cleared");
 }
+
+/// A server's tag, worn by its members: people in the server see the tag
+/// as the server has it now, and everyone else the copy in the profile.
+#[tokio::test(flavor = "multi_thread")]
+async fn server_tags_are_worn_and_kept_honest() {
+    use miscord_core::servers::{Access, ServerTag};
+
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "tagowner").await;
+    let friend = register(&hs, "tagwearer").await;
+    let stranger = register(&hs, "tagstranger").await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let guest = start(&hs, &localpart(&friend), &scratch_dir(), true).await;
+    let outsider = Session::login(&scratch_dir(), &hs, &localpart(&stranger), PASSWORD, None).await.unwrap().0;
+    let guest_id = friend.user_id().unwrap().to_string();
+    let owner_id = owner.user_id().unwrap().to_string();
+    let server_id = session.create_server("Tagged", None, Access::Invite, false).await.unwrap();
+
+    // No tag yet, so there's nothing to wear.
+    assert!(session.wear_server_tag(Some(&server_id)).await.is_err());
+    let too_long = ServerTag { text: "TAGGED".into(), badge: None, colors: vec![] };
+    assert!(session.set_server_tag(&server_id, Some(too_long)).await.is_err());
+
+    let tag = ServerTag { text: "TAG".into(), badge: Some("star".into()), colors: vec!["#FF8800".into(), "#8800ff".into()] };
+    session.set_server_tag(&server_id, Some(tag)).await.unwrap();
+    let shown = session.room_settings(&server_id).await.unwrap().tag.unwrap();
+    assert_eq!((shown.text.as_str(), shown.colors[0].as_str()), ("TAG", "#ff8800"));
+
+    session.invite_to_server(&server_id, std::slice::from_ref(&guest_id)).await.unwrap();
+    wait_for(&guest, "the invite", |list| list.invites.iter().any(|i| i.room_id == server_id)).await;
+    guest.accept_invite(&server_id).await.unwrap();
+    let state = guest.server_tag(&server_id).await.unwrap();
+    assert_eq!((state.tag.map(|t| t.text), state.wearing), (Some("TAG".into()), false));
+    guest.wear_server_tag(Some(&server_id)).await.unwrap();
+    assert!(guest.server_tag(&server_id).await.unwrap().wearing);
+    session.wear_server_tag(Some(&server_id)).await.unwrap();
+
+    let worn = |card: miscord_core::profiles::UserCard| card.server_tag.map(|w| (w.server_id, w.tag.text));
+    let tagged = Some((server_id.clone(), "TAG".to_owned()));
+    assert_eq!(worn(session.user_card(&guest_id).await.unwrap()), tagged, "a fellow member sees it");
+    assert_eq!(worn(outsider.user_card(&guest_id).await.unwrap()), tagged, "so does someone outside");
+
+    // A new tag: members see it at once, and the owner's own copy follows.
+    let renamed = ServerTag { text: "TG2".into(), badge: Some("star".into()), colors: vec![] };
+    session.set_server_tag(&server_id, Some(renamed)).await.unwrap();
+    let renamed = Some((server_id.clone(), "TG2".to_owned()));
+    assert_eq!(worn(session.user_card(&guest_id).await.unwrap()), renamed);
+    assert_eq!(worn(outsider.user_card(&owner_id).await.unwrap()), renamed);
+    assert_eq!(worn(outsider.user_card(&guest_id).await.unwrap()), tagged, "the guest's copy waits for them");
+
+    // A tag the server dropped isn't shown on its members.
+    session.set_server_tag(&server_id, None).await.unwrap();
+    assert_eq!(worn(session.user_card(&guest_id).await.unwrap()), None);
+    assert_eq!(worn(outsider.user_card(&owner_id).await.unwrap()), None);
+
+    guest.wear_server_tag(None).await.unwrap();
+    assert_eq!(worn(outsider.user_card(&guest_id).await.unwrap()), None);
+}

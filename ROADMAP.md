@@ -279,10 +279,14 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
     - [x] Per server, from the server menu's "Server profile", in your
           member events across the server (kept there when the homeserver
           rewrites them on a name change)
-  - [ ] Server tags: wear a server's short tag and badge next to your name
-        everywhere, in the server's colours. Where your flair and the
-        server's meet (your card in its member list, its tag on your name)
-        they're drawn together, as the channel list and user panel do now
+  - [x] Server tags: wear a server's short tag and badge next to your name
+        everywhere, in the server's colours (set in server settings, worn
+        from "Server profile", shown in messages, the member list and
+        profile cards)
+    - [ ] Where your flair and the server's meet (your card in its member
+          list, its tag on your name) they're drawn together, as the
+          channel list and user panel do now
+    - [ ] Pick which server's tag to wear in the profile editor too
   - [ ] Per-server profiles: a nickname, avatar, banner and bio per server
         (room member events, with the extras in `com.miscord.*`)
   - [ ] Animated avatars, banners and emoji play on hover (Matrix already

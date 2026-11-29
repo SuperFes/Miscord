@@ -11,6 +11,7 @@ import 'package:miscord/src/widgets/decorations.dart';
 import 'package:miscord/src/widgets/nameplates.dart';
 import 'package:miscord/src/widgets/roles.dart';
 import 'package:miscord/src/widgets/server_profile.dart';
+import 'package:miscord/src/widgets/server_tags.dart';
 
 import 'screenshots/fake_client.dart';
 
@@ -317,6 +318,86 @@ void main() {
     await tester.pumpAndSettle();
     expect(client.saved, [('!haven', const NameColor(onDark: '#8fd3ff', onLight: '#0b5f99'))]);
     expect(find.text('Server profile'), findsNothing);
+  });
+
+  testWidgets('a server profile puts on the server\'s tag', (tester) async {
+    final client = _ServerColorClient();
+    final server = sampleServers.servers.first;
+    await tester.pumpWidget(
+      _app(
+        Builder(
+          builder: (context) =>
+              TextButton(onPressed: () => showServerProfileDialog(context, client, server), child: const Text('open')),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: find.byType(ServerTagChip), matching: find.text('NERD')), findsOneWidget);
+
+    await tester.tap(find.byType(Switch));
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(client.worn, ['!haven']);
+  });
+
+  testWidgets('worn tags show beside names in the member list', (tester) async {
+    final store = ProfileStore(FakeClient());
+    addTearDown(store.dispose);
+    store
+      ..of('@mira:example.org')
+      ..of('@theo:example.org');
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpWidget(
+      _app(
+        ProfileScope(
+          store: store,
+          child: Scaffold(
+            body: MemberList(
+              groups: [
+                MemberGroup(
+                  name: 'Members',
+                  members: [
+                    Member(userId: '@mira:example.org', name: 'Mira'),
+                    Member(userId: '@theo:example.org', name: 'Theo'),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.byType(ServerTagChip), findsOneWidget);
+    expect(find.text('NERD'), findsOneWidget);
+  });
+
+  test('tags are the same when they draw the same', () {
+    const a = ServerTag(text: 'HQ', badge: 'star', colors: ['#000000', '#ffffff']);
+    expect(sameTag(a, const ServerTag(text: 'HQ', badge: 'star', colors: ['#000000', '#ffffff'])), isTrue);
+    expect(sameTag(a, const ServerTag(text: 'HQ', badge: 'star', colors: [])), isFalse);
+    expect(sameTag(null, null), isTrue);
+    expect(sameTag(a, null), isFalse);
+  });
+
+  testWidgets('a tag\'s letters stay readable on light colours', (tester) async {
+    Future<Color?> ink(List<String> colors) async {
+      await tester.pumpWidget(
+        _app(
+          Center(
+            child: ServerTagChip(
+              tag: ServerTag(text: 'HQ', colors: colors),
+            ),
+          ),
+        ),
+      );
+      return tester.widget<Text>(find.text('HQ')).style?.color;
+    }
+
+    expect(await ink(['#ffff99', '#ffffcc']), Colors.black);
+    expect(await ink(['#202060', '#401040']), Colors.white);
   });
 
   testWidgets('a server\'s name colour comes before the profile\'s', (tester) async {

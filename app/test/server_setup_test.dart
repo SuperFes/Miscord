@@ -367,6 +367,32 @@ void settingsTests() {
     expect(client.serverCalls, ['banner !haven new.png', 'accent !haven #eb459e']);
   });
 
+  testWidgets('a server\'s tag is changed and removed', (tester) async {
+    final client = FakeClient();
+    await _settingsPage(tester, client, SettingsKind.server);
+    final page = find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first;
+    await tester.scrollUntilVisible(find.byTooltip('Rocket'), 200, scrollable: page);
+    final letters = find.widgetWithText(TextField, 'NERD');
+    // Only letters and digits.
+    await tester.enterText(letters, 'H!Q 2');
+    await tester.pump();
+    expect(find.widgetWithText(TextField, 'HQ2'), findsOneWidget);
+    await tester.tap(find.byTooltip('Rocket'));
+    await tester.tap(find.byTooltip('App accent'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Save changes'));
+    await tester.pump();
+    expect(client.serverCalls, ['tag !haven HQ2 rocket ']);
+
+    await tester.enterText(find.widgetWithText(TextField, 'HQ2'), '');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Save changes'));
+    await tester.pump();
+    expect(client.serverCalls.last, 'tag !haven none');
+  });
+
   testWidgets('reset puts things back', (tester) async {
     final client = FakeClient();
     await _settingsPage(tester, client, SettingsKind.server);
@@ -476,7 +502,10 @@ void settingsTests() {
     expect(find.byType(RoomSettingsScreen), findsOneWidget);
     expect(find.text('Overview'), findsOneWidget);
     // Roles are a page of their own.
-    final page = find.ancestor(of: find.text('Overview'), matching: find.byType(Scrollable)).first;
+    // Held on to, since Overview scrolls out of the list on the way.
+    final page = find.byWidget(
+      tester.widget(find.ancestor(of: find.text('Overview'), matching: find.byType(Scrollable)).first),
+    );
     await tester.scrollUntilVisible(find.text('Roles'), 200, scrollable: page);
     await tester.dragFrom(const Offset(700, 450), const Offset(0, -300));
     await tester.pump();

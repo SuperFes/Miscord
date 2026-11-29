@@ -37,20 +37,13 @@ sealed class EntryContent with _$EntryContent {
     String? thumbnailJson,
     required bool animated,
   }) = EntryContent_Media;
-  const factory EntryContent.sticker({
-    required String body,
-    String? sourceJson,
-    int? width,
-    int? height,
-  }) = EntryContent_Sticker;
-  const factory EntryContent.poll({required String question}) =
-      EntryContent_Poll;
+  const factory EntryContent.sticker({required String body, String? sourceJson, int? width, int? height}) =
+      EntryContent_Sticker;
+  const factory EntryContent.poll({required String question}) = EntryContent_Poll;
   const factory EntryContent.redacted() = EntryContent_Redacted;
   const factory EntryContent.unableToDecrypt() = EntryContent_UnableToDecrypt;
-  const factory EntryContent.notice({required String text, String? room}) =
-      EntryContent_Notice;
-  const factory EntryContent.unsupported({required String description}) =
-      EntryContent_Unsupported;
+  const factory EntryContent.notice({required String text, String? room}) = EntryContent_Notice;
+  const factory EntryContent.unsupported({required String description}) = EntryContent_Unsupported;
 }
 
 class EventEntry {
@@ -148,12 +141,7 @@ class ImagePack {
 
   @override
   int get hashCode =>
-      id.hashCode ^
-      name.hashCode ^
-      avatarUrl.hashCode ^
-      roomId.hashCode ^
-      stateKey.hashCode ^
-      images.hashCode;
+      id.hashCode ^ name.hashCode ^ avatarUrl.hashCode ^ roomId.hashCode ^ stateKey.hashCode ^ images.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -228,16 +216,10 @@ class Reaction {
   final bool byMe;
   final List<String> senders;
 
-  const Reaction({
-    required this.key,
-    required this.count,
-    required this.byMe,
-    required this.senders,
-  });
+  const Reaction({required this.key, required this.count, required this.byMe, required this.senders});
 
   @override
-  int get hashCode =>
-      key.hashCode ^ count.hashCode ^ byMe.hashCode ^ senders.hashCode;
+  int get hashCode => key.hashCode ^ count.hashCode ^ byMe.hashCode ^ senders.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -256,16 +238,10 @@ class ReplyPreview {
   final String? senderName;
   final String? body;
 
-  const ReplyPreview({
-    required this.eventId,
-    this.sender,
-    this.senderName,
-    this.body,
-  });
+  const ReplyPreview({required this.eventId, this.sender, this.senderName, this.body});
 
   @override
-  int get hashCode =>
-      eventId.hashCode ^ sender.hashCode ^ senderName.hashCode ^ body.hashCode;
+  int get hashCode => eventId.hashCode ^ sender.hashCode ^ senderName.hashCode ^ body.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -286,11 +262,7 @@ class RoomPacks {
   /// The ID to add to when the room has no pack yet.
   final String newPackId;
 
-  const RoomPacks({
-    required this.packs,
-    required this.canEdit,
-    required this.newPackId,
-  });
+  const RoomPacks({required this.packs, required this.canEdit, required this.newPackId});
 
   @override
   int get hashCode => packs.hashCode ^ canEdit.hashCode ^ newPackId.hashCode;
@@ -313,14 +285,8 @@ sealed class SendState with _$SendState {
 
   /// For uploads, `sent` of `total` bytes are done; `total` is 0 when
   /// there's nothing to upload or no progress yet.
-  const factory SendState.sending({
-    required BigInt sent,
-    required BigInt total,
-  }) = SendState_Sending;
-  const factory SendState.failed({
-    required String message,
-    required bool recoverable,
-  }) = SendState_Failed;
+  const factory SendState.sending({required BigInt sent, required BigInt total}) = SendState_Sending;
+  const factory SendState.failed({required String message, required bool recoverable}) = SendState_Failed;
 }
 
 /// A thread's root or newest reply.
@@ -397,38 +363,24 @@ class ThreadSummary {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is ThreadSummary &&
-          runtimeType == other.runtimeType &&
-          replies == other.replies &&
-          latest == other.latest;
+      other is ThreadSummary && runtimeType == other.runtimeType && replies == other.replies && latest == other.latest;
 }
 
 @freezed
 sealed class TimelineDiff with _$TimelineDiff {
   const TimelineDiff._();
 
-  const factory TimelineDiff.append({required List<TimelineEntry> values}) =
-      TimelineDiff_Append;
+  const factory TimelineDiff.append({required List<TimelineEntry> values}) = TimelineDiff_Append;
   const factory TimelineDiff.clear() = TimelineDiff_Clear;
-  const factory TimelineDiff.pushFront({required TimelineEntry value}) =
-      TimelineDiff_PushFront;
-  const factory TimelineDiff.pushBack({required TimelineEntry value}) =
-      TimelineDiff_PushBack;
+  const factory TimelineDiff.pushFront({required TimelineEntry value}) = TimelineDiff_PushFront;
+  const factory TimelineDiff.pushBack({required TimelineEntry value}) = TimelineDiff_PushBack;
   const factory TimelineDiff.popFront() = TimelineDiff_PopFront;
   const factory TimelineDiff.popBack() = TimelineDiff_PopBack;
-  const factory TimelineDiff.insert({
-    required int index,
-    required TimelineEntry value,
-  }) = TimelineDiff_Insert;
-  const factory TimelineDiff.set_({
-    required int index,
-    required TimelineEntry value,
-  }) = TimelineDiff_Set;
+  const factory TimelineDiff.insert({required int index, required TimelineEntry value}) = TimelineDiff_Insert;
+  const factory TimelineDiff.set_({required int index, required TimelineEntry value}) = TimelineDiff_Set;
   const factory TimelineDiff.remove({required int index}) = TimelineDiff_Remove;
-  const factory TimelineDiff.truncate({required int length}) =
-      TimelineDiff_Truncate;
-  const factory TimelineDiff.reset({required List<TimelineEntry> values}) =
-      TimelineDiff_Reset;
+  const factory TimelineDiff.truncate({required int length}) = TimelineDiff_Truncate;
+  const factory TimelineDiff.reset({required List<TimelineEntry> values}) = TimelineDiff_Reset;
 }
 
 @freezed
@@ -436,8 +388,7 @@ sealed class TimelineEntry with _$TimelineEntry {
   const TimelineEntry._();
 
   const factory TimelineEntry.event(EventEntry field0) = TimelineEntry_Event;
-  const factory TimelineEntry.dateDivider({required BigInt timestampMs}) =
-      TimelineEntry_DateDivider;
+  const factory TimelineEntry.dateDivider({required BigInt timestampMs}) = TimelineEntry_DateDivider;
   const factory TimelineEntry.readMarker() = TimelineEntry_ReadMarker;
   const factory TimelineEntry.timelineStart() = TimelineEntry_TimelineStart;
   const factory TimelineEntry.other() = TimelineEntry_Other;

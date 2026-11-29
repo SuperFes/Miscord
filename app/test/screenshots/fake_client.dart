@@ -491,6 +491,9 @@ const samplePacks = [
   ),
 ];
 
+/// Nerd Haven's tag, which Mira and Jonas wear.
+const havenTag = ServerTag(text: 'NERD', badge: 'code', colors: ['#5865f2', '#eb459e']);
+
 /// Profile cards: Mira has everything set, everyone else just a name.
 UserCard sampleCard(String userId) => switch (userId) {
   '@mira:example.org' => UserCard(
@@ -504,6 +507,7 @@ UserCard sampleCard(String userId) => switch (userId) {
     themeColors: const ['#eb459e', '#5b2bd1'],
     avatarDecoration: 'aurora',
     nameplate: 'stars',
+    serverTag: const WornTag(serverId: '!haven', tag: havenTag),
     status: const UserStatus(emoji: '🎹', text: 'patching a new synth voice'),
     timeZone: 'Europe/Berlin',
     // Whatever this machine's zone, her clock reads the samples' 11:00.
@@ -518,6 +522,7 @@ UserCard sampleCard(String userId) => switch (userId) {
     themeColors: [],
     avatarDecoration: 'crown',
     nameplate: 'tide',
+    serverTag: WornTag(serverId: '!haven', tag: havenTag),
     status: UserStatus(emoji: '📱', text: 'testing on three phones'),
   ),
   me => const UserCard(
@@ -1326,6 +1331,7 @@ class FakeClient implements MiscordClient {
     private: false,
     canInvite: true,
     roles: [],
+    tag: havenTag,
     canChangeLook: true,
   );
 
@@ -1339,6 +1345,20 @@ class FakeClient implements MiscordClient {
   @override
   Future<void> setServerAccent({required String serverId, String? color}) async =>
       serverCalls.add('accent $serverId ${color ?? 'none'}');
+
+  @override
+  Future<void> setServerTag({required String serverId, ServerTag? tag}) async =>
+      serverCalls.add('tag $serverId ${tag == null ? 'none' : '${tag.text} ${tag.badge} ${tag.colors.join(' ')}'}');
+
+  @override
+  Future<ServerTagState> serverTag({required String serverId}) async =>
+      ServerTagState(tag: serverId == '!haven' ? havenTag : null, wearing: false);
+
+  /// Servers whose tag was put on, or null for taking it off.
+  final worn = <String?>[];
+
+  @override
+  Future<void> wearServerTag({String? serverId}) async => worn.add(serverId);
 
   @override
   Future<void> setServerListed({required String serverId, required bool listed}) async =>

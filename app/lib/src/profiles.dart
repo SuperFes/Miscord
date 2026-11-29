@@ -8,6 +8,7 @@ import 'rust/api/types.dart';
 import 'theme.dart';
 import 'themes.dart' show legible;
 import 'widgets/avatar.dart' show parseHexColor;
+import 'widgets/server_tags.dart' show sameTag;
 
 /// Other people's profile cards, for the flair drawn around their names and
 /// avatars in lists: their decoration, theme, accent and name colour.
@@ -98,6 +99,8 @@ class ProfileStore extends ChangeNotifier {
 bool _sameFlair(UserCard? a, UserCard? b) =>
     a?.avatarDecoration == b?.avatarDecoration &&
     a?.nameplate == b?.nameplate &&
+    a?.serverTag?.serverId == b?.serverTag?.serverId &&
+    sameTag(a?.serverTag?.tag, b?.serverTag?.tag) &&
     a?.accentColor == b?.accentColor &&
     (a?.themeColors.join() ?? '') == (b?.themeColors.join() ?? '') &&
     a?.nameColor == b?.nameColor;

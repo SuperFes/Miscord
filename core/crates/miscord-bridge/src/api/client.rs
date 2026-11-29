@@ -15,7 +15,7 @@ use futures_util::StreamExt;
 
 use crate::api::types::{
     AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, MutualServer, NameColor, NotifyLevel, Permission,
-    PresenceStatus, PrivacySettings, Profile, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerRoles, SessionEvent, SignOut,
+    PresenceStatus, PrivacySettings, Profile, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerRoles, ServerTag, ServerTagState, SessionEvent, SignOut,
     SyncStatus, UserCard, UserPresence, to_flags,
 };
 use crate::frb_generated::StreamSink;
@@ -637,6 +637,24 @@ impl MiscordClient {
     pub async fn set_server_accent(&self, server_id: String, color: Option<String>) -> anyhow::Result<()> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.set_server_accent(&server_id, color.as_deref()).await }).await?)
+    }
+
+    /// A server's tag, or `None` to remove it.
+    pub async fn set_server_tag(&self, server_id: String, tag: Option<ServerTag>) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_server_tag(&server_id, tag.map(Into::into)).await }).await?)
+    }
+
+    /// A server's tag as it is now, and whether we wear it.
+    pub async fn server_tag(&self, server_id: String) -> anyhow::Result<ServerTagState> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.server_tag(&server_id).await }).await?.into())
+    }
+
+    /// Wears a server's tag beside our name everywhere, or none.
+    pub async fn wear_server_tag(&self, server_id: Option<String>) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.wear_server_tag(server_id.as_deref()).await }).await?)
     }
 
     /// Who can join a server: invitees only, or anyone with its link.

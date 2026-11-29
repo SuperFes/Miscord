@@ -12,6 +12,7 @@ import 'avatar.dart';
 import 'decorations.dart';
 import 'notify_menu.dart' show showContextMenu;
 import 'roles.dart';
+import 'server_tags.dart';
 
 /// Below this width the card slides up as a sheet instead of popping up
 /// beside what was clicked.
@@ -405,9 +406,19 @@ class ProfileCardView extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        SelectableText(
-                          shown,
-                          style: TextStyle(color: c.text, fontWeight: FontWeight.w800, fontSize: 20),
+                        Row(
+                          children: [
+                            Flexible(
+                              child: SelectableText(
+                                shown,
+                                style: TextStyle(color: c.text, fontWeight: FontWeight.w800, fontSize: 20),
+                              ),
+                            ),
+                            if (card?.serverTag case final worn?) ...[
+                              const SizedBox(width: 8),
+                              ServerTagChip(tag: worn.tag, size: 12, tooltip: 'Server tag'),
+                            ],
+                          ],
                         ),
                         const SizedBox(height: 2),
                         Wrap(

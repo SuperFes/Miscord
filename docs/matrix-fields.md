@@ -25,6 +25,7 @@ Extended profile fields ([MSC4133], in the spec since 1.16).
 | Accent colour | `com.miscord.accent_color` | | `"#rrggbb"`; tints the profile card and wherever the user's flair shows |
 | Profile theme | `com.miscord.profile_theme` | | `["#rrggbb", "#rrggbb"]`: the card's gradient, top then bottom; exactly two |
 | Avatar decoration | `com.miscord.avatar_decoration` | | The id of a frame from Miscord's set: `aurora`, `neon`, `orbit`, `sparkles`, `bubbles`, `halo`, `crown`. Unknown ids draw nothing |
+| Server tag | `com.miscord.server_tag` | | The server tag worn beside the name: `{"server": "!space:example.org", "text": "NERD", "badge": "code", "colors": ["#5865f2", "#eb459e"]}`, a copy of the server's (see Servers) |
 | Nameplate | `com.miscord.nameplate` | | The id of a picture from Miscord's set, drawn behind the name in member lists in the profile's colours: `glow`, `tide`, `stars`, `petals`, `lights`, `embers`, `circuit`, `skyline`. Unknown ids draw nothing |
 
 A name colour for one server alone goes in the user's `m.room.member`
@@ -49,12 +50,20 @@ categories are subspaces, all with the spec's `m.space.child` and
 |---|---|---|
 | Banner | `page.codeberg.everypizza.room.banner` (state, `""`); `m.room.banner` is read first | `{"url": "mxc://…", "info": {"mimetype": "image/png"}}` ([MSC4221]); empty content for none |
 | Accent colour | `com.miscord.server` (state, `""`) | `{"accent_color": "#rrggbb"}` |
+| Server tag | `com.miscord.server` (state, `""`), beside the accent colour | `{"tag": {"text": "NERD", "badge": "code", "colors": ["#5865f2", "#eb459e"]}}`: one to four letters or digits; a badge from Miscord's set (`star`, `heart`, `flame`, `bolt`, `leaf`, `moon`, `gem`, `paw`, `music`, `game`, `code`, `rocket`), optional; two colours start to end, optional |
 | Roles | `com.miscord.roles` (state, `""`, in the space) | See below |
 | Channel overrides | `com.miscord.overrides` (state, `""`, in a channel) | `{"overrides": [{"role_id": "…", "allow": "SEND_MESSAGES", "deny": "ADD_REACTIONS \| CONNECT_VOICE"}]}` |
 | Role room | Room type `com.miscord.role` | A hidden room whose members hold the role |
 
 Older Miscords kept the banner in `com.miscord.server` as `"banner"`; it's
 still read, and dropped from there when the banner next changes.
+
+A member wears a server's tag with the `com.miscord.server_tag` profile
+field (above). It holds a copy of the tag so people outside the server
+can see it. People in the server see the tag as the server has it now,
+and none on someone who has left or after the server removes its tag.
+Miscord copies the tag again, or takes it off, each time its wearer opens
+it.
 
 ### Roles
 

@@ -252,6 +252,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
       themeColors: _theme,
       avatarDecoration: _decoration,
       nameplate: _nameplate,
+      serverTag: saved?.serverTag,
       nameColor: _nameColor,
       status: status,
       timeZone: saved?.timeZone,
@@ -604,9 +605,20 @@ class AccentPicker extends StatelessWidget {
 
 /// The ready-made profile themes, "none", and two colours of your own.
 class ThemeColorsPicker extends StatefulWidget {
-  const ThemeColorsPicker({super.key, required this.enabled, required this.value, required this.onChanged});
+  const ThemeColorsPicker({
+    super.key,
+    required this.enabled,
+    required this.value,
+    required this.onChanged,
+    this.across = false,
+    this.noneLabel = 'No theme',
+  });
 
   final bool enabled;
+
+  /// Start to end, as on a server tag, rather than top to bottom.
+  final bool across;
+  final String noneLabel;
 
   /// Two `#rrggbb` colours, or none.
   final List<String> value;
@@ -673,7 +685,11 @@ class _ThemeColorsPickerState extends State<ThemeColorsPicker> {
             decoration: ShapeDecoration(
               color: shown.isEmpty ? c.sidebar : null,
               gradient: shown.length == 2
-                  ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: shown)
+                  ? LinearGradient(
+                      begin: widget.across ? Alignment.centerLeft : Alignment.topCenter,
+                      end: widget.across ? Alignment.centerRight : Alignment.bottomCenter,
+                      colors: shown,
+                    )
                   : null,
               shape: context.shapes
                   .control(8)
@@ -714,7 +730,10 @@ class _ThemeColorsPickerState extends State<ThemeColorsPicker> {
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: [swatch('No theme', const []), for (final (name, colors) in themeSwatches) swatch(name, colors)],
+            children: [
+              swatch(widget.noneLabel, const []),
+              for (final (name, colors) in themeSwatches) swatch(name, colors),
+            ],
           ),
           const SizedBox(height: 10),
           Wrap(
@@ -722,9 +741,13 @@ class _ThemeColorsPickerState extends State<ThemeColorsPicker> {
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              box(_top, 'Top'),
-              Icon(Icons.arrow_downward_rounded, size: 16, color: c.textFaint),
-              box(_bottom, 'Bottom'),
+              box(_top, widget.across ? 'Start' : 'Top'),
+              Icon(
+                widget.across ? Icons.arrow_forward_rounded : Icons.arrow_downward_rounded,
+                size: 16,
+                color: c.textFaint,
+              ),
+              box(_bottom, widget.across ? 'End' : 'Bottom'),
             ],
           ),
         ],

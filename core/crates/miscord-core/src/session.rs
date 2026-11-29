@@ -945,6 +945,9 @@ impl Session {
                 if let Err(e) = crate::profiles::migrate(&client).await {
                     warn!("couldn't move old profile fields: {e}");
                 }
+                if let Err(e) = crate::profiles::refresh_worn_tag(&client).await {
+                    warn!("couldn't refresh the server tag we wear: {e}");
+                }
             });
         }
         if self.search_sweep.swap(true, Ordering::SeqCst) {
@@ -1703,6 +1706,42 @@ impl Session {
         Ok(())
     }
 
+    /// A server's tag, or `None` to remove it. Our own copy follows at once
+    /// if we wear it; other wearers' follow when they next open Miscord, and
+    /// members see the new tag straight away.
+    pub async fn set_server_tag(&self, server_id: &str, tag: Option<crate::servers::ServerTag>) -> Result<()> {
+        let look = crate::servers::set_tag(&self.joined_room(server_id)?, tag.as_ref()).await?;
+        self.looks.set(server_id, look);
+        self.refresh_servers().await;
+        if crate::profiles::own_worn_tag(&self.client).await?.is_some_and(|w| w.server_id == server_id) {
+            crate::profiles::refresh_worn_tag(&self.client).await?;
+        }
+        Ok(())
+    }
+
+    /// A server's tag, as the homeserver has it now, and whether we wear it.
+    pub async fn server_tag(&self, server_id: &str) -> Result<crate::servers::TagState> {
+        let room = self.joined_room(server_id)?;
+        let parts = crate::servers::fetch_look(&self.client, room.room_id()).await?;
+        let tag = parts.look().tag;
+        self.looks.set(server_id, parts);
+        let wearing = crate::profiles::own_worn_tag(&self.client).await?.is_some_and(|w| w.server_id == server_id);
+        Ok(crate::servers::TagState { tag, wearing })
+    }
+
+    /// Wears a server's tag beside our name everywhere, or none. Wearing one
+    /// takes off any other.
+    pub async fn wear_server_tag(&self, server_id: Option<&str>) -> Result<()> {
+        let worn = match server_id {
+            Some(id) => {
+                let tag = self.server_tag(id).await?.tag.ok_or_else(|| Error::Invalid("that server has no tag".into()))?;
+                Some(crate::profiles::WornTag { server_id: id.to_owned(), tag })
+            }
+            None => None,
+        };
+        crate::profiles::set_worn_tag(&self.client, worn.as_ref()).await
+    }
+
     /// Who can join a server: invitees only, or anyone with its link.
     pub async fn set_server_access(&self, server_id: &str, access: crate::servers::Access) -> Result<()> {
         crate::servers::set_access(&self.joined_room(server_id)?, access).await
@@ -2122,7 +2161,44 @@ impl Session {
 
     /// Someone's profile card: name, avatar and the extended fields.
     pub async fn user_card(&self, user_id: &str) -> Result<crate::profiles::UserCard> {
-        crate::profiles::fetch(&self.client, &matrix_sdk::ruma::OwnedUserId::try_from(user_id)?).await
+        let user_id = matrix_sdk::ruma::OwnedUserId::try_from(user_id)?;
+        let mut card = crate::profiles::fetch(&self.client, &user_id).await?;
+        if let Some(worn) = card.server_tag.take() {
+            card.server_tag = self.check_worn_tag(&user_id, worn).await;
+        }
+        Ok(card)
+    }
+
+    /// A worn tag as its server has it, when we're in the server too: none
+    /// if the server has dropped its tag or they aren't a member. Servers
+    /// we're not in can't be asked, so their tags show as worn.
+    async fn check_worn_tag(
+        &self,
+        user_id: &matrix_sdk::ruma::UserId,
+        worn: crate::profiles::WornTag,
+    ) -> Option<crate::profiles::WornTag> {
+        let Ok(room) = self.joined_room(&worn.server_id) else { return Some(worn) };
+        if room.state() != matrix_sdk::RoomState::Joined {
+            return Some(worn);
+        }
+        let look = match self.looks.get(&worn.server_id) {
+            Some(look) => look,
+            None => match crate::servers::fetch_look(&self.client, room.room_id()).await {
+                Ok(parts) => {
+                    self.looks.set(&worn.server_id, parts.clone());
+                    parts.look()
+                }
+                Err(_) => return Some(worn),
+            },
+        };
+        let tag = look.tag?;
+        // Members not loaded yet count; only someone we know has gone doesn't.
+        if let Ok(Some(member)) = room.get_member_no_sync(user_id).await
+            && *member.membership() != matrix_sdk::ruma::events::room::member::MembershipState::Join
+        {
+            return None;
+        }
+        Some(crate::profiles::WornTag { server_id: worn.server_id, tag })
     }
 
     /// Whether the server lets us set pronouns, bio, banner and the like.

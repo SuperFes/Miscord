@@ -415,6 +415,49 @@ impl From<NameColor> for miscord_core::profiles::NameColor {
     }
 }
 
+/// A server's short tag and badge, which its members may wear.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ServerTag {
+    /// One to four letters or digits.
+    pub text: String,
+    /// A built-in badge's id.
+    pub badge: Option<String>,
+    /// Two `#rrggbb`, start then end; empty for the app's accent.
+    pub colors: Vec<String>,
+}
+
+impl From<miscord_core::servers::ServerTag> for ServerTag {
+    fn from(t: miscord_core::servers::ServerTag) -> Self {
+        Self { text: t.text, badge: t.badge, colors: t.colors }
+    }
+}
+
+impl From<ServerTag> for miscord_core::servers::ServerTag {
+    fn from(t: ServerTag) -> Self {
+        Self { text: t.text, badge: t.badge, colors: t.colors }
+    }
+}
+
+/// A server's tag worn beside someone's name.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WornTag {
+    pub server_id: String,
+    pub tag: ServerTag,
+}
+
+/// A server's tag and whether we wear it.
+#[derive(Debug, Clone)]
+pub struct ServerTagState {
+    pub tag: Option<ServerTag>,
+    pub wearing: bool,
+}
+
+impl From<miscord_core::servers::TagState> for ServerTagState {
+    fn from(s: miscord_core::servers::TagState) -> Self {
+        Self { tag: s.tag.map(Into::into), wearing: s.wearing }
+    }
+}
+
 /// Everything a profile card shows; see `miscord_core::profiles`.
 #[derive(Debug, Clone)]
 pub struct UserCard {
@@ -432,6 +475,8 @@ pub struct UserCard {
     pub avatar_decoration: Option<String>,
     /// A built-in nameplate's id.
     pub nameplate: Option<String>,
+    /// The server tag they wear, checked against the server's when we're in it.
+    pub server_tag: Option<WornTag>,
     pub name_color: Option<NameColor>,
     pub status: Option<UserStatus>,
     pub time_zone: Option<String>,
@@ -452,6 +497,7 @@ impl From<miscord_core::profiles::UserCard> for UserCard {
             theme_colors: c.theme_colors,
             avatar_decoration: c.avatar_decoration,
             nameplate: c.nameplate,
+            server_tag: c.server_tag.map(|w| WornTag { server_id: w.server_id, tag: w.tag.into() }),
             name_color: c.name_color.map(Into::into),
             status: c.status.map(|s| UserStatus { emoji: s.emoji, text: s.text }),
             time_zone: c.time_zone,
@@ -515,9 +561,10 @@ pub struct RoomSettings {
     pub can_invite: bool,
     /// Private channels and categories: the roles whose members may join.
     pub roles: Vec<String>,
-    /// Servers only: Miscord's banner and accent colour.
+    /// Servers only: Miscord's banner, accent colour and tag.
     pub banner_url: Option<String>,
     pub accent_color: Option<String>,
+    pub tag: Option<ServerTag>,
     pub can_change_look: bool,
 }
 
@@ -539,6 +586,7 @@ impl From<miscord_core::servers::RoomSettings> for RoomSettings {
             roles: s.roles,
             banner_url: s.banner_url,
             accent_color: s.accent_color,
+            tag: s.tag.map(Into::into),
             can_change_look: s.can_change_look,
         }
     }

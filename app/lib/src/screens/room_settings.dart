@@ -1,11 +1,13 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../profiles.dart';
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import '../widgets/avatar.dart';
 import '../widgets/server_setup.dart';
+import '../widgets/server_tags.dart';
 import '../media.dart';
 import 'profile_editor.dart' show AccentPicker, UnsavedBar;
 
@@ -75,6 +77,9 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   _Icon? _banner;
   String? _accent;
   final _accentText = TextEditingController();
+  final _tagText = TextEditingController();
+  String? _tagBadge;
+  List<String> _tagColors = const [];
   bool _open = false;
   bool _listed = false;
   bool _private = false;
@@ -91,7 +96,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   @override
   void initState() {
     super.initState();
-    for (final c in [_name, _topic]) {
+    for (final c in [_name, _topic, _tagText]) {
       c.addListener(() => setState(() {}));
     }
     _load();
@@ -102,6 +107,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     _name.dispose();
     _topic.dispose();
     _accentText.dispose();
+    _tagText.dispose();
     super.dispose();
   }
 
@@ -131,6 +137,9 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     _banner = null;
     _accent = saved?.accentColor;
     _accentText.text = _accent ?? '';
+    _tagText.text = saved?.tag?.text ?? '';
+    _tagBadge = saved?.tag?.badge ?? (saved?.tag == null ? 'star' : null);
+    _tagColors = saved?.tag?.colors ?? const [];
     _open = saved?.open ?? false;
     _listed = saved?.listed ?? false;
     _private = saved?.private ?? false;
@@ -145,6 +154,14 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   bool get _accessChanged => _server && _open != _saved?.open;
   bool get _listedChanged => _server && _listed != _saved?.listed;
   bool get _accentChanged => _server && _accent != _saved?.accentColor;
+
+  /// The tag as set on the page; none while it has no letters.
+  ServerTag? get _tag {
+    final text = _tagText.text.trim();
+    return text.isEmpty ? null : ServerTag(text: text, badge: _tagBadge, colors: _tagColors);
+  }
+
+  bool get _tagChanged => _server && !sameTag(_tag, _saved?.tag);
   bool get _privateChanged => !_server && widget.serverId != null && _private != _saved?.private;
   bool get _rolesChanged {
     final saved = _saved?.roles ?? const [];
@@ -160,6 +177,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           _listedChanged ||
           _banner != null ||
           _accentChanged ||
+          _tagChanged ||
           _privateChanged ||
           _rolesChanged);
 
@@ -230,6 +248,10 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     if (_accentChanged && await attempt('Accent colour', () => client.setServerAccent(serverId: id, color: _accent))) {
       accent = _accent;
     }
+    var tag = saved.tag;
+    if (_tagChanged && await attempt('Server tag', () => client.setServerTag(serverId: id, tag: _tag))) {
+      tag = _tag;
+    }
     var private = saved.private;
     var roles = saved.roles;
     final chosen = [
@@ -267,6 +289,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         roles: roles,
         bannerUrl: bannerUrl,
         accentColor: accent,
+        tag: tag,
         canChangeLook: saved.canChangeLook,
       );
       _reset();
@@ -478,6 +501,26 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           value: _accent,
           text: _accentText,
           onChanged: (hex) => setState(() => _accent = hex),
+        ),
+        gap(),
+        FieldLabel('Server tag'),
+        Text(
+          'Up to $tagMax letters members can wear beside their name everywhere, with a badge in the server\'s '
+          'colours. Clear the letters to remove it.',
+          style: TextStyle(color: c.textMuted, fontSize: 13),
+        ),
+        const SizedBox(height: 8),
+        ServerTagEditor(
+          enabled: saved.canChangeLook && !_saving,
+          text: _tagText,
+          badge: _tagBadge,
+          colors: _tagColors,
+          sampleName: displayName(
+            widget.client.userId() ?? '',
+            ProfileScope.maybeOf(context)?.of(widget.client.userId() ?? '')?.displayName,
+          ),
+          onBadge: (b) => setState(() => _tagBadge = b),
+          onColors: (colors) => setState(() => _tagColors = colors),
         ),
       ],
       if (_server) ...[

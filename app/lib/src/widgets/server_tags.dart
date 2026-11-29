@@ -1,0 +1,236 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../profiles.dart';
+import '../rust/api/types.dart';
+import '../screens/profile_editor.dart' show ThemeColorsPicker;
+import '../theme.dart';
+import '../themes.dart' show contrast;
+import 'avatar.dart';
+
+/// One of the built-in badges a server's tag may carry.
+class TagBadge {
+  const TagBadge(this.id, this.name, this.icon);
+
+  /// What's saved in the tag's `badge`.
+  final String id;
+  final String name;
+  final IconData icon;
+}
+
+const tagBadges = [
+  TagBadge('star', 'Star', Icons.star_rounded),
+  TagBadge('heart', 'Heart', Icons.favorite_rounded),
+  TagBadge('flame', 'Flame', Icons.local_fire_department_rounded),
+  TagBadge('bolt', 'Bolt', Icons.bolt_rounded),
+  TagBadge('leaf', 'Leaf', Icons.eco_rounded),
+  TagBadge('moon', 'Moon', Icons.dark_mode_rounded),
+  TagBadge('gem', 'Gem', Icons.diamond_rounded),
+  TagBadge('paw', 'Paw', Icons.pets_rounded),
+  TagBadge('music', 'Music', Icons.music_note_rounded),
+  TagBadge('game', 'Controller', Icons.sports_esports_rounded),
+  TagBadge('code', 'Code', Icons.code_rounded),
+  TagBadge('rocket', 'Rocket', Icons.rocket_launch_rounded),
+];
+
+TagBadge? tagBadgeById(String? id) => tagBadges.where((b) => b.id == id).firstOrNull;
+
+/// The longest tag, as the core allows.
+const tagMax = 4;
+
+/// Whether two tags draw the same.
+bool sameTag(ServerTag? a, ServerTag? b) =>
+    a?.text == b?.text && a?.badge == b?.badge && (a?.colors.join() ?? '') == (b?.colors.join() ?? '');
+
+/// A server's tag as a small pill: its badge and letters on its colours,
+/// or the app's accent when it has none.
+class ServerTagChip extends StatelessWidget {
+  const ServerTagChip({super.key, required this.tag, this.size = 11, this.tooltip});
+
+  final ServerTag tag;
+
+  /// The letters' size; the pill grows with it.
+  final double size;
+  final String? tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final colors = [...tag.colors.map(parseHexColor).nonNulls];
+    final shown = colors.length == 2 ? colors : [c.accent, c.accent];
+    final middle = Color.lerp(shown.first, shown.last, 0.5)!;
+    final ink = contrast(Colors.white, middle) >= contrast(Colors.black, middle) ? Colors.white : Colors.black;
+    final badge = tagBadgeById(tag.badge);
+    final chip = Container(
+      padding: EdgeInsets.symmetric(horizontal: size * 0.4, vertical: size * 0.12),
+      decoration: ShapeDecoration(
+        gradient: LinearGradient(colors: shown),
+        shape: context.shapes.control(size * 0.35),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (badge != null) ...[Icon(badge.icon, size: size * 1.1, color: ink), SizedBox(width: size * 0.2)],
+          Text(
+            tag.text,
+            maxLines: 1,
+            style: TextStyle(color: ink, fontSize: size, height: 1.25, fontWeight: FontWeight.w800, letterSpacing: 0.3),
+          ),
+        ],
+      ),
+    );
+    final message = tooltip;
+    return message == null ? chip : Tooltip(message: message, child: chip);
+  }
+}
+
+/// The server tag [userId] wears, once their profile has come in; nothing
+/// when they wear none.
+class FlairTag extends StatelessWidget {
+  const FlairTag({super.key, required this.userId, this.size = 11, this.leading = 6});
+
+  final String userId;
+  final double size;
+
+  /// Space before the chip, when there is one.
+  final double leading;
+
+  @override
+  Widget build(BuildContext context) {
+    final worn = ProfileScope.maybeOf(context)?.of(userId)?.serverTag;
+    if (worn == null) return const SizedBox.shrink();
+    return Padding(
+      padding: EdgeInsets.only(left: leading),
+      child: ServerTagChip(tag: worn.tag, size: size, tooltip: 'Server tag'),
+    );
+  }
+}
+
+/// Letters and digits only, as tags allow.
+final _tagLetters = FilteringTextInputFormatter.allow(RegExp(r'[\p{L}\p{N}]', unicode: true));
+
+/// A server's tag being made or changed: its letters, a badge and two
+/// colours, with how it looks beside a name.
+class ServerTagEditor extends StatelessWidget {
+  const ServerTagEditor({
+    super.key,
+    required this.enabled,
+    required this.text,
+    required this.badge,
+    required this.colors,
+    required this.onBadge,
+    required this.onColors,
+    required this.sampleName,
+    this.onTextChanged,
+  });
+
+  final bool enabled;
+  final TextEditingController text;
+  final String? badge;
+  final List<String> colors;
+  final ValueChanged<String?> onBadge;
+  final ValueChanged<List<String>> onColors;
+  final ValueChanged<String>? onTextChanged;
+
+  /// Whose name the preview shows the tag beside.
+  final String sampleName;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    Widget badgeTile(TagBadge? b) {
+      final selected = badge == b?.id;
+      return Tooltip(
+        message: b?.name ?? 'No badge',
+        child: InkWell(
+          onTap: enabled ? () => onBadge(b?.id) : null,
+          customBorder: context.shapes.control(8),
+          child: Container(
+            width: 36,
+            height: 36,
+            decoration: ShapeDecoration(
+              color: selected ? c.selected : c.sidebar,
+              shape: context.shapes
+                  .control(8)
+                  .copyWith(
+                    side: BorderSide(color: selected ? c.accent : c.border, width: selected ? 2 : 1),
+                  ),
+            ),
+            child: Icon(b?.icon ?? Icons.block_rounded, size: 18, color: b == null ? c.textFaint : c.text),
+          ),
+        ),
+      );
+    }
+
+    final letters = text.text.trim();
+    return Opacity(
+      opacity: enabled ? 1 : 0.5,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              SizedBox(
+                width: 140,
+                child: TextField(
+                  controller: text,
+                  enabled: enabled,
+                  maxLength: tagMax,
+                  inputFormatters: [_tagLetters],
+                  textCapitalization: TextCapitalization.characters,
+                  onChanged: onTextChanged,
+                  decoration: InputDecoration(
+                    hintText: 'TAG',
+                    counterText: '',
+                    isDense: true,
+                    filled: true,
+                    fillColor: c.sidebar,
+                    border: ShapeInputBorder(context.shapes.field()),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 16),
+              // How it looks beside a name in chat.
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: ShapeDecoration(color: c.chat, shape: context.shapes.control()),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          sampleName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: c.text, fontWeight: FontWeight.w600, fontSize: 15),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      if (letters.isEmpty)
+                        Text('no tag', style: TextStyle(color: c.textFaint, fontSize: 12))
+                      else
+                        ServerTagChip(
+                          tag: ServerTag(text: letters, badge: badge, colors: colors),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(spacing: 6, runSpacing: 6, children: [badgeTile(null), for (final b in tagBadges) badgeTile(b)]),
+          const SizedBox(height: 12),
+          ThemeColorsPicker(
+            enabled: enabled,
+            value: colors,
+            onChanged: onColors,
+            across: true,
+            noneLabel: 'App accent',
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -8,6 +8,7 @@ import '../themes.dart' show legible;
 import 'avatar.dart';
 import 'decorations.dart';
 import 'nameplates.dart';
+import 'server_tags.dart';
 import 'notify_menu.dart' show showContextMenu;
 
 /// Colour for a role: its own, else a default for the built-in ones, made
@@ -411,6 +412,10 @@ class _MemberRowState extends State<_MemberRow> {
                       const SizedBox(width: 6),
                       RoleIcon(role: role!, color: c.warning, size: 14),
                     ],
+                    Opacity(
+                      opacity: widget.offline && !_hover ? 0.4 : 1,
+                      child: FlairTag(userId: m.userId, size: 10),
+                    ),
                   ],
                 ),
               ),
