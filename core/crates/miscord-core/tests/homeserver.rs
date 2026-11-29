@@ -1317,3 +1317,97 @@ async fn presence_is_followed_and_chosen() {
     session.set_away(false).await.unwrap();
     assert_eq!(seen_by_friend().await, Activity::Online);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn servers_are_made_arranged_and_shared() {
+    use miscord_core::servers::{Access, ChannelKind};
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "maker").await;
+    let friend = register(&hs, "guest").await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let guest = start(&hs, &localpart(&friend), &scratch_dir(), true).await;
+    let server = |list: &ServerList, id: &str| list.servers.iter().find(|s| s.space_id == id).cloned();
+
+    // An invite-only server with Discord's starter channels.
+    let private = session.create_server("Hideout", None, Access::Invite, true).await.unwrap();
+    let made = server(&session.servers().borrow(), &private).expect("the new server is listed");
+    assert_eq!(made.name.as_deref(), Some("Hideout"));
+    assert!(made.can_manage && made.can_invite);
+    let layout: Vec<_> = made
+        .categories
+        .iter()
+        .map(|c| {
+            let channels: Vec<_> = c.channels.iter().map(|ch| (ch.name.clone().unwrap(), ch.kind)).collect();
+            (c.name.clone().unwrap(), channels)
+        })
+        .collect();
+    use miscord_model::spaces::RoomKind;
+    assert_eq!(
+        layout,
+        [
+            ("Text Channels".to_owned(), vec![("general".to_owned(), RoomKind::Text)]),
+            ("Voice Channels".to_owned(), vec![("General".to_owned(), RoomKind::Voice)]),
+        ]
+    );
+    assert!(made.all_channels().all(|c| c.joined));
+    assert_eq!(session.server_invite_link(&private).await.unwrap(), None);
+    let general = made.categories[0].channels[0].room_id.clone();
+    let general_room = owner_room(&session, &general);
+    assert!(general_room.latest_encryption_state().await.unwrap().is_encrypted());
+
+    // An invite is to the server; accepting joins its channels too.
+    session.invite_to_server(&private, &[friend.user_id().unwrap().to_string()]).await.unwrap();
+    wait_for(&guest, "the invite", |list| list.invites.iter().any(|i| i.room_id == private)).await;
+    guest.accept_invite(&private).await.unwrap();
+    wait_for(&guest, "the server's channels", |list| {
+        server(list, &private).is_some_and(|s| s.all_channels().filter(|c| c.joined).count() == 2)
+    })
+    .await;
+    let seen = server(&guest.servers().borrow(), &private).unwrap();
+    assert!(!seen.can_manage && seen.categories.iter().all(|c| !c.can_manage));
+
+    // Channels and categories come and go.
+    let loose = session.create_channel(&private, None, "Off Topic", ChannelKind::Text).await.unwrap();
+    let games = session.create_category(&private, "Games").await.unwrap();
+    let lobby = session.create_channel(&private, Some(&games), "Lobby", ChannelKind::Voice).await.unwrap();
+    let now = server(&session.servers().borrow(), &private).unwrap();
+    assert_eq!(now.channels.iter().map(|c| c.name.clone().unwrap()).collect::<Vec<_>>(), ["off-topic"]);
+    assert!(now.categories.iter().any(|c| c.space_id == games && c.channels.iter().any(|ch| ch.room_id == lobby)));
+
+    session.delete_category(&private, &games).await.unwrap();
+    wait_for(&session, "the category's channels to move up", |list| {
+        server(list, &private).is_some_and(|s| {
+            s.categories.iter().all(|c| c.space_id != games) && s.channels.iter().any(|c| c.room_id == lobby)
+        })
+    })
+    .await;
+    session.delete_channel(&private, &loose).await.unwrap();
+    wait_for(&session, "the channel to go", |list| {
+        server(list, &private).is_some_and(|s| s.all_channels().all(|c| c.room_id != loose))
+    })
+    .await;
+    wait_for(&guest, "the guest to see it go", |list| {
+        server(list, &private).is_some_and(|s| s.all_channels().all(|c| c.room_id != loose))
+    })
+    .await;
+
+    // A server anyone can join has a link, and joining by it works.
+    let open = session.create_server("Town Square", None, Access::Link, true).await.unwrap();
+    let link = session.server_invite_link(&open).await.unwrap().expect("an open server has a link");
+    assert!(link.starts_with("https://matrix.to/#/"), "{link}");
+    let open_general = server(&session.servers().borrow(), &open).unwrap().categories[0].channels[0].room_id.clone();
+    assert!(!owner_room(&session, &open_general).latest_encryption_state().await.unwrap().is_encrypted());
+    assert_eq!(guest.join_server(&link, &[]).await.unwrap(), open);
+    wait_for(&guest, "the open server's channels", |list| {
+        server(list, &open).is_some_and(|s| s.all_channels().filter(|c| c.joined).count() == 2)
+    })
+    .await;
+
+    guest.leave_server(&open).await.unwrap();
+    wait_for(&guest, "the server to go", |list| server(list, &open).is_none()).await;
+    assert!(guest.client().joined_rooms().iter().all(|r| r.room_id().as_str() != open_general));
+}
+
+fn owner_room(session: &Session, id: &str) -> matrix_sdk::Room {
+    session.client().get_room(<&matrix_sdk::ruma::RoomId>::try_from(id).unwrap()).unwrap()
+}

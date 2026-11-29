@@ -27,6 +27,7 @@ import 'package:miscord/src/screens/profile_editor.dart';
 import 'package:miscord/src/screens/sessions_screen.dart';
 import 'package:miscord/src/screens/settings_screen.dart';
 import 'package:miscord/src/timeline/composer.dart';
+import 'package:miscord/src/widgets/server_setup.dart';
 import 'package:miscord/src/timeline/message_list.dart';
 import 'package:miscord/src/timeline/threads.dart';
 import 'package:miscord/src/timeline/timeline_controller.dart';
@@ -355,6 +356,58 @@ Future<void> _renderNewMessage(WidgetTester tester) async {
   await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/new_message.png'));
 }
 
+/// A server dialog alone, on the rail's colour.
+Future<void> _renderDialog(WidgetTester tester, Widget dialog, {double height = 640}) async {
+  tester.view.physicalSize = Size(560, height);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: _theme(),
+      home: MediaScope(
+        cache: MediaCache(FixtureMedia()),
+        child: Scaffold(backgroundColor: _theme().extension<MiscordColors>()!.rail, body: dialog),
+      ),
+    ),
+  );
+}
+
+/// Making a server: its name and who can join.
+Future<void> _renderCreateServer(WidgetTester tester) async {
+  await _renderDialog(tester, AddServerDialog(client: FakeClient(), ownerName: 'Sam'));
+  await tester.tap(find.text('Create my own'));
+  await tester.pump();
+  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/create_server.png'));
+}
+
+/// A text channel being named, in Discord's style.
+Future<void> _renderCreateChannel(WidgetTester tester) async {
+  await _renderDialog(
+    tester,
+    CreateChannelDialog(categoryName: 'Community', create: (_, _) async => '!new'),
+    height: 560,
+  );
+  await tester.enterText(find.byType(TextField), 'Book Talk');
+  await tester.pump();
+  // Past the button's fade from disabled.
+  await tester.pump(const Duration(milliseconds: 300));
+  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/create_channel.png'));
+}
+
+/// Inviting to an open server: one person invited, the link below.
+Future<void> _renderInvitePeople(WidgetTester tester) async {
+  final client = FakeClient()..inviteLink = 'https://matrix.to/#/#haven:example.org';
+  await _renderDialog(tester, InviteDialog(client: client, server: sampleServers.servers.first), height: 560);
+  await tester.pump();
+  await tester.enterText(find.byType(TextField), 'l');
+  await tester.pump(const Duration(milliseconds: 400));
+  await tester.tap(find.widgetWithText(OutlinedButton, 'Invite').first);
+  await tester.pump();
+  await _settleImages(tester);
+  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/invite_people.png'));
+}
+
 class _OAuthStore extends SessionStore {
   @override
   Future<LoginOptions> loginOptions(String server) async =>
@@ -596,6 +649,12 @@ void main() {
   });
 
   testWidgets('new message: people picked for a group DM', _renderNewMessage);
+
+  testWidgets('create a server', _renderCreateServer);
+
+  testWidgets('create a channel', _renderCreateChannel);
+
+  testWidgets('invite people to a server', _renderInvitePeople);
 
   testWidgets('composer: attachments waiting to send', _renderComposer);
 

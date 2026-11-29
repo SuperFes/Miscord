@@ -440,6 +440,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Server dco_decode_server(dynamic raw);
 
   @protected
+  ServerAccess dco_decode_server_access(dynamic raw);
+
+  @protected
   ServerList dco_decode_server_list(dynamic raw);
 
   @protected
@@ -906,6 +909,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Server sse_decode_server(SseDeserializer deserializer);
+
+  @protected
+  ServerAccess sse_decode_server_access(SseDeserializer deserializer);
 
   @protected
   ServerList sse_decode_server_list(SseDeserializer deserializer);
@@ -1392,6 +1398,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_server(Server self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_server_access(ServerAccess self, SseSerializer serializer);
 
   @protected
   void sse_encode_server_list(ServerList self, SseSerializer serializer);

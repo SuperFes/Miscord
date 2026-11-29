@@ -27,11 +27,14 @@ Server _server() => Server(
       spaceId: '!text',
       name: 'Text',
       unread: _none,
+      canManage: false,
       channels: [_channel('!general'), _channel('!memes', unread: true, mentions: 3)],
     ),
   ],
   unread: _none,
   muted: false,
+  canManage: false,
+  canInvite: false,
 );
 
 Future<void> _pump(WidgetTester tester, Widget child) => tester.pumpWidget(

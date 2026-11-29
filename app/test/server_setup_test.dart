@@ -1,0 +1,244 @@
+
+import 'package:flutter/gestures.dart' show kSecondaryButton;
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/screens/home_screen.dart';
+import 'package:miscord/src/theme.dart';
+import 'package:miscord/src/widgets/channel_list.dart';
+import 'package:miscord/src/widgets/server_setup.dart';
+
+import 'screenshots/fake_client.dart';
+
+Future<void> _open(WidgetTester tester, FakeClient client, {String? server = '!haven'}) async {
+  tester.view.physicalSize = const Size(1440, 900);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: buildTheme(Brightness.dark).copyWith(platform: TargetPlatform.linux),
+      home: HomeScreen(
+        client: client,
+        media: FixtureMedia(),
+        onSessionChanged: () {},
+        onLogout: () {},
+        initialServer: server,
+      ),
+    ),
+  );
+  await _settle(tester);
+}
+
+// Not pumpAndSettle: the typing dots in an open channel never stop.
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+}
+
+/// The text field in the dialog in front, not the composer behind it.
+final _field = find.descendant(of: find.byType(Dialog), matching: find.byType(TextField));
+
+Future<void> _serverMenu(WidgetTester tester) async {
+  await tester.tap(find.text('Nerd Haven').first);
+  await _settle(tester);
+}
+
+void main() {
+  testWidgets('the rail\'s "+" creates a server and opens its first text channel', (tester) async {
+    final client = FakeClient();
+    await _open(tester, client, server: null);
+    await tester.tap(find.byTooltip('Add a server'));
+    await _settle(tester);
+    await tester.tap(find.text('Create my own'));
+    await _settle(tester);
+    expect(find.text('Customize your server'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Sam\'s server'), findsOneWidget);
+    await tester.enterText(_field, 'Book Club');
+    await tester.tap(find.text('Anyone with the link'));
+    await tester.pump();
+    await tester.tap(find.text('Create'));
+    await _settle(tester);
+    expect(client.serverCalls, ['create Book Club link']);
+    expect(find.text('Customize your server'), findsNothing);
+    // Nerd Haven stands in for the new server: its first text channel opens.
+    expect(find.text('Message #welcome'), findsOneWidget);
+  });
+
+  testWidgets('an icon goes along with the new server', (tester) async {
+    final client = FakeClient();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: AddServerDialog(
+            client: client,
+            ownerName: 'Sam',
+            pickImage: () async => (_png, 'icon.png'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Create my own'));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('server-icon')));
+    await tester.pump();
+    expect(find.byType(Image), findsOneWidget);
+    await tester.tap(find.text('Create'));
+    await tester.pump();
+    expect(client.serverCalls, ['create Sam\'s server invite icon.png']);
+  });
+
+  testWidgets('joining by a link from the same dialog', (tester) async {
+    final client = FakeClient();
+    await _open(tester, client, server: null);
+    await tester.tap(find.byTooltip('Add a server'));
+    await _settle(tester);
+    await tester.tap(find.text('Join a server'));
+    await _settle(tester);
+    await tester.enterText(_field, ' https://matrix.to/#/#haven:example.org ');
+    await tester.tap(find.text('Join server'));
+    await _settle(tester);
+    expect(client.serverCalls, ['join https://matrix.to/#/#haven:example.org']);
+  });
+
+  testWidgets('creating text channels from the menu and category "+"', (tester) async {
+    final client = FakeClient();
+    await _open(tester, client);
+    await _serverMenu(tester);
+    await tester.tap(find.text('Create channel'));
+    await _settle(tester);
+    expect(find.text('in Community'), findsNothing);
+    // Discord's names: typed spaces become dashes, capitals go small.
+    await tester.enterText(_field, 'Book Talk');
+    await tester.pump();
+    expect(find.widgetWithText(TextField, 'book-talk'), findsOneWidget);
+    await tester.tap(find.text('Create channel').last);
+    await _settle(tester);
+    expect(client.serverCalls, ['channel !haven - book-talk text']);
+
+    await tester.tap(find.byTooltip('Create channel').first);
+    await _settle(tester);
+    expect(find.text('in Community'), findsOneWidget);
+    await tester.tap(find.text('Voice'));
+    await tester.pump();
+    await tester.enterText(_field, 'Study Room');
+    await tester.pump();
+    await tester.tap(find.text('Create channel').last);
+    await _settle(tester);
+    expect(client.serverCalls.last, 'channel !haven !community Study Room voice');
+  });
+
+  testWidgets('creating a category', (tester) async {
+    final client = FakeClient();
+    await _open(tester, client);
+    await _serverMenu(tester);
+    await tester.tap(find.text('Create category'));
+    await _settle(tester);
+    await tester.enterText(_field, 'Events');
+    await tester.pump();
+    await tester.tap(find.text('Create category').last);
+    await _settle(tester);
+    expect(client.serverCalls, ['category !haven Events']);
+  });
+
+  testWidgets('deleting a channel or category asks first', (tester) async {
+    final client = FakeClient();
+    await _open(tester, client);
+    await tester.tap(find.text('showcase'), buttons: kSecondaryButton);
+    await _settle(tester);
+    await tester.tap(find.text('Delete channel'));
+    await _settle(tester);
+    expect(find.textContaining('delete #showcase'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await _settle(tester);
+    expect(client.serverCalls, isEmpty);
+
+    await tester.tap(find.text('showcase'), buttons: kSecondaryButton);
+    await _settle(tester);
+    await tester.tap(find.text('Delete channel'));
+    await _settle(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete channel'));
+    await _settle(tester);
+    expect(client.serverCalls, ['delete channel !community !showcase']);
+
+    await tester.tap(find.text('PROJECTS'), buttons: kSecondaryButton);
+    await _settle(tester);
+    await tester.tap(find.text('Delete category'));
+    await _settle(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete category'));
+    await _settle(tester);
+    expect(client.serverCalls.last, 'delete category !haven !projects');
+  });
+
+  testWidgets('leaving a server closes it', (tester) async {
+    final client = FakeClient();
+    await _open(tester, client);
+    await _serverMenu(tester);
+    await tester.tap(find.text('Leave server'));
+    await _settle(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Leave server'));
+    await _settle(tester);
+    expect(client.serverCalls, ['leave !haven']);
+    expect(find.byType(ChannelList), findsNothing);
+  });
+
+  testWidgets('servers we can\'t manage have no management entries', (tester) async {
+    final client = FakeClient();
+    await _open(tester, client, server: '!rust');
+    await tester.tap(find.text('Rustaceans').first);
+    await _settle(tester);
+    expect(find.text('Leave server'), findsOneWidget);
+    expect(find.text('Invite people'), findsNothing);
+    expect(find.text('Create channel'), findsNothing);
+  });
+
+  testWidgets('inviting people one by one, with the link for open servers', (tester) async {
+    final client = FakeClient()..inviteLink = 'https://matrix.to/#/!haven:example.org?via=example.org';
+    await _open(tester, client);
+    await _serverMenu(tester);
+    await tester.tap(find.text('Invite people'));
+    await _settle(tester);
+    expect(find.text('Invite friends to Nerd Haven'), findsOneWidget);
+    expect(find.text('https://matrix.to/#/!haven:example.org?via=example.org'), findsOneWidget);
+    await tester.enterText(_field, 'lena');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Invite'));
+    await tester.pump();
+    expect(find.text('Invited'), findsOneWidget);
+    expect(client.serverCalls, ['invite !haven @lena:example.org']);
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String;
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await tester.tap(find.text('Copy'));
+    await tester.pump();
+    expect(find.text('Copied'), findsOneWidget);
+    expect(copied, client.inviteLink);
+  });
+
+  testWidgets('an invite-only server says so instead of offering a link', (tester) async {
+    final client = FakeClient();
+    await _open(tester, client);
+    await _serverMenu(tester);
+    await tester.tap(find.text('Invite people'));
+    await _settle(tester);
+    expect(find.text('Only people you invite can join Nerd Haven.'), findsOneWidget);
+  });
+
+  test('text channel names are lower case and dashed', () {
+    expect(textChannelName('Off Topic'), 'off-topic');
+  });
+}
+
+/// A 1×1 transparent PNG.
+final _png = Uint8List.fromList([
+  0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52, //
+  0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4, //
+  0x89, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00, //
+  0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, //
+  0x42, 0x60, 0x82,
+]);

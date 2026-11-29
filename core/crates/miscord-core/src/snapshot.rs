@@ -2,7 +2,7 @@
 
 use matrix_sdk::deserialized_responses::{MemberEvent, RawSyncOrStrippedState};
 use matrix_sdk::ruma::api::client::space::get_hierarchy;
-use matrix_sdk::ruma::events::SyncStateEvent;
+use matrix_sdk::ruma::events::{StateEventType, SyncStateEvent};
 use matrix_sdk::ruma::events::space::child::SpaceChildEventContent;
 use matrix_sdk::ruma::room::{AllowRule, JoinRule as RumaJoinRule, JoinRuleSummary, RoomType};
 use matrix_sdk::ruma::{OwnedRoomId, UInt};
@@ -139,6 +139,7 @@ pub async fn snapshot(room: &Room, settings: &NotificationSettings) -> RoomSnaps
     let is_direct = room.is_direct().await.unwrap_or(false);
     let dm = joined && is_direct;
     let partner = if dm { partner(room) } else { None };
+    let space_powers = if kind == RoomKind::Space && joined { space_powers(room).await } else { (false, false) };
     // The server can't see mentions in encrypted rooms and counts every
     // message there; matrix-sdk counts those from the decrypted events.
     // Elsewhere the server's counts win, except that Synapse's sliding sync
@@ -181,7 +182,16 @@ pub async fn snapshot(room: &Room, settings: &NotificationSettings) -> RoomSnaps
         last_message: if dm { last_message(room).await } else { None },
         member_count: room.joined_members_count(),
         dm_partner: partner.map(|id| id.to_string()),
+        can_manage: space_powers.0,
+        can_invite: space_powers.1,
     }
+}
+
+/// Whether we may (manage the space's rooms, invite people to it).
+async fn space_powers(room: &Room) -> (bool, bool) {
+    let Ok(levels) = room.power_levels().await else { return (false, false) };
+    let me = room.own_user_id();
+    (levels.user_can_send_state(me, StateEventType::SpaceChild), levels.user_can_invite(me))
 }
 
 /// The other person in a one-to-one DM.
@@ -357,6 +367,8 @@ pub async fn hierarchy(client: &Client, space_id: &str) -> Result<Vec<RoomSnapsh
                 last_message: None,
                 member_count: s.num_joined_members.into(),
                 dm_partner: None,
+                can_manage: false,
+                can_invite: false,
             });
         }
         match response.next_batch {

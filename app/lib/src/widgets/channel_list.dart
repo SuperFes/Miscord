@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import 'notify_menu.dart';
+import 'server_setup.dart';
 import 'server_rail.dart' show MentionBadge;
 
 /// The second column for a server: name header, the Activity shortcut,
@@ -21,6 +22,7 @@ class ChannelList extends StatefulWidget {
     this.onSearch,
     this.notify,
     this.onEmoji,
+    this.actions,
   });
 
   final Server server;
@@ -42,6 +44,9 @@ class ChannelList extends StatefulWidget {
   /// Opens the server's emoji and stickers.
   final VoidCallback? onEmoji;
 
+  /// Invites, new and deleted channels, leaving; none without it.
+  final ServerActions? actions;
+
   @override
   State<ChannelList> createState() => _ChannelListState();
 }
@@ -56,7 +61,13 @@ class _ChannelListState extends State<ChannelList> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ServerHeader(server: s, onActivity: widget.onActivity, notify: widget.notify, onEmoji: widget.onEmoji),
+        ServerHeader(
+          server: s,
+          onActivity: widget.onActivity,
+          notify: widget.notify,
+          onEmoji: widget.onEmoji,
+          actions: widget.actions,
+        ),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(8, 8, 8, 88),
@@ -81,7 +92,7 @@ class _ChannelListState extends State<ChannelList> {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                 child: Divider(height: 1, color: c.border),
               ),
-              for (final ch in s.channels) _row(ch),
+              for (final ch in s.channels) _row(ch, null),
               for (final cat in s.categories) ...[
                 _CategoryHeader(
                   name: cat.name ?? 'Unnamed',
@@ -89,10 +100,31 @@ class _ChannelListState extends State<ChannelList> {
                   onTap: () => setState(() {
                     if (!_collapsed.remove(cat.spaceId)) _collapsed.add(cat.spaceId);
                   }),
+                  onAdd: switch (widget.actions) {
+                    final actions? when cat.canManage => () => actions.createChannel(s, cat),
+                    _ => null,
+                  },
+                  onMenu: switch (widget.actions) {
+                    final actions? when cat.canManage && s.canManage => (position) => showContextMenu(
+                      context,
+                      position,
+                      [
+                        menuItem(context, 'Create channel', Icons.add_rounded, () => actions.createChannel(s, cat)),
+                        menuItem(
+                          context,
+                          'Delete category',
+                          Icons.delete_outline_rounded,
+                          () => actions.deleteCategory(s, cat),
+                          danger: true,
+                        ),
+                      ],
+                    ),
+                    _ => null,
+                  },
                 ),
                 // Like Discord, a collapsed category still shows the selected and unread channels.
                 for (final ch in cat.channels)
-                  if (!_collapsed.contains(cat.spaceId) || ch.roomId == widget.selected || _isUnread(ch)) _row(ch),
+                  if (!_collapsed.contains(cat.spaceId) || ch.roomId == widget.selected || _isUnread(ch)) _row(ch, cat),
               ],
               if (s.channels.isEmpty && s.categories.isEmpty)
                 Padding(
@@ -108,30 +140,65 @@ class _ChannelListState extends State<ChannelList> {
 
   bool _isUnread(Channel ch) => isUnread(ch.joined, ch.unread, ch.notify);
 
-  Widget _row(Channel ch) {
+  /// A channel's row; [category] is the one it's in, if any.
+  Widget _row(Channel ch, Category? category) {
     final notify = widget.notify;
+    final s = widget.server;
+    final actions = widget.actions;
+    final deletable = actions != null && (category?.canManage ?? s.canManage);
+    final items = [
+      if (notify != null && ch.joined)
+        ...notifyMenuItems(
+          context,
+          noun: 'channel',
+          level: ch.notify,
+          unread: _isUnread(ch) || ch.unread.highlights > BigInt.zero,
+          onMarkRead: () => notify.markRead(ch.roomId),
+          onLevel: (level) => notify.setLevel(ch.roomId, level),
+        ),
+      if (deletable) ...[
+        if (notify != null && ch.joined) menuDivider(context),
+        menuItem(
+          context,
+          'Delete channel',
+          Icons.delete_outline_rounded,
+          () => actions.deleteChannel(s, category, ch),
+          danger: true,
+        ),
+      ],
+    ];
     return ChannelRow(
       channel: ch,
       selected: ch.roomId == widget.selected,
       unread: _isUnread(ch),
       onTap: () => widget.onSelect(ch),
-      onMenu: notify == null || !ch.joined
-          ? null
-          : (position) => showContextMenu(
-              context,
-              position,
-              notifyMenuItems(
-                context,
-                noun: 'channel',
-                level: ch.notify,
-                unread: _isUnread(ch) || ch.unread.highlights > BigInt.zero,
-                onMarkRead: () => notify.markRead(ch.roomId),
-                onLevel: (level) => notify.setLevel(ch.roomId, level),
-              ),
-            ),
+      onMenu: items.isEmpty ? null : (position) => showContextMenu(context, position, items),
     );
   }
 }
+
+/// A menu entry in the server menus' style.
+Widget menuItem(BuildContext context, String label, IconData icon, VoidCallback onTap, {bool danger = false}) {
+  final c = context.colors;
+  final color = danger ? c.mention : c.text;
+  return MenuItemButton(
+    onPressed: onTap,
+    trailingIcon: Icon(icon, size: 18, color: danger ? c.mention : c.textMuted),
+    style: MenuItemButton.styleFrom(
+      minimumSize: const Size(200, 36),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+    ),
+    child: Text(
+      label,
+      style: TextStyle(color: color, fontWeight: FontWeight.w500),
+    ),
+  );
+}
+
+Widget menuDivider(BuildContext context) => Padding(
+  padding: const EdgeInsets.symmetric(vertical: 4),
+  child: Divider(height: 1, color: context.colors.border),
+);
 
 /// Whether a room shows as unread: bold, with the notch. Muted rooms never do.
 bool isUnread(bool joined, Unread unread, NotifyLevel notify) =>
@@ -192,10 +259,18 @@ class SidebarHeader extends StatelessWidget {
 
 /// A server's header: its name, with a dropdown of server actions.
 class ServerHeader extends StatelessWidget {
-  const ServerHeader({super.key, required this.server, required this.onActivity, this.notify, this.onEmoji});
+  const ServerHeader({
+    super.key,
+    required this.server,
+    required this.onActivity,
+    this.notify,
+    this.onEmoji,
+    this.actions,
+  });
 
   final Server server;
   final VoidCallback onActivity;
+  final ServerActions? actions;
 
   /// Opens the server's emoji and stickers.
   final VoidCallback? onEmoji;
@@ -213,21 +288,29 @@ class ServerHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    Widget item(IconData icon, String label, VoidCallback onTap) => MenuItemButton(
-      onPressed: onTap,
-      trailingIcon: Icon(icon, size: 18, color: c.textMuted),
-      style: MenuItemButton.styleFrom(
-        minimumSize: const Size(200, 36),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
-      ),
-    );
+    Widget item(IconData icon, String label, VoidCallback onTap) => menuItem(context, label, icon, onTap);
+    final actions = this.actions;
     return SidebarHeader(
       title: server.name ?? server.spaceId,
       menu: [
+        if (actions != null && server.canInvite)
+          MenuItemButton(
+            onPressed: () => actions.invite(server),
+            trailingIcon: Icon(Icons.person_add_alt_1_rounded, size: 18, color: c.accent),
+            style: MenuItemButton.styleFrom(
+              minimumSize: const Size(200, 36),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+            ),
+            child: Text(
+              'Invite people',
+              style: TextStyle(color: c.accent, fontWeight: FontWeight.w600),
+            ),
+          ),
+        if (actions != null && server.canManage) ...[
+          item(Icons.add_circle_outline_rounded, 'Create channel', () => actions.createChannel(server, null)),
+          item(Icons.create_new_folder_outlined, 'Create category', () => actions.createCategory(server)),
+        ],
+        if (actions != null && (server.canInvite || server.canManage)) menuDivider(context),
         item(Icons.notifications_none_rounded, 'Server activity', onActivity),
         if (onEmoji case final onEmoji?) item(Icons.emoji_emotions_outlined, 'Emoji and stickers', onEmoji),
         if (notify case final notify?) ...[
@@ -252,6 +335,10 @@ class ServerHeader extends StatelessWidget {
           ),
         ],
         item(Icons.copy_rounded, 'Copy server ID', () => Clipboard.setData(ClipboardData(text: server.spaceId))),
+        if (actions != null) ...[
+          menuDivider(context),
+          menuItem(context, 'Leave server', Icons.logout_rounded, () => actions.leave(server), danger: true),
+        ],
       ],
     );
   }
@@ -295,11 +382,17 @@ class ShortcutRow extends StatelessWidget {
 }
 
 class _CategoryHeader extends StatefulWidget {
-  const _CategoryHeader({required this.name, required this.collapsed, required this.onTap});
+  const _CategoryHeader({required this.name, required this.collapsed, required this.onTap, this.onAdd, this.onMenu});
 
   final String name;
   final bool collapsed;
   final VoidCallback onTap;
+
+  /// Creates a channel in the category: the "+" on the right.
+  final VoidCallback? onAdd;
+
+  /// Right-click or long-press, with where it happened.
+  final ValueChanged<Offset>? onMenu;
 
   @override
   State<_CategoryHeader> createState() => _CategoryHeaderState();
@@ -318,25 +411,46 @@ class _CategoryHeaderState extends State<_CategoryHeader> {
       onExit: (_) => setState(() => _hover = false),
       child: GestureDetector(
         onTap: widget.onTap,
+        onSecondaryTapUp: widget.onMenu == null ? null : (d) => widget.onMenu!(d.globalPosition),
+        onLongPressStart: widget.onMenu == null ? null : (d) => widget.onMenu!(d.globalPosition),
         behavior: HitTestBehavior.opaque,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(4, 18, 8, 4),
+          padding: EdgeInsets.fromLTRB(4, 18, widget.onAdd == null ? 8 : 0, 4),
           child: Row(
             children: [
-              Flexible(
-                child: Text(
-                  widget.name.toUpperCase(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.5),
+              Expanded(
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        widget.name.toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.5),
+                      ),
+                    ),
+                    const SizedBox(width: 2),
+                    AnimatedRotation(
+                      turns: widget.collapsed ? -0.25 : 0,
+                      duration: const Duration(milliseconds: 150),
+                      child: Icon(Icons.expand_more_rounded, size: 14, color: color),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: 2),
-              AnimatedRotation(
-                turns: widget.collapsed ? -0.25 : 0,
-                duration: const Duration(milliseconds: 150),
-                child: Icon(Icons.expand_more_rounded, size: 14, color: color),
-              ),
+              if (widget.onAdd case final onAdd?) ...[
+                Tooltip(
+                  message: 'Create channel',
+                  child: InkWell(
+                    onTap: onAdd,
+                    borderRadius: BorderRadius.circular(4),
+                    child: Padding(
+                      padding: const EdgeInsets.all(2),
+                      child: Icon(Icons.add_rounded, size: 18, color: c.textFaint),
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),

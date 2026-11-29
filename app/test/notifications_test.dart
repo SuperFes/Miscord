@@ -87,6 +87,8 @@ void main() {
       categories: const [],
       unread: _unread,
       muted: false,
+      canManage: false,
+      canInvite: false,
     );
     await tester.pumpWidget(
       MaterialApp(

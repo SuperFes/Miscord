@@ -14,8 +14,8 @@ use tokio::task::JoinHandle;
 use futures_util::StreamExt;
 
 use crate::api::types::{
-    AccountPage, DeviceInfo, LinkPreview, MemberGroup, Mention, MessageNotification, MutualServer, NotifyLevel,
-    PresenceStatus, PrivacySettings, Profile, ProfileEdit, ProfileImage, Security, ServerList, SessionEvent, SignOut,
+    AccountPage, ChannelKind, DeviceInfo, LinkPreview, MemberGroup, Mention, MessageNotification, MutualServer, NotifyLevel,
+    PresenceStatus, PrivacySettings, Profile, ProfileEdit, ProfileImage, Security, ServerAccess, ServerList, SessionEvent, SignOut,
     SyncStatus, UserCard, UserPresence,
 };
 use crate::frb_generated::StreamSink;
@@ -438,11 +438,79 @@ impl MiscordClient {
         Ok(groups.into_iter().map(Into::into).collect())
     }
 
-    /// Join a server (Matrix space) by ID or alias, plus its suggested channels.
-    pub async fn join_server(&self, space: String, via: Vec<String>) -> anyhow::Result<()> {
+    /// Join a server (Matrix space) by address, ID or link, plus its suggested
+    /// channels. Returns its room ID.
+    pub async fn join_server(&self, space: String, via: Vec<String>) -> anyhow::Result<String> {
         let session = self.session.clone();
-        on_runtime(async move { session.join_server(&space, &via).await }).await?;
-        Ok(())
+        Ok(on_runtime(async move { session.join_server(&space, &via).await }).await?)
+    }
+
+    /// Creates a server, with Discord's starter channels when `starter` is
+    /// set; `icon` is image bytes and their file name. Returns its ID once
+    /// it's in the server list.
+    pub async fn create_server(
+        &self,
+        name: String,
+        icon: Option<Vec<u8>>,
+        icon_name: String,
+        access: ServerAccess,
+        starter: bool,
+    ) -> anyhow::Result<String> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move {
+            session.create_server(&name, icon.map(|d| (d, icon_name)), access.into(), starter).await
+        })
+        .await?)
+    }
+
+    /// A new channel in a server, inside `category` or loose at the top.
+    pub async fn create_channel(
+        &self,
+        server_id: String,
+        category: Option<String>,
+        name: String,
+        kind: ChannelKind,
+    ) -> anyhow::Result<String> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move {
+            session.create_channel(&server_id, category.as_deref(), &name, kind.into()).await
+        })
+        .await?)
+    }
+
+    pub async fn create_category(&self, server_id: String, name: String) -> anyhow::Result<String> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.create_category(&server_id, &name).await }).await?)
+    }
+
+    /// Takes a channel out of its server for everyone, and leaves it.
+    /// `parent` is its category, or the server.
+    pub async fn delete_channel(&self, parent: String, channel_id: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.delete_channel(&parent, &channel_id).await }).await?)
+    }
+
+    /// Deletes a category; its channels move to the top of the server.
+    pub async fn delete_category(&self, server_id: String, category_id: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.delete_category(&server_id, &category_id).await }).await?)
+    }
+
+    /// Leaves a server and all its channels.
+    pub async fn leave_server(&self, server_id: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.leave_server(&server_id).await }).await?)
+    }
+
+    pub async fn invite_to_server(&self, server_id: String, user_ids: Vec<String>) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.invite_to_server(&server_id, &user_ids).await }).await?)
+    }
+
+    /// A link anyone can join the server with; none when it's invite-only.
+    pub async fn server_invite_link(&self, server_id: String) -> anyhow::Result<Option<String>> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.server_invite_link(&server_id).await }).await?)
     }
 
     /// Accept an invite. A server invite also joins its suggested channels.

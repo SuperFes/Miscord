@@ -103,7 +103,7 @@ class ServerRail extends StatelessWidget {
                     ),
                   ),
                 RailIcon(
-                  tooltip: 'Join a server',
+                  tooltip: 'Add a server',
                   selected: false,
                   accentIdle: true,
                   onTap: onAddServer,

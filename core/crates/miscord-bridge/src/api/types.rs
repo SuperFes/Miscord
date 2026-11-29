@@ -127,6 +127,8 @@ pub struct Category {
     pub name: Option<String>,
     pub channels: Vec<Channel>,
     pub unread: Unread,
+    /// We may add channels to it and remove them.
+    pub can_manage: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -139,6 +141,10 @@ pub struct Server {
     pub unread: Unread,
     /// Every joined channel is muted.
     pub muted: bool,
+    /// We may add channels and categories, and remove them.
+    pub can_manage: bool,
+    /// We may invite people.
+    pub can_invite: bool,
 }
 
 /// The newest message in a DM.
@@ -286,6 +292,7 @@ impl From<spaces::Category> for Category {
             name: c.name,
             channels: visible(c.channels),
             unread: c.unread.into(),
+            can_manage: c.can_manage,
         }
     }
 }
@@ -300,6 +307,8 @@ impl From<spaces::Server> for Server {
             categories: s.categories.into_iter().map(Into::into).collect(),
             unread: s.unread.into(),
             muted: s.muted,
+            can_manage: s.can_manage,
+            can_invite: s.can_invite,
         }
     }
 }
@@ -427,6 +436,33 @@ impl From<ProfileEdit> for miscord_core::profiles::ProfileEdit {
             ProfileEdit::Bio(v) => Self::Bio(v),
             ProfileEdit::AccentColor(v) => Self::AccentColor(v),
             ProfileEdit::Status(v) => Self::Status(v.map(|s| Status { emoji: s.emoji, text: s.text })),
+        }
+    }
+}
+
+/// Who can join a new server.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ServerAccess {
+    /// Only people invited; its channels are encrypted.
+    Invite,
+    /// Anyone with its link.
+    Link,
+}
+
+impl From<ServerAccess> for miscord_core::servers::Access {
+    fn from(a: ServerAccess) -> Self {
+        match a {
+            ServerAccess::Invite => Self::Invite,
+            ServerAccess::Link => Self::Link,
+        }
+    }
+}
+
+impl From<ChannelKind> for miscord_core::servers::ChannelKind {
+    fn from(k: ChannelKind) -> Self {
+        match k {
+            ChannelKind::Text => Self::Text,
+            ChannelKind::Voice => Self::Voice,
         }
     }
 }

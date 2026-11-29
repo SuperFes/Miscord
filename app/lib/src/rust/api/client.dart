@@ -81,8 +81,36 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Close a DM: it leaves the list until someone writes in it again.
   Future<void> closeDm({required String roomId});
 
+  Future<String> createCategory({required String serverId, required String name});
+
+  /// A new channel in a server, inside `category` or loose at the top.
+  Future<String> createChannel({
+    required String serverId,
+    String? category,
+    required String name,
+    required ChannelKind kind,
+  });
+
+  /// Creates a server, with Discord's starter channels when `starter` is
+  /// set; `icon` is image bytes and their file name. Returns its ID once
+  /// it's in the server list.
+  Future<String> createServer({
+    required String name,
+    Uint8List? icon,
+    required String iconName,
+    required ServerAccess access,
+    required bool starter,
+  });
+
   /// Decline an invite; `block` also ignores whoever sent it.
   Future<void> declineInvite({required String roomId, required bool block});
+
+  /// Deletes a category; its channels move to the top of the server.
+  Future<void> deleteCategory({required String serverId, required String categoryId});
+
+  /// Takes a channel out of its server for everyone, and leaves it.
+  /// `parent` is its category, or the server.
+  Future<void> deleteChannel({required String parent, required String channelId});
 
   /// The account's sessions, this one first.
   Future<List<DeviceInfo>> devices();
@@ -98,14 +126,20 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// The custom emoji and sticker packs usable in a room.
   Future<List<ImagePack>> imagePacks({required String roomId});
 
+  Future<void> inviteToServer({required String serverId, required List<String> userIds});
+
   /// Join a single room, such as an unjoined channel of a server.
   Future<void> joinRoom({required String room, required List<String> via});
 
-  /// Join a server (Matrix space) by ID or alias, plus its suggested channels.
-  Future<void> joinServer({required String space, required List<String> via});
+  /// Join a server (Matrix space) by address, ID or link, plus its suggested
+  /// channels. Returns its room ID.
+  Future<String> joinServer({required String space, required List<String> via});
 
   /// Leave a room, such as a group DM.
   Future<void> leaveRoom({required String roomId});
+
+  /// Leaves a server and all its channels.
+  Future<void> leaveServer({required String serverId});
 
   /// OpenGraph data for an `http(s)` URL, fetched by the homeserver.
   /// `None` when there's nothing to show or for other kinds of link.
@@ -194,6 +228,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// People to message, from the homeserver's user directory.
   Future<List<Profile>> searchUsers({required String term});
+
+  /// A link anyone can join the server with; none when it's invite-only.
+  Future<String?> serverInviteLink({required String serverId});
 
   /// The session as JSON, for the platform keychain; pass it to [`restore`]
   /// next launch. Re-save it periodically in case tokens rotated.

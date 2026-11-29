@@ -10,7 +10,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'types.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `visible`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 /// A page of the account's website.
 enum AccountPage { account, sessions }
@@ -31,10 +31,19 @@ class Category {
   final List<Channel> channels;
   final Unread unread;
 
-  const Category({required this.spaceId, this.name, required this.channels, required this.unread});
+  /// We may add channels to it and remove them.
+  final bool canManage;
+
+  const Category({
+    required this.spaceId,
+    this.name,
+    required this.channels,
+    required this.unread,
+    required this.canManage,
+  });
 
   @override
-  int get hashCode => spaceId.hashCode ^ name.hashCode ^ channels.hashCode ^ unread.hashCode;
+  int get hashCode => spaceId.hashCode ^ name.hashCode ^ channels.hashCode ^ unread.hashCode ^ canManage.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -44,7 +53,8 @@ class Category {
           spaceId == other.spaceId &&
           name == other.name &&
           channels == other.channels &&
-          unread == other.unread;
+          unread == other.unread &&
+          canManage == other.canManage;
 }
 
 class Channel {
@@ -636,6 +646,12 @@ class Server {
   /// Every joined channel is muted.
   final bool muted;
 
+  /// We may add channels and categories, and remove them.
+  final bool canManage;
+
+  /// We may invite people.
+  final bool canInvite;
+
   const Server({
     required this.spaceId,
     this.name,
@@ -644,6 +660,8 @@ class Server {
     required this.categories,
     required this.unread,
     required this.muted,
+    required this.canManage,
+    required this.canInvite,
   });
 
   @override
@@ -654,7 +672,9 @@ class Server {
       channels.hashCode ^
       categories.hashCode ^
       unread.hashCode ^
-      muted.hashCode;
+      muted.hashCode ^
+      canManage.hashCode ^
+      canInvite.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -667,7 +687,18 @@ class Server {
           channels == other.channels &&
           categories == other.categories &&
           unread == other.unread &&
-          muted == other.muted;
+          muted == other.muted &&
+          canManage == other.canManage &&
+          canInvite == other.canInvite;
+}
+
+/// Who can join a new server.
+enum ServerAccess {
+  /// Only people invited; its channels are encrypted.
+  invite,
+
+  /// Anyone with its link.
+  link,
 }
 
 class ServerList {

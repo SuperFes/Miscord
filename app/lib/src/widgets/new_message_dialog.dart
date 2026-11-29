@@ -23,6 +23,64 @@ Future<StartedDm?> showNewMessageDialog(BuildContext context, MiscordClient clie
   builder: (_) => NewMessageDialog(client: client),
 );
 
+/// Finds people as someone types: the homeserver's user directory, plus a
+/// full Matrix ID it doesn't list.
+mixin UserSearch<T extends StatefulWidget> on State<T> {
+  MiscordClient get searchClient;
+
+  /// How long typing has to pause before searching.
+  Duration get searchDebounce;
+
+  final query = TextEditingController();
+  List<Profile> results = const [];
+  bool searching = false;
+  Timer? _timer;
+
+  /// Ignores answers to searches that have since been replaced.
+  int _search = 0;
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    query.dispose();
+    super.dispose();
+  }
+
+  void onQueryChanged(String text) {
+    _timer?.cancel();
+    final term = text.trim();
+    if (term.isEmpty) {
+      setState(() {
+        results = const [];
+        searching = false;
+      });
+      return;
+    }
+    setState(() => searching = true);
+    _timer = Timer(searchDebounce, () => _find(term));
+  }
+
+  Future<void> _find(String term) async {
+    final search = ++_search;
+    List<Profile> found;
+    try {
+      found = await searchClient.searchUsers(term: term);
+    } catch (e) {
+      found = const [];
+      debugPrint('user search: $e');
+    }
+    if (!mounted || search != _search) return;
+    // A full ID the directory doesn't know may still be someone on another server.
+    if (_userId.hasMatch(term) && !found.any((p) => p.userId == term) && term != searchClient.userId()) {
+      found = [Profile(userId: term), ...found];
+    }
+    setState(() {
+      results = found;
+      searching = false;
+    });
+  }
+}
+
 class NewMessageDialog extends StatefulWidget {
   const NewMessageDialog({super.key, required this.client, this.debounce = const Duration(milliseconds: 300)});
 
@@ -35,58 +93,16 @@ class NewMessageDialog extends StatefulWidget {
   State<NewMessageDialog> createState() => _NewMessageDialogState();
 }
 
-class _NewMessageDialogState extends State<NewMessageDialog> {
-  final _query = TextEditingController();
+class _NewMessageDialogState extends State<NewMessageDialog> with UserSearch {
   final _selected = <Profile>[];
-  List<Profile> _results = const [];
-  Timer? _timer;
-  bool _searching = false;
   bool _starting = false;
   String? _error;
 
-  /// Ignores answers to searches that have since been replaced.
-  int _search = 0;
+  @override
+  MiscordClient get searchClient => widget.client;
 
   @override
-  void dispose() {
-    _timer?.cancel();
-    _query.dispose();
-    super.dispose();
-  }
-
-  void _onChanged(String text) {
-    _timer?.cancel();
-    final term = text.trim();
-    if (term.isEmpty) {
-      setState(() {
-        _results = const [];
-        _searching = false;
-      });
-      return;
-    }
-    setState(() => _searching = true);
-    _timer = Timer(widget.debounce, () => _find(term));
-  }
-
-  Future<void> _find(String term) async {
-    final search = ++_search;
-    List<Profile> found;
-    try {
-      found = await widget.client.searchUsers(term: term);
-    } catch (e) {
-      found = const [];
-      debugPrint('user search: $e');
-    }
-    if (!mounted || search != _search) return;
-    // A full ID the directory doesn't know may still be someone on another server.
-    if (_userId.hasMatch(term) && !found.any((p) => p.userId == term) && term != widget.client.userId()) {
-      found = [Profile(userId: term), ...found];
-    }
-    setState(() {
-      _results = found;
-      _searching = false;
-    });
-  }
+  Duration get searchDebounce => widget.debounce;
 
   bool _isSelected(Profile p) => _selected.any((s) => s.userId == p.userId);
 
@@ -174,15 +190,15 @@ class _NewMessageDialogState extends State<NewMessageDialog> {
                   ),
                 ),
               TextField(
-                controller: _query,
+                controller: query,
                 autofocus: true,
                 enabled: !_starting,
-                onChanged: _onChanged,
+                onChanged: onQueryChanged,
                 style: TextStyle(color: c.text),
                 decoration: InputDecoration(
                   hintText: 'Name or @user:server',
                   prefixIcon: Icon(Icons.search_rounded, color: c.textFaint, size: 20),
-                  suffixIcon: _searching
+                  suffixIcon: searching
                       ? const Padding(
                           padding: EdgeInsets.all(14),
                           child: SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
@@ -220,8 +236,8 @@ class _NewMessageDialogState extends State<NewMessageDialog> {
   }
 
   Widget _resultList(MiscordColors c) {
-    final term = _query.text.trim();
-    if (term.isEmpty || (!_searching && _results.isEmpty)) {
+    final term = query.text.trim();
+    if (term.isEmpty || (!searching && results.isEmpty)) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 24),
         child: Text(
@@ -237,33 +253,40 @@ class _NewMessageDialogState extends State<NewMessageDialog> {
     return ListView(
       shrinkWrap: true,
       children: [
-        for (final p in _results)
-          _PersonRow(
+        for (final p in results)
+          PersonRow(
             profile: p,
             name: _name(p),
-            selected: _isSelected(p),
             enabled: !_starting && (_isSelected(p) || !full),
             onTap: () => _toggle(p),
+            trailing: Icon(
+              _isSelected(p) ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+              color: _isSelected(p) ? c.accent : c.textFaint,
+              size: 22,
+            ),
           ),
       ],
     );
   }
 }
 
-class _PersonRow extends StatelessWidget {
-  const _PersonRow({
+/// Someone found by a [UserSearch]: avatar, name and ID, with [trailing]
+/// on the right.
+class PersonRow extends StatelessWidget {
+  const PersonRow({
+    super.key,
     required this.profile,
     required this.name,
-    required this.selected,
-    required this.enabled,
-    required this.onTap,
+    required this.trailing,
+    this.enabled = true,
+    this.onTap,
   });
 
   final Profile profile;
   final String name;
-  final bool selected;
+  final Widget trailing;
   final bool enabled;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -299,11 +322,7 @@ class _PersonRow extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(
-                selected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-                color: selected ? c.accent : c.textFaint,
-                size: 22,
-              ),
+              trailing,
             ],
           ),
         ),

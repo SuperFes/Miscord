@@ -1,0 +1,932 @@
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../rust/api/client.dart';
+import '../rust/api/types.dart';
+import '../theme.dart';
+import 'avatar.dart';
+import 'new_message_dialog.dart';
+
+/// What a server's menus can do to the server itself, for those allowed.
+class ServerActions {
+  const ServerActions({
+    required this.invite,
+    required this.createChannel,
+    required this.createCategory,
+    required this.deleteChannel,
+    required this.deleteCategory,
+    required this.leave,
+  });
+
+  final void Function(Server server) invite;
+
+  /// A new channel in [category], or loose at the top of the server.
+  final void Function(Server server, Category? category) createChannel;
+  final void Function(Server server) createCategory;
+
+  /// Deletes [channel], which is in [category] or loose in the server.
+  final void Function(Server server, Category? category, Channel channel) deleteChannel;
+  final void Function(Server server, Category category) deleteCategory;
+  final void Function(Server server) leave;
+}
+
+/// Picks a picture file: its bytes and name.
+typedef PickImage = Future<(Uint8List, String)?> Function();
+
+Future<(Uint8List, String)?> pickPicture() async {
+  const images = XTypeGroup(
+    label: 'Images',
+    extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp'],
+    mimeTypes: ['image/png', 'image/jpeg', 'image/gif', 'image/webp'],
+    uniformTypeIdentifiers: ['public.image'],
+  );
+  final file = await openFile(acceptedTypeGroups: const [images]);
+  if (file == null) return null;
+  return (await file.readAsBytes(), file.name);
+}
+
+/// The rail's "+": make a server, or join one by its link or address.
+/// Returns the server's ID.
+Future<String?> showAddServerDialog(
+  BuildContext context,
+  MiscordClient client, {
+  required String ownerName,
+  PickImage pickImage = pickPicture,
+}) => showDialog<String>(
+  context: context,
+  builder: (_) => AddServerDialog(client: client, ownerName: ownerName, pickImage: pickImage),
+);
+
+enum _Step { choose, create, join }
+
+class AddServerDialog extends StatefulWidget {
+  const AddServerDialog({super.key, required this.client, required this.ownerName, this.pickImage = pickPicture});
+
+  final MiscordClient client;
+
+  /// Whose server it is, for the name it starts with.
+  final String ownerName;
+  final PickImage pickImage;
+
+  @override
+  State<AddServerDialog> createState() => _AddServerDialogState();
+}
+
+class _AddServerDialogState extends State<AddServerDialog> {
+  var _step = _Step.choose;
+  late final _name = TextEditingController(text: '${widget.ownerName}\'s server');
+  final _address = TextEditingController();
+  var _access = ServerAccess.invite;
+  (Uint8List, String)? _icon;
+  bool _working = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _address.dispose();
+    super.dispose();
+  }
+
+  void _go(_Step step) => setState(() {
+    _step = step;
+    _error = null;
+  });
+
+  Future<void> _run(Future<String> Function() action, String failure) async {
+    setState(() {
+      _working = true;
+      _error = null;
+    });
+    try {
+      final id = await action();
+      if (mounted) Navigator.pop(context, id);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _working = false;
+          _error = '$failure: $e';
+        });
+      }
+    }
+  }
+
+  void _create() {
+    final name = _name.text.trim();
+    if (name.isEmpty) return;
+    _run(
+      () => widget.client.createServer(
+        name: name,
+        icon: _icon?.$1,
+        iconName: _icon?.$2 ?? '',
+        access: _access,
+        starter: true,
+      ),
+      'Couldn\'t create the server',
+    );
+  }
+
+  void _join() {
+    final address = _address.text.trim();
+    if (address.isEmpty) return;
+    _run(() => widget.client.joinServer(space: address, via: const []), 'Couldn\'t join');
+  }
+
+  Future<void> _chooseIcon() async {
+    final picked = await widget.pickImage();
+    if (picked != null && mounted) setState(() => _icon = picked);
+  }
+
+  @override
+  Widget build(BuildContext context) => SetupDialog(
+    title: switch (_step) {
+      _Step.choose => 'Add a server',
+      _Step.create => 'Customize your server',
+      _Step.join => 'Join a server',
+    },
+    subtitle: switch (_step) {
+      _Step.choose =>
+        'Your server is where you and your friends hang out. Make your own, or join one you\'ve been sent.',
+      _Step.create => 'Give your new server a personality with a name and an icon.',
+      _Step.join => 'Enter an invite link or a server\'s address.',
+    },
+    error: _error,
+    body: switch (_step) {
+      _Step.choose => _chooser(),
+      _Step.create => _creator(),
+      _Step.join => _joiner(),
+    },
+    actions: switch (_step) {
+      _Step.choose => [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel'))],
+      _Step.create => [
+        TextButton(onPressed: _working ? null : () => _go(_Step.choose), child: const Text('Back')),
+        WorkingButton(label: 'Create', working: _working, onPressed: _create),
+      ],
+      _Step.join => [
+        TextButton(onPressed: _working ? null : () => _go(_Step.choose), child: const Text('Back')),
+        WorkingButton(label: 'Join server', working: _working, onPressed: _join),
+      ],
+    },
+  );
+
+  Widget _chooser() {
+    final c = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ChoiceTile(
+          icon: Icons.add_home_work_outlined,
+          title: 'Create my own',
+          subtitle: 'Starts with #general and a voice channel',
+          onTap: () => _go(_Step.create),
+        ),
+        const SizedBox(height: 20),
+        Text(
+          'Have an invite already?',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: c.text, fontSize: 16, fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 8),
+        FilledButton.tonal(onPressed: () => _go(_Step.join), child: const Text('Join a server')),
+      ],
+    );
+  }
+
+  Widget _creator() {
+    final c = context.colors;
+    final icon = _icon;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Center(
+          child: Tooltip(
+            message: icon == null ? 'Choose an icon' : 'Change the icon',
+            child: InkWell(
+              key: const Key('server-icon'),
+              onTap: _working ? null : _chooseIcon,
+              customBorder: const CircleBorder(),
+              child: icon == null
+                  ? Container(
+                      width: 80,
+                      height: 80,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: c.textFaint, width: 2),
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.photo_camera_outlined, color: c.textMuted),
+                          const SizedBox(height: 2),
+                          Text(
+                            'UPLOAD',
+                            style: TextStyle(color: c.textMuted, fontSize: 11, fontWeight: FontWeight.w700),
+                          ),
+                        ],
+                      ),
+                    )
+                  : ClipOval(child: Image.memory(icon.$1, width: 80, height: 80, fit: BoxFit.cover)),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        FieldLabel('Server name'),
+        TextField(
+          controller: _name,
+          autofocus: true,
+          enabled: !_working,
+          maxLength: 100,
+          onChanged: (_) => setState(() {}),
+          onSubmitted: (_) => _create(),
+          decoration: const InputDecoration(counterText: ''),
+        ),
+        const SizedBox(height: 16),
+        FieldLabel('Who can join'),
+        RadioGroup<ServerAccess>(
+          groupValue: _access,
+          onChanged: (v) {
+            if (v != null && !_working) setState(() => _access = v);
+          },
+          child: Column(
+            children: [
+              OptionTile(
+                value: ServerAccess.invite,
+                selected: _access == ServerAccess.invite,
+                icon: Icons.lock_outline_rounded,
+                title: 'Only people I invite',
+                subtitle: 'Channels are end-to-end encrypted',
+              ),
+              const SizedBox(height: 8),
+              OptionTile(
+                value: ServerAccess.link,
+                selected: _access == ServerAccess.link,
+                icon: Icons.link_rounded,
+                title: 'Anyone with the link',
+                subtitle: 'For communities: channels aren\'t encrypted',
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _joiner() {
+    final c = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FieldLabel('Invite link or address'),
+        TextField(
+          controller: _address,
+          autofocus: true,
+          enabled: !_working,
+          onSubmitted: (_) => _join(),
+          decoration: const InputDecoration(hintText: 'https://matrix.to/#/#community:example.org'),
+        ),
+        const SizedBox(height: 12),
+        FieldLabel('They look like'),
+        for (final example in const ['https://matrix.to/#/#community:example.org', '#community:example.org'])
+          Padding(
+            padding: const EdgeInsets.only(bottom: 2),
+            child: Text(example, style: TextStyle(color: c.textMuted, fontSize: 13)),
+          ),
+      ],
+    );
+  }
+}
+
+/// Asks for a new channel's kind and name, then [create]s it.
+Future<String?> showCreateChannelDialog(
+  BuildContext context, {
+  String? categoryName,
+  required Future<String> Function(String name, ChannelKind kind) create,
+}) => showDialog<String>(
+  context: context,
+  builder: (_) => CreateChannelDialog(categoryName: categoryName, create: create),
+);
+
+class CreateChannelDialog extends StatefulWidget {
+  const CreateChannelDialog({super.key, this.categoryName, required this.create});
+
+  /// The category it goes in; none for the top of the server.
+  final String? categoryName;
+  final Future<String> Function(String name, ChannelKind kind) create;
+
+  @override
+  State<CreateChannelDialog> createState() => _CreateChannelDialogState();
+}
+
+class _CreateChannelDialogState extends State<CreateChannelDialog> {
+  final _name = TextEditingController();
+  var _kind = ChannelKind.text;
+  bool _working = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _create() async {
+    final name = _name.text.trim();
+    if (name.isEmpty || _working) return;
+    setState(() {
+      _working = true;
+      _error = null;
+    });
+    try {
+      final id = await widget.create(name, _kind);
+      if (mounted) Navigator.pop(context, id);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _working = false;
+          _error = 'Couldn\'t create the channel: $e';
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final text = _kind == ChannelKind.text;
+    return SetupDialog(
+      title: 'Create channel',
+      subtitle: widget.categoryName == null ? null : 'in ${widget.categoryName}',
+      error: _error,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FieldLabel('Channel type'),
+          RadioGroup<ChannelKind>(
+            groupValue: _kind,
+            onChanged: (v) {
+              if (v == null || _working) return;
+              setState(() {
+                _kind = v;
+                if (v == ChannelKind.text) _name.text = textChannelName(_name.text);
+              });
+            },
+            child: Column(
+              children: [
+                OptionTile(
+                  value: ChannelKind.text,
+                  selected: text,
+                  icon: Icons.tag_rounded,
+                  title: 'Text',
+                  subtitle: 'Send messages, images, GIFs, emoji, opinions and puns',
+                ),
+                const SizedBox(height: 8),
+                OptionTile(
+                  value: ChannelKind.voice,
+                  selected: !text,
+                  icon: Icons.volume_up_rounded,
+                  title: 'Voice',
+                  subtitle: 'Hang out together by voice; calls are coming to Miscord soon',
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          FieldLabel('Channel name'),
+          TextField(
+            controller: _name,
+            autofocus: true,
+            enabled: !_working,
+            maxLength: 100,
+            inputFormatters: [if (text) _TextChannelName()],
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (_) => _create(),
+            decoration: InputDecoration(
+              counterText: '',
+              hintText: text ? 'new-channel' : 'New Channel',
+              prefixIcon: Icon(text ? Icons.tag_rounded : Icons.volume_up_rounded, size: 18, color: c.textMuted),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: _working ? null : () => Navigator.pop(context), child: const Text('Cancel')),
+        WorkingButton(
+          label: 'Create channel',
+          working: _working,
+          onPressed: _name.text.trim().isEmpty ? null : _create,
+        ),
+      ],
+    );
+  }
+}
+
+/// Discord's text channel names: lower case, dashes for spaces.
+String textChannelName(String name) => name.toLowerCase().replaceAll(RegExp(r'\s'), '-');
+
+class _TextChannelName extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) =>
+      newValue.copyWith(text: textChannelName(newValue.text));
+}
+
+/// Asks for a new category's name, then [create]s it.
+Future<String?> showCreateCategoryDialog(
+  BuildContext context, {
+  required Future<String> Function(String name) create,
+}) => showDialog<String>(
+  context: context,
+  builder: (_) => _CreateCategoryDialog(create: create),
+);
+
+class _CreateCategoryDialog extends StatefulWidget {
+  const _CreateCategoryDialog({required this.create});
+
+  final Future<String> Function(String name) create;
+
+  @override
+  State<_CreateCategoryDialog> createState() => _CreateCategoryDialogState();
+}
+
+class _CreateCategoryDialogState extends State<_CreateCategoryDialog> {
+  final _name = TextEditingController();
+  bool _working = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _create() async {
+    final name = _name.text.trim();
+    if (name.isEmpty || _working) return;
+    setState(() {
+      _working = true;
+      _error = null;
+    });
+    try {
+      final id = await widget.create(name);
+      if (mounted) Navigator.pop(context, id);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _working = false;
+          _error = 'Couldn\'t create the category: $e';
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => SetupDialog(
+    title: 'Create category',
+    error: _error,
+    body: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FieldLabel('Category name'),
+        TextField(
+          controller: _name,
+          autofocus: true,
+          enabled: !_working,
+          maxLength: 100,
+          onChanged: (_) => setState(() {}),
+          onSubmitted: (_) => _create(),
+          decoration: const InputDecoration(counterText: '', hintText: 'New Category'),
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(onPressed: _working ? null : () => Navigator.pop(context), child: const Text('Cancel')),
+      WorkingButton(label: 'Create category', working: _working, onPressed: _name.text.trim().isEmpty ? null : _create),
+    ],
+  );
+}
+
+/// Invites people to a server one by one, and offers its link when anyone
+/// may join with it.
+Future<void> showInviteDialog(BuildContext context, MiscordClient client, Server server) => showDialog<void>(
+  context: context,
+  builder: (_) => InviteDialog(client: client, server: server),
+);
+
+class InviteDialog extends StatefulWidget {
+  const InviteDialog({
+    super.key,
+    required this.client,
+    required this.server,
+    this.debounce = const Duration(milliseconds: 300),
+  });
+
+  final MiscordClient client;
+  final Server server;
+  final Duration debounce;
+
+  @override
+  State<InviteDialog> createState() => _InviteDialogState();
+}
+
+enum _Invited { sending, sent }
+
+class _InviteDialogState extends State<InviteDialog> with UserSearch {
+  final _invited = <String, _Invited>{};
+  final _failed = <String, String>{};
+  late final Future<String?> _link = widget.client.serverInviteLink(serverId: widget.server.spaceId);
+  bool _copied = false;
+
+  @override
+  MiscordClient get searchClient => widget.client;
+
+  @override
+  Duration get searchDebounce => widget.debounce;
+
+  Future<void> _invite(Profile p) async {
+    setState(() {
+      _invited[p.userId] = _Invited.sending;
+      _failed.remove(p.userId);
+    });
+    try {
+      await widget.client.inviteToServer(serverId: widget.server.spaceId, userIds: [p.userId]);
+      if (mounted) setState(() => _invited[p.userId] = _Invited.sent);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _invited.remove(p.userId);
+          _failed[p.userId] = '$e';
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final name = widget.server.name ?? 'the server';
+    return SetupDialog(
+      title: 'Invite friends to $name',
+      body: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            controller: query,
+            autofocus: true,
+            onChanged: onQueryChanged,
+            decoration: InputDecoration(
+              hintText: 'Search for friends, or @user:server',
+              prefixIcon: Icon(Icons.search_rounded, color: c.textFaint, size: 20),
+              suffixIcon: searching
+                  ? const Padding(
+                      padding: EdgeInsets.all(14),
+                      child: SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                    )
+                  : null,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Flexible(child: _results(c)),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Divider(height: 1, color: c.border),
+          ),
+          FutureBuilder<String?>(
+            future: _link,
+            builder: (context, snapshot) {
+              final link = snapshot.data;
+              if (snapshot.connectionState != ConnectionState.done) return const SizedBox(height: 40);
+              if (link == null) {
+                return Row(
+                  children: [
+                    Icon(Icons.lock_outline_rounded, size: 16, color: c.textFaint),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Only people you invite can join $name.',
+                        style: TextStyle(color: c.textMuted, fontSize: 13),
+                      ),
+                    ),
+                  ],
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FieldLabel('Or send a server invite link'),
+                  Container(
+                    padding: const EdgeInsets.only(left: 12),
+                    decoration: BoxDecoration(color: c.elevated, borderRadius: BorderRadius.circular(8)),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: SelectableText(link, maxLines: 1, style: TextStyle(color: c.text, fontSize: 14)),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.all(4),
+                          child: FilledButton(
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(80, 36),
+                              backgroundColor: _copied ? c.online : null,
+                            ),
+                            onPressed: () async {
+                              await Clipboard.setData(ClipboardData(text: link));
+                              if (mounted) setState(() => _copied = true);
+                            },
+                            child: Text(_copied ? 'Copied' : 'Copy'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Done'))],
+    );
+  }
+
+  Widget _results(MiscordColors c) {
+    final term = query.text.trim();
+    if (term.isEmpty || (!searching && results.isEmpty)) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        child: Text(
+          term.isEmpty
+              ? 'Find people you share a room with, or type someone\'s full Matrix ID.'
+              : 'Nobody found. Try their full Matrix ID, like @name:example.org.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: c.textFaint, fontSize: 13),
+        ),
+      );
+    }
+    return ListView(
+      shrinkWrap: true,
+      children: [
+        for (final p in results)
+          PersonRow(profile: p, name: displayName(p.userId, p.displayName), trailing: _inviteButton(c, p)),
+      ],
+    );
+  }
+
+  Widget _inviteButton(MiscordColors c, Profile p) {
+    final state = _invited[p.userId];
+    final failed = _failed[p.userId];
+    final button = switch (state) {
+      _Invited.sent => TextButton(
+        onPressed: null,
+        child: Text('Invited', style: TextStyle(color: c.textMuted)),
+      ),
+      _Invited.sending => const SizedBox(
+        width: 80,
+        child: Center(child: SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))),
+      ),
+      null => OutlinedButton(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: failed == null ? c.online : c.mention,
+          side: BorderSide(color: failed == null ? c.online : c.mention),
+          minimumSize: const Size(80, 32),
+        ),
+        onPressed: () => _invite(p),
+        child: Text(failed == null ? 'Invite' : 'Retry'),
+      ),
+    };
+    return failed == null ? button : Tooltip(message: failed, child: button);
+  }
+}
+
+/// Asks before something that can't be undone, such as deleting a
+/// channel. True when confirmed.
+Future<bool> confirmDanger(
+  BuildContext context, {
+  required String title,
+  required String body,
+  required String action,
+}) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        backgroundColor: dialog.colors.sidebar,
+        title: Text(title),
+        content: SizedBox(width: 400, child: Text(body)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancel')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: dialog.colors.mention),
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(action),
+          ),
+        ],
+      ),
+    ) ??
+    false;
+
+/// The frame the server dialogs share: title, a line under it, the body,
+/// any error, and the buttons.
+class SetupDialog extends StatelessWidget {
+  const SetupDialog({
+    super.key,
+    required this.title,
+    this.subtitle,
+    required this.body,
+    required this.actions,
+    this.error,
+  });
+
+  final String title;
+  final String? subtitle;
+  final Widget body;
+  final List<Widget> actions;
+  final String? error;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Dialog(
+      backgroundColor: c.sidebar,
+      insetPadding: const EdgeInsets.all(16),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 460, maxHeight: 640),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: c.text, fontSize: 20, fontWeight: FontWeight.w700),
+              ),
+              if (subtitle case final subtitle?) ...[
+                const SizedBox(height: 6),
+                Text(
+                  subtitle,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: c.textMuted, fontSize: 14),
+                ),
+              ],
+              const SizedBox(height: 18),
+              Flexible(child: SingleChildScrollView(child: body)),
+              if (error case final error?)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Text(error, style: TextStyle(color: c.mention, fontSize: 13)),
+                ),
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  for (final (i, action) in actions.indexed) ...[if (i > 0) const SizedBox(width: 8), action],
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A small upper-case label above a field, as Discord's forms have.
+class FieldLabel extends StatelessWidget {
+  const FieldLabel(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Text(
+      text.toUpperCase(),
+      style: TextStyle(color: context.colors.textMuted, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.4),
+    ),
+  );
+}
+
+/// The main button of a dialog, with a spinner while its work runs.
+class WorkingButton extends StatelessWidget {
+  const WorkingButton({super.key, required this.label, required this.working, required this.onPressed});
+
+  final String label;
+  final bool working;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => FilledButton(
+    onPressed: working ? null : onPressed,
+    style: FilledButton.styleFrom(minimumSize: const Size(120, 40)),
+    child: working
+        ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+        : Text(label),
+  );
+}
+
+/// A big button for one way forward, like "Create my own".
+class ChoiceTile extends StatelessWidget {
+  const ChoiceTile({super.key, required this.icon, required this.title, required this.subtitle, required this.onTap});
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Material(
+      color: c.elevated,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        hoverColor: c.hover,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(color: c.accent.withValues(alpha: 0.15), shape: BoxShape.circle),
+                child: Icon(icon, color: c.accent),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: 15),
+                    ),
+                    Text(subtitle, style: TextStyle(color: c.textMuted, fontSize: 13)),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: c.textMuted),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One of a few choices, as a card with a radio button.
+class OptionTile<T> extends StatelessWidget {
+  const OptionTile({
+    super.key,
+    required this.value,
+    required this.selected,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final T value;
+  final bool selected;
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Material(
+      color: selected ? c.hover : c.elevated,
+      borderRadius: BorderRadius.circular(8),
+      child: InkWell(
+        onTap: () => RadioGroup.maybeOf<T>(context)?.onChanged(value),
+        borderRadius: BorderRadius.circular(8),
+        hoverColor: c.hover,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+          child: Row(
+            children: [
+              Icon(icon, color: c.textMuted, size: 22),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
+                    ),
+                    Text(subtitle, style: TextStyle(color: c.textMuted, fontSize: 12)),
+                  ],
+                ),
+              ),
+              Radio<T>(value: value),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

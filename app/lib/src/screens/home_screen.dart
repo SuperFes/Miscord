@@ -19,6 +19,7 @@ import '../timeline/room_view.dart';
 import '../timeline/search.dart';
 import '../widgets/dm_actions.dart';
 import '../widgets/emoji_picker.dart';
+import '../widgets/avatar.dart' show displayName;
 import '../widgets/channel_list.dart';
 import '../widgets/home_list.dart';
 import '../widgets/mentions_inbox.dart';
@@ -31,6 +32,7 @@ import '../widgets/quick_switcher.dart';
 import 'settings_screen.dart';
 import '../widgets/notify_menu.dart';
 import '../widgets/server_rail.dart';
+import '../widgets/server_setup.dart';
 import '../widgets/swipe_panes.dart';
 import '../widgets/user_panel.dart';
 import '../widgets/verify_session.dart';
@@ -848,16 +850,83 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Future<void> _joinServerDialog() async {
-    final address = await showDialog<String>(context: context, builder: (_) => const _JoinServerDialog());
-    final space = address?.trim();
-    if (space == null || space.isEmpty) return;
-    try {
-      await widget.client.joinServer(space: space, via: const []);
-    } catch (e) {
-      _toast('Couldn\'t join $space: $e');
-    }
+  /// The rail's "+": a new server, or one joined by its link, opened at
+  /// its first text channel.
+  Future<void> _addServer() async {
+    final me = widget.client.userId() ?? '';
+    final id = await showAddServerDialog(context, widget.client, ownerName: displayName(me, _profile?.displayName));
+    if (id == null || !mounted) return;
+    _openServer(id);
+    final server = _server;
+    final first = server?.channels.followedBy(server.categories.expand((c) => c.channels)).where((c) => c.joined);
+    final text = first?.where((c) => c.kind == ChannelKind.text).firstOrNull ?? first?.firstOrNull;
+    if (text != null) _openChannel(text);
   }
+
+  late final _serverActions = ServerActions(
+    invite: (server) => showInviteDialog(context, widget.client, server),
+    createChannel: (server, category) async {
+      final id = await showCreateChannelDialog(
+        context,
+        categoryName: category?.name,
+        create: (name, kind) =>
+            widget.client.createChannel(serverId: server.spaceId, category: category?.spaceId, name: name, kind: kind),
+      );
+      if (id != null && mounted) _openServerRoom(id);
+    },
+    createCategory: (server) => showCreateCategoryDialog(
+      context,
+      create: (name) => widget.client.createCategory(serverId: server.spaceId, name: name),
+    ),
+    deleteChannel: (server, category, channel) async {
+      final name = channel.kind == ChannelKind.text ? '#${channel.name ?? 'channel'}' : channel.name ?? 'the channel';
+      final sure = await confirmDanger(
+        context,
+        title: 'Delete channel',
+        body: 'Are you sure you want to delete $name? It leaves the server for everyone, and you leave it too.',
+        action: 'Delete channel',
+      );
+      if (!sure) return;
+      _leaveIfOpen(channel.roomId);
+      await _try(
+        () => widget.client.deleteChannel(parent: category?.spaceId ?? server.spaceId, channelId: channel.roomId),
+      );
+    },
+    deleteCategory: (server, category) async {
+      final sure = await confirmDanger(
+        context,
+        title: 'Delete category',
+        body:
+            'Are you sure you want to delete ${category.name ?? 'this category'}? Its channels stay, at the top of the server.',
+        action: 'Delete category',
+      );
+      if (!sure) return;
+      await _try(() => widget.client.deleteCategory(serverId: server.spaceId, categoryId: category.spaceId));
+    },
+    leave: (server) async {
+      final name = server.name ?? 'this server';
+      final sure = await confirmDanger(
+        context,
+        title: 'Leave \'$name\'',
+        body: 'Are you sure you want to leave $name? You\'ll need a new invite, or its link, to come back.',
+        action: 'Leave server',
+      );
+      if (!sure || !mounted) return;
+      final rooms = {
+        server.spaceId,
+        ...server.channels.map((c) => c.roomId),
+        ...server.categories.expand((c) => c.channels.map((ch) => ch.roomId)),
+      };
+      setState(() {
+        if (_serverId == server.spaceId) _serverId = null;
+        if (rooms.contains(_room?.roomId) || _room?.serverId == server.spaceId) {
+          _room = null;
+          _mobileChat = false;
+        }
+      });
+      await _try(() => widget.client.leaveServer(serverId: server.spaceId));
+    },
+  );
 
   void _toast(String message) {
     if (!mounted) return;
@@ -897,7 +966,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             setState(() => _serverId = id);
                           },
                           onOpenDm: _openHomeRoom,
-                          onAddServer: _joinServerDialog,
+                          onAddServer: _addServer,
                         ),
                         Expanded(
                           child: Container(
@@ -1093,6 +1162,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onSearch: mobile ? () => _searchPage(server) : null,
         notify: _notify,
         onEmoji: () => _manageEmoji(ServerEmoji(server.spaceId, server.name ?? 'Server')),
+        actions: _serverActions,
         onActivity: () => _openRoom(
           _OpenRoom(
             roomId: server.spaceId,
@@ -1196,48 +1266,6 @@ class _Conversation extends StatelessWidget {
       onOpenServer: onOpenServer,
     );
   }
-}
-
-/// Asks for a server's address. It owns its text field's controller, which
-/// the closing animation still uses after the dialog returns.
-class _JoinServerDialog extends StatefulWidget {
-  const _JoinServerDialog();
-
-  @override
-  State<_JoinServerDialog> createState() => _JoinServerDialogState();
-}
-
-class _JoinServerDialogState extends State<_JoinServerDialog> {
-  final _address = TextEditingController();
-
-  @override
-  void dispose() {
-    _address.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    backgroundColor: context.colors.sidebar,
-    title: const Text('Join a server'),
-    content: SizedBox(
-      width: 400,
-      child: TextField(
-        controller: _address,
-        autofocus: true,
-        decoration: const InputDecoration(labelText: 'Space address', hintText: '#community:example.org'),
-        onSubmitted: (v) => Navigator.pop(context, v),
-      ),
-    ),
-    actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-      FilledButton(
-        style: FilledButton.styleFrom(minimumSize: const Size(96, 40)),
-        onPressed: () => Navigator.pop(context, _address.text),
-        child: const Text('Join'),
-      ),
-    ],
-  );
 }
 
 /// The connection dropped and sync is trying again by itself.

@@ -20,6 +20,7 @@ pub mod presence;
 pub mod privacy;
 pub mod profiles;
 pub mod search;
+pub mod servers;
 pub mod media;
 pub mod members;
 pub mod session;

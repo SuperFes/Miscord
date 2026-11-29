@@ -109,6 +109,10 @@ pub struct RoomSnapshot {
     pub member_count: u64,
     /// The other person in a one-to-one DM.
     pub dm_partner: Option<String>,
+    /// Spaces only: we may add and remove its rooms.
+    pub can_manage: bool,
+    /// Spaces only: we may invite people.
+    pub can_invite: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -131,6 +135,8 @@ pub struct Category {
     pub name: Option<String>,
     pub channels: Vec<Channel>,
     pub unread: UnreadCounts,
+    /// We may add channels to it and remove them.
+    pub can_manage: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -144,6 +150,9 @@ pub struct Server {
     pub unread: UnreadCounts,
     /// Every joined channel is muted.
     pub muted: bool,
+    /// We may add channels and categories, and remove them.
+    pub can_manage: bool,
+    pub can_invite: bool,
 }
 
 impl Server {
@@ -262,6 +271,7 @@ impl<'a> Index<'a> {
                         name: sub.name.clone(),
                         unread: sum_unread(&cat_channels),
                         channels: cat_channels,
+                        can_manage: sub.can_manage,
                     });
                 }
                 _ => channels.push(self.channel(link)),
@@ -282,6 +292,8 @@ impl<'a> Index<'a> {
             categories,
             unread,
             muted,
+            can_manage: space.can_manage,
+            can_invite: space.can_invite,
         }
     }
 

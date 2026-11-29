@@ -196,24 +196,7 @@ pub enum ProfileImage {
 /// Upload a new avatar or banner, or remove it with `None`.
 pub async fn set_image(client: &Client, which: ProfileImage, image: Option<(Vec<u8>, String)>) -> Result<()> {
     let url: Option<OwnedMxcUri> = match image {
-        Some((data, filename)) => {
-            let mime = imagesize::image_type(&data)
-                .ok()
-                .and_then(|t| match t {
-                    imagesize::ImageType::Png => Some(mime::IMAGE_PNG),
-                    imagesize::ImageType::Jpeg => Some(mime::IMAGE_JPEG),
-                    imagesize::ImageType::Gif => Some(mime::IMAGE_GIF),
-                    imagesize::ImageType::Webp => "image/webp".parse().ok(),
-                    _ => None,
-                })
-                .or_else(|| {
-                    mime_guess::from_path(&filename)
-                        .first()
-                        .filter(|m| m.type_() == mime::IMAGE)
-                })
-                .ok_or_else(|| Error::Profile(format!("{filename} isn't a picture")))?;
-            Some(client.media().upload(&mime, data, None).await?.content_uri)
-        }
+        Some((data, filename)) => Some(crate::media::upload_picture(client, data, &filename).await?),
         None => None,
     };
     match which {

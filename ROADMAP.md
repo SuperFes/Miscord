@@ -236,21 +236,29 @@ one, and roles and permissions become power levels (with Miscord's
 and order). Where Matrix can't express a Discord feature exactly, Miscord
 gets as close as it can and says what's different.
 
-- [ ] **Create**
-  - [ ] A new server (space) from the rail's "+", with a name, icon and
-        starter channels, optionally from a template
-  - [ ] Categories (sub-spaces) and text or voice channels, from the
+- [x] **Create**
+  - [x] A new server (space) from the rail's "+", with a name, icon and
+        Discord's starter channels; invite-only servers get encrypted
+        channels, ones anyone with the link can join don't. Channels and
+        categories are restricted to the server's members, so an invite
+        to the server is all anyone needs
+  - [x] Categories (sub-spaces) and text or voice channels, from the
         server menu and each category's "+"
+  - [ ] Templates beyond the starter layout (gaming group, study group,
+        club), as Discord offers
 - [ ] **Organize**
   - [ ] Drag and drop channels and categories into order (`order` on
         `m.space.child`), and channels from one category to another
-  - [ ] Channels outside any category, at the top like Discord's
+  - [x] Channels outside any category, at the top like Discord's
   - [ ] Private channels and categories (invite-only or restricted join
         rules), shown with a lock; who can see them follows who can join
-  - [ ] Remove a channel from the server, or delete (close and tombstone) it
+  - [x] Delete a channel (out of the server for everyone, and left), or a
+        category (its channels move to the top, as on Discord)
+  - [ ] Close and tombstone a deleted channel, so its members lose it too
+- [x] Leave a server, its channels with it, from the server menu
 - [ ] **Server settings**: name, icon, banner, description, address
-      (alias), welcome/system channel, default notification level, leave
-      or delete the server, hand ownership on
+      (alias), welcome/system channel, default notification level, delete
+      the server, hand ownership on
 - [ ] **Channel settings**: name, topic, icon, privacy and join rules,
       slow mode, per-channel permission overrides, announcement-only
 - [ ] **Roles and permissions**: create, rename, colour and order roles,
@@ -259,8 +267,12 @@ gets as close as it can and says what's different.
       server and its channels; assign roles to members
 - [ ] **Members**: per-server nicknames and avatars, kick, ban and unban
       (across the server's channels), timeouts, a member search
-- [ ] **Invites**: invite people directly, matrix.to invite links, a
-      preview-and-join screen, knock requests to accept or refuse
+- [ ] **Invites**
+  - [x] Invite people directly from the server menu; a matrix.to link to
+        copy for servers anyone can join; join by a link or an address
+        from the rail's "+"
+  - [ ] A preview-and-join screen for links, knock requests to accept or
+        refuse, and switching a server between invite-only and open
 - [ ] **Moderation**: delete others' messages (and in bulk), pins by
       moderators, reports; every action listed in the Activity feed as an
       audit log

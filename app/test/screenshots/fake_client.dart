@@ -54,6 +54,7 @@ final sampleServers = ServerList(
           spaceId: '!community',
           name: 'Community',
           unread: _unread(),
+          canManage: true,
           channels: [
             _ch('!general', 'general', unread: _unread()),
             _ch('!showcase', 'showcase', unread: _unread(mentions: 2)),
@@ -64,6 +65,7 @@ final sampleServers = ServerList(
           spaceId: '!projects',
           name: 'Projects',
           unread: _none,
+          canManage: true,
           channels: [
             _ch(
               '!miscord',
@@ -78,11 +80,14 @@ final sampleServers = ServerList(
           spaceId: '!gaming',
           name: 'Gaming',
           unread: _none,
+          canManage: true,
           channels: [_ch('!gamenight', 'game-night'), _ch('!lfg', 'looking-for-group', joined: false)],
         ),
       ],
       unread: _unread(mentions: 2),
       muted: false,
+      canManage: true,
+      canInvite: true,
     ),
     Server(
       spaceId: '!rust',
@@ -92,6 +97,8 @@ final sampleServers = ServerList(
       categories: const [],
       unread: _unread(mentions: 4),
       muted: false,
+      canManage: false,
+      canInvite: false,
     ),
     Server(
       spaceId: '!art',
@@ -101,6 +108,8 @@ final sampleServers = ServerList(
       categories: const [],
       unread: _none,
       muted: false,
+      canManage: false,
+      canInvite: false,
     ),
     Server(
       spaceId: '!hike',
@@ -110,8 +119,10 @@ final sampleServers = ServerList(
       categories: const [],
       unread: _unread(),
       muted: false,
+      canManage: false,
+      canInvite: false,
     ),
-    Server(spaceId: '!book', name: 'Book Nook', channels: const [], categories: const [], unread: _none, muted: false),
+    Server(spaceId: '!book', name: 'Book Nook', channels: const [], categories: const [], unread: _none, muted: false, canManage: false, canInvite: false),
   ],
   orphans: const [],
   directMessages: [
@@ -1082,6 +1093,68 @@ class FakeClient implements MiscordClient {
 
   @override
   Future<String> startDm({required List<String> userIds}) async => '!new';
+
+  /// Servers made, joined and arranged, as "create Name invite".
+  final serverCalls = <String>[];
+
+  /// What [createServer] and [joinServer] answer with.
+  String madeServer = '!haven';
+
+  /// The server's invite link, when anyone may join with one.
+  String? inviteLink;
+
+  @override
+  Future<String> createServer({
+    required String name,
+    List<int>? icon,
+    required String iconName,
+    required ServerAccess access,
+    required bool starter,
+  }) async {
+    serverCalls.add('create $name ${access.name}${icon == null ? '' : ' $iconName'}');
+    return madeServer;
+  }
+
+  @override
+  Future<String> joinServer({required String space, required List<String> via}) async {
+    serverCalls.add('join $space');
+    return madeServer;
+  }
+
+  @override
+  Future<String> createChannel({
+    required String serverId,
+    String? category,
+    required String name,
+    required ChannelKind kind,
+  }) async {
+    serverCalls.add('channel $serverId ${category ?? '-'} $name ${kind.name}');
+    return '!showcase';
+  }
+
+  @override
+  Future<String> createCategory({required String serverId, required String name}) async {
+    serverCalls.add('category $serverId $name');
+    return '!newcategory';
+  }
+
+  @override
+  Future<void> deleteChannel({required String parent, required String channelId}) async =>
+      serverCalls.add('delete channel $parent $channelId');
+
+  @override
+  Future<void> deleteCategory({required String serverId, required String categoryId}) async =>
+      serverCalls.add('delete category $serverId $categoryId');
+
+  @override
+  Future<void> leaveServer({required String serverId}) async => serverCalls.add('leave $serverId');
+
+  @override
+  Future<void> inviteToServer({required String serverId, required List<String> userIds}) async =>
+      serverCalls.add('invite $serverId ${userIds.join(',')}');
+
+  @override
+  Future<String?> serverInviteLink({required String serverId}) async => inviteLink;
 
   /// Searches made: the words, the rooms they covered, and the filters.
   final searches = <(String, List<String>, SearchFilters)>[];

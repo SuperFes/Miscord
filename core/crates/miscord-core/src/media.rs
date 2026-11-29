@@ -12,6 +12,23 @@ use matrix_sdk::ruma::{OwnedMxcUri, UInt};
 
 use crate::session::{Error, Result};
 
+/// Uploads a picture, such as an avatar or a server icon, with its type
+/// worked out from its bytes or, failing that, `filename`.
+pub async fn upload_picture(client: &Client, data: Vec<u8>, filename: &str) -> Result<OwnedMxcUri> {
+    let mime = imagesize::image_type(&data)
+        .ok()
+        .and_then(|t| match t {
+            imagesize::ImageType::Png => Some(mime::IMAGE_PNG),
+            imagesize::ImageType::Jpeg => Some(mime::IMAGE_JPEG),
+            imagesize::ImageType::Gif => Some(mime::IMAGE_GIF),
+            imagesize::ImageType::Webp => "image/webp".parse().ok(),
+            _ => None,
+        })
+        .or_else(|| mime_guess::from_path(filename).first().filter(|m| m.type_() == mime::IMAGE))
+        .ok_or_else(|| Error::Media(format!("{filename} isn't a picture")))?;
+    Ok(client.media().upload(&mime, data, None).await?.content_uri)
+}
+
 fn settings(width: u32, height: u32) -> MediaThumbnailSettings {
     MediaThumbnailSettings::new(UInt::from(width), UInt::from(height))
 }

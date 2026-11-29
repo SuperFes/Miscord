@@ -952,10 +952,15 @@ impl Session {
     /// Needs [`Session::sync`] running, since the space's children arrive
     /// through sync. Channel joins that fail (say, an invite-only room) are
     /// logged and skipped; the server still counts as joined.
-    pub async fn join_server(&self, space: &str, via: &[String]) -> Result<()> {
-        let id = OwnedRoomOrAliasId::try_from(space)?;
-        let room = self.client.join_room_by_id_or_alias(&id, &parse_via(via)?).await?;
-        self.join_suggested(room.room_id().as_str()).await
+    /// `space` may be an address or a link, which may name servers to join
+    /// through as well as `via`.
+    /// Returns its room ID.
+    pub async fn join_server(&self, space: &str, via: &[String]) -> Result<String> {
+        let (id, mut servers) = crate::servers::parse_address(space)?;
+        servers.extend(parse_via(via)?);
+        let room = self.client.join_room_by_id_or_alias(&id, &servers).await?;
+        self.join_suggested(room.room_id().as_str()).await?;
+        Ok(room.room_id().to_string())
     }
 
     /// After joining a server: wait for its channels to arrive, then join
@@ -987,6 +992,140 @@ impl Session {
         }
         self.refresh_servers().await;
         Ok(())
+    }
+
+    /// Waits, for a while, until `space_id` is in the server list and
+    /// `ready` says it's complete.
+    async fn wait_for_server(&self, space_id: &str, ready: impl Fn(&crate::model::spaces::Server) -> bool) {
+        self.refresh_servers().await;
+        let mut servers = self.servers();
+        let wait = servers.wait_for(|list| list.servers.iter().any(|s| s.space_id == space_id && ready(s)));
+        if tokio::time::timeout(JOIN_SYNC_TIMEOUT, wait).await.is_err() {
+            warn!(%space_id, "the server's changes didn't arrive in time");
+        }
+    }
+
+    /// Creates a server, Discord's starter channels too when `starter` is
+    /// set, and returns its ID once it's in the server list.
+    pub async fn create_server(
+        &self,
+        name: &str,
+        icon: Option<(Vec<u8>, String)>,
+        access: crate::servers::Access,
+        starter: bool,
+    ) -> Result<String> {
+        let id = crate::servers::create_server(&self.client, name, icon, access, starter).await?.to_string();
+        let channels = if starter { crate::servers::starter_channels() } else { 0 };
+        self.wait_for_server(&id, |s| s.all_channels().filter(|c| c.joined).count() >= channels).await;
+        Ok(id)
+    }
+
+    /// A new channel in a server, inside `category` or loose at the top.
+    /// Returns its room ID once the server list shows it.
+    pub async fn create_channel(
+        &self,
+        server_id: &str,
+        category: Option<&str>,
+        name: &str,
+        kind: crate::servers::ChannelKind,
+    ) -> Result<String> {
+        let server = self.joined_room(server_id)?;
+        let parent = match category {
+            Some(id) => self.joined_room(id)?,
+            None => server.clone(),
+        };
+        let encrypted = crate::servers::encrypts_channels(&server);
+        let room = crate::servers::create_channel(&self.client, server.room_id(), &parent, name, kind, encrypted).await?;
+        let id = room.room_id().to_string();
+        self.wait_for_server(server_id, |s| s.all_channels().any(|c| c.room_id == id && c.joined)).await;
+        Ok(id)
+    }
+
+    /// A new, empty category at the bottom of a server.
+    pub async fn create_category(&self, server_id: &str, name: &str) -> Result<String> {
+        let server = self.joined_room(server_id)?;
+        let id = crate::servers::create_category(&self.client, server.room_id(), name).await?.room_id().to_string();
+        self.wait_for_server(server_id, |s| s.categories.iter().any(|c| c.space_id == id)).await;
+        Ok(id)
+    }
+
+    /// Takes a channel out of its server for everyone, and leaves it.
+    /// `parent` is the category it's in, or the server.
+    pub async fn delete_channel(&self, parent: &str, channel_id: &str) -> Result<()> {
+        let parent = self.joined_room(parent)?;
+        let channel = matrix_sdk::ruma::OwnedRoomId::try_from(channel_id)?;
+        crate::servers::unlink(&parent, &channel).await?;
+        if let Some(room) = self.client.get_room(&channel)
+            && room.state() == matrix_sdk::RoomState::Joined
+        {
+            room.leave().await?;
+        }
+        self.refresh_servers().await;
+        Ok(())
+    }
+
+    /// Deletes a category; as on Discord, its channels move to the top of
+    /// the server rather than going with it.
+    pub async fn delete_category(&self, server_id: &str, category_id: &str) -> Result<()> {
+        let server = self.joined_room(server_id)?;
+        let category = self.joined_room(category_id)?;
+        let channels: Vec<(String, Vec<String>)> = self
+            .servers
+            .borrow()
+            .servers
+            .iter()
+            .filter(|s| s.space_id == server_id)
+            .flat_map(|s| &s.categories)
+            .filter(|c| c.space_id == category_id)
+            .flat_map(|c| c.channels.iter().map(|ch| (ch.room_id.clone(), ch.via.clone())))
+            .collect();
+        for (channel, via) in channels {
+            let channel = matrix_sdk::ruma::OwnedRoomId::try_from(channel)?;
+            crate::servers::move_channel(&self.client, &category, &server, &channel, parse_via(&via)?).await?;
+        }
+        crate::servers::unlink(&server, category.room_id()).await?;
+        category.leave().await?;
+        self.refresh_servers().await;
+        Ok(())
+    }
+
+    /// Leaves a server: its channels and categories, then the server.
+    pub async fn leave_server(&self, server_id: &str) -> Result<()> {
+        let categories: Vec<String> = self
+            .servers
+            .borrow()
+            .servers
+            .iter()
+            .filter(|s| s.space_id == server_id)
+            .flat_map(|s| s.categories.iter().map(|c| c.space_id.clone()))
+            .collect();
+        let categories = categories.iter().filter_map(|id| self.joined_room(id).ok());
+        let rooms = self.server_rooms(server_id).into_iter().chain(categories);
+        for room in rooms {
+            if room.state() == matrix_sdk::RoomState::Joined
+                && let Err(e) = room.leave().await
+            {
+                warn!(room_id = %room.room_id(), "couldn't leave: {e}");
+            }
+        }
+        self.joined_room(server_id)?.leave().await?;
+        self.refresh_servers().await;
+        Ok(())
+    }
+
+    /// Invites people to a server. Its channels let members in, so the
+    /// server is all they need inviting to.
+    pub async fn invite_to_server(&self, server_id: &str, users: &[String]) -> Result<()> {
+        let server = self.joined_room(server_id)?;
+        for user in users {
+            server.invite_user_by_id(&OwnedUserId::try_from(user.as_str())?).await?;
+        }
+        Ok(())
+    }
+
+    /// A link anyone can join the server with, when it's open to anyone.
+    pub async fn server_invite_link(&self, server_id: &str) -> Result<Option<String>> {
+        crate::servers::invite_link(&self.joined_room(server_id)?).await
     }
 
     /// Join a single room, such as an unjoined channel of a server.
