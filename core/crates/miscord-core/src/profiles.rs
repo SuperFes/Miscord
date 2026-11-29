@@ -1,8 +1,9 @@
 //! Profile cards: the standard name and avatar plus the extended profile
 //! fields of Matrix 1.16 (MSC4133).
 //!
-//! Pronouns, bio, banner and accent colour have no spec'd names yet, so they
-//! live under `com.miscord.*`; other clients ignore them. Status uses
+//! Pronouns, bio, banner, accent colour and the free extras (a profile theme's
+//! two colours, an avatar decoration) have no spec'd names yet, so they live
+//! under `com.miscord.*`; other clients ignore them. Status uses
 //! MSC4426's field, which Element writes too, and local time comes from the
 //! spec's `m.tz`.
 
@@ -18,6 +19,10 @@ pub const PRONOUNS: &str = "com.miscord.pronouns";
 pub const BIO: &str = "com.miscord.bio";
 pub const BANNER: &str = "com.miscord.banner";
 pub const ACCENT: &str = "com.miscord.accent_color";
+/// `["#primary", "#accent"]`: the card's gradient, top to bottom.
+pub const THEME: &str = "com.miscord.profile_theme";
+/// The id of a decoration from Miscord's built-in set.
+pub const DECORATION: &str = "com.miscord.avatar_decoration";
 pub const STATUS: &str = "org.matrix.msc4426.status";
 pub const TIME_ZONE: &str = "m.tz";
 /// MSC4247's pronouns, read when ours aren't set.
@@ -42,6 +47,10 @@ pub struct UserCard {
     pub banner_url: Option<String>,
     /// `#rrggbb`.
     pub accent_color: Option<String>,
+    /// A profile theme's two colours, `#rrggbb`, top then bottom; empty for none.
+    pub theme_colors: Vec<String>,
+    /// A built-in avatar decoration's id.
+    pub avatar_decoration: Option<String>,
     pub status: Option<Status>,
     /// IANA name, such as `Europe/Berlin`.
     pub time_zone: Option<String>,
@@ -61,6 +70,22 @@ fn text(value: Option<&Value>) -> Option<String> {
 pub fn color(value: &str) -> Option<String> {
     let hex = value.trim().strip_prefix('#')?;
     (hex.len() == 6 && hex.chars().all(|c| c.is_ascii_hexdigit())).then(|| format!("#{}", hex.to_ascii_lowercase()))
+}
+
+/// Exactly two `#rrggbb` colours, or none.
+fn theme(value: Option<&Value>) -> Vec<String> {
+    let colors: Vec<String> = value
+        .and_then(Value::as_array)
+        .map(|a| a.iter().filter_map(Value::as_str).filter_map(color).collect())
+        .unwrap_or_default();
+    if colors.len() == 2 { colors } else { Vec::new() }
+}
+
+/// A decoration id: a short run of lowercase letters, digits and dashes.
+pub fn decoration_id(value: &str) -> Option<String> {
+    let id = value.trim();
+    (!id.is_empty() && id.len() <= 32 && id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-'))
+        .then(|| id.to_owned())
 }
 
 fn mxc(value: Option<&Value>) -> Option<String> {
@@ -98,6 +123,8 @@ pub fn card(user_id: &str, get: impl Fn(&str) -> Option<Value>) -> UserCard {
         bio: text(get(BIO).as_ref()),
         banner_url: mxc(get(BANNER).as_ref()),
         accent_color: get(ACCENT).as_ref().and_then(Value::as_str).and_then(color),
+        theme_colors: theme(get(THEME).as_ref()),
+        avatar_decoration: get(DECORATION).as_ref().and_then(Value::as_str).and_then(decoration_id),
         status,
         utc_offset_minutes: time_zone.as_deref().and_then(utc_offset_minutes),
         time_zone,
@@ -129,6 +156,9 @@ pub enum ProfileEdit {
     Bio(Option<String>),
     /// `#rrggbb`.
     AccentColor(Option<String>),
+    /// Two `#rrggbb` colours, top then bottom; empty clears it.
+    ThemeColors(Vec<String>),
+    AvatarDecoration(Option<String>),
     Status(Option<Status>),
 }
 
@@ -169,6 +199,24 @@ pub async fn edit(client: &Client, edit: ProfileEdit) -> Result<()> {
                 None => None,
             };
             set(client, ACCENT, c.map(Value::String)).await
+        }
+        ProfileEdit::ThemeColors(colors) => {
+            let colors = colors
+                .iter()
+                .map(|c| color(c).ok_or_else(|| Error::Profile(format!("{c} isn't a #rrggbb colour"))))
+                .collect::<Result<Vec<_>>>()?;
+            match colors.len() {
+                0 => set(client, THEME, None).await,
+                2 => set(client, THEME, Some(Value::from(colors))).await,
+                n => Err(Error::Profile(format!("a profile theme has two colours, not {n}"))),
+            }
+        }
+        ProfileEdit::AvatarDecoration(id) => {
+            let id = match id.as_deref().map(str::trim).filter(|d| !d.is_empty()) {
+                Some(d) => Some(decoration_id(d).ok_or_else(|| Error::Profile(format!("{d} isn't a decoration")))?),
+                None => None,
+            };
+            set(client, DECORATION, id.map(Value::String)).await
         }
         ProfileEdit::Status(status) => {
             let status = status
@@ -225,6 +273,8 @@ mod tests {
             "com.miscord.bio": "  hi  ",
             "com.miscord.banner": "https://not-mxc",
             "com.miscord.accent_color": "#FF8800",
+            "com.miscord.profile_theme": ["#112233", "#AABBCC"],
+            "com.miscord.avatar_decoration": "aurora",
             "org.matrix.msc4426.status": { "emoji": "🎮", "text": "raiding" },
             "m.tz": "Europe/Berlin",
         }));
@@ -233,6 +283,8 @@ mod tests {
         assert_eq!(c.bio.as_deref(), Some("hi"));
         assert_eq!(c.banner_url, None, "only mxc banners");
         assert_eq!(c.accent_color.as_deref(), Some("#ff8800"));
+        assert_eq!(c.theme_colors, ["#112233", "#aabbcc"]);
+        assert_eq!(c.avatar_decoration.as_deref(), Some("aurora"));
         assert_eq!(
             c.status,
             Some(Status {
@@ -254,9 +306,13 @@ mod tests {
     fn junk_is_ignored() {
         let c = from(json!({
             "com.miscord.accent_color": "orange",
+            "com.miscord.profile_theme": ["#112233"],
+            "com.miscord.avatar_decoration": "../../etc",
             "org.matrix.msc4426.status": { "emoji": " ", "text": "" },
             "m.tz": "Mars/Olympus",
         }));
         assert_eq!((c.accent_color, c.status, c.utc_offset_minutes), (None, None, None));
+        assert!(c.theme_colors.is_empty(), "a theme needs both colours");
+        assert_eq!(c.avatar_decoration, None);
     }
 }

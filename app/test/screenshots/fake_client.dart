@@ -501,6 +501,8 @@ UserCard sampleCard(String userId) => switch (userId) {
     bio: 'Runs Nerd Haven. Rust by day, synths by night. Ask me about modular!',
     bannerUrl: 'mxc://example.org/landscape',
     accentColor: '#eb459e',
+    themeColors: const ['#eb459e', '#5b2bd1'],
+    avatarDecoration: 'aurora',
     status: const UserStatus(emoji: '🎹', text: 'patching a new synth voice'),
     timeZone: 'Europe/Berlin',
     // Whatever this machine's zone, her clock reads the samples' 11:00.
@@ -512,6 +514,8 @@ UserCard sampleCard(String userId) => switch (userId) {
     avatarUrl: 'mxc://example.org/avatar1',
     bio: 'Mobile builds and release wrangling. Usually somewhere with bad Wi-Fi.',
     accentColor: '#3ba55d',
+    themeColors: [],
+    avatarDecoration: 'crown',
     status: UserStatus(emoji: '📱', text: 'testing on three phones'),
   ),
   me => const UserCard(
@@ -521,9 +525,10 @@ UserCard sampleCard(String userId) => switch (userId) {
     pronouns: 'they/them',
     bio: 'Reviewing PRs, one channel at a time.',
     accentColor: '#00b0f4',
+    themeColors: [],
     status: UserStatus(emoji: '🔍', text: 'reviewing'),
   ),
-  _ => UserCard(userId: userId),
+  _ => UserCard(userId: userId, themeColors: const []),
 };
 
 class FakeThreadList implements ThreadList {

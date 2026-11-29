@@ -611,6 +611,10 @@ sealed class ProfileEdit with _$ProfileEdit {
   const factory ProfileEdit.pronouns([String? field0]) = ProfileEdit_Pronouns;
   const factory ProfileEdit.bio([String? field0]) = ProfileEdit_Bio;
   const factory ProfileEdit.accentColor([String? field0]) = ProfileEdit_AccentColor;
+
+  /// Two `#rrggbb` colours, top then bottom; empty clears it.
+  const factory ProfileEdit.themeColors(List<String> field0) = ProfileEdit_ThemeColors;
+  const factory ProfileEdit.avatarDecoration([String? field0]) = ProfileEdit_AvatarDecoration;
   const factory ProfileEdit.status([UserStatus? field0]) = ProfileEdit_Status;
 }
 
@@ -1076,6 +1080,12 @@ class UserCard {
 
   /// `#rrggbb`.
   final String? accentColor;
+
+  /// A profile theme's two colours, top then bottom; empty for none.
+  final List<String> themeColors;
+
+  /// A built-in avatar decoration's id.
+  final String? avatarDecoration;
   final UserStatus? status;
   final String? timeZone;
 
@@ -1090,6 +1100,8 @@ class UserCard {
     this.bio,
     this.bannerUrl,
     this.accentColor,
+    required this.themeColors,
+    this.avatarDecoration,
     this.status,
     this.timeZone,
     this.utcOffsetMinutes,
@@ -1104,6 +1116,8 @@ class UserCard {
       bio.hashCode ^
       bannerUrl.hashCode ^
       accentColor.hashCode ^
+      themeColors.hashCode ^
+      avatarDecoration.hashCode ^
       status.hashCode ^
       timeZone.hashCode ^
       utcOffsetMinutes.hashCode;
@@ -1120,6 +1134,8 @@ class UserCard {
           bio == other.bio &&
           bannerUrl == other.bannerUrl &&
           accentColor == other.accentColor &&
+          themeColors == other.themeColors &&
+          avatarDecoration == other.avatarDecoration &&
           status == other.status &&
           timeZone == other.timeZone &&
           utcOffsetMinutes == other.utcOffsetMinutes;

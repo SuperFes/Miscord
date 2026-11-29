@@ -8496,6 +8496,14 @@ impl SseDecode for crate::api::types::ProfileEdit {
                 return crate::api::types::ProfileEdit::AccentColor(var_field0);
             }
             4 => {
+                let mut var_field0 = <Vec<String>>::sse_decode(deserializer);
+                return crate::api::types::ProfileEdit::ThemeColors(var_field0);
+            }
+            5 => {
+                let mut var_field0 = <Option<String>>::sse_decode(deserializer);
+                return crate::api::types::ProfileEdit::AvatarDecoration(var_field0);
+            }
+            6 => {
                 let mut var_field0 =
                     <Option<crate::api::types::UserStatus>>::sse_decode(deserializer);
                 return crate::api::types::ProfileEdit::Status(var_field0);
@@ -9151,6 +9159,8 @@ impl SseDecode for crate::api::types::UserCard {
         let mut var_bio = <Option<String>>::sse_decode(deserializer);
         let mut var_bannerUrl = <Option<String>>::sse_decode(deserializer);
         let mut var_accentColor = <Option<String>>::sse_decode(deserializer);
+        let mut var_themeColors = <Vec<String>>::sse_decode(deserializer);
+        let mut var_avatarDecoration = <Option<String>>::sse_decode(deserializer);
         let mut var_status = <Option<crate::api::types::UserStatus>>::sse_decode(deserializer);
         let mut var_timeZone = <Option<String>>::sse_decode(deserializer);
         let mut var_utcOffsetMinutes = <Option<i32>>::sse_decode(deserializer);
@@ -9162,6 +9172,8 @@ impl SseDecode for crate::api::types::UserCard {
             bio: var_bio,
             banner_url: var_bannerUrl,
             accent_color: var_accentColor,
+            theme_colors: var_themeColors,
+            avatar_decoration: var_avatarDecoration,
             status: var_status,
             time_zone: var_timeZone,
             utc_offset_minutes: var_utcOffsetMinutes,
@@ -10618,8 +10630,14 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::ProfileEdit {
             crate::api::types::ProfileEdit::AccentColor(field0) => {
                 [3.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::types::ProfileEdit::Status(field0) => {
+            crate::api::types::ProfileEdit::ThemeColors(field0) => {
                 [4.into_dart(), field0.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::types::ProfileEdit::AvatarDecoration(field0) => {
+                [5.into_dart(), field0.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::types::ProfileEdit::Status(field0) => {
+                [6.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
             _ => {
                 unimplemented!("");
@@ -11341,6 +11359,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::UserCard {
             self.bio.into_into_dart().into_dart(),
             self.banner_url.into_into_dart().into_dart(),
             self.accent_color.into_into_dart().into_dart(),
+            self.theme_colors.into_into_dart().into_dart(),
+            self.avatar_decoration.into_into_dart().into_dart(),
             self.status.into_into_dart().into_dart(),
             self.time_zone.into_into_dart().into_dart(),
             self.utc_offset_minutes.into_into_dart().into_dart(),
@@ -12504,8 +12524,16 @@ impl SseEncode for crate::api::types::ProfileEdit {
                 <i32>::sse_encode(3, serializer);
                 <Option<String>>::sse_encode(field0, serializer);
             }
-            crate::api::types::ProfileEdit::Status(field0) => {
+            crate::api::types::ProfileEdit::ThemeColors(field0) => {
                 <i32>::sse_encode(4, serializer);
+                <Vec<String>>::sse_encode(field0, serializer);
+            }
+            crate::api::types::ProfileEdit::AvatarDecoration(field0) => {
+                <i32>::sse_encode(5, serializer);
+                <Option<String>>::sse_encode(field0, serializer);
+            }
+            crate::api::types::ProfileEdit::Status(field0) => {
+                <i32>::sse_encode(6, serializer);
                 <Option<crate::api::types::UserStatus>>::sse_encode(field0, serializer);
             }
             _ => {
@@ -13019,6 +13047,8 @@ impl SseEncode for crate::api::types::UserCard {
         <Option<String>>::sse_encode(self.bio, serializer);
         <Option<String>>::sse_encode(self.banner_url, serializer);
         <Option<String>>::sse_encode(self.accent_color, serializer);
+        <Vec<String>>::sse_encode(self.theme_colors, serializer);
+        <Option<String>>::sse_encode(self.avatar_decoration, serializer);
         <Option<crate::api::types::UserStatus>>::sse_encode(self.status, serializer);
         <Option<String>>::sse_encode(self.time_zone, serializer);
         <Option<i32>>::sse_encode(self.utc_offset_minutes, serializer);

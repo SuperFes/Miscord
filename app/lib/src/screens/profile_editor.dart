@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,6 +8,7 @@ import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import '../widgets/avatar.dart';
+import '../widgets/decorations.dart';
 import '../widgets/emoji_picker.dart';
 import '../widgets/profile_card.dart';
 
@@ -14,6 +16,20 @@ import '../widgets/profile_card.dart';
 const accentSwatches = [
   '#5865f2', '#7c5cff', '#eb459e', '#ed4245', '#f47b67', //
   '#faa61a', '#fee75c', '#57f287', '#3ba55d', '#45ddc0', '#00b0f4',
+];
+
+/// Ready-made profile themes, top colour then bottom.
+const themeSwatches = [
+  ('Sunset', ['#ff7a59', '#8e2de2']),
+  ('Ocean', ['#00c6ff', '#0040c0']),
+  ('Forest', ['#1d5e4a', '#8cc152']),
+  ('Candy', ['#f857a6', '#ff9a5a']),
+  ('Dusk', ['#2c3e70', '#fd746c']),
+  ('Mint', ['#2bc48a', '#38d9f9']),
+  ('Grape', ['#5b00c8', '#e100ff']),
+  ('Ember', ['#c31432', '#f5af19']),
+  ('Nebula', ['#3a1c71', '#d76d77']),
+  ('Steel', ['#5a6b7d', '#1f262e']),
 ];
 
 /// Matches `BIO_MAX` in `miscord_core::profiles`.
@@ -59,6 +75,8 @@ class _ProfileEditorState extends State<ProfileEditor> {
   final _accentText = TextEditingController();
   String _statusEmoji = '';
   String? _accent;
+  List<String> _theme = const [];
+  String? _decoration;
   _Picture? _avatar;
   _Picture? _banner;
 
@@ -104,6 +122,8 @@ class _ProfileEditorState extends State<ProfileEditor> {
     _statusEmoji = card?.status?.emoji ?? '';
     _accent = card?.accentColor;
     _accentText.text = _accent ?? '';
+    _theme = card?.themeColors ?? const [];
+    _decoration = card?.avatarDecoration;
     _avatar = null;
     _banner = null;
   }
@@ -126,6 +146,8 @@ class _ProfileEditorState extends State<ProfileEditor> {
         if (_value(_pronouns) != saved.pronouns) ProfileEdit.pronouns(_value(_pronouns)),
         if (_value(_bio) != saved.bio) ProfileEdit.bio(_value(_bio)),
         if (_accent != saved.accentColor) ProfileEdit.accentColor(_accent),
+        if (!listEquals(_theme, saved.themeColors)) ProfileEdit.themeColors(_theme),
+        if (_decoration != saved.avatarDecoration) ProfileEdit.avatarDecoration(_decoration),
         if (status?.emoji != saved.status?.emoji || status?.text != saved.status?.text) ProfileEdit.status(status),
       ],
     ];
@@ -205,6 +227,8 @@ class _ProfileEditorState extends State<ProfileEditor> {
       bio: _value(_bio),
       bannerUrl: _banner == null ? saved?.bannerUrl : null,
       accentColor: _accent,
+      themeColors: _theme,
+      avatarDecoration: _decoration,
       status: status,
       timeZone: saved?.timeZone,
       utcOffsetMinutes: saved?.utcOffsetMinutes,
@@ -388,6 +412,18 @@ class _ProfileEditorState extends State<ProfileEditor> {
           text: _accentText,
           onChanged: (hex) => setState(() => _accent = hex),
         ),
+        label('PROFILE THEME', hint: 'Two colours down your card'),
+        ThemeColorsPicker(enabled: extras, value: _theme, onChanged: (colors) => setState(() => _theme = colors)),
+        label('AVATAR DECORATION', hint: 'Plays when someone opens your card'),
+        DecorationPicker(
+          enabled: extras,
+          userId: _me,
+          name: displayName(_me, _value(_name)),
+          avatarUrl: _avatar == null ? _saved?.avatarUrl : null,
+          colors: decorationColors(theme: _theme, accent: _accent, fallback: c.accent),
+          value: _decoration,
+          onChanged: (id) => setState(() => _decoration = id),
+        ),
         label('STATUS'),
         Row(
           children: [
@@ -519,6 +555,212 @@ class AccentPicker extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The ready-made profile themes, "none", and two colours of your own.
+class ThemeColorsPicker extends StatefulWidget {
+  const ThemeColorsPicker({super.key, required this.enabled, required this.value, required this.onChanged});
+
+  final bool enabled;
+
+  /// Two `#rrggbb` colours, or none.
+  final List<String> value;
+  final ValueChanged<List<String>> onChanged;
+
+  @override
+  State<ThemeColorsPicker> createState() => _ThemeColorsPickerState();
+}
+
+class _ThemeColorsPickerState extends State<ThemeColorsPicker> {
+  final _top = TextEditingController();
+  final _bottom = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _fill();
+  }
+
+  @override
+  void didUpdateWidget(ThemeColorsPicker old) {
+    super.didUpdateWidget(old);
+    if (!listEquals(old.value, widget.value) && !listEquals(widget.value, _typed)) _fill();
+  }
+
+  void _fill() {
+    _top.text = widget.value.firstOrNull ?? '';
+    _bottom.text = widget.value.length == 2 ? widget.value.last : '';
+  }
+
+  /// The two boxes' colours, when both hold one.
+  List<String>? get _typed {
+    final top = _top.text.trim().toLowerCase();
+    final bottom = _bottom.text.trim().toLowerCase();
+    return AccentPicker._hex.hasMatch(top) && AccentPicker._hex.hasMatch(bottom) ? [top, bottom] : null;
+  }
+
+  @override
+  void dispose() {
+    _top.dispose();
+    _bottom.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    void pick(List<String> colors) {
+      widget.onChanged(colors);
+      setState(_fill);
+    }
+
+    Widget swatch(String name, List<String> colors) {
+      final selected = listEquals(widget.value, colors);
+      final shown = [...colors.map(parseHexColor).nonNulls];
+      return Tooltip(
+        message: name,
+        child: InkWell(
+          onTap: widget.enabled ? () => pick(colors) : null,
+          customBorder: context.shapes.control(8),
+          child: Container(
+            width: 44,
+            height: 30,
+            decoration: ShapeDecoration(
+              color: shown.isEmpty ? c.sidebar : null,
+              gradient: shown.length == 2
+                  ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: shown)
+                  : null,
+              shape: context.shapes
+                  .control(8)
+                  .copyWith(
+                    side: BorderSide(color: selected ? c.text : c.border, width: selected ? 2.5 : 1),
+                  ),
+            ),
+            child: shown.isEmpty ? Icon(Icons.block_rounded, size: 16, color: c.textFaint) : null,
+          ),
+        ),
+      );
+    }
+
+    Widget box(TextEditingController controller, String hint) => SizedBox(
+      width: 110,
+      child: TextField(
+        controller: controller,
+        enabled: widget.enabled,
+        decoration: InputDecoration(
+          hintText: hint,
+          isDense: true,
+          filled: true,
+          fillColor: c.sidebar,
+          border: ShapeInputBorder(context.shapes.field()),
+        ),
+        onChanged: (_) {
+          if (_typed case final typed?) widget.onChanged(typed);
+          if (_top.text.trim().isEmpty && _bottom.text.trim().isEmpty) widget.onChanged(const []);
+        },
+      ),
+    );
+
+    return Opacity(
+      opacity: widget.enabled ? 1 : 0.5,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [swatch('No theme', const []), for (final (name, colors) in themeSwatches) swatch(name, colors)],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              box(_top, 'Top'),
+              Icon(Icons.arrow_downward_rounded, size: 16, color: c.textFaint),
+              box(_bottom, 'Bottom'),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The built-in avatar decorations, each tried on your own avatar.
+class DecorationPicker extends StatelessWidget {
+  const DecorationPicker({
+    super.key,
+    required this.enabled,
+    required this.userId,
+    required this.name,
+    required this.avatarUrl,
+    required this.colors,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final bool enabled;
+  final String userId;
+  final String name;
+  final String? avatarUrl;
+  final List<Color> colors;
+  final String? value;
+  final ValueChanged<String?> onChanged;
+
+  static const _avatar = 40.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    Widget tile(AvatarDecoration? decoration) {
+      final selected = value == decoration?.id;
+      return Tooltip(
+        message: decoration?.name ?? 'No decoration',
+        child: Material(
+          color: selected ? c.selected : c.sidebar,
+          shape: context.shapes
+              .control(10)
+              .copyWith(
+                side: BorderSide(color: selected ? c.accent : c.border, width: selected ? 2 : 1),
+              ),
+          child: InkWell(
+            onTap: enabled ? () => onChanged(decoration?.id) : null,
+            customBorder: context.shapes.control(10),
+            child: SizedBox(
+              width: 76,
+              height: 84,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  DecoratedAvatar(
+                    // Each tile is its own sample, so a new pick plays at once.
+                    key: ValueKey((decoration?.id, selected)),
+                    decoration: decoration?.id,
+                    size: _avatar,
+                    colors: colors,
+                    playOnShow: selected,
+                    child: Avatar(userId: userId, name: name, mxc: avatarUrl, size: _avatar),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    decoration?.name ?? 'None',
+                    style: TextStyle(color: selected ? c.text : c.textMuted, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Opacity(
+      opacity: enabled ? 1 : 0.5,
+      child: Wrap(spacing: 8, runSpacing: 8, children: [tile(null), for (final d in avatarDecorations) tile(d)]),
     );
   }
 }

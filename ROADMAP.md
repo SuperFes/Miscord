@@ -255,11 +255,18 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
   - [x] Themes, light mode, accent colours and following the desktop (above)
   - [ ] Gradient themes, like Nitro's client themes: two or three colours
         washed across the app's surfaces, built in and in theme files
-  - [ ] Profile themes: two profile colours for a gradient card and banner
+  - [x] Profile themes: two profile colours for a gradient card and banner
         edge, beside the existing accent
   - [ ] Avatar decorations and profile effects: frames around an avatar and
         animated effects on a profile card, from a built-in set (and theme
         files), shown wherever Miscord draws the avatar
+    - [x] Seven animated frames (aurora, neon, orbit, sparkles, bubbles,
+          halo, crown) in the profile's colours, on profile cards; they
+          play when a card opens and on hover, and stay still for reduced
+          motion
+    - [ ] In the member list, messages and the user panel (needs a cache
+          of others' profiles)
+    - [ ] Profile effects across the whole card
   - [ ] Nameplates: a picture or gradient behind your name in member lists
   - [ ] Server tags: wear a server's short tag and badge next to your name
         everywhere, in the server's colours. Where your flair and the

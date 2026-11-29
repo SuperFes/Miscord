@@ -1,0 +1,127 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/media.dart';
+import 'package:miscord/src/rust/api/types.dart';
+import 'package:miscord/src/screens/profile_editor.dart';
+import 'package:miscord/src/theme.dart';
+import 'package:miscord/src/widgets/decorations.dart';
+
+import 'screenshots/fake_client.dart';
+
+class _EditingClient extends FakeClient {
+  final edits = <ProfileEdit>[];
+
+  @override
+  Future<void> editProfile({required ProfileEdit edit}) async => edits.add(edit);
+}
+
+Widget _app(Widget child) => MaterialApp(
+  theme: buildTheme(Brightness.dark),
+  home: MediaScope(cache: MediaCache(FixtureMedia()), child: child),
+);
+
+void main() {
+  group('decoration colours', () {
+    const fallback = Color(0xFF5865F2);
+
+    test('come from the profile theme first', () {
+      final colors = decorationColors(theme: ['#ff0000', '#0000ff'], accent: '#00ff00', fallback: fallback);
+      expect(colors, hasLength(3));
+      expect(colors.first, const Color(0xFFFF0000));
+      expect(colors.last, const Color(0xFF0000FF));
+    });
+
+    test('then the accent, with a neighbouring hue to go with it', () {
+      final colors = decorationColors(accent: '#00ff00', fallback: fallback);
+      expect(colors.first, const Color(0xFF00FF00));
+      expect(colors.last, isNot(colors.first));
+    });
+
+    test('then the app\'s accent', () {
+      expect(decorationColors(fallback: fallback).first, fallback);
+    });
+  });
+
+  testWidgets('a decoration plays when shown, then rests', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        const Center(
+          child: DecoratedAvatar(
+            decoration: 'aurora',
+            size: 40,
+            colors: [Colors.red, Colors.green, Colors.blue],
+            playOnShow: true,
+            child: SizedBox.square(dimension: 40),
+          ),
+        ),
+      ),
+    );
+    expect(tester.hasRunningAnimations, isTrue, reason: 'playing');
+    await tester.pumpAndSettle();
+    expect(tester.hasRunningAnimations, isFalse, reason: 'resting');
+  });
+
+  testWidgets('a decoration stays still for those who want less motion', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        const MediaQuery(
+          data: MediaQueryData(disableAnimations: true),
+          child: Center(
+            child: DecoratedAvatar(
+              decoration: 'orbit',
+              size: 40,
+              colors: [Colors.red, Colors.green, Colors.blue],
+              playOnShow: true,
+              child: SizedBox.square(dimension: 40),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('an unknown decoration draws nothing', (tester) async {
+    await tester.pumpWidget(
+      _app(const DecoratedAvatar(decoration: 'from-the-future', size: 40, colors: [], child: Text('avatar'))),
+    );
+    expect(find.text('avatar'), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is CustomPaint && w.foregroundPainter is DecorationPainter), findsNothing);
+  });
+
+  testWidgets('the editor saves a profile theme and a decoration', (tester) async {
+    tester.view.physicalSize = const Size(1100, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final client = _EditingClient();
+    await tester.pumpWidget(_app(ProfileEditor(client: client)));
+    await tester.pump();
+    await tester.pump();
+
+    await tester.tap(find.byTooltip('Sunset'));
+    await tester.tap(find.byTooltip('Halo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save changes'));
+    await tester.pumpAndSettle();
+
+    expect(client.edits, hasLength(2));
+    expect(client.edits, contains(const ProfileEdit.themeColors(['#ff7a59', '#8e2de2'])));
+    expect(client.edits, contains(const ProfileEdit.avatarDecoration('halo')));
+  });
+
+  testWidgets('typed theme colours count once both are colours', (tester) async {
+    List<String>? picked;
+    await tester.pumpWidget(
+      _app(
+        Material(
+          child: ThemeColorsPicker(enabled: true, value: const [], onChanged: (c) => picked = c),
+        ),
+      ),
+    );
+    final boxes = find.byType(TextField);
+    await tester.enterText(boxes.first, '#112233');
+    expect(picked, isNull);
+    await tester.enterText(boxes.last, '#AABBCC');
+    expect(picked, ['#112233', '#aabbcc']);
+  });
+}

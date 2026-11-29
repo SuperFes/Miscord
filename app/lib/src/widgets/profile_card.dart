@@ -7,7 +7,9 @@ import '../presence.dart';
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
+import '../themes.dart' show readableOn;
 import 'avatar.dart';
+import 'decorations.dart';
 import 'notify_menu.dart' show showContextMenu;
 import 'roles.dart';
 
@@ -282,7 +284,11 @@ class ProfileCardView extends StatelessWidget {
     final card = this.card;
     final shown = displayName(userId, name);
     final accent = parseHexColor(card?.accentColor);
-    final bannerColor = accent ?? userColor(userId);
+    // A profile theme: two colours washed down the card, like Nitro's.
+    final theme = [...?card?.themeColors.map(parseHexColor).nonNulls];
+    final themed = theme.length == 2;
+    final bannerColor = accent ?? (themed ? theme.first : userColor(userId));
+    final buttonColor = accent ?? (themed ? theme.last : c.accent);
     final shape = context.shapes.corners(
       sheet ? const BorderRadius.vertical(top: Radius.circular(16)) : BorderRadius.circular(12),
     );
@@ -357,116 +363,175 @@ class ProfileCardView extends StatelessWidget {
         width: sheet || panel ? null : profileCardWidth,
         clipBehavior: Clip.antiAlias,
         decoration: ShapeDecoration(
-          shape: shape.copyWith(side: BorderSide(color: accent?.withValues(alpha: 0.6) ?? c.border)),
-          // An accent colour tints the whole card, like Discord's profile themes.
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color.alphaBlend((accent ?? c.panel).withValues(alpha: 0.28), c.panel), c.panel],
-          ),
+          shape: themed ? shape : shape.copyWith(side: BorderSide(color: accent?.withValues(alpha: 0.6) ?? c.border)),
+          // The theme's colours edge the card; an accent alone tints its top.
+          gradient: themed
+              ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: theme)
+              : LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color.alphaBlend((accent ?? c.panel).withValues(alpha: 0.28), c.panel), c.panel],
+                ),
           shadows: sheet || panel
               ? null
               : const [BoxShadow(color: Color(0x66000000), blurRadius: 24, offset: Offset(0, 8))],
         ),
-        child: Stack(
-          children: [
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(
-                  height: _bannerHeight,
-                  child: switch ((banner, bannerUrl)) {
-                    (final ImageProvider image, _) => Image(image: image, fit: BoxFit.cover),
-                    (null, final String url) => MxcImage(
-                      mxc: url,
-                      size: profileCardWidth * 2,
-                      placeholder: ColoredBox(color: bannerColor),
-                    ),
-                    _ => ColoredBox(color: bannerColor),
-                  },
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, _avatarSize / 2 + 8, 16, 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SelectableText(
-                        shown,
-                        style: TextStyle(color: c.text, fontWeight: FontWeight.w800, fontSize: 20),
+        // Inside the edge, the theme shows through the card's own colour, so
+        // the app's text still reads on it.
+        padding: themed ? const EdgeInsets.all(3) : null,
+        child: _ThemeWash(
+          colors: themed ? theme : null,
+          shape: shape,
+          child: Stack(
+            children: [
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    height: _bannerHeight,
+                    child: switch ((banner, bannerUrl)) {
+                      (final ImageProvider image, _) => Image(image: image, fit: BoxFit.cover),
+                      (null, final String url) => MxcImage(
+                        mxc: url,
+                        size: profileCardWidth * 2,
+                        placeholder: ColoredBox(color: bannerColor),
                       ),
-                      const SizedBox(height: 2),
-                      Wrap(
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          GestureDetector(
-                            onTap: () => Clipboard.setData(ClipboardData(text: userId)),
-                            child: Tooltip(
-                              message: 'Copy user ID',
-                              child: Text(userId, style: TextStyle(color: c.textMuted, fontSize: 13)),
+                      _ => ColoredBox(color: bannerColor),
+                    },
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, _avatarSize / 2 + 8, 16, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SelectableText(
+                          shown,
+                          style: TextStyle(color: c.text, fontWeight: FontWeight.w800, fontSize: 20),
+                        ),
+                        const SizedBox(height: 2),
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            GestureDetector(
+                              onTap: () => Clipboard.setData(ClipboardData(text: userId)),
+                              child: Tooltip(
+                                message: 'Copy user ID',
+                                child: Text(userId, style: TextStyle(color: c.textMuted, fontSize: 13)),
+                              ),
                             ),
+                            if (card?.pronouns case final pronouns?)
+                              Text('  ·  $pronouns', style: TextStyle(color: c.textMuted, fontSize: 13)),
+                            if (presence != null)
+                              Text(
+                                '  ·  ${activityLabel(presence)}',
+                                style: TextStyle(color: c.textMuted, fontSize: 13),
+                              ),
+                          ],
+                        ),
+                        if (status != null) ...[const SizedBox(height: 10), _StatusBubble(status: status)],
+                        if (details.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                            decoration: ShapeDecoration(
+                              color: c.chat.withValues(alpha: 0.7),
+                              shape: context.shapes.surface(8),
+                            ),
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: details),
                           ),
-                          if (card?.pronouns case final pronouns?)
-                            Text('  ·  $pronouns', style: TextStyle(color: c.textMuted, fontSize: 13)),
-                          if (presence != null)
-                            Text('  ·  ${activityLabel(presence)}', style: TextStyle(color: c.textMuted, fontSize: 13)),
                         ],
-                      ),
-                      if (status != null) ...[const SizedBox(height: 10), _StatusBubble(status: status)],
-                      if (details.isNotEmpty) ...[
-                        const SizedBox(height: 12),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                          decoration: ShapeDecoration(
-                            color: c.chat.withValues(alpha: 0.7),
-                            shape: context.shapes.surface(8),
+                        if (onMessage != null || onEdit != null) ...[
+                          const SizedBox(height: 14),
+                          SizedBox(
+                            width: double.infinity,
+                            child: onEdit != null
+                                ? OutlinedButton.icon(
+                                    onPressed: onEdit,
+                                    icon: const Icon(Icons.edit_rounded, size: 18),
+                                    label: const Text('Edit profile'),
+                                  )
+                                : FilledButton.icon(
+                                    onPressed: onMessage,
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: buttonColor,
+                                      foregroundColor: readableOn(buttonColor),
+                                    ),
+                                    icon: const Icon(Icons.chat_bubble_rounded, size: 18),
+                                    label: Text('Message $shown', maxLines: 1, overflow: TextOverflow.ellipsis),
+                                  ),
                           ),
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: details),
-                        ),
+                        ],
                       ],
-                      if (onMessage != null || onEdit != null) ...[
-                        const SizedBox(height: 14),
-                        SizedBox(
-                          width: double.infinity,
-                          child: onEdit != null
-                              ? OutlinedButton.icon(
-                                  onPressed: onEdit,
-                                  icon: const Icon(Icons.edit_rounded, size: 18),
-                                  label: const Text('Edit profile'),
-                                )
-                              : FilledButton.icon(
-                                  onPressed: onMessage,
-                                  style: FilledButton.styleFrom(backgroundColor: accent ?? c.accent),
-                                  icon: const Icon(Icons.chat_bubble_rounded, size: 18),
-                                  label: Text('Message $shown', maxLines: 1, overflow: TextOverflow.ellipsis),
-                                ),
-                        ),
-                      ],
-                    ],
+                    ),
+                  ),
+                ],
+              ),
+              Positioned(
+                left: 12,
+                top: _bannerHeight - _avatarSize / 2,
+                child: Container(
+                  padding: const EdgeInsets.all(5),
+                  decoration: ShapeDecoration(
+                    shape: context.shapes.avatar(_avatarSize + 10),
+                    color: Color.alphaBlend(
+                      (themed ? theme.first : accent ?? c.panel).withValues(alpha: themed ? 0.35 : 0.2),
+                      c.panel,
+                    ),
+                  ),
+                  child: DecoratedAvatar(
+                    decoration: card?.avatarDecoration,
+                    size: _avatarSize,
+                    colors: decorationColors(
+                      theme: card?.themeColors ?? const [],
+                      accent: card?.accentColor,
+                      fallback: c.accent,
+                    ),
+                    playOnShow: true,
+                    child: avatar != null
+                        ? ShapeClip(
+                            shape: context.shapes.avatar(_avatarSize),
+                            child: Image(image: avatar!, width: _avatarSize, height: _avatarSize, fit: BoxFit.cover),
+                          )
+                        : PresenceAvatar(userId: userId, name: shown, mxc: avatarUrl, size: _avatarSize),
                   ),
                 ),
-              ],
-            ),
-            Positioned(
-              left: 12,
-              top: _bannerHeight - _avatarSize / 2,
-              child: Container(
-                padding: const EdgeInsets.all(5),
-                decoration: ShapeDecoration(
-                  shape: context.shapes.avatar(_avatarSize + 10),
-                  color: Color.alphaBlend((accent ?? c.panel).withValues(alpha: 0.2), c.panel),
-                ),
-                child: avatar != null
-                    ? ShapeClip(
-                        shape: context.shapes.avatar(_avatarSize),
-                        child: Image(image: avatar!, width: _avatarSize, height: _avatarSize, fit: BoxFit.cover),
-                      )
-                    : PresenceAvatar(userId: userId, name: shown, mxc: avatarUrl, size: _avatarSize),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
+      ),
+    );
+  }
+}
+
+/// The card's body over a profile theme: the card's colour, thinned so the
+/// theme glows through it, top colour to bottom.
+class _ThemeWash extends StatelessWidget {
+  const _ThemeWash({required this.colors, required this.shape, required this.child});
+
+  final List<Color>? colors;
+  final ShapeBorder shape;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = this.colors;
+    if (colors == null) return child;
+    final c = context.colors;
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        shape: shape,
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [for (final color in colors) Color.alphaBlend(c.panel.withValues(alpha: 0.72), color)],
+        ),
+      ),
+      child: ClipPath(
+        clipper: ShapeBorderClipper(shape: shape),
+        child: child,
       ),
     );
   }

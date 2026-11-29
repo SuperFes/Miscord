@@ -4910,6 +4910,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 3:
         return ProfileEdit_AccentColor(dco_decode_opt_String(raw[1]));
       case 4:
+        return ProfileEdit_ThemeColors(dco_decode_list_String(raw[1]));
+      case 5:
+        return ProfileEdit_AvatarDecoration(dco_decode_opt_String(raw[1]));
+      case 6:
         return ProfileEdit_Status(dco_decode_opt_box_autoadd_user_status(raw[1]));
       default:
         throw Exception("unreachable");
@@ -5335,7 +5339,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   UserCard dco_decode_user_card(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 10) throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
+    if (arr.length != 12) throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
     return UserCard(
       userId: dco_decode_String(arr[0]),
       displayName: dco_decode_opt_String(arr[1]),
@@ -5344,9 +5348,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       bio: dco_decode_opt_String(arr[4]),
       bannerUrl: dco_decode_opt_String(arr[5]),
       accentColor: dco_decode_opt_String(arr[6]),
-      status: dco_decode_opt_box_autoadd_user_status(arr[7]),
-      timeZone: dco_decode_opt_String(arr[8]),
-      utcOffsetMinutes: dco_decode_opt_box_autoadd_i_32(arr[9]),
+      themeColors: dco_decode_list_String(arr[7]),
+      avatarDecoration: dco_decode_opt_String(arr[8]),
+      status: dco_decode_opt_box_autoadd_user_status(arr[9]),
+      timeZone: dco_decode_opt_String(arr[10]),
+      utcOffsetMinutes: dco_decode_opt_box_autoadd_i_32(arr[11]),
     );
   }
 
@@ -6638,6 +6644,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         var var_field0 = sse_decode_opt_String(deserializer);
         return ProfileEdit_AccentColor(var_field0);
       case 4:
+        var var_field0 = sse_decode_list_String(deserializer);
+        return ProfileEdit_ThemeColors(var_field0);
+      case 5:
+        var var_field0 = sse_decode_opt_String(deserializer);
+        return ProfileEdit_AvatarDecoration(var_field0);
+      case 6:
         var var_field0 = sse_decode_opt_box_autoadd_user_status(deserializer);
         return ProfileEdit_Status(var_field0);
       default:
@@ -7129,6 +7141,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_bio = sse_decode_opt_String(deserializer);
     var var_bannerUrl = sse_decode_opt_String(deserializer);
     var var_accentColor = sse_decode_opt_String(deserializer);
+    var var_themeColors = sse_decode_list_String(deserializer);
+    var var_avatarDecoration = sse_decode_opt_String(deserializer);
     var var_status = sse_decode_opt_box_autoadd_user_status(deserializer);
     var var_timeZone = sse_decode_opt_String(deserializer);
     var var_utcOffsetMinutes = sse_decode_opt_box_autoadd_i_32(deserializer);
@@ -7140,6 +7154,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       bio: var_bio,
       bannerUrl: var_bannerUrl,
       accentColor: var_accentColor,
+      themeColors: var_themeColors,
+      avatarDecoration: var_avatarDecoration,
       status: var_status,
       timeZone: var_timeZone,
       utcOffsetMinutes: var_utcOffsetMinutes,
@@ -8285,8 +8301,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case ProfileEdit_AccentColor(field0: final field0):
         sse_encode_i_32(3, serializer);
         sse_encode_opt_String(field0, serializer);
-      case ProfileEdit_Status(field0: final field0):
+      case ProfileEdit_ThemeColors(field0: final field0):
         sse_encode_i_32(4, serializer);
+        sse_encode_list_String(field0, serializer);
+      case ProfileEdit_AvatarDecoration(field0: final field0):
+        sse_encode_i_32(5, serializer);
+        sse_encode_opt_String(field0, serializer);
+      case ProfileEdit_Status(field0: final field0):
+        sse_encode_i_32(6, serializer);
         sse_encode_opt_box_autoadd_user_status(field0, serializer);
     }
   }
@@ -8661,6 +8683,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_String(self.bio, serializer);
     sse_encode_opt_String(self.bannerUrl, serializer);
     sse_encode_opt_String(self.accentColor, serializer);
+    sse_encode_list_String(self.themeColors, serializer);
+    sse_encode_opt_String(self.avatarDecoration, serializer);
     sse_encode_opt_box_autoadd_user_status(self.status, serializer);
     sse_encode_opt_String(self.timeZone, serializer);
     sse_encode_opt_box_autoadd_i_32(self.utcOffsetMinutes, serializer);

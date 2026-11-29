@@ -406,6 +406,10 @@ pub struct UserCard {
     pub banner_url: Option<String>,
     /// `#rrggbb`.
     pub accent_color: Option<String>,
+    /// A profile theme's two colours, top then bottom; empty for none.
+    pub theme_colors: Vec<String>,
+    /// A built-in avatar decoration's id.
+    pub avatar_decoration: Option<String>,
     pub status: Option<UserStatus>,
     pub time_zone: Option<String>,
     /// Their time zone's offset from UTC now, for their local time.
@@ -422,6 +426,8 @@ impl From<miscord_core::profiles::UserCard> for UserCard {
             bio: c.bio,
             banner_url: c.banner_url,
             accent_color: c.accent_color,
+            theme_colors: c.theme_colors,
+            avatar_decoration: c.avatar_decoration,
             status: c.status.map(|s| UserStatus { emoji: s.emoji, text: s.text }),
             time_zone: c.time_zone,
             utc_offset_minutes: c.utc_offset_minutes,
@@ -436,6 +442,9 @@ pub enum ProfileEdit {
     Pronouns(Option<String>),
     Bio(Option<String>),
     AccentColor(Option<String>),
+    /// Two `#rrggbb` colours, top then bottom; empty clears it.
+    ThemeColors(Vec<String>),
+    AvatarDecoration(Option<String>),
     Status(Option<UserStatus>),
 }
 
@@ -447,6 +456,8 @@ impl From<ProfileEdit> for miscord_core::profiles::ProfileEdit {
             ProfileEdit::Pronouns(v) => Self::Pronouns(v),
             ProfileEdit::Bio(v) => Self::Bio(v),
             ProfileEdit::AccentColor(v) => Self::AccentColor(v),
+            ProfileEdit::ThemeColors(v) => Self::ThemeColors(v),
+            ProfileEdit::AvatarDecoration(v) => Self::AvatarDecoration(v),
             ProfileEdit::Status(v) => Self::Status(v.map(|s| Status { emoji: s.emoji, text: s.text })),
         }
     }
