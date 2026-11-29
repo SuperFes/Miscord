@@ -1,43 +1,18 @@
 //! Channel member lists, grouped by role.
 
-use matrix_sdk::deserialized_responses::RawAnySyncOrStrippedState;
-use matrix_sdk::ruma::events::StateEventType;
 use matrix_sdk::ruma::events::room::power_levels::UserPowerLevel;
-use matrix_sdk::{Client, Room, RoomMemberships};
+use matrix_sdk::{Client, RoomMemberships};
 use miscord_model::members::{Member, MemberGroup, Power, group_members, member_role};
-use miscord_model::roles::{ROLES_EVENT_TYPE, RolesConfig};
-use serde::Deserialize;
+use miscord_model::roles::RolesConfig;
 
 use crate::session::{Error, Result};
 
-#[derive(Deserialize)]
-struct StateContent<T> {
-    content: T,
-}
-
-/// The server's `com.miscord.roles`, if it has one we can read.
-async fn roles_config(server: &Room) -> Option<RolesConfig> {
-    let raw = server.get_state_event(StateEventType::from(ROLES_EVENT_TYPE), "").await.ok()??;
-    let json = match raw {
-        RawAnySyncOrStrippedState::Sync(raw) => raw.json().get().to_owned(),
-        RawAnySyncOrStrippedState::Stripped(raw) => raw.json().get().to_owned(),
-    };
-    serde_json::from_str::<StateContent<RolesConfig>>(&json).ok().map(|s| s.content)
-}
-
-/// Joined members of `room_id`, grouped by role. `server_id` is the space
-/// whose Miscord roles name the groups; without it, groups come from power
-/// levels alone. The first call for a room may fetch the member list.
-pub async fn member_groups(client: &Client, room_id: &str, server_id: Option<&str>) -> Result<Vec<MemberGroup>> {
-    let get = |id: &str| -> Result<Room> {
-        let parsed = matrix_sdk::ruma::OwnedRoomId::try_from(id)?;
-        client.get_room(&parsed).ok_or_else(|| Error::UnknownRoom(id.to_owned()))
-    };
-    let room = get(room_id)?;
-    let roles = match server_id.map(get).transpose()? {
-        Some(server) => roles_config(&server).await,
-        None => None,
-    };
+/// Joined members of `room_id`, grouped by role. `roles` are those of the
+/// room's server, which name the groups; without them, groups come from
+/// power levels alone. The first call for a room may fetch the member list.
+pub async fn member_groups(client: &Client, room_id: &str, roles: Option<&RolesConfig>) -> Result<Vec<MemberGroup>> {
+    let parsed = matrix_sdk::ruma::OwnedRoomId::try_from(room_id)?;
+    let room = client.get_room(&parsed).ok_or_else(|| Error::UnknownRoom(room_id.to_owned()))?;
     let creators = room.creators().unwrap_or_default();
 
     let members = room
@@ -58,7 +33,7 @@ pub async fn member_groups(client: &Client, room_id: &str, server_id: Option<&st
                 user_id: m.user_id().to_string(),
                 name: m.name().to_owned(),
                 avatar_url: m.avatar_url().map(|u| u.to_string()),
-                role: member_role(roles.as_ref(), m.user_id().as_str(), power, creator),
+                role: member_role(roles, m.user_id().as_str(), power, creator),
             }
         })
         .collect();

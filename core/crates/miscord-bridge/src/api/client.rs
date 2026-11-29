@@ -14,9 +14,9 @@ use tokio::task::JoinHandle;
 use futures_util::StreamExt;
 
 use crate::api::types::{
-    AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, MutualServer, NotifyLevel,
-    PresenceStatus, PrivacySettings, Profile, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, SessionEvent, SignOut,
-    SyncStatus, UserCard, UserPresence,
+    AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, MutualServer, NotifyLevel, Permission,
+    PresenceStatus, PrivacySettings, Profile, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerRoles, SessionEvent, SignOut,
+    SyncStatus, UserCard, UserPresence, to_flags,
 };
 use crate::frb_generated::StreamSink;
 
@@ -485,11 +485,64 @@ impl MiscordClient {
         Ok(on_runtime(async move { session.create_category(&server_id, &name, private).await }).await?)
     }
 
-    /// Makes a channel or category private, or opens it to the server
-    /// again; a category's channels follow it.
-    pub async fn set_private(&self, server_id: String, room_id: String, private: bool) -> anyhow::Result<()> {
+    /// Makes a channel or category private, for people added to it and
+    /// members of `roles`, or opens it to the server again; a category's
+    /// channels follow it.
+    pub async fn set_private(
+        &self,
+        server_id: String,
+        room_id: String,
+        private: bool,
+        roles: Vec<String>,
+    ) -> anyhow::Result<()> {
         let session = self.session.clone();
-        Ok(on_runtime(async move { session.set_private(&server_id, &room_id, private).await }).await?)
+        Ok(on_runtime(async move { session.set_private(&server_id, &room_id, private, &roles).await }).await?)
+    }
+
+    /// A server's roles, most senior first, and whether we may change them.
+    pub async fn server_roles(&self, server_id: String) -> anyhow::Result<ServerRoles> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.server_roles(&server_id).await }).await?.into())
+    }
+
+    /// Creates a role (no `role_id`) at the bottom, or changes one. Returns its ID.
+    pub async fn save_role(
+        &self,
+        server_id: String,
+        role_id: Option<String>,
+        name: String,
+        color: Option<String>,
+        permissions: Vec<Permission>,
+    ) -> anyhow::Result<String> {
+        let session = self.session.clone();
+        let flags = to_flags(&permissions);
+        Ok(on_runtime(async move {
+            session.save_role(&server_id, role_id.as_deref(), &name, color.as_deref(), flags).await
+        })
+        .await?)
+    }
+
+    pub async fn delete_role(&self, server_id: String, role_id: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.delete_role(&server_id, &role_id).await }).await?)
+    }
+
+    /// Puts a server's roles in order, most senior first.
+    pub async fn reorder_roles(&self, server_id: String, senior_first: Vec<String>) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.reorder_roles(&server_id, &senior_first).await }).await?)
+    }
+
+    /// Gives people a role, or takes it away.
+    pub async fn set_role_members(
+        &self,
+        server_id: String,
+        role_id: String,
+        user_ids: Vec<String>,
+        has: bool,
+    ) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_role_members(&server_id, &role_id, &user_ids, has).await }).await?)
     }
 
     /// Adds people to a private channel or category.

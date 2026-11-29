@@ -177,35 +177,48 @@ fn child_request(client: &Client, open_to: Option<&RoomId>, parent: &RoomId) -> 
     let mut request = CreateRoom::new();
     request.preset = Some(RoomPreset::PrivateChat);
     request.initial_state = vec![
-        InitialStateEvent::with_empty_state_key(RoomJoinRulesEventContent::new(join_rule(open_to))).to_raw_any(),
+        InitialStateEvent::with_empty_state_key(RoomJoinRulesEventContent::new(join_rule(open_to.as_slice())))
+            .to_raw_any(),
         InitialStateEvent::new(parent.to_owned(), canonical_parent(via)).to_raw_any(),
     ];
     Ok(request)
 }
 
-/// Members of `open_to` may join; only people invited, when `None`.
-fn join_rule(open_to: Option<&RoomId>) -> JoinRule {
-    match open_to {
-        Some(room) => JoinRule::Restricted(Restricted::new(vec![AllowRule::room_membership(room.to_owned())])),
-        None => JoinRule::Invite,
+/// Members of any of `open_to` may join; only people invited, when empty.
+fn join_rule(open_to: &[&RoomId]) -> JoinRule {
+    if open_to.is_empty() {
+        return JoinRule::Invite;
     }
+    JoinRule::Restricted(Restricted::new(
+        open_to.iter().map(|room| AllowRule::room_membership((*room).to_owned())).collect(),
+    ))
 }
 
-/// Opens a channel or category to members of `open_to`, or keeps it to
-/// people added to it when `None`. People already in it stay.
-pub async fn set_open_to(room: &Room, open_to: Option<&RoomId>) -> Result<()> {
+/// Opens a channel or category to members of `open_to` (the server, a
+/// category or role rooms), or keeps it to people added to it when that's
+/// empty. People already in it stay.
+pub async fn set_open_to(room: &Room, open_to: &[&RoomId]) -> Result<()> {
     room.send_state_event(RoomJoinRulesEventContent::new(join_rule(open_to))).await?;
     Ok(())
 }
 
 /// Whether members of `space` may join `room`, by its join rule.
 pub fn open_to_members_of(room: &Room, space: &RoomId) -> bool {
+    open_to(room).iter().any(|id| id == space)
+}
+
+/// The rooms whose members may join `room`, by its join rule.
+pub fn open_to(room: &Room) -> Vec<OwnedRoomId> {
     match room.join_rule() {
         Some(JoinRule::Restricted(r) | JoinRule::KnockRestricted(r)) => r
             .allow
             .iter()
-            .any(|a| matches!(a, AllowRule::RoomMembership(m) if m.room_id == space)),
-        _ => false,
+            .filter_map(|a| match a {
+                AllowRule::RoomMembership(m) => Some(m.room_id.clone()),
+                _ => None,
+            })
+            .collect(),
+        _ => Vec::new(),
     }
 }
 
@@ -410,7 +423,7 @@ pub async fn fetch_look(client: &Client, room_id: &RoomId) -> Result<Look> {
     Ok(parse_look(&fetched_content(client, room_id).await?))
 }
 
-fn valid_color(c: &str) -> bool {
+pub(crate) fn valid_color(c: &str) -> bool {
     c.len() == 7 && c.starts_with('#') && c[1..].chars().all(|ch| ch.is_ascii_hexdigit())
 }
 
@@ -521,6 +534,8 @@ pub struct RoomSettings {
     pub private: bool,
     /// We may add people to it.
     pub can_invite: bool,
+    /// Private channels and categories: the roles whose members may join.
+    pub roles: Vec<String>,
     /// Servers only: Miscord's banner and accent colour.
     pub banner_url: Option<String>,
     pub accent_color: Option<String>,
@@ -545,6 +560,7 @@ pub async fn settings(room: &Room) -> Result<RoomSettings> {
         can_change_access: can(StateEventType::RoomJoinRules),
         private: false,
         can_invite: levels.as_ref().is_some_and(|l| l.user_can_invite(me)),
+        roles: Vec::new(),
         banner_url: look.banner_url,
         accent_color: look.accent_color,
         can_change_look: can(StateEventType::from(LOOK_EVENT)),

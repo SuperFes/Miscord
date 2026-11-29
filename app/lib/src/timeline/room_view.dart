@@ -44,6 +44,7 @@ class RoomView extends StatefulWidget {
     this.onMessage,
     this.onEditProfile,
     this.packsVersion = 0,
+    this.membersVersion = 0,
     this.direct = false,
     this.group = false,
     this.openThread,
@@ -79,6 +80,9 @@ class RoomView extends StatefulWidget {
 
   /// Changes when packs may have changed, to load them again.
   final int packsVersion;
+
+  /// Changes when roles may have changed, to load the members again.
+  final int membersVersion;
 
   /// A DM, and whether it's a group one.
   final bool direct;
@@ -179,8 +183,9 @@ class _RoomViewState extends State<RoomView> {
     }
     if (moved) {
       _open();
-    } else if (old.packsVersion != widget.packsVersion) {
-      _loadPacks(widget.roomId);
+    } else {
+      if (old.packsVersion != widget.packsVersion) _loadPacks(widget.roomId);
+      if (old.membersVersion != widget.membersVersion) _loadMembers(widget.roomId);
     }
     if (moved || old.openThread != widget.openThread) _showRequestedThread();
   }

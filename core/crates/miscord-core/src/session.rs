@@ -206,6 +206,7 @@ pub struct Session {
     presence: Arc<crate::presence::Presences>,
     presence_handler: AtomicBool,
     looks: Arc<crate::servers::LookCache>,
+    roles: Arc<crate::roles::RolesCache>,
 }
 
 /// Shared with the notification handler, which outlives a borrow of the session.
@@ -273,11 +274,12 @@ fn signature(server: &crate::model::spaces::Server) -> Vec<String> {
 }
 
 /// Joins a channel or category we were added to; a category's channels
-/// that its members join come along.
-async fn let_in(client: &Client, room_id: &str) -> Result<()> {
+/// that its members join come along. Whether it's a category is for the
+/// caller to say: a room just joined doesn't know its type until it syncs.
+pub(crate) async fn let_in(client: &Client, room_id: &str, category: bool) -> Result<()> {
     let room_id = matrix_sdk::ruma::OwnedRoomId::try_from(room_id)?;
-    let room = client.join_room_by_id(&room_id).await?;
-    if !room.is_space() {
+    client.join_room_by_id(&room_id).await?;
+    if !category {
         return Ok(());
     }
     let (rooms, _) = hierarchy(client, room_id.as_str()).await?;
@@ -378,6 +380,7 @@ impl Session {
             closed_dms: Default::default(),
             presence: Default::default(),
             presence_handler: AtomicBool::new(false),
+            roles: Default::default(),
             looks: Default::default(),
         }
     }
@@ -705,8 +708,11 @@ impl Session {
                     .chain(s.categories.iter().map(|c| c.space_id.as_str()))
             })
             .collect();
-        let (mine, others): (Vec<_>, Vec<_>) =
-            std::mem::take(&mut list.invites).into_iter().partition(|i| ours.contains(i.room_id.as_str()));
+        // A role's room, which a role we were given comes with.
+        let role_rooms = self.roles.role_rooms(all.servers.iter().map(|s| s.space_id.as_str()));
+        let (mine, others): (Vec<_>, Vec<_>) = std::mem::take(&mut list.invites)
+            .into_iter()
+            .partition(|i| ours.contains(i.room_id.as_str()) || role_rooms.contains_key(&i.room_id));
         list.invites = others;
         for invite in mine {
             if !self.letting_in.lock().unwrap().insert(invite.room_id.clone()) {
@@ -714,8 +720,13 @@ impl Session {
             }
             let client = self.client.clone();
             let letting_in = self.letting_in.clone();
+            let server = role_rooms.get(&invite.room_id).cloned();
             tokio::spawn(async move {
-                if let Err(e) = let_in(&client, &invite.room_id).await {
+                let result = match &server {
+                    Some(server) => crate::roles::take_role(&client, server, &invite.room_id).await,
+                    None => let_in(&client, &invite.room_id, invite.kind == crate::model::spaces::RoomKind::Space).await,
+                };
+                if let Err(e) = result {
                     warn!(room_id = %invite.room_id, "couldn't accept being added: {e}");
                 }
                 letting_in.lock().unwrap().remove(&invite.room_id);
@@ -763,6 +774,7 @@ impl Session {
         // Sliding sync doesn't bring servers' looks; the cache has them.
         let spaces: Vec<String> = list.servers.iter().map(|s| s.space_id.clone()).collect();
         self.looks.fill(&self.client, &spaces).await;
+        self.roles.fill(&self.client, &spaces).await;
         for server in &mut list.servers {
             if let Some(look) = self.looks.get(&server.space_id) {
                 server.banner_url = look.banner_url;
@@ -847,15 +859,21 @@ impl Session {
         // Servers' looks, whichever part of a sync response they come in.
         use matrix_sdk::ruma::events::{AnySyncStateEvent, AnySyncTimelineEvent};
         use matrix_sdk::ruma::serde::Raw;
-        let looks = self.looks.clone();
+        let (looks, roles) = (self.looks.clone(), self.roles.clone());
         self.client.add_event_handler(move |event: Raw<AnySyncTimelineEvent>, room: matrix_sdk::Room| {
-            let looks = looks.clone();
-            async move { looks.handle_event(room.room_id(), event.json().get()) }
+            let (looks, roles) = (looks.clone(), roles.clone());
+            async move {
+                looks.handle_event(room.room_id(), event.json().get());
+                roles.handle_event(room.room_id(), event.json().get());
+            }
         });
-        let looks = self.looks.clone();
+        let (looks, roles) = (self.looks.clone(), self.roles.clone());
         self.client.add_event_handler(move |event: Raw<AnySyncStateEvent>, room: matrix_sdk::Room| {
-            let looks = looks.clone();
-            async move { looks.handle_event(room.room_id(), event.json().get()) }
+            let (looks, roles) = (looks.clone(), roles.clone());
+            async move {
+                looks.handle_event(room.room_id(), event.json().get());
+                roles.handle_event(room.room_id(), event.json().get());
+            }
         });
     }
 
@@ -1147,6 +1165,9 @@ impl Session {
         // Private channels are encrypted even in servers anyone can join.
         let encrypted = private || crate::servers::encrypts_channels(&server);
         let room = crate::servers::create_channel(&self.client, open_to, &parent, name, kind, encrypted).await?;
+        if let Some(config) = self.roles.get(server_id).filter(|c| !c.roles.is_empty()) {
+            crate::roles::apply(&config, std::slice::from_ref(&room)).await;
+        }
         let id = room.room_id().to_string();
         self.wait_for_server(server_id, |s| s.all_channels().any(|c| c.room_id == id && c.joined)).await;
         Ok(id)
@@ -1176,11 +1197,11 @@ impl Session {
             .any(|c| c.space_id == category && c.private)
     }
 
-    /// Makes a channel or category private, so only people added to it see
-    /// it, or opens it to everyone in the server again. A category's
-    /// channels follow it, unless they're private themselves. Nobody
-    /// already in it is taken out.
-    pub async fn set_private(&self, server_id: &str, room_id: &str, private: bool) -> Result<()> {
+    /// Makes a channel or category private, so only people added to it and
+    /// members of `roles` see it, or opens it to everyone in the server
+    /// again. A category's channels follow it, unless they're private
+    /// themselves. Nobody already in it is taken out.
+    pub async fn set_private(&self, server_id: &str, room_id: &str, private: bool, roles: &[String]) -> Result<()> {
         let server = self.joined_room(server_id)?;
         let room = self.joined_room(room_id)?;
         let (category, channels): (Option<String>, Vec<String>) = {
@@ -1201,17 +1222,25 @@ impl Session {
                 ),
             }
         };
-        let open_to = match (private, &category) {
-            (true, _) => None,
-            (false, Some(category)) => Some(self.joined_room(category)?),
-            (false, None) => Some(server.clone()),
+        let open_to: Vec<matrix_sdk::ruma::OwnedRoomId> = match (private, &category) {
+            (true, _) => {
+                let config = crate::roles::fetch(&self.client, server.room_id()).await?;
+                roles
+                    .iter()
+                    .filter_map(|id| config.role(id)?.room.as_deref())
+                    .map(matrix_sdk::ruma::OwnedRoomId::try_from)
+                    .collect::<std::result::Result<_, _>>()?
+            }
+            (false, Some(category)) => vec![self.joined_room(category)?.room_id().to_owned()],
+            (false, None) => vec![server.room_id().to_owned()],
         };
-        crate::servers::set_open_to(&room, open_to.as_ref().map(|r| r.room_id())).await?;
+        let open_to: Vec<&matrix_sdk::ruma::RoomId> = open_to.iter().map(|id| id.as_ref()).collect();
+        crate::servers::set_open_to(&room, &open_to).await?;
         // A category's channels open to whoever may see the category.
         let (from, to) = if private { (server.room_id(), room.room_id()) } else { (room.room_id(), server.room_id()) };
         for channel in channels.iter().filter_map(|id| self.joined_room(id).ok()) {
             if crate::servers::open_to_members_of(&channel, from)
-                && let Err(e) = crate::servers::set_open_to(&channel, Some(to)).await
+                && let Err(e) = crate::servers::set_open_to(&channel, &[to]).await
             {
                 warn!(channel = %channel.room_id(), "couldn't follow its category: {e}");
             }
@@ -1230,6 +1259,202 @@ impl Session {
         let room = self.joined_room(room_id)?;
         for user in users {
             room.invite_user_by_id(&OwnedUserId::try_from(user.as_str())?).await?;
+        }
+        Ok(())
+    }
+
+    /// A server's roles, fresh from the homeserver, and whether we may
+    /// change them.
+    pub async fn server_roles(&self, server_id: &str) -> Result<(crate::model::roles::RolesConfig, bool)> {
+        let server = self.joined_room(server_id)?;
+        let config = crate::roles::fetch(&self.client, server.room_id()).await?;
+        self.roles.set(server_id, config.clone());
+        let event = matrix_sdk::ruma::events::StateEventType::from(crate::model::roles::ROLES_EVENT_TYPE);
+        let can = server.power_levels().await.is_ok_and(|l| l.user_can_send_state(server.own_user_id(), event));
+        Ok((config, can))
+    }
+
+    /// Saves a server's roles and writes them into the power levels of its
+    /// categories, the channels we're in and its role rooms.
+    async fn store_roles(&self, server_id: &str, config: &crate::model::roles::RolesConfig) -> Result<()> {
+        let server = self.joined_room(server_id)?;
+        let categories: Vec<String> = self
+            .servers
+            .borrow()
+            .servers
+            .iter()
+            .filter(|s| s.space_id == server_id)
+            .flat_map(|s| s.categories.iter().map(|c| c.space_id.clone()))
+            .collect();
+        let rooms: Vec<matrix_sdk::Room> = categories
+            .iter()
+            .chain(config.roles.iter().filter_map(|r| r.room.as_ref()))
+            .filter_map(|id| self.joined_room(id).ok())
+            .filter(|r| r.state() == matrix_sdk::RoomState::Joined)
+            .chain(self.server_rooms(server_id))
+            .collect();
+        crate::roles::save_and_apply(&server, config, &rooms).await?;
+        self.roles.set(server_id, config.clone());
+        Ok(())
+    }
+
+    /// Creates a role, or changes one's name, colour and permissions. A new
+    /// role goes at the bottom, just above everyone, with a room of its
+    /// own. Returns its ID. `everyone` takes only permissions.
+    pub async fn save_role(
+        &self,
+        server_id: &str,
+        role_id: Option<&str>,
+        name: &str,
+        color: Option<&str>,
+        permissions: crate::model::roles::Permissions,
+    ) -> Result<String> {
+        use crate::model::roles::{EVERYONE, Role};
+        let server = self.joined_room(server_id)?;
+        let name = name.trim();
+        let color = color.map(str::trim).filter(|c| !c.is_empty()).map(str::to_lowercase);
+        if let Some(c) = &color
+            && !crate::servers::valid_color(c)
+        {
+            return Err(Error::Invalid(format!("{c} isn't a #rrggbb colour")));
+        }
+        if name.is_empty() && role_id != Some(EVERYONE) {
+            return Err(Error::Invalid("a role needs a name".into()));
+        }
+        let mut config = crate::roles::fetch(&self.client, server.room_id()).await?;
+        let existing = role_id.and_then(|id| config.roles.iter().position(|r| r.id == id));
+        let id = match (role_id, existing) {
+            (Some(_), Some(at)) => {
+                let role = &mut config.roles[at];
+                if role.id != EVERYONE {
+                    role.name = name.to_owned();
+                    role.color = color;
+                }
+                role.permissions = permissions;
+                role.id.clone()
+            }
+            (Some(EVERYONE), None) => {
+                config.roles.push(Role {
+                    id: EVERYONE.into(),
+                    name: "@everyone".into(),
+                    color: None,
+                    position: 0,
+                    permissions,
+                    room: None,
+                });
+                EVERYONE.to_owned()
+            }
+            (Some(id), None) => return Err(Error::Invalid(format!("no role {id}"))),
+            (None, _) => {
+                let room = crate::roles::create_role_room(self.client.clone(), server.clone(), name.to_owned()).await?;
+                for role in config.roles.iter_mut().filter(|r| r.id != EVERYONE) {
+                    role.position += 1;
+                }
+                let id = room.room_id().to_string();
+                config.roles.push(Role {
+                    id: id.clone(),
+                    name: name.to_owned(),
+                    color,
+                    position: 1,
+                    permissions,
+                    room: Some(id.clone()),
+                });
+                id
+            }
+        };
+        self.store_roles(server_id, &config).await?;
+        Ok(id)
+    }
+
+    /// Deletes a role: nobody has it any more, and private channels it
+    /// opened are for the people added to them (and other roles) alone.
+    pub async fn delete_role(&self, server_id: &str, role_id: &str) -> Result<()> {
+        let server = self.joined_room(server_id)?;
+        let mut config = crate::roles::fetch(&self.client, server.room_id()).await?;
+        let Some(role) = config.role(role_id).cloned() else { return Ok(()) };
+        config.remove_role(role_id);
+        self.store_roles(server_id, &config).await?;
+        if let Some(role_room) = role.room.as_deref() {
+            let categories: Vec<String> = self
+                .servers
+                .borrow()
+                .servers
+                .iter()
+                .filter(|s| s.space_id == server_id)
+                .flat_map(|s| s.categories.iter().map(|c| c.space_id.clone()))
+                .collect();
+            let rooms = categories.iter().filter_map(|id| self.joined_room(id).ok()).chain(self.server_rooms(server_id));
+            for room in rooms {
+                let open_to = crate::servers::open_to(&room);
+                if !open_to.iter().any(|id| id.as_str() == role_room) {
+                    continue;
+                }
+                let rest: Vec<&matrix_sdk::ruma::RoomId> =
+                    open_to.iter().filter(|id| id.as_str() != role_room).map(|id| id.as_ref()).collect();
+                if let Err(e) = crate::servers::set_open_to(&room, &rest).await {
+                    warn!(room = %room.room_id(), "couldn't close it to a deleted role: {e}");
+                }
+            }
+            if let Ok(room) = self.joined_room(role_room) {
+                room.leave().await?;
+            }
+        }
+        self.refresh_servers().await;
+        Ok(())
+    }
+
+    /// Puts a server's roles in order, most senior first.
+    pub async fn reorder_roles(&self, server_id: &str, senior_first: &[String]) -> Result<()> {
+        let server = self.joined_room(server_id)?;
+        let mut config = crate::roles::fetch(&self.client, server.room_id()).await?;
+        config.reorder(senior_first);
+        self.store_roles(server_id, &config).await
+    }
+
+    /// Gives people a role, or takes it from them. They're added to its
+    /// room, which lets them into the private channels it opens; taking it
+    /// away also takes them out of channels nothing else lets them into.
+    pub async fn set_role_members(&self, server_id: &str, role_id: &str, users: &[String], has: bool) -> Result<()> {
+        let server = self.joined_room(server_id)?;
+        let mut config = crate::roles::fetch(&self.client, server.room_id()).await?;
+        let role = config.role(role_id).cloned().ok_or_else(|| Error::Invalid(format!("no role {role_id}")))?;
+        for user in users {
+            config.set_role(user, role_id, has);
+        }
+        self.store_roles(server_id, &config).await?;
+        let Some(role_room) = role.room.as_deref().and_then(|id| self.joined_room(id).ok()) else {
+            return Ok(());
+        };
+        let users: Vec<OwnedUserId> = users.iter().map(|u| OwnedUserId::try_from(u.as_str())).collect::<std::result::Result<_, _>>()?;
+        crate::roles::set_role_room_members(&role_room, &users, has).await;
+        if !has {
+            let categories: Vec<String> = self
+                .servers
+                .borrow()
+                .servers
+                .iter()
+                .filter(|s| s.space_id == server_id)
+                .flat_map(|s| s.categories.iter().map(|c| c.space_id.clone()))
+                .collect();
+            let rooms: Vec<matrix_sdk::Room> =
+                categories.iter().filter_map(|id| self.joined_room(id).ok()).chain(self.server_rooms(server_id)).collect();
+            let gates: Vec<(String, Vec<String>)> = rooms
+                .iter()
+                .map(|r| (r.room_id().to_string(), crate::servers::open_to(r).iter().map(|id| id.to_string()).collect()))
+                .collect();
+            for user in &users {
+                for lost in crate::roles::lost_rooms(&config, user.as_str(), &gates) {
+                    let Some(room) = rooms.iter().find(|r| r.room_id().as_str() == lost) else { continue };
+                    use matrix_sdk::ruma::events::room::member::MembershipState;
+                    let in_it = matches!(
+                        room.get_member(user).await,
+                        Ok(Some(m)) if matches!(m.membership(), MembershipState::Join | MembershipState::Invite)
+                    );
+                    if in_it && let Err(e) = room.kick_user(user, Some("No longer has the role")).await {
+                        warn!(%user, room = %lost, "couldn't take them out with the role: {e}");
+                    }
+                }
+            }
         }
         Ok(())
     }
@@ -1357,11 +1582,27 @@ impl Session {
 
     /// What a server's or channel's settings page shows.
     pub async fn room_settings(&self, room_id: &str) -> Result<crate::servers::RoomSettings> {
-        let mut settings = crate::servers::settings(&self.joined_room(room_id)?).await?;
+        let room = self.joined_room(room_id)?;
+        let mut settings = crate::servers::settings(&room).await?;
+        let server = self.servers.borrow().servers.iter().find_map(|s| {
+            (s.categories.iter().any(|c| c.space_id == room_id) || s.all_channels().any(|c| c.room_id == room_id))
+                .then(|| s.space_id.clone())
+        });
         settings.private = self.servers.borrow().servers.iter().any(|s| {
             s.categories.iter().any(|c| c.space_id == room_id && c.private)
                 || s.all_channels().any(|c| c.room_id == room_id && c.private)
         });
+        if settings.private
+            && let Some(config) = server.and_then(|s| self.roles.get(&s))
+        {
+            let open_to = crate::servers::open_to(&room);
+            settings.roles = config
+                .roles
+                .iter()
+                .filter(|r| r.room.as_deref().is_some_and(|id| open_to.iter().any(|o| o.as_str() == id)))
+                .map(|r| r.id.clone())
+                .collect();
+        }
         Ok(settings)
     }
 
@@ -1849,7 +2090,14 @@ impl Session {
     }
 
     pub async fn member_groups(&self, room_id: &str, server_id: Option<&str>) -> Result<Vec<MemberGroup>> {
-        crate::members::member_groups(&self.client, room_id, server_id).await
+        let roles = match server_id {
+            Some(id) => match self.roles.get(id) {
+                Some(config) => Some(config),
+                None => self.server_roles(id).await.ok().map(|r| r.0),
+            },
+            None => None,
+        };
+        crate::members::member_groups(&self.client, room_id, roles.as_ref()).await
     }
 
     /// Log out on the server and delete local data.
@@ -1902,7 +2150,7 @@ async fn forget_sync_v2_to_device_token(data_dir: &Path, passphrase: Option<&str
     }
 }
 
-fn parse_via(via: &[String]) -> Result<Vec<OwnedServerName>> {
+pub(crate) fn parse_via(via: &[String]) -> Result<Vec<OwnedServerName>> {
     Ok(via.iter().map(|s| s.parse()).collect::<Result<_, _>>()?)
 }
 

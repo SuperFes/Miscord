@@ -443,12 +443,16 @@ class AccentPicker extends StatelessWidget {
     required this.value,
     required this.text,
     required this.onChanged,
+    this.noneLabel = 'No accent',
   });
 
   final bool enabled;
   final String? value;
   final TextEditingController text;
   final ValueChanged<String?> onChanged;
+
+  /// The tooltip of the swatch for no colour.
+  final String noneLabel;
 
   static final _hex = RegExp(r'^#[0-9a-fA-F]{6}$');
 
@@ -464,7 +468,7 @@ class AccentPicker extends StatelessWidget {
       final selected = value == hex;
       final color = parseHexColor(hex);
       return Tooltip(
-        message: hex ?? 'No accent',
+        message: hex ?? noneLabel,
         child: InkWell(
           onTap: enabled ? () => pick(hex) : null,
           customBorder: const CircleBorder(),

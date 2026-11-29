@@ -270,8 +270,12 @@ gets as close as it can and says what's different.
         category's channels are for its members, and follow it when it
         changes. Adding people invites them, and Miscord accepts invites
         to its own servers' rooms by itself
-  - [ ] Roles: let a role (rather than people one by one) into a private
-        channel
+  - [x] Roles: let a role (rather than people one by one) into a private
+        channel or category. Each role has a hidden room of its own that
+        its members are in, and the channel is restricted to that room, so
+        every Matrix client and server honours it. Miscord accepts the role
+        room's invite by itself and joins what the role opens; taking the
+        role away takes people out of what only it opened
   - [x] Delete a channel (out of the server for everyone, and left), or a
         category (its channels move to the top, as on Discord)
   - [ ] Close and tombstone a deleted channel, so its members lose it too
@@ -287,10 +291,22 @@ gets as close as it can and says what's different.
         category names too
   - [ ] Icon, privacy and join rules, slow mode, per-channel permission
         overrides, announcement-only
-- [ ] **Roles and permissions**: create, rename, colour and order roles,
-      show them separately in the member list, make them mentionable;
-      a permissions grid written back to `m.room.power_levels` on the
-      server and its channels; assign roles to members
+- [~] **Roles and permissions**
+  - [x] Create, rename, colour, reorder (drag) and delete roles from server
+        settings; @everyone's permissions; give and take roles. Roles live
+        in `com.miscord.roles`, and Miscord writes them into
+        `m.room.power_levels` on the server, its categories and channels.
+        It never touches anyone at or above its own level, and where only
+        admins have a power, the room keeps what it had (raised above
+        every role), so moderators made in other clients keep their powers
+  - [x] Member lists grouped by role and names in role colours, from the
+        same event
+  - [ ] Give roles from the member list and profile card
+  - [ ] Mentionable roles (`@Moderator`)
+  - [ ] Per-channel permission overrides (`com.miscord.overrides`, already
+        compiled into power levels; no UI yet)
+  - [ ] New admins join role rooms by themselves (only admins there when
+        a role is made are added to it)
 - [ ] **Members**: per-server nicknames and avatars, kick, ban and unban
       (across the server's channels), timeouts, a member search
 - [ ] **Invites**

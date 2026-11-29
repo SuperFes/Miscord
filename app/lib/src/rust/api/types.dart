@@ -9,8 +9,8 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'types.freezed.dart';
 
-// These functions are ignored because they are not marked as `pub`: `visible`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These functions are ignored because they are not marked as `pub`: `from_flags`, `to_flags`, `visible`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 /// A page of the account's website.
 enum AccountPage { account, sessions }
@@ -524,6 +524,23 @@ enum NotifyLevel {
   static Future<NotifyLevel> default_() => RustLib.instance.api.crateApiTypesNotifyLevelDefault();
 }
 
+/// Something a role lets its members do.
+enum Permission {
+  sendMessages,
+  addReactions,
+  connectVoice,
+  manageMessages,
+  manageChannels,
+  mentionEveryone,
+  invite,
+  kick,
+  ban,
+  manageRoles,
+
+  /// Everything, including what Miscord doesn't list.
+  administrator,
+}
+
 /// Our own status, as chosen.
 enum PresenceStatus {
   online,
@@ -679,6 +696,9 @@ class RoomSettings {
   /// We may add people to it.
   final bool canInvite;
 
+  /// Private channels and categories: the roles whose members may join.
+  final List<String> roles;
+
   /// Servers only: Miscord's banner and accent colour.
   final String? bannerUrl;
   final String? accentColor;
@@ -697,6 +717,7 @@ class RoomSettings {
     required this.canChangeAccess,
     required this.private,
     required this.canInvite,
+    required this.roles,
     this.bannerUrl,
     this.accentColor,
     required this.canChangeLook,
@@ -716,6 +737,7 @@ class RoomSettings {
       canChangeAccess.hashCode ^
       private.hashCode ^
       canInvite.hashCode ^
+      roles.hashCode ^
       bannerUrl.hashCode ^
       accentColor.hashCode ^
       canChangeLook.hashCode;
@@ -737,6 +759,7 @@ class RoomSettings {
           canChangeAccess == other.canChangeAccess &&
           private == other.private &&
           canInvite == other.canInvite &&
+          roles == other.roles &&
           bannerUrl == other.bannerUrl &&
           accentColor == other.accentColor &&
           canChangeLook == other.canChangeLook;
@@ -922,6 +945,65 @@ class ServerList {
           directMessages == other.directMessages &&
           closedDirectMessages == other.closedDirectMessages &&
           invites == other.invites;
+}
+
+/// One of a server's roles.
+class ServerRole {
+  final String id;
+  final String name;
+
+  /// `#rrggbb`
+  final String? color;
+  final List<Permission> permissions;
+
+  /// User IDs, sorted.
+  final List<String> members;
+
+  /// `@everyone`: every member has it, and it has only permissions.
+  final bool everyone;
+
+  const ServerRole({
+    required this.id,
+    required this.name,
+    this.color,
+    required this.permissions,
+    required this.members,
+    required this.everyone,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^ name.hashCode ^ color.hashCode ^ permissions.hashCode ^ members.hashCode ^ everyone.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ServerRole &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          color == other.color &&
+          permissions == other.permissions &&
+          members == other.members &&
+          everyone == other.everyone;
+}
+
+/// A server's roles, most senior first and `@everyone` last.
+class ServerRoles {
+  final List<ServerRole> roles;
+
+  /// We may create, change and hand out roles.
+  final bool canManage;
+
+  const ServerRoles({required this.roles, required this.canManage});
+
+  @override
+  int get hashCode => roles.hashCode ^ canManage.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ServerRoles && runtimeType == other.runtimeType && roles == other.roles && canManage == other.canManage;
 }
 
 @freezed

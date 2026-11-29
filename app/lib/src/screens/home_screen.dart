@@ -29,6 +29,7 @@ import 'emoji_manager.dart';
 import 'invite_view.dart';
 import 'profile_editor.dart';
 import 'room_settings.dart';
+import 'roles_screen.dart';
 import '../widgets/profile_card.dart';
 import '../widgets/quick_switcher.dart';
 import 'settings_screen.dart';
@@ -264,6 +265,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// Bumped after managing emoji, so the open room reloads its packs.
   int _packsVersion = 0;
+
+  /// Bumped after changing roles, so the open room reloads its members.
+  int _membersVersion = 0;
 
   Future<void> _manageEmoji(EmojiSource source) async {
     await Navigator.of(context)
@@ -868,6 +872,7 @@ class _HomeScreenState extends State<HomeScreen> {
     VoidCallback? onEmoji,
     VoidCallback? onDelete,
     VoidCallback? onAddMembers,
+    VoidCallback? onRoles,
   }) => Navigator.of(context).push(
     mediaRoute<void>(
       context,
@@ -879,9 +884,18 @@ class _HomeScreenState extends State<HomeScreen> {
         onEmoji: onEmoji,
         onDelete: onDelete,
         onAddMembers: onAddMembers,
+        onRoles: onRoles,
       ),
     ),
   );
+
+  /// A server's roles; the open channel's member list reloads after, for
+  /// names in new colours.
+  Future<void> _manageRoles(String serverId) async {
+    await Navigator.of(context)
+        .push(mediaRoute<void>(context, (_) => RolesScreen(client: widget.client, serverId: serverId)));
+    if (mounted) setState(() => _membersVersion++);
+  }
 
   /// Public servers to browse and join.
   void _discover() => Navigator.of(context).push(
@@ -909,6 +923,7 @@ class _HomeScreenState extends State<HomeScreen> {
       server.spaceId,
       SettingsKind.server,
       onEmoji: () => _manageEmoji(ServerEmoji(server.spaceId, server.name ?? 'Server')),
+      onRoles: () => _manageRoles(server.spaceId),
     ),
     editChannel: (server, category, channel) => _settingsPage(
       channel.roomId,
@@ -1120,6 +1135,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         onMessage: _messageMember,
                         onEditProfile: _editProfile,
                         packsVersion: _packsVersion,
+                        membersVersion: _membersVersion,
                         channels: _channelsOf(_room?.serverId),
                         resolveRoom: _roomName,
                         onMatrixLink: _openMatrixLink,
@@ -1290,6 +1306,7 @@ class _Conversation extends StatelessWidget {
     this.membersSwipe,
     this.onOpenServer,
     this.packsVersion = 0,
+    this.membersVersion = 0,
   });
 
   final MiscordClient client;
@@ -1298,6 +1315,7 @@ class _Conversation extends StatelessWidget {
   final _OpenRoom? room;
   final ValueChanged<MessageNotification>? onOpenMessage;
   final int packsVersion;
+  final int membersVersion;
   final ValueChanged<Member>? onMessage;
   final VoidCallback? onEditProfile;
   final List<Channel> channels;
@@ -1339,6 +1357,7 @@ class _Conversation extends StatelessWidget {
       onMessage: onMessage,
       onEditProfile: onEditProfile,
       packsVersion: packsVersion,
+      membersVersion: membersVersion,
       direct: room.direct,
       group: room.group,
       openThread: room.thread,

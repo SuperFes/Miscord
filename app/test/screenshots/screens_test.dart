@@ -26,6 +26,7 @@ import 'package:miscord/src/screens/emoji_manager.dart';
 import 'package:miscord/src/screens/home_screen.dart';
 import 'package:miscord/src/screens/login_screen.dart';
 import 'package:miscord/src/screens/profile_editor.dart';
+import 'package:miscord/src/screens/roles_screen.dart';
 import 'package:miscord/src/screens/room_settings.dart';
 import 'package:miscord/src/screens/sessions_screen.dart';
 import 'package:miscord/src/screens/settings_screen.dart';
@@ -35,7 +36,7 @@ import 'package:miscord/src/timeline/message_list.dart';
 import 'package:miscord/src/timeline/threads.dart';
 import 'package:miscord/src/timeline/timeline_controller.dart';
 import 'package:miscord/src/timeline/uploads.dart';
-import 'package:miscord/src/rust/api/types.dart' show DeviceInfo, NotifyLevel;
+import 'package:miscord/src/rust/api/types.dart' show DeviceInfo, NotifyLevel, RoomSettings;
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/timeline/search.dart';
 import 'package:miscord/src/widgets/channel_list.dart';
@@ -414,7 +415,7 @@ Future<void> _renderInvitePeople(WidgetTester tester) async {
 
 /// Server settings with the server being opened up, not yet saved.
 Future<void> _renderServerSettings(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(900, 1320);
+  tester.view.physicalSize = const Size(900, 1420);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
@@ -423,7 +424,13 @@ Future<void> _renderServerSettings(WidgetTester tester) async {
       theme: _theme(),
       home: MediaScope(
         cache: MediaCache(FixtureMedia()),
-        child: RoomSettingsScreen(client: FakeClient(), roomId: '!haven', kind: SettingsKind.server, onEmoji: () {}),
+        child: RoomSettingsScreen(
+          client: FakeClient(),
+          roomId: '!haven',
+          kind: SettingsKind.server,
+          onEmoji: () {},
+          onRoles: () {},
+        ),
       ),
     ),
   );
@@ -433,6 +440,78 @@ Future<void> _renderServerSettings(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 300));
   await _settleImages(tester);
   await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/server_settings.png'));
+}
+
+Future<void> _renderRoles(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(900, 640);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: _theme(),
+      home: MediaScope(
+        cache: MediaCache(FixtureMedia()),
+        child: RolesScreen(client: FakeClient(), serverId: '!haven'),
+      ),
+    ),
+  );
+  await tester.pump();
+  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/roles.png'));
+
+  // One role open, with a change waiting to be saved.
+  tester.view.physicalSize = const Size(900, 1500);
+  await tester.tap(find.text('Moderator'));
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+  await tester.tap(find.widgetWithText(SwitchListTile, 'Ban members'));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
+  await _settleImages(tester);
+  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/role_editor.png'));
+}
+
+Future<void> _renderPrivateChannel(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(900, 760);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final client = FakeClient()
+    ..roomSettingsValue = const RoomSettings(
+      name: 'mod-chat',
+      topic: 'Reports, rule changes and who\'s on duty',
+      open: false,
+      encrypted: true,
+      listed: false,
+      canRename: true,
+      canChangeTopic: true,
+      canChangeAvatar: true,
+      canChangeAccess: true,
+      private: true,
+      canInvite: true,
+      roles: ['!role-mod'],
+      canChangeLook: true,
+    );
+  await tester.pumpWidget(
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: _theme(),
+      home: MediaScope(
+        cache: MediaCache(FixtureMedia()),
+        child: RoomSettingsScreen(
+          client: client,
+          roomId: '!modchat',
+          kind: SettingsKind.textChannel,
+          serverId: '!haven',
+          onAddMembers: () {},
+          onDelete: () {},
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+  await tester.pump();
+  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/private_channel_roles.png'));
 }
 
 class _OAuthStore extends SessionStore {
@@ -710,6 +789,10 @@ void main() {
   testWidgets('invite people to a server', _renderInvitePeople);
 
   testWidgets('server settings', _renderServerSettings);
+
+  testWidgets('roles and a role being edited', _renderRoles);
+
+  testWidgets('a private channel opened to a role', _renderPrivateChannel);
 
   testWidgets('discover', (tester) async {
     tester.view.physicalSize = const Size(1100, 760);

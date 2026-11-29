@@ -1512,12 +1512,91 @@ async fn private_channels_and_categories_are_for_people_added() {
     assert!(guest.servers().borrow().invites.is_empty());
 
     // Privacy changes either way; a category's channels follow it.
-    session.set_private(&server_id, &lobby, true).await.unwrap();
+    session.set_private(&server_id, &lobby, true, &[]).await.unwrap();
     assert!(channel(&session.servers().borrow(), &lobby).unwrap().private);
-    session.set_private(&server_id, &staff, false).await.unwrap();
+    session.set_private(&server_id, &staff, false, &[]).await.unwrap();
     let now = server(&session.servers().borrow()).unwrap();
     assert!(now.categories.iter().any(|c| c.space_id == staff && !c.private));
     wait_for(&session, "the category's channel to open up", |list| channel(list, &plans).is_some_and(|c| !c.private)).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn roles_open_private_channels_and_give_power() {
+    use miscord_core::model::roles::Permissions;
+    use miscord_core::servers::{Access, ChannelKind};
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "chief").await;
+    let friend = register(&hs, "helper").await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let guest = start(&hs, &localpart(&friend), &scratch_dir(), true).await;
+    let guest_id = friend.user_id().unwrap().to_string();
+    let server_id = session.create_server("Guild", None, Access::Invite, false).await.unwrap();
+    session.invite_to_server(&server_id, std::slice::from_ref(&guest_id)).await.unwrap();
+    wait_for(&guest, "the invite", |list| list.invites.iter().any(|i| i.room_id == server_id)).await;
+    guest.accept_invite(&server_id).await.unwrap();
+
+    let general = session.create_channel(&server_id, None, "general", ChannelKind::Text, false).await.unwrap();
+    let mods_only = session.create_channel(&server_id, None, "mod-chat", ChannelKind::Text, true).await.unwrap();
+    let staff = session.create_category(&server_id, "Staff", true).await.unwrap();
+    let desk = session.create_channel(&server_id, Some(&staff), "desk", ChannelKind::Text, false).await.unwrap();
+
+    let perms = Permissions::everyone_default() | Permissions::KICK | Permissions::MANAGE_MESSAGES;
+    let role = session.save_role(&server_id, None, "Moderator", Some("#E67E22"), perms).await.unwrap();
+    let vip = session.save_role(&server_id, None, "VIP", None, Permissions::everyone_default()).await.unwrap();
+    session.set_private(&server_id, &mods_only, true, std::slice::from_ref(&role)).await.unwrap();
+    session.set_private(&server_id, &staff, true, std::slice::from_ref(&role)).await.unwrap();
+    assert_eq!(session.room_settings(&mods_only).await.unwrap().roles, std::slice::from_ref(&role));
+    assert!(session.save_role(&server_id, None, "Bad", Some("orange"), perms).await.is_err());
+
+    // Newest role at the bottom; most senior first once reordered.
+    let (config, can) = session.server_roles(&server_id).await.unwrap();
+    assert!(can);
+    assert_eq!(config.senior_first().iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), [&role, &vip]);
+    session.reorder_roles(&server_id, &[vip.clone(), role.clone()]).await.unwrap();
+    let (config, _) = session.server_roles(&server_id).await.unwrap();
+    assert_eq!(config.senior_first()[0].id, vip);
+    assert_eq!(config.role(&role).unwrap().color.as_deref(), Some("#e67e22"));
+
+    // The role room is nobody's to see: not a channel, not a room on Home.
+    let list = session.servers().borrow().clone();
+    assert!(list.orphans.iter().all(|r| r.room_id != role));
+
+    // Giving the role lets them into what it opens, with its power.
+    session.set_role_members(&server_id, &role, std::slice::from_ref(&guest_id), true).await.unwrap();
+    let server = |list: &ServerList| list.servers.iter().find(|s| s.space_id == server_id).cloned();
+    let joined = |list: &ServerList, id: &str| server(list).is_some_and(|s| s.all_channels().any(|c| c.room_id == id && c.joined));
+    wait_for(&guest, "the role's channels", |list| {
+        joined(list, &mods_only) && joined(list, &desk) && list.invites.is_empty() && list.orphans.is_empty()
+    })
+    .await;
+    let level = |room: &str| {
+        let room = owner_room(&session, room);
+        let user = friend.user_id().unwrap().to_owned();
+        async move { room.get_member(&user).await.unwrap().map(|m| m.power_level()) }
+    };
+    for room in [&server_id, &mods_only] {
+        let mut tries = 0;
+        while level(room).await != Some(matrix_sdk::ruma::events::room::power_levels::UserPowerLevel::Int(10u32.into())) {
+            tries += 1;
+            assert!(tries < 50, "no power from the role in {room}");
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+    }
+    let groups = session.member_groups(&mods_only, Some(&server_id)).await.unwrap();
+    let mods = groups.iter().find(|g| g.name == "Moderator").expect("a Moderator group");
+    assert_eq!((mods.color.as_deref(), mods.members[0].user_id.as_str()), (Some("#e67e22"), guest_id.as_str()));
+
+    // Taking it away takes them out of what only it opened.
+    session.set_role_members(&server_id, &role, std::slice::from_ref(&guest_id), false).await.unwrap();
+    wait_for(&guest, "the role's channels to go", |list| !joined(list, &mods_only) && !joined(list, &desk)).await;
+    assert!(server(&guest.servers().borrow()).unwrap().all_channels().any(|c| c.room_id == general));
+
+    // A deleted role no longer opens anything.
+    session.delete_role(&server_id, &role).await.unwrap();
+    let (config, _) = session.server_roles(&server_id).await.unwrap();
+    assert!(config.role(&role).is_none());
+    assert!(session.room_settings(&mods_only).await.unwrap().roles.is_empty());
+    assert!(session.room_settings(&mods_only).await.unwrap().private);
 }
 
 fn owner_room(session: &Session, id: &str) -> matrix_sdk::Room {

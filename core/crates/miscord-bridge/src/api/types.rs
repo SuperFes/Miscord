@@ -3,7 +3,7 @@
 //! Kept separate from `miscord-model` so the model stays free of bridge
 //! concerns and the Dart API only changes when we mean it to.
 
-use miscord_core::model::{members, spaces};
+use miscord_core::model::{members, roles, spaces};
 use miscord_core::snapshot;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -472,6 +472,8 @@ pub struct RoomSettings {
     pub private: bool,
     /// We may add people to it.
     pub can_invite: bool,
+    /// Private channels and categories: the roles whose members may join.
+    pub roles: Vec<String>,
     /// Servers only: Miscord's banner and accent colour.
     pub banner_url: Option<String>,
     pub accent_color: Option<String>,
@@ -493,10 +495,96 @@ impl From<miscord_core::servers::RoomSettings> for RoomSettings {
             can_change_access: s.can_change_access,
             private: s.private,
             can_invite: s.can_invite,
+            roles: s.roles,
             banner_url: s.banner_url,
             accent_color: s.accent_color,
             can_change_look: s.can_change_look,
         }
+    }
+}
+
+/// Something a role lets its members do.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Permission {
+    SendMessages,
+    AddReactions,
+    ConnectVoice,
+    ManageMessages,
+    ManageChannels,
+    MentionEveryone,
+    Invite,
+    Kick,
+    Ban,
+    ManageRoles,
+    /// Everything, including what Miscord doesn't list.
+    Administrator,
+}
+
+const PERMISSIONS: [(Permission, roles::Permissions); 11] = [
+    (Permission::SendMessages, roles::Permissions::SEND_MESSAGES),
+    (Permission::AddReactions, roles::Permissions::ADD_REACTIONS),
+    (Permission::ConnectVoice, roles::Permissions::CONNECT_VOICE),
+    (Permission::ManageMessages, roles::Permissions::MANAGE_MESSAGES),
+    (Permission::ManageChannels, roles::Permissions::MANAGE_CHANNELS),
+    (Permission::MentionEveryone, roles::Permissions::MENTION_EVERYONE),
+    (Permission::Invite, roles::Permissions::INVITE),
+    (Permission::Kick, roles::Permissions::KICK),
+    (Permission::Ban, roles::Permissions::BAN),
+    (Permission::ManageRoles, roles::Permissions::MANAGE_ROLES),
+    (Permission::Administrator, roles::Permissions::ADMINISTRATOR),
+];
+
+pub(crate) fn to_flags(permissions: &[Permission]) -> roles::Permissions {
+    PERMISSIONS.iter().filter(|(p, _)| permissions.contains(p)).fold(roles::Permissions::empty(), |acc, (_, f)| acc | *f)
+}
+
+fn from_flags(flags: roles::Permissions) -> Vec<Permission> {
+    PERMISSIONS.iter().filter(|(_, f)| flags.contains(*f)).map(|(p, _)| *p).collect()
+}
+
+/// One of a server's roles.
+#[derive(Debug, Clone)]
+pub struct ServerRole {
+    pub id: String,
+    pub name: String,
+    /// `#rrggbb`
+    pub color: Option<String>,
+    pub permissions: Vec<Permission>,
+    /// User IDs, sorted.
+    pub members: Vec<String>,
+    /// `@everyone`: every member has it, and it has only permissions.
+    pub everyone: bool,
+}
+
+/// A server's roles, most senior first and `@everyone` last.
+#[derive(Debug, Clone)]
+pub struct ServerRoles {
+    pub roles: Vec<ServerRole>,
+    /// We may create, change and hand out roles.
+    pub can_manage: bool,
+}
+
+impl From<(roles::RolesConfig, bool)> for ServerRoles {
+    fn from((config, can_manage): (roles::RolesConfig, bool)) -> Self {
+        let role = |r: &roles::Role| ServerRole {
+            id: r.id.clone(),
+            name: r.name.clone(),
+            color: r.color.clone(),
+            permissions: from_flags(r.permissions),
+            members: config.holders(&r.id),
+            everyone: false,
+        };
+        let mut list: Vec<ServerRole> = config.senior_first().into_iter().map(role).collect();
+        let everyone = config.role(roles::EVERYONE).map_or_else(roles::Permissions::everyone_default, |r| r.permissions);
+        list.push(ServerRole {
+            id: roles::EVERYONE.into(),
+            name: "@everyone".into(),
+            color: None,
+            permissions: from_flags(everyone),
+            members: Vec::new(),
+            everyone: true,
+        });
+        Self { roles: list, can_manage }
     }
 }
 

@@ -35,6 +35,7 @@ class RoomSettingsScreen extends StatefulWidget {
     this.onEmoji,
     this.onDelete,
     this.onAddMembers,
+    this.onRoles,
     this.pickImage = pickPicture,
   });
 
@@ -54,6 +55,9 @@ class RoomSettingsScreen extends StatefulWidget {
 
   /// Adds people to a private channel or category.
   final VoidCallback? onAddMembers;
+
+  /// Opens the server's roles.
+  final VoidCallback? onRoles;
   final PickImage pickImage;
 
   @override
@@ -74,6 +78,12 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   bool _open = false;
   bool _listed = false;
   bool _private = false;
+
+  /// The roles whose members may join a private channel or category.
+  Set<String> _roles = {};
+
+  /// The server's roles, for opening a private channel to them.
+  List<ServerRole> _serverRoles = const [];
 
   bool get _server => widget.kind == SettingsKind.server;
   bool get _hasTopic => widget.kind != SettingsKind.category;
@@ -98,9 +108,14 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   Future<void> _load() async {
     try {
       final settings = await widget.client.roomSettings(roomId: widget.roomId);
+      final serverId = widget.serverId;
+      final roles = serverId == null || _server
+          ? null
+          : await widget.client.serverRoles(serverId: serverId).then<ServerRoles?>((r) => r, onError: (_) => null);
       if (!mounted) return;
       setState(() {
         _saved = settings;
+        _serverRoles = [...?roles?.roles.where((r) => !r.everyone)];
         _reset();
       });
     } catch (e) {
@@ -119,6 +134,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     _open = saved?.open ?? false;
     _listed = saved?.listed ?? false;
     _private = saved?.private ?? false;
+    _roles = {...?saved?.roles};
   }
 
   String get _nameValue => _name.text.trim();
@@ -130,6 +146,11 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   bool get _listedChanged => _server && _listed != _saved?.listed;
   bool get _accentChanged => _server && _accent != _saved?.accentColor;
   bool get _privateChanged => !_server && widget.serverId != null && _private != _saved?.private;
+  bool get _rolesChanged {
+    final saved = _saved?.roles ?? const [];
+    return _private && (_roles.length != saved.length || !_roles.containsAll(saved));
+  }
+
   bool get _dirty =>
       _saved != null &&
       (_nameChanged ||
@@ -139,7 +160,8 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           _listedChanged ||
           _banner != null ||
           _accentChanged ||
-          _privateChanged);
+          _privateChanged ||
+          _rolesChanged);
 
   Future<void> _save() async {
     final saved = _saved;
@@ -209,9 +231,18 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
       accent = _accent;
     }
     var private = saved.private;
-    if (_privateChanged &&
-        await attempt('Private', () => client.setPrivate(serverId: widget.serverId!, roomId: id, private: _private))) {
+    var roles = saved.roles;
+    final chosen = [
+      for (final r in _serverRoles)
+        if (_private && _roles.contains(r.id)) r.id,
+    ];
+    if ((_privateChanged || _rolesChanged) &&
+        await attempt(
+          'Private',
+          () => client.setPrivate(serverId: widget.serverId!, roomId: id, private: _private, roles: chosen),
+        )) {
       private = _private;
+      roles = chosen;
     }
     var listed = saved.listed;
     if (_listedChanged && await attempt('Discover', () => client.setServerListed(serverId: id, listed: _listed))) {
@@ -233,6 +264,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         canChangeAccess: saved.canChangeAccess,
         private: private,
         canInvite: saved.canInvite,
+        roles: roles,
         bannerUrl: bannerUrl,
         accentColor: accent,
         canChangeLook: saved.canChangeLook,
@@ -371,12 +403,42 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         PrivateSwitch(
           title: widget.kind == SettingsKind.category ? 'Private category' : 'Private channel',
           subtitle: widget.kind == SettingsKind.category
-              ? 'Only people you add can see this category, and its channels that aren\'t private themselves.'
-              : 'Only people you add can see and join this channel.',
+              ? 'Only people you add, and the roles you pick, can see this category and its channels that '
+                    'aren\'t private themselves.'
+              : 'Only people you add, and the roles you pick, can see and join this channel.',
           value: _private,
           onChanged: saved.canChangeAccess && !_saving ? (v) => setState(() => _private = v) : null,
         ),
         why(saved.canChangeAccess),
+        if (_private && _serverRoles.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Text(
+            'Roles that can see it',
+            style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Everyone with these roles is let in, and anyone given one later.',
+            style: TextStyle(color: c.textMuted, fontSize: 13),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final role in _serverRoles)
+                FilterChip(
+                  avatar: Icon(Icons.shield_rounded, size: 16, color: parseHexColor(role.color) ?? c.textMuted),
+                  label: Text(role.name),
+                  selected: _roles.contains(role.id),
+                  showCheckmark: false,
+                  onSelected: saved.canChangeAccess && !_saving
+                      ? (on) => setState(() => on ? _roles.add(role.id) : _roles.remove(role.id))
+                      : null,
+                ),
+            ],
+          ),
+        ],
         if (_privateChanged)
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -482,6 +544,21 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
             style: TextStyle(color: c.textMuted, fontSize: 12),
           ),
         ),
+        if (widget.onRoles case final onRoles?) ...[
+          gap(),
+          ListTile(
+            tileColor: c.sidebar,
+            shape: context.shapes.surface(8),
+            leading: Icon(Icons.shield_outlined, color: c.textMuted),
+            title: Text('Roles', style: TextStyle(color: c.text)),
+            subtitle: Text(
+              'Group members, give them permissions and open private channels to them',
+              style: TextStyle(color: c.textMuted, fontSize: 12),
+            ),
+            trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
+            onTap: onRoles,
+          ),
+        ],
         if (widget.onEmoji case final onEmoji?) ...[
           gap(),
           ListTile(

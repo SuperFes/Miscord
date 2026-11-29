@@ -282,6 +282,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<PackImage> dco_decode_list_pack_image(dynamic raw);
 
   @protected
+  List<Permission> dco_decode_list_permission(dynamic raw);
+
+  @protected
   List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
 
   @protected
@@ -307,6 +310,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<Server> dco_decode_list_server(dynamic raw);
+
+  @protected
+  List<ServerRole> dco_decode_list_server_role(dynamic raw);
 
   @protected
   List<ThreadItem> dco_decode_list_thread_item(dynamic raw);
@@ -390,6 +396,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PackImage dco_decode_pack_image(dynamic raw);
 
   @protected
+  Permission dco_decode_permission(dynamic raw);
+
+  @protected
   PresenceStatus dco_decode_presence_status(dynamic raw);
 
   @protected
@@ -454,6 +463,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ServerList dco_decode_server_list(dynamic raw);
+
+  @protected
+  ServerRole dco_decode_server_role(dynamic raw);
+
+  @protected
+  ServerRoles dco_decode_server_roles(dynamic raw);
 
   @protected
   SessionEvent dco_decode_session_event(dynamic raw);
@@ -765,6 +780,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<PackImage> sse_decode_list_pack_image(SseDeserializer deserializer);
 
   @protected
+  List<Permission> sse_decode_list_permission(SseDeserializer deserializer);
+
+  @protected
   List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
 
   @protected
@@ -790,6 +808,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<Server> sse_decode_list_server(SseDeserializer deserializer);
+
+  @protected
+  List<ServerRole> sse_decode_list_server_role(SseDeserializer deserializer);
 
   @protected
   List<ThreadItem> sse_decode_list_thread_item(SseDeserializer deserializer);
@@ -873,6 +894,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PackImage sse_decode_pack_image(SseDeserializer deserializer);
 
   @protected
+  Permission sse_decode_permission(SseDeserializer deserializer);
+
+  @protected
   PresenceStatus sse_decode_presence_status(SseDeserializer deserializer);
 
   @protected
@@ -937,6 +961,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ServerList sse_decode_server_list(SseDeserializer deserializer);
+
+  @protected
+  ServerRole sse_decode_server_role(SseDeserializer deserializer);
+
+  @protected
+  ServerRoles sse_decode_server_roles(SseDeserializer deserializer);
 
   @protected
   SessionEvent sse_decode_session_event(SseDeserializer deserializer);
@@ -1266,6 +1296,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_pack_image(List<PackImage> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_permission(List<Permission> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer);
 
   @protected
@@ -1291,6 +1324,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_server(List<Server> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_server_role(List<ServerRole> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_thread_item(List<ThreadItem> self, SseSerializer serializer);
@@ -1374,6 +1410,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_pack_image(PackImage self, SseSerializer serializer);
 
   @protected
+  void sse_encode_permission(Permission self, SseSerializer serializer);
+
+  @protected
   void sse_encode_presence_status(PresenceStatus self, SseSerializer serializer);
 
   @protected
@@ -1438,6 +1477,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_server_list(ServerList self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_server_role(ServerRole self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_server_roles(ServerRoles self, SseSerializer serializer);
 
   @protected
   void sse_encode_session_event(SessionEvent self, SseSerializer serializer);

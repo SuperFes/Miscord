@@ -6,6 +6,7 @@ import 'package:miscord/src/media.dart';
 import 'package:miscord/src/rust/api/types.dart';
 import 'package:miscord/src/screens/home_screen.dart';
 import 'package:miscord/src/screens/profile_editor.dart' show UnsavedBar;
+import 'package:miscord/src/screens/roles_screen.dart';
 import 'package:miscord/src/screens/room_settings.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/widgets/channel_list.dart';
@@ -396,6 +397,7 @@ void settingsTests() {
         canChangeAccess: true,
         private: false,
         canInvite: true,
+        roles: [],
         canChangeLook: true,
       );
     await _settingsPage(tester, client, SettingsKind.textChannel, onDelete: () => deleted = true);
@@ -417,7 +419,7 @@ void settingsTests() {
   });
 
   testWidgets('a channel is made private from its settings, and a private one adds members', (tester) async {
-    RoomSettings channel({required bool private}) => RoomSettings(
+    RoomSettings channel({required bool private, List<String> roles = const []}) => RoomSettings(
       name: 'plans',
       open: false,
       encrypted: true,
@@ -428,18 +430,37 @@ void settingsTests() {
       canChangeAccess: true,
       private: private,
       canInvite: true,
+      roles: roles,
       canChangeLook: true,
     );
     final client = FakeClient()..roomSettingsValue = channel(private: false);
     await _settingsPage(tester, client, SettingsKind.textChannel, serverId: '!haven');
     expect(find.text('Add members'), findsNothing);
+    expect(find.text('Roles that can see it'), findsNothing);
     await tester.tap(find.text('Private channel'));
     await tester.pump();
     expect(find.textContaining('People already in it keep it'), findsOneWidget);
+    // Roles can be let in, too.
+    expect(find.text('Roles that can see it'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilterChip, 'Moderator'));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('Save changes'));
     await tester.pump();
-    expect(client.serverCalls, ['private !haven true']);
+    expect(client.serverCalls, ['private !haven true !role-mod']);
+
+    // A private channel's roles change by themselves.
+    client
+      ..serverCalls.clear()
+      ..roomSettingsValue = channel(private: true, roles: ['!role-mod']);
+    await tester.pumpWidget(const SizedBox());
+    await _settingsPage(tester, client, SettingsKind.textChannel, serverId: '!haven');
+    await tester.tap(find.widgetWithText(FilterChip, 'Event Host'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Save changes'));
+    await tester.pump();
+    expect(client.serverCalls, ['private !haven true !role-mod,!role-host']);
 
     var adding = false;
     client.roomSettingsValue = channel(private: true);
@@ -458,5 +479,14 @@ void settingsTests() {
     await _settle(tester);
     expect(find.byType(RoomSettingsScreen), findsOneWidget);
     expect(find.text('Overview'), findsOneWidget);
+    // Roles are a page of their own.
+    final page = find.ancestor(of: find.text('Overview'), matching: find.byType(Scrollable)).first;
+    await tester.scrollUntilVisible(find.text('Roles'), 200, scrollable: page);
+    await tester.dragFrom(const Offset(700, 450), const Offset(0, -300));
+    await tester.pump();
+    await tester.tap(find.text('Roles'));
+    await _settle(tester);
+    expect(find.byType(RolesScreen), findsOneWidget);
+    expect(find.text('Event Host'), findsOneWidget);
   });
 }

@@ -296,6 +296,40 @@ final sampleMembers = [
   ),
 ];
 
+const _basics = [Permission.sendMessages, Permission.addReactions, Permission.connectVoice, Permission.invite];
+
+/// Nerd Haven's roles, most senior first.
+const sampleRoles = ServerRoles(
+  roles: [
+    ServerRole(
+      id: '!role-mod',
+      name: 'Moderator',
+      color: '#7fb8f4',
+      permissions: [..._basics, Permission.mentionEveryone, Permission.manageMessages, Permission.kick],
+      members: ['@kai:example.org', me],
+      everyone: false,
+    ),
+    ServerRole(
+      id: '!role-dev',
+      name: 'Contributor',
+      color: '#3ba55d',
+      permissions: _basics,
+      members: ['@lena:example.org'],
+      everyone: false,
+    ),
+    ServerRole(
+      id: '!role-host',
+      name: 'Event Host',
+      color: '#eb459e',
+      permissions: [..._basics, Permission.mentionEveryone],
+      members: ['@theo:example.org', '@uma:example.org'],
+      everyone: false,
+    ),
+    ServerRole(id: 'everyone', name: '@everyone', permissions: _basics, members: [], everyone: true),
+  ],
+  canManage: true,
+);
+
 UserPresence _presence(String id, Activity activity, {Duration? ago}) => UserPresence(
   userId: id,
   activity: activity,
@@ -1208,8 +1242,45 @@ class FakeClient implements MiscordClient {
       serverCalls.add('arrange $serverId $itemId ${category ?? '-'} ${before ?? '-'}');
 
   @override
-  Future<void> setPrivate({required String serverId, required String roomId, required bool private}) async =>
-      serverCalls.add('private $roomId $private');
+  Future<void> setPrivate({
+    required String serverId,
+    required String roomId,
+    required bool private,
+    required List<String> roles,
+  }) async => serverCalls.add('private $roomId $private${roles.isEmpty ? '' : ' ${roles.join(',')}'}');
+
+  ServerRoles serverRolesValue = sampleRoles;
+
+  @override
+  Future<ServerRoles> serverRoles({required String serverId}) async => serverRolesValue;
+
+  @override
+  Future<String> saveRole({
+    required String serverId,
+    String? roleId,
+    required String name,
+    String? color,
+    required List<Permission> permissions,
+  }) async {
+    serverCalls.add('role ${roleId ?? 'new'} $name ${color ?? '-'} ${permissions.map((p) => p.name).join(',')}');
+    return roleId ?? '!role-new';
+  }
+
+  @override
+  Future<void> deleteRole({required String serverId, required String roleId}) async =>
+      serverCalls.add('delete role $roleId');
+
+  @override
+  Future<void> reorderRoles({required String serverId, required List<String> seniorFirst}) async =>
+      serverCalls.add('order roles ${seniorFirst.join(',')}');
+
+  @override
+  Future<void> setRoleMembers({
+    required String serverId,
+    required String roleId,
+    required List<String> userIds,
+    required bool has,
+  }) async => serverCalls.add('${has ? 'give' : 'take'} $roleId ${userIds.join(',')}');
 
   @override
   Future<void> addMembers({required String roomId, required List<String> userIds}) async =>
@@ -1239,6 +1310,7 @@ class FakeClient implements MiscordClient {
     canChangeAccess: true,
     private: false,
     canInvite: true,
+    roles: [],
     canChangeLook: true,
   );
 

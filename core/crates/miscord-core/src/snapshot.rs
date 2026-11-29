@@ -293,7 +293,8 @@ pub async fn invites(client: &Client) -> Vec<Invite> {
 /// Snapshots of every room the client has state for.
 pub async fn local_snapshots(client: &Client, settings: &NotificationSettings) -> Vec<RoomSnapshot> {
     let mut snapshots = Vec::new();
-    for room in client.rooms() {
+    // Role rooms only say who has a role; nobody opens them.
+    for room in client.rooms().into_iter().filter(|r| !crate::roles::is_role_room(r)) {
         snapshots.push(snapshot(&room, settings).await);
     }
     snapshots

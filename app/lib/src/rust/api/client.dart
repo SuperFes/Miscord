@@ -121,6 +121,8 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// `parent` is its category, or the server.
   Future<void> deleteChannel({required String parent, required String channelId});
 
+  Future<void> deleteRole({required String serverId, required String roleId});
+
   /// The account's sessions, this one first.
   Future<List<DeviceInfo>> devices();
 
@@ -227,6 +229,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Bring a closed DM back to the list, on opening it.
   Future<void> reopenDm({required String roomId});
 
+  /// Puts a server's roles in order, most senior first.
+  Future<void> reorderRoles({required String serverId, required List<String> seniorFirst});
+
   /// While sync is reconnecting, skip the rest of the wait and try now.
   void retrySyncNow();
 
@@ -240,6 +245,15 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// are created; an existing file is replaced.
   Future<void> saveAttachment({required String sourceJson, required String path});
 
+  /// Creates a role (no `role_id`) at the bottom, or changes one. Returns its ID.
+  Future<String> saveRole({
+    required String serverId,
+    String? roleId,
+    required String name,
+    String? color,
+    required List<Permission> permissions,
+  });
+
   /// Search messages in `room_ids`, or in every joined room when it's
   /// empty: encrypted rooms from what this device has seen, the others
   /// from the server too.
@@ -250,6 +264,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// A link anyone can join the server with; none when it's invite-only.
   Future<String?> serverInviteLink({required String serverId});
+
+  /// A server's roles, most senior first, and whether we may change them.
+  Future<ServerRoles> serverRoles({required String serverId});
 
   /// The session as JSON, for the platform keychain; pass it to [`restore`]
   /// next launch. Re-save it periodically in case tokens rotated.
@@ -271,9 +288,15 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Saves `settings`; open timelines follow them straight away.
   void setPrivacy({required PrivacySettings settings});
 
-  /// Makes a channel or category private, or opens it to the server
-  /// again; a category's channels follow it.
-  Future<void> setPrivate({required String serverId, required String roomId, required bool private});
+  /// Makes a channel or category private, for people added to it and
+  /// members of `roles`, or opens it to the server again; a category's
+  /// channels follow it.
+  Future<void> setPrivate({
+    required String serverId,
+    required String roomId,
+    required bool private,
+    required List<String> roles,
+  });
 
   /// Upload a new avatar or banner, or remove it when `data` is `None`.
   Future<void> setProfileImage({required ProfileImage which, Uint8List? data, required String filename});
@@ -281,6 +304,14 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Have the homeserver push to `pushkey` (a UnifiedPush endpoint)
   /// through the Matrix gateway at `gateway_url`. Pushes carry only IDs.
   Future<void> setPusher({required String pushkey, required String gatewayUrl, required String deviceName});
+
+  /// Gives people a role, or takes it away.
+  Future<void> setRoleMembers({
+    required String serverId,
+    required String roleId,
+    required List<String> userIds,
+    required bool has,
+  });
 
   /// A server's or channel's icon from picture bytes, or none to remove it.
   Future<void> setRoomIcon({required String roomId, Uint8List? data, required String filename});

@@ -19,6 +19,7 @@ pub mod notifications;
 pub mod pins;
 pub mod presence;
 pub mod privacy;
+pub mod roles;
 pub mod profiles;
 pub mod search;
 pub mod servers;

@@ -1,0 +1,525 @@
+//! A server's roles: names, colours and permissions in its
+//! `com.miscord.roles` event, compiled into each room's power levels, and
+//! a hidden room per role that its members are in.
+//!
+//! The role room is how a role opens a private channel: the channel is
+//! restricted to the role room's members, which every Matrix client and
+//! server understands. Having the role means being in the room; Miscord
+//! accepts the invite by itself and joins the channels the role opens.
+//! The server's admins are in every role room too, so they can add people.
+
+use std::collections::{BTreeSet, HashMap};
+use std::sync::Mutex;
+
+use matrix_sdk::deserialized_responses::RawAnySyncOrStrippedState;
+use matrix_sdk::ruma::api::client::room::create_room::v3::{CreationContent, Request as CreateRoom, RoomPreset};
+use matrix_sdk::ruma::events::StateEventType;
+use matrix_sdk::ruma::events::room::power_levels::UserPowerLevel;
+use matrix_sdk::ruma::room::RoomType;
+use matrix_sdk::ruma::serde::Raw;
+use matrix_sdk::ruma::{OwnedRoomId, OwnedUserId, RoomId};
+use matrix_sdk::{Client, Room};
+use miscord_model::roles::{
+    ChannelOverrides, OVERRIDES_EVENT_TYPE, PowerLevels, ROLE_ROOM_TYPE, ROLES_EVENT_TYPE, RolesConfig,
+};
+use serde_json::{Map, Value, json};
+use tracing::{debug, warn};
+
+use crate::session::Result;
+
+type Content = Map<String, Value>;
+
+/// Whether `room` is a role room, which no room list shows.
+pub fn is_role_room(room: &Room) -> bool {
+    room.room_type().is_some_and(|t| t.to_string() == ROLE_ROOM_TYPE)
+}
+
+/// A state event's content from the store, when it has one.
+async fn stored(room: &Room, event_type: &str) -> Option<Content> {
+    let raw = room
+        .get_state_event(StateEventType::from(event_type), "")
+        .await
+        .ok()??;
+    let json = match raw {
+        RawAnySyncOrStrippedState::Sync(raw) => raw.json().get().to_owned(),
+        RawAnySyncOrStrippedState::Stripped(raw) => raw.json().get().to_owned(),
+    };
+    match serde_json::from_str::<Value>(&json).ok()?.get_mut("content")?.take() {
+        Value::Object(map) => Some(map),
+        _ => None,
+    }
+}
+
+/// A server's roles straight from the homeserver; none when it has no event.
+pub async fn fetch(client: &Client, server: &RoomId) -> Result<RolesConfig> {
+    use matrix_sdk::ruma::api::client::state::get_state_event_for_key;
+    let request = get_state_event_for_key::v3::Request::new(server.to_owned(), ROLES_EVENT_TYPE.into(), String::new());
+    match client.send(request).await {
+        Ok(response) => Ok(serde_json::from_str(response.event_or_content.get()).unwrap_or_default()),
+        Err(e) if e.client_api_error_kind() == Some(&matrix_sdk::ruma::api::error::ErrorKind::NotFound) => {
+            Ok(RolesConfig::default())
+        }
+        Err(e) => Err(e.into()),
+    }
+}
+
+async fn save(server: &Room, config: &RolesConfig) -> Result<()> {
+    server
+        .send_state_event_raw(ROLES_EVENT_TYPE, "", serde_json::to_value(config)?)
+        .await?;
+    Ok(())
+}
+
+/// Servers' roles, fetched once since sliding sync doesn't bring the event,
+/// then followed from sync and our own changes.
+#[derive(Default)]
+pub struct RolesCache {
+    roles: Mutex<HashMap<String, RolesConfig>>,
+}
+
+impl RolesCache {
+    pub fn get(&self, server_id: &str) -> Option<RolesConfig> {
+        self.roles.lock().unwrap().get(server_id).cloned()
+    }
+
+    pub fn set(&self, server_id: &str, config: RolesConfig) {
+        self.roles.lock().unwrap().insert(server_id.to_owned(), config);
+    }
+
+    /// Fetches the roles of `servers` not asked about yet.
+    pub async fn fill(&self, client: &Client, servers: &[String]) {
+        let missing: Vec<&String> = {
+            let roles = self.roles.lock().unwrap();
+            servers.iter().filter(|id| !roles.contains_key(*id)).collect()
+        };
+        let fetches = missing.into_iter().map(|id| async move {
+            let room_id = OwnedRoomId::try_from(id.as_str()).ok()?;
+            match fetch(client, &room_id).await {
+                Ok(config) => Some((id.clone(), config)),
+                Err(e) => {
+                    debug!(%id, "couldn't fetch the server's roles: {e}");
+                    None
+                }
+            }
+        });
+        for (id, config) in futures_util::future::join_all(fetches).await.into_iter().flatten() {
+            self.set(&id, config);
+        }
+    }
+
+    /// Follows a `com.miscord.roles` event that sync brought.
+    pub fn handle_event(&self, room_id: &RoomId, json: &str) {
+        let Ok(event) = serde_json::from_str::<Value>(json) else {
+            return;
+        };
+        if event.get("type").and_then(|t| t.as_str()) != Some(ROLES_EVENT_TYPE)
+            || event.get("state_key").and_then(|k| k.as_str()) != Some("")
+        {
+            return;
+        }
+        let config = event
+            .get("content")
+            .and_then(|c| serde_json::from_value(c.clone()).ok())
+            .unwrap_or_default();
+        self.set(room_id.as_str(), config);
+    }
+
+    /// Role rooms of `servers`: room ID → server ID.
+    pub fn role_rooms<'a>(&self, servers: impl Iterator<Item = &'a str>) -> HashMap<String, String> {
+        let roles = self.roles.lock().unwrap();
+        servers
+            .filter_map(|s| roles.get(s).map(|c| (s, c)))
+            .flat_map(|(s, c)| {
+                c.roles
+                    .iter()
+                    .filter_map(move |r| Some((r.room.clone()?, s.to_owned())))
+            })
+            .collect()
+    }
+}
+
+/// A new, hidden room for a role in `server`, with the server's admins
+/// invited so any of them can hand the role out.
+pub async fn create_role_room(client: Client, server: Room, name: String) -> Result<Room> {
+    let mut request = CreateRoom::new();
+    request.preset = Some(RoomPreset::PrivateChat);
+    request.name = Some(name.trim().to_owned());
+    request.topic = Some(format!(
+        "Who has the {} role in {}",
+        name.trim(),
+        server.name().unwrap_or_default()
+    ));
+    let mut creation = CreationContent::new();
+    creation.room_type = Some(RoomType::from(ROLE_ROOM_TYPE));
+    request.creation_content = Some(Raw::new(&creation)?);
+    // Nobody talks in it; only admins change who's in it.
+    request.power_level_content_override =
+        Some(Raw::new(&json!({ "events_default": 100, "invite": 100, "kick": 100 }))?.cast_unchecked());
+    let room = client.create_room(request).await?;
+    for admin in admins(&server).await {
+        if let Err(e) = room.invite_user_by_id(&admin).await {
+            warn!(%admin, "couldn't give an admin the role room: {e}");
+        }
+    }
+    Ok(room)
+}
+
+/// Everyone else in `server` who may change its roles.
+async fn admins(server: &Room) -> Vec<OwnedUserId> {
+    let Ok(levels) = server.power_levels().await else {
+        return Vec::new();
+    };
+    let mut admins: BTreeSet<OwnedUserId> = server.creators().unwrap_or_default().into_iter().collect();
+    for user in levels.users.keys() {
+        if levels.user_can_send_state(user, StateEventType::from(ROLES_EVENT_TYPE)) {
+            admins.insert(user.clone());
+        }
+    }
+    admins.remove(server.own_user_id());
+    admins.into_iter().collect()
+}
+
+/// Gives people a role's room, or takes it away. Failures are logged:
+/// the role itself is already in the server's event.
+pub async fn set_role_room_members(role_room: &Room, users: &[OwnedUserId], has: bool) {
+    for user in users {
+        let result = if has {
+            role_room.invite_user_by_id(user).await
+        } else {
+            role_room.kick_user(user, None).await
+        };
+        if let Err(e) = result {
+            warn!(%user, room = %role_room.room_id(), "couldn't change who's in the role room: {e}");
+        }
+    }
+}
+
+/// Saves `config` and writes it into the power levels of `rooms`: the
+/// server, its categories and channels, and its role rooms.
+pub async fn save_and_apply(server: &Room, config: &RolesConfig, rooms: &[Room]) -> Result<()> {
+    save(server, config).await?;
+    apply(config, std::slice::from_ref(server)).await;
+    apply(config, rooms).await;
+    Ok(())
+}
+
+/// Writes the roles into each room's power levels, where we may and
+/// they change. Failures are logged and the rest carry on.
+pub async fn apply(config: &RolesConfig, rooms: &[Room]) {
+    for room in rooms {
+        if let Err(e) = apply_to(config, room).await {
+            warn!(room = %room.room_id(), "couldn't write roles into power levels: {e}");
+        }
+    }
+}
+
+fn int(v: Option<&Value>) -> Option<i64> {
+    match v? {
+        Value::Number(n) => n.as_i64(),
+        Value::String(s) => s.parse().ok(),
+        _ => None,
+    }
+}
+
+fn int_map(v: Option<&Value>) -> std::collections::BTreeMap<String, i64> {
+    v.and_then(Value::as_object)
+        .map(|m| m.iter().filter_map(|(k, v)| Some((k.clone(), int(Some(v))?))).collect())
+        .unwrap_or_default()
+}
+
+/// The fields Miscord manages, from a power levels event's content.
+fn read_levels(content: &Content) -> PowerLevels {
+    let d = PowerLevels::default();
+    let get = |key: &str, default: i64| int(content.get(key)).unwrap_or(default);
+    PowerLevels {
+        users: int_map(content.get("users")),
+        users_default: get("users_default", d.users_default),
+        events: int_map(content.get("events")),
+        events_default: get("events_default", d.events_default),
+        state_default: get("state_default", d.state_default),
+        ban: get("ban", d.ban),
+        kick: get("kick", d.kick),
+        redact: get("redact", d.redact),
+        invite: get("invite", d.invite),
+        notifications_room: content
+            .get("notifications")
+            .and_then(|n| int(n.get("room")))
+            .unwrap_or(d.notifications_room),
+    }
+}
+
+/// `new` within what we may do as `mine`: we can't touch anyone at or
+/// above our own level, set anyone above it, or move a threshold that's
+/// above it. Room creators (room version 12) aren't listed at all.
+fn limit(old: &PowerLevels, new: &PowerLevels, me: &str, mine: i64, creators: &[String]) -> PowerLevels {
+    let mut out = new.clone();
+    let level = |pl: &PowerLevels, user: &str| pl.users.get(user).copied().unwrap_or(pl.users_default);
+    let users: BTreeSet<&String> = old.users.keys().chain(new.users.keys()).collect();
+    for user in users {
+        let keep = user == me || level(old, user) >= mine || level(new, user) > mine;
+        if keep || creators.contains(user) {
+            match old.users.get(user.as_str()) {
+                Some(l) if !creators.contains(user) => out.users.insert(user.clone(), *l),
+                _ => out.users.remove(user.as_str()),
+            };
+        }
+    }
+    let fix = |o: i64, n: &mut i64| {
+        if o > mine || *n > mine {
+            *n = o;
+        }
+    };
+    fix(old.events_default, &mut out.events_default);
+    fix(old.state_default, &mut out.state_default);
+    fix(old.ban, &mut out.ban);
+    fix(old.kick, &mut out.kick);
+    fix(old.redact, &mut out.redact);
+    fix(old.invite, &mut out.invite);
+    fix(old.notifications_room, &mut out.notifications_room);
+    for (ty, n) in out.events.iter_mut() {
+        let o = old.events.get(ty).copied().unwrap_or(old.state_default);
+        fix(o, n);
+    }
+    out
+}
+
+/// The power levels content with Miscord's fields replaced, the rest kept.
+fn write_levels(mut content: Content, pl: &PowerLevels) -> Content {
+    content.insert("users".into(), json!(pl.users));
+    content.insert("users_default".into(), json!(pl.users_default));
+    let mut events = content
+        .get("events")
+        .and_then(Value::as_object)
+        .cloned()
+        .unwrap_or_default();
+    for (ty, level) in &pl.events {
+        events.insert(ty.clone(), json!(level));
+    }
+    content.insert("events".into(), Value::Object(events));
+    for (key, value) in [
+        ("events_default", pl.events_default),
+        ("state_default", pl.state_default),
+        ("ban", pl.ban),
+        ("kick", pl.kick),
+        ("redact", pl.redact),
+        ("invite", pl.invite),
+    ] {
+        content.insert(key.into(), json!(value));
+    }
+    let mut notifications = content
+        .get("notifications")
+        .and_then(Value::as_object)
+        .cloned()
+        .unwrap_or_default();
+    notifications.insert("room".into(), json!(pl.notifications_room));
+    content.insert("notifications".into(), Value::Object(notifications));
+    content
+}
+
+async fn apply_to(config: &RolesConfig, room: &Room) -> Result<()> {
+    let Ok(levels) = room.power_levels().await else {
+        return Ok(());
+    };
+    let me = room.own_user_id();
+    if !levels.user_can_send_state(me, StateEventType::RoomPowerLevels) {
+        return Ok(());
+    }
+    let mine = match levels.for_user(me) {
+        UserPowerLevel::Int(l) => i64::from(l),
+        _ => i64::MAX,
+    };
+    let creators: Vec<String> = room
+        .creators()
+        .unwrap_or_default()
+        .iter()
+        .map(|c| c.to_string())
+        .collect();
+    let content = stored(room, "m.room.power_levels").await.unwrap_or_default();
+    let old = read_levels(&content);
+    let overrides: ChannelOverrides = match stored(room, OVERRIDES_EVENT_TYPE).await {
+        Some(c) => serde_json::from_value(Value::Object(c)).unwrap_or_default(),
+        None => ChannelOverrides::default(),
+    };
+    let mut new = config.compile(&overrides, &old).power_levels;
+    if room.is_space() || is_role_room(room) {
+        // Only admins post in a server, a category or a role room.
+        new.events_default = old.events_default;
+    }
+    if is_role_room(room) {
+        // Whoever may change roles adds and removes the role's members.
+        let manage = new
+            .events
+            .get("m.room.power_levels")
+            .copied()
+            .unwrap_or(old.state_default);
+        new.invite = manage;
+        new.kick = manage;
+    }
+    let new = limit(&old, &new, me.as_str(), mine, &creators);
+    if new == old {
+        return Ok(());
+    }
+    room.send_state_event_raw("m.room.power_levels", "", Value::Object(write_levels(content, &new)))
+        .await?;
+    Ok(())
+}
+
+/// Rooms `user` can no longer get into once they only hold `kept` roles:
+/// private rooms open only through role rooms they're not in, and rooms
+/// open only through those, like a role-only category's channels.
+pub fn lost_rooms(config: &RolesConfig, user: &str, rooms: &[(String, Vec<String>)]) -> Vec<String> {
+    let mut lost: BTreeSet<String> = config
+        .roles
+        .iter()
+        .filter(|r| !config.has_role(user, &r.id))
+        .filter_map(|r| r.room.clone())
+        .collect();
+    let role_rooms = lost.clone();
+    loop {
+        let more: Vec<String> = rooms
+            .iter()
+            .filter(|(id, allow)| !lost.contains(id) && !allow.is_empty() && allow.iter().all(|a| lost.contains(a)))
+            .map(|(id, _)| id.clone())
+            .collect();
+        if more.is_empty() {
+            break;
+        }
+        lost.extend(more);
+    }
+    lost.into_iter().filter(|id| !role_rooms.contains(id)).collect()
+}
+
+/// Joins what a role we were given opens: rooms in `server` restricted to
+/// `role_room`, a category's suggested channels with it. Only when we hold
+/// the role, not when we're in its room as an admin.
+pub async fn take_role(client: &Client, server: &str, role_room: &str) -> Result<()> {
+    let role_room_id = OwnedRoomId::try_from(role_room)?;
+    client.join_room_by_id(&role_room_id).await?;
+    let server_id = OwnedRoomId::try_from(server)?;
+    let config = fetch(client, &server_id).await?;
+    let me = client.user_id().ok_or(crate::session::Error::NotLoggedIn)?;
+    if !config
+        .role_by_room(role_room)
+        .is_some_and(|r| config.has_role(me.as_str(), &r.id))
+    {
+        return Ok(());
+    }
+    let (rooms, _) = crate::snapshot::hierarchy(client, server).await?;
+    let via = |id: &str| -> Vec<String> {
+        rooms
+            .iter()
+            .flat_map(|r| &r.children)
+            .filter(|l| l.room_id == id)
+            .flat_map(|l| l.via.clone())
+            .collect()
+    };
+    use miscord_model::spaces::{JoinRule, RoomKind};
+    for room in rooms.iter().filter(|r| !r.joined) {
+        let opened = matches!(&room.join_rule,
+            JoinRule::Restricted { allow } | JoinRule::KnockRestricted { allow } if allow.iter().any(|a| a == role_room));
+        let known = OwnedRoomId::try_from(room.room_id.as_str())
+            .ok()
+            .and_then(|id| client.get_room(&id))
+            .is_some_and(|r| r.state() == matrix_sdk::RoomState::Joined);
+        if !opened || known {
+            continue;
+        }
+        let result = if room.kind == RoomKind::Space {
+            crate::session::let_in(client, &room.room_id, true).await
+        } else {
+            let id = matrix_sdk::ruma::OwnedRoomOrAliasId::try_from(room.room_id.as_str())?;
+            let servers = crate::session::parse_via(&via(&room.room_id))?;
+            client
+                .join_room_by_id_or_alias(&id, &servers)
+                .await
+                .map(|_| ())
+                .map_err(Into::into)
+        };
+        if let Err(e) = result {
+            warn!(room = %room.room_id, "couldn't join with a role: {e}");
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+
+    use miscord_model::roles::{Permissions, Role};
+
+    use super::*;
+
+    fn role(id: &str, room: &str) -> Role {
+        Role {
+            id: id.into(),
+            name: id.into(),
+            color: None,
+            position: 1,
+            permissions: Permissions::empty(),
+            room: Some(room.into()),
+        }
+    }
+
+    #[test]
+    fn losing_a_role_loses_what_only_it_opened() {
+        let config = RolesConfig {
+            roles: vec![role("mod", "!mods"), role("vip", "!vips"), role("dev", "!devs")],
+            members: BTreeMap::from([("@u:x".to_string(), vec!["vip".to_string()])]),
+        };
+        let rooms = vec![
+            ("!modchat".to_string(), vec!["!mods".to_string()]),
+            ("!lounge".to_string(), vec!["!mods".to_string(), "!vips".to_string()]),
+            ("!staff".to_string(), vec!["!mods".to_string(), "!devs".to_string()]),
+            ("!staff-chat".to_string(), vec!["!staff".to_string()]),
+            ("!general".to_string(), vec!["!server".to_string()]),
+            ("!secret".to_string(), vec![]),
+        ];
+        assert_eq!(
+            lost_rooms(&config, "@u:x", &rooms),
+            ["!modchat", "!staff", "!staff-chat"]
+        );
+    }
+
+    #[test]
+    fn we_never_change_those_at_or_above_us() {
+        let old = PowerLevels {
+            users: BTreeMap::from([("@me:x".into(), 50), ("@boss:x".into(), 100), ("@u:x".into(), 10)]),
+            ..Default::default()
+        };
+        let mut new = old.clone();
+        new.users = BTreeMap::from([("@me:x".into(), 10), ("@u:x".into(), 100), ("@v:x".into(), 20)]);
+        new.ban = 100;
+        new.kick = 20;
+        let out = limit(&old, &new, "@me:x", 50, &["@creator:x".into()]);
+        assert_eq!(
+            out.users,
+            BTreeMap::from([
+                ("@me:x".into(), 50),
+                ("@boss:x".into(), 100),
+                ("@u:x".into(), 10),
+                ("@v:x".into(), 20)
+            ])
+        );
+        assert_eq!((out.ban, out.kick), (50, 20));
+    }
+
+    #[test]
+    fn power_levels_keep_what_miscord_doesnt_manage() {
+        let content: Content = serde_json::from_value(json!({
+            "users": { "@a:x": "100" },
+            "events": { "m.room.tombstone": 100 },
+            "notifications": { "room": 50, "other": 3 },
+            "historical": 100,
+        }))
+        .unwrap();
+        let mut pl = read_levels(&content);
+        assert_eq!(pl.users["@a:x"], 100);
+        pl.kick = 20;
+        let out = write_levels(content, &pl);
+        assert_eq!(out["historical"], 100);
+        assert_eq!(out["events"]["m.room.tombstone"], 100);
+        assert_eq!(out["notifications"]["other"], 3);
+        assert_eq!(out["kick"], 20);
+    }
+}
