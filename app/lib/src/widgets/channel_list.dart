@@ -18,6 +18,7 @@ class ChannelList extends StatefulWidget {
     required this.onActivity,
     this.mentionsSelected = false,
     this.onMentions,
+    this.onSearch,
     this.notify,
     this.onEmoji,
   });
@@ -31,6 +32,9 @@ class ChannelList extends StatefulWidget {
 
   /// Opens the server's mentions; no shortcut without it.
   final VoidCallback? onMentions;
+
+  /// Searches the server (on phones, where there's no header to search from).
+  final VoidCallback? onSearch;
 
   /// Mark read and notification levels, from the menus; none without it.
   final NotifyActions? notify;
@@ -71,6 +75,8 @@ class _ChannelListState extends State<ChannelList> {
                   onTap: onMentions,
                   badge: s.unread.highlights.toInt(),
                 ),
+              if (widget.onSearch case final onSearch?)
+                ShortcutRow(icon: Icons.search_rounded, label: 'Search', selected: false, onTap: onSearch),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                 child: Divider(height: 1, color: c.border),

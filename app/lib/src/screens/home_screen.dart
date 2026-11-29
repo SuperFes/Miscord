@@ -14,6 +14,7 @@ import '../rust/api/types.dart';
 import '../theme.dart';
 import '../timeline/message_list.dart' show Reveal, readingPositions;
 import '../timeline/room_view.dart';
+import '../timeline/search.dart';
 import '../widgets/emoji_picker.dart';
 import '../widgets/channel_list.dart';
 import '../widgets/home_list.dart';
@@ -801,7 +802,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           ),
                           clipBehavior: Clip.antiAlias,
-                          child: _sidebarContent(),
+                          child: _sidebarContent(mobile: mobile),
                         ),
                       ),
                     ],
@@ -912,7 +913,56 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _sidebarContent() {
+  /// Search from the list, on a phone: a server's channels or everything.
+  Future<void> _searchPage(Server? server) async {
+    final channels = [
+      if (server != null)
+        for (final ch in [...server.channels, ...server.categories.expand((c) => c.channels)])
+          if (ch.joined) ch,
+    ];
+    final members = server == null || channels.isEmpty
+        ? const <Member>[]
+        : await widget.client
+              .members(roomId: channels.first.roomId, serverId: server.spaceId)
+              .then((groups) => [for (final g in groups) ...g.members])
+              .catchError((Object _) => const <Member>[]);
+    if (!mounted) return;
+    const everywhere = (label: 'Everywhere', rooms: <String>[]);
+    Navigator.of(context).push(
+      mediaRoute<void>(
+        context,
+        (page) => Scaffold(
+          backgroundColor: context.colors.chat,
+          body: SafeArea(
+            child: SearchPanel(
+              client: widget.client,
+              scopes: [
+                if (server != null)
+                  (label: server.name ?? 'This server', rooms: [for (final ch in channels) ch.roomId]),
+                everywhere,
+              ],
+              members: members,
+              channels: {
+                for (final ch in channels)
+                  if (ch.name != null) ch.name!.toLowerCase(): ch.roomId,
+              },
+              placeOf: (m) => switch (_roomName(m.roomId)) {
+                final name? => '#$name',
+                null => m.roomName ?? (m.isDirect ? m.senderName : 'Conversation'),
+              },
+              onClose: () => Navigator.pop(page),
+              onOpen: (m) {
+                Navigator.pop(page);
+                _openMessage(m);
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _sidebarContent({required bool mobile}) {
     final list = _list;
     if (list == null) return const Center(child: CircularProgressIndicator());
     final server = _server;
@@ -926,6 +976,7 @@ class _HomeScreenState extends State<HomeScreen> {
         activitySelected: activity,
         mentionsSelected: mentions,
         onMentions: () => _openRoom(_OpenRoom.mentions(server.spaceId)),
+        onSearch: mobile ? () => _searchPage(server) : null,
         notify: _notify,
         onEmoji: () => _manageEmoji(ServerEmoji(server.spaceId, server.name ?? 'Server')),
         onActivity: () => _openRoom(
@@ -945,6 +996,7 @@ class _HomeScreenState extends State<HomeScreen> {
       mentionsSelected: mentions && _room?.roomId == _allMentions,
       unreadMentions: _unreadMentions,
       onMentions: () => _openRoom(const _OpenRoom.mentions(_allMentions)),
+      onSearch: mobile ? () => _searchPage(null) : null,
       onOpen: _openHomeRoom,
       onInvite: _showInvite,
       onAccept: _acceptInvite,

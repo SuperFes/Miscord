@@ -23,6 +23,7 @@ class HomeList extends StatelessWidget {
     this.mentionsSelected = false,
     this.unreadMentions = 0,
     this.onMentions,
+    this.onSearch,
   });
 
   final ServerList list;
@@ -31,6 +32,9 @@ class HomeList extends StatelessWidget {
 
   /// Opens every mention; no shortcut without it.
   final VoidCallback? onMentions;
+
+  /// Searches everything (on phones).
+  final VoidCallback? onSearch;
 
   /// The open room or previewed invite.
   final String? selected;
@@ -63,6 +67,8 @@ class HomeList extends StatelessWidget {
                     badge: unreadMentions,
                   ),
                 ),
+              if (onSearch case final onSearch?)
+                ShortcutRow(icon: Icons.search_rounded, label: 'Search', selected: false, onTap: onSearch),
               if (list.invites.isNotEmpty) ...[
                 SectionTitle(title: 'Invites — ${list.invites.length}'),
                 for (final invite in list.invites)

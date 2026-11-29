@@ -72,4 +72,9 @@ void main() {
     expect(completeFilter('ship from:le', 'from', 'Lena Park'), 'ship from:"Lena Park" ');
     expect(completeFilter('has:', 'has', 'link'), 'has:link ');
   });
+
+  test('from: takes any whole user ID, member or not', () {
+    expect(_build('from:@stranger:far.away').filters.senders, ['@stranger:far.away']);
+    expect(_build('from:stranger').problem, isNotNull);
+  });
 }

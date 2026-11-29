@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/screens/home_screen.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/timeline/room_view.dart';
+import 'package:miscord/src/timeline/search.dart';
 import 'package:miscord/src/widgets/channel_list.dart';
 import 'package:miscord/src/widgets/roles.dart';
 
@@ -107,5 +108,23 @@ void main() {
     await tester.flingFrom(tester.getCenter(row), const Offset(-300, 0), 1500);
     await _settle(tester);
     expect(row, findsNothing, reason: 'dismissed');
+  });
+
+  testWidgets('on a phone, the channel list searches the server', (tester) async {
+    await _phone(tester);
+    await tester.binding.handlePopRoute();
+    await _settle(tester);
+    await tester.tap(find.text('Search'));
+    await _settle(tester);
+    expect(find.byType(SearchPanel), findsOneWidget);
+    expect(find.text('Nerd Haven'), findsWidgets);
+    await tester.enterText(find.descendant(of: find.byType(SearchPanel), matching: find.byType(TextField)), 'faster');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await _settle(tester);
+    await tester.tap(find.textContaining('Is the space list any faster', findRichText: true));
+    await _settle(tester);
+    await _settle(tester);
+    expect(find.byType(SearchPanel), findsNothing);
+    expect(tester.widget<RoomView>(find.byType(RoomView)).roomId, '!general');
   });
 }

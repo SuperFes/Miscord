@@ -97,8 +97,10 @@ SearchRequest buildSearch(
   final senders = <String>[];
   for (final name in query.values('from')) {
     final member = findMember(name, members);
-    if (member == null) return fail('No one here is called "$name".');
-    senders.add(member.userId);
+    // A whole user ID needs no member list to look it up in.
+    final id = member?.userId ?? (RegExp(r'^@[^:\s]+:\S+$').hasMatch(name) ? name : null);
+    if (id == null) return fail('No one here is called "$name".');
+    senders.add(id);
   }
   final has = <SearchHas>[];
   for (final value in query.values('has')) {
