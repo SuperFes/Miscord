@@ -2,7 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../appearance.dart' show MessageDensity, chatLook, chatTextSizes;
+import '../appearance.dart' show ChatFont, MessageDensity, chatLook, chatTextSizes;
 import '../profiles.dart';
 import '../clock.dart';
 import '../media.dart';
@@ -417,7 +417,7 @@ class _MessageTileState extends State<MessageTile> {
     // Compact groups sit closer together.
     final spacing = compact ? look.groupSpacing / 2 : look.groupSpacing;
 
-    final tile = MouseRegion(
+    Widget tile = MouseRegion(
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
       child: GestureDetector(
@@ -458,6 +458,12 @@ class _MessageTileState extends State<MessageTile> {
         ),
       ),
     );
+    if (look.chatFont != ChatFont.inter) {
+      tile = DefaultTextStyle.merge(
+        style: TextStyle(fontFamily: look.chatFont.family),
+        child: tile,
+      );
+    }
     if (look.chatTextSize == chatTextSizes.standard) return tile;
     // Text in the message, its name and times, scaled together, over the
     // system's own text scale.

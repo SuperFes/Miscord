@@ -71,6 +71,10 @@ Future<void> _loadFonts() async {
   await _loadFont('MaterialIcons', ['$flutterRoot/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);
   await _loadFont('Noto Color Emoji', [_emojiFont]);
   await _loadFont('monospace', [_monoFont]);
+  // Stand-ins for the system's own fonts, the same on every machine.
+  for (final family in ['sans-serif', 'serif']) {
+    await _loadFont(family, ['assets/fonts/Inter-Regular.ttf']);
+  }
 }
 
 ThemeData _theme([ShapeStyle shape = ShapeStyle.rounded, AppTheme theme = AppTheme.miscordDark]) =>
@@ -670,7 +674,7 @@ void main() {
   });
 
   testWidgets('settings: appearance', (tester) async {
-    tester.view.physicalSize = const Size(720, 2000);
+    tester.view.physicalSize = const Size(720, 2240);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final appearance = Appearance(const AppearanceSettings(shape: ShapeStyle.clipped));

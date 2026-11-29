@@ -19,6 +19,8 @@ const _reduceMotionKey = 'appearance.reduce_motion';
 const _chatTextSizeKey = 'appearance.chat_text_size';
 const _densityKey = 'appearance.message_density';
 const _groupSpacingKey = 'appearance.group_spacing';
+const _chatFontKey = 'appearance.chat_font';
+const _saturationKey = 'appearance.saturation';
 
 /// How messages are laid out: Discord's cozy (avatars, names above the
 /// text) or compact (one line each, name beside the text).
@@ -29,6 +31,20 @@ const chatTextSizes = (min: 12.0, standard: 15.0, max: 20.0);
 
 /// Space above each group of messages, in logical pixels.
 const groupSpacings = (min: 0.0, standard: 14.0, max: 24.0);
+
+/// The typeface messages are set in: Miscord's own, or one of the
+/// system's, found by the generic names Android and fontconfig both know.
+enum ChatFont {
+  inter('Inter', 'Inter'),
+  sans('Your system\'s', 'sans-serif'),
+  serif('Serif', 'serif'),
+  mono('Monospace', 'monospace');
+
+  const ChatFont(this.label, this.family);
+
+  final String label;
+  final String family;
+}
 
 /// The theme setting that follows the desktop between a dark and a light
 /// theme.
@@ -51,6 +67,8 @@ class AppearanceSettings {
     this.chatTextSize = 15,
     this.density = MessageDensity.cozy,
     this.groupSpacing = 14,
+    this.chatFont = ChatFont.inter,
+    this.saturation = 1,
   });
 
   final ShapeStyle shape;
@@ -74,6 +92,10 @@ class AppearanceSettings {
 
   /// Space above each group of messages.
   final double groupSpacing;
+  final ChatFont chatFont;
+
+  /// How much colour the whole app keeps, from 0 (grey) to 1 (all of it).
+  final double saturation;
 
   AppearanceSettings copyWith({
     ShapeStyle? shape,
@@ -86,6 +108,8 @@ class AppearanceSettings {
     double? chatTextSize,
     MessageDensity? density,
     double? groupSpacing,
+    ChatFont? chatFont,
+    double? saturation,
   }) => AppearanceSettings(
     shape: shape ?? this.shape,
     theme: theme ?? this.theme,
@@ -97,6 +121,8 @@ class AppearanceSettings {
     chatTextSize: chatTextSize ?? this.chatTextSize,
     density: density ?? this.density,
     groupSpacing: groupSpacing ?? this.groupSpacing,
+    chatFont: chatFont ?? this.chatFont,
+    saturation: saturation ?? this.saturation,
   );
 }
 
@@ -138,6 +164,8 @@ class Appearance extends ValueNotifier<AppearanceSettings> {
           groupSpacings.min,
           groupSpacings.max,
         ),
+        chatFont: ChatFont.values.asNameMap()[prefs.getString(_chatFontKey)] ?? ChatFont.inter,
+        saturation: (prefs.getDouble(_saturationKey) ?? 1).clamp(0, 1),
       );
     } catch (e) {
       debugPrint('appearance: $e');
@@ -244,6 +272,8 @@ class Appearance extends ValueNotifier<AppearanceSettings> {
       chatTextSize: value.chatTextSize,
       density: value.density,
       groupSpacing: value.groupSpacing,
+      chatFont: value.chatFont,
+      saturation: value.saturation,
     );
     final saved = source == AccentSource.custom && settings.customAccent != null
         ? hexColor(settings.customAccent!)
@@ -266,6 +296,11 @@ class Appearance extends ValueNotifier<AppearanceSettings> {
 
   Future<void> setGroupSpacing(double spacing) =>
       _saveDouble(value.copyWith(groupSpacing: spacing), _groupSpacingKey, spacing);
+
+  Future<void> setChatFont(ChatFont font) => _save(value.copyWith(chatFont: font), _chatFontKey, font.name);
+
+  Future<void> setSaturation(double saturation) =>
+      _saveDouble(value.copyWith(saturation: saturation), _saturationKey, saturation);
 
   Future<void> _saveDouble(AppearanceSettings settings, String key, double saved) async {
     value = settings;
@@ -308,3 +343,19 @@ class AppearanceScope extends InheritedNotifier<Appearance> {
 /// have it; the defaults outside an [AppearanceScope].
 AppearanceSettings chatLook(BuildContext context) =>
     AppearanceScope.maybeOf(context)?.value ?? const AppearanceSettings();
+
+/// A colour filter keeping [saturation] of the colour, from 0 (grey) to 1.
+ColorFilter saturationFilter(double saturation) => ColorFilter.matrix(saturationMatrix(saturation));
+
+/// The colour matrix for [saturationFilter]: greys weighted by how bright
+/// each channel looks.
+List<double> saturationMatrix(double saturation) {
+  final s = saturation;
+  final (r, g, b) = (0.2126 * (1 - s), 0.7152 * (1 - s), 0.0722 * (1 - s));
+  return [
+    r + s, g, b, 0, 0, //
+    r, g + s, b, 0, 0, //
+    r, g, b + s, 0, 0, //
+    0, 0, 0, 1, 0, //
+  ];
+}

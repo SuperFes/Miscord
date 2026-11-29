@@ -51,6 +51,55 @@ void main() {
     expect((odd.density, odd.chatTextSize, odd.groupSpacing), (MessageDensity.cozy, 20.0, 0.0));
   });
 
+  test('chat font and saturation are saved, kept in range, and survive changing the accent', () async {
+    SharedPreferences.setMockInitialValues({});
+    final appearance = await Appearance.load();
+    expect((appearance.value.chatFont, appearance.value.saturation), (ChatFont.inter, 1.0));
+    await appearance.setChatFont(ChatFont.serif);
+    await appearance.setSaturation(0.4);
+    await appearance.setAccent(AccentSource.desktop);
+    final again = (await Appearance.load()).value;
+    expect((again.chatFont, again.saturation), (ChatFont.serif, 0.4));
+
+    SharedPreferences.setMockInitialValues({'appearance.chat_font': 'comic', 'appearance.saturation': 3.0});
+    final odd = (await Appearance.load()).value;
+    expect((odd.chatFont, odd.saturation), (ChatFont.inter, 1.0));
+  });
+
+  test('saturation greys colours by how bright they look', () {
+    List<double> apply(double saturation, List<double> rgb) {
+      final m = saturationMatrix(saturation);
+      return [
+        for (var row = 0; row < 3; row++) [for (var i = 0; i < 3; i++) m[row * 5 + i] * rgb[i]].reduce((a, b) => a + b),
+      ];
+    }
+
+    expect(apply(1, [1, 0, 0]), [closeTo(1, 1e-9), closeTo(0, 1e-9), closeTo(0, 1e-9)]);
+    // Grey: pure green looks far brighter than pure blue.
+    final green = apply(0, [0, 1, 0]);
+    final blue = apply(0, [0, 0, 1]);
+    expect(green[0], closeTo(green[2], 1e-9));
+    expect(green[0], greaterThan(blue[0] * 5));
+    // White stays white at any saturation.
+    for (final v in apply(0.3, [1, 1, 1])) {
+      expect(v, closeTo(1, 1e-9));
+    }
+  });
+
+  testWidgets('messages are set in the chat font', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: AppearanceScope(
+          appearance: Appearance(const AppearanceSettings(chatFont: ChatFont.mono)),
+          child: const Scaffold(body: ChatPreview()),
+        ),
+      ),
+    );
+    final text = tester.element(find.text('Thinking around eight.'));
+    expect(DefaultTextStyle.of(text).style.fontFamily, 'monospace');
+  });
+
   testWidgets('compact messages put the time and name on every line', (tester) async {
     Future<void> show(AppearanceSettings look) => tester.pumpWidget(
       MaterialApp(

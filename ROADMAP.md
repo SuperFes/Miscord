@@ -149,8 +149,8 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
       `com.miscord.*`; local time from `m.tz`. See docs/matrix-fields.md
   - [x] Profile editor with a live preview, from Settings, the user panel and
         your own card; your status shows in the user panel
-  - [ ] Per-server nicknames and avatars (room member events), set from the
-        server menu
+  - [x] Per-server nicknames and avatars (room member events), set from the
+        server menu (see Extras below)
   - [ ] Set `m.tz` from the device, "member since" for the server, mutual
         servers, and a note about each person (private account data)
 - [x] **Mentions inbox** per server and globally (Armada's Mentions view):
@@ -298,12 +298,13 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
         everyone using Miscord
   - [ ] App icons: pick Miscord's icon on the launcher (Android activity
         aliases) and the window (desktop)
-  - [ ] Chat font, text size, message density (cozy/compact), saturation and
+  - [x] Chat font, text size, message density (cozy/compact), saturation and
         reduced motion
     - [x] Chat text size, cozy or compact messages and the space between
           message groups, in Appearance with a live preview
     - [x] Reduced motion (above, with the system's setting)
-    - [ ] Chat font and saturation
+    - [x] Chat font (Inter, the system's sans-serif, serif or monospace)
+          and saturation for the whole app, in Appearance
   - [ ] Translucent, frosted sidebars with the desktop showing through, as
         the NED editor does
   - [ ] Custom notification and call sounds, and a soundboard for voice

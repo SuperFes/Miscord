@@ -516,6 +516,24 @@ class _AppearanceSectionState extends State<AppearanceSection> {
           ),
         ),
         const SizedBox(height: 8),
+        Text(
+          'Chat font',
+          style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final font in ChatFont.values)
+              ChoiceChip(
+                label: Text(font.label, style: TextStyle(fontFamily: font.family)),
+                selected: s.chatFont == font,
+                onSelected: (_) => appearance.setChatFont(font),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
         _SliderSetting(
           label: 'Chat text size',
           value: s.chatTextSize,
@@ -533,7 +551,18 @@ class _AppearanceSectionState extends State<AppearanceSection> {
           onChanged: appearance.setGroupSpacing,
         ),
         const SizedBox(height: 20),
-        _sectionHeading(context, 'Motion', small: true),
+        _sectionHeading(context, 'Accessibility', small: true),
+        _SliderSetting(
+          label: 'Saturation',
+          detail: 'Less colour everywhere in Miscord: names, roles, themes and pictures.',
+          value: s.saturation * 100,
+          min: 0,
+          max: 100,
+          standard: 100,
+          step: 5,
+          unit: '%',
+          onChanged: (v) => appearance.setSaturation(v / 100),
+        ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           value: s.reduceMotion || (MediaQuery.maybeDisableAnimationsOf(context) ?? false),
@@ -557,7 +586,7 @@ class _AppearanceSectionState extends State<AppearanceSection> {
   }
 }
 
-/// A setting picked on a slider in whole pixels, with its value beside the
+/// A setting picked on a slider in whole steps of [unit], with its value beside the
 /// label and a way back to the standard one.
 class _SliderSetting extends StatelessWidget {
   const _SliderSetting({
@@ -567,13 +596,19 @@ class _SliderSetting extends StatelessWidget {
     required this.max,
     required this.standard,
     required this.onChanged,
+    this.detail,
+    this.step = 1,
+    this.unit = 'px',
   });
 
   final String label;
+  final String? detail;
   final double value;
   final double min;
   final double max;
   final double standard;
+  final double step;
+  final String unit;
   final ValueChanged<double> onChanged;
 
   @override
@@ -590,16 +625,17 @@ class _SliderSetting extends StatelessWidget {
                 style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
               ),
             ),
-            Text('${value.round()}px', style: TextStyle(color: c.textMuted)),
+            Text('${value.round()}$unit', style: TextStyle(color: c.textMuted)),
             if (value != standard) TextButton(onPressed: () => onChanged(standard), child: const Text('Reset')),
           ],
         ),
+        if (detail != null) Text(detail!, style: TextStyle(color: c.textMuted)),
         Slider(
           value: value,
           min: min,
           max: max,
-          divisions: (max - min).round(),
-          label: '${value.round()}px',
+          divisions: ((max - min) / step).round(),
+          label: '${value.round()}$unit',
           onChanged: onChanged,
         ),
       ],
