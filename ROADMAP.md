@@ -79,8 +79,8 @@ What's missing before Miscord can replace another client for everyday chat.
         open. A background check shares the app's session if it's running
   - [ ] FCM for phones without a distributor, once there's a Firebase
         project and a push gateway to run
-  - [ ] Show server and channel names in background notifications (they
-        use the room's own name for now)
+  - [x] Show server and channel names in background notifications, found
+        from the stored spaces (through categories)
   - [ ] Settings: quiet hours, keywords, default levels for DMs and group
         rooms
   - [ ] Unread count in the window title and taskbar/dock badge

@@ -47,6 +47,9 @@ pub struct MessageNotification {
     /// The thread's root, for a reply in a thread.
     #[serde(default)]
     pub thread_root: Option<String>,
+    /// The server (top-level space) the room is a channel of, if any.
+    #[serde(default)]
+    pub server_name: Option<String>,
 }
 
 fn level(mode: RoomNotificationMode) -> NotifyLevel {
@@ -187,6 +190,44 @@ pub async fn describe_message(room: &Room, raw: &Raw<AnySyncTimelineEvent>) -> O
     Some(n)
 }
 
+/// Whether `space` lists `child` as one of its rooms.
+async fn has_child(space: &Room, child: &matrix_sdk::ruma::RoomId) -> bool {
+    use matrix_sdk::deserialized_responses::RawSyncOrStrippedState;
+    use matrix_sdk::ruma::events::SyncStateEvent;
+    use matrix_sdk::ruma::events::space::child::SpaceChildEventContent;
+    match space.get_state_event_static_for_key::<SpaceChildEventContent, _>(child).await {
+        Ok(Some(RawSyncOrStrippedState::Sync(raw))) => {
+            // An empty `via` means it was taken out again.
+            matches!(raw.deserialize(), Ok(SyncStateEvent::Original(ev)) if !ev.content.via.is_empty())
+        }
+        _ => false,
+    }
+}
+
+/// The name of the server a room is a channel of: the topmost joined space
+/// above it, through categories. Works from what's stored, so a background
+/// check, which has no server list, can name it too.
+async fn server_name(room: &Room) -> Option<String> {
+    let spaces: Vec<Room> = room.client().joined_rooms().into_iter().filter(|r| r.is_space()).collect();
+    let mut top: Option<&Room> = None;
+    let mut current = room.room_id().to_owned();
+    // A server, a category in it, a channel: rarely deeper.
+    for _ in 0..4 {
+        let mut parent = None;
+        for space in &spaces {
+            if space.room_id() != current && has_child(space, &current).await {
+                parent = Some(space);
+                break;
+            }
+        }
+        let Some(parent) = parent else { break };
+        current = parent.room_id().to_owned();
+        top = Some(parent);
+    }
+    let top = top?;
+    top.display_name().await.ok().map(|n| n.to_string()).or_else(|| top.name())
+}
+
 async fn notification_for(
     room: &Room,
     sender: &matrix_sdk::ruma::UserId,
@@ -218,6 +259,7 @@ async fn notification_for(
         invite: false,
         timestamp,
         thread_root: None,
+        server_name: server_name(room).await,
     }
 }
 

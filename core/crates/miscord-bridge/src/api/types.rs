@@ -70,6 +70,8 @@ pub struct MessageNotification {
     pub timestamp: u64,
     /// The thread's root, for a reply in a thread.
     pub thread_root: Option<String>,
+    /// The server (top-level space) the room is a channel of, if any.
+    pub server_name: Option<String>,
 }
 
 impl From<miscord_core::notifications::MessageNotification> for MessageNotification {
@@ -87,6 +89,7 @@ impl From<miscord_core::notifications::MessageNotification> for MessageNotificat
             invite: n.invite,
             timestamp: n.timestamp,
             thread_root: n.thread_root,
+            server_name: n.server_name,
         }
     }
 }

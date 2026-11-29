@@ -5485,6 +5485,7 @@ impl SseDecode for crate::api::types::MessageNotification {
         let mut var_invite = <bool>::sse_decode(deserializer);
         let mut var_timestamp = <u64>::sse_decode(deserializer);
         let mut var_threadRoot = <Option<String>>::sse_decode(deserializer);
+        let mut var_serverName = <Option<String>>::sse_decode(deserializer);
         return crate::api::types::MessageNotification {
             room_id: var_roomId,
             event_id: var_eventId,
@@ -5498,6 +5499,7 @@ impl SseDecode for crate::api::types::MessageNotification {
             invite: var_invite,
             timestamp: var_timestamp,
             thread_root: var_threadRoot,
+            server_name: var_serverName,
         };
     }
 }
@@ -7151,6 +7153,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::MessageNotification {
             self.invite.into_into_dart().into_dart(),
             self.timestamp.into_into_dart().into_dart(),
             self.thread_root.into_into_dart().into_dart(),
+            self.server_name.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -8555,6 +8558,7 @@ impl SseEncode for crate::api::types::MessageNotification {
         <bool>::sse_encode(self.invite, serializer);
         <u64>::sse_encode(self.timestamp, serializer);
         <Option<String>>::sse_encode(self.thread_root, serializer);
+        <Option<String>>::sse_encode(self.server_name, serializer);
     }
 }
 

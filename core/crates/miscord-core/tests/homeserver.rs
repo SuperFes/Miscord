@@ -1083,3 +1083,41 @@ async fn search_filters_and_edits() {
     let (page, _) = s.next_page().await.unwrap();
     assert_eq!(bodies(&page), ["a secret otter"]);
 }
+
+/// A background check has no server list, but its notifications still
+/// name the server a channel is in, through a category.
+#[tokio::test(flavor = "multi_thread")]
+async fn background_notifications_name_the_server() {
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "member").await;
+    let friend = register(&hs, "admin").await;
+    let me = owner.user_id().unwrap().to_owned();
+    let invite = std::slice::from_ref(&me);
+    let server = create_room(&friend, "Nerd Haven", true, invite).await;
+    let category = create_room(&friend, "Community", true, invite).await;
+    let channel = create_room(&friend, "general", false, invite).await;
+    add_child(&friend, &server, &category).await;
+    add_child(&friend, &category, &channel).await;
+    for room in [&server, &category, &channel] {
+        owner.join_room_by_id(room).await.unwrap();
+    }
+
+    let dir = scratch_dir();
+    let (session, secret) = Session::login(&dir, &hs, &localpart(&owner), PASSWORD, None).await.unwrap();
+    let session = Arc::new(session);
+    let syncing = session.clone();
+    let task = tokio::spawn(async move { syncing.sync(|_| {}).await });
+    wait_for(&session, "the server", |list| list.servers.iter().any(|s| s.space_id == server.as_str())).await;
+    task.abort();
+    let _ = task.await;
+    drop(session);
+
+    let session = Session::restore(&dir, &secret, None).await.unwrap();
+    session.background_check(Duration::from_secs(20)).await.unwrap();
+    friend.sync_once(Default::default()).await.unwrap();
+    friend.get_room(&channel).unwrap().send(RoomMessageEventContent::text_plain("hello server")).await.unwrap();
+    let found = session.background_check(Duration::from_secs(20)).await.unwrap();
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].room_name.as_deref(), Some("general"));
+    assert_eq!(found[0].server_name.as_deref(), Some("Nerd Haven"));
+}

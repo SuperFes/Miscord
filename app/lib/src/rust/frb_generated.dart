@@ -3241,7 +3241,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   MessageNotification dco_decode_message_notification(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 12) throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
+    if (arr.length != 13) throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
     return MessageNotification(
       roomId: dco_decode_String(arr[0]),
       eventId: dco_decode_opt_String(arr[1]),
@@ -3255,6 +3255,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       invite: dco_decode_bool(arr[9]),
       timestamp: dco_decode_u_64(arr[10]),
       threadRoot: dco_decode_opt_String(arr[11]),
+      serverName: dco_decode_opt_String(arr[12]),
     );
   }
 
@@ -4598,6 +4599,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_invite = sse_decode_bool(deserializer);
     var var_timestamp = sse_decode_u_64(deserializer);
     var var_threadRoot = sse_decode_opt_String(deserializer);
+    var var_serverName = sse_decode_opt_String(deserializer);
     return MessageNotification(
       roomId: var_roomId,
       eventId: var_eventId,
@@ -4611,6 +4613,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       invite: var_invite,
       timestamp: var_timestamp,
       threadRoot: var_threadRoot,
+      serverName: var_serverName,
     );
   }
 
@@ -5984,6 +5987,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.invite, serializer);
     sse_encode_u_64(self.timestamp, serializer);
     sse_encode_opt_String(self.threadRoot, serializer);
+    sse_encode_opt_String(self.serverName, serializer);
   }
 
   @protected

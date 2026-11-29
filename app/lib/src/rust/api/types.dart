@@ -332,6 +332,9 @@ class MessageNotification {
   /// The thread's root, for a reply in a thread.
   final String? threadRoot;
 
+  /// The server (top-level space) the room is a channel of, if any.
+  final String? serverName;
+
   const MessageNotification({
     required this.roomId,
     this.eventId,
@@ -345,6 +348,7 @@ class MessageNotification {
     required this.invite,
     required this.timestamp,
     this.threadRoot,
+    this.serverName,
   });
 
   @override
@@ -360,7 +364,8 @@ class MessageNotification {
       highlight.hashCode ^
       invite.hashCode ^
       timestamp.hashCode ^
-      threadRoot.hashCode;
+      threadRoot.hashCode ^
+      serverName.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -378,7 +383,8 @@ class MessageNotification {
           highlight == other.highlight &&
           invite == other.invite &&
           timestamp == other.timestamp &&
-          threadRoot == other.threadRoot;
+          threadRoot == other.threadRoot &&
+          serverName == other.serverName;
 }
 
 /// When a channel notifies.

@@ -13,11 +13,13 @@ typedef RoomPlace = ({String? channel, String? server});
 /// "#general, Nerd Haven" part, null for DMs.
 ({String title, String body, String? conversation}) notificationText(MessageNotification n, RoomPlace place) {
   final room = place.channel ?? n.roomName;
+  // A background check has no server list; the message says where it is.
+  final server = place.server ?? n.serverName;
   if (n.invite) {
     return (title: room ?? 'Invite', body: '${n.senderName} invited you to join', conversation: null);
   }
   if (n.isDirect) return (title: n.senderName, body: n.body, conversation: null);
-  final where = [if (room != null) place.server == null ? room : '#$room', ?place.server].join(', ');
+  final where = [if (room != null) server == null ? room : '#$room', ?server].join(', ');
   if (where.isEmpty) return (title: n.senderName, body: n.body, conversation: null);
   return (title: '${n.senderName} ($where)', body: n.body, conversation: where);
 }

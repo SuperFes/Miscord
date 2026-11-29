@@ -261,6 +261,7 @@ mod tests {
             invite: false,
             timestamp,
             thread_root: None,
+            server_name: None,
         }
     }
 

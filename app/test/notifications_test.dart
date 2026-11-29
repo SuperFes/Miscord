@@ -10,19 +10,24 @@ import 'package:miscord/src/widgets/notify_menu.dart';
 final _none = Unread(notifications: BigInt.zero, highlights: BigInt.zero, hasUnread: false);
 final _unread = Unread(notifications: BigInt.one, highlights: BigInt.zero, hasUnread: true);
 
-MessageNotification _message({bool direct = false, bool invite = false, String? roomName = 'general'}) =>
-    MessageNotification(
-      roomId: '!general:example.org',
-      eventId: r'$ev',
-      senderId: '@mira:example.org',
-      senderName: 'Mira',
-      roomName: roomName,
-      isDirect: direct,
-      body: 'Ship it?',
-      highlight: false,
-      invite: invite,
-      timestamp: BigInt.from(1795842266000),
-    );
+MessageNotification _message({
+  bool direct = false,
+  bool invite = false,
+  String? roomName = 'general',
+  String? serverName,
+}) => MessageNotification(
+  roomId: '!general:example.org',
+  eventId: r'$ev',
+  senderId: '@mira:example.org',
+  senderName: 'Mira',
+  roomName: roomName,
+  isDirect: direct,
+  body: 'Ship it?',
+  highlight: false,
+  invite: invite,
+  timestamp: BigInt.from(1795842266000),
+  serverName: serverName,
+);
 
 Channel _channel(String id, {NotifyLevel notify = NotifyLevel.all, Unread? unread}) => Channel(
   roomId: id,
@@ -45,6 +50,11 @@ void main() {
     test('a room outside any server uses its own name, without a #', () {
       final t = notificationText(_message(roomName: 'Book club'), (channel: null, server: null));
       expect(t.title, 'Mira (Book club)');
+    });
+
+    test('a background check names the server from the message', () {
+      final t = notificationText(_message(serverName: 'Nerd Haven'), (channel: null, server: null));
+      expect(t.title, 'Mira (#general, Nerd Haven)');
     });
 
     test('a DM is just the sender', () {
