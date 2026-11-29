@@ -388,10 +388,7 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
             groupValue: _kind,
             onChanged: (v) {
               if (v == null || _working) return;
-              setState(() {
-                _kind = v;
-                if (v == ChannelKind.text) _name.text = textChannelName(_name.text);
-              });
+              setState(() => _kind = v);
             },
             child: Column(
               children: [
@@ -420,7 +417,6 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
             autofocus: true,
             enabled: !_working,
             maxLength: 100,
-            inputFormatters: [if (text) TextChannelNameFormatter()],
             onChanged: (_) => setState(() {}),
             onSubmitted: (_) => _create(),
             decoration: InputDecoration(
@@ -448,16 +444,6 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
       ],
     );
   }
-}
-
-/// Discord's text channel names: lower case, dashes for spaces.
-String textChannelName(String name) => name.toLowerCase().replaceAll(RegExp(r'\s'), '-');
-
-/// Keeps a text channel's name in [textChannelName] form as it's typed.
-class TextChannelNameFormatter extends TextInputFormatter {
-  @override
-  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) =>
-      newValue.copyWith(text: textChannelName(newValue.text));
 }
 
 /// Asks for a new category's name, then [create]s it.

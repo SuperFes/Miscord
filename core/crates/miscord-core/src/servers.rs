@@ -56,25 +56,6 @@ pub fn starter_channels() -> usize {
     STARTER.iter().map(|(_, channels)| channels.len()).sum()
 }
 
-/// A Discord channel name: lower case, with dashes for spaces. Voice
-/// channel names are left as they are, as Discord does.
-pub fn channel_name(name: &str, kind: ChannelKind) -> String {
-    let name = name.trim();
-    match kind {
-        ChannelKind::Voice => name.to_owned(),
-        ChannelKind::Text => {
-            let mut out = String::new();
-            for word in name.split_whitespace() {
-                if !out.is_empty() {
-                    out.push('-');
-                }
-                out.extend(word.chars().flat_map(char::to_lowercase));
-            }
-            out
-        }
-    }
-}
-
 fn own_server(client: &Client) -> Result<OwnedServerName> {
     Ok(client.user_id().ok_or(Error::NotLoggedIn)?.server_name().to_owned())
 }
@@ -142,7 +123,8 @@ pub async fn create_channel(
     encrypted: bool,
 ) -> Result<Room> {
     let mut request = child_request(client, open_to, parent.room_id())?;
-    request.name = Some(channel_name(name, kind));
+    // As typed: capitals and spaces are fine in Matrix room names.
+    request.name = Some(name.trim().to_owned());
     if kind == ChannelKind::Voice {
         let mut creation = CreationContent::new();
         creation.room_type = Some(RoomType::from(VOICE_ROOM_TYPE));
@@ -645,13 +627,6 @@ mod tests {
         let (id, via) = parse_address("matrix:roomid/abc:example.org?via=example.org").unwrap();
         assert_eq!((id.as_str(), via.len()), ("!abc:example.org", 1));
         assert!(parse_address("not an address").is_err());
-    }
-
-    #[test]
-    fn text_channel_names_are_lowercase_and_dashed() {
-        assert_eq!(channel_name("  Off Topic  chat ", ChannelKind::Text), "off-topic-chat");
-        assert_eq!(channel_name("Ünïcode Ok", ChannelKind::Text), "ünïcode-ok");
-        assert_eq!(channel_name(" Hang Out ", ChannelKind::Voice), "Hang Out");
     }
 
     #[test]

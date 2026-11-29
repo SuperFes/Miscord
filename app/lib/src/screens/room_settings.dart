@@ -339,7 +339,6 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   }
 
   List<Widget> _form(MiscordColors c, RoomSettings saved) {
-    final text = widget.kind == SettingsKind.textChannel;
     Widget gap() => const SizedBox(height: 20);
     Widget why(bool allowed) => allowed
         ? const SizedBox.shrink()
@@ -370,7 +369,6 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         controller: _name,
         enabled: saved.canRename && !_saving,
         maxLength: 100,
-        inputFormatters: [if (text) TextChannelNameFormatter()],
         decoration: InputDecoration(
           counterText: '',
           prefixIcon: switch (widget.kind) {

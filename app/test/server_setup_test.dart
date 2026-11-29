@@ -111,13 +111,13 @@ void main() {
     await tester.tap(find.text('Create channel'));
     await _settle(tester);
     expect(find.text('in Community'), findsNothing);
-    // Discord's names: typed spaces become dashes, capitals go small.
+    // Names stay as typed, capitals and spaces too.
     await tester.enterText(_field, 'Book Talk');
     await tester.pump();
-    expect(find.widgetWithText(TextField, 'book-talk'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Book Talk'), findsOneWidget);
     await tester.tap(find.text('Create channel').last);
     await _settle(tester);
-    expect(client.serverCalls, ['channel !haven - book-talk text']);
+    expect(client.serverCalls, ['channel !haven - Book Talk text']);
 
     await tester.tap(find.byTooltip('Create channel').first);
     await _settle(tester);
@@ -281,10 +281,6 @@ void main() {
     await _settle(tester);
     expect(find.text('Add members'), findsNothing);
   });
-
-  test('text channel names are lower case and dashed', () {
-    expect(textChannelName('Off Topic'), 'off-topic');
-  });
 }
 
 /// A 1×1 transparent PNG.
@@ -406,13 +402,13 @@ void settingsTests() {
     expect(find.text('You don\'t have permission to change this.'), findsOneWidget);
     await tester.enterText(find.widgetWithText(TextField, 'general'), 'General Chat');
     await tester.pump();
-    expect(find.widgetWithText(TextField, 'general-chat'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'General Chat'), findsOneWidget);
     // The bar slides up first.
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('Save changes'));
     await tester.pump();
-    expect(client.dmCalls, ['rename !haven general-chat']);
+    expect(client.dmCalls, ['rename !haven General Chat']);
     await tester.tap(find.text('Delete channel'));
     await tester.pump();
     expect(deleted, isTrue);

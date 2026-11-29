@@ -1371,7 +1371,7 @@ async fn servers_are_made_arranged_and_shared() {
     let games = session.create_category(&private, "Games", false).await.unwrap();
     let lobby = session.create_channel(&private, Some(&games), "Lobby", ChannelKind::Voice, false).await.unwrap();
     let now = server(&session.servers().borrow(), &private).unwrap();
-    assert_eq!(now.channels.iter().map(|c| c.name.clone().unwrap()).collect::<Vec<_>>(), ["off-topic"]);
+    assert_eq!(now.channels.iter().map(|c| c.name.clone().unwrap()).collect::<Vec<_>>(), ["Off Topic"]);
     assert!(now.categories.iter().any(|c| c.space_id == games && c.channels.iter().any(|ch| ch.room_id == lobby)));
 
     session.delete_category(&private, &games).await.unwrap();
@@ -1780,4 +1780,42 @@ async fn listed_servers_can_be_discovered_and_joined() {
     session.set_server_listed(&server, false).await.unwrap();
     let page = guest.discover(None, Some(&name), None).await.unwrap();
     assert!(page.servers.iter().all(|s| s.room_id != server));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn moving_a_channel_leaves_nothing_in_it() {
+    use miscord_core::servers::{Access, ChannelKind};
+    use miscord_core::timeline::{EntryContent, TimelineEntry, TimelineKind};
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "mover").await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let server_id = session.create_server("Move", None, Access::Invite, false).await.unwrap();
+    let channel = session.create_channel(&server_id, None, "main", ChannelKind::Text, false).await.unwrap();
+    let category = session.create_category(&server_id, "Development", false).await.unwrap();
+    let timeline = session.timeline(&channel, TimelineKind::ServerChannel, None).await.unwrap();
+    wait_for_entries(&timeline, "the channel's history", |e| texts_or_notices(e).iter().any(|t| t.ends_with("main"))).await;
+    session.arrange(&server_id, &channel, Some(&category), None).await.unwrap();
+    wait_for(&session, "the move", |list| {
+        list.servers.iter().any(|s| s.categories.iter().any(|c| c.space_id == category && c.channels.iter().any(|ch| ch.room_id == channel)))
+    })
+    .await;
+    // The cleared old parent and the new one show nothing, unreadable or not.
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    let entries = timeline.subscribe().await.0;
+    assert!(texts_or_notices(&entries).last().unwrap().ends_with("changed the name to main"), "{entries:#?}");
+    assert!(!entries.iter().any(|e| matches!(e, TimelineEntry::Event(e) if matches!(e.content, EntryContent::Unsupported { .. }))));
+}
+
+fn texts_or_notices(entries: &[miscord_core::timeline::TimelineEntry]) -> Vec<&str> {
+    use miscord_core::timeline::{EntryContent, TimelineEntry};
+    entries
+        .iter()
+        .filter_map(|e| match e {
+            TimelineEntry::Event(e) => match &e.content {
+                EntryContent::Notice { text, .. } => Some(text.as_str()),
+                _ => None,
+            },
+            _ => None,
+        })
+        .collect()
 }

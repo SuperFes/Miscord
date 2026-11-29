@@ -239,6 +239,7 @@ fn diff(diff: VectorDiff<Arc<TimelineItem>>, me: &UserId) -> EntryDiff {
 /// `me` is the logged-in user, to mark our own reactions.
 pub fn entry(item: &TimelineItem, me: &UserId) -> TimelineEntry {
     match item.kind() {
+        TimelineItemKind::Event(event) if is_space_parent(event.content()) => TimelineEntry::Other,
         TimelineItemKind::Event(event) => TimelineEntry::Event(Box::new(event_entry(event, me))),
         TimelineItemKind::Virtual(VirtualTimelineItem::DateDivider(ts)) => {
             TimelineEntry::DateDivider { timestamp_ms: ts.0.into() }
@@ -247,6 +248,19 @@ pub fn entry(item: &TimelineItem, me: &UserId) -> TimelineEntry {
         TimelineItemKind::Virtual(VirtualTimelineItem::TimelineStart) => TimelineEntry::TimelineStart,
         #[allow(unreachable_patterns)]
         _ => TimelineEntry::Other,
+    }
+}
+
+/// Which space a room is in: worth nothing in its timeline, the way moving
+/// a channel shows nothing on Discord. A cleared one (empty content, which
+/// is how moving takes a room out of its old category) can't even be read.
+fn is_space_parent(content: &TimelineItemContent) -> bool {
+    match content {
+        TimelineItemContent::OtherState(s) => matches!(s.content(), AnyOtherStateEventContentChange::SpaceParent(_)),
+        TimelineItemContent::FailedToParseState { event_type, .. } => {
+            *event_type == matrix_sdk::ruma::events::StateEventType::SpaceParent
+        }
+        _ => false,
     }
 }
 
@@ -526,6 +540,20 @@ fn content(content: &TimelineItemContent, emoji_only: bool, who: &str) -> EntryC
             EntryContent::Notice { text, room: None }
         }
         TimelineItemContent::OtherState(s) => other_state(s.content(), s.state_key(), who),
+        // Empty content takes a room out of a space.
+        TimelineItemContent::FailedToParseState { event_type, state_key, .. }
+            if *event_type == matrix_sdk::ruma::events::StateEventType::SpaceChild =>
+        {
+            EntryContent::Notice { text: format!("{who} removed"), room: Some(state_key.clone()) }
+        }
+        TimelineItemContent::FailedToParseState { event_type, error, .. } => {
+            tracing::warn!(%event_type, "couldn't read a state event: {error}");
+            EntryContent::Unsupported { description: format!("Unreadable {event_type}: {error}") }
+        }
+        TimelineItemContent::FailedToParseMessageLike { event_type, error } => {
+            tracing::warn!(%event_type, "couldn't read an event: {error}");
+            EntryContent::Unsupported { description: format!("Unreadable {event_type}: {error}") }
+        }
         _ => EntryContent::Unsupported { description: "Unsupported event".into() },
     }
 }
