@@ -47,6 +47,7 @@ class RoomView extends StatefulWidget {
     this.openThread,
     this.reveal,
     this.onOpenMessage,
+    this.membersSwipe,
   });
 
   final MiscordClient client;
@@ -88,6 +89,9 @@ class RoomView extends StatefulWidget {
 
   /// Opens a message found by search, wherever it is.
   final ValueChanged<MessageNotification>? onOpenMessage;
+
+  /// Fires when a swipe asks for the member list (on a phone).
+  final Listenable? membersSwipe;
 
   /// One-to-one DMs start without the member list; there's only the two of you.
   bool get _oneToOne => direct && !group;
@@ -145,6 +149,7 @@ class _RoomViewState extends State<RoomView> {
   void initState() {
     super.initState();
     _reveal = _channelReveal;
+    widget.membersSwipe?.addListener(_swipedForMembers);
     _open();
     _showRequestedThread();
   }
@@ -152,6 +157,10 @@ class _RoomViewState extends State<RoomView> {
   @override
   void didUpdateWidget(RoomView old) {
     super.didUpdateWidget(old);
+    if (old.membersSwipe != widget.membersSwipe) {
+      old.membersSwipe?.removeListener(_swipedForMembers);
+      widget.membersSwipe?.addListener(_swipedForMembers);
+    }
     final moved = old.roomId != widget.roomId || old.kind != widget.kind;
     if (moved || !identical(old.reveal, widget.reveal)) _reveal = _channelReveal;
     if (moved && (widget.serverId == null || old.serverId != widget.serverId)) {
@@ -178,6 +187,7 @@ class _RoomViewState extends State<RoomView> {
 
   @override
   void dispose() {
+    widget.membersSwipe?.removeListener(_swipedForMembers);
     _pinsSub?.cancel();
     _controller?.dispose();
     super.dispose();
@@ -542,6 +552,10 @@ class _RoomViewState extends State<RoomView> {
     );
   }
 
+  void _swipedForMembers() {
+    if (!_wide && mounted) _toggleMembers(false);
+  }
+
   void _toggleMembers(bool column) {
     if (column) {
       setState(() {
@@ -557,24 +571,49 @@ class _RoomViewState extends State<RoomView> {
       });
       return;
     }
-    showModalBottomSheet<void>(
+    // From the right, like Discord's: a swipe left brings it in too.
+    showGeneralDialog<void>(
       context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (_) => SizedBox(
-        height: MediaQuery.sizeOf(context).height * 0.7,
-        child: MemberList(
-          groups: _members,
-          fill: true,
-          me: widget.client.userId(),
-          onShowProfile: (m, at) => _showProfile(m.userId, at),
-          onMessage: widget.onMessage == null
-              ? null
-              : (m) {
-                  Navigator.pop(context);
-                  widget.onMessage!(m);
-                },
+      barrierDismissible: true,
+      barrierLabel: 'Close member list',
+      barrierColor: Colors.black54,
+      transitionDuration: const Duration(milliseconds: 220),
+      pageBuilder: (dialog, _, _) => Align(
+        alignment: Alignment.centerRight,
+        child: SafeArea(
+          left: false,
+          child: SizedBox(
+            width: (MediaQuery.sizeOf(dialog).width * 0.85).clamp(0, 320),
+            child: GestureDetector(
+              // Swiping it back to the right closes it.
+              onHorizontalDragEnd: (d) {
+                if ((d.primaryVelocity ?? 0) > 300) Navigator.pop(dialog);
+              },
+              child: Material(
+                color: Colors.transparent,
+                child: MemberList(
+                  groups: _members,
+                  fill: true,
+                  me: widget.client.userId(),
+                  onShowProfile: (m, at) => _showProfile(m.userId, at),
+                  onMessage: widget.onMessage == null
+                      ? null
+                      : (m) {
+                          Navigator.pop(dialog);
+                          widget.onMessage!(m);
+                        },
+                ),
+              ),
+            ),
+          ),
         ),
+      ),
+      transitionBuilder: (_, animation, _, child) => SlideTransition(
+        position: Tween(
+          begin: const Offset(1, 0),
+          end: Offset.zero,
+        ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)),
+        child: child,
       ),
     );
   }

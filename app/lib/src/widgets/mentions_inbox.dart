@@ -7,6 +7,7 @@ import '../timeline/message_tile.dart' show formatStamp;
 import '../timeline/room_view.dart' show RoomHeader;
 import '../timeline/threads.dart' show threadIcon;
 import 'avatar.dart';
+import 'swipe_dismiss.dart';
 
 const mentionsIcon = Icons.alternate_email_rounded;
 
@@ -431,16 +432,15 @@ class _MentionRowState extends State<_MentionRow> {
       ),
     );
     // On a phone, swipe it away instead.
-    return Dismissible(
+    return SwipeToDismiss(
       key: ValueKey(m.eventId ?? m.timestamp),
-      onDismissed: (_) => widget.onDismiss(),
+      onDismissed: widget.onDismiss,
       background: Container(
         color: c.mention.withValues(alpha: 0.25),
         alignment: AlignmentDirectional.centerEnd,
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Icon(Icons.done_rounded, color: c.text),
       ),
-      direction: DismissDirection.endToStart,
       child: row,
     );
   }

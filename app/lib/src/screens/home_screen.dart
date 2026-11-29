@@ -26,6 +26,7 @@ import '../widgets/profile_card.dart';
 import 'settings_screen.dart';
 import '../widgets/notify_menu.dart';
 import '../widgets/server_rail.dart';
+import '../widgets/swipe_panes.dart';
 import '../widgets/user_panel.dart';
 import '../widgets/verify_session.dart';
 
@@ -173,6 +174,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// On mobile: whether the conversation is showing instead of the sidebar.
   bool _mobileChat = false;
+
+  /// A swipe left in a conversation, asking for its member list.
+  final _membersSwipe = Pulse();
 
   @override
   void initState() {
@@ -575,6 +579,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _syncSub?.cancel();
     _reconnectingTimer?.cancel();
     _securitySub?.cancel();
+    _membersSwipe.dispose();
     super.dispose();
   }
 
@@ -856,39 +861,49 @@ class _HomeScreenState extends State<HomeScreen> {
                       resolveRoom: _roomName,
                       onMatrixLink: _openMatrixLink,
                       onOpenMessage: _openMessage,
+                      membersSwipe: _membersSwipe,
                       onBack: back,
                     );
 
-              return Column(
-                children: [
-                  if (_sync case SyncStatus_Failed(:final message)) _SyncBanner(message: message),
-                  if (_sync case SyncStatus_Reconnecting(:final message) when _showReconnecting)
-                    _ReconnectingBanner(error: message),
-                  if (_security case final security? when !security.verified && security.recovery != Recovery.unknown)
-                    VerifyBanner(client: widget.client, security: security),
-                  Expanded(
-                    child: mobile
-                        ? AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 200),
-                            child: _mobileChat && (_room != null || invite != null)
-                                ? KeyedSubtree(key: const ValueKey('chat'), child: chat)
-                                : KeyedSubtree(key: const ValueKey('sidebar'), child: sidebar),
-                          )
-                        : Row(
-                            children: [
-                              SizedBox(width: _sidebarWidth, child: sidebar),
-                              Expanded(
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    border: Border(top: BorderSide(color: c.border)),
+              final inChat = mobile && _mobileChat && (room != null || invite != null);
+              // Back on a phone goes from a conversation to the list first.
+              return PopScope(
+                canPop: !inChat,
+                onPopInvokedWithResult: (didPop, _) {
+                  if (!didPop) setState(() => _mobileChat = false);
+                },
+                child: Column(
+                  children: [
+                    if (_sync case SyncStatus_Failed(:final message)) _SyncBanner(message: message),
+                    if (_sync case SyncStatus_Reconnecting(:final message) when _showReconnecting)
+                      _ReconnectingBanner(error: message),
+                    if (_security case final security? when !security.verified && security.recovery != Recovery.unknown)
+                      VerifyBanner(client: widget.client, security: security),
+                    Expanded(
+                      child: mobile
+                          ? SwipePanes(
+                              sidebar: sidebar,
+                              chat: _room != null || invite != null ? chat : null,
+                              showChat: _mobileChat,
+                              onShowChat: (show) => setState(() => _mobileChat = show),
+                              onSwipeLeft: room != null && !room.mentions ? _membersSwipe.fire : null,
+                            )
+                          : Row(
+                              children: [
+                                SizedBox(width: _sidebarWidth, child: sidebar),
+                                Expanded(
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      border: Border(top: BorderSide(color: c.border)),
+                                    ),
+                                    child: chat,
                                   ),
-                                  child: chat,
                                 ),
-                              ),
-                            ],
-                          ),
-                  ),
-                ],
+                              ],
+                            ),
+                    ),
+                  ],
+                ),
               );
             },
           ),
@@ -952,10 +967,12 @@ class _Conversation extends StatelessWidget {
     this.onMessage,
     this.onEditProfile,
     this.onOpenMessage,
+    this.membersSwipe,
     this.packsVersion = 0,
   });
 
   final MiscordClient client;
+  final Listenable? membersSwipe;
   final _OpenRoom? room;
   final ValueChanged<MessageNotification>? onOpenMessage;
   final int packsVersion;
@@ -1005,6 +1022,7 @@ class _Conversation extends StatelessWidget {
       openThread: room.thread,
       reveal: room.reveal,
       onOpenMessage: onOpenMessage,
+      membersSwipe: membersSwipe,
     );
   }
 }

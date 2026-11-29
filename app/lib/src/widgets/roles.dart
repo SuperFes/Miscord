@@ -106,7 +106,8 @@ class MemberList extends StatelessWidget {
   /// Null while loading.
   final List<MemberGroup>? groups;
 
-  /// Fill the parent (a bottom sheet) instead of being a fixed-width column.
+  /// Fill the parent (a panel from the right, on phones) instead of being a
+  /// fixed-width column.
   final bool fill;
 
   /// Opens a DM with a member, from their menu; [me] doesn't get one.
@@ -125,7 +126,7 @@ class MemberList extends StatelessWidget {
       margin: fill ? null : const EdgeInsets.fromLTRB(0, 8, 8, 8),
       decoration: BoxDecoration(
         color: c.sidebar,
-        borderRadius: fill ? const BorderRadius.vertical(top: Radius.circular(16)) : BorderRadius.circular(12),
+        borderRadius: fill ? const BorderRadius.horizontal(left: Radius.circular(16)) : BorderRadius.circular(12),
         border: fill ? null : Border.all(color: c.border),
       ),
       child: groups == null

@@ -177,8 +177,10 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
   - [ ] Animated custom emoji (they show their first frame for now)
 - [~] **Searchable emoji picker** with names, skin tones and recently used
       (names and search are in `emoji.dart`; the picker doesn't use them yet)
-- [ ] **Swipe gestures on phones**, Discord-style: swipe right in a
-      conversation for the server and channel list, left for the member list
+- [x] **Swipe gestures on phones**, Discord-style: swipe right in a
+      conversation for the server and channel list (it follows the finger),
+      left from the list to go back, left in a conversation for the member
+      list, which slides in from the right; Android's back goes to the list
 - [ ] **Quick switcher** (Ctrl+K) and keyboard shortcuts throughout
 - [ ] **Server banner** and server/channel icons shown Armada-style
 
