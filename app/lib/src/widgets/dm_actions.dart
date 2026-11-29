@@ -1,0 +1,116 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../rust/api/types.dart';
+import '../theme.dart';
+import 'home_list.dart' show isGroupDm;
+
+/// What a DM's menu can do besides notifications.
+class DmActions {
+  const DmActions({required this.close, required this.leave, required this.rename});
+
+  /// Takes it off the list until someone writes again.
+  final void Function(RoomSummary dm) close;
+
+  /// Leaves a group DM, once confirmed.
+  final void Function(RoomSummary dm) leave;
+  final void Function(RoomSummary dm) rename;
+}
+
+/// Menu entries for a DM: close it, or for a group rename or leave it.
+List<Widget> dmMenuItems(BuildContext context, RoomSummary dm, DmActions actions) {
+  final c = context.colors;
+  Widget item(String label, VoidCallback onPressed, IconData icon, {bool danger = false}) => MenuItemButton(
+    onPressed: onPressed,
+    leadingIcon: const SizedBox(width: 18),
+    trailingIcon: Icon(icon, size: 18, color: danger ? c.mention : c.textMuted),
+    style: MenuItemButton.styleFrom(
+      minimumSize: const Size(220, 36),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+    ),
+    child: Text(
+      label,
+      style: TextStyle(color: danger ? c.mention : c.text, fontWeight: FontWeight.w500),
+    ),
+  );
+  final group = isGroupDm(dm);
+  return [
+    Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Divider(height: 1, color: c.border),
+    ),
+    if (group) item('Rename group', () => actions.rename(dm), Icons.edit_rounded),
+    item('Close DM', () => actions.close(dm), Icons.close_rounded),
+    if (group) item('Leave group', () => actions.leave(dm), Icons.logout_rounded, danger: true),
+  ];
+}
+
+/// Asks before leaving a group DM.
+Future<bool> confirmLeaveGroup(BuildContext context, String name) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        backgroundColor: dialog.colors.sidebar,
+        title: Text('Leave $name?'),
+        content: const Text('You won\'t get its messages any more, and someone will have to add you to come back.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancel')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: dialog.colors.mention),
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('Leave group'),
+          ),
+        ],
+      ),
+    ) ??
+    false;
+
+/// Asks for a group DM's new name; empty goes back to listing who's in it.
+/// Null when cancelled.
+Future<String?> askGroupName(BuildContext context, String current) async => (await showDialog<String>(
+  context: context,
+  builder: (_) => _RenameDialog(current: current),
+))?.trim();
+
+/// Owns its text field's controller, which the closing animation still uses
+/// after the dialog returns.
+class _RenameDialog extends StatefulWidget {
+  const _RenameDialog({required this.current});
+
+  final String current;
+
+  @override
+  State<_RenameDialog> createState() => _RenameDialogState();
+}
+
+class _RenameDialogState extends State<_RenameDialog> {
+  late final _name = TextEditingController(text: widget.current);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    backgroundColor: context.colors.sidebar,
+    title: const Text('Rename group'),
+    content: SizedBox(
+      width: 400,
+      child: TextField(
+        controller: _name,
+        autofocus: true,
+        maxLength: 100,
+        decoration: const InputDecoration(
+          labelText: 'Group name',
+          helperText: 'Leave it empty to name it after who\'s in it.',
+        ),
+        onSubmitted: (v) => Navigator.pop(context, v),
+      ),
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+      FilledButton(onPressed: () => Navigator.pop(context, _name.text), child: const Text('Save')),
+    ],
+  );
+}

@@ -187,6 +187,8 @@ pub struct ServerList {
     pub orphans: Vec<RoomSummary>,
     /// Most recent conversation first.
     pub direct_messages: Vec<RoomSummary>,
+    /// Closed until someone writes again; for the quick switcher.
+    pub closed_direct_messages: Vec<RoomSummary>,
     pub invites: Vec<Invite>,
 }
 
@@ -342,6 +344,7 @@ impl From<snapshot::ServerList> for ServerList {
             servers: l.servers.into_iter().map(Into::into).collect(),
             orphans: l.orphans.into_iter().map(Into::into).collect(),
             direct_messages: l.direct_messages.into_iter().map(Into::into).collect(),
+            closed_direct_messages: l.closed_direct_messages.into_iter().map(Into::into).collect(),
             invites: l.invites.into_iter().map(Into::into).collect(),
         }
     }
@@ -558,4 +561,12 @@ impl From<PrivacySettings> for miscord_core::privacy::PrivacySettings {
             },
         }
     }
+}
+
+/// A server both you and someone else are in.
+#[derive(Debug, Clone)]
+pub struct MutualServer {
+    pub space_id: String,
+    pub name: String,
+    pub avatar_url: Option<String>,
 }

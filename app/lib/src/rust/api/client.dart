@@ -74,6 +74,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Whether we may pin and unpin messages in a room.
   Future<bool> canPin({required String roomId});
 
+  /// Close a DM: it leaves the list until someone writes in it again.
+  Future<void> closeDm({required String roomId});
+
   /// Decline an invite; `block` also ignores whoever sent it.
   Future<void> declineInvite({required String roomId, required bool block});
 
@@ -94,6 +97,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Join a server (Matrix space) by ID or alias, plus its suggested channels.
   Future<void> joinServer({required String space, required List<String> via});
 
+  /// Leave a room, such as a group DM.
+  Future<void> leaveRoom({required String roomId});
+
   /// OpenGraph data for an `http(s)` URL, fetched by the homeserver.
   /// `None` when there's nothing to show or for other kinds of link.
   Future<LinkPreview?> linkPreview({required String url});
@@ -110,6 +116,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// The mentions inbox, newest first.
   Future<List<Mention>> mentions();
+
+  /// The servers we share with someone, for their profile.
+  Future<List<MutualServer>> mutualServers({required String userId});
 
   /// Fetch older mentions from the server; false once there are no more.
   Future<bool> olderMentions();
@@ -149,6 +158,12 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Stop pushes to `pushkey`.
   Future<void> removePusher({required String pushkey});
+
+  /// Rename a room, such as a group DM; empty goes back to listing members.
+  Future<void> renameRoom({required String roomId, required String name});
+
+  /// Bring a closed DM back to the list, on opening it.
+  Future<void> reopenDm({required String roomId});
 
   /// While sync is reconnecting, skip the rest of the wait and try now.
   void retrySyncNow();

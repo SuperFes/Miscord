@@ -5,6 +5,7 @@ import '../rust/api/types.dart';
 import '../theme.dart';
 import 'avatar.dart';
 import 'channel_list.dart';
+import 'dm_actions.dart';
 import 'notify_menu.dart';
 import 'server_rail.dart' show MentionBadge, initials;
 
@@ -25,6 +26,7 @@ class HomeList extends StatelessWidget {
     this.onMentions,
     this.onSearch,
     this.onFind,
+    this.dmActions,
   });
 
   final ServerList list;
@@ -49,6 +51,9 @@ class HomeList extends StatelessWidget {
   /// it, the box starts a new message.
   final VoidCallback? onFind;
   final NotifyActions notify;
+
+  /// Close, rename and leave in a DM's menu; not offered without them.
+  final DmActions? dmActions;
 
   @override
   Widget build(BuildContext context) {
@@ -138,10 +143,8 @@ class HomeList extends StatelessWidget {
     );
   }
 
-  void _menu(BuildContext context, Offset position, RoomSummary r, String noun) => showContextMenu(
-    context,
-    position,
-    notifyMenuItems(
+  void _menu(BuildContext context, Offset position, RoomSummary r, String noun) => showContextMenu(context, position, [
+    ...notifyMenuItems(
       context,
       noun: noun,
       level: r.notify,
@@ -149,7 +152,8 @@ class HomeList extends StatelessWidget {
       onMarkRead: () => notify.markRead(r.roomId),
       onLevel: (level) => notify.setLevel(r.roomId, level),
     ),
-  );
+    if (dmActions case final actions? when noun == 'conversation') ...dmMenuItems(context, r, actions),
+  ]);
 }
 
 /// Discord's "Find or start a conversation" box at the top of Home.

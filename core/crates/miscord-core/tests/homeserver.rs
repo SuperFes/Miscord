@@ -1171,3 +1171,66 @@ async fn private_read_receipts_clear_unreads_but_stay_private() {
     wait_for(&session, "the count to clear once more", unread(0)).await;
     assert_eq!(public_receipt().await, Some(first));
 }
+
+/// A closed DM leaves the list until someone writes again or it's opened;
+/// group DMs can be renamed and left; servers in common are found.
+#[tokio::test(flavor = "multi_thread")]
+async fn dms_close_rename_leave_and_share_servers() {
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "tidy").await;
+    let friend = register(&hs, "pal").await;
+    let third = register(&hs, "other").await;
+    let friend_id = friend.user_id().unwrap().to_string();
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), false).await;
+
+    let dm = session.start_dm(std::slice::from_ref(&friend_id)).await.unwrap();
+    friend.sync_once(Default::default()).await.unwrap();
+    friend.join_room_by_id(dm.as_str().try_into().unwrap()).await.unwrap();
+    let friend_dm = friend.get_room(<&matrix_sdk::ruma::RoomId>::try_from(dm.as_str()).unwrap()).unwrap();
+    friend_dm.send(RoomMessageEventContent::text_plain("hello")).await.unwrap();
+    let listed = |id: &str| {
+        let id = id.to_owned();
+        move |list: &ServerList| list.direct_messages.iter().any(|r| r.room_id == id && r.last_message.is_some())
+    };
+    let closed = |id: &str| {
+        let id = id.to_owned();
+        move |list: &ServerList| {
+            list.closed_direct_messages.iter().any(|r| r.room_id == id) && !list.direct_messages.iter().any(|r| r.room_id == id)
+        }
+    };
+    wait_for(&session, "the DM", listed(&dm)).await;
+    session.mark_read(&dm).await.unwrap();
+
+    session.close_dm(&dm).await.unwrap();
+    wait_for(&session, "the DM to close", closed(&dm)).await;
+    friend_dm.send(RoomMessageEventContent::text_plain("still there?")).await.unwrap();
+    wait_for(&session, "a new message to bring it back", |list| {
+        list.direct_messages.iter().any(|r| r.room_id == dm && r.last_message.as_ref().is_some_and(|m| m.body == "still there?"))
+    })
+    .await;
+
+    session.mark_read(&dm).await.unwrap();
+    session.close_dm(&dm).await.unwrap();
+    wait_for(&session, "the DM to close again", closed(&dm)).await;
+    session.reopen_dm(&dm).await.unwrap();
+    wait_for(&session, "opening it to bring it back", listed(&dm)).await;
+
+    let group = session.start_dm(&[friend_id.clone(), third.user_id().unwrap().to_string()]).await.unwrap();
+    session.rename_room(&group, "Trio").await.unwrap();
+    wait_for(&session, "the new name", |list| {
+        list.direct_messages.iter().any(|r| r.room_id == group && r.name.as_deref() == Some("Trio"))
+    })
+    .await;
+    session.leave_room(&group).await.unwrap();
+    wait_for(&session, "the group DM to go", |list| {
+        ![&list.direct_messages, &list.closed_direct_messages].iter().any(|l| l.iter().any(|r| r.room_id == group))
+    })
+    .await;
+
+    let space = create_room(&friend, "Shared server", true, &[owner.user_id().unwrap().to_owned()]).await;
+    owner.join_room_by_id(&space).await.unwrap();
+    wait_for(&session, "the server", |list| list.servers.iter().any(|s| s.space_id == space.as_str())).await;
+    let mutual = session.mutual_servers(&friend_id).await.unwrap();
+    assert_eq!(mutual.iter().map(|(id, name, _)| (id.as_str(), name.as_str())).collect::<Vec<_>>(), [(space.as_str(), "Shared server")]);
+    assert!(session.mutual_servers(third.user_id().unwrap().as_str()).await.unwrap().is_empty());
+}

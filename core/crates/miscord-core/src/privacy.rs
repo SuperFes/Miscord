@@ -38,7 +38,11 @@ pub struct PrivacySettings {
 
 impl Default for PrivacySettings {
     fn default() -> Self {
-        Self { read_receipts: true, typing: true, link_previews: LinkPreviews::default() }
+        Self {
+            read_receipts: true,
+            typing: true,
+            link_previews: LinkPreviews::default(),
+        }
     }
 }
 
@@ -58,7 +62,10 @@ impl Privacy {
             .ok()
             .and_then(|bytes| serde_json::from_slice(&bytes).ok())
             .unwrap_or_default();
-        Self { path, settings: RwLock::new(settings) }
+        Self {
+            path,
+            settings: RwLock::new(settings),
+        }
     }
 
     pub fn get(&self) -> PrivacySettings {
@@ -73,14 +80,21 @@ impl Privacy {
 
     /// The receipt to send on reading something.
     pub fn receipt(&self) -> ReceiptType {
-        if self.get().read_receipts { ReceiptType::Read } else { ReceiptType::ReadPrivate }
+        if self.get().read_receipts {
+            ReceiptType::Read
+        } else {
+            ReceiptType::ReadPrivate
+        }
     }
 }
 
 impl Default for Privacy {
     /// The defaults, saved nowhere; for timelines opened without a session.
     fn default() -> Self {
-        Self { path: PathBuf::new(), settings: RwLock::new(PrivacySettings::default()) }
+        Self {
+            path: PathBuf::new(),
+            settings: RwLock::new(PrivacySettings::default()),
+        }
     }
 }
 
@@ -102,7 +116,11 @@ mod tests {
         assert_eq!(privacy.get(), PrivacySettings::default());
         assert_eq!(privacy.receipt(), ReceiptType::Read);
 
-        let quiet = PrivacySettings { read_receipts: false, typing: false, link_previews: LinkPreviews::Off };
+        let quiet = PrivacySettings {
+            read_receipts: false,
+            typing: false,
+            link_previews: LinkPreviews::Off,
+        };
         privacy.set(quiet).unwrap();
         assert_eq!(privacy.receipt(), ReceiptType::ReadPrivate);
         assert_eq!(Privacy::load(&dir).get(), quiet);

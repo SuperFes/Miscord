@@ -104,7 +104,13 @@ void main() {
         SizedBox(
           width: 300,
           child: HomeList(
-            list: ServerList(servers: const [], orphans: const [], directMessages: const [], invites: const [_invite]),
+            list: ServerList(
+              servers: const [],
+              orphans: const [],
+              directMessages: const [],
+              closedDirectMessages: const [],
+              invites: const [_invite],
+            ),
             selected: null,
             onOpen: (_) {},
             onInvite: (i) => calls.add('open ${i.roomId}'),

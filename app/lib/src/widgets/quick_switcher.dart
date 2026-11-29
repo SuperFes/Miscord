@@ -40,10 +40,10 @@ class SwitchTarget {
   bool get hasUnread => (unread?.hasUnread ?? false) || mentions > 0;
 }
 
-/// Everywhere there is to go: servers, their joined channels, DMs and rooms
-/// outside any server.
+/// Everywhere there is to go: servers, their joined channels, DMs (closed
+/// ones too) and rooms outside any server.
 List<SwitchTarget> switchTargets(ServerList list) => [
-  for (final dm in list.directMessages)
+  for (final dm in [...list.directMessages, ...list.closedDirectMessages])
     SwitchTarget(
       id: dm.roomId,
       name: dm.name ?? dm.roomId,

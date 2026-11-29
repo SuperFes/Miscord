@@ -16,6 +16,7 @@ import '../theme.dart';
 import '../timeline/message_list.dart' show Reveal, readingPositions;
 import '../timeline/room_view.dart';
 import '../timeline/search.dart';
+import '../widgets/dm_actions.dart';
 import '../widgets/emoji_picker.dart';
 import '../widgets/channel_list.dart';
 import '../widgets/home_list.dart';
@@ -340,7 +341,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return [
           for (final s in list.servers) ...[...s.channels, ...s.categories.expand((c) => c.channels)],
         ].any((ch) => ch.roomId == roomId && ch.joined) ||
-        [...list.directMessages, ...list.orphans].any((r) => r.roomId == roomId);
+        [...list.directMessages, ...list.closedDirectMessages, ...list.orphans].any((r) => r.roomId == roomId);
   }
 
   /// Where the user is now; null while an invite is showing.
@@ -465,7 +466,7 @@ class _HomeScreenState extends State<HomeScreen> {
   /// or an invite to one.
   void _openRoomById(String roomId) {
     if (_openServerRoom(roomId)) return;
-    for (final r in [...?_list?.directMessages, ...?_list?.orphans]) {
+    for (final r in [...?_list?.directMessages, ...?_list?.closedDirectMessages, ...?_list?.orphans]) {
       if (r.roomId == roomId) {
         _openHomeRoom(r);
         return;
@@ -481,7 +482,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// A DM or loose room, shown under Home.
   void _openHomeRoom(RoomSummary r) {
-    final direct = _list?.directMessages.any((d) => d.roomId == r.roomId) ?? false;
+    final closed = _list?.closedDirectMessages.any((d) => d.roomId == r.roomId) ?? false;
+    // Opening a closed DM puts it back on the list.
+    if (closed) _try(() => widget.client.reopenDm(roomId: r.roomId));
+    final direct = closed || (_list?.directMessages.any((d) => d.roomId == r.roomId) ?? false);
     setState(() => _serverId = null);
     _openRoom(
       _OpenRoom(
@@ -561,7 +565,7 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Opens a DM straight after creating or finding it; it may not be in
   /// the list until the next sync.
   void _openDm(String roomId, String name, {bool group = false}) {
-    for (final r in _list?.directMessages ?? const <RoomSummary>[]) {
+    for (final r in [...?_list?.directMessages, ...?_list?.closedDirectMessages]) {
       if (r.roomId == roomId) {
         _openHomeRoom(r);
         return;
@@ -569,6 +573,37 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     setState(() => _serverId = null);
     _openRoom(_OpenRoom(roomId: roomId, name: name, kind: TimelineKind.standalone, direct: true, group: group));
+  }
+
+  late final _dmActions = DmActions(
+    close: (dm) {
+      _leaveIfOpen(dm.roomId);
+      _try(() => widget.client.closeDm(roomId: dm.roomId));
+    },
+    rename: (dm) async {
+      final name = await askGroupName(context, dm.name ?? '');
+      if (name == null) return;
+      await _try(() => widget.client.renameRoom(roomId: dm.roomId, name: name));
+    },
+    leave: (dm) async {
+      if (!await confirmLeaveGroup(context, dm.name ?? 'this group')) return;
+      try {
+        await widget.client.leaveRoom(roomId: dm.roomId);
+      } catch (e) {
+        _toast('Couldn\'t leave: $e');
+        return;
+      }
+      _leaveIfOpen(dm.roomId);
+    },
+  );
+
+  /// Shuts the conversation pane if [roomId] is what's in it.
+  void _leaveIfOpen(String roomId) {
+    if (!mounted || _room?.roomId != roomId) return;
+    setState(() {
+      _room = null;
+      _mobileChat = false;
+    });
   }
 
   Future<void> _messageMember(Member member) async {
@@ -640,7 +675,9 @@ class _HomeScreenState extends State<HomeScreen> {
         if (ch.roomId == roomId) return (name: ch.name ?? 'channel', server: s.name ?? 'Server', direct: false);
       }
     }
-    final direct = _list?.directMessages.any((d) => d.roomId == roomId) ?? m.message.isDirect;
+    final direct =
+        _list?.directMessages.followedBy(_list!.closedDirectMessages).any((d) => d.roomId == roomId) ??
+        m.message.isDirect;
     return (name: m.message.roomName ?? m.message.senderName, server: null, direct: direct);
   }
 
@@ -793,32 +830,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _joinServerDialog() async {
-    final controller = TextEditingController();
-    final address = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: context.colors.sidebar,
-        title: const Text('Join a server'),
-        content: SizedBox(
-          width: 400,
-          child: TextField(
-            controller: controller,
-            autofocus: true,
-            decoration: const InputDecoration(labelText: 'Space address', hintText: '#community:example.org'),
-            onSubmitted: (v) => Navigator.pop(context, v),
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size(96, 40)),
-            onPressed: () => Navigator.pop(context, controller.text),
-            child: const Text('Join'),
-          ),
-        ],
-      ),
-    );
-    controller.dispose();
+    final address = await showDialog<String>(context: context, builder: (_) => const _JoinServerDialog());
     final space = address?.trim();
     if (space == null || space.isEmpty) return;
     try {
@@ -1079,6 +1091,7 @@ class _HomeScreenState extends State<HomeScreen> {
       onNewMessage: _newMessage,
       onFind: _quickSwitcher,
       notify: _notify,
+      dmActions: _dmActions,
     );
   }
 }
@@ -1153,6 +1166,48 @@ class _Conversation extends StatelessWidget {
       membersSwipe: membersSwipe,
     );
   }
+}
+
+/// Asks for a server's address. It owns its text field's controller, which
+/// the closing animation still uses after the dialog returns.
+class _JoinServerDialog extends StatefulWidget {
+  const _JoinServerDialog();
+
+  @override
+  State<_JoinServerDialog> createState() => _JoinServerDialogState();
+}
+
+class _JoinServerDialogState extends State<_JoinServerDialog> {
+  final _address = TextEditingController();
+
+  @override
+  void dispose() {
+    _address.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    backgroundColor: context.colors.sidebar,
+    title: const Text('Join a server'),
+    content: SizedBox(
+      width: 400,
+      child: TextField(
+        controller: _address,
+        autofocus: true,
+        decoration: const InputDecoration(labelText: 'Space address', hintText: '#community:example.org'),
+        onSubmitted: (v) => Navigator.pop(context, v),
+      ),
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+      FilledButton(
+        style: FilledButton.styleFrom(minimumSize: const Size(96, 40)),
+        onPressed: () => Navigator.pop(context, _address.text),
+        child: const Text('Join'),
+      ),
+    ],
+  );
 }
 
 /// The connection dropped and sync is trying again by itself.

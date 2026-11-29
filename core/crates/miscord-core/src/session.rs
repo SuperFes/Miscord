@@ -196,6 +196,7 @@ pub struct Session {
     /// The background sweep that fills the search index has started.
     search_sweep: AtomicBool,
     privacy: Arc<crate::privacy::Privacy>,
+    closed_dms: crate::dms::ClosedDms,
 }
 
 /// Shared with the notification handler, which outlives a borrow of the session.
@@ -333,6 +334,7 @@ impl Session {
             packs: Default::default(),
             search_sweep: AtomicBool::new(false),
             privacy: Arc::new(crate::privacy::Privacy::load(data_dir)),
+            closed_dms: Default::default(),
         }
     }
 
@@ -674,6 +676,7 @@ impl Session {
         }
 
         list.invites = invites(&self.client).await;
+        crate::dms::apply(&mut list, &self.closed_dms.get(&self.client).await);
         self.servers.send_if_modified(|current| {
             let changed = *current != list;
             *current = list;
@@ -980,6 +983,73 @@ impl Session {
         }
         self.refresh_servers().await;
         Ok(())
+    }
+
+    /// Closes a DM, as in Discord: it leaves the list until someone writes
+    /// in it again, or it's opened from elsewhere.
+    pub async fn close_dm(&self, room_id: &str) -> Result<()> {
+        let newest = self
+            .servers
+            .borrow()
+            .direct_messages
+            .iter()
+            .find(|dm| dm.room_id == room_id)
+            .and_then(|dm| dm.last_message.as_ref())
+            .map_or(0, |m| m.timestamp);
+        self.closed_dms.close(&self.client, room_id, newest).await?;
+        self.refresh_servers().await;
+        Ok(())
+    }
+
+    /// Brings a closed DM back to the list; cheap when it isn't closed.
+    pub async fn reopen_dm(&self, room_id: &str) -> Result<()> {
+        if !self.servers.borrow().closed_direct_messages.iter().any(|dm| dm.room_id == room_id) {
+            return Ok(());
+        }
+        self.closed_dms.reopen(&self.client, room_id).await?;
+        self.refresh_servers().await;
+        Ok(())
+    }
+
+    /// Leaves a room, such as a group DM.
+    pub async fn leave_room(&self, room_id: &str) -> Result<()> {
+        self.joined_room(room_id)?.leave().await?;
+        self.closed_dms.reopen(&self.client, room_id).await?;
+        self.refresh_servers().await;
+        Ok(())
+    }
+
+    /// Renames a room, such as a group DM; an empty name goes back to
+    /// listing who's in it.
+    pub async fn rename_room(&self, room_id: &str, name: &str) -> Result<()> {
+        self.joined_room(room_id)?.set_name(name.trim().to_owned()).await?;
+        Ok(())
+    }
+
+    /// The servers both we and `user_id` are in, as (space ID, name, avatar).
+    pub async fn mutual_servers(&self, user_id: &str) -> Result<Vec<(String, String, Option<String>)>> {
+        let user = OwnedUserId::try_from(user_id)?;
+        let servers: Vec<_> = self
+            .servers
+            .borrow()
+            .servers
+            .iter()
+            .map(|s| (s.space_id.clone(), s.name.clone(), s.avatar_url.clone()))
+            .collect();
+        let mut mutual = Vec::new();
+        for (space_id, name, avatar) in servers {
+            let Ok(space) = self.joined_room(&space_id) else { continue };
+            // The space's own members first; asking the server only when
+            // they haven't been loaded.
+            let member = match space.get_member_no_sync(&user).await {
+                Ok(Some(m)) => Some(m),
+                _ => space.get_member(&user).await.ok().flatten(),
+            };
+            if member.is_some_and(|m| *m.membership() == matrix_sdk::ruma::events::room::member::MembershipState::Join) {
+                mutual.push((space_id, name.unwrap_or_else(|| "Server".to_owned()), avatar));
+            }
+        }
+        Ok(mutual)
     }
 
     /// A DM with `users`: the existing one for a single person, otherwise a

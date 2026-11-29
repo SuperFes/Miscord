@@ -136,6 +136,9 @@ final sampleServers = ServerList(
       last: _last('@uma:example.org', 'Uma', 'See you at game night', -24 * 60 - 200),
     ),
   ],
+  closedDirectMessages: [
+    _dm('!dm4', 'Theo', last: _last('@theo:example.org', 'Theo', 'Thanks for the review!', -7 * 24 * 60)),
+  ],
   invites: const [
     Invite(
       roomId: '!cafe',
@@ -838,6 +841,27 @@ class FakeClient implements MiscordClient {
     typing: true,
     linkPreviews: PreviewLinks.unencrypted,
   );
+
+  /// Closing, reopening, renaming and leaving DMs, as "close !room".
+  final dmCalls = <String>[];
+
+  @override
+  Future<void> closeDm({required String roomId}) async => dmCalls.add('close $roomId');
+
+  @override
+  Future<void> reopenDm({required String roomId}) async => dmCalls.add('reopen $roomId');
+
+  @override
+  Future<void> renameRoom({required String roomId, required String name}) async => dmCalls.add('rename $roomId $name');
+
+  @override
+  Future<void> leaveRoom({required String roomId}) async => dmCalls.add('leave $roomId');
+
+  @override
+  Future<List<MutualServer>> mutualServers({required String userId}) async => const [
+    MutualServer(spaceId: '!haven', name: 'Nerd Haven', avatarUrl: 'mxc://example.org/server0'),
+    MutualServer(spaceId: '!rust', name: 'Rustaceans', avatarUrl: 'mxc://example.org/server1'),
+  ];
 
   @override
   PrivacySettings privacy() => privacySettings;

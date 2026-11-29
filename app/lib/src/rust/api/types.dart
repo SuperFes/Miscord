@@ -10,7 +10,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'types.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `visible`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 class Category {
   final String spaceId;
@@ -387,6 +387,27 @@ class MessageNotification {
           serverName == other.serverName;
 }
 
+/// A server both you and someone else are in.
+class MutualServer {
+  final String spaceId;
+  final String name;
+  final String? avatarUrl;
+
+  const MutualServer({required this.spaceId, required this.name, this.avatarUrl});
+
+  @override
+  int get hashCode => spaceId.hashCode ^ name.hashCode ^ avatarUrl.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MutualServer &&
+          runtimeType == other.runtimeType &&
+          spaceId == other.spaceId &&
+          name == other.name &&
+          avatarUrl == other.avatarUrl;
+}
+
 /// When a channel notifies.
 enum NotifyLevel {
   /// Every message.
@@ -581,14 +602,24 @@ class ServerList {
 
   /// Most recent conversation first.
   final List<RoomSummary> directMessages;
+
+  /// Closed until someone writes again; for the quick switcher.
+  final List<RoomSummary> closedDirectMessages;
   final List<Invite> invites;
 
-  const ServerList({required this.servers, required this.orphans, required this.directMessages, required this.invites});
+  const ServerList({
+    required this.servers,
+    required this.orphans,
+    required this.directMessages,
+    required this.closedDirectMessages,
+    required this.invites,
+  });
 
   static Future<ServerList> default_() => RustLib.instance.api.crateApiTypesServerListDefault();
 
   @override
-  int get hashCode => servers.hashCode ^ orphans.hashCode ^ directMessages.hashCode ^ invites.hashCode;
+  int get hashCode =>
+      servers.hashCode ^ orphans.hashCode ^ directMessages.hashCode ^ closedDirectMessages.hashCode ^ invites.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -598,6 +629,7 @@ class ServerList {
           servers == other.servers &&
           orphans == other.orphans &&
           directMessages == other.directMessages &&
+          closedDirectMessages == other.closedDirectMessages &&
           invites == other.invites;
 }
 

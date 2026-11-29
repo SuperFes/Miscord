@@ -97,7 +97,9 @@ What's missing before Miscord can replace another client for everyday chat.
       a DM or group DM by searching the user directory or a full Matrix ID
       (reuses an existing DM); "Message" from the member list
   - [ ] Profile panel beside one-to-one DMs (Discord's), DM call buttons
-  - [ ] Close / hide a DM, leave a group DM, rename a group DM
+  - [x] Close a DM (it comes back with a new message or when opened, kept
+        in the account as `com.miscord.closed_dms`), leave a group DM, rename
+        a group DM
   - [ ] Invite people to a room or server; knock and room previews by link
 - [x] **Jump to present / jump to reply** and keeping scroll position per channel,
       across restarts too; the app opens on the server and channel (or inbox)

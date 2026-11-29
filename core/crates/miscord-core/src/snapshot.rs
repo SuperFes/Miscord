@@ -71,6 +71,8 @@ pub struct ServerList {
     pub orphans: Vec<RoomSummary>,
     /// Most recent conversation first.
     pub direct_messages: Vec<RoomSummary>,
+    /// DMs closed from the list until someone writes again; see [`crate::dms`].
+    pub closed_direct_messages: Vec<RoomSummary>,
     pub invites: Vec<Invite>,
 }
 
@@ -281,6 +283,7 @@ pub fn build_list(mut snapshots: Vec<RoomSnapshot>, extra: &[RoomSnapshot]) -> S
         servers: build_servers(&snapshots),
         orphans: orphan_rooms(&snapshots).into_iter().map(Into::into).collect(),
         direct_messages: direct_messages(&snapshots).into_iter().map(Into::into).collect(),
+        closed_direct_messages: Vec::new(),
         invites: Vec::new(),
     }
 }

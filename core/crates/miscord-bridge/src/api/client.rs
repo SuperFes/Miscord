@@ -14,8 +14,8 @@ use tokio::task::JoinHandle;
 use futures_util::StreamExt;
 
 use crate::api::types::{
-    LinkPreview, MemberGroup, Mention, MessageNotification, NotifyLevel, PrivacySettings, Profile, ProfileEdit,
-    ProfileImage, Security, ServerList, SessionEvent, SyncStatus, UserCard,
+    LinkPreview, MemberGroup, Mention, MessageNotification, MutualServer, NotifyLevel, PrivacySettings, Profile,
+    ProfileEdit, ProfileImage, Security, ServerList, SessionEvent, SyncStatus, UserCard,
 };
 use crate::frb_generated::StreamSink;
 
@@ -372,6 +372,37 @@ impl MiscordClient {
     pub async fn decline_invite(&self, room_id: String, block: bool) -> anyhow::Result<()> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.decline_invite(&room_id, block).await }).await?)
+    }
+
+    /// Close a DM: it leaves the list until someone writes in it again.
+    pub async fn close_dm(&self, room_id: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.close_dm(&room_id).await }).await?)
+    }
+
+    /// Bring a closed DM back to the list, on opening it.
+    pub async fn reopen_dm(&self, room_id: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.reopen_dm(&room_id).await }).await?)
+    }
+
+    /// Leave a room, such as a group DM.
+    pub async fn leave_room(&self, room_id: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.leave_room(&room_id).await }).await?)
+    }
+
+    /// Rename a room, such as a group DM; empty goes back to listing members.
+    pub async fn rename_room(&self, room_id: String, name: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.rename_room(&room_id, &name).await }).await?)
+    }
+
+    /// The servers we share with someone, for their profile.
+    pub async fn mutual_servers(&self, user_id: String) -> anyhow::Result<Vec<MutualServer>> {
+        let session = self.session.clone();
+        let servers = on_runtime(async move { session.mutual_servers(&user_id).await }).await?;
+        Ok(servers.into_iter().map(|(space_id, name, avatar_url)| MutualServer { space_id, name, avatar_url }).collect())
     }
 
     /// The DM with these people, created if needed (a group DM for several).

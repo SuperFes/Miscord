@@ -255,6 +255,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<MessageNotification> dco_decode_list_message_notification(dynamic raw);
 
   @protected
+  List<MutualServer> dco_decode_list_mutual_server(dynamic raw);
+
+  @protected
   List<PackImage> dco_decode_list_pack_image(dynamic raw);
 
   @protected
@@ -310,6 +313,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MessageNotification dco_decode_message_notification(dynamic raw);
+
+  @protected
+  MutualServer dco_decode_mutual_server(dynamic raw);
 
   @protected
   NotifyLevel dco_decode_notify_level(dynamic raw);
@@ -684,6 +690,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<MessageNotification> sse_decode_list_message_notification(SseDeserializer deserializer);
 
   @protected
+  List<MutualServer> sse_decode_list_mutual_server(SseDeserializer deserializer);
+
+  @protected
   List<PackImage> sse_decode_list_pack_image(SseDeserializer deserializer);
 
   @protected
@@ -739,6 +748,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MessageNotification sse_decode_message_notification(SseDeserializer deserializer);
+
+  @protected
+  MutualServer sse_decode_mutual_server(SseDeserializer deserializer);
 
   @protected
   NotifyLevel sse_decode_notify_level(SseDeserializer deserializer);
@@ -1131,6 +1143,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_message_notification(List<MessageNotification> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_mutual_server(List<MutualServer> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_pack_image(List<PackImage> self, SseSerializer serializer);
 
   @protected
@@ -1186,6 +1201,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_message_notification(MessageNotification self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_mutual_server(MutualServer self, SseSerializer serializer);
 
   @protected
   void sse_encode_notify_level(NotifyLevel self, SseSerializer serializer);
