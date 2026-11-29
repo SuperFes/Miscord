@@ -168,6 +168,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ReplyPreview dco_decode_box_autoadd_reply_preview(dynamic raw);
 
   @protected
+  SearchFilters dco_decode_box_autoadd_search_filters(dynamic raw);
+
+  @protected
   ThreadEvent dco_decode_box_autoadd_thread_event(dynamic raw);
 
   @protected
@@ -270,6 +273,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<RoomSummary> dco_decode_list_room_summary(dynamic raw);
 
   @protected
+  List<SearchHas> dco_decode_list_search_has(dynamic raw);
+
+  @protected
   List<Server> dco_decode_list_server(dynamic raw);
 
   @protected
@@ -370,6 +376,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RoomSummary dco_decode_room_summary(dynamic raw);
+
+  @protected
+  SearchFilters dco_decode_search_filters(dynamic raw);
+
+  @protected
+  SearchHas dco_decode_search_has(dynamic raw);
 
   @protected
   SearchPage dco_decode_search_page(dynamic raw);
@@ -576,6 +588,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ReplyPreview sse_decode_box_autoadd_reply_preview(SseDeserializer deserializer);
 
   @protected
+  SearchFilters sse_decode_box_autoadd_search_filters(SseDeserializer deserializer);
+
+  @protected
   ThreadEvent sse_decode_box_autoadd_thread_event(SseDeserializer deserializer);
 
   @protected
@@ -678,6 +693,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<RoomSummary> sse_decode_list_room_summary(SseDeserializer deserializer);
 
   @protected
+  List<SearchHas> sse_decode_list_search_has(SseDeserializer deserializer);
+
+  @protected
   List<Server> sse_decode_list_server(SseDeserializer deserializer);
 
   @protected
@@ -778,6 +796,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RoomSummary sse_decode_room_summary(SseDeserializer deserializer);
+
+  @protected
+  SearchFilters sse_decode_search_filters(SseDeserializer deserializer);
+
+  @protected
+  SearchHas sse_decode_search_has(SseDeserializer deserializer);
 
   @protected
   SearchPage sse_decode_search_page(SseDeserializer deserializer);
@@ -1002,6 +1026,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_reply_preview(ReplyPreview self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_search_filters(SearchFilters self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_thread_event(ThreadEvent self, SseSerializer serializer);
 
   @protected
@@ -1104,6 +1131,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_room_summary(List<RoomSummary> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_search_has(List<SearchHas> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_server(List<Server> self, SseSerializer serializer);
 
   @protected
@@ -1204,6 +1234,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_room_summary(RoomSummary self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_search_filters(SearchFilters self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_search_has(SearchHas self, SseSerializer serializer);
 
   @protected
   void sse_encode_search_page(SearchPage self, SseSerializer serializer);

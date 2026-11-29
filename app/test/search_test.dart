@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/screens/home_screen.dart';
@@ -52,7 +53,7 @@ void main() {
     await _settle(tester);
     await _search(tester, 'space');
 
-    final (query, rooms) = client.searches.last;
+    final (query, rooms, _) = client.searches.last;
     expect(query, 'space');
     expect(rooms, containsAll(['!welcome', '!general', '!miscord']));
     expect(rooms, isNot(contains('!lfg')), reason: 'not joined');
@@ -135,5 +136,54 @@ void main() {
         if (s.style == hit) s.text,
     ];
     expect(lit, ['Space']);
+  });
+
+  testWidgets('typing from: suggests people, and the filter narrows the search', (tester) async {
+    final client = await _channel(tester);
+    await tester.tap(find.text('Search'));
+    await _settle(tester);
+    // An empty box offers the filters.
+    expect(_inPanel(find.text('from:')), findsOneWidget);
+    await tester.enterText(_inPanel(find.byType(TextField)), 'space from:ka');
+    await tester.pump();
+    await tester.tap(_inPanel(find.text('Kai')));
+    await tester.pump();
+    expect(tester.widget<TextField>(_inPanel(find.byType(TextField))).controller!.text, 'space from:Kai ');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await _settle(tester);
+    final (words, _, filters) = client.searches.last;
+    expect(words, 'space');
+    expect(filters.senders, ['@kai:example.org']);
+    expect(_inPanel(find.text('1 result')), findsOneWidget);
+  });
+
+  testWidgets('a filter naming no one says so instead of searching', (tester) async {
+    final client = await _channel(tester);
+    await tester.tap(find.text('Search'));
+    await _settle(tester);
+    await _search(tester, 'space from:nobody');
+    expect(_inPanel(find.textContaining('No one here is called "nobody"')), findsOneWidget);
+    expect(client.searches, isEmpty);
+  });
+
+  testWidgets('everywhere searches every room', (tester) async {
+    final client = await _channel(tester);
+    await tester.tap(find.text('Search'));
+    await _settle(tester);
+    await _search(tester, 'space');
+    await tester.tap(_inPanel(find.text('Everywhere')));
+    await _settle(tester);
+    expect(client.searches.last.$2, isEmpty);
+  });
+
+  testWidgets('Ctrl+F opens search while typing a message', (tester) async {
+    await _channel(tester);
+    await tester.tap(find.byType(TextField).first);
+    await tester.pump();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await _settle(tester);
+    expect(find.byType(SearchPanel), findsOneWidget);
   });
 }

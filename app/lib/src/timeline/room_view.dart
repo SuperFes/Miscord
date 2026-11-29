@@ -322,16 +322,19 @@ class _RoomViewState extends State<RoomView> {
     packs: _packs,
   );
 
-  /// Search covers the server's channels, or just this one.
+  /// Every joined room: servers, DMs and the rest.
+  static const SearchScope _everywhere = (label: 'Everywhere', rooms: <String>[]);
+
+  /// Search covers the server's channels, just this one, or everything.
   List<SearchScope> get _searchScopes {
     final here = (label: widget.direct ? widget.name : '#${widget.name}', rooms: [widget.roomId]);
     final server = widget.serverId;
-    if (server == null) return [here];
+    if (server == null) return [here, _everywhere];
     final channels = [
       for (final ch in widget.channels)
         if (ch.joined) ch.roomId,
     ];
-    return [(label: widget.resolveRoom(server) ?? 'This server', rooms: channels), here];
+    return [(label: widget.resolveRoom(server) ?? 'This server', rooms: channels), here, _everywhere];
   }
 
   String _placeOf(MessageNotification m) => switch (widget.resolveRoom(m.roomId)) {
@@ -358,6 +361,11 @@ class _RoomViewState extends State<RoomView> {
         placeOf: _placeOf,
         onOpen: onOpen,
         onClose: onClose,
+        members: _memberById.values.toList(),
+        channels: {
+          for (final ch in widget.channels)
+            if (ch.joined && ch.name != null) ch.name!.toLowerCase(): ch.roomId,
+        },
       );
 
   void _openSearch() {

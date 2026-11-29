@@ -913,16 +913,19 @@ class FakeClient implements MiscordClient {
   @override
   Future<String> startDm({required List<String> userIds}) async => '!new';
 
-  /// Searches made: the query and the rooms it covered.
-  final searches = <(String, List<String>)>[];
+  /// Searches made: the words, the rooms they covered, and the filters.
+  final searches = <(String, List<String>, SearchFilters)>[];
 
   @override
-  MessageSearch searchMessages({required String query, required List<String> roomIds}) {
-    searches.add((query, roomIds));
-    final words = query.toLowerCase().split(' ');
+  MessageSearch searchMessages({required String query, required List<String> roomIds, required SearchFilters filters}) {
+    searches.add((query, roomIds, filters));
+    final words = query.toLowerCase().split(' ').where((w) => w.isNotEmpty);
     return FakeSearch([
       for (final m in sampleSearch)
-        if (roomIds.contains(m.roomId) && words.every((w) => m.body.toLowerCase().contains(w))) m,
+        if ((roomIds.isEmpty || roomIds.contains(m.roomId)) &&
+            (filters.senders.isEmpty || filters.senders.contains(m.senderId)) &&
+            words.every((w) => m.body.toLowerCase().contains(w)))
+          m,
     ]);
   }
 

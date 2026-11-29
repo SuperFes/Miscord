@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use flutter_rust_bridge::frb;
-use miscord_core::search::Search;
+use miscord_core::search::{Has as CoreHas, Search, SearchFilters as CoreFilters};
 
 use crate::api::client::{MiscordClient, on_runtime};
 use crate::api::types::MessageNotification;
@@ -12,6 +12,50 @@ use crate::api::types::MessageNotification;
 #[frb(opaque)]
 pub struct MessageSearch {
     inner: Arc<Search>,
+}
+
+/// Something a message has, for `has:` filters.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SearchHas {
+    Image,
+    Video,
+    Audio,
+    File,
+    Link,
+}
+
+/// What results must match besides the words.
+#[derive(Debug, Clone, Default)]
+pub struct SearchFilters {
+    /// Sent by one of these (user IDs); anyone when empty.
+    pub senders: Vec<String>,
+    /// Has all of these.
+    pub has: Vec<SearchHas>,
+    /// Sent at or after this, in milliseconds since the epoch.
+    pub after: Option<u64>,
+    /// Sent before this.
+    pub before: Option<u64>,
+}
+
+impl From<SearchFilters> for CoreFilters {
+    fn from(f: SearchFilters) -> Self {
+        Self {
+            senders: f.senders,
+            has: f
+                .has
+                .into_iter()
+                .map(|h| match h {
+                    SearchHas::Image => CoreHas::Image,
+                    SearchHas::Video => CoreHas::Video,
+                    SearchHas::Audio => CoreHas::Audio,
+                    SearchHas::File => CoreHas::File,
+                    SearchHas::Link => CoreHas::Link,
+                })
+                .collect(),
+            after: f.after,
+            before: f.before,
+        }
+    }
 }
 
 /// Some results, newest first, and whether there are more.
@@ -26,8 +70,8 @@ impl MiscordClient {
     /// empty: encrypted rooms from what this device has seen, the others
     /// from the server too.
     #[frb(sync)]
-    pub fn search_messages(&self, query: String, room_ids: Vec<String>) -> MessageSearch {
-        MessageSearch { inner: Arc::new(self.session().search(&query, &room_ids)) }
+    pub fn search_messages(&self, query: String, room_ids: Vec<String>, filters: SearchFilters) -> MessageSearch {
+        MessageSearch { inner: Arc::new(self.session().search(&query, &room_ids, filters.into())) }
     }
 }
 

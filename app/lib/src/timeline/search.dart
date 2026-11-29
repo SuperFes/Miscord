@@ -8,7 +8,9 @@ import '../rust/api/search.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import '../widgets/avatar.dart';
+import '../clock.dart';
 import 'message_tile.dart' show formatStamp;
+import 'search_query.dart';
 import 'threads.dart' show PanelHeader, threadIcon;
 
 const searchIcon = Icons.search_rounded;
@@ -82,7 +84,15 @@ class SearchPanel extends StatefulWidget {
     required this.placeOf,
     this.query = '',
     this.onQueryChanged,
+    this.members = const [],
+    this.channels = const {},
   });
+
+  /// Who `from:` can name.
+  final List<Member> members;
+
+  /// Channels `in:` can name: name to room ID.
+  final Map<String, String> channels;
 
   final MiscordClient client;
 
@@ -119,9 +129,14 @@ class _SearchPanelState extends State<SearchPanel> {
   /// The query [_results] are for.
   String _searched = '';
 
+  /// Why the query can't be searched, such as a `from:` naming no one.
+  String? _problem;
+
   @override
   void initState() {
     super.initState();
+    // Suggestions follow the box's focus and text.
+    _focus.addListener(() => setState(() {}));
     if (widget.query.trim().isNotEmpty) {
       _run();
     } else {
@@ -151,6 +166,7 @@ class _SearchPanelState extends State<SearchPanel> {
   }
 
   void _changed(String text) {
+    setState(() {});
     widget.onQueryChanged?.call(text);
     _pause?.cancel();
     _pause = Timer(_typingPause, _run);
@@ -162,14 +178,20 @@ class _SearchPanelState extends State<SearchPanel> {
     final query = _field.text.trim();
     _search?.dispose();
     _search = null;
+    final request = buildSearch(parseQuery(query), members: widget.members, channels: widget.channels, now: clock());
     setState(() {
       _searched = query;
       _results = const [];
       _error = null;
       _more = false;
+      _problem = request.problem;
     });
-    if (query.isEmpty || widget.scopes.isEmpty) return;
-    _search = widget.client.searchMessages(query: query, roomIds: widget.scopes[_scope].rooms);
+    if (query.isEmpty || widget.scopes.isEmpty || request.problem != null) return;
+    _search = widget.client.searchMessages(
+      query: request.text,
+      roomIds: request.rooms ?? widget.scopes[_scope].rooms,
+      filters: request.filters,
+    );
     _next();
   }
 
@@ -246,11 +268,117 @@ class _SearchPanelState extends State<SearchPanel> {
                 ],
               ),
             ),
-          Expanded(child: _body(c)),
+          Expanded(
+            child: Stack(
+              children: [
+                Positioned.fill(child: _body(c)),
+                if (_focus.hasFocus && _suggestions().isNotEmpty)
+                  Positioned(left: 12, right: 12, top: 4, child: _suggestionList(c)),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
+
+  /// What to offer under the box: filters to start, or values for the one
+  /// being typed. Each is a label, a detail, and the box's text once picked.
+  List<({String label, String? detail, Member? member, String text})> _suggestions() {
+    final text = _field.text;
+    final typing = typingFilter(text);
+    if (typing == null) {
+      // Over the results they'd be in the way; an empty box has none.
+      if (text.isNotEmpty) return const [];
+      return [
+        (label: 'from:', detail: 'someone', member: null, text: 'from:'),
+        if (widget.channels.isNotEmpty) (label: 'in:', detail: 'a channel', member: null, text: 'in:'),
+        (label: 'has:', detail: 'link, image, video, sound or file', member: null, text: 'has:'),
+        (label: 'before:', detail: 'a day', member: null, text: 'before:'),
+        (label: 'after:', detail: 'a day', member: null, text: 'after:'),
+        (label: 'during:', detail: 'a day', member: null, text: 'during:'),
+      ];
+    }
+    final typed = typing.value.toLowerCase();
+    bool matches(String s) => s.toLowerCase().contains(typed);
+    final now = clock();
+    String pad(int n) => n.toString().padLeft(2, '0');
+    final values = switch (typing.key) {
+      'from' => [
+        for (final m in widget.members)
+          if (matches(m.name) || matches(m.userId)) (label: m.name, detail: m.userId, member: m, value: m.name),
+      ],
+      'in' => [
+        for (final name in widget.channels.keys)
+          if (matches(name)) (label: '#$name', detail: null, member: null, value: name),
+      ],
+      'has' => [
+        for (final h in hasValues.keys)
+          if (matches(h)) (label: h, detail: null, member: null, value: h),
+      ],
+      _ => [
+        for (final day in ['today', 'yesterday', '${now.year}-${pad(now.month)}-${pad(now.day)}'])
+          if (matches(day)) (label: day, detail: null, member: null, value: day),
+      ],
+    };
+    return [
+      for (final v in values.take(6))
+        (label: v.label, detail: v.detail, member: v.member, text: completeFilter(text, typing.key, v.value)),
+    ];
+  }
+
+  Widget _suggestionList(MiscordColors c) => Material(
+    color: c.elevated,
+    elevation: 6,
+    shadowColor: Colors.black54,
+    borderRadius: BorderRadius.circular(8),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final s in _suggestions())
+            InkWell(
+              onTap: () {
+                _field.value = TextEditingValue(
+                  text: s.text,
+                  selection: TextSelection.collapsed(offset: s.text.length),
+                );
+                _changed(s.text);
+                _focus.requestFocus();
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                child: Row(
+                  children: [
+                    if (s.member case final m?) ...[
+                      Avatar(userId: m.userId, name: m.name, mxc: m.avatarUrl, size: 20),
+                      const SizedBox(width: 8),
+                    ],
+                    Text(
+                      s.label,
+                      style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
+                    ),
+                    if (s.detail case final detail?) ...[
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          detail,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: c.textFaint, fontSize: 13),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
 
   Widget _body(MiscordColors c) {
     Widget note(IconData icon, String title, String text) => Center(
@@ -277,11 +405,15 @@ class _SearchPanelState extends State<SearchPanel> {
       ),
     );
 
+    if (_problem case final problem?) {
+      return note(Icons.filter_alt_off_rounded, 'Can\'t search that', problem);
+    }
     if (_searched.isEmpty) {
       return note(
         searchIcon,
         'Search messages',
-        'Encrypted channels are searched on this device, as far back as it has loaded.',
+        'Narrow it down with from:, in:, has:, before:, after: or during:. '
+            'Encrypted channels are searched on this device, as far back as it has loaded.',
       );
     }
     if (_error != null && _results.isEmpty) {
@@ -291,7 +423,7 @@ class _SearchPanelState extends State<SearchPanel> {
     if (_results.isEmpty) {
       return note(searchIcon, 'Nothing found', 'Try other words, or a wider search.');
     }
-    final terms = _terms(_searched);
+    final terms = _terms(parseQuery(_searched).text);
     return NotificationListener<ScrollNotification>(
       onNotification: (n) {
         if (_more && !_loading && n.metrics.extentAfter < 400) _next();

@@ -156,8 +156,11 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
       just this one, newest first, with Jump into channels and threads.
       Encrypted rooms are searched on the device, whose index a background
       sweep fills with the last ~3 months; plain rooms on the server too
-  - [ ] Filters (from:, in:, has: file/image/link, before/after dates)
-  - [ ] Search DMs and everything from Home
+  - [x] Filters typed Discord-style with suggestions: `from:`, `in:`,
+        `has:` link/image/video/sound/file, `before:`/`after:`/`during:` a day
+  - [x] An "Everywhere" scope covering DMs and every server
+  - [x] Edited messages found by, and shown with, their newest text
+  - [ ] Search from Home with nothing open; jump between results with keys
 - [ ] **Presence and status**: online dots, custom status, online/offline
       split in the member list
 - [x] **Custom emoji and stickers** from image packs, in both the spec's

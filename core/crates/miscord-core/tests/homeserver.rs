@@ -945,7 +945,7 @@ async fn wait_for_search(
 ) -> Vec<miscord_core::notifications::MessageNotification> {
     let deadline = tokio::time::Instant::now() + WAIT;
     loop {
-        let search = session.search(query, rooms);
+        let search = session.search(query, rooms, Default::default());
         let mut all = Vec::new();
         loop {
             let (page, more) = search.next_page().await.unwrap();
@@ -996,7 +996,8 @@ async fn search_finds_messages_encrypted_or_not() {
 
     let found = wait_for_search(&session, "purple elephant", &[], "three elephants", |r| r.len() >= 3).await;
     let bodies: Vec<_> = found.iter().map(|m| m.body.as_str()).collect();
-    assert_eq!(bodies, ["a purple elephant in the open", "a purple elephant, encrypted", "an old purple elephant"]);
+    // Edited: shown with its new words.
+    assert_eq!(bodies, ["a purple elephant in the open!", "a purple elephant, encrypted", "an old purple elephant"]);
     assert_eq!(found[0].event_id.as_deref(), Some(latest.as_str()));
     assert_eq!(found[1].room_id, secret.as_str());
 
@@ -1004,6 +1005,81 @@ async fn search_finds_messages_encrypted_or_not() {
     assert_eq!(secret_only.len(), 1);
     assert_eq!(secret_only[0].body, "a purple elephant, encrypted");
 
-    let (none, more) = session.search("giraffe", &[]).next_page().await.unwrap();
+    let (none, more) = session.search("giraffe", &[], Default::default()).next_page().await.unwrap();
     assert!(none.is_empty() && !more);
+}
+
+/// Filters narrow both sources, and an edited message is found by its new
+/// words and shown with them, in encrypted rooms too.
+#[tokio::test(flavor = "multi_thread")]
+async fn search_filters_and_edits() {
+    use matrix_sdk::ruma::events::room::encryption::RoomEncryptionEventContent;
+    use matrix_sdk::ruma::events::room::message::{ReplacementMetadata, RoomMessageEventContentWithoutRelation};
+    use miscord_core::search::{Has, SearchFilters};
+
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "filterer").await;
+    let friend = register(&hs, "chatterbox").await;
+    let me = owner.user_id().unwrap().to_owned();
+    let plain = create_room(&friend, "plain", false, std::slice::from_ref(&me)).await;
+    let secret = create_room(&friend, "secret", false, std::slice::from_ref(&me)).await;
+    owner.join_room_by_id(&plain).await.unwrap();
+    owner.join_room_by_id(&secret).await.unwrap();
+    friend.sync_once(Default::default()).await.unwrap();
+    friend.get_room(&secret).unwrap().send_state_event(RoomEncryptionEventContent::with_recommended_defaults()).await.unwrap();
+    let open = friend.get_room(&plain).unwrap();
+    open.send(RoomMessageEventContent::text_plain("old otter news")).await.unwrap();
+
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), false).await;
+    wait_for(&session, "both rooms", |list| list.orphans.len() == 2).await;
+    friend.sync_once(Default::default()).await.unwrap();
+    tokio::time::sleep(Duration::from_millis(1100)).await;
+    let since = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64;
+    open.send(RoomMessageEventContent::text_plain("otter pictures at https://example.org/otters")).await.unwrap();
+    session.client().get_room(&plain).unwrap().send(RoomMessageEventContent::text_plain("my own otter")).await.unwrap();
+    let hidden = friend.get_room(&secret).unwrap();
+    let typo = hidden.send(RoomMessageEventContent::text_plain("a secret oter")).await.unwrap().response.event_id;
+    hidden
+        .send(
+            RoomMessageEventContentWithoutRelation::text_plain("a secret otter")
+                .make_replacement(ReplacementMetadata::new(typo.clone(), None)),
+        )
+        .await
+        .unwrap();
+
+    let bodies = |r: &[miscord_core::notifications::MessageNotification]| -> Vec<String> {
+        r.iter().map(|m| m.body.clone()).collect()
+    };
+    let all = wait_for_search(&session, "otter", &[], "four otters", |r| r.len() >= 4).await;
+    assert_eq!(bodies(&all), ["a secret otter", "my own otter", "otter pictures at https://example.org/otters", "old otter news"]);
+    assert_eq!(all[0].event_id.as_deref(), Some(typo.as_str()), "the edited message, not its edit");
+
+    let search = |filters: SearchFilters| {
+        let session = session.clone();
+        async move {
+            let s = session.search("otter", &[], filters);
+            let mut all = Vec::new();
+            loop {
+                let (page, more) = s.next_page().await.unwrap();
+                all.extend(page);
+                if !more {
+                    return all;
+                }
+            }
+        }
+    };
+    let theirs = search(SearchFilters { senders: vec![friend.user_id().unwrap().to_string()], ..Default::default() }).await;
+    assert!(!bodies(&theirs).contains(&"my own otter".to_owned()));
+    assert_eq!(theirs.len(), 3);
+    let links = search(SearchFilters { has: vec![Has::Link], ..Default::default() }).await;
+    assert_eq!(bodies(&links), ["otter pictures at https://example.org/otters"]);
+    let recent = search(SearchFilters { after: Some(since), ..Default::default() }).await;
+    assert_eq!(recent.len(), 3, "the old one is from before: {:#?}", bodies(&recent));
+    let older = search(SearchFilters { before: Some(since), ..Default::default() }).await;
+    assert_eq!(bodies(&older), ["old otter news"]);
+
+    // Filters alone, no words: only the device searches.
+    let s = session.search("", &[secret.to_string()], SearchFilters { senders: vec![friend.user_id().unwrap().to_string()], ..Default::default() });
+    let (page, _) = s.next_page().await.unwrap();
+    assert_eq!(bodies(&page), ["a secret otter"]);
 }

@@ -160,7 +160,7 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Search messages in `room_ids`, or in every joined room when it's
   /// empty: encrypted rooms from what this device has seen, the others
   /// from the server too.
-  MessageSearch searchMessages({required String query, required List<String> roomIds});
+  MessageSearch searchMessages({required String query, required List<String> roomIds, required SearchFilters filters});
 
   /// People to message, from the homeserver's user directory.
   Future<List<Profile>> searchUsers({required String term});

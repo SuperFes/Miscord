@@ -70,7 +70,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -1554391119;
+  int get rustContentHash => -1457088293;
 
   static const kDefaultExternalLibraryLoaderConfig = ExternalLibraryLoaderConfig(
     stem: 'miscord_bridge',
@@ -199,6 +199,7 @@ abstract class RustLibApi extends BaseApi {
     required MiscordClient that,
     required String query,
     required List<String> roomIds,
+    required SearchFilters filters,
   });
 
   Future<List<Profile>> crateApiClientMiscordClientSearchUsers({required MiscordClient that, required String term});
@@ -352,6 +353,8 @@ abstract class RustLibApi extends BaseApi {
     required String sessionJson,
     String? storePassphrase,
   });
+
+  Future<SearchFilters> crateApiSearchSearchFiltersDefault();
 
   Future<ServerList> crateApiTypesServerListDefault();
 
@@ -1266,6 +1269,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     required MiscordClient that,
     required String query,
     required List<String> roomIds,
+    required SearchFilters filters,
   }) {
     return handler.executeSync(
       SyncTask(
@@ -1277,6 +1281,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(query, serializer);
           sse_encode_list_String(roomIds, serializer);
+          sse_encode_box_autoadd_search_filters(filters, serializer);
           return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 33)!;
         },
         codec: SseCodec(
@@ -1285,14 +1290,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: null,
         ),
         constMeta: kCrateApiClientMiscordClientSearchMessagesConstMeta,
-        argValues: [that, query, roomIds],
+        argValues: [that, query, roomIds, filters],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiClientMiscordClientSearchMessagesConstMeta =>
-      const TaskConstMeta(debugName: "MiscordClient_search_messages", argNames: ["that", "query", "roomIds"]);
+  TaskConstMeta get kCrateApiClientMiscordClientSearchMessagesConstMeta => const TaskConstMeta(
+    debugName: "MiscordClient_search_messages",
+    argNames: ["that", "query", "roomIds", "filters"],
+  );
 
   @override
   Future<List<Profile>> crateApiClientMiscordClientSearchUsers({required MiscordClient that, required String term}) {
@@ -2451,12 +2458,31 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "restore", argNames: ["dataDir", "sessionJson", "storePassphrase"]);
 
   @override
-  Future<ServerList> crateApiTypesServerListDefault() {
+  Future<SearchFilters> crateApiSearchSearchFiltersDefault() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 78, port: port_);
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_search_filters, decodeErrorData: null),
+        constMeta: kCrateApiSearchSearchFiltersDefaultConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSearchSearchFiltersDefaultConstMeta =>
+      const TaskConstMeta(debugName: "search_filters_default", argNames: []);
+
+  @override
+  Future<ServerList> crateApiTypesServerListDefault() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 79, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_server_list, decodeErrorData: null),
         constMeta: kCrateApiTypesServerListDefaultConstMeta,
@@ -2482,7 +2508,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(dataDir, serializer);
           sse_encode_String(homeserver, serializer);
           sse_encode_opt_String(storePassphrase, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 79, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 80, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -2505,7 +2531,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 80, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 81, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_unread, decodeErrorData: null),
         constMeta: kCrateApiTypesUnreadDefaultConstMeta,
@@ -2780,6 +2806,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ReplyPreview dco_decode_box_autoadd_reply_preview(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_reply_preview(raw);
+  }
+
+  @protected
+  SearchFilters dco_decode_box_autoadd_search_filters(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_search_filters(raw);
   }
 
   @protected
@@ -3113,6 +3145,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<SearchHas> dco_decode_list_search_has(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_search_has).toList();
+  }
+
+  @protected
   List<Server> dco_decode_list_server(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_server).toList();
@@ -3419,6 +3457,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       lastMessage: dco_decode_opt_box_autoadd_last_message(arr[5]),
       memberCount: dco_decode_u_64(arr[6]),
     );
+  }
+
+  @protected
+  SearchFilters dco_decode_search_filters(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return SearchFilters(
+      senders: dco_decode_list_String(arr[0]),
+      has: dco_decode_list_search_has(arr[1]),
+      after: dco_decode_opt_box_autoadd_u_64(arr[2]),
+      before: dco_decode_opt_box_autoadd_u_64(arr[3]),
+    );
+  }
+
+  @protected
+  SearchHas dco_decode_search_has(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return SearchHas.values[raw as int];
   }
 
   @protected
@@ -3930,6 +3987,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SearchFilters sse_decode_box_autoadd_search_filters(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_search_filters(deserializer));
+  }
+
+  @protected
   ThreadEvent sse_decode_box_autoadd_thread_event(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_thread_event(deserializer));
@@ -4409,6 +4472,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<SearchHas> sse_decode_list_search_has(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <SearchHas>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_search_has(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<Server> sse_decode_list_server(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -4804,6 +4879,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       lastMessage: var_lastMessage,
       memberCount: var_memberCount,
     );
+  }
+
+  @protected
+  SearchFilters sse_decode_search_filters(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_senders = sse_decode_list_String(deserializer);
+    var var_has = sse_decode_list_search_has(deserializer);
+    var var_after = sse_decode_opt_box_autoadd_u_64(deserializer);
+    var var_before = sse_decode_opt_box_autoadd_u_64(deserializer);
+    return SearchFilters(senders: var_senders, has: var_has, after: var_after, before: var_before);
+  }
+
+  @protected
+  SearchHas sse_decode_search_has(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return SearchHas.values[inner];
   }
 
   @protected
@@ -5412,6 +5504,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_search_filters(SearchFilters self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_search_filters(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_thread_event(ThreadEvent self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_thread_event(self, serializer);
@@ -5781,6 +5879,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_search_has(List<SearchHas> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_search_has(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_server(List<Server> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
@@ -6102,6 +6209,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_notify_level(self.notify, serializer);
     sse_encode_opt_box_autoadd_last_message(self.lastMessage, serializer);
     sse_encode_u_64(self.memberCount, serializer);
+  }
+
+  @protected
+  void sse_encode_search_filters(SearchFilters self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_String(self.senders, serializer);
+    sse_encode_list_search_has(self.has, serializer);
+    sse_encode_opt_box_autoadd_u_64(self.after, serializer);
+    sse_encode_opt_box_autoadd_u_64(self.before, serializer);
+  }
+
+  @protected
+  void sse_encode_search_has(SearchHas self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
   }
 
   @protected
@@ -6528,8 +6650,16 @@ class MiscordClientImpl extends RustOpaque implements MiscordClient {
   /// Search messages in `room_ids`, or in every joined room when it's
   /// empty: encrypted rooms from what this device has seen, the others
   /// from the server too.
-  MessageSearch searchMessages({required String query, required List<String> roomIds}) =>
-      RustLib.instance.api.crateApiClientMiscordClientSearchMessages(that: this, query: query, roomIds: roomIds);
+  MessageSearch searchMessages({
+    required String query,
+    required List<String> roomIds,
+    required SearchFilters filters,
+  }) => RustLib.instance.api.crateApiClientMiscordClientSearchMessages(
+    that: this,
+    query: query,
+    roomIds: roomIds,
+    filters: filters,
+  );
 
   /// People to message, from the homeserver's user directory.
   Future<List<Profile>> searchUsers({required String term}) =>

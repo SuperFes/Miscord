@@ -725,7 +725,7 @@ impl Session {
     }
 
     /// Searches messages in `room_ids`, or every joined room when it's empty.
-    pub fn search(&self, query: &str, room_ids: &[String]) -> Search {
+    pub fn search(&self, query: &str, room_ids: &[String], filters: crate::search::SearchFilters) -> Search {
         let rooms = if room_ids.is_empty() {
             self.client.joined_rooms()
         } else {
@@ -736,7 +736,7 @@ impl Session {
                 .filter(|r| r.state() == matrix_sdk::RoomState::Joined)
                 .collect()
         };
-        Search::new(&self.client, query, rooms)
+        Search::new(&self.client, query, rooms, filters)
     }
 
     /// Stop using sliding sync even where the server offers it; for tests.

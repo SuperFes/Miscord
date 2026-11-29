@@ -43,7 +43,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1554391119;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1457088293;
 
 // Section: executor
 
@@ -2004,6 +2004,7 @@ fn wire__crate__api__client__MiscordClient_search_messages_impl(
             >>::sse_decode(&mut deserializer);
             let api_query = <String>::sse_decode(&mut deserializer);
             let api_room_ids = <Vec<String>>::sse_decode(&mut deserializer);
+            let api_filters = <crate::api::search::SearchFilters>::sse_decode(&mut deserializer);
             deserializer.end();
             transform_result_sse::<_, ()>((move || {
                 let mut api_that_guard = None;
@@ -2024,6 +2025,7 @@ fn wire__crate__api__client__MiscordClient_search_messages_impl(
                     &*api_that_guard,
                     api_query,
                     api_room_ids,
+                    api_filters,
                 ))?;
                 std::result::Result::Ok(output_ok)
             })())
@@ -4444,6 +4446,38 @@ fn wire__crate__api__client__restore_impl(
         },
     )
 }
+fn wire__crate__api__search__search_filters_default_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "search_filters_default",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok = Ok::<_, ()>(crate::api::search::SearchFilters::default())?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__types__server_list_default_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -5286,6 +5320,18 @@ impl SseDecode for Vec<crate::api::types::RoomSummary> {
     }
 }
 
+impl SseDecode for Vec<crate::api::search::SearchHas> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::search::SearchHas>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::types::Server> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -5776,6 +5822,37 @@ impl SseDecode for crate::api::types::RoomSummary {
             notify: var_notify,
             last_message: var_lastMessage,
             member_count: var_memberCount,
+        };
+    }
+}
+
+impl SseDecode for crate::api::search::SearchFilters {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_senders = <Vec<String>>::sse_decode(deserializer);
+        let mut var_has = <Vec<crate::api::search::SearchHas>>::sse_decode(deserializer);
+        let mut var_after = <Option<u64>>::sse_decode(deserializer);
+        let mut var_before = <Option<u64>>::sse_decode(deserializer);
+        return crate::api::search::SearchFilters {
+            senders: var_senders,
+            has: var_has,
+            after: var_after,
+            before: var_before,
+        };
+    }
+}
+
+impl SseDecode for crate::api::search::SearchHas {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::search::SearchHas::Image,
+            1 => crate::api::search::SearchHas::Video,
+            2 => crate::api::search::SearchHas::Audio,
+            3 => crate::api::search::SearchHas::File,
+            4 => crate::api::search::SearchHas::Link,
+            _ => unreachable!("Invalid variant for SearchHas: {}", inner),
         };
     }
 }
@@ -6488,9 +6565,12 @@ fn pde_ffi_dispatcher_primary_impl(
         75 => wire__crate__api__client__logout_impl(port, ptr, rust_vec_len, data_len),
         76 => wire__crate__api__types__notify_level_default_impl(port, ptr, rust_vec_len, data_len),
         77 => wire__crate__api__client__restore_impl(port, ptr, rust_vec_len, data_len),
-        78 => wire__crate__api__types__server_list_default_impl(port, ptr, rust_vec_len, data_len),
-        79 => wire__crate__api__auth__start_oauth_login_impl(port, ptr, rust_vec_len, data_len),
-        80 => wire__crate__api__types__unread_default_impl(port, ptr, rust_vec_len, data_len),
+        78 => {
+            wire__crate__api__search__search_filters_default_impl(port, ptr, rust_vec_len, data_len)
+        }
+        79 => wire__crate__api__types__server_list_default_impl(port, ptr, rust_vec_len, data_len),
+        80 => wire__crate__api__auth__start_oauth_login_impl(port, ptr, rust_vec_len, data_len),
+        81 => wire__crate__api__types__unread_default_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -7319,6 +7399,50 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::RoomSummary>
     for crate::api::types::RoomSummary
 {
     fn into_into_dart(self) -> crate::api::types::RoomSummary {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::search::SearchFilters {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.senders.into_into_dart().into_dart(),
+            self.has.into_into_dart().into_dart(),
+            self.after.into_into_dart().into_dart(),
+            self.before.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::search::SearchFilters
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::search::SearchFilters>
+    for crate::api::search::SearchFilters
+{
+    fn into_into_dart(self) -> crate::api::search::SearchFilters {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::search::SearchHas {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Image => 0.into_dart(),
+            Self::Video => 1.into_dart(),
+            Self::Audio => 2.into_dart(),
+            Self::File => 3.into_dart(),
+            Self::Link => 4.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::search::SearchHas {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::search::SearchHas>
+    for crate::api::search::SearchHas
+{
+    fn into_into_dart(self) -> crate::api::search::SearchHas {
         self
     }
 }
@@ -8303,6 +8427,16 @@ impl SseEncode for Vec<crate::api::types::RoomSummary> {
     }
 }
 
+impl SseEncode for Vec<crate::api::search::SearchHas> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::search::SearchHas>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::types::Server> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -8695,6 +8829,35 @@ impl SseEncode for crate::api::types::RoomSummary {
         <crate::api::types::NotifyLevel>::sse_encode(self.notify, serializer);
         <Option<crate::api::types::LastMessage>>::sse_encode(self.last_message, serializer);
         <u64>::sse_encode(self.member_count, serializer);
+    }
+}
+
+impl SseEncode for crate::api::search::SearchFilters {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<String>>::sse_encode(self.senders, serializer);
+        <Vec<crate::api::search::SearchHas>>::sse_encode(self.has, serializer);
+        <Option<u64>>::sse_encode(self.after, serializer);
+        <Option<u64>>::sse_encode(self.before, serializer);
+    }
+}
+
+impl SseEncode for crate::api::search::SearchHas {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::search::SearchHas::Image => 0,
+                crate::api::search::SearchHas::Video => 1,
+                crate::api::search::SearchHas::Audio => 2,
+                crate::api::search::SearchHas::File => 3,
+                crate::api::search::SearchHas::Link => 4,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
     }
 }
 

@@ -9,13 +9,48 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import 'types.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `fmt`, `from`
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MessageSearch>>
 abstract class MessageSearch implements RustOpaqueInterface {
   /// The next results.
   Future<SearchPage> nextPage();
 }
+
+/// What results must match besides the words.
+class SearchFilters {
+  /// Sent by one of these (user IDs); anyone when empty.
+  final List<String> senders;
+
+  /// Has all of these.
+  final List<SearchHas> has;
+
+  /// Sent at or after this, in milliseconds since the epoch.
+  final BigInt? after;
+
+  /// Sent before this.
+  final BigInt? before;
+
+  const SearchFilters({required this.senders, required this.has, this.after, this.before});
+
+  static Future<SearchFilters> default_() => RustLib.instance.api.crateApiSearchSearchFiltersDefault();
+
+  @override
+  int get hashCode => senders.hashCode ^ has.hashCode ^ after.hashCode ^ before.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SearchFilters &&
+          runtimeType == other.runtimeType &&
+          senders == other.senders &&
+          has == other.has &&
+          after == other.after &&
+          before == other.before;
+}
+
+/// Something a message has, for `has:` filters.
+enum SearchHas { image, video, audio, file, link }
 
 /// Some results, newest first, and whether there are more.
 class SearchPage {
