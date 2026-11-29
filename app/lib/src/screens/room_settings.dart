@@ -1,0 +1,415 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../rust/api/client.dart';
+import '../rust/api/types.dart';
+import '../theme.dart';
+import '../widgets/avatar.dart';
+import '../widgets/server_setup.dart';
+import 'profile_editor.dart' show UnsavedBar;
+
+/// What a settings page is for, which decides what it offers.
+enum SettingsKind { server, textChannel, voiceChannel, category }
+
+/// A picture chosen on the page: new bytes, or removed.
+sealed class _Icon {}
+
+class _NewIcon extends _Icon {
+  _NewIcon(this.bytes, this.filename);
+  final Uint8List bytes;
+  final String filename;
+}
+
+class _NoIcon extends _Icon {}
+
+/// A server's, channel's or category's settings: name, and as fits its
+/// kind a description or topic, an icon, and who can join.
+class RoomSettingsScreen extends StatefulWidget {
+  const RoomSettingsScreen({
+    super.key,
+    required this.client,
+    required this.roomId,
+    required this.kind,
+    this.onEmoji,
+    this.onDelete,
+    this.pickImage = pickPicture,
+  });
+
+  final MiscordClient client;
+  final String roomId;
+  final SettingsKind kind;
+
+  /// Opens the server's emoji and stickers.
+  final VoidCallback? onEmoji;
+
+  /// Deletes the channel or category, once confirmed; the page closes first.
+  final VoidCallback? onDelete;
+  final PickImage pickImage;
+
+  @override
+  State<RoomSettingsScreen> createState() => _RoomSettingsScreenState();
+}
+
+class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
+  RoomSettings? _saved;
+  Object? _loadError;
+  bool _saving = false;
+
+  final _name = TextEditingController();
+  final _topic = TextEditingController();
+  _Icon? _icon;
+  bool _open = false;
+
+  bool get _server => widget.kind == SettingsKind.server;
+  bool get _hasTopic => widget.kind != SettingsKind.category;
+
+  @override
+  void initState() {
+    super.initState();
+    for (final c in [_name, _topic]) {
+      c.addListener(() => setState(() {}));
+    }
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _topic.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final settings = await widget.client.roomSettings(roomId: widget.roomId);
+      if (!mounted) return;
+      setState(() {
+        _saved = settings;
+        _reset();
+      });
+    } catch (e) {
+      if (mounted) setState(() => _loadError = e);
+    }
+  }
+
+  void _reset() {
+    final saved = _saved;
+    _name.text = saved?.name ?? '';
+    _topic.text = saved?.topic ?? '';
+    _icon = null;
+    _open = saved?.open ?? false;
+  }
+
+  String get _nameValue => _name.text.trim();
+  String get _topicValue => _topic.text.trim();
+
+  bool get _nameChanged => _nameValue.isNotEmpty && _nameValue != (_saved?.name ?? '');
+  bool get _topicChanged => _hasTopic && _topicValue != (_saved?.topic ?? '');
+  bool get _accessChanged => _server && _open != _saved?.open;
+  bool get _dirty => _saved != null && (_nameChanged || _topicChanged || _icon != null || _accessChanged);
+
+  Future<void> _save() async {
+    final saved = _saved;
+    if (saved == null) return;
+    setState(() => _saving = true);
+    final client = widget.client;
+    final id = widget.roomId;
+    final failures = <String>[];
+    Future<bool> attempt(String what, Future<void> Function() f) async {
+      try {
+        await f();
+        return true;
+      } catch (e) {
+        failures.add('$what: $e');
+        return false;
+      }
+    }
+
+    // What went through is kept here: sync brings it back a moment later.
+    var name = saved.name;
+    var topic = saved.topic;
+    var avatarUrl = saved.avatarUrl;
+    var open = saved.open;
+    if (_nameChanged && await attempt('Name', () => client.renameRoom(roomId: id, name: _nameValue))) {
+      name = _nameValue;
+    }
+    if (_topicChanged && await attempt('Topic', () => client.setTopic(roomId: id, topic: _topicValue))) {
+      topic = _topicValue.isEmpty ? null : _topicValue;
+    }
+    var shownIcon = _shownIcon;
+    switch (_icon) {
+      case final _NewIcon icon:
+        final ok = await attempt(
+          'Icon',
+          () => client.setRoomIcon(roomId: id, data: icon.bytes, filename: icon.filename),
+        );
+        if (ok) shownIcon = icon;
+      case _NoIcon():
+        if (await attempt('Icon', () => client.setRoomIcon(roomId: id, data: null, filename: ''))) {
+          avatarUrl = null;
+          shownIcon = null;
+        }
+      case null:
+    }
+    final access = _open ? ServerAccess.link : ServerAccess.invite;
+    if (_accessChanged && await attempt('Who can join', () => client.setServerAccess(serverId: id, access: access))) {
+      open = _open;
+    }
+    if (!mounted) return;
+    setState(() {
+      _saving = false;
+      _saved = RoomSettings(
+        name: name,
+        topic: topic,
+        avatarUrl: avatarUrl,
+        open: open,
+        encrypted: saved.encrypted,
+        canRename: saved.canRename,
+        canChangeTopic: saved.canChangeTopic,
+        canChangeAvatar: saved.canChangeAvatar,
+        canChangeAccess: saved.canChangeAccess,
+      );
+      _reset();
+      _shownIcon = shownIcon;
+    });
+    if (failures.isNotEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(failures.join('\n'))));
+    }
+  }
+
+  /// The last icon saved from this page, shown from its bytes since the
+  /// settings loaded before it don't have its address.
+  _NewIcon? _shownIcon;
+
+  Future<void> _chooseIcon() async {
+    final picked = await widget.pickImage();
+    if (picked != null && mounted) setState(() => _icon = _NewIcon(picked.$1, picked.$2));
+  }
+
+  String get _title => switch (widget.kind) {
+    SettingsKind.server => 'Server settings',
+    SettingsKind.category => 'Category settings',
+    _ => 'Channel settings',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final saved = _saved;
+    final Widget body;
+    if (_loadError != null) {
+      body = Center(
+        child: Text('Couldn\'t load the settings: $_loadError', style: TextStyle(color: c.textMuted)),
+      );
+    } else if (saved == null) {
+      body = const Center(child: CircularProgressIndicator());
+    } else {
+      body = Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: ListView(padding: const EdgeInsets.fromLTRB(16, 20, 16, 96), children: _form(c, saved)),
+        ),
+      );
+    }
+    return Scaffold(
+      backgroundColor: c.chat,
+      appBar: AppBar(backgroundColor: c.sidebar, foregroundColor: c.text, title: Text(_title)),
+      body: Stack(
+        children: [
+          Positioned.fill(child: body),
+          AnimatedPositioned(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOut,
+            left: 16,
+            right: 16,
+            bottom: _dirty ? 16 : -80,
+            child: UnsavedBar(saving: _saving, onReset: () => setState(_reset), onSave: _save),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _form(MiscordColors c, RoomSettings saved) {
+    final text = widget.kind == SettingsKind.textChannel;
+    Widget gap() => const SizedBox(height: 20);
+    Widget why(bool allowed) => allowed
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              'You don\'t have permission to change this.',
+              style: TextStyle(color: c.textFaint, fontSize: 12),
+            ),
+          );
+    return [
+      if (_server) ...[
+        Text(
+          'Overview',
+          style: TextStyle(color: c.text, fontSize: 20, fontWeight: FontWeight.w700),
+        ),
+        gap(),
+        _iconRow(c, saved),
+        gap(),
+      ],
+      FieldLabel(switch (widget.kind) {
+        SettingsKind.server => 'Server name',
+        SettingsKind.category => 'Category name',
+        _ => 'Channel name',
+      }),
+      TextField(
+        controller: _name,
+        enabled: saved.canRename && !_saving,
+        maxLength: 100,
+        inputFormatters: [if (text) TextChannelNameFormatter()],
+        decoration: InputDecoration(
+          counterText: '',
+          prefixIcon: switch (widget.kind) {
+            SettingsKind.textChannel => Icon(Icons.tag_rounded, size: 18, color: c.textMuted),
+            SettingsKind.voiceChannel => Icon(Icons.volume_up_rounded, size: 18, color: c.textMuted),
+            _ => null,
+          },
+        ),
+      ),
+      why(saved.canRename),
+      if (_hasTopic) ...[
+        gap(),
+        FieldLabel(_server ? 'Description' : 'Channel topic'),
+        TextField(
+          controller: _topic,
+          enabled: saved.canChangeTopic && !_saving,
+          minLines: 2,
+          maxLines: 5,
+          maxLength: 1024,
+          decoration: InputDecoration(
+            counterText: '',
+            hintText: _server ? 'What\'s this server about?' : 'Let everyone know how to use this channel',
+          ),
+        ),
+        why(saved.canChangeTopic),
+      ],
+      if (_server) ...[
+        gap(),
+        FieldLabel('Who can join'),
+        IgnorePointer(
+          ignoring: !saved.canChangeAccess || _saving,
+          child: Opacity(
+            opacity: saved.canChangeAccess ? 1 : 0.5,
+            child: RadioGroup<bool>(
+              groupValue: _open,
+              onChanged: (v) {
+                if (v != null) setState(() => _open = v);
+              },
+              child: Column(
+                children: [
+                  OptionTile(
+                    value: false,
+                    selected: !_open,
+                    icon: Icons.lock_outline_rounded,
+                    title: 'Only people invited',
+                    subtitle: 'Members invite whoever they like; nobody else gets in',
+                  ),
+                  const SizedBox(height: 8),
+                  OptionTile(
+                    value: true,
+                    selected: _open,
+                    icon: Icons.link_rounded,
+                    title: 'Anyone with the link',
+                    subtitle: 'The server\'s link or address is all anyone needs',
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        why(saved.canChangeAccess),
+        if (_accessChanged)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              _open
+                  ? 'Channels made from now on won\'t be encrypted. Ones that already are stay that way.'
+                  : 'Channels made from now on will be encrypted. Ones that aren\'t stay that way.',
+              style: TextStyle(color: c.warning, fontSize: 13),
+            ),
+          ),
+        if (widget.onEmoji case final onEmoji?) ...[
+          gap(),
+          ListTile(
+            tileColor: c.sidebar,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            leading: Icon(Icons.emoji_emotions_outlined, color: c.textMuted),
+            title: Text('Emoji and stickers', style: TextStyle(color: c.text)),
+            trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
+            onTap: onEmoji,
+          ),
+        ],
+      ],
+      if (widget.onDelete case final onDelete?) ...[
+        const SizedBox(height: 32),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: c.mention,
+              side: BorderSide(color: c.mention),
+            ),
+            icon: const Icon(Icons.delete_outline_rounded, size: 18),
+            label: Text(widget.kind == SettingsKind.category ? 'Delete category' : 'Delete channel'),
+            onPressed: () {
+              Navigator.pop(context);
+              onDelete();
+            },
+          ),
+        ),
+      ],
+    ];
+  }
+
+  Widget _iconRow(MiscordColors c, RoomSettings saved) {
+    final icon = _icon;
+    final shown = icon ?? _shownIcon;
+    final picture = switch (shown) {
+      _NewIcon(:final bytes) => ClipOval(child: Image.memory(bytes, width: 88, height: 88, fit: BoxFit.cover)),
+      _ => Avatar(
+        userId: widget.roomId,
+        name: _nameValue.isEmpty ? '?' : _nameValue,
+        mxc: shown is _NoIcon ? null : saved.avatarUrl,
+        size: 88,
+      ),
+    };
+    final hasIcon = shown is _NewIcon || (shown is! _NoIcon && saved.avatarUrl != null);
+    final allowed = saved.canChangeAvatar && !_saving;
+    return Row(
+      children: [
+        picture,
+        const SizedBox(width: 20),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('We recommend an image of at least 512×512.', style: TextStyle(color: c.textMuted, fontSize: 13)),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: [
+                  FilledButton.tonal(
+                    style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+                    onPressed: allowed ? _chooseIcon : null,
+                    child: Text(hasIcon ? 'Change icon' : 'Upload icon'),
+                  ),
+                  if (hasIcon)
+                    TextButton(
+                      onPressed: allowed ? () => setState(() => _icon = _NoIcon()) : null,
+                      child: const Text('Remove'),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

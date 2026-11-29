@@ -17,6 +17,9 @@ class ServerActions {
     required this.deleteChannel,
     required this.deleteCategory,
     required this.leave,
+    required this.settings,
+    required this.editChannel,
+    required this.editCategory,
   });
 
   final void Function(Server server) invite;
@@ -29,6 +32,11 @@ class ServerActions {
   final void Function(Server server, Category? category, Channel channel) deleteChannel;
   final void Function(Server server, Category category) deleteCategory;
   final void Function(Server server) leave;
+
+  /// Opens a settings page.
+  final void Function(Server server) settings;
+  final void Function(Server server, Category? category, Channel channel) editChannel;
+  final void Function(Server server, Category category) editCategory;
 }
 
 /// Picks a picture file: its bytes and name.
@@ -398,7 +406,7 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
             autofocus: true,
             enabled: !_working,
             maxLength: 100,
-            inputFormatters: [if (text) _TextChannelName()],
+            inputFormatters: [if (text) TextChannelNameFormatter()],
             onChanged: (_) => setState(() {}),
             onSubmitted: (_) => _create(),
             decoration: InputDecoration(
@@ -424,7 +432,8 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
 /// Discord's text channel names: lower case, dashes for spaces.
 String textChannelName(String name) => name.toLowerCase().replaceAll(RegExp(r'\s'), '-');
 
-class _TextChannelName extends TextInputFormatter {
+/// Keeps a text channel's name in [textChannelName] form as it's typed.
+class TextChannelNameFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) =>
       newValue.copyWith(text: textChannelName(newValue.text));

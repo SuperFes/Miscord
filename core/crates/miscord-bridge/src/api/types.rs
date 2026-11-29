@@ -440,6 +440,38 @@ impl From<ProfileEdit> for miscord_core::profiles::ProfileEdit {
     }
 }
 
+/// What a server's or channel's settings page shows, and what we may change.
+#[derive(Debug, Clone)]
+pub struct RoomSettings {
+    /// The name it was given; none when it has none of its own.
+    pub name: Option<String>,
+    pub topic: Option<String>,
+    pub avatar_url: Option<String>,
+    /// Anyone may join, not just people invited (or a server's members).
+    pub open: bool,
+    pub encrypted: bool,
+    pub can_rename: bool,
+    pub can_change_topic: bool,
+    pub can_change_avatar: bool,
+    pub can_change_access: bool,
+}
+
+impl From<miscord_core::servers::RoomSettings> for RoomSettings {
+    fn from(s: miscord_core::servers::RoomSettings) -> Self {
+        Self {
+            name: s.name,
+            topic: s.topic,
+            avatar_url: s.avatar_url,
+            open: s.open,
+            encrypted: s.encrypted,
+            can_rename: s.can_rename,
+            can_change_topic: s.can_change_topic,
+            can_change_avatar: s.can_change_avatar,
+            can_change_access: s.can_change_access,
+        }
+    }
+}
+
 /// Who can join a new server.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ServerAccess {

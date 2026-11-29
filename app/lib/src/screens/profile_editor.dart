@@ -293,7 +293,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
             left: 16,
             right: 16,
             bottom: _dirty ? 16 : -80,
-            child: _UnsavedBar(saving: _saving, onReset: () => setState(_reset), onSave: _save),
+            child: UnsavedBar(saving: _saving, onReset: () => setState(_reset), onSave: _save),
           ),
         ],
       ),
@@ -514,8 +514,9 @@ class _AccentPicker extends StatelessWidget {
 }
 
 /// Discord's "Careful, you have unsaved changes!" bar.
-class _UnsavedBar extends StatelessWidget {
-  const _UnsavedBar({required this.saving, required this.onReset, required this.onSave});
+/// Discord's bar along the bottom of a settings page with unsaved edits.
+class UnsavedBar extends StatelessWidget {
+  const UnsavedBar({super.key, required this.saving, required this.onReset, required this.onSave});
 
   final bool saving;
   final VoidCallback onReset;

@@ -256,11 +256,17 @@ gets as close as it can and says what's different.
         category (its channels move to the top, as on Discord)
   - [ ] Close and tombstone a deleted channel, so its members lose it too
 - [x] Leave a server, its channels with it, from the server menu
-- [ ] **Server settings**: name, icon, banner, description, address
-      (alias), welcome/system channel, default notification level, delete
-      the server, hand ownership on
-- [ ] **Channel settings**: name, topic, icon, privacy and join rules,
-      slow mode, per-channel permission overrides, announcement-only
+- [ ] **Server settings**
+  - [x] Name, icon, description and who can join (invite-only or anyone
+        with the link), with Discord's unsaved-changes bar; fields we
+        lack the power level for are greyed out
+  - [ ] Banner, address (alias), welcome/system channel, default
+        notification level, delete the server, hand ownership on
+- [ ] **Channel settings**
+  - [x] Name and topic, from the channel's menu or the gear on hover;
+        category names too
+  - [ ] Icon, privacy and join rules, slow mode, per-channel permission
+        overrides, announcement-only
 - [ ] **Roles and permissions**: create, rename, colour and order roles,
       show them separately in the member list, make them mentionable;
       a permissions grid written back to `m.room.power_levels` on the

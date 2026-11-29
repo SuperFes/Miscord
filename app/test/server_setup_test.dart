@@ -1,9 +1,12 @@
-
 import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/media.dart';
+import 'package:miscord/src/rust/api/types.dart';
 import 'package:miscord/src/screens/home_screen.dart';
+import 'package:miscord/src/screens/profile_editor.dart' show UnsavedBar;
+import 'package:miscord/src/screens/room_settings.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/widgets/channel_list.dart';
 import 'package:miscord/src/widgets/server_setup.dart';
@@ -45,6 +48,8 @@ Future<void> _serverMenu(WidgetTester tester) async {
 }
 
 void main() {
+  settingsTests();
+
   testWidgets('the rail\'s "+" creates a server and opens its first text channel', (tester) async {
     final client = FakeClient();
     await _open(tester, client, server: null);
@@ -71,11 +76,7 @@ void main() {
       MaterialApp(
         theme: buildTheme(Brightness.dark),
         home: Scaffold(
-          body: AddServerDialog(
-            client: client,
-            ownerName: 'Sam',
-            pickImage: () async => (_png, 'icon.png'),
-          ),
+          body: AddServerDialog(client: client, ownerName: 'Sam', pickImage: () async => (_png, 'icon.png')),
         ),
       ),
     );
@@ -242,3 +243,102 @@ final _png = Uint8List.fromList([
   0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, //
   0x42, 0x60, 0x82,
 ]);
+
+Future<void> _settingsPage(WidgetTester tester, FakeClient client, SettingsKind kind, {VoidCallback? onDelete}) async {
+  tester.view.physicalSize = const Size(900, 900);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: buildTheme(Brightness.dark),
+      home: MediaScope(
+        cache: MediaCache(FixtureMedia()),
+        child: RoomSettingsScreen(
+          client: client,
+          roomId: '!haven',
+          kind: kind,
+          onDelete: onDelete,
+          pickImage: () async => (_png, 'new.png'),
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+}
+
+void settingsTests() {
+  testWidgets('server settings save only what changed', (tester) async {
+    final client = FakeClient();
+    await _settingsPage(tester, client, SettingsKind.server);
+    expect(tester.getTopLeft(find.byType(UnsavedBar)).dy, greaterThan(900));
+    await tester.enterText(find.widgetWithText(TextField, 'Nerd Haven'), 'Nerd Heaven');
+    await tester.tap(find.text('Anyone with the link'));
+    await tester.pump();
+    expect(find.textContaining('Ones that already are stay that way'), findsOneWidget);
+    await tester.tap(find.text('Change icon'));
+    await tester.pump();
+    // The bar slides up first.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Save changes'));
+    await tester.pump();
+    expect(client.dmCalls, ['rename !haven Nerd Heaven']);
+    expect(client.serverCalls, ['icon !haven new.png', 'access !haven link']);
+    await tester.pump(const Duration(milliseconds: 300));
+    // Saved: no more unsaved changes, and what was saved stays shown.
+    expect(find.widgetWithText(TextField, 'Nerd Heaven'), findsOneWidget);
+    expect(tester.getTopLeft(find.byType(UnsavedBar)).dy, greaterThan(900));
+  });
+
+  testWidgets('reset puts things back', (tester) async {
+    final client = FakeClient();
+    await _settingsPage(tester, client, SettingsKind.server);
+    await tester.enterText(find.widgetWithText(TextField, 'Programming, games and whatever else'), '');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Reset'));
+    await tester.pump();
+    expect(find.widgetWithText(TextField, 'Programming, games and whatever else'), findsOneWidget);
+    expect(client.serverCalls, isEmpty);
+  });
+
+  testWidgets('a channel page has a name and topic, and can delete', (tester) async {
+    var deleted = false;
+    final client = FakeClient()
+      ..roomSettingsValue = const RoomSettings(
+        name: 'general',
+        open: false,
+        encrypted: true,
+        canRename: true,
+        canChangeTopic: false,
+        canChangeAvatar: true,
+        canChangeAccess: true,
+      );
+    await _settingsPage(tester, client, SettingsKind.textChannel, onDelete: () => deleted = true);
+    expect(find.text('Who can join'.toUpperCase()), findsNothing);
+    expect(find.text('Change icon'), findsNothing);
+    expect(find.text('You don\'t have permission to change this.'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, 'general'), 'General Chat');
+    await tester.pump();
+    expect(find.widgetWithText(TextField, 'general-chat'), findsOneWidget);
+    // The bar slides up first.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Save changes'));
+    await tester.pump();
+    expect(client.dmCalls, ['rename !haven general-chat']);
+    await tester.tap(find.text('Delete channel'));
+    await tester.pump();
+    expect(deleted, isTrue);
+  });
+
+  testWidgets('the server menu opens its settings', (tester) async {
+    final client = FakeClient();
+    await _open(tester, client);
+    await _serverMenu(tester);
+    await tester.tap(find.text('Server settings'));
+    await _settle(tester);
+    expect(find.byType(RoomSettingsScreen), findsOneWidget);
+    expect(find.text('Overview'), findsOneWidget);
+  });
+}

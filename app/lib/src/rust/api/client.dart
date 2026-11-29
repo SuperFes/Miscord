@@ -217,6 +217,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// A room's (or server's) own packs, for managing them.
   Future<RoomPacks> roomPacks({required String roomId});
 
+  /// What a server's or channel's settings page shows.
+  Future<RoomSettings> roomSettings({required String roomId});
+
   /// Downloads a whole attachment, decrypted, to `path`. Parent folders
   /// are created; an existing file is replaced.
   Future<void> saveAttachment({required String sourceJson, required String path});
@@ -259,8 +262,17 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// through the Matrix gateway at `gateway_url`. Pushes carry only IDs.
   Future<void> setPusher({required String pushkey, required String gatewayUrl, required String deviceName});
 
+  /// A server's or channel's icon from picture bytes, or none to remove it.
+  Future<void> setRoomIcon({required String roomId, Uint8List? data, required String filename});
+
+  /// Who can join a server: invitees only, or anyone with its link.
+  Future<void> setServerAccess({required String serverId, required ServerAccess access});
+
   /// Set every joined channel of a server to `level`.
   Future<void> setServerNotifyLevel({required String spaceId, required NotifyLevel level});
+
+  /// A channel's topic, or a server's description; empty clears it.
+  Future<void> setTopic({required String roomId, required String topic});
 
   /// Signs sessions out. Without a password this may come back asking for
   /// one, or with the account page to finish on.

@@ -1123,6 +1123,27 @@ impl Session {
         Ok(())
     }
 
+    /// What a server's or channel's settings page shows.
+    pub async fn room_settings(&self, room_id: &str) -> Result<crate::servers::RoomSettings> {
+        crate::servers::settings(&self.joined_room(room_id)?).await
+    }
+
+    /// A room's topic, or a server's description; empty clears it.
+    pub async fn set_topic(&self, room_id: &str, topic: &str) -> Result<()> {
+        self.joined_room(room_id)?.set_room_topic(topic.trim()).await?;
+        Ok(())
+    }
+
+    /// A server's or channel's icon from picture bytes, or `None` to remove it.
+    pub async fn set_room_icon(&self, room_id: &str, icon: Option<(Vec<u8>, String)>) -> Result<()> {
+        crate::servers::set_icon(&self.client, &self.joined_room(room_id)?, icon).await
+    }
+
+    /// Who can join a server: invitees only, or anyone with its link.
+    pub async fn set_server_access(&self, server_id: &str, access: crate::servers::Access) -> Result<()> {
+        crate::servers::set_access(&self.joined_room(server_id)?, access).await
+    }
+
     /// A link anyone can join the server with, when it's open to anyone.
     pub async fn server_invite_link(&self, server_id: &str) -> Result<Option<String>> {
         crate::servers::invite_link(&self.joined_room(server_id)?).await

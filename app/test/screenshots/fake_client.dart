@@ -1156,6 +1156,34 @@ class FakeClient implements MiscordClient {
   @override
   Future<String?> serverInviteLink({required String serverId}) async => inviteLink;
 
+  /// What settings pages load; Nerd Haven by default, ours to change.
+  RoomSettings roomSettingsValue = const RoomSettings(
+    name: 'Nerd Haven',
+    topic: 'Programming, games and whatever else',
+    avatarUrl: 'mxc://example.org/server0',
+    open: false,
+    encrypted: false,
+    canRename: true,
+    canChangeTopic: true,
+    canChangeAvatar: true,
+    canChangeAccess: true,
+  );
+
+  @override
+  Future<RoomSettings> roomSettings({required String roomId}) async => roomSettingsValue;
+
+  @override
+  Future<void> setTopic({required String roomId, required String topic}) async =>
+      serverCalls.add('topic $roomId $topic');
+
+  @override
+  Future<void> setRoomIcon({required String roomId, List<int>? data, required String filename}) async =>
+      serverCalls.add('icon $roomId ${data == null ? 'none' : filename}');
+
+  @override
+  Future<void> setServerAccess({required String serverId, required ServerAccess access}) async =>
+      serverCalls.add('access $serverId ${access.name}');
+
   /// Searches made: the words, the rooms they covered, and the filters.
   final searches = <(String, List<String>, SearchFilters)>[];
 

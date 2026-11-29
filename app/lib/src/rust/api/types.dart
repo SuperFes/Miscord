@@ -10,7 +10,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'types.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `visible`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 /// A page of the account's website.
 enum AccountPage { account, sessions }
@@ -567,6 +567,61 @@ sealed class ProfileEdit with _$ProfileEdit {
 enum ProfileImage { avatar, banner }
 
 enum Recovery { unknown, enabled, disabled, incomplete }
+
+/// What a server's or channel's settings page shows, and what we may change.
+class RoomSettings {
+  /// The name it was given; none when it has none of its own.
+  final String? name;
+  final String? topic;
+  final String? avatarUrl;
+
+  /// Anyone may join, not just people invited (or a server's members).
+  final bool open;
+  final bool encrypted;
+  final bool canRename;
+  final bool canChangeTopic;
+  final bool canChangeAvatar;
+  final bool canChangeAccess;
+
+  const RoomSettings({
+    this.name,
+    this.topic,
+    this.avatarUrl,
+    required this.open,
+    required this.encrypted,
+    required this.canRename,
+    required this.canChangeTopic,
+    required this.canChangeAvatar,
+    required this.canChangeAccess,
+  });
+
+  @override
+  int get hashCode =>
+      name.hashCode ^
+      topic.hashCode ^
+      avatarUrl.hashCode ^
+      open.hashCode ^
+      encrypted.hashCode ^
+      canRename.hashCode ^
+      canChangeTopic.hashCode ^
+      canChangeAvatar.hashCode ^
+      canChangeAccess.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RoomSettings &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          topic == other.topic &&
+          avatarUrl == other.avatarUrl &&
+          open == other.open &&
+          encrypted == other.encrypted &&
+          canRename == other.canRename &&
+          canChangeTopic == other.canChangeTopic &&
+          canChangeAvatar == other.canChangeAvatar &&
+          canChangeAccess == other.canChangeAccess;
+}
 
 class RoomSummary {
   final String roomId;

@@ -27,6 +27,7 @@ import '../widgets/new_message_dialog.dart';
 import 'emoji_manager.dart';
 import 'invite_view.dart';
 import 'profile_editor.dart';
+import 'room_settings.dart';
 import '../widgets/profile_card.dart';
 import '../widgets/quick_switcher.dart';
 import 'settings_screen.dart';
@@ -863,7 +864,36 @@ class _HomeScreenState extends State<HomeScreen> {
     if (text != null) _openChannel(text);
   }
 
-  late final _serverActions = ServerActions(
+  Future<void> _settingsPage(String roomId, SettingsKind kind, {VoidCallback? onEmoji, VoidCallback? onDelete}) =>
+      Navigator.of(context).push(
+        mediaRoute<void>(
+          context,
+          (_) => RoomSettingsScreen(
+            client: widget.client,
+            roomId: roomId,
+            kind: kind,
+            onEmoji: onEmoji,
+            onDelete: onDelete,
+          ),
+        ),
+      );
+
+  late final ServerActions _serverActions = ServerActions(
+    settings: (server) => _settingsPage(
+      server.spaceId,
+      SettingsKind.server,
+      onEmoji: () => _manageEmoji(ServerEmoji(server.spaceId, server.name ?? 'Server')),
+    ),
+    editChannel: (server, category, channel) => _settingsPage(
+      channel.roomId,
+      channel.kind == ChannelKind.voice ? SettingsKind.voiceChannel : SettingsKind.textChannel,
+      onDelete: () => _serverActions.deleteChannel(server, category, channel),
+    ),
+    editCategory: (server, category) => _settingsPage(
+      category.spaceId,
+      SettingsKind.category,
+      onDelete: () => _serverActions.deleteCategory(server, category),
+    ),
     invite: (server) => showInviteDialog(context, widget.client, server),
     createChannel: (server, category) async {
       final id = await showCreateChannelDialog(

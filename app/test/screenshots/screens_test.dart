@@ -24,6 +24,7 @@ import 'package:miscord/src/screens/emoji_manager.dart';
 import 'package:miscord/src/screens/home_screen.dart';
 import 'package:miscord/src/screens/login_screen.dart';
 import 'package:miscord/src/screens/profile_editor.dart';
+import 'package:miscord/src/screens/room_settings.dart';
 import 'package:miscord/src/screens/sessions_screen.dart';
 import 'package:miscord/src/screens/settings_screen.dart';
 import 'package:miscord/src/timeline/composer.dart';
@@ -408,6 +409,34 @@ Future<void> _renderInvitePeople(WidgetTester tester) async {
   await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/invite_people.png'));
 }
 
+/// Server settings with the server being opened up, not yet saved.
+Future<void> _renderServerSettings(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(900, 860);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: _theme(),
+      home: MediaScope(
+        cache: MediaCache(FixtureMedia()),
+        child: RoomSettingsScreen(
+          client: FakeClient(),
+          roomId: '!haven',
+          kind: SettingsKind.server,
+          onEmoji: () {},
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+  await tester.tap(find.text('Anyone with the link'));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
+  await _settleImages(tester);
+  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/server_settings.png'));
+}
+
 class _OAuthStore extends SessionStore {
   @override
   Future<LoginOptions> loginOptions(String server) async =>
@@ -655,6 +684,8 @@ void main() {
   testWidgets('create a channel', _renderCreateChannel);
 
   testWidgets('invite people to a server', _renderInvitePeople);
+
+  testWidgets('server settings', _renderServerSettings);
 
   testWidgets('composer: attachments waiting to send', _renderComposer);
 

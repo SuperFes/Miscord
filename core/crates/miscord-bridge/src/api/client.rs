@@ -15,7 +15,7 @@ use futures_util::StreamExt;
 
 use crate::api::types::{
     AccountPage, ChannelKind, DeviceInfo, LinkPreview, MemberGroup, Mention, MessageNotification, MutualServer, NotifyLevel,
-    PresenceStatus, PrivacySettings, Profile, ProfileEdit, ProfileImage, Security, ServerAccess, ServerList, SessionEvent, SignOut,
+    PresenceStatus, PrivacySettings, Profile, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, SessionEvent, SignOut,
     SyncStatus, UserCard, UserPresence,
 };
 use crate::frb_generated::StreamSink;
@@ -505,6 +505,30 @@ impl MiscordClient {
     pub async fn invite_to_server(&self, server_id: String, user_ids: Vec<String>) -> anyhow::Result<()> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.invite_to_server(&server_id, &user_ids).await }).await?)
+    }
+
+    /// What a server's or channel's settings page shows.
+    pub async fn room_settings(&self, room_id: String) -> anyhow::Result<RoomSettings> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.room_settings(&room_id).await }).await?.into())
+    }
+
+    /// A channel's topic, or a server's description; empty clears it.
+    pub async fn set_topic(&self, room_id: String, topic: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_topic(&room_id, &topic).await }).await?)
+    }
+
+    /// A server's or channel's icon from picture bytes, or none to remove it.
+    pub async fn set_room_icon(&self, room_id: String, data: Option<Vec<u8>>, filename: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_room_icon(&room_id, data.map(|d| (d, filename))).await }).await?)
+    }
+
+    /// Who can join a server: invitees only, or anyone with its link.
+    pub async fn set_server_access(&self, server_id: String, access: ServerAccess) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_server_access(&server_id, access.into()).await }).await?)
     }
 
     /// A link anyone can join the server with; none when it's invite-only.

@@ -419,6 +419,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RoomPacks dco_decode_room_packs(dynamic raw);
 
   @protected
+  RoomSettings dco_decode_room_settings(dynamic raw);
+
+  @protected
   RoomSummary dco_decode_room_summary(dynamic raw);
 
   @protected
@@ -888,6 +891,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RoomPacks sse_decode_room_packs(SseDeserializer deserializer);
+
+  @protected
+  RoomSettings sse_decode_room_settings(SseDeserializer deserializer);
 
   @protected
   RoomSummary sse_decode_room_summary(SseDeserializer deserializer);
@@ -1377,6 +1383,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_room_packs(RoomPacks self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_room_settings(RoomSettings self, SseSerializer serializer);
 
   @protected
   void sse_encode_room_summary(RoomSummary self, SseSerializer serializer);

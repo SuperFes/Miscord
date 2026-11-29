@@ -1411,3 +1411,67 @@ async fn servers_are_made_arranged_and_shared() {
 fn owner_room(session: &Session, id: &str) -> matrix_sdk::Room {
     session.client().get_room(<&matrix_sdk::ruma::RoomId>::try_from(id).unwrap()).unwrap()
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn server_and_channel_settings_change() {
+    use miscord_core::servers::{Access, ChannelKind};
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "admin").await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let server = session.create_server("Draft", None, Access::Invite, false).await.unwrap();
+    let channel = session.create_channel(&server, None, "chat", ChannelKind::Text).await.unwrap();
+
+    let before = session.room_settings(&server).await.unwrap();
+    assert_eq!((before.name.as_deref(), before.open), (Some("Draft"), false));
+    assert!(before.can_rename && before.can_change_topic && before.can_change_avatar && before.can_change_access);
+    assert!(session.room_settings(&channel).await.unwrap().encrypted);
+
+    session.rename_room(&server, "Final").await.unwrap();
+    session.set_topic(&server, " All about finals ").await.unwrap();
+    // A 1×1 PNG.
+    let png = vec![
+        0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00,
+        0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4, 0x89, 0x00, 0x00, 0x00,
+        0x0D, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00, 0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D,
+        0xB4, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
+    ];
+    session.set_room_icon(&server, Some((png, "icon.png".to_owned()))).await.unwrap();
+    session.set_server_access(&server, Access::Link).await.unwrap();
+    session.rename_room(&channel, "lounge").await.unwrap();
+    session.set_topic(&channel, "Sit down").await.unwrap();
+    wait_for(&session, "the new name, icon and channel name", |list| {
+        list.servers.iter().any(|s| {
+            s.space_id == server
+                && s.name.as_deref() == Some("Final")
+                && s.avatar_url.is_some()
+                && s.channels.iter().any(|c| c.name.as_deref() == Some("lounge") && c.topic.as_deref() == Some("Sit down"))
+        })
+    })
+    .await;
+    let after = settled(&session, &server, |s| s.open).await;
+    assert_eq!(after.topic.as_deref(), Some("All about finals"));
+    assert!(session.server_invite_link(&server).await.unwrap().is_some());
+
+    session.set_room_icon(&server, None).await.unwrap();
+    session.set_server_access(&server, Access::Invite).await.unwrap();
+    wait_for(&session, "the icon to go", |list| list.servers.iter().any(|s| s.space_id == server && s.avatar_url.is_none()))
+        .await;
+    settled(&session, &server, |s| !s.open).await;
+}
+
+/// A room's settings once sync has brought back what we changed.
+async fn settled(
+    session: &Session,
+    room_id: &str,
+    done: impl Fn(&miscord_core::servers::RoomSettings) -> bool,
+) -> miscord_core::servers::RoomSettings {
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        let settings = session.room_settings(room_id).await.unwrap();
+        if done(&settings) {
+            return settings;
+        }
+        assert!(tokio::time::Instant::now() < deadline, "settings never settled: {settings:?}");
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+}

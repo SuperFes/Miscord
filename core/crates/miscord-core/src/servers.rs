@@ -263,6 +263,64 @@ pub async fn invite_link(server: &Room) -> Result<Option<String>> {
     Ok(Some(server.matrix_to_permalink().await?.to_string()))
 }
 
+/// What a server's or channel's settings page shows, and what we may change.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct RoomSettings {
+    /// The name it was given; `None` when it has none of its own.
+    pub name: Option<String>,
+    pub topic: Option<String>,
+    pub avatar_url: Option<String>,
+    /// Anyone may join it, not just people invited (or a server's members).
+    pub open: bool,
+    pub encrypted: bool,
+    pub can_rename: bool,
+    pub can_change_topic: bool,
+    pub can_change_avatar: bool,
+    pub can_change_access: bool,
+}
+
+pub async fn settings(room: &Room) -> Result<RoomSettings> {
+    let levels = room.power_levels().await.ok();
+    let me = room.own_user_id();
+    let can = |event: StateEventType| levels.as_ref().is_some_and(|l| l.user_can_send_state(me, event));
+    Ok(RoomSettings {
+        name: room.name(),
+        topic: room.topic(),
+        avatar_url: room.avatar_url().map(|u| u.to_string()),
+        open: !encrypts_channels(room),
+        encrypted: room.latest_encryption_state().await?.is_encrypted(),
+        can_rename: can(StateEventType::RoomName),
+        can_change_topic: can(StateEventType::RoomTopic),
+        can_change_avatar: can(StateEventType::RoomAvatar),
+        can_change_access: can(StateEventType::RoomJoinRules),
+    })
+}
+
+/// A new icon from picture bytes, or none.
+pub async fn set_icon(client: &Client, room: &Room, icon: Option<(Vec<u8>, String)>) -> Result<()> {
+    match icon {
+        Some((data, filename)) => {
+            let url = crate::media::upload_picture(client, data, &filename).await?;
+            room.set_avatar_url(&url, None).await?;
+        }
+        None => {
+            room.remove_avatar().await?;
+        }
+    }
+    Ok(())
+}
+
+/// Opens a server to anyone with its link, or closes it to invitees only.
+/// Its channels stay as they were made: encrypted or not.
+pub async fn set_access(room: &Room, access: Access) -> Result<()> {
+    let rule = match access {
+        Access::Invite => JoinRule::Invite,
+        Access::Link => JoinRule::Public,
+    };
+    room.send_state_event(RoomJoinRulesEventContent::new(rule)).await?;
+    Ok(())
+}
+
 /// A server's address as people paste it: `#alias:server`, a room ID, or
 /// a `matrix.to` or `matrix:` link, with the servers to join through.
 pub fn parse_address(input: &str) -> Result<(OwnedRoomOrAliasId, Vec<OwnedServerName>)> {

@@ -109,6 +109,7 @@ class _ChannelListState extends State<ChannelList> {
                       context,
                       position,
                       [
+                        menuItem(context, 'Edit category', Icons.settings_rounded, () => actions.editCategory(s, cat)),
                         menuItem(context, 'Create channel', Icons.add_rounded, () => actions.createChannel(s, cat)),
                         menuItem(
                           context,
@@ -158,6 +159,8 @@ class _ChannelListState extends State<ChannelList> {
         ),
       if (deletable) ...[
         if (notify != null && ch.joined) menuDivider(context),
+        if (ch.joined)
+          menuItem(context, 'Edit channel', Icons.settings_rounded, () => actions.editChannel(s, category, ch)),
         menuItem(
           context,
           'Delete channel',
@@ -173,6 +176,7 @@ class _ChannelListState extends State<ChannelList> {
       unread: _isUnread(ch),
       onTap: () => widget.onSelect(ch),
       onMenu: items.isEmpty ? null : (position) => showContextMenu(context, position, items),
+      onSettings: deletable && ch.joined ? () => actions.editChannel(s, category, ch) : null,
     );
   }
 }
@@ -309,6 +313,7 @@ class ServerHeader extends StatelessWidget {
         if (actions != null && server.canManage) ...[
           item(Icons.add_circle_outline_rounded, 'Create channel', () => actions.createChannel(server, null)),
           item(Icons.create_new_folder_outlined, 'Create category', () => actions.createCategory(server)),
+          item(Icons.settings_rounded, 'Server settings', () => actions.settings(server)),
         ],
         if (actions != null && (server.canInvite || server.canManage)) menuDivider(context),
         item(Icons.notifications_none_rounded, 'Server activity', onActivity),
@@ -553,6 +558,7 @@ class ChannelRow extends StatelessWidget {
     required this.onTap,
     this.leading,
     this.onMenu,
+    this.onSettings,
   });
 
   final Channel channel;
@@ -563,6 +569,9 @@ class ChannelRow extends StatelessWidget {
 
   /// Replaces the text/voice channel icon, e.g. with an avatar.
   final Widget? leading;
+
+  /// Opens the channel's settings, from a gear shown on hover.
+  final VoidCallback? onSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -605,6 +614,18 @@ class ChannelRow extends StatelessWidget {
               ),
             if (ch.joined && ch.notify == NotifyLevel.mute && hover)
               Icon(Icons.notifications_off_outlined, size: 16, color: c.textFaint),
+            if (onSettings case final onSettings? when hover || selected)
+              Tooltip(
+                message: 'Edit channel',
+                child: InkWell(
+                  onTap: onSettings,
+                  borderRadius: BorderRadius.circular(4),
+                  child: Padding(
+                    padding: const EdgeInsets.all(2),
+                    child: Icon(Icons.settings_rounded, size: 16, color: selected ? fg : c.textMuted),
+                  ),
+                ),
+              ),
             if (ch.joined && ch.unread.highlights > BigInt.zero) MentionBadge(count: ch.unread.highlights.toInt()),
           ],
         );
