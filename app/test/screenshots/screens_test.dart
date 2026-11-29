@@ -24,13 +24,14 @@ import 'package:miscord/src/screens/emoji_manager.dart';
 import 'package:miscord/src/screens/home_screen.dart';
 import 'package:miscord/src/screens/login_screen.dart';
 import 'package:miscord/src/screens/profile_editor.dart';
+import 'package:miscord/src/screens/sessions_screen.dart';
 import 'package:miscord/src/screens/settings_screen.dart';
 import 'package:miscord/src/timeline/composer.dart';
 import 'package:miscord/src/timeline/message_list.dart';
 import 'package:miscord/src/timeline/threads.dart';
 import 'package:miscord/src/timeline/timeline_controller.dart';
 import 'package:miscord/src/timeline/uploads.dart';
-import 'package:miscord/src/rust/api/types.dart' show NotifyLevel;
+import 'package:miscord/src/rust/api/types.dart' show DeviceInfo, NotifyLevel;
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/timeline/search.dart';
 import 'package:miscord/src/widgets/channel_list.dart';
@@ -295,6 +296,36 @@ Future<void> _renderSettings(WidgetTester tester) async {
   await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/settings_notifications.png'));
 }
 
+/// Sessions: this one unverified, others verified, unverified, unencrypted
+/// and long inactive.
+Future<void> _renderSessions(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(720, 760);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final client = FakeClient();
+  client.deviceList = [
+    for (final d in client.deviceList)
+      d.current
+          ? DeviceInfo(
+              deviceId: d.deviceId,
+              displayName: d.displayName,
+              lastSeenTs: d.lastSeenTs,
+              current: true,
+              verified: false,
+            )
+          : d,
+  ];
+  await tester.pumpWidget(
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: _theme(),
+      home: SessionsScreen(client: client, onVerify: () {}),
+    ),
+  );
+  await tester.pumpAndSettle();
+  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/sessions.png'));
+}
+
 /// The new-message dialog with a search typed and two people picked.
 Future<void> _renderNewMessage(WidgetTester tester) async {
   tester.view.physicalSize = const Size(560, 600);
@@ -506,6 +537,8 @@ void main() {
   });
 
   testWidgets('profile editor with unsaved changes', _renderProfileEditor);
+
+  testWidgets('sessions', _renderSessions);
 
   testWidgets('emoji picker with the server\'s emoji', (tester) async {
     await _render(

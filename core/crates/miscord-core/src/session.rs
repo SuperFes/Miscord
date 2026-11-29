@@ -84,6 +84,8 @@ pub enum Error {
     Sync(String),
     #[error("profile: {0}")]
     Profile(String),
+    #[error("sessions: {0}")]
+    Devices(String),
 }
 
 /// Whether the account has secure backup set up, from this session's view.
@@ -353,7 +355,7 @@ impl Session {
         client
             .matrix_auth()
             .login_username(username, password)
-            .initial_device_display_name(DEVICE_NAME)
+            .initial_device_display_name(&crate::devices::new_device_name())
             .await?;
         let session = Self::new(client, data_dir);
         let secret = session.session_json()?;
@@ -1256,6 +1258,30 @@ impl Session {
                 std::future::ready(Some(*state))
             }),
         )
+    }
+
+    /// The account's sessions, this one first.
+    pub async fn devices(&self) -> Result<Vec<crate::devices::DeviceInfo>> {
+        crate::devices::list(&self.client).await
+    }
+
+    pub async fn rename_device(&self, device_id: &str, name: &str) -> Result<()> {
+        crate::devices::rename(&self.client, device_id, name).await
+    }
+
+    /// Signs other sessions out; see [`crate::devices::sign_out`].
+    pub async fn sign_out_devices(
+        &self,
+        device_ids: &[String],
+        password: Option<&str>,
+    ) -> Result<crate::devices::SignOut> {
+        crate::devices::sign_out(&self.client, device_ids, password).await
+    }
+
+    /// A page of the account's website, for accounts on an authentication
+    /// service.
+    pub async fn account_page(&self, page: crate::devices::Page<'_>) -> Option<String> {
+        crate::devices::account_page(&self.client, page).await
     }
 
     /// Verify this session with the account's recovery key or passphrase.

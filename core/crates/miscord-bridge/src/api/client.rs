@@ -14,8 +14,9 @@ use tokio::task::JoinHandle;
 use futures_util::StreamExt;
 
 use crate::api::types::{
-    LinkPreview, MemberGroup, Mention, MessageNotification, MutualServer, NotifyLevel, PrivacySettings, Profile,
-    ProfileEdit, ProfileImage, Security, ServerList, SessionEvent, SyncStatus, UserCard,
+    AccountPage, DeviceInfo, LinkPreview, MemberGroup, Mention, MessageNotification, MutualServer, NotifyLevel,
+    PrivacySettings, Profile, ProfileEdit, ProfileImage, Security, ServerList, SessionEvent, SignOut, SyncStatus,
+    UserCard,
 };
 use crate::frb_generated::StreamSink;
 
@@ -282,6 +283,40 @@ impl MiscordClient {
     pub async fn dismiss_mentions(&self, room_ids: Vec<String>) {
         let session = self.session.clone();
         on_runtime(async move { session.dismiss_mentions(&room_ids).await }).await;
+    }
+
+    /// The account's sessions, this one first.
+    pub async fn devices(&self) -> anyhow::Result<Vec<DeviceInfo>> {
+        let session = self.session.clone();
+        let devices = on_runtime(async move { session.devices().await }).await?;
+        Ok(devices.into_iter().map(Into::into).collect())
+    }
+
+    pub async fn rename_device(&self, device_id: String, name: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.rename_device(&device_id, &name).await }).await?)
+    }
+
+    /// Signs sessions out. Without a password this may come back asking for
+    /// one, or with the account page to finish on.
+    pub async fn sign_out_devices(&self, device_ids: Vec<String>, password: Option<String>) -> anyhow::Result<SignOut> {
+        let session = self.session.clone();
+        let result = on_runtime(async move { session.sign_out_devices(&device_ids, password.as_deref()).await }).await?;
+        Ok(result.into())
+    }
+
+    /// The address of a page of the account's website, for accounts signed in
+    /// through an authentication service; `None` for password accounts.
+    pub async fn account_page(&self, page: AccountPage) -> Option<String> {
+        let session = self.session.clone();
+        on_runtime(async move {
+            let page = match page {
+                AccountPage::Account => miscord_core::devices::Page::Account,
+                AccountPage::Sessions => miscord_core::devices::Page::Sessions,
+            };
+            session.account_page(page).await
+        })
+        .await
     }
 
     /// Your display name and avatar.

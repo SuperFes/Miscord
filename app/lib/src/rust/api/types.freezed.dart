@@ -796,6 +796,342 @@ as bool,
 }
 
 /// @nodoc
+mixin _$SignOut {
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is SignOut);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'SignOut()';
+}
+
+
+}
+
+/// @nodoc
+class $SignOutCopyWith<$Res>  {
+$SignOutCopyWith(SignOut _, $Res Function(SignOut) __);
+}
+
+
+/// Adds pattern-matching-related methods to [SignOut].
+extension SignOutPatterns on SignOut {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( SignOut_Done value)?  done,TResult Function( SignOut_NeedsPassword value)?  needsPassword,TResult Function( SignOut_WrongPassword value)?  wrongPassword,TResult Function( SignOut_AccountPage value)?  accountPage,required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case SignOut_Done() when done != null:
+return done(_that);case SignOut_NeedsPassword() when needsPassword != null:
+return needsPassword(_that);case SignOut_WrongPassword() when wrongPassword != null:
+return wrongPassword(_that);case SignOut_AccountPage() when accountPage != null:
+return accountPage(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( SignOut_Done value)  done,required TResult Function( SignOut_NeedsPassword value)  needsPassword,required TResult Function( SignOut_WrongPassword value)  wrongPassword,required TResult Function( SignOut_AccountPage value)  accountPage,}){
+final _that = this;
+switch (_that) {
+case SignOut_Done():
+return done(_that);case SignOut_NeedsPassword():
+return needsPassword(_that);case SignOut_WrongPassword():
+return wrongPassword(_that);case SignOut_AccountPage():
+return accountPage(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( SignOut_Done value)?  done,TResult? Function( SignOut_NeedsPassword value)?  needsPassword,TResult? Function( SignOut_WrongPassword value)?  wrongPassword,TResult? Function( SignOut_AccountPage value)?  accountPage,}){
+final _that = this;
+switch (_that) {
+case SignOut_Done() when done != null:
+return done(_that);case SignOut_NeedsPassword() when needsPassword != null:
+return needsPassword(_that);case SignOut_WrongPassword() when wrongPassword != null:
+return wrongPassword(_that);case SignOut_AccountPage() when accountPage != null:
+return accountPage(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  done,TResult Function()?  needsPassword,TResult Function()?  wrongPassword,TResult Function( String field0)?  accountPage,required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case SignOut_Done() when done != null:
+return done();case SignOut_NeedsPassword() when needsPassword != null:
+return needsPassword();case SignOut_WrongPassword() when wrongPassword != null:
+return wrongPassword();case SignOut_AccountPage() when accountPage != null:
+return accountPage(_that.field0);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  done,required TResult Function()  needsPassword,required TResult Function()  wrongPassword,required TResult Function( String field0)  accountPage,}) {final _that = this;
+switch (_that) {
+case SignOut_Done():
+return done();case SignOut_NeedsPassword():
+return needsPassword();case SignOut_WrongPassword():
+return wrongPassword();case SignOut_AccountPage():
+return accountPage(_that.field0);}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  done,TResult? Function()?  needsPassword,TResult? Function()?  wrongPassword,TResult? Function( String field0)?  accountPage,}) {final _that = this;
+switch (_that) {
+case SignOut_Done() when done != null:
+return done();case SignOut_NeedsPassword() when needsPassword != null:
+return needsPassword();case SignOut_WrongPassword() when wrongPassword != null:
+return wrongPassword();case SignOut_AccountPage() when accountPage != null:
+return accountPage(_that.field0);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class SignOut_Done extends SignOut {
+  const SignOut_Done(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is SignOut_Done);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'SignOut.done()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class SignOut_NeedsPassword extends SignOut {
+  const SignOut_NeedsPassword(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is SignOut_NeedsPassword);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'SignOut.needsPassword()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class SignOut_WrongPassword extends SignOut {
+  const SignOut_WrongPassword(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is SignOut_WrongPassword);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'SignOut.wrongPassword()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class SignOut_AccountPage extends SignOut {
+  const SignOut_AccountPage(this.field0): super._();
+  
+
+ final  String field0;
+
+/// Create a copy of SignOut
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$SignOut_AccountPageCopyWith<SignOut_AccountPage> get copyWith => _$SignOut_AccountPageCopyWithImpl<SignOut_AccountPage>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is SignOut_AccountPage&&(identical(other.field0, field0) || other.field0 == field0));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,field0);
+}
+
+@override
+String toString() {
+    return 'SignOut.accountPage(field0: $field0)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $SignOut_AccountPageCopyWith<$Res> implements $SignOutCopyWith<$Res> {
+  factory $SignOut_AccountPageCopyWith(SignOut_AccountPage value, $Res Function(SignOut_AccountPage) _then) = _$SignOut_AccountPageCopyWithImpl;
+@useResult
+$Res call({
+ String field0
+});
+
+
+
+
+}
+/// @nodoc
+class _$SignOut_AccountPageCopyWithImpl<$Res>
+    implements $SignOut_AccountPageCopyWith<$Res> {
+  _$SignOut_AccountPageCopyWithImpl(this._self, this._then);
+
+  final SignOut_AccountPage _self;
+  final $Res Function(SignOut_AccountPage) _then;
+
+/// Create a copy of SignOut
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? field0 = null,}) {
+  return _then(SignOut_AccountPage(
+null == field0 ? _self.field0 : field0 // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
 mixin _$SyncStatus {
 
 

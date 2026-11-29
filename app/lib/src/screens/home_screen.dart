@@ -915,7 +915,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       onSettings: () => Navigator.of(context).push(
                         mediaRoute<void>(
                           context,
-                          (_) => SettingsScreen(client: widget.client, onEditProfile: _editProfile),
+                          (_) => SettingsScreen(client: widget.client, onEditProfile: _editProfile, onVerify: _verify),
                         ),
                       ),
                     ),

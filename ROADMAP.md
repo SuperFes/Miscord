@@ -115,8 +115,9 @@ What's missing before Miscord can replace another client for everyday chat.
       option where the server still allows one. Short-lived tokens are
       refreshed and re-saved to the keychain, also by background checks;
       a server-side sign-out returns to the login screen
-  - [ ] Account management link (MAS's account page) in settings, and
-        re-authenticating as the same device after a soft logout
+  - [x] Account management link (MAS's account page) in Settings, and
+        sign-outs there for accounts on it
+  - [ ] Re-authenticating as the same device after a soft logout
   - [ ] Legacy SSO (`m.login.sso`) for servers without OAuth, registration,
         login by QR code from another device (MSC4108)
 
@@ -189,6 +190,25 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
       servers by name, initials, `#`/`@`/`*` to narrow, recent places first;
       more keyboard shortcuts throughout to come
 - [ ] **Server banner** and server/channel icons shown Armada-style
+- [ ] **Server look**: banner, splash for invites, accent colour, tagline
+      and a "server guide" welcome page (rules, starter channels, roles to
+      pick), kept in a `com.miscord.server` state event on the space so any
+      Miscord sees it; other clients ignore it
+- [ ] **Activities, Root-style**: apps that live inside a server or channel
+      and know who's there. Built on Matrix widgets (MSC2762/MSC2764, what
+      Element Call runs on): a widget gets the room's members and can send
+      and read events it's allowed to, so a game, whiteboard or tool sees
+      the players in the channel
+  - [ ] Game sessions: start a session in a channel (a `com.miscord.session`
+        event with game, slots and time), others join from the card, the
+        session gets its own thread and a who's-in list; ends and archives
+        itself
+  - [ ] "Playing …" rich presence beside your status, set by hand or by a
+        game/launcher integration (a profile field, like status)
+  - [ ] Scheduled events for a server (Discord's Events): time, channel,
+        RSVPs, a reminder notification
+  - [ ] Bots with commands: `/` suggests the commands bots in the room
+        offer (MSC4332), and their replies with buttons
 
 ## 3. Full server management
 
@@ -244,10 +264,23 @@ gets as close as it can and says what's different.
 
 - [ ] Interactive verification with emoji (SAS) and QR codes
 - [ ] Set up recovery for accounts that don't have it; reset identity
-- [ ] Session/device list with sign-out and verification status
+- [x] Sessions in Settings: this one and the others with name, last seen,
+      IP and verified / not verified / no encryption, inactive after 90
+      days; rename, sign out (password when the server asks, the account
+      page on MAS), sign out of all others. New sign-ins are named "Miscord
+      on Linux" / "on Android"
+  - [ ] Verify another session from the list (needs interactive
+        verification, below)
+  - [ ] Alert when a new session signs in to your account, from the
+        device-list updates sync brings
+  - [ ] Show which app and OS each session is (MSC3852 client info) and
+        whether it gets notifications (pushers per device, MSC3881), with
+        a switch to turn them off for it
+  - [ ] Sign out of every inactive session in one go
 - [ ] Message shields: unverified device, decryption failures explained
 - [ ] Multiple accounts
-- [~] Settings screen: profile, notifications and privacy done; sessions to come
+- [x] Settings screen: profile, emoji, sessions, account, notifications and
+      privacy
 
 ## 6. Platforms and release
 

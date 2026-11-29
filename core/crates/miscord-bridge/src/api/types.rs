@@ -570,3 +570,60 @@ pub struct MutualServer {
     pub name: String,
     pub avatar_url: Option<String>,
 }
+
+/// One signed-in session of the account.
+#[derive(Debug, Clone)]
+pub struct DeviceInfo {
+    pub device_id: String,
+    pub display_name: Option<String>,
+    /// When it last talked to the homeserver (ms since the epoch).
+    pub last_seen_ts: Option<u64>,
+    pub last_seen_ip: Option<String>,
+    /// This session.
+    pub current: bool,
+    /// Verified by the account; `None` if it has no encryption keys.
+    pub verified: Option<bool>,
+}
+
+impl From<miscord_core::devices::DeviceInfo> for DeviceInfo {
+    fn from(d: miscord_core::devices::DeviceInfo) -> Self {
+        Self {
+            device_id: d.device_id,
+            display_name: d.display_name,
+            last_seen_ts: d.last_seen_ts,
+            last_seen_ip: d.last_seen_ip,
+            current: d.current,
+            verified: d.verified,
+        }
+    }
+}
+
+/// How signing sessions out went.
+#[derive(Debug, Clone)]
+pub enum SignOut {
+    Done,
+    /// Ask for the account's password and try again with it.
+    NeedsPassword,
+    WrongPassword,
+    /// Open this page of the account's website to finish there.
+    AccountPage(String),
+}
+
+impl From<miscord_core::devices::SignOut> for SignOut {
+    fn from(s: miscord_core::devices::SignOut) -> Self {
+        use miscord_core::devices::SignOut as S;
+        match s {
+            S::Done => Self::Done,
+            S::NeedsPassword => Self::NeedsPassword,
+            S::WrongPassword => Self::WrongPassword,
+            S::AccountPage(url) => Self::AccountPage(url),
+        }
+    }
+}
+
+/// A page of the account's website.
+#[derive(Debug, Clone, Copy)]
+pub enum AccountPage {
+    Account,
+    Sessions,
+}

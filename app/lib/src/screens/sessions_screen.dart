@@ -1,0 +1,463 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../clock.dart';
+import '../rust/api/client.dart';
+import '../rust/api/types.dart';
+import '../theme.dart';
+import '../timeline/threads.dart' show ago;
+
+/// Sessions not seen for this long are marked inactive, as in Element.
+const inactiveAfter = Duration(days: 90);
+
+Future<bool> _openExternally(Uri url) => launchUrl(url, mode: LaunchMode.externalApplication);
+
+/// The account's signed-in sessions: this one, then the others, with
+/// renaming and signing out.
+class SessionsScreen extends StatefulWidget {
+  const SessionsScreen({super.key, required this.client, this.onVerify, this.openUrl = _openExternally});
+
+  final MiscordClient client;
+
+  /// Verifies this session, when it isn't yet.
+  final VoidCallback? onVerify;
+
+  /// Opens the account's page in the browser.
+  final Future<bool> Function(Uri) openUrl;
+
+  @override
+  State<SessionsScreen> createState() => _SessionsScreenState();
+}
+
+class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObserver {
+  List<DeviceInfo>? _devices;
+  String? _error;
+  String? _accountPage;
+
+  /// Waiting to come back from the account page, to see what changed there.
+  bool _awayOnAccountPage = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _load();
+    widget.client.accountPage(page: AccountPage.sessions).then((url) {
+      if (mounted) setState(() => _accountPage = url);
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _awayOnAccountPage) {
+      _awayOnAccountPage = false;
+      _load();
+    }
+  }
+
+  Future<void> _load() async {
+    try {
+      final devices = await widget.client.devices();
+      if (!mounted) return;
+      setState(() {
+        _devices = devices;
+        _error = null;
+      });
+    } catch (e) {
+      if (mounted) setState(() => _error = '$e');
+    }
+  }
+
+  void _say(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+
+  Future<void> _openAccountPage(String url) async {
+    _awayOnAccountPage = true;
+    if (!await widget.openUrl(Uri.parse(url))) {
+      _awayOnAccountPage = false;
+      _say('Couldn\'t open your account page: $url');
+    }
+  }
+
+  Future<void> _rename(DeviceInfo device) async {
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) => _RenameSessionDialog(current: deviceLabel(device)),
+    );
+    if (name == null || name.trim().isEmpty || name.trim() == device.displayName) return;
+    try {
+      await widget.client.renameDevice(deviceId: device.deviceId, name: name);
+      await _load();
+    } catch (e) {
+      _say('Couldn\'t rename it: $e');
+    }
+  }
+
+  Future<void> _signOut(List<DeviceInfo> devices) async {
+    final one = devices.length == 1;
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(one ? 'Sign out ${deviceLabel(devices.single)}?' : 'Sign out ${devices.length} sessions?'),
+        content: Text(
+          one
+              ? 'It will need to sign in again to read your messages. If it isn\'t verified, encrypted messages '
+                    'only it could read are lost.'
+              : 'Each of them will need to sign in again to read your messages.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: context.colors.mention),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Sign out'),
+          ),
+        ],
+      ),
+    );
+    if (sure != true || !mounted) return;
+    final ids = [for (final d in devices) d.deviceId];
+    try {
+      var result = await widget.client.signOutDevices(deviceIds: ids);
+      if (result is SignOut_NeedsPassword && mounted) {
+        result =
+            await showDialog<SignOut>(
+              context: context,
+              builder: (_) => _PasswordDialog(
+                signOut: (password) => widget.client.signOutDevices(deviceIds: ids, password: password),
+              ),
+            ) ??
+            result;
+      }
+      if (!mounted) return;
+      switch (result) {
+        case SignOut_Done():
+          _say(one ? 'Signed out ${deviceLabel(devices.single)}.' : 'Signed out ${devices.length} sessions.');
+          await _load();
+        case SignOut_AccountPage(field0: final url):
+          _say('Finish signing out on your account page.');
+          await _openAccountPage(url);
+        case SignOut_NeedsPassword() || SignOut_WrongPassword():
+          break;
+      }
+    } catch (e) {
+      _say('Couldn\'t sign out: $e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final devices = _devices;
+    final current = devices?.where((d) => d.current).firstOrNull;
+    final others = devices?.where((d) => !d.current).toList() ?? const [];
+    return Scaffold(
+      backgroundColor: c.chat,
+      appBar: AppBar(backgroundColor: c.sidebar, foregroundColor: c.text, title: const Text('Sessions')),
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: RefreshIndicator(
+            onRefresh: _load,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
+              children: [
+                Text(
+                  'Everywhere your account is signed in. Verified sessions can read your encrypted messages; '
+                  'sign out any you don\'t recognise.',
+                  style: TextStyle(color: c.textMuted, height: 1.4),
+                ),
+                const SizedBox(height: 20),
+                if (devices == null && _error == null)
+                  const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                if (_error case final error?)
+                  Text('Couldn\'t load your sessions: $error', style: TextStyle(color: c.mention)),
+                if (current != null) ...[
+                  _heading(context, 'This session'),
+                  _SessionTile(
+                    device: current,
+                    onRename: () => _rename(current),
+                    onVerify: current.verified == true ? null : widget.onVerify,
+                  ),
+                  const SizedBox(height: 24),
+                ],
+                if (devices != null) ...[
+                  _heading(context, 'Other sessions — ${others.length}'),
+                  if (others.isEmpty)
+                    Text('You\'re not signed in anywhere else.', style: TextStyle(color: c.textMuted)),
+                  for (final device in others)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: _SessionTile(
+                        device: device,
+                        onRename: () => _rename(device),
+                        onSignOut: () => _signOut([device]),
+                      ),
+                    ),
+                  if (others.length > 1)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        style: TextButton.styleFrom(foregroundColor: c.mention),
+                        onPressed: () => _signOut(others),
+                        icon: const Icon(Icons.logout_rounded),
+                        label: const Text('Sign out of all other sessions'),
+                      ),
+                    ),
+                ],
+                if (_accountPage case final url?) ...[
+                  const SizedBox(height: 24),
+                  ListTile(
+                    tileColor: c.sidebar,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    leading: Icon(Icons.open_in_new_rounded, color: c.textMuted),
+                    title: Text(
+                      'Sessions on your account page',
+                      style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: Text(
+                      'Your homeserver signs sessions out there, in the browser.',
+                      style: TextStyle(color: c.textMuted),
+                    ),
+                    onTap: () => _openAccountPage(url),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _heading(BuildContext context, String text) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Text(
+      text.toUpperCase(),
+      style: TextStyle(color: context.colors.textFaint, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.4),
+    ),
+  );
+}
+
+/// What to call a session: its name, or its ID when it has none.
+String deviceLabel(DeviceInfo device) => device.displayName ?? device.deviceId;
+
+/// A guess at what kind of device a session is, from its name.
+IconData deviceIcon(DeviceInfo device) {
+  final name = (device.displayName ?? '').toLowerCase();
+  if (name.contains('android') || name.contains('ios') || name.contains('iphone') || name.contains('mobile')) {
+    return Icons.smartphone_rounded;
+  }
+  if (name.contains('web') ||
+      name.contains('firefox') ||
+      name.contains('chrome') ||
+      name.contains('safari') ||
+      name.contains('browser')) {
+    return Icons.language_rounded;
+  }
+  return Icons.computer_rounded;
+}
+
+class _SessionTile extends StatelessWidget {
+  const _SessionTile({required this.device, required this.onRename, this.onSignOut, this.onVerify});
+
+  final DeviceInfo device;
+  final VoidCallback onRename;
+  final VoidCallback? onSignOut;
+  final VoidCallback? onVerify;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final seen = device.lastSeenTs;
+    final away = seen == null ? null : clock().difference(DateTime.fromMillisecondsSinceEpoch(seen.toInt()));
+    final inactive = !device.current && away != null && away > inactiveAfter;
+    final (badge, badgeColor, badgeIcon) = switch (device.verified) {
+      true => ('Verified', c.online, Icons.verified_user_rounded),
+      false => ('Not verified', c.warning, Icons.gpp_maybe_rounded),
+      null => ('No encryption', c.textFaint, Icons.no_encryption_outlined),
+    };
+    final details = [
+      if (device.current)
+        'Active now'
+      else if (inactive)
+        'Inactive for ${away.inDays ~/ 30} months'
+      else if (seen != null)
+        'Last active ${ago(context, seen)}',
+      ?device.lastSeenIp,
+      // Named after its ID already when it has no name.
+      if (device.displayName != null) device.deviceId,
+    ].join(' · ');
+    return Container(
+      decoration: BoxDecoration(color: c.sidebar, borderRadius: BorderRadius.circular(10)),
+      padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+      child: Row(
+        children: [
+          Icon(inactive ? Icons.bedtime_outlined : deviceIcon(device), color: c.textMuted, size: 32),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  deviceLabel(device),
+                  style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 2),
+                Row(
+                  children: [
+                    Icon(badgeIcon, size: 14, color: badgeColor),
+                    const SizedBox(width: 4),
+                    Text(
+                      badge,
+                      style: TextStyle(color: badgeColor, fontSize: 12, fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(details, style: TextStyle(color: c.textMuted, fontSize: 12)),
+                if (onVerify case final verify?)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: OutlinedButton(onPressed: verify, child: const Text('Verify this session')),
+                  ),
+              ],
+            ),
+          ),
+          PopupMenuButton<VoidCallback>(
+            tooltip: 'Session options',
+            icon: Icon(Icons.more_vert_rounded, color: c.textMuted),
+            color: c.panel,
+            onSelected: (action) => action(),
+            itemBuilder: (_) => [
+              PopupMenuItem(value: onRename, child: const Text('Rename')),
+              if (onSignOut case final signOut?)
+                PopupMenuItem(
+                  value: signOut,
+                  child: Text('Sign out', style: TextStyle(color: c.mention)),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RenameSessionDialog extends StatefulWidget {
+  const _RenameSessionDialog({required this.current});
+
+  final String current;
+
+  @override
+  State<_RenameSessionDialog> createState() => _RenameSessionDialogState();
+}
+
+class _RenameSessionDialogState extends State<_RenameSessionDialog> {
+  late final _name = TextEditingController(text: widget.current);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Rename session'),
+    content: TextField(
+      controller: _name,
+      autofocus: true,
+      maxLength: 100,
+      decoration: const InputDecoration(helperText: 'Everyone checking your keys can see this name.'),
+      onSubmitted: (name) => Navigator.pop(context, name),
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+      FilledButton(onPressed: () => Navigator.pop(context, _name.text), child: const Text('Save')),
+    ],
+  );
+}
+
+/// Asks for the account's password to sign sessions out, and tries it;
+/// a wrong one keeps the dialog open.
+class _PasswordDialog extends StatefulWidget {
+  const _PasswordDialog({required this.signOut});
+
+  final Future<SignOut> Function(String password) signOut;
+
+  @override
+  State<_PasswordDialog> createState() => _PasswordDialogState();
+}
+
+class _PasswordDialogState extends State<_PasswordDialog> {
+  final _password = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_password.text.isEmpty || _busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final result = await widget.signOut(_password.text);
+      if (!mounted) return;
+      if (result is SignOut_WrongPassword) {
+        setState(() {
+          _busy = false;
+          _error = 'That password isn\'t right.';
+        });
+      } else {
+        Navigator.pop(context, result);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = '$e';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Confirm it\'s you'),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Enter your account password to sign out.'),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _password,
+          autofocus: true,
+          obscureText: true,
+          enabled: !_busy,
+          decoration: InputDecoration(labelText: 'Password', errorText: _error),
+          onSubmitted: (_) => _submit(),
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('Cancel')),
+      FilledButton(onPressed: _busy ? null : _submit, child: const Text('Sign out')),
+    ],
+  );
+}

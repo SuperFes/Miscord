@@ -1234,3 +1234,31 @@ async fn dms_close_rename_leave_and_share_servers() {
     assert_eq!(mutual.iter().map(|(id, name, _)| (id.as_str(), name.as_str())).collect::<Vec<_>>(), [(space.as_str(), "Shared server")]);
     assert!(session.mutual_servers(third.user_id().unwrap().as_str()).await.unwrap().is_empty());
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn sessions_are_listed_renamed_and_signed_out() {
+    use miscord_core::devices::SignOut;
+    let hs = homeserver_or_skip!();
+    let other = register(&hs, "devices").await;
+    let other_id = other.device_id().unwrap().to_string();
+    let session = start(&hs, &localpart(&other), &scratch_dir(), false).await;
+
+    let devices = session.devices().await.unwrap();
+    assert_eq!(devices.len(), 2);
+    assert!(devices[0].current && !devices[1].current);
+    assert_eq!(devices[0].display_name.as_deref(), Some(miscord_core::devices::new_device_name().as_str()));
+    assert_eq!(devices[1].device_id, other_id);
+
+    session.rename_device(&other_id, "  Old laptop ").await.unwrap();
+    let devices = session.devices().await.unwrap();
+    assert_eq!(devices[1].display_name.as_deref(), Some("Old laptop"));
+
+    let ids = [other_id.clone()];
+    assert_eq!(session.sign_out_devices(&ids, None).await.unwrap(), SignOut::NeedsPassword);
+    assert_eq!(session.sign_out_devices(&ids, Some("nope")).await.unwrap(), SignOut::WrongPassword);
+    assert_eq!(session.sign_out_devices(&ids, Some(PASSWORD)).await.unwrap(), SignOut::Done);
+    let devices = session.devices().await.unwrap();
+    assert_eq!(devices.iter().map(|d| d.current).collect::<Vec<_>>(), [true]);
+    // A password account has no account page.
+    assert!(session.account_page(miscord_core::devices::Page::Account).await.is_none());
+}

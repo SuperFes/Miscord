@@ -1,18 +1,23 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../background.dart';
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
+import 'sessions_screen.dart';
 import '../timeline/timeline_controller.dart' show privacyVersion;
 
-/// User settings: profile, emoji, notifications and privacy.
+/// User settings: profile, emoji, sessions, notifications and privacy.
 class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({super.key, required this.client, this.onEditProfile, this.onManageEmoji});
+  const SettingsScreen({super.key, required this.client, this.onEditProfile, this.onManageEmoji, this.onVerify});
 
   final MiscordClient client;
   final VoidCallback? onEditProfile;
   final VoidCallback? onManageEmoji;
+
+  /// Verifies this session, offered on the Sessions page.
+  final VoidCallback? onVerify;
 
   @override
   Widget build(BuildContext context) {
@@ -28,43 +33,30 @@ class SettingsScreen extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
             children: [
               if (onEditProfile case final onEdit?)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 24),
-                  child: ListTile(
-                    tileColor: c.sidebar,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    leading: Icon(Icons.badge_outlined, color: c.textMuted),
-                    title: Text(
-                      'Profile',
-                      style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
-                    ),
-                    subtitle: Text(
-                      'Name, avatar, banner, accent colour, status and about me',
-                      style: TextStyle(color: c.textMuted),
-                    ),
-                    trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
-                    onTap: onEdit,
-                  ),
+                _LinkTile(
+                  icon: Icons.badge_outlined,
+                  title: 'Profile',
+                  subtitle: 'Name, avatar, banner, accent colour, status and about me',
+                  onTap: onEdit,
                 ),
               if (onManageEmoji case final onEmoji?)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 24),
-                  child: ListTile(
-                    tileColor: c.sidebar,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    leading: Icon(Icons.emoji_emotions_outlined, color: c.textMuted),
-                    title: Text(
-                      'Your emoji',
-                      style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
-                    ),
-                    subtitle: Text(
-                      'Custom emoji and stickers you can use in every room',
-                      style: TextStyle(color: c.textMuted),
-                    ),
-                    trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
-                    onTap: onEmoji,
+                _LinkTile(
+                  icon: Icons.emoji_emotions_outlined,
+                  title: 'Your emoji',
+                  subtitle: 'Custom emoji and stickers you can use in every room',
+                  onTap: onEmoji,
+                ),
+              _LinkTile(
+                icon: Icons.devices_rounded,
+                title: 'Sessions',
+                subtitle: 'Where you\'re signed in: verify, rename or sign out',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => SessionsScreen(client: client, onVerify: onVerify),
                   ),
                 ),
+              ),
+              _AccountPageTile(client: client),
               NotificationSettings(client: client),
               const SizedBox(height: 32),
               PrivacySection(client: client),
@@ -317,6 +309,81 @@ class _PrivacySectionState extends State<PrivacySection> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// A row leading to another page, like Profile and Your emoji.
+class _LinkTile extends StatelessWidget {
+  const _LinkTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.external = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  /// Opens in the browser rather than in the app.
+  final bool external;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 24),
+      child: ListTile(
+        tileColor: c.sidebar,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        leading: Icon(icon, color: c.textMuted),
+        title: Text(
+          title,
+          style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
+        ),
+        subtitle: Text(subtitle, style: TextStyle(color: c.textMuted)),
+        trailing: Icon(external ? Icons.open_in_new_rounded : Icons.chevron_right_rounded, color: c.textMuted),
+        onTap: onTap,
+      ),
+    );
+  }
+}
+
+/// Email, password and the rest of the account, on the authentication
+/// service's page; only there for accounts that sign in through one.
+class _AccountPageTile extends StatefulWidget {
+  const _AccountPageTile({required this.client});
+
+  final MiscordClient client;
+
+  @override
+  State<_AccountPageTile> createState() => _AccountPageTileState();
+}
+
+class _AccountPageTileState extends State<_AccountPageTile> {
+  String? _url;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.client.accountPage(page: AccountPage.account).then((url) {
+      if (mounted) setState(() => _url = url);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final url = _url;
+    if (url == null) return const SizedBox.shrink();
+    return _LinkTile(
+      icon: Icons.manage_accounts_outlined,
+      title: 'Account',
+      subtitle: 'Email, password and deleting your account, on your homeserver\'s page',
+      external: true,
+      onTap: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
     );
   }
 }

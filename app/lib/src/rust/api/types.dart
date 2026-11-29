@@ -10,7 +10,10 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'types.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `visible`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+
+/// A page of the account's website.
+enum AccountPage { account, sessions }
 
 class Category {
   final String spaceId;
@@ -86,6 +89,52 @@ class Channel {
 }
 
 enum ChannelKind { text, voice }
+
+/// One signed-in session of the account.
+class DeviceInfo {
+  final String deviceId;
+  final String? displayName;
+
+  /// When it last talked to the homeserver (ms since the epoch).
+  final BigInt? lastSeenTs;
+  final String? lastSeenIp;
+
+  /// This session.
+  final bool current;
+
+  /// Verified by the account; `None` if it has no encryption keys.
+  final bool? verified;
+
+  const DeviceInfo({
+    required this.deviceId,
+    this.displayName,
+    this.lastSeenTs,
+    this.lastSeenIp,
+    required this.current,
+    this.verified,
+  });
+
+  @override
+  int get hashCode =>
+      deviceId.hashCode ^
+      displayName.hashCode ^
+      lastSeenTs.hashCode ^
+      lastSeenIp.hashCode ^
+      current.hashCode ^
+      verified.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DeviceInfo &&
+          runtimeType == other.runtimeType &&
+          deviceId == other.deviceId &&
+          displayName == other.displayName &&
+          lastSeenTs == other.lastSeenTs &&
+          lastSeenIp == other.lastSeenIp &&
+          current == other.current &&
+          verified == other.verified;
+}
 
 /// A room, DM or server someone invited us to.
 class Invite {
@@ -642,6 +691,20 @@ sealed class SessionEvent with _$SessionEvent {
 
   /// The server no longer accepts this session; sign in again.
   const factory SessionEvent.signedOut({required bool softLogout}) = SessionEvent_SignedOut;
+}
+
+@freezed
+sealed class SignOut with _$SignOut {
+  const SignOut._();
+
+  const factory SignOut.done() = SignOut_Done;
+
+  /// Ask for the account's password and try again with it.
+  const factory SignOut.needsPassword() = SignOut_NeedsPassword;
+  const factory SignOut.wrongPassword() = SignOut_WrongPassword;
+
+  /// Open this page of the account's website to finish there.
+  const factory SignOut.accountPage(String field0) = SignOut_AccountPage;
 }
 
 @freezed

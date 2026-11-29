@@ -49,6 +49,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Accept an invite. A server invite also joins its suggested channels.
   Future<void> acceptInvite({required String roomId});
 
+  /// The address of a page of the account's website, for accounts signed in
+  /// through an authentication service; `None` for password accounts.
+  Future<String?> accountPage({required AccountPage page});
+
   /// Upload a picture into a pack under `shortcode`.
   Future<void> addPackImage({
     required String packId,
@@ -79,6 +83,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Decline an invite; `block` also ignores whoever sent it.
   Future<void> declineInvite({required String roomId, required bool block});
+
+  /// The account's sessions, this one first.
+  Future<List<DeviceInfo>> devices();
 
   /// Take a mention out of the inbox.
   Future<void> dismissMention({required String eventId});
@@ -159,6 +166,8 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Stop pushes to `pushkey`.
   Future<void> removePusher({required String pushkey});
 
+  Future<void> renameDevice({required String deviceId, required String name});
+
   /// Rename a room, such as a group DM; empty goes back to listing members.
   Future<void> renameRoom({required String roomId, required String name});
 
@@ -205,6 +214,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Set every joined channel of a server to `level`.
   Future<void> setServerNotifyLevel({required String spaceId, required NotifyLevel level});
+
+  /// Signs sessions out. Without a password this may come back asking for
+  /// one, or with the account page to finish on.
+  Future<SignOut> signOutDevices({required List<String> deviceIds, String? password});
 
   /// The DM with these people, created if needed (a group DM for several).
   /// Returns its room ID.

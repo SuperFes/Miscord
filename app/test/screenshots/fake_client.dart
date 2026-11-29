@@ -6,6 +6,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:miscord/src/media.dart';
+import 'package:miscord/src/clock.dart';
 import 'package:miscord/src/rust/api/client.dart';
 import 'package:miscord/src/rust/api/search.dart';
 import 'package:miscord/src/rust/api/timeline.dart';
@@ -878,6 +879,74 @@ class FakeClient implements MiscordClient {
     MutualServer(spaceId: '!haven', name: 'Nerd Haven', avatarUrl: 'mxc://example.org/server0'),
     MutualServer(spaceId: '!rust', name: 'Rustaceans', avatarUrl: 'mxc://example.org/server1'),
   ];
+
+  /// The account's sessions, this one first; timestamps are ms ago.
+  late List<DeviceInfo> deviceList = [
+    _device('MISCORDLAP', 'Miscord on Linux', ago: Duration.zero, current: true, verified: true),
+    _device('PHONE42', 'Element Android', ago: const Duration(hours: 3), verified: true, ip: '203.0.113.7'),
+    _device('WEBTAB', 'app.element.io: Firefox on Linux', ago: const Duration(days: 4), verified: false),
+    _device('OLDBOT', null, ago: const Duration(days: 200)),
+  ];
+
+  /// The account page sign-outs go to, as on a homeserver with an
+  /// authentication service; null for a password account.
+  String? accountPageUrl;
+
+  final List<String> deviceCalls = [];
+
+  static DeviceInfo _device(
+    String id,
+    String? name, {
+    required Duration ago,
+    bool current = false,
+    bool? verified,
+    String? ip,
+  }) => DeviceInfo(
+    deviceId: id,
+    displayName: name,
+    lastSeenTs: BigInt.from(clock().subtract(ago).millisecondsSinceEpoch),
+    lastSeenIp: ip,
+    current: current,
+    verified: verified,
+  );
+
+  @override
+  Future<List<DeviceInfo>> devices() async => List.of(deviceList);
+
+  @override
+  Future<void> renameDevice({required String deviceId, required String name}) async {
+    deviceCalls.add('rename $deviceId $name');
+    deviceList = [
+      for (final d in deviceList)
+        d.deviceId == deviceId
+            ? DeviceInfo(
+                deviceId: d.deviceId,
+                displayName: name.trim(),
+                lastSeenTs: d.lastSeenTs,
+                lastSeenIp: d.lastSeenIp,
+                current: d.current,
+                verified: d.verified,
+              )
+            : d,
+    ];
+  }
+
+  @override
+  Future<SignOut> signOutDevices({required List<String> deviceIds, String? password}) async {
+    deviceCalls.add('sign out ${deviceIds.join(',')}${password == null ? '' : ' with $password'}');
+    if (accountPageUrl case final url?) return SignOut.accountPage(url);
+    if (password == null) return const SignOut.needsPassword();
+    if (password != 'hunter2') return const SignOut.wrongPassword();
+    deviceList = [
+      for (final d in deviceList)
+        if (!deviceIds.contains(d.deviceId)) d,
+    ];
+    return const SignOut.done();
+  }
+
+  @override
+  Future<String?> accountPage({required AccountPage page}) async =>
+      accountPageUrl == null ? null : '$accountPageUrl#${page.name}';
 
   @override
   PrivacySettings privacy() => privacySettings;
