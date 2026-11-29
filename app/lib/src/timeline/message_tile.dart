@@ -9,6 +9,7 @@ import '../rust/api/types.dart';
 import '../theme.dart';
 import '../themes.dart' show legible;
 import '../widgets/avatar.dart';
+import '../widgets/decorations.dart';
 import '../widgets/emoji_picker.dart';
 import '../widgets/roles.dart';
 import '../links.dart';
@@ -379,7 +380,13 @@ class _MessageTileState extends State<MessageTile> {
                                   alignment: Alignment.topLeft,
                                   child: widget.actions.profileTap(
                                     e.sender,
-                                    Avatar(userId: e.sender, name: name, mxc: e.senderAvatar),
+                                    FlairAvatar(
+                                      userId: e.sender,
+                                      name: name,
+                                      mxc: e.senderAvatar,
+                                      presence: false,
+                                      play: _hover,
+                                    ),
                                   ),
                                 ),
                               ),

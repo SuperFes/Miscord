@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../rust/api/types.dart';
 import '../presence.dart';
+import '../profiles.dart';
 import '../theme.dart';
 import 'avatar.dart';
+import 'decorations.dart';
 import 'profile_card.dart';
 
 /// The card at the bottom left: who you're signed in as, and account actions.
@@ -55,6 +57,7 @@ class UserPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final name = displayName(userId, profile?.displayName);
+    final card = ProfileScope.maybeOf(context)?.of(userId);
     Widget item(IconData icon, String label, VoidCallback onTap, {Color? color}) => MenuItemButton(
       onPressed: onTap,
       leadingIcon: Icon(icon, size: 18, color: color ?? c.textMuted),
@@ -86,13 +89,22 @@ class UserPanel extends StatelessWidget {
                 onTapUp: onShowProfile == null ? null : (d) => onShowProfile!(d.globalPosition),
                 child: Row(
                   children: [
-                    Avatar(
-                      userId: userId,
-                      name: name,
-                      mxc: profile?.avatarUrl,
+                    DecoratedAvatar(
+                      decoration: card?.avatarDecoration,
                       size: 36,
-                      presence: statusColor(c, presence),
-                      presenceHollow: presence == PresenceStatus.invisible,
+                      colors: decorationColors(
+                        theme: card?.themeColors ?? const [],
+                        accent: card?.accentColor,
+                        fallback: c.accent,
+                      ),
+                      child: Avatar(
+                        userId: userId,
+                        name: name,
+                        mxc: profile?.avatarUrl,
+                        size: 36,
+                        presence: statusColor(c, presence),
+                        presenceHollow: presence == PresenceStatus.invisible,
+                      ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(

@@ -5,6 +5,7 @@ import '../presence.dart';
 import '../theme.dart';
 import '../themes.dart' show legible;
 import 'avatar.dart';
+import 'decorations.dart';
 import 'notify_menu.dart' show showContextMenu;
 
 /// Colour for a role: its own, else a default for the built-in ones, made
@@ -379,7 +380,7 @@ class _MemberRowState extends State<_MemberRow> {
               children: [
                 Opacity(
                   opacity: widget.offline && !_hover ? 0.4 : 1,
-                  child: PresenceAvatar(userId: m.userId, name: m.name, mxc: m.avatarUrl, size: 32),
+                  child: FlairAvatar(userId: m.userId, name: m.name, mxc: m.avatarUrl, size: 32, play: _hover),
                 ),
                 const SizedBox(width: 10),
                 Flexible(

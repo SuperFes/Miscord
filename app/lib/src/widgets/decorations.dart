@@ -3,8 +3,10 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
+import '../presence.dart';
+import '../profiles.dart';
 import '../theme.dart';
-import 'avatar.dart' show parseHexColor;
+import 'avatar.dart';
 
 /// One of the built-in frames drawn around an avatar, Miscord's free take
 /// on Discord's avatar decorations.
@@ -52,6 +54,7 @@ class DecoratedAvatar extends StatefulWidget {
     required this.colors,
     required this.child,
     this.playOnShow = false,
+    this.play = false,
   });
 
   /// A decoration id; unknown ones draw nothing.
@@ -60,6 +63,10 @@ class DecoratedAvatar extends StatefulWidget {
   final List<Color> colors;
   final Widget child;
   final bool playOnShow;
+
+  /// Plays once each time this turns true, as when the pointer comes onto
+  /// the row the avatar is in.
+  final bool play;
 
   @override
   State<DecoratedAvatar> createState() => _DecoratedAvatarState();
@@ -83,6 +90,7 @@ class _DecoratedAvatarState extends State<DecoratedAvatar> with SingleTickerProv
     super.didUpdateWidget(old);
     // A new pick shows itself off.
     if (widget.playOnShow && old.decoration != widget.decoration) _play(1);
+    if (widget.play && !old.play) _play(1);
   }
 
   void _play(int times) {
@@ -115,6 +123,47 @@ class _DecoratedAvatarState extends State<DecoratedAvatar> with SingleTickerProv
         ),
         child: SizedBox.square(dimension: size, child: widget.child),
       ),
+    );
+  }
+}
+
+/// Someone's avatar in a list, with their presence dot and, once their
+/// profile has come in, their decoration in their colours.
+class FlairAvatar extends StatelessWidget {
+  const FlairAvatar({
+    super.key,
+    required this.userId,
+    required this.name,
+    this.mxc,
+    this.size = 40,
+    this.presence = true,
+    this.play = false,
+  });
+
+  final String userId;
+  final String name;
+  final String? mxc;
+  final double size;
+
+  /// Shows their presence dot.
+  final bool presence;
+
+  /// See [DecoratedAvatar.play].
+  final bool play;
+
+  @override
+  Widget build(BuildContext context) {
+    final avatar = presence
+        ? PresenceAvatar(userId: userId, name: name, mxc: mxc, size: size)
+        : Avatar(userId: userId, name: name, mxc: mxc, size: size);
+    final card = ProfileScope.maybeOf(context)?.of(userId);
+    if (decorationById(card?.avatarDecoration) == null) return avatar;
+    return DecoratedAvatar(
+      decoration: card!.avatarDecoration,
+      size: size,
+      colors: decorationColors(theme: card.themeColors, accent: card.accentColor, fallback: context.colors.accent),
+      play: play,
+      child: avatar,
     );
   }
 }

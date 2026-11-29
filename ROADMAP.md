@@ -264,8 +264,8 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
           halo, crown) in the profile's colours, on profile cards; they
           play when a card opens and on hover, and stay still for reduced
           motion
-    - [ ] In the member list, messages and the user panel (needs a cache
-          of others' profiles)
+    - [x] In the member list, beside messages and on the user panel, playing
+          on hover
     - [ ] Profile effects across the whole card
   - [ ] Nameplates: a picture or gradient behind your name in member lists
   - [ ] Server tags: wear a server's short tag and badge next to your name

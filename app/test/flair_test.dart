@@ -1,12 +1,23 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/media.dart';
+import 'package:miscord/src/profiles.dart';
 import 'package:miscord/src/rust/api/types.dart';
 import 'package:miscord/src/screens/profile_editor.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/widgets/decorations.dart';
 
 import 'screenshots/fake_client.dart';
+
+class _CountingClient extends FakeClient {
+  final asked = <String>[];
+
+  @override
+  Future<UserCard> userCard({required String userId}) {
+    asked.add(userId);
+    return super.userCard(userId: userId);
+  }
+}
 
 class _EditingClient extends FakeClient {
   final edits = <ProfileEdit>[];
@@ -40,6 +51,24 @@ void main() {
     test('then the app\'s accent', () {
       expect(decorationColors(fallback: fallback).first, fallback);
     });
+  });
+
+  testWidgets('profiles are fetched once each, then shared', (tester) async {
+    final client = _CountingClient();
+    final store = ProfileStore(client);
+    addTearDown(store.dispose);
+    var heard = 0;
+    store.addListener(() => heard++);
+    expect(store.of('@mira:example.org'), isNull);
+    expect(store.of('@mira:example.org'), isNull);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(client.asked, ['@mira:example.org']);
+    expect(store.of('@mira:example.org')?.avatarDecoration, 'aurora');
+    expect(heard, 1);
+    store.forget('@mira:example.org');
+    store.of('@mira:example.org');
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(client.asked, hasLength(2));
   });
 
   testWidgets('a decoration plays when shown, then rests', (tester) async {
