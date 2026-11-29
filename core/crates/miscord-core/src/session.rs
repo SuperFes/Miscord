@@ -45,9 +45,9 @@ const RETRY_MAX: Duration = Duration::from_secs(30);
 /// Notifications kept for a background check while nothing is listening.
 const MAX_PENDING: usize = 50;
 
-/// How long after our name or avatar changes to put our server name colours
-/// back, once the homeserver has rewritten our memberships without them.
-const RESTORE_NAME_COLORS_AFTER: Duration = Duration::from_secs(3);
+/// How long after our membership of a server's room changes to check it
+/// still has our server profile and name colour.
+const RESTORE_LOOK_AFTER: Duration = Duration::from_secs(3);
 /// Marks a store whose to-device position is fit for sliding sync.
 const SLIDING_SYNC_READY: &str = "sliding-sync-ready";
 
@@ -922,13 +922,16 @@ impl Session {
             }
         });
         let (looks, roles) = (self.looks.clone(), self.roles.clone());
+        let servers = self.servers.subscribe();
         self.client.add_event_handler(move |event: Raw<AnySyncStateEvent>, room: matrix_sdk::Room| {
-            let (looks, roles) = (looks.clone(), roles.clone());
+            let (looks, roles, servers) = (looks.clone(), roles.clone(), servers.clone());
             async move {
                 looks.handle_event(room.room_id(), event.json().get());
                 roles.handle_event(room.room_id(), event.json().get());
                 if let Some(config) = roles.power_levels_changed(room.room_id(), event.json().get()) {
                     tokio::spawn(crate::roles::follow_power_levels(room, config));
+                } else if own_join(&room, event.json().get()) {
+                    tokio::spawn(keep_server_look(room, servers));
                 }
             }
         });
@@ -939,7 +942,7 @@ impl Session {
     /// and moves our profile's old field names. Once per session.
     fn start_search_sweep(&self) {
         if !self.profile_moved.swap(true, Ordering::SeqCst) {
-            self.restore_server_looks(std::time::Duration::ZERO);
+            self.restore_server_looks();
             let client = self.client.clone();
             tokio::spawn(async move {
                 if let Err(e) = crate::profiles::migrate(&client).await {
@@ -2237,12 +2240,9 @@ impl Session {
     }
 
     pub async fn edit_profile(&self, edit: crate::profiles::ProfileEdit) -> Result<()> {
-        let renamed = matches!(edit, crate::profiles::ProfileEdit::DisplayName(_));
-        crate::profiles::edit(&self.client, edit).await?;
-        if renamed {
-            self.restore_server_looks(RESTORE_NAME_COLORS_AFTER);
-        }
-        Ok(())
+        // A rename's rewritten memberships get our server profiles back as
+        // they sync in (keep_server_look).
+        crate::profiles::edit(&self.client, edit).await
     }
 
     /// A new avatar or banner from image bytes, or `None` to remove it.
@@ -2251,12 +2251,7 @@ impl Session {
         which: crate::profiles::ProfileImage,
         image: Option<(Vec<u8>, String)>,
     ) -> Result<()> {
-        let avatar = which == crate::profiles::ProfileImage::Avatar;
-        crate::profiles::set_image(&self.client, which, image).await?;
-        if avatar {
-            self.restore_server_looks(RESTORE_NAME_COLORS_AFTER);
-        }
-        Ok(())
+        crate::profiles::set_image(&self.client, which, image).await
     }
 
     pub async fn thumbnail(&self, mxc: &str, size: u32) -> Result<Vec<u8>> {
@@ -2348,10 +2343,11 @@ impl Session {
         Ok(card)
     }
 
-    /// Puts our server profiles and name colours back into our memberships,
-    /// in the background: the homeserver rewrites them when our name or
-    /// avatar changes, and channels joined since need them too.
-    fn restore_server_looks(&self, after: std::time::Duration) {
+    /// Puts our server profiles and name colours back into all our
+    /// memberships, in the background, once at start: they may have been
+    /// rewritten while we were away. After that, keep_server_look follows
+    /// each membership as it syncs.
+    fn restore_server_looks(&self) {
         let rooms: Vec<(String, Vec<matrix_sdk::Room>)> = self
             .servers
             .borrow()
@@ -2367,7 +2363,6 @@ impl Session {
             .collect();
         let client = self.client.clone();
         tokio::spawn(async move {
-            tokio::time::sleep(after).await;
             let colors = crate::profiles::server_name_colors(&client).await;
             let profiles = crate::profiles::server_profiles(&client).await;
             if colors.is_empty() && profiles.is_empty() {
@@ -2416,6 +2411,47 @@ impl Session {
         let result = self.client.logout().await;
         forget_store(&self.data_dir)?;
         Ok(result?)
+    }
+}
+
+/// Whether a state event is our own membership, joined: a channel just
+/// joined, or the homeserver rewriting it after a change of name or avatar.
+fn own_join(room: &matrix_sdk::Room, event: &str) -> bool {
+    let Ok(event) = serde_json::from_str::<serde_json::Value>(event) else { return false };
+    event["type"] == "m.room.member"
+        && event["state_key"].as_str() == Some(room.own_user_id().as_str())
+        && event["content"]["membership"] == "join"
+}
+
+/// Puts our server profile and name colour back into our membership of a
+/// server's room, when the server has them and it lacks them: for a channel
+/// just joined, or after the homeserver rewrote it with our profile's name,
+/// whichever app changed that.
+async fn keep_server_look(room: matrix_sdk::Room, servers: watch::Receiver<ServerList>) {
+    // Let the server list catch up with a channel just joined, and a
+    // rename reach the rest of our rooms.
+    tokio::time::sleep(RESTORE_LOOK_AFTER).await;
+    let room_id = room.room_id().as_str();
+    let space = servers
+        .borrow()
+        .servers
+        .iter()
+        .find(|s| s.space_id == room_id || s.all_channels().any(|c| c.room_id == room_id))
+        .map(|s| s.space_id.clone());
+    let Some(space) = space else { return };
+    let client = room.client();
+    let profile = crate::profiles::server_profiles(&client).await.remove(&space);
+    let color = crate::profiles::server_name_colors(&client).await.remove(&space).map(Some);
+    if profile.is_none() && color.is_none() {
+        return;
+    }
+    let global = match crate::profiles::global_name_and_avatar(&client).await {
+        Ok(global) => global,
+        Err(e) => return warn!("couldn't fetch our profile to keep a server profile: {e}"),
+    };
+    // Sends nothing when it's already so, as after our own fix arrives.
+    if let Err(e) = crate::profiles::put_server_look(&room, profile.as_ref(), color, &global).await {
+        warn!("couldn't put our server profile back in {room_id}: {e}");
     }
 }
 

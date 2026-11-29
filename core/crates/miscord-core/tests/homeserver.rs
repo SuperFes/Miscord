@@ -2051,6 +2051,25 @@ async fn server_profiles_stay_in_their_server() {
     assert_eq!(card.display_name.as_deref(), Some("Plain"), "the card keeps the profile's own name");
     assert_eq!(session.user_card(&my_id).await.unwrap().bio, None, "outside the server, the profile's bio");
 
+    // A channel made, and so joined, afterwards gets the nickname too.
+    let later = session.create_channel(&server, None, "later", ChannelKind::Text, false).await.unwrap();
+    let later_room = <&matrix_sdk::ruma::RoomId>::try_from(later.as_str()).unwrap();
+    let membership_in = |room: &matrix_sdk::ruma::RoomId| {
+        use matrix_sdk::ruma::api::client::state::get_state_event_for_key;
+        let request = get_state_event_for_key::v3::Request::new(room.to_owned(), "m.room.member".into(), my_id.clone());
+        let me = me.clone();
+        async move { serde_json::from_str::<serde_json::Value>(me.send(request).await.unwrap().event_or_content.get()).unwrap() }
+    };
+    let mut member = membership_in(later_room).await;
+    for _ in 0..75 {
+        if member["displayname"] == "Captain" {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        member = membership_in(later_room).await;
+    }
+    assert_eq!(member["displayname"], "Captain", "a channel joined later: {member}");
+
     // The homeserver rewrites our memberships with our new name; Miscord
     // puts the nickname back.
     session.edit_profile(ProfileEdit::DisplayName(Some("Renamed".into()))).await.unwrap();
