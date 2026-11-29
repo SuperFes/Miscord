@@ -17,7 +17,10 @@ use matrix_sdk::ruma::events::{InitialStateEvent, StateEventType, StaticEventCon
 use matrix_sdk::ruma::room::RoomType;
 use matrix_sdk::ruma::serde::Raw;
 use matrix_sdk::ruma::matrix_uri::MatrixId;
-use matrix_sdk::ruma::{MatrixToUri, MatrixUri, OwnedRoomId, OwnedRoomOrAliasId, OwnedServerName, RoomId, UserId};
+use matrix_sdk::ruma::{
+    MatrixToUri, MatrixUri, OwnedRoomId, OwnedRoomOrAliasId, OwnedServerName, RoomId, SpaceChildOrder, UserId,
+};
+use miscord_model::order::{Sibling, place};
 use matrix_sdk::{Client, Room};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -246,6 +249,66 @@ pub async fn move_channel(
     {
         room.send_state_event_for_key(&to.room_id().to_owned(), canonical_parent(via))
             .await?;
+    }
+    Ok(())
+}
+
+/// Drags `child` (a channel or category) into `to`, just before `before`,
+/// or last when that's `None`. Only rooms of its own sort are its
+/// siblings, since channels and categories are listed apart. Coming from
+/// another parent `from`, it's taken out of that one too.
+pub async fn arrange(client: &Client, from: &Room, to: &Room, child: &RoomId, before: Option<&RoomId>) -> Result<()> {
+    let is_space = |id: &str| {
+        RoomId::parse(id)
+            .ok()
+            .and_then(|id| client.get_room(&id))
+            .is_some_and(|room| room.is_space())
+    };
+    let space = is_space(child.as_str());
+    let mut links = crate::snapshot::children(to).await;
+    miscord_model::spaces::sort_children(&mut links);
+    links.retain(|l| is_space(&l.room_id) == space);
+    let siblings: Vec<Sibling> = links
+        .iter()
+        .map(|l| Sibling {
+            room_id: l.room_id.clone(),
+            order: l.order.clone(),
+        })
+        .collect();
+    let moving = from.room_id() != to.room_id();
+    let old = if moving {
+        crate::snapshot::children(from)
+            .await
+            .into_iter()
+            .find(|l| l.room_id == child.as_str())
+    } else {
+        None
+    };
+    let writes = place(&siblings, child.as_str(), before.map(RoomId::as_str));
+    for (id, key) in writes {
+        let link = links.iter().find(|l| l.room_id == id).or(old.as_ref());
+        let via: Vec<OwnedServerName> = match link {
+            Some(link) if !link.via.is_empty() => link.via.iter().filter_map(|v| v.parse().ok()).collect(),
+            _ => vec![own_server(client)?],
+        };
+        let mut content = SpaceChildEventContent::new(via);
+        content.suggested = link.is_none_or(|l| l.suggested);
+        content.order = Some(SpaceChildOrder::parse(&key).map_err(|e| Error::Invalid(e.to_string()))?);
+        let id = OwnedRoomId::try_from(id)?;
+        to.send_state_event_for_key(&id, content).await?;
+    }
+    if moving {
+        unlink(from, child).await?;
+        if let Some(room) = client.get_room(child)
+            && can_send(&room, room.own_user_id(), StateEventType::SpaceParent).await
+        {
+            let via = old
+                .map(|l| l.via.iter().filter_map(|v| v.parse().ok()).collect::<Vec<_>>())
+                .filter(|v| !v.is_empty())
+                .map_or_else(|| own_server(client).map(|s| vec![s]), Ok)?;
+            room.send_state_event_for_key(&to.room_id().to_owned(), canonical_parent(via))
+                .await?;
+        }
     }
     Ok(())
 }

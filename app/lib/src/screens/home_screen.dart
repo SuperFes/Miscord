@@ -912,6 +912,8 @@ class _HomeScreenState extends State<HomeScreen> {
       SettingsKind.category,
       onDelete: () => _serverActions.deleteCategory(server, category),
     ),
+    arrange: (server, item, {into, before}) =>
+        _try(() => widget.client.arrange(serverId: server.spaceId, itemId: item, category: into, before: before)),
     invite: (server) => showInviteDialog(context, widget.client, server),
     createChannel: (server, category) async {
       final id = await showCreateChannelDialog(

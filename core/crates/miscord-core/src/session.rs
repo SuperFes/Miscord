@@ -1076,6 +1076,53 @@ impl Session {
         Ok(id)
     }
 
+    /// Drags a channel or category within its server: into `category` (the
+    /// server itself when `None`), just before `before`, or last.
+    pub async fn arrange(
+        &self,
+        server_id: &str,
+        item_id: &str,
+        category: Option<&str>,
+        before: Option<&str>,
+    ) -> Result<()> {
+        let from = {
+            let servers = self.servers.borrow();
+            let server = servers
+                .servers
+                .iter()
+                .find(|s| s.space_id == server_id)
+                .ok_or_else(|| Error::Invalid(format!("not in server {server_id}")))?;
+            server
+                .categories
+                .iter()
+                .find(|c| c.channels.iter().any(|ch| ch.room_id == item_id))
+                .map_or(server_id, |c| c.space_id.as_str())
+                .to_owned()
+        };
+        let from = self.joined_room(&from)?;
+        let to = self.joined_room(category.unwrap_or(server_id))?;
+        let item = matrix_sdk::ruma::OwnedRoomId::try_from(item_id)?;
+        let before = before.map(matrix_sdk::ruma::OwnedRoomId::try_from).transpose()?;
+        crate::servers::arrange(&self.client, &from, &to, &item, before.as_deref()).await?;
+        self.wait_for_server(server_id, |s| {
+            let ids: Vec<&str> = if s.categories.iter().any(|c| c.space_id == item_id) {
+                s.categories.iter().map(|c| c.space_id.as_str()).collect()
+            } else {
+                let channels = match category {
+                    Some(id) => s.categories.iter().find(|c| c.space_id == id).map(|c| &c.channels),
+                    None => Some(&s.channels),
+                };
+                channels.into_iter().flatten().map(|c| c.room_id.as_str()).collect()
+            };
+            let Some(at) = ids.iter().position(|id| *id == item_id) else {
+                return false;
+            };
+            ids.get(at + 1).copied() == before.as_ref().map(|b| b.as_str())
+        })
+        .await;
+        Ok(())
+    }
+
     /// Takes a channel out of its server for everyone, and leaves it.
     /// `parent` is the category it's in, or the server.
     pub async fn delete_channel(&self, parent: &str, channel_id: &str) -> Result<()> {

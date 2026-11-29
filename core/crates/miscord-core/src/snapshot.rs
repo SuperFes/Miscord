@@ -108,7 +108,7 @@ fn join_rule(room: &Room) -> JoinRule {
     }
 }
 
-async fn children(room: &Room) -> Vec<ChildLink> {
+pub(crate) async fn children(room: &Room) -> Vec<ChildLink> {
     let Ok(events) = room.get_state_events_static::<SpaceChildEventContent>().await else {
         return Vec::new();
     };

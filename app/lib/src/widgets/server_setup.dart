@@ -20,6 +20,7 @@ class ServerActions {
     required this.settings,
     required this.editChannel,
     required this.editCategory,
+    this.arrange,
   });
 
   final void Function(Server server) invite;
@@ -37,6 +38,10 @@ class ServerActions {
   final void Function(Server server) settings;
   final void Function(Server server, Category? category, Channel channel) editChannel;
   final void Function(Server server, Category category) editCategory;
+
+  /// Moves a channel or category by dragging: into [into] (the server
+  /// itself when null), just before [before], or last.
+  final Future<void> Function(Server server, String item, {String? into, String? before})? arrange;
 }
 
 /// Picks a picture file: its bytes and name.

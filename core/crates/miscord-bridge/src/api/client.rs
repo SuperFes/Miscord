@@ -483,6 +483,22 @@ impl MiscordClient {
         Ok(on_runtime(async move { session.create_category(&server_id, &name).await }).await?)
     }
 
+    /// Drags a channel or category within its server: into `category` (the
+    /// server itself when `None`), just before `before`, or last.
+    pub async fn arrange(
+        &self,
+        server_id: String,
+        item_id: String,
+        category: Option<String>,
+        before: Option<String>,
+    ) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move {
+            session.arrange(&server_id, &item_id, category.as_deref(), before.as_deref()).await
+        })
+        .await?)
+    }
+
     /// Takes a channel out of its server for everyone, and leaves it.
     /// `parent` is its category, or the server.
     pub async fn delete_channel(&self, parent: String, channel_id: String) -> anyhow::Result<()> {

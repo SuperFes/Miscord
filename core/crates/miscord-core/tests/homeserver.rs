@@ -1408,6 +1408,57 @@ async fn servers_are_made_arranged_and_shared() {
     assert!(guest.client().joined_rooms().iter().all(|r| r.room_id().as_str() != open_general));
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn channels_and_categories_are_dragged_into_place() {
+    use miscord_core::servers::{Access, ChannelKind};
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "mover").await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let server = session.create_server("Shuffle", None, Access::Invite, false).await.unwrap();
+    let mut made = Vec::new();
+    for name in ["a", "b", "c"] {
+        made.push(session.create_channel(&server, None, name, ChannelKind::Text).await.unwrap());
+    }
+    let [a, b, c] = made.try_into().unwrap();
+    let x = session.create_category(&server, "X").await.unwrap();
+    let y = session.create_category(&server, "Y").await.unwrap();
+    let layout = |list: &ServerList| {
+        let s = list.servers.iter().find(|s| s.space_id == server)?;
+        let channels = |cs: &[miscord_model::spaces::Channel]| -> Vec<String> {
+            cs.iter().map(|c| c.name.clone().unwrap()).collect()
+        };
+        let categories: Vec<_> = s.categories.iter().map(|c| (c.name.clone().unwrap(), channels(&c.channels))).collect();
+        Some((channels(&s.channels), categories))
+    };
+    let names = |session: &Session| layout(&session.servers().borrow()).unwrap();
+    let cats = |pairs: &[(&str, &[&str])]| -> Vec<(String, Vec<String>)> {
+        pairs.iter().map(|(n, cs)| (n.to_string(), cs.iter().map(|c| c.to_string()).collect())).collect()
+    };
+    assert_eq!(names(&session).0, ["a", "b", "c"]);
+
+    session.arrange(&server, &c, None, Some(&a)).await.unwrap();
+    assert_eq!(names(&session).0, ["c", "a", "b"]);
+    session.arrange(&server, &a, None, None).await.unwrap();
+    assert_eq!(names(&session).0, ["c", "b", "a"]);
+
+    // Into a category, and between ones already there.
+    session.arrange(&server, &b, Some(&x), None).await.unwrap();
+    session.arrange(&server, &a, Some(&x), Some(&b)).await.unwrap();
+    assert_eq!(names(&session), (vec!["c".to_owned()], cats(&[("X", &["a", "b"]), ("Y", &[])])));
+    // Over to another category.
+    session.arrange(&server, &b, Some(&y), None).await.unwrap();
+    assert_eq!(names(&session).1, cats(&[("X", &["a"]), ("Y", &["b"])]));
+
+    // Categories move among themselves.
+    session.arrange(&server, &y, None, Some(&x)).await.unwrap();
+    assert_eq!(names(&session), (vec!["c".to_owned()], cats(&[("Y", &["b"]), ("X", &["a"])])));
+
+    // Someone joining later sees the same layout.
+    let again = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let want = names(&session);
+    wait_for(&again, "the same layout", |list| layout(list).as_ref() == Some(&want)).await;
+}
+
 fn owner_room(session: &Session, id: &str) -> matrix_sdk::Room {
     session.client().get_room(<&matrix_sdk::ruma::RoomId>::try_from(id).unwrap()).unwrap()
 }

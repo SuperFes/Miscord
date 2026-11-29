@@ -10,7 +10,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/gestures.dart' show kSecondaryButton;
+import 'package:flutter/gestures.dart' show PointerDeviceKind, kSecondaryButton;
 import 'package:flutter/services.dart' show FontLoader;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -731,6 +731,59 @@ void main() {
   });
 
   testWidgets('composer: attachments waiting to send', _renderComposer);
+
+  testWidgets('dragging a channel into place', (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    void ignore(Object? _, [Object? _, Object? _]) {}
+    final theme = _theme().copyWith(platform: TargetPlatform.linux);
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: theme,
+        home: Scaffold(
+          backgroundColor: theme.extension<MiscordColors>()!.chat,
+          body: Align(
+            alignment: Alignment.topLeft,
+            child: Container(
+              width: 256,
+              color: theme.extension<MiscordColors>()!.sidebar,
+              child: ChannelList(
+                server: sampleServers.servers.first,
+                selected: '!miscord',
+                onSelect: ignore,
+                activitySelected: false,
+                onActivity: () {},
+                actions: ServerActions(
+                  invite: ignore,
+                  createChannel: ignore,
+                  createCategory: ignore,
+                  deleteChannel: ignore,
+                  deleteCategory: ignore,
+                  leave: ignore,
+                  settings: ignore,
+                  editChannel: ignore,
+                  editCategory: ignore,
+                  arrange: (_, _, {into, before}) async {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await _settleImages(tester);
+    final gesture = await tester.startGesture(tester.getCenter(find.text('memes')), kind: PointerDeviceKind.mouse);
+    await gesture.moveBy(const Offset(0, -20));
+    await tester.pump();
+    final target = tester.getRect(find.text('general'));
+    await gesture.moveTo(Offset(target.left + 40, target.top + 2));
+    await tester.pump();
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/drag_channel.png'));
+    await gesture.up();
+    await tester.pump();
+  });
 
   testWidgets('channel menu: mark read, mute, notification level', _renderChannelMenu);
 

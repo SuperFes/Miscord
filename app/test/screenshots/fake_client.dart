@@ -1197,6 +1197,10 @@ class FakeClient implements MiscordClient {
       serverCalls.add('delete category $serverId $categoryId');
 
   @override
+  Future<void> arrange({required String serverId, required String itemId, String? category, String? before}) async =>
+      serverCalls.add('arrange $serverId $itemId ${category ?? '-'} ${before ?? '-'}');
+
+  @override
   Future<void> leaveServer({required String serverId}) async => serverCalls.add('leave $serverId');
 
   @override

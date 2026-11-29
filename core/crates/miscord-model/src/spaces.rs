@@ -193,6 +193,11 @@ fn spec_child_order(a: &ChildLink, b: &ChildLink) -> Ordering {
     .then_with(|| a.room_id.cmp(&b.room_id))
 }
 
+/// Sorts links the way the spec orders a space's children.
+pub fn sort_children(children: &mut [ChildLink]) {
+    children.sort_by(spec_child_order);
+}
+
 fn sorted_children(room: &RoomSnapshot) -> Vec<&ChildLink> {
     let mut children: Vec<_> = room.children.iter().collect();
     children.sort_by(|a, b| spec_child_order(a, b));

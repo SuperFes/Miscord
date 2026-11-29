@@ -259,8 +259,11 @@ gets as close as it can and says what's different.
   - [ ] Templates beyond the starter layout (gaming group, study group,
         club), as Discord offers
 - [ ] **Organize**
-  - [ ] Drag and drop channels and categories into order (`order` on
-        `m.space.child`), and channels from one category to another
+  - [x] Drag and drop channels and categories into order (`order` on
+        `m.space.child`, one new key between neighbours when it can), and
+        channels from one category to another; shown moved at once
+  - [ ] Reordering on phones: a separate arrange mode, since long press
+        opens the menu there
   - [x] Channels outside any category, at the top like Discord's
   - [ ] Private channels and categories (invite-only or restricted join
         rules), shown with a lock; who can see them follows who can join

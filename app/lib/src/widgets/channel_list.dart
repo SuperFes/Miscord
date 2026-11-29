@@ -56,6 +56,43 @@ class ChannelList extends StatefulWidget {
 class _ChannelListState extends State<ChannelList> {
   final _collapsed = <String>{};
 
+  /// The layout after drags still on their way to the server.
+  Server? _moved;
+  int _moving = 0;
+
+  Server get _server => switch (_moved) {
+    final moved? when moved.spaceId == widget.server.spaceId => moved,
+    _ => widget.server,
+  };
+
+  /// Dragging is for mice; on touch, a long press opens the menu instead.
+  bool get _canDrag =>
+      widget.actions?.arrange != null &&
+      switch (Theme.of(context).platform) {
+        TargetPlatform.linux || TargetPlatform.macOS || TargetPlatform.windows => true,
+        _ => false,
+      };
+
+  Future<void> _drop(String item, {String? into, String? before}) async {
+    final s = _server;
+    if (before == item) return;
+    final moved = rearrange(s, item, into: into, before: before);
+    if (_layout(moved) == _layout(s)) return;
+    setState(() {
+      _moved = moved;
+      _moving++;
+    });
+    try {
+      await widget.actions!.arrange!(widget.server, item, into: into, before: before);
+    } finally {
+      if (mounted) {
+        setState(() {
+          if (--_moving == 0) _moved = null;
+        });
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     // A server's accent colour tints its channel list, Armada-style.
@@ -73,7 +110,8 @@ class _ChannelListState extends State<ChannelList> {
 
   Widget _list(BuildContext context) {
     final c = context.colors;
-    final s = widget.server;
+    final s = _server;
+    final drag = _canDrag;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -105,44 +143,70 @@ class _ChannelListState extends State<ChannelList> {
                 ),
               if (widget.onSearch case final onSearch?)
                 ShortcutRow(icon: Icons.search_rounded, label: 'Search', selected: false, onTap: onSearch),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                child: Divider(height: 1, color: c.border),
+              _DropZone(
+                // Dropping under the divider puts a channel at the top, out of any category.
+                accepts: (item) => drag && !item.category && s.canManage,
+                below: true,
+                onDrop: (item, _) => _drop(item.id, before: s.channels.firstOrNull?.roomId),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                  child: Divider(height: 1, color: c.border),
+                ),
               ),
-              for (final ch in s.channels) _row(ch, null),
-              for (final cat in s.categories) ...[
-                _CategoryHeader(
-                  name: cat.name ?? 'Unnamed',
-                  collapsed: _collapsed.contains(cat.spaceId),
-                  onTap: () => setState(() {
-                    if (!_collapsed.remove(cat.spaceId)) _collapsed.add(cat.spaceId);
-                  }),
-                  onAdd: switch (widget.actions) {
-                    final actions? when cat.canManage => () => actions.createChannel(s, cat),
-                    _ => null,
-                  },
-                  onMenu: switch (widget.actions) {
-                    final actions? when cat.canManage && s.canManage => (position) => showContextMenu(
-                      context,
-                      position,
-                      [
-                        menuItem(context, 'Edit category', Icons.settings_rounded, () => actions.editCategory(s, cat)),
-                        menuItem(context, 'Create channel', Icons.add_rounded, () => actions.createChannel(s, cat)),
-                        menuItem(
+              for (final ch in s.channels) _row(ch, null, drag),
+              for (final (i, cat) in s.categories.indexed) ...[
+                _draggable(
+                  drag && s.canManage,
+                  _Dragged(cat.spaceId, category: true),
+                  _DragLabel(icon: Icons.folder_outlined, label: cat.name ?? 'Unnamed'),
+                  _DropZone(
+                    accepts: (item) => drag && (item.category ? s.canManage : cat.canManage),
+                    // A channel goes to the top of the category; a category before or after it.
+                    below: null,
+                    belowFor: (item) => item.category ? null : true,
+                    onDrop: (item, above) => item.category
+                        ? _drop(item.id, before: above ? cat.spaceId : s.categories.elementAtOrNull(i + 1)?.spaceId)
+                        : _drop(item.id, into: cat.spaceId, before: cat.channels.firstOrNull?.roomId),
+                    child: _CategoryHeader(
+                      name: cat.name ?? 'Unnamed',
+                      collapsed: _collapsed.contains(cat.spaceId),
+                      onTap: () => setState(() {
+                        if (!_collapsed.remove(cat.spaceId)) _collapsed.add(cat.spaceId);
+                      }),
+                      onAdd: switch (widget.actions) {
+                        final actions? when cat.canManage => () => actions.createChannel(s, cat),
+                        _ => null,
+                      },
+                      onMenu: switch (widget.actions) {
+                        final actions? when cat.canManage && s.canManage => (position) => showContextMenu(
                           context,
-                          'Delete category',
-                          Icons.delete_outline_rounded,
-                          () => actions.deleteCategory(s, cat),
-                          danger: true,
+                          position,
+                          [
+                            menuItem(
+                              context,
+                              'Edit category',
+                              Icons.settings_rounded,
+                              () => actions.editCategory(s, cat),
+                            ),
+                            menuItem(context, 'Create channel', Icons.add_rounded, () => actions.createChannel(s, cat)),
+                            menuItem(
+                              context,
+                              'Delete category',
+                              Icons.delete_outline_rounded,
+                              () => actions.deleteCategory(s, cat),
+                              danger: true,
+                            ),
+                          ],
                         ),
-                      ],
+                        _ => null,
+                      },
                     ),
-                    _ => null,
-                  },
+                  ),
                 ),
                 // Like Discord, a collapsed category still shows the selected and unread channels.
                 for (final ch in cat.channels)
-                  if (!_collapsed.contains(cat.spaceId) || ch.roomId == widget.selected || _isUnread(ch)) _row(ch, cat),
+                  if (!_collapsed.contains(cat.spaceId) || ch.roomId == widget.selected || _isUnread(ch))
+                    _row(ch, cat, drag),
               ],
               if (s.channels.isEmpty && s.categories.isEmpty)
                 Padding(
@@ -158,10 +222,22 @@ class _ChannelListState extends State<ChannelList> {
 
   bool _isUnread(Channel ch) => isUnread(ch.joined, ch.unread, ch.notify);
 
+  /// [child], picked up as [item] when [enabled].
+  Widget _draggable(bool enabled, _Dragged item, Widget feedback, Widget child) {
+    if (!enabled) return child;
+    return Draggable<_Dragged>(
+      data: item,
+      dragAnchorStrategy: pointerDragAnchorStrategy,
+      feedback: Transform.translate(offset: const Offset(-16, -17), child: feedback),
+      childWhenDragging: Opacity(opacity: 0.4, child: child),
+      child: child,
+    );
+  }
+
   /// A channel's row; [category] is the one it's in, if any.
-  Widget _row(Channel ch, Category? category) {
+  Widget _row(Channel ch, Category? category, bool drag) {
     final notify = widget.notify;
-    final s = widget.server;
+    final s = _server;
     final actions = widget.actions;
     final deletable = actions != null && (category?.canManage ?? s.canManage);
     final items = [
@@ -187,7 +263,9 @@ class _ChannelListState extends State<ChannelList> {
         ),
       ],
     ];
-    return ChannelRow(
+    final siblings = category?.channels ?? s.channels;
+    final manageable = category?.canManage ?? s.canManage;
+    final row = ChannelRow(
       channel: ch,
       selected: ch.roomId == widget.selected,
       unread: _isUnread(ch),
@@ -195,7 +273,190 @@ class _ChannelListState extends State<ChannelList> {
       onMenu: items.isEmpty ? null : (position) => showContextMenu(context, position, items),
       onSettings: deletable && ch.joined ? () => actions.editChannel(s, category, ch) : null,
     );
+    return _draggable(
+      drag && manageable,
+      _Dragged(ch.roomId),
+      _DragLabel(
+        icon: ch.kind == ChannelKind.voice ? Icons.volume_up_rounded : Icons.tag_rounded,
+        label: ch.name ?? 'Unknown channel',
+      ),
+      _DropZone(
+        accepts: (item) => drag && !item.category && manageable,
+        onDrop: (item, above) {
+          final at = siblings.indexWhere((c) => c.roomId == ch.roomId);
+          final before = above ? ch.roomId : siblings.elementAtOrNull(at + 1)?.roomId;
+          _drop(item.id, into: category?.spaceId, before: before);
+        },
+        child: row,
+      ),
+    );
   }
+}
+
+/// The order of everything in [s], to tell whether a drag changed it.
+String _layout(Server s) => [
+  ...s.channels.map((c) => c.roomId),
+  for (final cat in s.categories) ...[cat.spaceId, '{', ...cat.channels.map((c) => c.roomId), '}'],
+].join(' ');
+
+/// [s] with [item] dragged somewhere: a category among the categories, or
+/// a channel into the category [into] (loose when null); just before
+/// [before], or last.
+Server rearrange(Server s, String item, {String? into, String? before}) {
+  List<T> place<T>(List<T> list, T moving, String Function(T) id) {
+    final rest = [
+      for (final x in list)
+        if (id(x) != item) x,
+    ];
+    final at = before == null ? -1 : rest.indexWhere((x) => id(x) == before);
+    return rest..insert(at < 0 ? rest.length : at, moving);
+  }
+
+  List<Channel> without(List<Channel> channels) => [
+    for (final c in channels)
+      if (c.roomId != item) c,
+  ];
+  Server copy({required List<Channel> channels, required List<Category> categories}) => Server(
+    spaceId: s.spaceId,
+    name: s.name,
+    avatarUrl: s.avatarUrl,
+    channels: channels,
+    categories: categories,
+    unread: s.unread,
+    muted: s.muted,
+    canManage: s.canManage,
+    canInvite: s.canInvite,
+    bannerUrl: s.bannerUrl,
+    accentColor: s.accentColor,
+  );
+
+  if (s.categories.where((c) => c.spaceId == item).firstOrNull case final category?) {
+    return copy(channels: s.channels, categories: place(s.categories, category, (c) => c.spaceId));
+  }
+  final all = s.channels.followedBy(s.categories.expand((c) => c.channels));
+  final channel = all.where((c) => c.roomId == item).firstOrNull;
+  if (channel == null) return s;
+  String id(Channel c) => c.roomId;
+  return copy(
+    channels: into == null ? place(s.channels, channel, id) : without(s.channels),
+    categories: [
+      for (final cat in s.categories)
+        Category(
+          spaceId: cat.spaceId,
+          name: cat.name,
+          channels: cat.spaceId == into ? place(cat.channels, channel, id) : without(cat.channels),
+          unread: cat.unread,
+          canManage: cat.canManage,
+        ),
+    ],
+  );
+}
+
+/// What's being dragged in the channel list.
+class _Dragged {
+  const _Dragged(this.id, {this.category = false});
+
+  final String id;
+  final bool category;
+}
+
+/// What follows the pointer while dragging.
+class _DragLabel extends StatelessWidget {
+  const _DragLabel({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Material(
+      type: MaterialType.transparency,
+      child: Container(
+        width: 220,
+        height: 34,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        decoration: ShapeDecoration(
+          color: c.panel,
+          shape: context.shapes.control().copyWith(side: BorderSide(color: c.border)),
+          shadows: const [BoxShadow(color: Color(0x40000000), blurRadius: 16, offset: Offset(0, 4))],
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: c.textFaint),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: c.text, fontSize: 15, fontWeight: FontWeight.w500),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Where a drag can land: a line above or below [child] shows which side
+/// it goes, from the pointer's half unless [below] (or [belowFor]) fixes it.
+class _DropZone extends StatefulWidget {
+  const _DropZone({required this.accepts, required this.onDrop, required this.child, this.below, this.belowFor});
+
+  final bool Function(_Dragged item) accepts;
+
+  /// Dropped, above the middle or not.
+  final void Function(_Dragged item, bool above) onDrop;
+  final bool? below;
+  final bool? Function(_Dragged item)? belowFor;
+  final Widget child;
+
+  @override
+  State<_DropZone> createState() => _DropZoneState();
+}
+
+class _DropZoneState extends State<_DropZone> {
+  bool? _above;
+
+  bool _side(_Dragged item, Offset pointer) {
+    final fixed = widget.belowFor?.call(item) ?? widget.below;
+    if (fixed != null) return !fixed;
+    final box = context.findRenderObject()! as RenderBox;
+    return box.globalToLocal(pointer).dy < box.size.height / 2;
+  }
+
+  @override
+  Widget build(BuildContext context) => DragTarget<_Dragged>(
+    onWillAcceptWithDetails: (d) => widget.accepts(d.data),
+    onMove: (d) {
+      if (!widget.accepts(d.data)) return;
+      final above = _side(d.data, d.offset);
+      if (above != _above) setState(() => _above = above);
+    },
+    onLeave: (_) => setState(() => _above = null),
+    onAcceptWithDetails: (d) {
+      final above = _side(d.data, d.offset);
+      setState(() => _above = null);
+      widget.onDrop(d.data, above);
+    },
+    builder: (context, candidates, _) => Stack(
+      clipBehavior: Clip.none,
+      children: [
+        widget.child,
+        if (_above case final above? when candidates.isNotEmpty)
+          Positioned(
+            left: 0,
+            right: 0,
+            top: above ? -1 : null,
+            bottom: above ? null : -1,
+            height: 2,
+            child: IgnorePointer(child: ColoredBox(color: context.colors.accent)),
+          ),
+      ],
+    ),
+  );
 }
 
 /// A server's banner above its channels.

@@ -63,6 +63,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required bool sticker,
   });
 
+  /// Drags a channel or category within its server: into `category` (the
+  /// server itself when `None`), just before `before`, or last.
+  Future<void> arrange({required String serverId, required String itemId, String? category, String? before});
+
   /// A message attachment from its `source_json`, decrypted if needed.
   /// `max_size` asks for a thumbnail instead of the whole file.
   Future<Uint8List> attachment({required String sourceJson, int? maxSize});
