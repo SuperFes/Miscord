@@ -27,6 +27,14 @@ class _MemoryPlaces implements PlaceStore {
 
   @override
   Future<void> savePositions(Map<String, ReadingPosition> positions) async => this.positions = positions;
+
+  List<String> recent = [];
+
+  @override
+  Future<List<String>> loadRecent() async => recent;
+
+  @override
+  Future<void> saveRecent(List<String> recent) async => this.recent = recent;
 }
 
 Future<void> _open(WidgetTester tester, PlaceStore places, {Size size = const Size(1440, 900)}) async {
@@ -131,8 +139,11 @@ void main() {
     expect(await again.load(), place);
     expect(await again.loadPositions(), {'!miscord/serverChannel': (eventId: r'$welcome', fromBottom: 12.5)});
     expect(await PrefsPlaceStore('@kai:example.org').load(), isNull);
+    await store.saveRecent(['!miscord', '!dm2']);
+    expect(await again.loadRecent(), ['!miscord', '!dm2']);
 
     await PrefsPlaceStore.forget('@sam:example.org');
     expect(await again.load(), isNull);
+    expect(await again.loadRecent(), isEmpty);
   });
 }

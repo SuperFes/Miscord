@@ -24,6 +24,7 @@ class HomeList extends StatelessWidget {
     this.unreadMentions = 0,
     this.onMentions,
     this.onSearch,
+    this.onFind,
   });
 
   final ServerList list;
@@ -43,6 +44,10 @@ class HomeList extends StatelessWidget {
   final Future<void> Function(Invite invite) onAccept;
   final Future<void> Function(Invite invite) onDecline;
   final VoidCallback onNewMessage;
+
+  /// The "Find or start a conversation" box: the quick switcher. Without
+  /// it, the box starts a new message.
+  final VoidCallback? onFind;
   final NotifyActions notify;
 
   @override
@@ -51,7 +56,7 @@ class HomeList extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _FindBar(onTap: onNewMessage),
+        _FindBar(onTap: onFind ?? onNewMessage),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(8, 0, 8, 88),

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../background.dart';
@@ -24,6 +25,7 @@ import 'emoji_manager.dart';
 import 'invite_view.dart';
 import 'profile_editor.dart';
 import '../widgets/profile_card.dart';
+import '../widgets/quick_switcher.dart';
 import 'settings_screen.dart';
 import '../widgets/notify_menu.dart';
 import '../widgets/server_rail.dart';
@@ -179,6 +181,11 @@ class _HomeScreenState extends State<HomeScreen> {
   /// A swipe left in a conversation, asking for its member list.
   final _membersSwipe = Pulse();
 
+  /// Rooms and servers visited lately, newest first, for the quick switcher.
+  var _recent = <String>[];
+  static const _maxRecent = 20;
+  bool _switcherOpen = false;
+
   @override
   void initState() {
     super.initState();
@@ -192,6 +199,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _clearReadNotifications();
     });
     _loadPlace();
+    HardwareKeyboard.instance.addHandler(_shortcut);
     _lifecycle = AppLifecycleListener(
       onStateChange: (state) => _foreground = state == AppLifecycleState.resumed,
       // Phones may stop the app any time once it's out of sight.
@@ -278,6 +286,9 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
     readingPositions.restore(await store.loadPositions());
+    final recent = await store.loadRecent();
+    // Anything visited while loading comes first.
+    _recent = [..._recent, ...recent.where((id) => !_recent.contains(id))].take(_maxRecent).toList();
     readingPositions.addListener(_positionsChanged);
     final place = await store.load();
     if (!mounted) return;
@@ -581,6 +592,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _reconnectingTimer?.cancel();
     _securitySub?.cancel();
     _membersSwipe.dispose();
+    HardwareKeyboard.instance.removeHandler(_shortcut);
     super.dispose();
   }
 
@@ -699,6 +711,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _openRoom(_OpenRoom room) {
     _settlePlace();
+    if (!room.mentions && room.kind != TimelineKind.serverActivity) _visited(room.roomId);
     setState(() {
       _room = room;
       _inviteId = null;
@@ -706,6 +719,56 @@ class _HomeScreenState extends State<HomeScreen> {
     });
     _notified.remove(room.roomId);
     _notifier?.clear(room.roomId);
+  }
+
+  /// Remembers [id] as the latest place visited.
+  void _visited(String id) {
+    if (_recent.firstOrNull == id) return;
+    _recent = [id, ..._recent.where((r) => r != id)].take(_maxRecent).toList();
+    widget.places?.saveRecent(_recent).catchError((Object e) => debugPrint('save recent: $e'));
+  }
+
+  /// Ctrl+K (⌘K on a Mac) opens the quick switcher from anywhere on this
+  /// screen, unless a dialog or another page is in front.
+  bool _shortcut(KeyEvent event) {
+    if (event is! KeyDownEvent || event.logicalKey != LogicalKeyboardKey.keyK) return false;
+    final keys = HardwareKeyboard.instance;
+    final mac = defaultTargetPlatform == TargetPlatform.macOS;
+    if (!(mac ? keys.isMetaPressed : keys.isControlPressed) || keys.isAltPressed || keys.isShiftPressed) {
+      return false;
+    }
+    if (!mounted || _switcherOpen || !(ModalRoute.of(context)?.isCurrent ?? true)) return false;
+    _quickSwitcher();
+    return true;
+  }
+
+  Future<void> _quickSwitcher() async {
+    final list = _list;
+    if (list == null || _switcherOpen) return;
+    _switcherOpen = true;
+    await showQuickSwitcher(
+      context,
+      targets: switchTargets(list),
+      // Not the place already open.
+      recent: [
+        for (final id in _recent)
+          if (id != _room?.roomId) id,
+      ],
+      onPick: (t) {
+        if (t.kind == SwitchKind.server) {
+          _settlePlace();
+          _visited(t.id);
+          setState(() {
+            _serverId = t.id;
+            _mobileChat = false;
+          });
+        } else {
+          _openRoomById(t.id);
+        }
+      },
+      onNewMessage: _newMessage,
+    );
+    _switcherOpen = false;
   }
 
   Future<void> _openChannel(Channel ch) async {
@@ -1014,6 +1077,7 @@ class _HomeScreenState extends State<HomeScreen> {
       onAccept: _acceptInvite,
       onDecline: _declineInvite,
       onNewMessage: _newMessage,
+      onFind: _quickSwitcher,
       notify: _notify,
     );
   }

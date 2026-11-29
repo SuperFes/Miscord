@@ -19,6 +19,11 @@ abstract class PlaceStore {
   Future<void> save(Place place);
   Future<Map<String, ReadingPosition>> loadPositions();
   Future<void> savePositions(Map<String, ReadingPosition> positions);
+
+  /// Places visited lately (room or server IDs, newest first), for the
+  /// quick switcher.
+  Future<List<String>> loadRecent();
+  Future<void> saveRecent(List<String> recent);
 }
 
 /// Reading positions kept; the oldest go first.
@@ -26,16 +31,21 @@ const _maxPositions = 200;
 
 /// [PlaceStore] in shared preferences, per account.
 class PrefsPlaceStore implements PlaceStore {
-  PrefsPlaceStore(String userId) : _placeKey = 'place.$userId', _positionsKey = 'reading.$userId';
+  PrefsPlaceStore(String userId)
+    : _placeKey = 'place.$userId',
+      _positionsKey = 'reading.$userId',
+      _recentKey = 'recent.$userId';
 
   final String _placeKey;
   final String _positionsKey;
+  final String _recentKey;
 
   /// Forgets an account's place, on signing out.
   static Future<void> forget(String userId) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('place.$userId');
     await prefs.remove('reading.$userId');
+    await prefs.remove('recent.$userId');
   }
 
   @override
@@ -93,4 +103,18 @@ class PrefsPlaceStore implements PlaceStore {
       }),
     );
   }
+
+  @override
+  Future<List<String>> loadRecent() async {
+    try {
+      return (await SharedPreferences.getInstance()).getStringList(_recentKey) ?? [];
+    } catch (e) {
+      debugPrint('recent places: $e');
+      return [];
+    }
+  }
+
+  @override
+  Future<void> saveRecent(List<String> recent) async =>
+      (await SharedPreferences.getInstance()).setStringList(_recentKey, recent);
 }
