@@ -96,7 +96,8 @@ What's missing before Miscord can replace another client for everyday chat.
       are sent; unread DMs as avatars on the rail with their counts; start
       a DM or group DM by searching the user directory or a full Matrix ID
       (reuses an existing DM); "Message" from the member list
-  - [ ] Profile panel beside one-to-one DMs (Discord's), DM call buttons
+  - [x] Profile panel beside one-to-one DMs (Discord's), with mutual servers
+  - [ ] DM call buttons
   - [x] Close a DM (it comes back with a new message or when opened, kept
         in the account as `com.miscord.closed_dms`), leave a group DM, rename
         a group DM

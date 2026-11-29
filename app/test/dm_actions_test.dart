@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/screens/home_screen.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/timeline/room_view.dart';
+import 'package:miscord/src/widgets/channel_list.dart';
+import 'package:miscord/src/widgets/dm_profile.dart';
 
 import 'screenshots/fake_client.dart';
 
@@ -82,5 +84,31 @@ void main() {
     await _settle(tester);
     expect(_openRoom(tester), '!dm4');
     expect(client.dmCalls, ['reopen !dm4']);
+  });
+
+  testWidgets('a one-to-one DM shows their profile and the servers you share', (tester) async {
+    await _open(tester);
+    await tester.tap(find.text('Jonas').first);
+    await _settle(tester);
+    expect(find.byType(DmProfilePanel), findsOneWidget);
+    expect(find.text('MUTUAL SERVERS — 2'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Hide user profile'));
+    await _settle(tester);
+    expect(find.byType(DmProfilePanel), findsNothing);
+    await tester.tap(find.byTooltip('Show user profile'));
+    await _settle(tester);
+
+    await tester.tap(find.text('Rustaceans'));
+    await _settle(tester);
+    expect(tester.widget<ChannelList>(find.byType(ChannelList)).server.spaceId, '!rust');
+  });
+
+  testWidgets('a group DM keeps its member list', (tester) async {
+    await _open(tester);
+    await tester.tap(find.text('Kai, Lena, Theo'));
+    await _settle(tester);
+    expect(find.byType(DmProfilePanel), findsNothing);
+    expect(find.byTooltip('Hide member list'), findsOneWidget);
   });
 }

@@ -10,6 +10,7 @@ import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import '../widgets/avatar.dart';
+import '../widgets/dm_profile.dart';
 import '../widgets/profile_card.dart';
 import '../widgets/roles.dart';
 import 'composer.dart';
@@ -48,6 +49,7 @@ class RoomView extends StatefulWidget {
     this.reveal,
     this.onOpenMessage,
     this.membersSwipe,
+    this.onOpenServer,
   });
 
   final MiscordClient client;
@@ -93,7 +95,11 @@ class RoomView extends StatefulWidget {
   /// Fires when a swipe asks for the member list (on a phone).
   final Listenable? membersSwipe;
 
-  /// One-to-one DMs start without the member list; there's only the two of you.
+  /// Opens a server, from the mutual ones beside a DM.
+  final ValueChanged<String>? onOpenServer;
+
+  /// One-to-one DMs show the other person's profile instead of the member
+  /// list; there's only the two of you.
   bool get _oneToOne => direct && !group;
 
   bool get _activity => kind == TimelineKind.serverActivity;
@@ -112,7 +118,7 @@ class _RoomViewState extends State<RoomView> {
   List<MemberGroup>? _members;
   Map<String, Member> _memberById = const {};
   bool _membersInRooms = true;
-  bool _membersInDms = false;
+  bool _membersInDms = true;
 
   /// The thread open beside the channel, and whether it came from the list.
   ({String rootId, String title, bool fromList, Reveal? reveal})? _thread;
@@ -556,7 +562,23 @@ class _RoomViewState extends State<RoomView> {
     if (!_wide && mounted) _toggleMembers(false);
   }
 
+  /// The other person in a one-to-one DM, once the members have loaded.
+  Member? get _partner {
+    final me = widget.client.userId();
+    for (final g in _members ?? const <MemberGroup>[]) {
+      for (final m in g.members) {
+        if (m.userId != me) return m;
+      }
+    }
+    return null;
+  }
+
   void _toggleMembers(bool column) {
+    if (!column && widget._oneToOne) {
+      // On a phone, their profile slides up instead.
+      if (_partner case final partner?) _showProfile(partner.userId, null);
+      return;
+    }
     if (column) {
       setState(() {
         _thread = null;
@@ -654,6 +676,7 @@ class _RoomViewState extends State<RoomView> {
                       ? 'Joins, renames and server changes, once instead of in every channel'
                       : widget.topic,
                   membersOpen: membersOpen,
+                  profileToggle: widget._oneToOne,
                   onToggleMembers: () => _toggleMembers(column),
                   threadsOpen: threadsOpen || thread != null,
                   onToggleThreads: widget._activity ? null : _toggleThreads,
@@ -765,7 +788,21 @@ class _RoomViewState extends State<RoomView> {
                                   onOpen: (rootId, title) => _openThread(rootId, title, fromList: true),
                                 ),
                         ),
-                      if (membersOpen)
+                      if (membersOpen && widget._oneToOne)
+                        if (_partner case final partner?)
+                          DmProfilePanel(
+                            client: widget.client,
+                            user: (
+                              userId: partner.userId,
+                              name: partner.name,
+                              avatarUrl: partner.avatarUrl,
+                              role: null,
+                            ),
+                            onOpenServer: widget.onOpenServer,
+                          )
+                        else
+                          const SizedBox.shrink()
+                      else if (membersOpen)
                         MemberList(
                           groups: _members,
                           me: widget.client.userId(),
@@ -792,6 +829,7 @@ class RoomHeader extends StatelessWidget {
     this.subtitle,
     this.onBack,
     this.membersOpen = false,
+    this.profileToggle = false,
     this.onToggleMembers,
     this.threadsOpen = false,
     this.onToggleThreads,
@@ -809,6 +847,10 @@ class RoomHeader extends StatelessWidget {
   final String? subtitle;
   final VoidCallback? onBack;
   final bool membersOpen;
+
+  /// The members button shows and hides the other person's profile (in a
+  /// one-to-one DM).
+  final bool profileToggle;
   final VoidCallback? onToggleMembers;
   final bool threadsOpen;
   final VoidCallback? onToggleThreads;
@@ -897,9 +939,18 @@ class RoomHeader extends StatelessWidget {
               ),
             if (onToggleMembers != null)
               IconButton(
-                tooltip: membersOpen ? 'Hide member list' : 'Show member list',
+                tooltip: switch ((profileToggle, membersOpen)) {
+                  (true, true) => 'Hide user profile',
+                  (true, false) => 'Show user profile',
+                  (false, true) => 'Hide member list',
+                  (false, false) => 'Show member list',
+                },
                 onPressed: onToggleMembers,
-                icon: Icon(Icons.people_alt_rounded, size: 22, color: membersOpen ? c.text : c.textMuted),
+                icon: Icon(
+                  profileToggle ? Icons.account_circle_rounded : Icons.people_alt_rounded,
+                  size: 22,
+                  color: membersOpen ? c.text : c.textMuted,
+                ),
               ),
             ...actions,
           ],

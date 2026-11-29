@@ -110,6 +110,7 @@ class ProfileCard extends StatefulWidget {
     required this.user,
     required this.load,
     this.sheet = false,
+    this.panel = false,
     this.onMessage,
     this.onEdit,
   });
@@ -121,6 +122,9 @@ class ProfileCard extends StatefulWidget {
 
   /// Fills a bottom sheet instead of floating.
   final bool sheet;
+
+  /// Fills a side panel instead of floating.
+  final bool panel;
   final VoidCallback? onMessage;
   final VoidCallback? onEdit;
 
@@ -153,6 +157,7 @@ class _ProfileCardState extends State<ProfileCard> {
       role: widget.user.role,
       card: card,
       sheet: widget.sheet,
+      panel: widget.panel,
       onMessage: widget.onMessage,
       onEdit: widget.onEdit,
     );
@@ -169,6 +174,7 @@ class ProfileCardView extends StatelessWidget {
     this.role,
     this.card,
     this.sheet = false,
+    this.panel = false,
     this.onMessage,
     this.onEdit,
     this.banner,
@@ -181,6 +187,9 @@ class ProfileCardView extends StatelessWidget {
   final MemberRole? role;
   final UserCard? card;
   final bool sheet;
+
+  /// Fills a side panel: as wide as it, with no shadow.
+  final bool panel;
   final VoidCallback? onMessage;
   final VoidCallback? onEdit;
 
@@ -241,7 +250,7 @@ class ProfileCardView extends StatelessWidget {
     return Material(
       type: MaterialType.transparency,
       child: Container(
-        width: sheet ? null : profileCardWidth,
+        width: sheet || panel ? null : profileCardWidth,
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           borderRadius: radius,
@@ -252,7 +261,9 @@ class ProfileCardView extends StatelessWidget {
             colors: [Color.alphaBlend((accent ?? c.panel).withValues(alpha: 0.28), c.panel), c.panel],
           ),
           border: Border.all(color: accent?.withValues(alpha: 0.6) ?? c.border),
-          boxShadow: sheet ? null : const [BoxShadow(color: Color(0x66000000), blurRadius: 24, offset: Offset(0, 8))],
+          boxShadow: sheet || panel
+              ? null
+              : const [BoxShadow(color: Color(0x66000000), blurRadius: 24, offset: Offset(0, 8))],
         ),
         child: Stack(
           children: [

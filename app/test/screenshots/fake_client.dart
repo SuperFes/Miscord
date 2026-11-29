@@ -204,6 +204,14 @@ final _dev = _role('Contributor', 3, '#3BA55D');
 Member _m(String id, String name, int avatar, MemberRole? role) =>
     Member(userId: id, name: name, avatarUrl: avatar < 0 ? null : 'mxc://example.org/avatar$avatar', role: role);
 
+/// The other person in each one-to-one DM.
+final _dmPartners = {
+  '!dm1': _m('@mira:example.org', 'Mira', 0, null),
+  '!dm2': _m('@jonas:example.org', 'Jonas', 1, null),
+  '!dm3': _m('@uma:example.org', 'Uma', -1, null),
+  '!dm4': _m('@theo:example.org', 'Theo', 4, null),
+};
+
 final sampleMembers = [
   MemberGroup(name: 'Owner', members: [_m('@mira:example.org', 'Mira', 0, _owner)]),
   MemberGroup(name: 'Admin', members: [_m('@jonas:example.org', 'Jonas', 1, _admin)]),
@@ -374,6 +382,14 @@ UserCard sampleCard(String userId) => switch (userId) {
     timeZone: 'Europe/Berlin',
     // Whatever this machine's zone, her clock reads the samples' 11:00.
     utcOffsetMinutes: DateTime.now().timeZoneOffset.inMinutes,
+  ),
+  '@jonas:example.org' => const UserCard(
+    userId: '@jonas:example.org',
+    displayName: 'Jonas',
+    avatarUrl: 'mxc://example.org/avatar1',
+    bio: 'Mobile builds and release wrangling. Usually somewhere with bad Wi-Fi.',
+    accentColor: '#3ba55d',
+    status: UserStatus(emoji: '📱', text: 'testing on three phones'),
   ),
   me => const UserCard(
     userId: me,
@@ -892,7 +908,12 @@ class FakeClient implements MiscordClient {
       const Profile(userId: me, displayName: 'Sam', avatarUrl: 'mxc://example.org/avatar5');
 
   @override
-  Future<List<MemberGroup>> members({required String roomId, String? serverId}) async => sampleMembers;
+  Future<List<MemberGroup>> members({required String roomId, String? serverId}) async => switch (_dmPartners[roomId]) {
+    final partner? => [
+      MemberGroup(name: 'Members', members: [partner, _m(me, 'Sam', 5, null)]),
+    ],
+    null => sampleMembers,
+  };
 
   @override
   Future<RoomTimeline> openTimeline({required String roomId, required TimelineKind kind, String? thread}) async =>

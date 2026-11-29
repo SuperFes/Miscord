@@ -739,6 +739,15 @@ class _HomeScreenState extends State<HomeScreen> {
     return false;
   }
 
+  /// Shows a server's channel list, on a phone in front of the conversation.
+  void _openServer(String spaceId) {
+    _settlePlace();
+    setState(() {
+      _serverId = spaceId;
+      _mobileChat = false;
+    });
+  }
+
   Server? get _server {
     for (final s in _list?.servers ?? const <Server>[]) {
       if (s.spaceId == _serverId) return s;
@@ -793,12 +802,8 @@ class _HomeScreenState extends State<HomeScreen> {
       ],
       onPick: (t) {
         if (t.kind == SwitchKind.server) {
-          _settlePlace();
           _visited(t.id);
-          setState(() {
-            _serverId = t.id;
-            _mobileChat = false;
-          });
+          _openServer(t.id);
         } else {
           _openRoomById(t.id);
         }
@@ -950,6 +955,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       onMatrixLink: _openMatrixLink,
                       onOpenMessage: _openMessage,
                       membersSwipe: _membersSwipe,
+                      onOpenServer: _openServer,
                       onBack: back,
                     );
 
@@ -1109,11 +1115,13 @@ class _Conversation extends StatelessWidget {
     this.onEditProfile,
     this.onOpenMessage,
     this.membersSwipe,
+    this.onOpenServer,
     this.packsVersion = 0,
   });
 
   final MiscordClient client;
   final Listenable? membersSwipe;
+  final ValueChanged<String>? onOpenServer;
   final _OpenRoom? room;
   final ValueChanged<MessageNotification>? onOpenMessage;
   final int packsVersion;
@@ -1164,6 +1172,7 @@ class _Conversation extends StatelessWidget {
       reveal: room.reveal,
       onOpenMessage: onOpenMessage,
       membersSwipe: membersSwipe,
+      onOpenServer: onOpenServer,
     );
   }
 }
