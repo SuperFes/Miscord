@@ -1599,6 +1599,72 @@ async fn roles_open_private_channels_and_give_power() {
     assert!(session.room_settings(&mods_only).await.unwrap().private);
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn new_admins_get_role_rooms_and_former_ones_lose_them() {
+    use matrix_sdk::ruma::events::room::member::MembershipState;
+    use miscord_core::model::roles::Permissions;
+    use miscord_core::servers::Access;
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "boss").await;
+    let deputy = register(&hs, "deputy").await;
+    let member = register(&hs, "member").await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let second = start(&hs, &localpart(&deputy), &scratch_dir(), true).await;
+    let third = start(&hs, &localpart(&member), &scratch_dir(), true).await;
+    let deputy_id = deputy.user_id().unwrap().to_owned();
+    let member_id = member.user_id().unwrap().to_string();
+    let server_id = session.create_server("Keep", None, Access::Invite, false).await.unwrap();
+    session.invite_to_server(&server_id, &[deputy_id.to_string(), member_id.clone()]).await.unwrap();
+    for guest in [&second, &third] {
+        wait_for(guest, "the invite", |list| list.invites.iter().any(|i| i.room_id == server_id)).await;
+        guest.accept_invite(&server_id).await.unwrap();
+    }
+    let role = session.save_role(&server_id, None, "Helper", None, Permissions::everyone_default()).await.unwrap();
+    let role_room = owner_room(&session, &role);
+    let membership = |user: OwnedUserId| {
+        let room = role_room.clone();
+        async move {
+            room.sync_members().await.ok();
+            room.get_member(&user).await.ok().flatten().map(|m| m.membership().clone())
+        }
+    };
+    assert_eq!(membership(deputy_id.clone()).await, None);
+
+    // Made an admin in another client: our Miscord gives them the role room,
+    // theirs takes it, and they can hand the role out.
+    let server = owner_room(&session, &server_id);
+    use matrix_sdk::ruma::api::client::state::get_state_event_for_key::v3::Request as GetState;
+    let request = GetState::new(server.room_id().to_owned(), "m.room.power_levels".into(), String::new());
+    let mut levels: serde_json::Value =
+        serde_json::from_str(session.client().send(request).await.unwrap().event_or_content.get()).unwrap();
+    levels["users"][deputy_id.as_str()] = 100.into();
+    server.send_state_event_raw("m.room.power_levels", "", levels.clone()).await.unwrap();
+    let mut tries = 0;
+    while membership(deputy_id.clone()).await != Some(MembershipState::Join) {
+        tries += 1;
+        assert!(tries < 100, "the new admin never got the role room");
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    second.set_role_members(&server_id, &role, std::slice::from_ref(&member_id), true).await.unwrap();
+    let mut tries = 0;
+    while membership(member.user_id().unwrap().to_owned()).await != Some(MembershipState::Join) {
+        tries += 1;
+        assert!(tries < 100, "the new admin couldn't give the role");
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+
+    // No longer an admin, and without the role: out of its room.
+    levels["users"].as_object_mut().unwrap().remove(deputy_id.as_str());
+    server.send_state_event_raw("m.room.power_levels", "", levels).await.unwrap();
+    let mut tries = 0;
+    while membership(deputy_id.clone()).await == Some(MembershipState::Join) {
+        tries += 1;
+        assert!(tries < 100, "the former admin kept the role room");
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert_eq!(membership(member.user_id().unwrap().to_owned()).await, Some(MembershipState::Join));
+}
+
 fn owner_room(session: &Session, id: &str) -> matrix_sdk::Room {
     session.client().get_room(<&matrix_sdk::ruma::RoomId>::try_from(id).unwrap()).unwrap()
 }

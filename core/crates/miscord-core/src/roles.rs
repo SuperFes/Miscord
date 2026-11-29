@@ -7,8 +7,12 @@
 //! server understands. Having the role means being in the room; Miscord
 //! accepts the invite by itself and joins the channels the role opens.
 //! The server's admins are in every role room too, so they can add people.
+//! Miscord keeps them there: whenever an admin's Miscord sees the server's
+//! power levels change, it adds new admins to the role rooms (with the
+//! power to hand the role out) and takes out those who aren't admins any
+//! more and don't hold the role.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Mutex;
 
 use matrix_sdk::deserialized_responses::RawAnySyncOrStrippedState;
@@ -18,7 +22,7 @@ use matrix_sdk::ruma::events::room::power_levels::UserPowerLevel;
 use matrix_sdk::ruma::room::RoomType;
 use matrix_sdk::ruma::serde::Raw;
 use matrix_sdk::ruma::{OwnedRoomId, OwnedUserId, RoomId};
-use matrix_sdk::{Client, Room};
+use matrix_sdk::{Client, Room, RoomMemberships, RoomState};
 use miscord_model::roles::{
     ChannelOverrides, OVERRIDES_EVENT_TYPE, PowerLevels, ROLE_ROOM_TYPE, ROLES_EVENT_TYPE, RolesConfig,
 };
@@ -75,6 +79,8 @@ async fn save(server: &Room, config: &RolesConfig) -> Result<()> {
 #[derive(Default)]
 pub struct RolesCache {
     roles: Mutex<HashMap<String, RolesConfig>>,
+    /// Power level changes already followed: sync can bring one twice.
+    levels_seen: Mutex<HashSet<String>>,
 }
 
 impl RolesCache {
@@ -124,6 +130,18 @@ impl RolesCache {
         self.set(room_id.as_str(), config);
     }
 
+    /// The server's roles when `json` is a new change to the power levels
+    /// of a server with role rooms, whose keyholders may have changed.
+    pub fn power_levels_changed(&self, room_id: &RoomId, json: &str) -> Option<RolesConfig> {
+        let event = serde_json::from_str::<Value>(json).ok()?;
+        if event.get("type")?.as_str()? != "m.room.power_levels" || !event.get("state_key")?.as_str()?.is_empty() {
+            return None;
+        }
+        let config = self.get(room_id.as_str()).filter(|c| c.roles.iter().any(|r| r.room.is_some()))?;
+        let id = event.get("event_id")?.as_str()?.to_owned();
+        self.levels_seen.lock().unwrap().insert(id).then_some(config)
+    }
+
     /// Role rooms of `servers`: room ID → server ID.
     pub fn role_rooms<'a>(&self, servers: impl Iterator<Item = &'a str>) -> HashMap<String, String> {
         let roles = self.roles.lock().unwrap();
@@ -156,7 +174,9 @@ pub async fn create_role_room(client: Client, server: Room, name: String) -> Res
     request.power_level_content_override =
         Some(Raw::new(&json!({ "events_default": 100, "invite": 100, "kick": 100 }))?.cast_unchecked());
     let room = client.create_room(request).await?;
-    for admin in admins(&server).await {
+    let me = server.own_user_id().as_str();
+    for admin in keyholders(&server).await.into_keys().filter(|k| k != me) {
+        let Ok(admin) = OwnedUserId::try_from(admin) else { continue };
         if let Err(e) = room.invite_user_by_id(&admin).await {
             warn!(%admin, "couldn't give an admin the role room: {e}");
         }
@@ -164,50 +184,94 @@ pub async fn create_role_room(client: Client, server: Room, name: String) -> Res
     Ok(room)
 }
 
-/// Everyone else in `server` who may change its roles.
-async fn admins(server: &Room) -> Vec<OwnedUserId> {
+/// Who in `server` may change its roles, with their level there: its
+/// creators and everyone who may send `com.miscord.roles`, us included.
+pub async fn keyholders(server: &Room) -> BTreeMap<String, i64> {
+    let mut keyholders = BTreeMap::new();
     let Ok(levels) = server.power_levels().await else {
-        return Vec::new();
+        return keyholders;
     };
-    let mut admins: BTreeSet<OwnedUserId> = server.creators().unwrap_or_default().into_iter().collect();
-    for user in levels.users.keys() {
+    for creator in server.creators().unwrap_or_default() {
+        keyholders.insert(creator.to_string(), 100);
+    }
+    for (user, level) in &levels.users {
         if levels.user_can_send_state(user, StateEventType::from(ROLES_EVENT_TYPE)) {
-            admins.insert(user.clone());
+            keyholders.entry(user.to_string()).or_insert(i64::from(*level));
         }
     }
-    admins.remove(server.own_user_id());
-    admins.into_iter().collect()
+    keyholders
 }
 
-/// Gives people a role's room, or takes it away. Failures are logged:
-/// the role itself is already in the server's event.
-pub async fn set_role_room_members(role_room: &Room, users: &[OwnedUserId], has: bool) {
-    for user in users {
-        let result = if has {
-            role_room.invite_user_by_id(user).await
-        } else {
-            role_room.kick_user(user, None).await
+/// Puts the right people in each role room: the role's holders and the
+/// server's keyholders. Invites who's missing and takes out the rest, as
+/// far as we may; failures are logged.
+pub async fn sync_role_rooms(config: &RolesConfig, keyholders: &BTreeMap<String, i64>, role_rooms: &[Room]) {
+    for room in role_rooms {
+        let Some(role) = config.role_by_room(room.room_id().as_str()) else {
+            continue;
         };
-        if let Err(e) = result {
-            warn!(%user, room = %role_room.room_id(), "couldn't change who's in the role room: {e}");
+        let want: BTreeSet<String> = keyholders.keys().cloned().chain(config.holders(&role.id)).collect();
+        let members = match room.members(RoomMemberships::JOIN | RoomMemberships::INVITE).await {
+            Ok(members) => members,
+            Err(e) => {
+                warn!(room = %room.room_id(), "couldn't list the role room's members: {e}");
+                continue;
+            }
+        };
+        let have: BTreeSet<String> = members.iter().map(|m| m.user_id().to_string()).collect();
+        let me = room.own_user_id().as_str();
+        for user in want.difference(&have) {
+            let Ok(user) = OwnedUserId::try_from(user.as_str()) else { continue };
+            if let Err(e) = room.invite_user_by_id(&user).await {
+                warn!(%user, room = %room.room_id(), "couldn't add them to the role room: {e}");
+            }
+        }
+        for user in have.difference(&want).filter(|u| *u != me) {
+            let Ok(user) = OwnedUserId::try_from(user.as_str()) else { continue };
+            if let Err(e) = room.kick_user(&user, None).await {
+                warn!(%user, room = %room.room_id(), "couldn't take them out of the role room: {e}");
+            }
         }
     }
+}
+
+/// Follows a change to `server`'s power levels when we're one of its
+/// keyholders: new admins get the role rooms, former ones lose them.
+pub async fn follow_power_levels(server: Room, config: RolesConfig) {
+    let keyholders = keyholders(&server).await;
+    if !keyholders.contains_key(server.own_user_id().as_str()) {
+        return;
+    }
+    let client = server.client();
+    let role_rooms: Vec<Room> = config
+        .roles
+        .iter()
+        .filter_map(|r| client.get_room(&OwnedRoomId::try_from(r.room.as_deref()?).ok()?))
+        .filter(|r| r.state() == RoomState::Joined)
+        .collect();
+    apply(&config, &keyholders, &role_rooms).await;
+    sync_role_rooms(&config, &keyholders, &role_rooms).await;
 }
 
 /// Saves `config` and writes it into the power levels of `rooms`: the
-/// server, its categories and channels, and its role rooms.
+/// server, its categories and channels, and its role rooms, whose members
+/// are then brought in line.
 pub async fn save_and_apply(server: &Room, config: &RolesConfig, rooms: &[Room]) -> Result<()> {
     save(server, config).await?;
-    apply(config, std::slice::from_ref(server)).await;
-    apply(config, rooms).await;
+    let keyholders = keyholders(server).await;
+    apply(config, &keyholders, std::slice::from_ref(server)).await;
+    apply(config, &keyholders, rooms).await;
+    let role_rooms: Vec<Room> = rooms.iter().filter(|r| is_role_room(r)).cloned().collect();
+    sync_role_rooms(config, &keyholders, &role_rooms).await;
     Ok(())
 }
 
 /// Writes the roles into each room's power levels, where we may and
-/// they change. Failures are logged and the rest carry on.
-pub async fn apply(config: &RolesConfig, rooms: &[Room]) {
+/// they change. Failures are logged and the rest carry on. `keyholders`
+/// are the server's, who get the power to hand roles out in role rooms.
+pub async fn apply(config: &RolesConfig, keyholders: &BTreeMap<String, i64>, rooms: &[Room]) {
     for room in rooms {
-        if let Err(e) = apply_to(config, room).await {
+        if let Err(e) = apply_to(config, keyholders, room).await {
             warn!(room = %room.room_id(), "couldn't write roles into power levels: {e}");
         }
     }
@@ -316,7 +380,7 @@ fn write_levels(mut content: Content, pl: &PowerLevels) -> Content {
     content
 }
 
-async fn apply_to(config: &RolesConfig, room: &Room) -> Result<()> {
+async fn apply_to(config: &RolesConfig, keyholders: &BTreeMap<String, i64>, room: &Room) -> Result<()> {
     let Ok(levels) = room.power_levels().await else {
         return Ok(());
     };
@@ -354,6 +418,7 @@ async fn apply_to(config: &RolesConfig, room: &Room) -> Result<()> {
             .unwrap_or(old.state_default);
         new.invite = manage;
         new.kick = manage;
+        role_room_users(&mut new, config, keyholders, manage);
     }
     let new = limit(&old, &new, me.as_str(), mine, &creators);
     if new == old {
@@ -362,6 +427,17 @@ async fn apply_to(config: &RolesConfig, room: &Room) -> Result<()> {
     room.send_state_event_raw("m.room.power_levels", "", Value::Object(write_levels(content, &new)))
         .await?;
     Ok(())
+}
+
+/// A role room's power: its holders at their roles' levels, the server's
+/// keyholders at least at `manage` so they can add and remove people, and
+/// nobody else.
+fn role_room_users(pl: &mut PowerLevels, config: &RolesConfig, keyholders: &BTreeMap<String, i64>, manage: i64) {
+    pl.users.retain(|user, _| config.members.get(user).is_some_and(|roles| !roles.is_empty()));
+    for (user, level) in keyholders {
+        let entry = pl.users.entry(user.clone()).or_insert(0);
+        *entry = (*entry).max(*level).max(manage);
+    }
 }
 
 /// Rooms `user` can no longer get into once they only hold `kept` roles:
@@ -502,6 +578,24 @@ mod tests {
             ])
         );
         assert_eq!((out.ban, out.kick), (50, 20));
+    }
+
+    #[test]
+    fn role_rooms_give_power_to_holders_and_keyholders_only() {
+        let config = RolesConfig {
+            roles: vec![role("mods", "!mods")],
+            members: BTreeMap::from([("@holder:x".into(), vec!["mods".into()]), ("@none:x".into(), vec![])]),
+        };
+        let mut pl = PowerLevels {
+            users: BTreeMap::from([("@demoted:x".into(), 100), ("@holder:x".into(), 50), ("@none:x".into(), 50)]),
+            ..Default::default()
+        };
+        let keyholders = BTreeMap::from([("@admin:x".into(), 100), ("@roles-only:x".into(), 50)]);
+        role_room_users(&mut pl, &config, &keyholders, 80);
+        assert_eq!(
+            pl.users,
+            BTreeMap::from([("@admin:x".into(), 100), ("@holder:x".into(), 50), ("@roles-only:x".into(), 80)])
+        );
     }
 
     #[test]

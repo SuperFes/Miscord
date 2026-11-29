@@ -856,7 +856,8 @@ impl Session {
             let presence = presence.clone();
             async move { presence.handle_sync(&event) }
         });
-        // Servers' looks, whichever part of a sync response they come in.
+        // Servers' looks and roles, whichever part of a sync response they
+        // come in, and changes to who their admins are.
         use matrix_sdk::ruma::events::{AnySyncStateEvent, AnySyncTimelineEvent};
         use matrix_sdk::ruma::serde::Raw;
         let (looks, roles) = (self.looks.clone(), self.roles.clone());
@@ -865,6 +866,9 @@ impl Session {
             async move {
                 looks.handle_event(room.room_id(), event.json().get());
                 roles.handle_event(room.room_id(), event.json().get());
+                if let Some(config) = roles.power_levels_changed(room.room_id(), event.json().get()) {
+                    tokio::spawn(crate::roles::follow_power_levels(room, config));
+                }
             }
         });
         let (looks, roles) = (self.looks.clone(), self.roles.clone());
@@ -873,6 +877,9 @@ impl Session {
             async move {
                 looks.handle_event(room.room_id(), event.json().get());
                 roles.handle_event(room.room_id(), event.json().get());
+                if let Some(config) = roles.power_levels_changed(room.room_id(), event.json().get()) {
+                    tokio::spawn(crate::roles::follow_power_levels(room, config));
+                }
             }
         });
     }
@@ -1166,7 +1173,8 @@ impl Session {
         let encrypted = private || crate::servers::encrypts_channels(&server);
         let room = crate::servers::create_channel(&self.client, open_to, &parent, name, kind, encrypted).await?;
         if let Some(config) = self.roles.get(server_id).filter(|c| !c.roles.is_empty()) {
-            crate::roles::apply(&config, std::slice::from_ref(&room)).await;
+            let keyholders = crate::roles::keyholders(&server).await;
+            crate::roles::apply(&config, &keyholders, std::slice::from_ref(&room)).await;
         }
         let id = room.room_id().to_string();
         self.wait_for_server(server_id, |s| s.all_channels().any(|c| c.room_id == id && c.joined)).await;
@@ -1421,13 +1429,16 @@ impl Session {
         for user in users {
             config.set_role(user, role_id, has);
         }
+        // Storing them also invites them to the role's room, or takes them out.
         self.store_roles(server_id, &config).await?;
-        let Some(role_room) = role.room.as_deref().and_then(|id| self.joined_room(id).ok()) else {
-            return Ok(());
-        };
-        let users: Vec<OwnedUserId> = users.iter().map(|u| OwnedUserId::try_from(u.as_str())).collect::<std::result::Result<_, _>>()?;
-        crate::roles::set_role_room_members(&role_room, &users, has).await;
-        if !has {
+        if !has && role.room.is_some() {
+            // Admins can get into every role-locked room anyway.
+            let keyholders = crate::roles::keyholders(&server).await;
+            let users: Vec<OwnedUserId> = users
+                .iter()
+                .filter(|u| !keyholders.contains_key(u.as_str()))
+                .map(|u| OwnedUserId::try_from(u.as_str()))
+                .collect::<std::result::Result<_, _>>()?;
             let categories: Vec<String> = self
                 .servers
                 .borrow()

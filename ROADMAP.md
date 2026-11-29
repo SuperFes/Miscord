@@ -307,8 +307,10 @@ gets as close as it can and says what's different.
   - [ ] Mentionable roles (`@Moderator`)
   - [ ] Per-channel permission overrides (`com.miscord.overrides`, already
         compiled into power levels; no UI yet)
-  - [ ] New admins join role rooms by themselves (only admins there when
-        a role is made are added to it)
+  - [x] Role rooms follow who the server's admins are: when an admin's
+        Miscord sees the server's power levels change (in any client), new
+        admins are added with the power to hand roles out, and former ones
+        who don't hold the role are taken out
 - [ ] **Members**: per-server nicknames and avatars, kick, ban and unban
       (across the server's channels), timeouts, a member search
 - [ ] **Invites**
