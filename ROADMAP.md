@@ -186,21 +186,46 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
 - [ ] **Quick switcher** (Ctrl+K) and keyboard shortcuts throughout
 - [ ] **Server banner** and server/channel icons shown Armada-style
 
-## 3. Running a server
+## 3. Full server management
 
-Admin and moderator tools, built on the `com.miscord.roles` model in
-`miscord-model/src/roles.rs`.
+Everything Discord lets a server owner do, done the Matrix way. The two
+model servers differently but end up in much the same place: a server is
+a space, a category is a space inside it, a channel is a room listed in
+one, and roles and permissions become power levels (with Miscord's
+`com.miscord.roles` from `miscord-model/src/roles.rs` for names, colours
+and order). Where Matrix can't express a Discord feature exactly, Miscord
+gets as close as it can and says what's different.
 
-- [ ] **Create** servers, categories and channels; the category "+" button
-- [ ] **Reorder** channels and categories by drag and drop (`order` field)
-- [ ] **Channel settings**: name, topic, icon, join rules, slow mode
-- [ ] **Roles editor**: create roles, colours, permissions, assign members,
-      with write-back to `m.room.power_levels` and per-channel overrides
-- [ ] **Moderation**: delete others' messages, kick, ban, timeouts; actions
-      appear in the Activity feed as an audit log
-- [ ] **Invite links** (matrix.to) and a server join/preview screen
+- [ ] **Create**
+  - [ ] A new server (space) from the rail's "+", with a name, icon and
+        starter channels, optionally from a template
+  - [ ] Categories (sub-spaces) and text or voice channels, from the
+        server menu and each category's "+"
+- [ ] **Organize**
+  - [ ] Drag and drop channels and categories into order (`order` on
+        `m.space.child`), and channels from one category to another
+  - [ ] Channels outside any category, at the top like Discord's
+  - [ ] Private channels and categories (invite-only or restricted join
+        rules), shown with a lock; who can see them follows who can join
+  - [ ] Remove a channel from the server, or delete (close and tombstone) it
+- [ ] **Server settings**: name, icon, banner, description, address
+      (alias), welcome/system channel, default notification level, leave
+      or delete the server, hand ownership on
+- [ ] **Channel settings**: name, topic, icon, privacy and join rules,
+      slow mode, per-channel permission overrides, announcement-only
+- [ ] **Roles and permissions**: create, rename, colour and order roles,
+      show them separately in the member list, make them mentionable;
+      a permissions grid written back to `m.room.power_levels` on the
+      server and its channels; assign roles to members
+- [ ] **Members**: per-server nicknames and avatars, kick, ban and unban
+      (across the server's channels), timeouts, a member search
+- [ ] **Invites**: invite people directly, matrix.to invite links, a
+      preview-and-join screen, knock requests to accept or refuse
+- [ ] **Moderation**: delete others' messages (and in bulk), pins by
+      moderators, reports; every action listed in the Activity feed as an
+      audit log
 - [ ] **Server discovery** from the public room directory
-- [ ] Server-wide **notification defaults**
+- [ ] Emoji and stickers per server (done, see Discord feel)
 
 ## 4. Voice and video
 
