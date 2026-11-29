@@ -458,6 +458,8 @@ class _MessageTileState extends State<MessageTile> {
         ),
       ),
     );
+    // Animated avatars and emoji in the message move while it's hovered.
+    tile = Playing(play: _hover, child: tile);
     if (look.chatFont != ChatFont.inter) {
       tile = DefaultTextStyle.merge(
         style: TextStyle(fontFamily: look.chatFont.family),

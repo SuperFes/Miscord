@@ -269,7 +269,9 @@ class _ImageRow extends StatelessWidget {
         children: [
           SizedBox.square(
             dimension: 40,
-            child: MxcImage(mxc: image.url, size: 40, fit: BoxFit.contain, placeholder: const SizedBox.shrink()),
+            child: HoverPlay(
+              child: MxcImage(mxc: image.url, size: 40, fit: BoxFit.contain, placeholder: const SizedBox.shrink()),
+            ),
           ),
           const SizedBox(width: 14),
           Expanded(

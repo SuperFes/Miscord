@@ -2163,3 +2163,25 @@ async fn server_tags_are_worn_and_kept_honest() {
     guest.wear_server_tag(None).await.unwrap();
     assert_eq!(worn(outsider.user_card(&guest_id).await.unwrap()), None);
 }
+
+/// An animated avatar's thumbnail moves when asked for an animated one,
+/// and is a still picture otherwise.
+#[tokio::test(flavor = "multi_thread")]
+async fn animated_thumbnails_move_only_when_asked() {
+    let hs = homeserver_or_skip!();
+    let me = register(&hs, "animated").await;
+    let session = start(&hs, &localpart(&me), &scratch_dir(), true).await;
+    const GIF: &[u8] = include_bytes!("../../../../app/test/fixtures/animated.gif");
+    let url = session.upload_picture(GIF.to_vec(), "avatar.gif").await.unwrap();
+
+    let moving = session.thumbnail(&url, 32, true).await.unwrap();
+    let still = session.thumbnail(&url, 32, false).await.unwrap();
+    // Synapse turns animated pictures into animated WebP (an ANIM chunk),
+    // or keeps the GIF; either way, more than one frame.
+    let animated = |b: &[u8]| {
+        (b.starts_with(b"RIFF") && b.windows(4).any(|w| w == b"ANIM"))
+            || (b.starts_with(b"GIF") && b.windows(3).filter(|w| *w == [0x21, 0xf9, 0x04]).count() > 1)
+    };
+    assert!(animated(&moving), "animated thumbnail starts {:?}", &moving[..16.min(moving.len())]);
+    assert!(!animated(&still), "still thumbnail starts {:?}", &still[..16.min(still.len())]);
+}

@@ -2254,8 +2254,8 @@ impl Session {
         crate::profiles::set_image(&self.client, which, image).await
     }
 
-    pub async fn thumbnail(&self, mxc: &str, size: u32) -> Result<Vec<u8>> {
-        crate::media::thumbnail(&self.client, mxc, size).await
+    pub async fn thumbnail(&self, mxc: &str, size: u32, animated: bool) -> Result<Vec<u8>> {
+        crate::media::thumbnail(&self.client, mxc, size, animated).await
     }
 
     pub async fn attachment(&self, source_json: &str, max_size: Option<u32>) -> Result<Vec<u8>> {

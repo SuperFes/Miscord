@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../media.dart' show HoverPlay;
 import '../rust/api/types.dart';
 import '../presence.dart';
 import '../profiles.dart';
@@ -89,21 +90,23 @@ class UserPanel extends StatelessWidget {
                 onTapUp: onShowProfile == null ? null : (d) => onShowProfile!(d.globalPosition),
                 child: Row(
                   children: [
-                    DecoratedAvatar(
-                      decoration: card?.avatarDecoration,
-                      size: 36,
-                      colors: decorationColors(
-                        theme: card?.themeColors ?? const [],
-                        accent: card?.accentColor,
-                        fallback: c.accent,
-                      ),
-                      child: Avatar(
-                        userId: userId,
-                        name: name,
-                        mxc: profile?.avatarUrl,
+                    HoverPlay(
+                      child: DecoratedAvatar(
+                        decoration: card?.avatarDecoration,
                         size: 36,
-                        presence: statusColor(c, presence),
-                        presenceHollow: presence == PresenceStatus.invisible,
+                        colors: decorationColors(
+                          theme: card?.themeColors ?? const [],
+                          accent: card?.accentColor,
+                          fallback: c.accent,
+                        ),
+                        child: Avatar(
+                          userId: userId,
+                          name: name,
+                          mxc: profile?.avatarUrl,
+                          size: 36,
+                          presence: statusColor(c, presence),
+                          presenceHollow: presence == PresenceStatus.invisible,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 10),

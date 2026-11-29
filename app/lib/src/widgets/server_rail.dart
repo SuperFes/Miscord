@@ -64,15 +64,17 @@ class ServerRail extends StatelessWidget {
               mentions: dmBadgeCount(dm),
               onTap: () => onOpenDm?.call(dm),
               child: SizedBox.expand(
-                child: MxcImage(
-                  mxc: dm.avatarUrl,
-                  size: 48,
-                  placeholder: Container(
-                    color: userColor(dm.roomId),
-                    alignment: Alignment.center,
-                    child: Text(
-                      initials(dm.name ?? '?').characters.take(2).toString(),
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16),
+                child: HoverPlay(
+                  child: MxcImage(
+                    mxc: dm.avatarUrl,
+                    size: 48,
+                    placeholder: Container(
+                      color: userColor(dm.roomId),
+                      alignment: Alignment.center,
+                      child: Text(
+                        initials(dm.name ?? '?').characters.take(2).toString(),
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16),
+                      ),
                     ),
                   ),
                 ),
@@ -94,13 +96,15 @@ class ServerRail extends StatelessWidget {
                     mentions: s.unread.highlights.toInt(),
                     onTap: () => onSelect(s.spaceId),
                     child: SizedBox.expand(
-                      child: MxcImage(
-                        mxc: s.avatarUrl,
-                        size: 48,
-                        placeholder: Center(
-                          child: Text(
-                            initials(s.name ?? s.spaceId),
-                            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                      child: HoverPlay(
+                        child: MxcImage(
+                          mxc: s.avatarUrl,
+                          size: 48,
+                          placeholder: Center(
+                            child: Text(
+                              initials(s.name ?? s.spaceId),
+                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                            ),
                           ),
                         ),
                       ),

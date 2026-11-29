@@ -34,13 +34,17 @@ fn settings(width: u32, height: u32) -> MediaThumbnailSettings {
 }
 
 /// A thumbnail of an `mxc://` URI, such as an avatar, at roughly `size`
-/// pixels square. The server may return a larger image.
-pub async fn thumbnail(client: &Client, mxc: &str, size: u32) -> Result<Vec<u8>> {
+/// pixels square. The server may return a larger image. With `animated`,
+/// an animated GIF or WebP gets a thumbnail that moves too, where the
+/// server can make one (Matrix 1.11).
+pub async fn thumbnail(client: &Client, mxc: &str, size: u32, animated: bool) -> Result<Vec<u8>> {
     let uri = OwnedMxcUri::from(mxc);
     uri.validate().map_err(|e| Error::Media(e.to_string()))?;
+    let mut settings = settings(size, size);
+    settings.animated = animated;
     let request = MediaRequestParameters {
         source: MediaSource::Plain(uri),
-        format: MediaFormat::Thumbnail(settings(size, size)),
+        format: MediaFormat::Thumbnail(settings),
     };
     Ok(client.media().get_media_content(&request, true).await?)
 }

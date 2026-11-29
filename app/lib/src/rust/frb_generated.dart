@@ -473,6 +473,7 @@ abstract class RustLibApi extends BaseApi {
     required MiscordClient that,
     required String mxc,
     required int size,
+    required bool animated,
   });
 
   Future<void> crateApiClientMiscordClientTrackPresence({required MiscordClient that, required List<String> userIds});
@@ -3089,6 +3090,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     required MiscordClient that,
     required String mxc,
     required int size,
+    required bool animated,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -3100,6 +3102,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(mxc, serializer);
           sse_encode_u_32(size, serializer);
+          sse_encode_bool(animated, serializer);
           pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 88, port: port_);
         },
         codec: SseCodec(
@@ -3107,14 +3110,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_AnyhowException,
         ),
         constMeta: kCrateApiClientMiscordClientThumbnailConstMeta,
-        argValues: [that, mxc, size],
+        argValues: [that, mxc, size, animated],
         apiImpl: this,
       ),
     );
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientThumbnailConstMeta =>
-      const TaskConstMeta(debugName: "MiscordClient_thumbnail", argNames: ["that", "mxc", "size"]);
+      const TaskConstMeta(debugName: "MiscordClient_thumbnail", argNames: ["that", "mxc", "size", "animated"]);
 
   @override
   Future<void> crateApiClientMiscordClientTrackPresence({required MiscordClient that, required List<String> userIds}) {
@@ -9930,9 +9933,10 @@ class MiscordClientImpl extends RustOpaque implements MiscordClient {
   Stream<SyncStatus> startSync() => RustLib.instance.api.crateApiClientMiscordClientStartSync(that: this);
 
   /// Image bytes for an `mxc://` URI (an avatar or server icon), scaled
-  /// by the server to about `size` pixels square. Cached locally.
-  Future<Uint8List> thumbnail({required String mxc, required int size}) =>
-      RustLib.instance.api.crateApiClientMiscordClientThumbnail(that: this, mxc: mxc, size: size);
+  /// by the server to about `size` pixels square. Cached locally. With
+  /// `animated`, an animated picture's thumbnail moves too.
+  Future<Uint8List> thumbnail({required String mxc, required int size, required bool animated}) =>
+      RustLib.instance.api.crateApiClientMiscordClientThumbnail(that: this, mxc: mxc, size: size, animated: animated);
 
   /// Follows these people's presence (the ones on screen), instead of
   /// whoever was followed before.

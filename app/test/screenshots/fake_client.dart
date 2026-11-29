@@ -1502,7 +1502,7 @@ class FixtureMedia implements MediaLoader {
   }
 
   @override
-  Future<Uint8List> thumbnail(String mxc, int size) => _file(mxc);
+  Future<Uint8List> thumbnail(String mxc, int size, {bool animated = false}) => _file(mxc);
 
   @override
   Future<Uint8List> attachment(String sourceJson, int? maxSize) => _file(sourceJson);

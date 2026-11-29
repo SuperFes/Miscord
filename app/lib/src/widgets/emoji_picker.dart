@@ -224,11 +224,13 @@ class _EmojiGridState extends State<EmojiGrid> {
                             onTap: () => widget.onPickImage?.call(image),
                             child: Padding(
                               padding: const EdgeInsets.all(6),
-                              child: MxcImage(
-                                mxc: image.url,
-                                size: 28,
-                                fit: BoxFit.contain,
-                                placeholder: const SizedBox.shrink(),
+                              child: HoverPlay(
+                                child: MxcImage(
+                                  mxc: image.url,
+                                  size: 28,
+                                  fit: BoxFit.contain,
+                                  placeholder: const SizedBox.shrink(),
+                                ),
                               ),
                             ),
                           ),

@@ -505,10 +505,12 @@ class ServerBanner extends StatelessWidget {
       child: SizedBox(
         height: height,
         width: double.infinity,
-        child: MxcImage(
-          mxc: mxc,
-          size: 480,
-          placeholder: ColoredBox(color: context.colors.elevated),
+        child: HoverPlay(
+          child: MxcImage(
+            mxc: mxc,
+            size: 480,
+            placeholder: ColoredBox(color: context.colors.elevated),
+          ),
         ),
       ),
     ),
@@ -865,7 +867,7 @@ class _RowShellState extends State<RowShell> {
                       ? [BoxShadow(color: c.accent.withValues(alpha: 0.35), blurRadius: 12, offset: const Offset(0, 2))]
                       : null,
                 ),
-                child: widget.builder(foreground, _hover),
+                child: Playing(play: _hover, child: widget.builder(foreground, _hover)),
               ),
               // Discord's white notch at the sidebar edge for unread channels.
               if (widget.unread && !widget.selected)

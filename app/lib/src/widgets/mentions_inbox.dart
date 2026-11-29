@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../media.dart' show Playing;
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
@@ -375,7 +376,10 @@ class _MentionRowState extends State<_MentionRow> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Avatar(userId: m.senderId, name: m.senderName, mxc: m.senderAvatar, size: 36),
+              Playing(
+                play: _hover,
+                child: Avatar(userId: m.senderId, name: m.senderName, mxc: m.senderAvatar, size: 36),
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

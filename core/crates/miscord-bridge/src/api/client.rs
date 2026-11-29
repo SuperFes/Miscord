@@ -403,10 +403,11 @@ impl MiscordClient {
     }
 
     /// Image bytes for an `mxc://` URI (an avatar or server icon), scaled
-    /// by the server to about `size` pixels square. Cached locally.
-    pub async fn thumbnail(&self, mxc: String, size: u32) -> anyhow::Result<Vec<u8>> {
+    /// by the server to about `size` pixels square. Cached locally. With
+    /// `animated`, an animated picture's thumbnail moves too.
+    pub async fn thumbnail(&self, mxc: String, size: u32, animated: bool) -> anyhow::Result<Vec<u8>> {
         let session = self.session.clone();
-        Ok(on_runtime(async move { session.thumbnail(&mxc, size).await }).await?)
+        Ok(on_runtime(async move { session.thumbnail(&mxc, size, animated).await }).await?)
     }
 
     /// A message attachment from its `source_json`, decrypted if needed.

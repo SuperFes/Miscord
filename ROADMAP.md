@@ -206,7 +206,8 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
         from the server menu and Settings → Your emoji
   - [ ] Rename emoji, edit a pack's name and icon, enable a pack everywhere,
         bulk upload
-  - [ ] Animated custom emoji (they show their first frame for now)
+  - [x] Animated custom emoji, moving while their message or picker cell
+        is hovered (see Extras)
 - [~] **Searchable emoji picker** with names, skin tones and recently used
       (names and search are in `emoji.dart`; the picker doesn't use them yet)
 - [x] **Swipe gestures on phones**, Discord-style: swipe right in a
@@ -292,8 +293,11 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
         per-room name and avatar in member events, the bio and banner
         beside them in `com.miscord.server_profile`; put back when the
         homeserver rewrites them)
-  - [ ] Animated avatars, banners and emoji play on hover (Matrix already
-        allows them; Nitro charges for it)
+  - [x] Animated avatars, banners and emoji play on hover (Matrix already
+        allows them; Nitro charges for it): animated thumbnails (Matrix
+        1.11) rest on their first frame, move while their message, row,
+        rail icon or picker cell is hovered and on an open profile card,
+        and stay still for reduced motion
   - [ ] Super reactions: a burst of the emoji when you react, shown to
         everyone using Miscord
   - [ ] App icons: pick Miscord's icon on the launcher (Android activity

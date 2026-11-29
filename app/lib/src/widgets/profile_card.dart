@@ -360,161 +360,165 @@ class ProfileCardView extends StatelessWidget {
         ),
     ];
 
-    return Material(
-      type: MaterialType.transparency,
-      child: Container(
-        width: sheet || panel ? null : profileCardWidth,
-        clipBehavior: Clip.antiAlias,
-        decoration: ShapeDecoration(
-          shape: themed ? shape : shape.copyWith(side: BorderSide(color: accent?.withValues(alpha: 0.6) ?? c.border)),
-          // The theme's colours edge the card; an accent alone tints its top.
-          gradient: themed
-              ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: theme)
-              : LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color.alphaBlend((accent ?? c.panel).withValues(alpha: 0.28), c.panel), c.panel],
-                ),
-          shadows: sheet || panel
-              ? null
-              : const [BoxShadow(color: Color(0x66000000), blurRadius: 24, offset: Offset(0, 8))],
-        ),
-        // Inside the edge, the theme shows through the card's own colour, so
-        // the app's text still reads on it.
-        padding: themed ? const EdgeInsets.all(3) : null,
-        child: _ThemeWash(
-          colors: themed ? theme : null,
-          shape: shape,
-          child: Stack(
-            children: [
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SizedBox(
-                    height: _bannerHeight,
-                    child: switch ((banner, bannerUrl)) {
-                      (final ImageProvider image, _) => Image(image: image, fit: BoxFit.cover),
-                      (null, final String url) => MxcImage(
-                        mxc: url,
-                        size: profileCardWidth * 2,
-                        placeholder: ColoredBox(color: bannerColor),
-                      ),
-                      _ => ColoredBox(color: bannerColor),
-                    },
+    // An open card plays its animated avatar and banner.
+    return Playing(
+      play: true,
+      child: Material(
+        type: MaterialType.transparency,
+        child: Container(
+          width: sheet || panel ? null : profileCardWidth,
+          clipBehavior: Clip.antiAlias,
+          decoration: ShapeDecoration(
+            shape: themed ? shape : shape.copyWith(side: BorderSide(color: accent?.withValues(alpha: 0.6) ?? c.border)),
+            // The theme's colours edge the card; an accent alone tints its top.
+            gradient: themed
+                ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: theme)
+                : LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color.alphaBlend((accent ?? c.panel).withValues(alpha: 0.28), c.panel), c.panel],
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, _avatarSize / 2 + 8, 16, 16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Flexible(
-                              child: SelectableText(
-                                shown,
-                                style: TextStyle(color: c.text, fontWeight: FontWeight.w800, fontSize: 20),
+            shadows: sheet || panel
+                ? null
+                : const [BoxShadow(color: Color(0x66000000), blurRadius: 24, offset: Offset(0, 8))],
+          ),
+          // Inside the edge, the theme shows through the card's own colour, so
+          // the app's text still reads on it.
+          padding: themed ? const EdgeInsets.all(3) : null,
+          child: _ThemeWash(
+            colors: themed ? theme : null,
+            shape: shape,
+            child: Stack(
+              children: [
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      height: _bannerHeight,
+                      child: switch ((banner, bannerUrl)) {
+                        (final ImageProvider image, _) => Image(image: image, fit: BoxFit.cover),
+                        (null, final String url) => MxcImage(
+                          mxc: url,
+                          size: profileCardWidth * 2,
+                          placeholder: ColoredBox(color: bannerColor),
+                        ),
+                        _ => ColoredBox(color: bannerColor),
+                      },
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, _avatarSize / 2 + 8, 16, 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: SelectableText(
+                                  shown,
+                                  style: TextStyle(color: c.text, fontWeight: FontWeight.w800, fontSize: 20),
+                                ),
                               ),
-                            ),
-                            if (card?.serverTag case final worn?) ...[
-                              const SizedBox(width: 8),
-                              ServerTagChip(tag: worn.tag, size: 12, tooltip: 'Server tag'),
+                              if (card?.serverTag case final worn?) ...[
+                                const SizedBox(width: 8),
+                                ServerTagChip(tag: worn.tag, size: 12, tooltip: 'Server tag'),
+                              ],
                             ],
-                          ],
-                        ),
-                        const SizedBox(height: 2),
-                        Wrap(
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            // A nickname in a server: their own name too.
-                            if (card?.displayName case final global? when name != null && global != name)
-                              Text('$global  ·  ', style: TextStyle(color: c.textMuted, fontSize: 13)),
-                            GestureDetector(
-                              onTap: () => Clipboard.setData(ClipboardData(text: userId)),
-                              child: Tooltip(
-                                message: 'Copy user ID',
-                                child: Text(userId, style: TextStyle(color: c.textMuted, fontSize: 13)),
-                              ),
-                            ),
-                            if (card?.pronouns case final pronouns?)
-                              Text('  ·  $pronouns', style: TextStyle(color: c.textMuted, fontSize: 13)),
-                            if (presence != null)
-                              Text(
-                                '  ·  ${activityLabel(presence)}',
-                                style: TextStyle(color: c.textMuted, fontSize: 13),
-                              ),
-                          ],
-                        ),
-                        if (status != null) ...[const SizedBox(height: 10), _StatusBubble(status: status)],
-                        if (details.isNotEmpty) ...[
-                          const SizedBox(height: 12),
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                            decoration: ShapeDecoration(
-                              color: c.chat.withValues(alpha: 0.7),
-                              shape: context.shapes.surface(8),
-                            ),
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: details),
                           ),
-                        ],
-                        if (onMessage != null || onEdit != null) ...[
-                          const SizedBox(height: 14),
-                          SizedBox(
-                            width: double.infinity,
-                            child: onEdit != null
-                                ? OutlinedButton.icon(
-                                    onPressed: onEdit,
-                                    icon: const Icon(Icons.edit_rounded, size: 18),
-                                    label: const Text('Edit profile'),
-                                  )
-                                : FilledButton.icon(
-                                    onPressed: onMessage,
-                                    style: FilledButton.styleFrom(
-                                      backgroundColor: buttonColor,
-                                      foregroundColor: readableOn(buttonColor),
+                          const SizedBox(height: 2),
+                          Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              // A nickname in a server: their own name too.
+                              if (card?.displayName case final global? when name != null && global != name)
+                                Text('$global  ·  ', style: TextStyle(color: c.textMuted, fontSize: 13)),
+                              GestureDetector(
+                                onTap: () => Clipboard.setData(ClipboardData(text: userId)),
+                                child: Tooltip(
+                                  message: 'Copy user ID',
+                                  child: Text(userId, style: TextStyle(color: c.textMuted, fontSize: 13)),
+                                ),
+                              ),
+                              if (card?.pronouns case final pronouns?)
+                                Text('  ·  $pronouns', style: TextStyle(color: c.textMuted, fontSize: 13)),
+                              if (presence != null)
+                                Text(
+                                  '  ·  ${activityLabel(presence)}',
+                                  style: TextStyle(color: c.textMuted, fontSize: 13),
+                                ),
+                            ],
+                          ),
+                          if (status != null) ...[const SizedBox(height: 10), _StatusBubble(status: status)],
+                          if (details.isNotEmpty) ...[
+                            const SizedBox(height: 12),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                              decoration: ShapeDecoration(
+                                color: c.chat.withValues(alpha: 0.7),
+                                shape: context.shapes.surface(8),
+                              ),
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: details),
+                            ),
+                          ],
+                          if (onMessage != null || onEdit != null) ...[
+                            const SizedBox(height: 14),
+                            SizedBox(
+                              width: double.infinity,
+                              child: onEdit != null
+                                  ? OutlinedButton.icon(
+                                      onPressed: onEdit,
+                                      icon: const Icon(Icons.edit_rounded, size: 18),
+                                      label: const Text('Edit profile'),
+                                    )
+                                  : FilledButton.icon(
+                                      onPressed: onMessage,
+                                      style: FilledButton.styleFrom(
+                                        backgroundColor: buttonColor,
+                                        foregroundColor: readableOn(buttonColor),
+                                      ),
+                                      icon: const Icon(Icons.chat_bubble_rounded, size: 18),
+                                      label: Text('Message $shown', maxLines: 1, overflow: TextOverflow.ellipsis),
                                     ),
-                                    icon: const Icon(Icons.chat_bubble_rounded, size: 18),
-                                    label: Text('Message $shown', maxLines: 1, overflow: TextOverflow.ellipsis),
-                                  ),
-                          ),
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              Positioned(
-                left: 12,
-                top: _bannerHeight - _avatarSize / 2,
-                child: Container(
-                  padding: const EdgeInsets.all(5),
-                  decoration: ShapeDecoration(
-                    shape: context.shapes.avatar(_avatarSize + 10),
-                    color: Color.alphaBlend(
-                      (themed ? theme.first : accent ?? c.panel).withValues(alpha: themed ? 0.35 : 0.2),
-                      c.panel,
+                  ],
+                ),
+                Positioned(
+                  left: 12,
+                  top: _bannerHeight - _avatarSize / 2,
+                  child: Container(
+                    padding: const EdgeInsets.all(5),
+                    decoration: ShapeDecoration(
+                      shape: context.shapes.avatar(_avatarSize + 10),
+                      color: Color.alphaBlend(
+                        (themed ? theme.first : accent ?? c.panel).withValues(alpha: themed ? 0.35 : 0.2),
+                        c.panel,
+                      ),
                     ),
-                  ),
-                  child: DecoratedAvatar(
-                    decoration: card?.avatarDecoration,
-                    size: _avatarSize,
-                    colors: decorationColors(
-                      theme: card?.themeColors ?? const [],
-                      accent: card?.accentColor,
-                      fallback: c.accent,
+                    child: DecoratedAvatar(
+                      decoration: card?.avatarDecoration,
+                      size: _avatarSize,
+                      colors: decorationColors(
+                        theme: card?.themeColors ?? const [],
+                        accent: card?.accentColor,
+                        fallback: c.accent,
+                      ),
+                      playOnShow: true,
+                      child: avatar != null
+                          ? ShapeClip(
+                              shape: context.shapes.avatar(_avatarSize),
+                              child: Image(image: avatar!, width: _avatarSize, height: _avatarSize, fit: BoxFit.cover),
+                            )
+                          : PresenceAvatar(userId: userId, name: shown, mxc: avatarUrl, size: _avatarSize),
                     ),
-                    playOnShow: true,
-                    child: avatar != null
-                        ? ShapeClip(
-                            shape: context.shapes.avatar(_avatarSize),
-                            child: Image(image: avatar!, width: _avatarSize, height: _avatarSize, fit: BoxFit.cover),
-                          )
-                        : PresenceAvatar(userId: userId, name: shown, mxc: avatarUrl, size: _avatarSize),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

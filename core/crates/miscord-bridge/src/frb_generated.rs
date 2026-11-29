@@ -5362,6 +5362,7 @@ fn wire__crate__api__client__MiscordClient_thumbnail_impl(
             >>::sse_decode(&mut deserializer);
             let api_mxc = <String>::sse_decode(&mut deserializer);
             let api_size = <u32>::sse_decode(&mut deserializer);
+            let api_animated = <bool>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| async move {
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
@@ -5387,6 +5388,7 @@ fn wire__crate__api__client__MiscordClient_thumbnail_impl(
                             &*api_that_guard,
                             api_mxc,
                             api_size,
+                            api_animated,
                         )
                         .await?;
                         std::result::Result::Ok(output_ok)

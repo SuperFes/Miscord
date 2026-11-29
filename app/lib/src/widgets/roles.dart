@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../media.dart' show Playing;
 import '../profiles.dart';
 import '../rust/api/types.dart';
 import '../presence.dart';
@@ -391,7 +392,10 @@ class _MemberRowState extends State<_MemberRow> {
                   children: [
                     Opacity(
                       opacity: widget.offline && !_hover ? 0.4 : 1,
-                      child: FlairAvatar(userId: m.userId, name: m.name, mxc: m.avatarUrl, size: 32, play: _hover),
+                      child: Playing(
+                        play: _hover,
+                        child: FlairAvatar(userId: m.userId, name: m.name, mxc: m.avatarUrl, size: 32, play: _hover),
+                      ),
                     ),
                     const SizedBox(width: 10),
                     Flexible(

@@ -371,8 +371,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   Stream<SyncStatus> startSync();
 
   /// Image bytes for an `mxc://` URI (an avatar or server icon), scaled
-  /// by the server to about `size` pixels square. Cached locally.
-  Future<Uint8List> thumbnail({required String mxc, required int size});
+  /// by the server to about `size` pixels square. Cached locally. With
+  /// `animated`, an animated picture's thumbnail moves too.
+  Future<Uint8List> thumbnail({required String mxc, required int size, required bool animated});
 
   /// Follows these people's presence (the ones on screen), instead of
   /// whoever was followed before.

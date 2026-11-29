@@ -281,11 +281,13 @@ class _StickerGridState extends State<StickerGrid> {
                       onTap: () => widget.onPick(s),
                       child: Padding(
                         padding: const EdgeInsets.all(6),
-                        child: MxcImage(
-                          mxc: s.url,
-                          size: 80,
-                          fit: BoxFit.contain,
-                          placeholder: const SizedBox.shrink(),
+                        child: HoverPlay(
+                          child: MxcImage(
+                            mxc: s.url,
+                            size: 80,
+                            fit: BoxFit.contain,
+                            placeholder: const SizedBox.shrink(),
+                          ),
                         ),
                       ),
                     ),

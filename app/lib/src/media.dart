@@ -12,8 +12,9 @@ import 'rust/api/types.dart';
 ///
 /// An interface so widgets can be rendered in tests without the Rust core.
 abstract class MediaLoader {
-  /// An `mxc://` URI scaled to about [size] pixels square.
-  Future<Uint8List> thumbnail(String mxc, int size);
+  /// An `mxc://` URI scaled to about [size] pixels square; an animated
+  /// picture's thumbnail moves too when [animated].
+  Future<Uint8List> thumbnail(String mxc, int size, {bool animated = false});
 
   /// A message attachment from its `sourceJson`; [maxSize] asks for a thumbnail.
   Future<Uint8List> attachment(String sourceJson, int? maxSize);
@@ -31,8 +32,8 @@ class ClientMediaLoader implements MediaLoader {
   final MiscordClient client;
 
   @override
-  Future<Uint8List> thumbnail(String mxc, int size) async =>
-      Uint8List.fromList(await client.thumbnail(mxc: mxc, size: size));
+  Future<Uint8List> thumbnail(String mxc, int size, {bool animated = false}) async =>
+      Uint8List.fromList(await client.thumbnail(mxc: mxc, size: size, animated: animated));
 
   @override
   Future<Uint8List> attachment(String sourceJson, int? maxSize) async =>
@@ -140,7 +141,8 @@ class MediaCache {
     return 800;
   }
 
-  Future<ImageProvider?> thumbnail(String mxc, int size) => _get('t:$size:$mxc', () => loader.thumbnail(mxc, size));
+  Future<ImageProvider?> thumbnail(String mxc, int size, {bool animated = false}) =>
+      _get('t:$size:${animated ? 'a:' : ''}$mxc', () => loader.thumbnail(mxc, size, animated: animated));
 
   Future<ImageProvider?> attachment(String sourceJson, int? maxSize) =>
       _get('a:$maxSize:$sourceJson', () => loader.attachment(sourceJson, maxSize));
@@ -181,8 +183,45 @@ class MediaCache {
   }
 }
 
+/// Whether animated pictures below move: avatars, icons, banners and emoji
+/// rest on their first frame until something above plays them, as a
+/// message does while the pointer is over it. Reduced motion keeps them
+/// still regardless.
+class Playing extends InheritedWidget {
+  const Playing({super.key, required this.play, required super.child});
+
+  final bool play;
+
+  static bool of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<Playing>()?.play ?? false;
+
+  @override
+  bool updateShouldNotify(Playing oldWidget) => oldWidget.play != play;
+}
+
+/// Plays the animated pictures in [child] while the pointer is over it.
+class HoverPlay extends StatefulWidget {
+  const HoverPlay({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<HoverPlay> createState() => _HoverPlayState();
+}
+
+class _HoverPlayState extends State<HoverPlay> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) => MouseRegion(
+    onEnter: (_) => setState(() => _hover = true),
+    onExit: (_) => setState(() => _hover = false),
+    child: Playing(play: _hover || Playing.of(context), child: widget.child),
+  );
+}
+
 /// An `mxc://` image filling its box, or [placeholder] while it loads, when
-/// there is no URI, or when it can't be fetched.
+/// there is no URI, or when it can't be fetched. An animated one moves
+/// only while [Playing].
 class MxcImage extends StatefulWidget {
   const MxcImage({
     super.key,
@@ -231,7 +270,7 @@ class _MxcImageState extends State<MxcImage> {
     final key = '$size:$mxc';
     if (key == _key) return;
     _key = key;
-    _image = cache.thumbnail(mxc, size);
+    _image = cache.thumbnail(mxc, size, animated: true);
   }
 
   @override
@@ -243,11 +282,15 @@ class _MxcImageState extends State<MxcImage> {
       builder: (context, snap) {
         final provider = snap.data;
         if (provider == null) return widget.placeholder;
-        return Image(
-          image: provider,
-          fit: widget.fit,
-          gaplessPlayback: true,
-          errorBuilder: (_, _, _) => widget.placeholder,
+        // A paused image shows its first frame and stops there.
+        return TickerMode(
+          enabled: Playing.of(context),
+          child: Image(
+            image: provider,
+            fit: widget.fit,
+            gaplessPlayback: true,
+            errorBuilder: (_, _, _) => widget.placeholder,
+          ),
         );
       },
     );
