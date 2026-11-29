@@ -3,8 +3,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:path_provider/path_provider.dart';
 
+import 'dirs.dart';
 import 'rust/api/client.dart';
 import 'rust/api/types.dart';
 
@@ -48,8 +48,7 @@ class ClientMediaLoader implements MediaLoader {
 /// Folder for attachments downloaded to play or open in another app. They
 /// may be decrypted copies of encrypted files, so it is emptied at startup
 /// (see [clearMediaFiles]) rather than kept as a cache.
-Future<Directory> _mediaDir() async =>
-    Directory('${(await getTemporaryDirectory()).path}${Platform.pathSeparator}miscord-media');
+Future<Directory> _mediaDir() async => Directory('${(await Dirs.runtime()).path}${Platform.pathSeparator}media');
 
 Future<void> _cleared = Future.value();
 

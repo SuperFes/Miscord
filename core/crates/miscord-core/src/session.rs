@@ -49,6 +49,48 @@ const SLIDING_SYNC_READY: &str = "sliding-sync-ready";
 
 /// The message search index, beside the store.
 const SEARCH_INDEX: &str = "search";
+
+/// The SDK's stores that can be fetched again: the timeline and media
+/// caches. They go in the system's cache folder once the app names it.
+const CACHE_STORES: [&str; 2] = ["matrix-sdk-event-cache.sqlite3", "matrix-sdk-media.sqlite3"];
+
+static CACHE_DIR: std::sync::RwLock<Option<PathBuf>> = std::sync::RwLock::new(None);
+
+/// Puts the message and media caches in `dir` (the system's cache folder)
+/// instead of beside the store. Called once at startup, before any session
+/// opens.
+pub fn set_cache_dir(dir: PathBuf) {
+    *CACHE_DIR.write().unwrap() = Some(dir);
+}
+
+/// Where the caches for the store in `data_dir` go.
+fn cache_dir(data_dir: &Path) -> PathBuf {
+    CACHE_DIR.read().unwrap().clone().unwrap_or_else(|| data_dir.join("store"))
+}
+
+/// Moves caches left beside the store by older versions into the cache
+/// folder. A cache that can't be moved is dropped; it fills again.
+fn move_caches(data_dir: &Path) {
+    move_caches_between(&data_dir.join("store"), &cache_dir(data_dir));
+}
+
+fn move_caches_between(store: &Path, cache: &Path) {
+    if store == cache || !store.exists() {
+        return;
+    }
+    let Ok(entries) = std::fs::read_dir(store) else { return };
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        if !CACHE_STORES.iter().any(|c| name.to_string_lossy().starts_with(c)) {
+            continue;
+        }
+        let to = cache.join(&name);
+        let moved = !to.exists() && std::fs::create_dir_all(cache).is_ok() && std::fs::rename(entry.path(), &to).is_ok();
+        if !moved {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+}
 /// Identifies our pushers on the homeserver.
 pub const PUSHER_APP_ID: &str = "app.miscord.miscord";
 
@@ -333,13 +375,14 @@ impl Session {
             Some(key) => SearchIndexStoreKind::EncryptedDirectory(index, key.to_owned()),
             None => SearchIndexStoreKind::UnencryptedDirectory(index),
         };
+        move_caches(data_dir);
         Ok(builder
             .search_index_store(index)
             // Lets the search sweep page back through history.
             .with_enable_automatic_back_pagination(true)
             // OAuth access tokens last minutes; refresh them as they expire.
             .handle_refresh_tokens()
-            .sqlite_store(data_dir.join("store"), passphrase)
+            .sqlite_store_with_cache_path(data_dir.join("store"), cache_dir(data_dir), passphrase)
             // Thread replies get their own timelines and read receipts, and
             // don't make the channel itself unread.
             .with_threading_support(ThreadingSupport::Enabled { with_subscriptions: false })
@@ -2131,8 +2174,7 @@ impl Session {
 /// whatever is left belongs to a session that's no longer saved. The new
 /// device's keys can't share it with the old one's.
 pub fn forget_store(data_dir: &Path) -> Result<()> {
-    for dir in ["store", SEARCH_INDEX] {
-        let dir = data_dir.join(dir);
+    for dir in [data_dir.join("store"), data_dir.join(SEARCH_INDEX), cache_dir(data_dir)] {
         if dir.exists() {
             std::fs::remove_dir_all(dir)?;
         }
@@ -2168,6 +2210,42 @@ pub(crate) fn parse_via(via: &[String]) -> Result<Vec<OwnedServerName>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn caches_move_out_of_the_store_and_the_rest_stays() {
+        let root = std::env::temp_dir().join(format!("miscord-caches-{}", std::process::id()));
+        let (store, cache) = (root.join("data/store"), root.join("cache/matrix"));
+        std::fs::create_dir_all(&store).unwrap();
+        for name in [
+            "matrix-sdk-state.sqlite3",
+            "matrix-sdk-crypto.sqlite3",
+            "matrix-sdk-event-cache.sqlite3",
+            "matrix-sdk-event-cache.sqlite3-wal",
+            "matrix-sdk-media.sqlite3",
+        ] {
+            std::fs::write(store.join(name), name).unwrap();
+        }
+        move_caches_between(&store, &cache);
+        let names = |dir: &Path| {
+            let mut names: Vec<_> =
+                std::fs::read_dir(dir).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect();
+            names.sort();
+            names
+        };
+        assert_eq!(names(&store), ["matrix-sdk-crypto.sqlite3", "matrix-sdk-state.sqlite3"]);
+        assert_eq!(
+            names(&cache),
+            ["matrix-sdk-event-cache.sqlite3", "matrix-sdk-event-cache.sqlite3-wal", "matrix-sdk-media.sqlite3"]
+        );
+        assert_eq!(std::fs::read_to_string(cache.join("matrix-sdk-media.sqlite3")).unwrap(), "matrix-sdk-media.sqlite3");
+
+        // A cache already in place wins; the stale copy is dropped.
+        std::fs::write(store.join("matrix-sdk-media.sqlite3"), "old").unwrap();
+        move_caches_between(&store, &cache);
+        assert!(!store.join("matrix-sdk-media.sqlite3").exists());
+        assert_eq!(std::fs::read_to_string(cache.join("matrix-sdk-media.sqlite3")).unwrap(), "matrix-sdk-media.sqlite3");
+        std::fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn sync_retries_back_off_and_reset() {

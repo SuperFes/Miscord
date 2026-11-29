@@ -753,6 +753,13 @@ pub async fn restore(
     Ok(MiscordClient::new(shared_session(data_dir, session_json, store_passphrase).await?))
 }
 
+/// Puts the message and media caches in `dir`, the system's cache folder.
+/// Call once at startup, before restoring or signing in.
+#[frb(sync)]
+pub fn set_cache_dir(dir: String) {
+    miscord_core::session::set_cache_dir(dir.into());
+}
+
 /// Delete local data without telling the server, for a saved session that
 /// can't be opened. The next sign-in starts clean.
 pub fn forget_local_data(data_dir: String) -> anyhow::Result<()> {

@@ -247,6 +247,41 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
   - [ ] Bots with commands: `/` suggests the commands bots in the room
         offer (MSC4332), and their replies with buttons
 
+- [ ] **Extras, free for everyone.** What Discord sells as Nitro and Armada
+      hands out as Ultra (behind a joke $0 checkout), Miscord just has: no
+      tiers, no upsell, nothing to unlock. The flair is stored in
+      `com.miscord.*` profile fields so other Miscord users see it; other
+      clients see a plain profile
+  - [x] Themes, light mode, accent colours and following the desktop (above)
+  - [ ] Gradient themes, like Nitro's client themes: two or three colours
+        washed across the app's surfaces, built in and in theme files
+  - [ ] Profile themes: two profile colours for a gradient card and banner
+        edge, beside the existing accent
+  - [ ] Avatar decorations and profile effects: frames around an avatar and
+        animated effects on a profile card, from a built-in set (and theme
+        files), shown wherever Miscord draws the avatar
+  - [ ] Nameplates: a picture or gradient behind your name in member lists
+  - [ ] Server tags: wear a server's short tag and badge next to your name
+        everywhere, in the server's colours. Where your flair and the
+        server's meet (your card in its member list, its tag on your name)
+        they're drawn together, as the channel list and user panel do now
+  - [ ] Per-server profiles: a nickname, avatar, banner and bio per server
+        (room member events, with the extras in `com.miscord.*`)
+  - [ ] Animated avatars, banners and emoji play on hover (Matrix already
+        allows them; Nitro charges for it)
+  - [ ] Super reactions: a burst of the emoji when you react, shown to
+        everyone using Miscord
+  - [ ] App icons: pick Miscord's icon on the launcher (Android activity
+        aliases) and the window (desktop)
+  - [ ] Chat font, text size, message density (cozy/compact), saturation and
+        reduced motion
+  - [ ] Translucent, frosted sidebars with the desktop showing through, as
+        the NED editor does
+  - [ ] Custom notification and call sounds, and a soundboard for voice
+        channels
+  - [ ] Upload size, message length and stream quality are the
+        homeserver's limits, shown as such, never a paywall
+
 ## 3. Full server management
 
 Everything Discord lets a server owner do, done the Matrix way. The two
@@ -376,6 +411,11 @@ gets as close as it can and says what's different.
 - [x] Background sync and notification handling on Android
 - [ ] System tray, start minimised, deep links (`matrix:` and matrix.to)
 - [x] Themes: light themes, accent colour choice, following the desktop
+- [x] Files where each system expects them: on Linux, accounts and message
+      stores in `$XDG_DATA_HOME`, settings and themes in `$XDG_CONFIG_HOME`,
+      the message and media caches in `$XDG_CACHE_HOME`, and decrypted
+      attachments opened in other apps in `$XDG_RUNTIME_DIR`; the
+      equivalents on Android, Windows and macOS
 - [ ] Accessibility (screen readers, contrast, scaling) and translations
 - [x] Release builds: AppImage (x86_64, aarch64) and signed Android APKs,
       drafted as a GitHub release from a `v*` tag

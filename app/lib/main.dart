@@ -5,6 +5,7 @@ import 'package:media_kit/media_kit.dart';
 
 import 'src/appearance.dart';
 import 'src/desktop_theme.dart';
+import 'src/dirs.dart';
 import 'src/background.dart';
 import 'src/last_place.dart';
 import 'src/media.dart';
@@ -20,6 +21,7 @@ import 'src/theme.dart';
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   await RustLib.init();
+  await useDirs();
   await initBackgroundDelivery();
   // A push woke the app to fetch a message; there's no window to show.
   if (args.contains('--unifiedpush-bg')) return;

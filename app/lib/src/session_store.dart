@@ -1,9 +1,10 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:path_provider/path_provider.dart';
 
+import 'dirs.dart';
 import 'rust/api/auth.dart' as rust;
 import 'rust/api/client.dart' as rust;
 
@@ -14,7 +15,7 @@ class SessionStore {
   static const _passphraseKey = 'store_passphrase';
   static const _storage = FlutterSecureStorage();
 
-  Future<String> dataDir() async => '${(await getApplicationSupportDirectory()).path}/matrix';
+  Future<String> dataDir() async => '${(await Dirs.data()).path}${Platform.pathSeparator}matrix';
 
   /// The passphrase that encrypts the local sqlite store, created on first use.
   Future<String> passphrase() async {

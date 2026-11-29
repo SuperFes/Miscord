@@ -9,6 +9,7 @@ import 'package:unifiedpush_platform_interface/unifiedpush_platform_interface.da
 import 'package:workmanager/workmanager.dart';
 
 import 'notifications.dart';
+import 'dirs.dart';
 import 'rust/api/client.dart' as rust;
 import 'rust/api/types.dart' show MessageNotification;
 import 'rust/frb_generated.dart';
@@ -241,4 +242,5 @@ Future<void> notifyFromBackground() async {
 Future<void> _ensureRust() async {
   if (RustLib.instance.initialized) return;
   await RustLib.init();
+  await useDirs();
 }

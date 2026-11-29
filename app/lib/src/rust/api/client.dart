@@ -36,6 +36,10 @@ Future<MiscordClient> restore({required String dataDir, required String sessionJ
       storePassphrase: storePassphrase,
     );
 
+/// Puts the message and media caches in `dir`, the system's cache folder.
+/// Call once at startup, before restoring or signing in.
+void setCacheDir({required String dir}) => RustLib.instance.api.crateApiClientSetCacheDir(dir: dir);
+
 /// Delete local data without telling the server, for a saved session that
 /// can't be opened. The next sign-in starts clean.
 Future<void> forgetLocalData({required String dataDir}) =>

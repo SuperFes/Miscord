@@ -51,8 +51,21 @@ fn unique(prefix: &str) -> String {
     format!("{prefix}{now}x{}", N.fetch_add(1, Ordering::SeqCst))
 }
 
+/// A folder for a test's stores, under one parent so they don't litter the
+/// temp folder. Sessions outlive the test functions, so instead of each
+/// test cleaning up, the first call clears out earlier runs' folders.
 fn scratch_dir() -> PathBuf {
-    let dir = std::env::temp_dir().join(unique("miscord-test-"));
+    static CLEARED: std::sync::Once = std::sync::Once::new();
+    let parent = std::env::temp_dir().join("miscord-tests");
+    CLEARED.call_once(|| {
+        let stale = SystemTime::now() - std::time::Duration::from_secs(60 * 60);
+        for entry in std::fs::read_dir(&parent).into_iter().flatten().flatten() {
+            if entry.metadata().and_then(|m| m.modified()).is_ok_and(|t| t < stale) {
+                let _ = std::fs::remove_dir_all(entry.path());
+            }
+        }
+    });
+    let dir = parent.join(unique(""));
     std::fs::create_dir_all(&dir).unwrap();
     dir
 }
