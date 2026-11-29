@@ -3,23 +3,30 @@ import 'package:material_ui/material_ui.dart';
 import '../rust/api/types.dart';
 import '../presence.dart';
 import '../theme.dart';
+import '../themes.dart' show legible;
 import 'avatar.dart';
 import 'notify_menu.dart' show showContextMenu;
 
-/// Colour for a role: its own, else a default for the built-in ones.
+/// Colour for a role: its own, else a default for the built-in ones, made
+/// readable in the theme.
 Color roleColor(BuildContext context, MemberRole role) {
   final c = context.colors;
-  return parseHexColor(role.color) ??
+  final color =
+      parseHexColor(role.color) ??
       switch (role.name) {
         'Owner' => c.warning,
         'Admin' => const Color(0xFFF47FB0),
         'Moderator' => const Color(0xFF7FB8F4),
         _ => c.textMuted,
       };
+  return legible(color, c.chat);
 }
 
 /// A server role's colour, or the muted text colour for none.
-Color serverRoleColor(BuildContext context, ServerRole role) => parseHexColor(role.color) ?? context.colors.textMuted;
+Color serverRoleColor(BuildContext context, ServerRole role) => switch (parseHexColor(role.color)) {
+  final color? => legible(color, context.colors.chat),
+  null => context.colors.textMuted,
+};
 
 /// A "Roles" submenu with every role that can be handed out, ticked where
 /// [userId] has it; picking one gives it or takes it away.

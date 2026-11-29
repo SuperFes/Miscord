@@ -48,6 +48,7 @@ final sampleServers = ServerList(
       name: 'Nerd Haven',
       avatarUrl: 'mxc://example.org/server0',
       bannerUrl: 'mxc://example.org/landscape',
+      accentColor: '#f47b67',
       channels: [
         _ch('!welcome', 'welcome', topic: 'Start here: rules, roles and how the bridges work'),
         _ch('!announcements', 'announcements'),

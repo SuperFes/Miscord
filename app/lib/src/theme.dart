@@ -2,8 +2,7 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:material_ui/material_ui.dart';
 
-/// Links in messages and embeds.
-const linkColor = Color(0xFF4FA3F7);
+import 'themes.dart' show readableOn;
 
 /// Miscord's colour tokens. Surfaces get darker the further they sit from
 /// the conversation: rail < sidebar < chat.
@@ -26,6 +25,7 @@ class MiscordColors extends ThemeExtension<MiscordColors> {
     required this.mention,
     required this.online,
     required this.warning,
+    required this.link,
   });
 
   final Color rail;
@@ -51,6 +51,9 @@ class MiscordColors extends ThemeExtension<MiscordColors> {
   /// Attention without alarm: unverified sessions, highlighted messages.
   final Color warning;
 
+  /// Links in messages and embeds.
+  final Color link;
+
   static const dark = MiscordColors(
     rail: Color(0xFF0E0F13),
     sidebar: Color(0xFF15161B),
@@ -68,6 +71,7 @@ class MiscordColors extends ThemeExtension<MiscordColors> {
     mention: Color(0xFFF2424B),
     online: Color(0xFF2FC57A),
     warning: Color(0xFFF0B232),
+    link: Color(0xFF4FA3F7),
   );
 
   static const light = MiscordColors(
@@ -87,6 +91,7 @@ class MiscordColors extends ThemeExtension<MiscordColors> {
     mention: Color(0xFFD92F38),
     online: Color(0xFF1FA463),
     warning: Color(0xFFC98A00),
+    link: Color(0xFF1F6FD1),
   );
 
   @override
@@ -107,13 +112,32 @@ class MiscordColors extends ThemeExtension<MiscordColors> {
     mention: mention,
     online: online,
     warning: warning,
+    link: link,
   );
 
   /// These colours with [accent] in place of the app's, and text on it
   /// that stays readable.
-  MiscordColors withAccent(Color accent) => copyWith(
+  MiscordColors withAccent(Color accent) => copyWith(accent: accent, onAccent: readableOn(accent));
+
+  /// These colours with any of [colors] put in their place, by field name.
+  MiscordColors withColors(Map<String, Color> colors) => MiscordColors(
+    rail: colors['rail'] ?? rail,
+    sidebar: colors['sidebar'] ?? sidebar,
+    chat: colors['chat'] ?? chat,
+    panel: colors['panel'] ?? panel,
+    elevated: colors['elevated'] ?? elevated,
+    border: colors['divider'] ?? border,
+    hover: colors['hover'] ?? hover,
+    selected: colors['selected'] ?? selected,
+    text: colors['text'] ?? text,
+    textMuted: colors['textMuted'] ?? textMuted,
+    textFaint: colors['textFaint'] ?? textFaint,
     accent: accent,
-    onAccent: accent.computeLuminance() > 0.5 ? const Color(0xFF16171D) : const Color(0xFFFFFFFF),
+    onAccent: colors['onAccent'] ?? onAccent,
+    mention: colors['mention'] ?? mention,
+    online: colors['online'] ?? online,
+    warning: colors['warning'] ?? warning,
+    link: colors['link'] ?? link,
   );
 
   @override
@@ -137,6 +161,7 @@ class MiscordColors extends ThemeExtension<MiscordColors> {
       mention: l(mention, other.mention),
       online: l(online, other.online),
       warning: l(warning, other.warning),
+      link: l(link, other.link),
     );
   }
 }
@@ -390,9 +415,9 @@ extension MiscordTheme on BuildContext {
   MiscordShapes get shapes => Theme.of(this).extension<MiscordShapes>() ?? const MiscordShapes(ShapeStyle.rounded);
 }
 
-ThemeData buildTheme(Brightness brightness, {ShapeStyle shape = ShapeStyle.rounded}) {
+ThemeData buildTheme(Brightness brightness, {ShapeStyle shape = ShapeStyle.rounded, MiscordColors? colors}) {
   final shapes = MiscordShapes(shape);
-  final c = brightness == Brightness.dark ? MiscordColors.dark : MiscordColors.light;
+  final c = colors ?? (brightness == Brightness.dark ? MiscordColors.dark : MiscordColors.light);
   final scheme = ColorScheme.fromSeed(
     seedColor: c.accent,
     brightness: brightness,

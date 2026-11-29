@@ -38,6 +38,7 @@ import 'package:miscord/src/timeline/timeline_controller.dart';
 import 'package:miscord/src/timeline/uploads.dart';
 import 'package:miscord/src/rust/api/types.dart' show DeviceInfo, NotifyLevel, RoomSettings;
 import 'package:miscord/src/theme.dart';
+import 'package:miscord/src/themes.dart';
 import 'package:miscord/src/timeline/search.dart';
 import 'package:miscord/src/widgets/channel_list.dart';
 import 'package:miscord/src/widgets/new_message_dialog.dart';
@@ -70,8 +71,10 @@ Future<void> _loadFonts() async {
   await _loadFont('monospace', [_monoFont]);
 }
 
-ThemeData _theme([ShapeStyle shape = ShapeStyle.rounded]) {
-  final theme = buildTheme(Brightness.dark, shape: shape);
+ThemeData _theme([ShapeStyle shape = ShapeStyle.rounded, AppTheme theme = AppTheme.miscordDark]) =>
+    _withFonts(buildTheme(theme.brightness, shape: shape, colors: theme.colors));
+
+ThemeData _withFonts(ThemeData theme) {
   return theme.copyWith(
     textTheme: theme.textTheme.apply(fontFamily: 'Inter', fontFamilyFallback: const ['Noto Color Emoji']),
   );
@@ -100,6 +103,7 @@ Future<void> _render(
   Future<void> Function(WidgetTester tester)? then,
   Finder? capture,
   ShapeStyle shape = ShapeStyle.rounded,
+  AppTheme appTheme = AppTheme.miscordDark,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -108,7 +112,7 @@ Future<void> _render(
   await tester.pumpWidget(
     MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: _theme(shape),
+      theme: _theme(shape, appTheme),
       home: DefaultTextStyle.merge(
         style: const TextStyle(fontFamilyFallback: ['Noto Color Emoji']),
         child: HomeScreen(
@@ -613,8 +617,15 @@ void main() {
     });
   }
 
-  testWidgets('settings: shapes', (tester) async {
-    tester.view.physicalSize = const Size(720, 900);
+  for (final id in ['miscord-light', 'nord', 'catppuccin-latte', 'gruvbox-dark', 'fuchsia']) {
+    testWidgets('desktop in the $id theme', (tester) async {
+      final theme = builtInThemes.firstWhere((t) => t.id == id);
+      await _render(tester, const Size(1440, 900), 'theme_$id.png', appTheme: theme);
+    });
+  }
+
+  testWidgets('settings: appearance', (tester) async {
+    tester.view.physicalSize = const Size(720, 1700);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -624,13 +635,13 @@ void main() {
         home: Scaffold(
           body: ListView(
             padding: const EdgeInsets.all(16),
-            children: [AppearanceSection(appearance: Appearance(ShapeStyle.clipped))],
+            children: [AppearanceSection(appearance: Appearance(const AppearanceSettings(shape: ShapeStyle.clipped)))],
           ),
         ),
       ),
     );
     await tester.pump();
-    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/settings_shapes.png'));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/settings_appearance.png'));
   });
 
   testWidgets('narrow desktop: member list collapses', (tester) async {

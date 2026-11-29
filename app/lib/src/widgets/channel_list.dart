@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../media.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
+import '../themes.dart';
 import 'avatar.dart' show parseHexColor;
 import 'notify_menu.dart';
 import 'server_setup.dart';
@@ -25,9 +26,13 @@ class ChannelList extends StatefulWidget {
     this.notify,
     this.onEmoji,
     this.actions,
+    this.flair,
   });
 
   final Server server;
+
+  /// Our own colour, which meets the server's at the bottom of the list.
+  final Color? flair;
   final String? selected;
   final ValueChanged<Channel> onSelect;
   final bool activitySelected;
@@ -95,16 +100,22 @@ class _ChannelListState extends State<ChannelList> {
 
   @override
   Widget build(BuildContext context) {
-    // A server's accent colour tints its channel list, Armada-style.
-    final accent = parseHexColor(widget.server.accentColor);
-    if (accent == null) return _list(context);
+    // A server's accent colour tints its channel list, Armada-style, in
+    // a shade that suits our theme, and washes into our own colour.
+    final raw = parseHexColor(widget.server.accentColor);
+    if (raw == null) return _list(context);
+    final c = context.colors;
+    final accent = serverColor(raw, c);
     final theme = Theme.of(context);
     return Theme(
       data: theme.copyWith(
-        extensions: [context.colors.withAccent(accent), context.shapes],
+        extensions: [c.withAccent(accent), context.shapes],
         colorScheme: theme.colorScheme.copyWith(primary: accent),
       ),
-      child: Builder(builder: _list),
+      child: DecoratedBox(
+        decoration: BoxDecoration(gradient: flairWash(accent, widget.flair ?? c.accent)),
+        child: Builder(builder: _list),
+      ),
     );
   }
 

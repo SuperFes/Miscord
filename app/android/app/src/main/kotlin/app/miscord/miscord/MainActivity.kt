@@ -1,6 +1,7 @@
 package app.miscord.miscord
 
 import android.content.Intent
+import android.os.Build
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -22,6 +23,19 @@ class MainActivity : FlutterActivity() {
                     }
                     else -> result.notImplemented()
                 }
+            }
+        }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "miscord/desktop").setMethodCallHandler { call, result ->
+            when (call.method) {
+                // The wallpaper's accent, from Android 12.
+                "accentColor" -> result.success(
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        getColor(android.R.color.system_accent1_500).toLong() and 0xFFFFFFFFL
+                    } else {
+                        null
+                    }
+                )
+                else -> result.notImplemented()
             }
         }
         onRedirect(intent)

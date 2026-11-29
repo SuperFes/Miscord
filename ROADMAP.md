@@ -129,7 +129,16 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
       (Discord), Squircle, Clipped (Armada's rounded shapes with a corner
       cut) or Sharp, for icons, avatars, buttons, fields, rows and panels;
       saved per device
-  - [ ] Theme colours and accent choices alongside, and light mode
+  - [x] **Themes**: Miscord Dark and Light plus the NED editor's 28 palettes
+        (Nord, Dracula, Catppuccin, Gruvbox, Solarized, Tokyo Night...), in a
+        gallery of little previews. Sync with desktop goes dark or light with
+        the system, with a theme picked for each; the accent can be the
+        theme's, the desktop's (XDG portal, GNOME, Plasma, Android 12) or
+        your own. Your own themes are JSON files in the config folder
+        (docs/themes.md). Role and name colours are adjusted to stay readable
+  - [x] Server colours meet yours: a server's accent is pulled towards the
+        theme, its channel list fades from the server's colour into your
+        profile's, and the user panel's edge runs from one to the other
   - [ ] Sync appearance across devices in `com.miscord.*` account data
 - [x] **Profile cards**: click a name, avatar or member for a popover (a
       sheet on phones) with banner, accent-tinted card, pronouns, status,
@@ -366,7 +375,7 @@ gets as close as it can and says what's different.
       Firebase/Google Play Services: Android stays free of Google
 - [x] Background sync and notification handling on Android
 - [ ] System tray, start minimised, deep links (`matrix:` and matrix.to)
-- [ ] Themes: light theme, accent colour choice (Armada-style pink, etc.)
+- [x] Themes: light themes, accent colour choice, following the desktop
 - [ ] Accessibility (screen readers, contrast, scaling) and translations
 - [x] Release builds: AppImage (x86_64, aarch64) and signed Android APKs,
       drafted as a GitHub release from a `v*` tag

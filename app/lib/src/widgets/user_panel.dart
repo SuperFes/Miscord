@@ -22,6 +22,8 @@ class UserPanel extends StatelessWidget {
     this.onEditProfile,
     this.presence = PresenceStatus.online,
     this.onPresence,
+    this.serverFlair,
+    this.flair,
   });
 
   final String userId;
@@ -44,6 +46,11 @@ class UserPanel extends StatelessWidget {
   final PresenceStatus presence;
   final ValueChanged<PresenceStatus>? onPresence;
 
+  /// The open server's colour, which runs into ours ([flair]) along the
+  /// panel's edge.
+  final Color? serverFlair;
+  final Color? flair;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -58,13 +65,16 @@ class UserPanel extends StatelessWidget {
       ),
     );
 
-    return Container(
+    const shadows = [BoxShadow(color: Color(0x40000000), blurRadius: 16, offset: Offset(0, 4))];
+    final panel = Container(
       height: 56,
       padding: const EdgeInsets.only(left: 8, right: 4),
       decoration: ShapeDecoration(
         color: c.panel,
-        shape: context.shapes.surface(12).copyWith(side: BorderSide(color: c.border)),
-        shadows: const [BoxShadow(color: Color(0x40000000), blurRadius: 16, offset: Offset(0, 4))],
+        shape: serverFlair == null
+            ? context.shapes.surface(12).copyWith(side: BorderSide(color: c.border))
+            : context.shapes.surface(10.5),
+        shadows: serverFlair == null ? shadows : null,
       ),
       child: Row(
         children: [
@@ -164,6 +174,17 @@ class UserPanel extends StatelessWidget {
           ),
         ],
       ),
+    );
+    final server = serverFlair;
+    if (server == null) return panel;
+    return Container(
+      padding: const EdgeInsets.all(1.5),
+      decoration: ShapeDecoration(
+        gradient: LinearGradient(colors: [server, flair ?? c.accent]),
+        shape: context.shapes.surface(12),
+        shadows: shadows,
+      ),
+      child: panel,
     );
   }
 }

@@ -1,7 +1,14 @@
+import 'dart:io';
+
+import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../appearance.dart';
+import '../dirs.dart';
+import '../themes.dart';
+import '../widgets/avatar.dart' show parseHexColor;
+import 'profile_editor.dart' show AccentPicker;
 import '../background.dart';
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
@@ -221,24 +228,223 @@ class _NotificationSettingsState extends State<NotificationSettings> {
       _sectionHeading(context, text, small: small);
 }
 
-/// How the app looks: the shape of icons, buttons and panels.
-class AppearanceSection extends StatelessWidget {
+/// How the app looks: the colour theme, its accent, and the shape of
+/// icons, buttons and panels.
+class AppearanceSection extends StatefulWidget {
   const AppearanceSection({super.key, required this.appearance});
 
   final Appearance appearance;
 
   @override
+  State<AppearanceSection> createState() => _AppearanceSectionState();
+}
+
+class _AppearanceSectionState extends State<AppearanceSection> {
+  late final _accentText = TextEditingController(
+    text: switch (widget.appearance.value.customAccent) {
+      final color? => hexColor(color),
+      null => '',
+    },
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    widget.appearance.addListener(_changed);
+  }
+
+  void _changed() => setState(() {});
+
+  @override
+  void dispose() {
+    widget.appearance.removeListener(_changed);
+    _accentText.dispose();
+    super.dispose();
+  }
+
+  Future<void> _addThemeFile() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final file = await openFile(
+      acceptedTypeGroups: const [
+        XTypeGroup(label: 'Themes', extensions: ['json'], mimeTypes: ['application/json']),
+      ],
+    );
+    if (file == null) return;
+    try {
+      final theme = await widget.appearance.addThemeFile(file.path);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            theme == null
+                ? 'That isn\'t a theme Miscord can read: it needs a background, foreground and accent.'
+                : 'Added ${theme.name}.',
+          ),
+        ),
+      );
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Couldn\'t add it: $e')));
+    }
+  }
+
+  Future<void> _openThemesFolder() async {
+    final dir = await Dirs.themes();
+    await dir.create(recursive: true);
+    await launchUrl(Uri.directory(dir.path));
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final appearance = widget.appearance;
     final c = context.colors;
+    final s = appearance.value;
+    final syncing = s.theme == syncTheme;
+    final showing = Theme.of(context).brightness;
+    final desktopAccent = appearance.desktop?.value;
+    Text detail(String text) => Text(text, style: TextStyle(color: c.textMuted, height: 1.4));
+
+    bool selected(AppTheme theme) =>
+        syncing ? theme.id == (theme.brightness == Brightness.dark ? s.darkTheme : s.lightTheme) : theme.id == s.theme;
+    void pick(AppTheme theme) {
+      if (!syncing) {
+        appearance.setTheme(theme.id);
+      } else if (theme.brightness == Brightness.dark) {
+        appearance.setDarkTheme(theme.id);
+      } else {
+        appearance.setLightTheme(theme.id);
+      }
+    }
+
+    Widget gallery(String heading, Brightness brightness) {
+      final themes = [
+        for (final t in appearance.themes)
+          if (t.brightness == brightness) t,
+      ];
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 12),
+          _sectionHeading(context, heading, small: true),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final across = (constraints.maxWidth / 130).floor().clamp(2, 6);
+              final width = (constraints.maxWidth - 10 * (across - 1)) / across;
+              return Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  for (final theme in themes)
+                    SizedBox(
+                      width: width,
+                      child: ThemeChoice(theme: theme, selected: selected(theme), onTap: () => pick(theme)),
+                    ),
+                ],
+              );
+            },
+          ),
+        ],
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _sectionHeading(context, 'Appearance'),
-        _sectionHeading(context, 'Shapes', small: true),
-        Text(
-          'How icons, avatars, buttons and panels are cut, on this device.',
-          style: TextStyle(color: c.textMuted, height: 1.4),
+        _sectionHeading(context, 'Theme', small: true),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: syncing,
+          onChanged: (on) =>
+              appearance.setTheme(on ? syncTheme : (showing == Brightness.dark ? s.darkTheme : s.lightTheme)),
+          title: Text(
+            'Sync with desktop',
+            style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+          ),
+          subtitle: detail(
+            syncing
+                ? 'Dark or light as your desktop is. Pick a theme for each.'
+                : 'Turn on to go dark or light with your desktop.',
+          ),
         ),
+        gallery(syncing ? 'When it\'s dark' : 'Dark', Brightness.dark),
+        gallery(syncing ? 'When it\'s light' : 'Light', Brightness.light),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: detail(
+                'Add your own themes as JSON files in the themes folder: a name and colours, at least '
+                'background, foreground and accent.',
+              ),
+            ),
+            const SizedBox(width: 12),
+            TextButton.icon(
+              onPressed: _addThemeFile,
+              icon: const Icon(Icons.add_rounded, size: 18),
+              label: const Text('Add theme file'),
+            ),
+            if (!Platform.isAndroid && !Platform.isIOS)
+              IconButton(
+                tooltip: 'Open themes folder',
+                onPressed: _openThemesFolder,
+                icon: const Icon(Icons.folder_open_rounded, size: 20),
+              ),
+            IconButton(
+              tooltip: 'Reload themes',
+              onPressed: appearance.loadThemeFiles,
+              icon: const Icon(Icons.refresh_rounded, size: 20),
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        _sectionHeading(context, 'Accent colour', small: true),
+        RadioGroup<AccentSource>(
+          groupValue: s.accent,
+          onChanged: (source) {
+            if (source != null) {
+              appearance.setAccent(source, custom: parseHexColor(_accentText.text.trim()) ?? c.accent);
+              if (source == AccentSource.custom && _accentText.text.isEmpty) _accentText.text = hexColor(c.accent);
+            }
+          },
+          child: Column(
+            children: [
+              RadioListTile<AccentSource>(
+                contentPadding: EdgeInsets.zero,
+                value: AccentSource.theme,
+                title: Text('The theme\'s', style: TextStyle(color: c.text)),
+              ),
+              RadioListTile<AccentSource>(
+                contentPadding: EdgeInsets.zero,
+                value: AccentSource.desktop,
+                enabled: desktopAccent != null,
+                title: Text('Your desktop\'s', style: TextStyle(color: c.text)),
+                subtitle: desktopAccent == null ? detail('Your desktop doesn\'t share an accent colour.') : null,
+                secondary: desktopAccent == null ? null : _Dot(color: desktopAccent),
+              ),
+              RadioListTile<AccentSource>(
+                contentPadding: EdgeInsets.zero,
+                value: AccentSource.custom,
+                title: Text('Your own', style: TextStyle(color: c.text)),
+              ),
+            ],
+          ),
+        ),
+        if (s.accent == AccentSource.custom)
+          Padding(
+            padding: const EdgeInsets.only(left: 8, top: 4),
+            child: AccentPicker(
+              enabled: true,
+              value: s.customAccent == null ? null : hexColor(s.customAccent!),
+              text: _accentText,
+              noneLabel: 'The theme\'s',
+              onChanged: (hex) => switch (parseHexColor(hex)) {
+                final color? => appearance.setAccent(AccentSource.custom, custom: color),
+                null => appearance.setAccent(AccentSource.theme),
+              },
+            ),
+          ),
+        const SizedBox(height: 20),
+        _sectionHeading(context, 'Shapes', small: true),
+        detail('How icons, avatars, buttons and panels are cut, on this device.'),
         const SizedBox(height: 12),
         LayoutBuilder(
           builder: (context, constraints) {
@@ -262,7 +468,7 @@ class AppearanceSection extends StatelessWidget {
                       style: style,
                       name: name,
                       like: like,
-                      selected: appearance.value == style,
+                      selected: s.shape == style,
                       onTap: () => appearance.setShape(style),
                     ),
                   ),
@@ -271,6 +477,120 @@ class AppearanceSection extends StatelessWidget {
           },
         ),
       ],
+    );
+  }
+}
+
+class _Dot extends StatelessWidget {
+  const _Dot({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 20,
+    height: 20,
+    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+  );
+}
+
+/// A theme as a little window of Miscord in its colours: the rail, the
+/// channel list with the selected channel, and messages beside an accent
+/// button.
+class ThemeChoice extends StatelessWidget {
+  const ThemeChoice({super.key, required this.theme, required this.selected, required this.onTap});
+
+  final AppTheme theme;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final t = theme.colors;
+    final shapes = context.shapes;
+    Widget line(double width, Color color) => Container(
+      width: width,
+      height: 5,
+      margin: const EdgeInsets.only(bottom: 4),
+      decoration: ShapeDecoration(color: color, shape: shapes.control(3)),
+    );
+    return Semantics(
+      selected: selected,
+      button: true,
+      label: '${theme.name} theme',
+      child: Material(
+        color: c.sidebar,
+        shape: shapes.surface().copyWith(side: BorderSide(color: selected ? c.accent : c.border, width: 2)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                height: 64,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      width: 14,
+                      color: t.rail,
+                      padding: const EdgeInsets.only(top: 6),
+                      alignment: Alignment.topCenter,
+                      child: Container(
+                        width: 8,
+                        height: 8,
+                        decoration: ShapeDecoration(color: t.accent, shape: shapes.icon(8)),
+                      ),
+                    ),
+                    Container(
+                      width: 30,
+                      color: t.sidebar,
+                      padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [line(18, t.textFaint), line(22, t.selected), line(16, t.textFaint)],
+                      ),
+                    ),
+                    Expanded(
+                      child: Container(
+                        color: t.chat,
+                        padding: const EdgeInsets.fromLTRB(6, 8, 6, 6),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            line(28, t.text),
+                            line(44, t.textMuted),
+                            line(20, t.link),
+                            const Spacer(),
+                            Row(
+                              children: [
+                                Expanded(child: line(double.infinity, t.panel)),
+                                const SizedBox(width: 4),
+                                line(12, t.accent),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+                child: Text(
+                  theme.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: c.text, fontWeight: FontWeight.w600, fontSize: 13),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

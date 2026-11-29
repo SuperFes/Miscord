@@ -104,7 +104,7 @@ class LinkPreviewCard extends StatelessWidget {
                     title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: linkColor, fontSize: 15, fontWeight: FontWeight.w600),
+                    style: TextStyle(color: context.colors.link, fontSize: 15, fontWeight: FontWeight.w600),
                   ),
                 ),
               ),

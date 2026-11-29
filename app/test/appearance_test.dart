@@ -1,40 +1,166 @@
+import 'package:dbus/dbus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/appearance.dart';
+import 'package:miscord/src/desktop_theme.dart';
 import 'package:miscord/src/screens/settings_screen.dart';
 import 'package:miscord/src/theme.dart';
+import 'package:miscord/src/themes.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   test('the shape is saved and loaded again', () async {
     SharedPreferences.setMockInitialValues({});
-    expect((await Appearance.load()).value, ShapeStyle.rounded);
+    expect((await Appearance.load()).value.shape, ShapeStyle.rounded);
     await (await Appearance.load()).setShape(ShapeStyle.clipped);
-    expect((await Appearance.load()).value, ShapeStyle.clipped);
+    expect((await Appearance.load()).value.shape, ShapeStyle.clipped);
   });
 
   test('an unknown saved shape falls back to rounded', () async {
     SharedPreferences.setMockInitialValues({'appearance.shape': 'wobbly'});
-    expect((await Appearance.load()).value, ShapeStyle.rounded);
+    expect((await Appearance.load()).value.shape, ShapeStyle.rounded);
+  });
+
+  test('themes and accents are saved and loaded again', () async {
+    SharedPreferences.setMockInitialValues({});
+    final first = await Appearance.load();
+    expect(first.value.theme, syncTheme);
+    await first.setTheme('nord');
+    await first.setLightTheme('one-light');
+    await first.setAccent(AccentSource.custom, custom: const Color(0xFFEB459E));
+    final again = await Appearance.load();
+    expect(again.value.theme, 'nord');
+    expect(again.value.lightTheme, 'one-light');
+    expect(again.value.accent, AccentSource.custom);
+    expect(again.value.customAccent, const Color(0xFFEB459E));
+    await again.setAccent(AccentSource.desktop);
+    expect((await Appearance.load()).value.accent, AccentSource.desktop);
+  });
+
+  test('syncing uses a dark and a light theme, and an accent goes on both', () {
+    final appearance = Appearance(
+      const AppearanceSettings(
+        darkTheme: 'dracula',
+        lightTheme: 'solarized-light',
+        accent: AccentSource.custom,
+        customAccent: Color(0xFF00FF00),
+      ),
+    );
+    final themes = appearance.build();
+    expect(themes.mode, ThemeMode.system);
+    final dark = themes.dark.extension<MiscordColors>()!;
+    final light = themes.light.extension<MiscordColors>()!;
+    expect(dark.chat, const Color(0xFF282A36));
+    expect(light.chat, const Color(0xFFFDF6E3));
+    expect(dark.accent, const Color(0xFF00FF00));
+    expect(light.accent, const Color(0xFF00FF00));
+    expect(dark.onAccent, const Color(0xFF16171D));
+  });
+
+  test('a picked theme shows whatever the desktop is, and unknown ones fall back', () {
+    expect(Appearance(const AppearanceSettings(theme: 'catppuccin-latte')).build().mode, ThemeMode.light);
+    final missing = Appearance(const AppearanceSettings(theme: 'gone')).build();
+    expect(missing.mode, ThemeMode.dark);
+    expect(missing.dark.extension<MiscordColors>()!.chat, MiscordColors.dark.chat);
+  });
+
+  test('the desktop accent follows the desktop', () {
+    final desktop = DesktopTheme();
+    final appearance = Appearance(const AppearanceSettings(accent: AccentSource.desktop), desktop);
+    var changes = 0;
+    appearance.addListener(() => changes++);
+    expect(appearance.accentOverride, isNull);
+    desktop.value = const Color(0xFF3584E4);
+    expect(changes, 1);
+    expect(appearance.build().dark.extension<MiscordColors>()!.accent, const Color(0xFF3584E4));
+  });
+
+  test('every built-in theme reads well', () {
+    for (final theme in builtInThemes) {
+      final c = theme.colors;
+      // Solarized is low contrast by design, at about 4.1.
+      expect(contrast(c.text, c.chat), greaterThan(4), reason: '${theme.name} text');
+      expect(contrast(c.textMuted, c.chat), greaterThan(3), reason: '${theme.name} muted text');
+      expect(contrast(c.onAccent, c.accent), greaterThan(3), reason: '${theme.name} accent');
+      // Surfaces step away from the conversation in order.
+      if (theme.brightness == Brightness.dark) {
+        expect(c.rail.computeLuminance(), lessThanOrEqualTo(c.sidebar.computeLuminance()), reason: theme.name);
+        // Black backgrounds (high contrast) stay black throughout.
+        expect(c.sidebar.computeLuminance(), lessThanOrEqualTo(c.chat.computeLuminance()), reason: theme.name);
+      } else {
+        expect(c.rail.computeLuminance(), lessThan(c.chat.computeLuminance()), reason: theme.name);
+      }
+    }
+    expect(builtInThemes.map((t) => t.id).toSet(), hasLength(builtInThemes.length));
+  });
+
+  test('theme files need a background, foreground and accent', () {
+    final theme = AppTheme.fromJson(
+      'file:mine.json',
+      '{"name": "Mine", "colors": {"background": "#101820", "foreground": "#F2AA4C", "accent": "#F2AA4C", '
+          '"mention": "#ff0000", "rail": "#000000", "nonsense": "blue"}}',
+    )!;
+    expect(theme.name, 'Mine');
+    expect(theme.brightness, Brightness.dark);
+    expect(theme.colors.chat, const Color(0xFF101820));
+    expect(theme.colors.rail, const Color(0xFF000000));
+    expect(theme.colors.mention, const Color(0xFFFF0000));
+    expect(AppTheme.fromJson('x', '{"colors": {"background": "#ffffff"}}'), isNull);
+    expect(AppTheme.fromJson('x', 'not json'), isNull);
+    expect(AppTheme.fromJson('x', '[]'), isNull);
+  });
+
+  test('pastel colours are darkened on light backgrounds until readable', () {
+    const pastel = Color(0xFF7FB8F4);
+    final onLight = legible(pastel, const Color(0xFFFFFFFF));
+    expect(contrast(onLight, const Color(0xFFFFFFFF)), greaterThanOrEqualTo(3));
+    expect(hueDistance(onLight, pastel), lessThan(2));
+    expect(legible(pastel, const Color(0xFF1B1C22)), pastel);
+  });
+
+  test('a server colour is pulled towards the theme but keeps its hue', () {
+    const neon = Color(0xFF00FF40);
+    const pastel = Color(0xFFC6A0F6);
+    final mixed = harmonize(neon, pastel);
+    expect(hueDistance(mixed, neon), lessThanOrEqualTo(15.5));
+    expect(HSLColor.fromColor(mixed).lightness, greaterThan(HSLColor.fromColor(neon).lightness));
+    expect(harmonize(pastel, pastel), pastel);
+  });
+
+  test('desktop accents are read from the portal, GNOME and Plasma', () {
+    expect(
+      portalAccent(DBusVariant(DBusStruct([DBusDouble(1), DBusDouble(0.5), DBusDouble(0)]))),
+      const Color(0xFFFF8000),
+    );
+    expect(portalAccent(DBusStruct([DBusDouble(-1), DBusDouble(-1), DBusDouble(-1)])), isNull);
+    expect(portalAccent(const DBusUint32(1)), isNull);
+    expect(gnomeAccent('teal'), const Color(0xFF2190A4));
+    expect(gnomeAccent('beige'), isNull);
+    expect(kdeAccent('[General]\nColorScheme=BreezeDark\nAccentColor=61,174,233\n'), const Color(0xFF3DAEE9));
+    expect(kdeAccent('[Colors:Selection]\nBackgroundNormal=1,2,3\n'), const Color(0xFF010203));
+    expect(kdeAccent('[General]\nAccentColor=nope\n'), isNull);
   });
 
   testWidgets('picking a shape changes the theme', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final appearance = Appearance();
     await tester.pumpWidget(
-      ValueListenableBuilder<ShapeStyle>(
-        valueListenable: appearance,
-        builder: (context, shape, _) => MaterialApp(
-          theme: buildTheme(Brightness.dark, shape: shape),
-          home: Scaffold(body: AppearanceSection(appearance: appearance)),
+      ListenableBuilder(
+        listenable: appearance,
+        builder: (context, _) => MaterialApp(
+          theme: buildTheme(Brightness.dark, shape: appearance.value.shape),
+          home: Scaffold(
+            body: SingleChildScrollView(child: AppearanceSection(appearance: appearance)),
+          ),
         ),
       ),
     );
+    await tester.scrollUntilVisible(find.text('Squircle'), 200);
     await tester.tap(find.text('Squircle'));
     await tester.pump();
     // MaterialApp eases from one theme to the next.
     await tester.pump(const Duration(milliseconds: 300));
-    expect(appearance.value, ShapeStyle.squircle);
+    expect(appearance.value.shape, ShapeStyle.squircle);
     final context = tester.element(find.byType(AppearanceSection));
     expect(context.shapes.style, ShapeStyle.squircle);
     expect(context.shapes.control(), isA<ContinuousRectangleBorder>());
@@ -55,5 +181,65 @@ void main() {
         expect(border.getOuterPath(const Rect.fromLTWH(0, 0, 40, 40)).getBounds().isEmpty, isFalse);
       }
     }
+  });
+
+  testWidgets('picking themes while syncing sets the dark or light one', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final appearance = Appearance();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: SingleChildScrollView(child: AppearanceSection(appearance: appearance)),
+        ),
+      ),
+    );
+    expect(find.text('WHEN IT\'S DARK'), findsOneWidget);
+    await tester.tap(find.text('Nord'));
+    await tester.scrollUntilVisible(find.text('Gruvbox Light'), 200);
+    await tester.tap(find.text('Gruvbox Light'));
+    await tester.pump();
+    expect(appearance.value.darkTheme, 'nord');
+    expect(appearance.value.lightTheme, 'gruvbox-light');
+    expect(appearance.value.theme, syncTheme);
+
+    // Turning sync off keeps the theme showing (dark here), and picks set it.
+    await tester.scrollUntilVisible(find.text('Sync with desktop'), -200);
+    await tester.tap(find.text('Sync with desktop'));
+    await tester.pump();
+    expect(appearance.value.theme, 'nord');
+    expect(find.text('DARK'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Gruvbox Light'), 200);
+    await tester.tap(find.text('Gruvbox Light'));
+    await tester.pump();
+    expect(appearance.value.theme, 'gruvbox-light');
+  });
+
+  testWidgets('the desktop accent is offered only when there is one', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final desktop = DesktopTheme();
+    final appearance = Appearance(const AppearanceSettings(), desktop);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: SingleChildScrollView(child: AppearanceSection(appearance: appearance)),
+        ),
+      ),
+    );
+    await tester.scrollUntilVisible(find.text('Your desktop\'s'), 200);
+    expect(find.text('Your desktop doesn\'t share an accent colour.'), findsOneWidget);
+    desktop.value = const Color(0xFFE62D42);
+    await tester.pump();
+    expect(find.text('Your desktop doesn\'t share an accent colour.'), findsNothing);
+    await tester.tap(find.text('Your desktop\'s'));
+    await tester.pump();
+    expect(appearance.value.accent, AccentSource.desktop);
+
+    await tester.tap(find.text('Your own'));
+    await tester.pump();
+    expect(appearance.value.accent, AccentSource.custom);
+    await tester.enterText(find.widgetWithText(TextField, '#7c5cff'), '#123456');
+    expect(appearance.value.customAccent, const Color(0xFF123456));
   });
 }

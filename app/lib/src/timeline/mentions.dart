@@ -125,7 +125,7 @@ class MentionBuilder extends MarkdownElementBuilder {
       TextSpan(
         text: label(target, element.textContent),
         style: (parentStyle ?? const TextStyle()).copyWith(
-          color: Color.lerp(colors.accent, Colors.white, 0.55),
+          color: Color.lerp(colors.accent, colors.text, 0.55),
           backgroundColor: colors.accent.withValues(alpha: 0.28),
           fontWeight: FontWeight.w600,
         ),

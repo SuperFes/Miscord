@@ -7,6 +7,7 @@ import '../media.dart';
 import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
+import '../themes.dart' show legible;
 import '../widgets/avatar.dart';
 import '../widgets/emoji_picker.dart';
 import '../widgets/roles.dart';
@@ -267,7 +268,7 @@ class _MessageTileState extends State<MessageTile> {
     final name = displayName(e.sender, e.senderName);
     final role = widget.grouped ? null : widget.actions.memberOf?.call(e.sender)?.role;
     // Like Discord, a role colours the name; without one, a stable per-user colour.
-    final nameColor = role != null ? roleColor(context, role) : userColor(e.sender);
+    final nameColor = role != null ? roleColor(context, role) : legible(userColor(e.sender), c.chat);
     final body = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -563,7 +564,7 @@ MarkdownStyleSheet _markdownStyle(BuildContext context, TextStyle base) {
   final mono = base.copyWith(fontFamily: 'monospace', fontSize: 13.5, backgroundColor: c.rail);
   return MarkdownStyleSheet(
     p: base,
-    a: base.copyWith(color: linkColor),
+    a: base.copyWith(color: c.link),
     code: mono,
     codeblockDecoration: ShapeDecoration(
       color: c.rail,

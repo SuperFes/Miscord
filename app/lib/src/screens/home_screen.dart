@@ -19,7 +19,8 @@ import '../timeline/room_view.dart';
 import '../timeline/search.dart';
 import '../widgets/dm_actions.dart';
 import '../widgets/emoji_picker.dart';
-import '../widgets/avatar.dart' show displayName;
+import '../themes.dart' show serverColor;
+import '../widgets/avatar.dart' show displayName, parseHexColor;
 import '../widgets/channel_list.dart';
 import '../widgets/home_list.dart';
 import '../widgets/mentions_inbox.dart';
@@ -1094,6 +1095,11 @@ class _HomeScreenState extends State<HomeScreen> {
                         status: _card?.status,
                         presence: _presence.status,
                         onPresence: _presence.setStatus,
+                        serverFlair: switch (parseHexColor(_server?.accentColor)) {
+                          final accent? => serverColor(accent, c),
+                          null => null,
+                        },
+                        flair: parseHexColor(_card?.accentColor),
                         onShowProfile: _showOwnProfile,
                         onEditProfile: _editProfile,
                         onSettings: () => Navigator.of(context).push(
@@ -1261,6 +1267,7 @@ class _HomeScreenState extends State<HomeScreen> {
         notify: _notify,
         onEmoji: () => _manageEmoji(ServerEmoji(server.spaceId, server.name ?? 'Server')),
         actions: _serverActions,
+        flair: parseHexColor(_card?.accentColor),
         onActivity: () => _openRoom(
           _OpenRoom(
             roomId: server.spaceId,

@@ -523,7 +523,7 @@ class _AudioAttachmentState extends State<AudioAttachment> with _Playback {
                     dimension: 34,
                     child: IconButton.filled(
                       padding: EdgeInsets.zero,
-                      style: IconButton.styleFrom(backgroundColor: c.accent, foregroundColor: Colors.white),
+                      style: IconButton.styleFrom(backgroundColor: c.accent, foregroundColor: c.onAccent),
                       tooltip: playing ? 'Pause' : 'Play',
                       onPressed: widget.sourceJson == null || loading ? null : _toggle,
                       icon: loading

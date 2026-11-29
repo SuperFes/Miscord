@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:miscord/src/rust/api/types.dart';
 import 'package:miscord/src/theme.dart';
+import 'package:miscord/src/themes.dart';
 import 'package:miscord/src/widgets/channel_list.dart';
 import 'package:miscord/src/widgets/server_rail.dart';
 import 'package:miscord/src/widgets/server_setup.dart';
@@ -113,7 +114,10 @@ void main() {
     final row = tester.widget<AnimatedContainer>(
       find.ancestor(of: find.text('general'), matching: find.byType(AnimatedContainer)).first,
     );
-    expect((row.decoration! as ShapeDecoration).color, const Color(0xFFEB459E));
+    // In a shade suited to the theme: still pink, and nearer its accent.
+    final shown = (row.decoration! as ShapeDecoration).color!;
+    expect(shown, serverColor(const Color(0xFFEB459E), MiscordColors.dark));
+    expect(hueDistance(shown, const Color(0xFFEB459E)), lessThan(10));
   });
 
   testWidgets('renders loose channels, category headers and mention badges', (tester) async {

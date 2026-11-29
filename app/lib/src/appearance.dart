@@ -1,34 +1,223 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'desktop_theme.dart';
+import 'dirs.dart';
 import 'theme.dart';
+import 'themes.dart';
+import 'widgets/avatar.dart' show parseHexColor;
 
 const _shapeKey = 'appearance.shape';
+const _themeKey = 'appearance.theme';
+const _darkThemeKey = 'appearance.dark_theme';
+const _lightThemeKey = 'appearance.light_theme';
+const _accentKey = 'appearance.accent';
 
-/// How the app looks on this device: for now, the shape of its corners.
-class Appearance extends ValueNotifier<ShapeStyle> {
-  Appearance([super.shape = ShapeStyle.rounded]);
+/// The theme setting that follows the desktop between a dark and a light
+/// theme.
+const syncTheme = 'sync';
 
-  /// The saved choice; the default when there's none or it can't be read.
-  static Future<Appearance> load() async {
+/// Where the accent colour comes from.
+enum AccentSource { theme, desktop, custom }
+
+/// How the app looks on this device.
+@immutable
+class AppearanceSettings {
+  const AppearanceSettings({
+    this.shape = ShapeStyle.rounded,
+    this.theme = syncTheme,
+    this.darkTheme = 'miscord-dark',
+    this.lightTheme = 'miscord-light',
+    this.accent = AccentSource.theme,
+    this.customAccent,
+  });
+
+  final ShapeStyle shape;
+
+  /// A theme's id, or [syncTheme] to follow the desktop.
+  final String theme;
+
+  /// The themes used while following the desktop.
+  final String darkTheme;
+  final String lightTheme;
+  final AccentSource accent;
+  final Color? customAccent;
+
+  AppearanceSettings copyWith({
+    ShapeStyle? shape,
+    String? theme,
+    String? darkTheme,
+    String? lightTheme,
+    AccentSource? accent,
+    Color? customAccent,
+  }) => AppearanceSettings(
+    shape: shape ?? this.shape,
+    theme: theme ?? this.theme,
+    darkTheme: darkTheme ?? this.darkTheme,
+    lightTheme: lightTheme ?? this.lightTheme,
+    accent: accent ?? this.accent,
+    customAccent: customAccent ?? this.customAccent,
+  );
+}
+
+/// The appearance settings, the themes there are to pick from and the
+/// desktop's accent; [build] turns them into the app's themes.
+class Appearance extends ValueNotifier<AppearanceSettings> {
+  Appearance([super.settings = const AppearanceSettings(), this.desktop]) {
+    desktop?.addListener(notifyListeners);
+  }
+
+  final DesktopTheme? desktop;
+
+  /// Themes read from files in the themes folder.
+  List<AppTheme> custom = const [];
+
+  List<AppTheme> get themes => [...builtInThemes, ...custom];
+
+  /// The saved choices; defaults for any there are none of or that can't be read.
+  static Future<Appearance> load({DesktopTheme? desktop}) async {
+    var settings = const AppearanceSettings();
     try {
-      final saved = (await SharedPreferences.getInstance()).getString(_shapeKey);
-      return Appearance(ShapeStyle.values.asNameMap()[saved] ?? ShapeStyle.rounded);
+      final prefs = await SharedPreferences.getInstance();
+      final accent = prefs.getString(_accentKey);
+      final custom = accent == null ? null : parseHexColor(accent);
+      settings = AppearanceSettings(
+        shape: ShapeStyle.values.asNameMap()[prefs.getString(_shapeKey)] ?? ShapeStyle.rounded,
+        theme: prefs.getString(_themeKey) ?? syncTheme,
+        darkTheme: prefs.getString(_darkThemeKey) ?? 'miscord-dark',
+        lightTheme: prefs.getString(_lightThemeKey) ?? 'miscord-light',
+        accent: custom != null ? AccentSource.custom : AccentSource.values.asNameMap()[accent] ?? AccentSource.theme,
+        customAccent: custom,
+      );
     } catch (e) {
       debugPrint('appearance: $e');
-      return Appearance();
+    }
+    final appearance = Appearance(settings, desktop);
+    await appearance.loadThemeFiles();
+    return appearance;
+  }
+
+  /// Reads the `.json` themes in the themes folder; ones that can't be read
+  /// are skipped.
+  Future<void> loadThemeFiles() async {
+    try {
+      final dir = await Dirs.themes();
+      if (!await dir.exists()) return;
+      final found = <AppTheme>[];
+      await for (final entry in dir.list()) {
+        if (entry is! File || !entry.path.endsWith('.json')) continue;
+        final id = 'file:${entry.uri.pathSegments.last}';
+        final theme = AppTheme.fromJson(id, await entry.readAsString(), file: entry.path);
+        if (theme == null) {
+          debugPrint('theme ${entry.path} could not be read');
+        } else {
+          found.add(theme);
+        }
+      }
+      custom = found..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      notifyListeners();
+    } catch (e) {
+      debugPrint('themes folder: $e');
     }
   }
 
-  Future<void> setShape(ShapeStyle shape) async {
-    value = shape;
+  /// Copies a theme file into the themes folder and picks it. Returns null
+  /// when it isn't a theme Miscord can read.
+  Future<AppTheme?> addThemeFile(String path) async {
+    final source = File(path);
+    final name = source.uri.pathSegments.last;
+    final theme = AppTheme.fromJson('file:$name', await source.readAsString());
+    if (theme == null) return null;
+    final dir = await Dirs.themes();
+    await dir.create(recursive: true);
+    await source.copy('${dir.path}${Platform.pathSeparator}$name');
+    await loadThemeFiles();
+    await setTheme(theme.id);
+    return theme;
+  }
+
+  AppTheme themeById(String id, Brightness fallback) =>
+      themes.where((t) => t.id == id).firstOrNull ??
+      (fallback == Brightness.dark ? AppTheme.miscordDark : AppTheme.miscordLight);
+
+  /// The accent the settings ask for, when it isn't the theme's own.
+  Color? get accentOverride => switch (value.accent) {
+    AccentSource.theme => null,
+    AccentSource.desktop => desktop?.value,
+    AccentSource.custom => value.customAccent,
+  };
+
+  /// The light and dark themes, and which of them shows.
+  ({ThemeData light, ThemeData dark, ThemeMode mode}) build() {
+    final s = value;
+    final AppTheme light;
+    final AppTheme dark;
+    final ThemeMode mode;
+    if (s.theme == syncTheme) {
+      light = themeById(s.lightTheme, Brightness.light);
+      dark = themeById(s.darkTheme, Brightness.dark);
+      mode = ThemeMode.system;
+    } else {
+      final theme = themeById(s.theme, Brightness.dark);
+      light = dark = theme;
+      mode = theme.brightness == Brightness.dark ? ThemeMode.dark : ThemeMode.light;
+    }
+    ThemeData data(AppTheme theme) {
+      final accent = accentOverride;
+      return buildTheme(
+        theme.brightness,
+        shape: s.shape,
+        colors: accent == null ? theme.colors : theme.colors.withAccent(accent),
+      );
+    }
+
+    return (light: data(light), dark: data(dark), mode: mode);
+  }
+
+  Future<void> setShape(ShapeStyle shape) => _save(value.copyWith(shape: shape), _shapeKey, shape.name);
+
+  Future<void> setTheme(String id) => _save(value.copyWith(theme: id), _themeKey, id);
+
+  Future<void> setDarkTheme(String id) => _save(value.copyWith(darkTheme: id), _darkThemeKey, id);
+
+  Future<void> setLightTheme(String id) => _save(value.copyWith(lightTheme: id), _lightThemeKey, id);
+
+  Future<void> setAccent(AccentSource source, {Color? custom}) {
+    final settings = AppearanceSettings(
+      shape: value.shape,
+      theme: value.theme,
+      darkTheme: value.darkTheme,
+      lightTheme: value.lightTheme,
+      accent: source,
+      customAccent: source == AccentSource.custom ? custom ?? value.customAccent : value.customAccent,
+    );
+    final saved = source == AccentSource.custom && settings.customAccent != null
+        ? hexColor(settings.customAccent!)
+        : source.name;
+    return _save(settings, _accentKey, saved);
+  }
+
+  Future<void> _save(AppearanceSettings settings, String key, String saved) async {
+    value = settings;
     try {
-      await (await SharedPreferences.getInstance()).setString(_shapeKey, shape.name);
+      await (await SharedPreferences.getInstance()).setString(key, saved);
     } catch (e) {
       debugPrint('save appearance: $e');
     }
   }
+
+  @override
+  void dispose() {
+    desktop?.removeListener(notifyListeners);
+    super.dispose();
+  }
 }
+
+/// `#rrggbb` for [color].
+String hexColor(Color color) => '#${(color.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
 
 /// Hands the [Appearance] down to the settings that change it.
 class AppearanceScope extends InheritedNotifier<Appearance> {
