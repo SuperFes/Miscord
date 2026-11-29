@@ -10,10 +10,20 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'types.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `visible`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 /// A page of the account's website.
 enum AccountPage { account, sessions }
+
+/// What someone's presence says.
+enum Activity {
+  online,
+  idle,
+
+  /// Do not disturb.
+  busy,
+  offline,
+}
 
 class Category {
   final String spaceId;
@@ -471,6 +481,15 @@ enum NotifyLevel {
   static Future<NotifyLevel> default_() => RustLib.instance.api.crateApiTypesNotifyLevelDefault();
 }
 
+/// Our own status, as chosen.
+enum PresenceStatus {
+  online,
+  idle,
+
+  /// Shown as offline to everyone.
+  invisible,
+}
+
 /// Where link previews are asked for; the homeserver sees each previewed URL.
 enum PreviewLinks {
   off,
@@ -550,6 +569,9 @@ class RoomSummary {
   final LastMessage? lastMessage;
   final BigInt memberCount;
 
+  /// The other person in a one-to-one DM.
+  final String? dmPartner;
+
   const RoomSummary({
     required this.roomId,
     this.name,
@@ -558,6 +580,7 @@ class RoomSummary {
     required this.notify,
     this.lastMessage,
     required this.memberCount,
+    this.dmPartner,
   });
 
   @override
@@ -568,7 +591,8 @@ class RoomSummary {
       unread.hashCode ^
       notify.hashCode ^
       lastMessage.hashCode ^
-      memberCount.hashCode;
+      memberCount.hashCode ^
+      dmPartner.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -581,7 +605,8 @@ class RoomSummary {
           unread == other.unread &&
           notify == other.notify &&
           lastMessage == other.lastMessage &&
-          memberCount == other.memberCount;
+          memberCount == other.memberCount &&
+          dmPartner == other.dmPartner;
 }
 
 /// Whether this session can read encrypted messages.
@@ -799,6 +824,40 @@ class UserCard {
           status == other.status &&
           timeZone == other.timeZone &&
           utcOffsetMinutes == other.utcOffsetMinutes;
+}
+
+/// Someone's presence, as last heard.
+class UserPresence {
+  final String userId;
+  final Activity activity;
+
+  /// When they last did something (ms since the epoch).
+  final BigInt? lastActiveTs;
+  final bool currentlyActive;
+  final String? statusMsg;
+
+  const UserPresence({
+    required this.userId,
+    required this.activity,
+    this.lastActiveTs,
+    required this.currentlyActive,
+    this.statusMsg,
+  });
+
+  @override
+  int get hashCode =>
+      userId.hashCode ^ activity.hashCode ^ lastActiveTs.hashCode ^ currentlyActive.hashCode ^ statusMsg.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is UserPresence &&
+          runtimeType == other.runtimeType &&
+          userId == other.userId &&
+          activity == other.activity &&
+          lastActiveTs == other.lastActiveTs &&
+          currentlyActive == other.currentlyActive &&
+          statusMsg == other.statusMsg;
 }
 
 /// An emoji and a few words, like Discord's custom status.

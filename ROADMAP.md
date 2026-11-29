@@ -166,8 +166,19 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
   - [x] Edited messages found by, and shown with, their newest text
   - [x] On phones, Search in the channel and Home lists, no channel needed
   - [x] Up, Down and Enter through results on desktop
-- [ ] **Presence and status**: online dots, custom status, online/offline
-      split in the member list
+- [x] **Presence and status**: online, idle and Do Not Disturb dots on
+      members, DMs and profile cards; offline members in their own group;
+      "Last seen" on the card. Choose Online, Idle or Invisible from the user
+      menu, kept in the account (`com.miscord.presence`) for every device;
+      online shows as idle while the app is out of sight. Sliding sync
+      carries no presence, so the people on screen are asked about every
+      minute; on servers with presence off (matrix.org) nothing is shown
+  - [ ] Do Not Disturb as a status of our own, silencing notifications
+        (MSC3026 busy, once homeservers accept it; until then a Miscord
+        account flag)
+  - [ ] Idle after a few minutes without input, not just when hidden
+  - [ ] Online count in the server header and invite splash
+  - [ ] Clear the custom status after a chosen time, as Discord does
 - [x] **Custom emoji and stickers** from image packs, in both the spec's
       `m.room.image_pack` and MSC2545's `im.ponies.*` (what Cinny, FluffyChat
       and Nheko packs use): a channel gets your personal pack, packs you

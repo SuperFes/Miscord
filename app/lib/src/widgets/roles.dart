@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../rust/api/types.dart';
+import '../presence.dart';
 import '../theme.dart';
 import 'avatar.dart';
 import 'notify_menu.dart' show showContextMenu;
@@ -120,7 +121,11 @@ class MemberList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final groups = this.groups;
+    final presence = PresenceScope.maybeOf(context);
+    final groups = switch (this.groups) {
+      final groups? when presence != null => splitByPresence(groups, presence),
+      final groups => groups,
+    };
     return Container(
       width: fill ? null : 248,
       margin: fill ? null : const EdgeInsets.fromLTRB(0, 8, 8, 8),
@@ -150,6 +155,7 @@ class MemberList extends StatelessWidget {
                   for (final m in g.members)
                     _MemberRow(
                       member: m,
+                      offline: presence?.of(m.userId)?.activity == Activity.offline,
                       onMessage: m.userId == me || onMessage == null ? null : () => onMessage!(m),
                       onShowProfile: onShowProfile == null ? null : (at) => onShowProfile!(m, at),
                     ),
@@ -161,9 +167,12 @@ class MemberList extends StatelessWidget {
 }
 
 class _MemberRow extends StatefulWidget {
-  const _MemberRow({required this.member, this.onMessage, this.onShowProfile});
+  const _MemberRow({required this.member, this.offline = false, this.onMessage, this.onShowProfile});
 
   final Member member;
+
+  /// Dimmed, like Discord's offline members, until hovered.
+  final bool offline;
   final VoidCallback? onMessage;
   final ValueChanged<Offset>? onShowProfile;
 
@@ -221,7 +230,10 @@ class _MemberRowState extends State<_MemberRow> {
             ),
             child: Row(
               children: [
-                Avatar(userId: m.userId, name: m.name, mxc: m.avatarUrl, size: 32),
+                Opacity(
+                  opacity: widget.offline && !_hover ? 0.4 : 1,
+                  child: PresenceAvatar(userId: m.userId, name: m.name, mxc: m.avatarUrl, size: 32),
+                ),
                 const SizedBox(width: 10),
                 Flexible(
                   child: Text(
@@ -229,7 +241,9 @@ class _MemberRowState extends State<_MemberRow> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: role == null ? (_hover ? c.text : c.textMuted) : color,
+                      color: (role == null ? (_hover ? c.text : c.textMuted) : color).withValues(
+                        alpha: widget.offline && !_hover ? 0.4 : 1,
+                      ),
                       fontWeight: FontWeight.w500,
                       fontSize: 15,
                     ),

@@ -25,7 +25,7 @@ use matrix_sdk_ui::room_list_service::State as RoomListState;
 use matrix_sdk_ui::sync_service::{State as ServiceState, SyncService};
 use serde::{Deserialize, Serialize};
 use tokio::sync::{OnceCell, broadcast, watch};
-use tracing::warn;
+use tracing::{debug, warn};
 
 use crate::model::members::MemberGroup;
 use crate::model::spaces::{NotifyLevel, RoomSnapshot};
@@ -199,6 +199,8 @@ pub struct Session {
     search_sweep: AtomicBool,
     privacy: Arc<crate::privacy::Privacy>,
     closed_dms: crate::dms::ClosedDms,
+    presence: Arc<crate::presence::Presences>,
+    presence_handler: AtomicBool,
 }
 
 /// Shared with the notification handler, which outlives a borrow of the session.
@@ -337,6 +339,8 @@ impl Session {
             search_sweep: AtomicBool::new(false),
             privacy: Arc::new(crate::privacy::Privacy::load(data_dir)),
             closed_dms: Default::default(),
+            presence: Default::default(),
+            presence_handler: AtomicBool::new(false),
         }
     }
 
@@ -463,6 +467,7 @@ impl Session {
             }
         } else {
             let sliding = self.sliding_service().await?;
+            self.presence.quiet(&self.client).await;
             self.register_notification_handler().await;
             self.notify.live.store(true, Ordering::SeqCst);
             let synced = match &sliding {
@@ -677,6 +682,10 @@ impl Session {
             }
         }
 
+        // Follow a status chosen on another device.
+        if let Err(e) = self.presence.apply(&self.client).await {
+            debug!("couldn't set presence: {e}");
+        }
         list.invites = invites(&self.client).await;
         crate::dms::apply(&mut list, &self.closed_dms.get(&self.client).await);
         self.servers.send_if_modified(|current| {
@@ -700,20 +709,52 @@ impl Session {
         let backoff = Backoff::new();
         self.notify.live.store(false, Ordering::SeqCst);
         self.register_notification_handler().await;
+        self.register_presence_handler();
+        tokio::select! {
+            result = self.sync_inner(&backoff, &on_state) => result,
+            () = self.follow_presence() => Ok(()),
+        }
+    }
+
+    async fn sync_inner(&self, backoff: &Backoff, on_state: &(impl Fn(SyncState) + Send + Sync)) -> Result<()> {
         let sliding = loop {
             match self.sliding_service().await {
                 Ok(sliding) => break sliding,
                 Err(e) if sync_error_is_fatal(&e) => return Err(e.into()),
-                Err(e) => self.wait_to_retry(&e, &backoff, &on_state).await,
+                Err(e) => self.wait_to_retry(&e, backoff, on_state).await,
             }
         };
         match sliding {
             Some(service) => {
                 let _stop = StopOnDrop(service.clone());
-                self.sync_sliding(&service, &backoff, &on_state).await
+                self.sync_sliding(&service, backoff, on_state).await
             }
-            None => self.sync_v2(&backoff, &on_state).await,
+            None => self.sync_v2(backoff, on_state).await,
         }
+    }
+
+    /// Keeps our presence as chosen, and asks after the people on screen
+    /// every so often.
+    async fn follow_presence(&self) {
+        loop {
+            if let Err(e) = self.presence.apply(&self.client).await {
+                debug!("couldn't set presence: {e}");
+            }
+            self.presence.refresh(&self.client).await;
+            tokio::time::sleep(crate::presence::REFRESH_EVERY).await;
+        }
+    }
+
+    /// Passes presence that `/sync` brings to [`Session::presence_changes`].
+    fn register_presence_handler(&self) {
+        if self.presence_handler.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        let presence = self.presence.clone();
+        self.client.add_event_handler(move |event: matrix_sdk::ruma::events::presence::PresenceEvent| {
+            let presence = presence.clone();
+            async move { presence.handle_sync(&event) }
+        });
     }
 
     /// Once the rooms are in, pages back through recent history in the
@@ -1137,6 +1178,33 @@ impl Session {
     /// A room's pinned messages; see [`RoomTimeline::open_pinned`].
     pub async fn pinned_timeline(&self, room_id: &str, kind: TimelineKind) -> Result<RoomTimeline> {
         Ok(RoomTimeline::open_pinned(&self.joined_room(room_id)?, kind).await?.with_privacy(self.privacy.clone()))
+    }
+
+    /// Our status as chosen; see [`crate::presence`].
+    pub async fn presence_status(&self) -> crate::presence::Status {
+        self.presence.status(&self.client).await
+    }
+
+    pub async fn set_presence_status(&self, status: crate::presence::Status) -> Result<()> {
+        self.presence.set_status(&self.client, status).await
+    }
+
+    /// The app came into sight (`false`) or went out of it (`true`).
+    pub async fn set_away(&self, away: bool) -> Result<()> {
+        self.presence.set_away(&self.client, away).await
+    }
+
+    /// Follows these people's presence, instead of whoever was followed.
+    pub async fn track_presence(&self, user_ids: &[String]) {
+        self.presence.track(&self.client, user_ids).await
+    }
+
+    /// Presence heard so far, and changes from now on.
+    pub fn presence_changes(
+        &self,
+    ) -> (Vec<crate::presence::UserPresence>, broadcast::Receiver<Vec<crate::presence::UserPresence>>) {
+        let changes = self.presence.changes();
+        (self.presence.all(), changes)
     }
 
     /// What reading, typing and links tell others; see [`crate::privacy`].

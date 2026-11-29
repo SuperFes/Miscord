@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../media.dart';
+import '../presence.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import 'avatar.dart';
@@ -253,6 +254,9 @@ class DmAvatar extends StatelessWidget {
         decoration: BoxDecoration(color: userColor(room.roomId), shape: BoxShape.circle),
         child: Icon(Icons.group_rounded, color: Colors.white, size: size * 0.6),
       );
+    }
+    if (room.dmPartner case final partner? when !isGroupDm(room)) {
+      return PresenceAvatar(userId: partner, name: room.name ?? partner, mxc: room.avatarUrl, size: size);
     }
     return Avatar(userId: room.roomId, name: room.name ?? room.roomId, mxc: room.avatarUrl, size: size);
   }

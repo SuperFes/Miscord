@@ -1262,3 +1262,58 @@ async fn sessions_are_listed_renamed_and_signed_out() {
     // A password account has no account page.
     assert!(session.account_page(miscord_core::devices::Page::Account).await.is_none());
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn presence_is_followed_and_chosen() {
+    use matrix_sdk::ruma::api::client::presence::get_presence;
+    use matrix_sdk::ruma::presence::PresenceState;
+    use miscord_core::presence::{Activity, Status};
+    let hs = homeserver_or_skip!();
+    let me = register(&hs, "present").await;
+    let friend = register(&hs, "around").await;
+    let my_id = me.user_id().unwrap().to_owned();
+    let friend_id = friend.user_id().unwrap().to_string();
+    let session = start(&hs, &localpart(&me), &scratch_dir(), true).await;
+
+    // Presence is only shared with people in a room together.
+    let dm = session.start_dm(std::slice::from_ref(&friend_id)).await.unwrap();
+    friend.sync_once(Default::default()).await.unwrap();
+    friend.join_room_by_id(dm.as_str().try_into().unwrap()).await.unwrap();
+    wait_for(&session, "the DM's partner", |list| {
+        list.direct_messages.iter().any(|r| r.room_id == dm && r.dm_partner.as_deref() == Some(friend_id.as_str()))
+    })
+    .await;
+
+    // Sliding sync brings no presence; following someone asks.
+    friend.set_presence(PresenceState::Online, None, true).await.unwrap();
+    let (_, mut changes) = session.presence_changes();
+    session.track_presence(std::slice::from_ref(&friend_id)).await;
+    let heard = tokio::time::timeout(WAIT, async {
+        loop {
+            let batch = changes.recv().await.unwrap();
+            if let Some(p) = batch.into_iter().find(|p| p.user_id == friend_id) {
+                return p;
+            }
+        }
+    })
+    .await
+    .expect("the friend's presence");
+    assert_eq!(heard.activity, Activity::Online);
+
+    // Our own status reaches the server, and stays chosen.
+    let seen_by_friend = || async {
+        let r = friend.send(get_presence::v3::Request::new(my_id.clone())).await.unwrap();
+        Activity::from(&r.presence)
+    };
+    session.set_presence_status(Status::Invisible).await.unwrap();
+    assert_eq!(session.presence_status().await, Status::Invisible);
+    assert_eq!(seen_by_friend().await, Activity::Offline);
+    session.set_presence_status(Status::Idle).await.unwrap();
+    assert_eq!(seen_by_friend().await, Activity::Idle);
+    session.set_presence_status(Status::Online).await.unwrap();
+    assert_eq!(seen_by_friend().await, Activity::Online);
+    session.set_away(true).await.unwrap();
+    assert_eq!(seen_by_friend().await, Activity::Idle);
+    session.set_away(false).await.unwrap();
+    assert_eq!(seen_by_friend().await, Activity::Online);
+}

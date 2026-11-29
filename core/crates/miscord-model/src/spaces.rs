@@ -107,6 +107,8 @@ pub struct RoomSnapshot {
     /// Only filled in for DMs.
     pub last_message: Option<LastMessage>,
     pub member_count: u64,
+    /// The other person in a one-to-one DM.
+    pub dm_partner: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

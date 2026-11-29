@@ -15,8 +15,8 @@ use futures_util::StreamExt;
 
 use crate::api::types::{
     AccountPage, DeviceInfo, LinkPreview, MemberGroup, Mention, MessageNotification, MutualServer, NotifyLevel,
-    PrivacySettings, Profile, ProfileEdit, ProfileImage, Security, ServerList, SessionEvent, SignOut, SyncStatus,
-    UserCard,
+    PresenceStatus, PrivacySettings, Profile, ProfileEdit, ProfileImage, Security, ServerList, SessionEvent, SignOut,
+    SyncStatus, UserCard, UserPresence,
 };
 use crate::frb_generated::StreamSink;
 
@@ -214,6 +214,54 @@ impl MiscordClient {
     pub async fn set_server_notify_level(&self, space_id: String, level: NotifyLevel) -> anyhow::Result<()> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.set_server_notify_level(&space_id, level.into()).await }).await?)
+    }
+
+    /// Presence heard so far, then batches of changes as they come.
+    #[frb(sync)]
+    pub fn watch_presence(&self, sink: StreamSink<Vec<UserPresence>>) {
+        let (now, mut rx) = self.session.presence_changes();
+        RUNTIME.spawn(async move {
+            if sink.add(now.into_iter().map(Into::into).collect()).is_err() {
+                return;
+            }
+            loop {
+                match rx.recv().await {
+                    Ok(batch) => {
+                        if sink.add(batch.into_iter().map(Into::into).collect()).is_err() {
+                            break;
+                        }
+                    }
+                    Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
+                    Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
+                }
+            }
+        });
+    }
+
+    /// Follows these people's presence (the ones on screen), instead of
+    /// whoever was followed before.
+    pub async fn track_presence(&self, user_ids: Vec<String>) {
+        let session = self.session.clone();
+        on_runtime(async move { session.track_presence(&user_ids).await }).await
+    }
+
+    /// Our status as chosen: online, idle or invisible.
+    pub async fn presence_status(&self) -> PresenceStatus {
+        let session = self.session.clone();
+        on_runtime(async move { session.presence_status().await }).await.into()
+    }
+
+    /// Chooses our status, for every device.
+    pub async fn set_presence_status(&self, status: PresenceStatus) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_presence_status(status.into()).await }).await?)
+    }
+
+    /// The app went out of sight (`away`) or came back; online shows as idle
+    /// while it's away.
+    pub async fn set_away(&self, away: bool) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_away(away).await }).await?)
     }
 
     /// What reading, typing and links tell others.

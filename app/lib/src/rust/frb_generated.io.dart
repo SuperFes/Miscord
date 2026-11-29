@@ -120,6 +120,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustStreamSink<List<TimelineDiff>> dco_decode_StreamSink_list_timeline_diff_Sse(dynamic raw);
 
   @protected
+  RustStreamSink<List<UserPresence>> dco_decode_StreamSink_list_user_presence_Sse(dynamic raw);
+
+  @protected
   RustStreamSink<MessageNotification> dco_decode_StreamSink_message_notification_Sse(dynamic raw);
 
   @protected
@@ -139,6 +142,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AccountPage dco_decode_account_page(dynamic raw);
+
+  @protected
+  Activity dco_decode_activity(dynamic raw);
 
   @protected
   bool dco_decode_bool(dynamic raw);
@@ -306,6 +312,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<TimelineEntry> dco_decode_list_timeline_entry(dynamic raw);
 
   @protected
+  List<UserPresence> dco_decode_list_user_presence(dynamic raw);
+
+  @protected
   LoginOptions dco_decode_login_options(dynamic raw);
 
   @protected
@@ -373,6 +382,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PackImage dco_decode_pack_image(dynamic raw);
+
+  @protected
+  PresenceStatus dco_decode_presence_status(dynamic raw);
 
   @protected
   PreviewLinks dco_decode_preview_links(dynamic raw);
@@ -477,6 +489,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   UserCard dco_decode_user_card(dynamic raw);
 
   @protected
+  UserPresence dco_decode_user_presence(dynamic raw);
+
+  @protected
   UserStatus dco_decode_user_status(dynamic raw);
 
   @protected
@@ -573,6 +588,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustStreamSink<List<TimelineDiff>> sse_decode_StreamSink_list_timeline_diff_Sse(SseDeserializer deserializer);
 
   @protected
+  RustStreamSink<List<UserPresence>> sse_decode_StreamSink_list_user_presence_Sse(SseDeserializer deserializer);
+
+  @protected
   RustStreamSink<MessageNotification> sse_decode_StreamSink_message_notification_Sse(SseDeserializer deserializer);
 
   @protected
@@ -592,6 +610,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AccountPage sse_decode_account_page(SseDeserializer deserializer);
+
+  @protected
+  Activity sse_decode_activity(SseDeserializer deserializer);
 
   @protected
   bool sse_decode_bool(SseDeserializer deserializer);
@@ -759,6 +780,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<TimelineEntry> sse_decode_list_timeline_entry(SseDeserializer deserializer);
 
   @protected
+  List<UserPresence> sse_decode_list_user_presence(SseDeserializer deserializer);
+
+  @protected
   LoginOptions sse_decode_login_options(SseDeserializer deserializer);
 
   @protected
@@ -826,6 +850,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PackImage sse_decode_pack_image(SseDeserializer deserializer);
+
+  @protected
+  PresenceStatus sse_decode_presence_status(SseDeserializer deserializer);
 
   @protected
   PreviewLinks sse_decode_preview_links(SseDeserializer deserializer);
@@ -928,6 +955,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   UserCard sse_decode_user_card(SseDeserializer deserializer);
+
+  @protected
+  UserPresence sse_decode_user_presence(SseDeserializer deserializer);
 
   @protected
   UserStatus sse_decode_user_status(SseDeserializer deserializer);
@@ -1041,6 +1071,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_StreamSink_list_timeline_diff_Sse(RustStreamSink<List<TimelineDiff>> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_StreamSink_list_user_presence_Sse(RustStreamSink<List<UserPresence>> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_StreamSink_message_notification_Sse(
     RustStreamSink<MessageNotification> self,
     SseSerializer serializer,
@@ -1063,6 +1096,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_account_page(AccountPage self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_activity(Activity self, SseSerializer serializer);
 
   @protected
   void sse_encode_bool(bool self, SseSerializer serializer);
@@ -1230,6 +1266,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_timeline_entry(List<TimelineEntry> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_user_presence(List<UserPresence> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_login_options(LoginOptions self, SseSerializer serializer);
 
   @protected
@@ -1297,6 +1336,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_pack_image(PackImage self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_presence_status(PresenceStatus self, SseSerializer serializer);
 
   @protected
   void sse_encode_preview_links(PreviewLinks self, SseSerializer serializer);
@@ -1399,6 +1441,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_user_card(UserCard self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_user_presence(UserPresence self, SseSerializer serializer);
 
   @protected
   void sse_encode_user_status(UserStatus self, SseSerializer serializer);

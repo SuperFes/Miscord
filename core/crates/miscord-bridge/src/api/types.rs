@@ -164,6 +164,8 @@ pub struct RoomSummary {
     /// DMs only.
     pub last_message: Option<LastMessage>,
     pub member_count: u64,
+    /// The other person in a one-to-one DM.
+    pub dm_partner: Option<String>,
 }
 
 /// A room, DM or server someone invited us to.
@@ -318,6 +320,7 @@ impl From<snapshot::RoomSummary> for RoomSummary {
                 own: m.own,
             }),
             member_count: r.member_count,
+            dm_partner: r.dm_partner,
         }
     }
 }
@@ -626,4 +629,73 @@ impl From<miscord_core::devices::SignOut> for SignOut {
 pub enum AccountPage {
     Account,
     Sessions,
+}
+
+/// Our own status, as chosen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PresenceStatus {
+    Online,
+    Idle,
+    /// Shown as offline to everyone.
+    Invisible,
+}
+
+impl From<miscord_core::presence::Status> for PresenceStatus {
+    fn from(s: miscord_core::presence::Status) -> Self {
+        use miscord_core::presence::Status as S;
+        match s {
+            S::Online => Self::Online,
+            S::Idle => Self::Idle,
+            S::Invisible => Self::Invisible,
+        }
+    }
+}
+
+impl From<PresenceStatus> for miscord_core::presence::Status {
+    fn from(s: PresenceStatus) -> Self {
+        match s {
+            PresenceStatus::Online => Self::Online,
+            PresenceStatus::Idle => Self::Idle,
+            PresenceStatus::Invisible => Self::Invisible,
+        }
+    }
+}
+
+/// What someone's presence says.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Activity {
+    Online,
+    Idle,
+    /// Do not disturb.
+    Busy,
+    Offline,
+}
+
+/// Someone's presence, as last heard.
+#[derive(Debug, Clone)]
+pub struct UserPresence {
+    pub user_id: String,
+    pub activity: Activity,
+    /// When they last did something (ms since the epoch).
+    pub last_active_ts: Option<u64>,
+    pub currently_active: bool,
+    pub status_msg: Option<String>,
+}
+
+impl From<miscord_core::presence::UserPresence> for UserPresence {
+    fn from(p: miscord_core::presence::UserPresence) -> Self {
+        use miscord_core::presence::Activity as A;
+        Self {
+            user_id: p.user_id,
+            activity: match p.activity {
+                A::Online => Activity::Online,
+                A::Idle => Activity::Idle,
+                A::Busy => Activity::Busy,
+                A::Offline => Activity::Offline,
+            },
+            last_active_ts: p.last_active_ts,
+            currently_active: p.currently_active,
+            status_msg: p.status_msg,
+        }
+    }
 }

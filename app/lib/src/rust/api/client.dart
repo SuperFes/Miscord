@@ -152,6 +152,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Our own pack, which may have no images yet. Its ID is `user`.
   Future<ImagePack> personalPack();
 
+  /// Our status as chosen: online, idle or invisible.
+  Future<PresenceStatus> presenceStatus();
+
   /// What reading, typing and links tell others.
   PrivacySettings privacy();
 
@@ -196,11 +199,18 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// next launch. Re-save it periodically in case tokens rotated.
   String sessionJson();
 
+  /// The app went out of sight (`away`) or came back; online shows as idle
+  /// while it's away.
+  Future<void> setAway({required bool away});
+
   /// When a room notifies: every message, mentions only, or never.
   Future<void> setNotifyLevel({required String roomId, required NotifyLevel level});
 
   /// Pin a message, or with `pinned` false unpin it.
   Future<void> setPinned({required String roomId, required String eventId, required bool pinned});
+
+  /// Chooses our status, for every device.
+  Future<void> setPresenceStatus({required PresenceStatus status});
 
   /// Saves `settings`; open timelines follow them straight away.
   void setPrivacy({required PrivacySettings settings});
@@ -230,6 +240,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// by the server to about `size` pixels square. Cached locally.
   Future<Uint8List> thumbnail({required String mxc, required int size});
 
+  /// Follows these people's presence (the ones on screen), instead of
+  /// whoever was followed before.
+  Future<void> trackPresence({required List<String> userIds});
+
   /// Someone's profile card, fetched from their server.
   Future<UserCard> userCard({required String userId});
 
@@ -241,6 +255,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Stream a room's pinned event IDs: the current ones first, then each change.
   Stream<List<String>> watchPins({required String roomId});
+
+  /// Presence heard so far, then batches of changes as they come.
+  Stream<List<UserPresence>> watchPresence();
 
   /// Stream this session's encryption status: current value first, then changes.
   Stream<Security> watchSecurity();

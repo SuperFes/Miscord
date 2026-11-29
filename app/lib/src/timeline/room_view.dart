@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../links.dart';
 import '../media.dart';
+import '../presence.dart';
 import '../rust/api/client.dart';
 import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
@@ -116,6 +117,9 @@ class _RoomViewState extends State<RoomView> {
   String? _around;
   Object? _error;
   List<MemberGroup>? _members;
+
+  /// Where the members' presence is followed from, once they've loaded.
+  PresenceStore? _presence;
   Map<String, Member> _memberById = const {};
   bool _membersInRooms = true;
   bool _membersInDms = true;
@@ -193,6 +197,7 @@ class _RoomViewState extends State<RoomView> {
 
   @override
   void dispose() {
+    _presence?.unfollow(this);
     widget.membersSwipe?.removeListener(_swipedForMembers);
     _pinsSub?.cancel();
     _controller?.dispose();
@@ -448,6 +453,7 @@ class _RoomViewState extends State<RoomView> {
             for (final m in g.members) m.userId: m,
         };
       });
+      _presence = PresenceScope.read(context)?..follow(this, [..._memberById.keys]);
     } catch (e) {
       debugPrint('members of $roomId: $e');
       if (mounted && widget.roomId == roomId) setState(() => _members = const []);

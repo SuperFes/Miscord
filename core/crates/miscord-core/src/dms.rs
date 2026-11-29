@@ -129,6 +129,7 @@ mod tests {
                 own: false,
             }),
             member_count: 2,
+            dm_partner: None,
         }
     }
 

@@ -1,0 +1,381 @@
+//! Who's online. Our own status (online, idle or invisible) is chosen in
+//! the app and kept in the account (`com.miscord.presence`), so every
+//! Miscord device shows the same; while the app is out of sight, online
+//! drops to idle.
+//!
+//! Other people's presence comes with `/sync`, but sliding sync leaves it
+//! out, so the people on screen (a member list, the DM list) are asked
+//! about directly every so often. Many homeservers (matrix.org among them)
+//! turn presence off and report everyone offline; the app hides presence
+//! until someone, us included, shows up as online.
+
+use std::collections::HashMap;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
+
+use futures_util::StreamExt;
+use matrix_sdk::Client;
+use matrix_sdk::ruma::api::client::presence::get_presence;
+use matrix_sdk::ruma::events::GlobalAccountDataEventType;
+use matrix_sdk::ruma::events::presence::PresenceEvent;
+use matrix_sdk::ruma::presence::PresenceState;
+use matrix_sdk::ruma::{MilliSecondsSinceUnixEpoch, OwnedUserId};
+use serde::{Deserialize, Serialize};
+use tokio::sync::broadcast;
+use tracing::debug;
+
+use crate::session::Result;
+
+const EVENT_TYPE: &str = "com.miscord.presence";
+
+/// How long our own change wins over what the store says, while waiting for
+/// sync to bring it back.
+const WRITE_WINS_FOR: Duration = Duration::from_secs(30);
+
+/// How old a fetched presence may get before it's asked for again.
+const FRESH_FOR: Duration = Duration::from_secs(90);
+
+/// How often the people on screen are checked on.
+pub const REFRESH_EVERY: Duration = Duration::from_secs(60);
+
+/// At most this many people are followed at once; a huge member list
+/// would otherwise mean hundreds of requests a minute.
+const MAX_TRACKED: usize = 150;
+
+/// Requests in flight at once.
+const CONCURRENT: usize = 6;
+
+/// Our own status, as chosen.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Status {
+    #[default]
+    Online,
+    Idle,
+    /// Shown as offline to everyone, while still using the app.
+    Invisible,
+}
+
+#[derive(Default, Serialize, Deserialize)]
+struct Content {
+    #[serde(default)]
+    status: Status,
+}
+
+/// What someone's presence says.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Activity {
+    Online,
+    Idle,
+    /// Do not disturb, from clients and servers that have it.
+    Busy,
+    Offline,
+}
+
+impl From<&PresenceState> for Activity {
+    fn from(state: &PresenceState) -> Self {
+        match state {
+            PresenceState::Online => Activity::Online,
+            PresenceState::Unavailable => Activity::Idle,
+            PresenceState::Offline => Activity::Offline,
+            // MSC3026's `org.matrix.msc3026.busy` and its relatives.
+            other if other.as_str().ends_with("busy") => Activity::Busy,
+            _ => Activity::Online,
+        }
+    }
+}
+
+/// Someone's presence, as last heard.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct UserPresence {
+    pub user_id: String,
+    pub activity: Activity,
+    /// When they last did something (ms since the epoch), if the server says.
+    pub last_active_ts: Option<u64>,
+    /// Using a client right now, rather than just connected.
+    pub currently_active: bool,
+    /// The free-text status the presence API carries; Miscord's own custom
+    /// status lives in the profile instead.
+    pub status_msg: Option<String>,
+}
+
+impl UserPresence {
+    fn new(
+        user_id: String,
+        state: &PresenceState,
+        last_active_ago: Option<Duration>,
+        currently_active: Option<bool>,
+        status_msg: Option<String>,
+    ) -> Self {
+        let now: u64 = MilliSecondsSinceUnixEpoch::now().get().into();
+        Self {
+            user_id,
+            activity: state.into(),
+            last_active_ts: last_active_ago.map(|ago| now.saturating_sub(ago.as_millis() as u64)),
+            currently_active: currently_active.unwrap_or(false),
+            status_msg: status_msg.filter(|s| !s.trim().is_empty()),
+        }
+    }
+
+    /// The same as far as anyone could tell: "last active" times worked out
+    /// from two answers differ by the time between them.
+    fn same(&self, other: &Self) -> bool {
+        let close = match (self.last_active_ts, other.last_active_ts) {
+            (Some(a), Some(b)) => a.abs_diff(b) < 60_000,
+            (a, b) => a == b,
+        };
+        close
+            && self.activity == other.activity
+            && self.currently_active == other.currently_active
+            && self.status_msg == other.status_msg
+    }
+}
+
+/// Presence for a session: our status, and what we've heard of others.
+pub struct Presences {
+    heard: Mutex<HashMap<String, (UserPresence, Instant)>>,
+    tracked: Mutex<Vec<OwnedUserId>>,
+    changes: broadcast::Sender<Vec<UserPresence>>,
+    written: Mutex<Option<(Status, Instant)>>,
+    /// The state last sent, so an unchanged one isn't sent again.
+    applied: Mutex<Option<PresenceState>>,
+    /// The app is out of sight.
+    away: AtomicBool,
+}
+
+impl Default for Presences {
+    fn default() -> Self {
+        Self {
+            heard: Mutex::default(),
+            tracked: Mutex::default(),
+            changes: broadcast::Sender::new(64),
+            written: Mutex::default(),
+            applied: Mutex::default(),
+            away: AtomicBool::new(false),
+        }
+    }
+}
+
+impl Presences {
+    /// Our status as chosen, counting a change of ours sync hasn't brought
+    /// back yet.
+    pub async fn status(&self, client: &Client) -> Status {
+        let stored = stored(client).await;
+        let mut written = self.written.lock().unwrap();
+        match *written {
+            Some((ours, at)) if ours != stored && at.elapsed() < WRITE_WINS_FOR => ours,
+            _ => {
+                *written = None;
+                stored
+            }
+        }
+    }
+
+    /// Chooses our status, for every device.
+    pub async fn set_status(&self, client: &Client, status: Status) -> Result<()> {
+        let raw = matrix_sdk::ruma::serde::Raw::new(&Content { status })?.cast_unchecked();
+        client
+            .account()
+            .set_account_data_raw(GlobalAccountDataEventType::from(EVENT_TYPE), raw)
+            .await?;
+        *self.written.lock().unwrap() = Some((status, Instant::now()));
+        self.apply(client).await
+    }
+
+    /// The app came into or went out of sight; online shows as idle while
+    /// it's away.
+    pub async fn set_away(&self, client: &Client, away: bool) -> Result<()> {
+        self.away.store(away, Ordering::SeqCst);
+        self.apply(client).await
+    }
+
+    /// Tells the homeserver our presence, if it changed: in every sync
+    /// request from now on, and straight away. Called after each sync too,
+    /// to follow a status chosen on another device.
+    pub async fn apply(&self, client: &Client) -> Result<()> {
+        let state = match self.status(client).await {
+            Status::Online if self.away.load(Ordering::SeqCst) => PresenceState::Unavailable,
+            Status::Online => PresenceState::Online,
+            Status::Idle => PresenceState::Unavailable,
+            Status::Invisible => PresenceState::Offline,
+        };
+        if self.applied.lock().unwrap().as_ref() == Some(&state) {
+            return Ok(());
+        }
+        // Remember it first, so syncs while the request is out don't repeat it.
+        *self.applied.lock().unwrap() = Some(state.clone());
+        if let Err(e) = client.set_presence(state, None, true).await {
+            *self.applied.lock().unwrap() = None;
+            return Err(e.into());
+        }
+        // Hear our own back: online here means the server keeps presence.
+        if let Some(me) = client.user_id().map(|u| u.to_owned()) {
+            self.fetch(client, vec![me]).await;
+        }
+        Ok(())
+    }
+
+    /// Syncs from now on leave our presence as it is, until the next
+    /// [`Presences::apply`]: a background check isn't us coming online.
+    pub async fn quiet(&self, client: &Client) {
+        // Offline in a sync request means "don't mark me online".
+        let _ = client.set_presence(PresenceState::Offline, None, false).await;
+        *self.applied.lock().unwrap() = None;
+    }
+
+    /// Everything heard so far.
+    pub fn all(&self) -> Vec<UserPresence> {
+        self.heard.lock().unwrap().values().map(|(p, _)| p.clone()).collect()
+    }
+
+    /// Presence as it changes, a batch at a time.
+    pub fn changes(&self) -> broadcast::Receiver<Vec<UserPresence>> {
+        self.changes.subscribe()
+    }
+
+    /// Follows these people from now on, instead of whoever was followed
+    /// before, and asks about any not heard of lately.
+    pub async fn track(&self, client: &Client, user_ids: &[String]) {
+        let ids: Vec<OwnedUserId> = user_ids
+            .iter()
+            .filter_map(|id| OwnedUserId::try_from(id.as_str()).ok())
+            .take(MAX_TRACKED)
+            .collect();
+        *self.tracked.lock().unwrap() = ids;
+        self.refresh(client).await;
+    }
+
+    /// Asks about followed people not heard of lately.
+    pub async fn refresh(&self, client: &Client) {
+        let stale: Vec<OwnedUserId> = {
+            let heard = self.heard.lock().unwrap();
+            self.tracked
+                .lock()
+                .unwrap()
+                .iter()
+                .filter(|id| heard.get(id.as_str()).is_none_or(|(_, at)| at.elapsed() >= FRESH_FOR))
+                .cloned()
+                .collect()
+        };
+        if !stale.is_empty() {
+            self.fetch(client, stale).await;
+        }
+    }
+
+    async fn fetch(&self, client: &Client, ids: Vec<OwnedUserId>) {
+        let heard: Vec<UserPresence> = futures_util::stream::iter(ids)
+            .map(|id| async move {
+                match client.send(get_presence::v3::Request::new(id.clone())).await {
+                    Ok(r) => Some(UserPresence::new(
+                        id.to_string(),
+                        &r.presence,
+                        r.last_active_ago,
+                        r.currently_active,
+                        r.status_msg,
+                    )),
+                    // Not sharing a room with them, say; leave them unknown.
+                    Err(e) => {
+                        debug!(%id, "presence unavailable: {e}");
+                        None
+                    }
+                }
+            })
+            .buffer_unordered(CONCURRENT)
+            .filter_map(|p| async { p })
+            .collect()
+            .await;
+        self.heard_of(heard);
+    }
+
+    /// Records presence heard from a request or from sync, and passes on
+    /// what changed.
+    fn heard_of(&self, presences: Vec<UserPresence>) {
+        let now = Instant::now();
+        let changed: Vec<UserPresence> = {
+            let mut heard = self.heard.lock().unwrap();
+            presences
+                .into_iter()
+                .filter(|p| {
+                    let changed = heard.get(&p.user_id).is_none_or(|(old, _)| !old.same(p));
+                    heard.insert(p.user_id.clone(), (p.clone(), now));
+                    changed
+                })
+                .collect()
+        };
+        if !changed.is_empty() {
+            let _ = self.changes.send(changed);
+        }
+    }
+
+    /// Records presence events `/sync` brings (sliding sync brings none).
+    pub fn handle_sync(&self, event: &PresenceEvent) {
+        let c = &event.content;
+        self.heard_of(vec![UserPresence::new(
+            event.sender.to_string(),
+            &c.presence,
+            c.last_active_ago.map(|ms| Duration::from_millis(ms.into())),
+            c.currently_active,
+            c.status_msg.clone(),
+        )]);
+    }
+}
+
+async fn stored(client: &Client) -> Status {
+    let Ok(Some(raw)) = client
+        .account()
+        .account_data_raw(GlobalAccountDataEventType::from(EVENT_TYPE))
+        .await
+    else {
+        return Status::default();
+    };
+    serde_json::from_str::<Content>(raw.json().get())
+        .map(|c| c.status)
+        .unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn states_map_to_activity() {
+        assert_eq!(Activity::from(&PresenceState::Online), Activity::Online);
+        assert_eq!(Activity::from(&PresenceState::Unavailable), Activity::Idle);
+        assert_eq!(Activity::from(&PresenceState::Offline), Activity::Offline);
+        assert_eq!(
+            Activity::from(&PresenceState::from("org.matrix.msc3026.busy")),
+            Activity::Busy
+        );
+    }
+
+    #[test]
+    fn only_changes_are_passed_on() {
+        let presences = Presences::default();
+        let mut changes = presences.changes();
+        let mira = |activity| UserPresence {
+            user_id: "@mira:example.org".into(),
+            activity,
+            last_active_ts: None,
+            currently_active: false,
+            status_msg: None,
+        };
+        presences.heard_of(vec![mira(Activity::Online)]);
+        presences.heard_of(vec![mira(Activity::Online)]);
+        presences.heard_of(vec![mira(Activity::Idle)]);
+        assert_eq!(changes.try_recv().unwrap(), vec![mira(Activity::Online)]);
+        assert_eq!(changes.try_recv().unwrap(), vec![mira(Activity::Idle)]);
+        assert!(changes.try_recv().is_err());
+        assert_eq!(presences.all(), vec![mira(Activity::Idle)]);
+    }
+
+    #[test]
+    fn a_saved_status_reads_back() {
+        let json = serde_json::to_string(&Content {
+            status: Status::Invisible,
+        })
+        .unwrap();
+        assert_eq!(json, r#"{"status":"invisible"}"#);
+        assert_eq!(serde_json::from_str::<Content>("{}").unwrap().status, Status::Online);
+    }
+}

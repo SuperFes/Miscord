@@ -1,0 +1,193 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart' show listEquals;
+import 'package:material_ui/material_ui.dart';
+
+import 'clock.dart';
+import 'rust/api/client.dart';
+import 'rust/api/types.dart';
+import 'theme.dart';
+import 'widgets/avatar.dart';
+
+/// Who's online, for the widgets that show it, and our own status.
+///
+/// Screens say whose presence they show with [follow]; the core asks the
+/// homeserver about those people every so often. Many homeservers turn
+/// presence off and report everyone offline, so nothing is shown until
+/// someone, us included, turns up online ([works]).
+class PresenceStore extends ChangeNotifier {
+  PresenceStore(this.client) {
+    _sub = client.watchPresence().listen((batch) {
+      for (final p in batch) {
+        _heard[p.userId] = p;
+      }
+      notifyListeners();
+    });
+    _loadStatus();
+  }
+
+  final MiscordClient client;
+  late final StreamSubscription<List<UserPresence>> _sub;
+  final _heard = <String, UserPresence>{};
+  final _following = <Object, List<String>>{};
+  Timer? _trackSoon;
+
+  PresenceStatus _status = PresenceStatus.online;
+  PresenceStatus get status => _status;
+
+  Future<void> _loadStatus() async {
+    try {
+      final status = await client.presenceStatus();
+      if (_disposed || status == _status) return;
+      _status = status;
+      notifyListeners();
+    } catch (e) {
+      debugPrint('presence status: $e');
+    }
+  }
+
+  /// Chooses our status, for every device.
+  Future<void> setStatus(PresenceStatus status) async {
+    final before = _status;
+    _status = status;
+    notifyListeners();
+    try {
+      await client.setPresenceStatus(status: status);
+    } catch (e) {
+      debugPrint('set presence: $e');
+      _status = before;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  /// The server keeps presence: someone has shown up as more than offline.
+  bool get works => _heard.values.any((p) => p.activity != Activity.offline);
+
+  /// What [userId]'s presence says, when it's known and worth showing.
+  UserPresence? of(String userId) => works ? _heard[userId] : null;
+
+  /// Shows [userIds]' presence, under [key] (one per screen or list),
+  /// replacing what [key] showed before.
+  void follow(Object key, List<String> userIds) {
+    final before = _following[key];
+    if (before != null && listEquals(before, userIds)) return;
+    _following[key] = userIds;
+    _track();
+  }
+
+  void unfollow(Object key) {
+    if (_following.remove(key) != null) _track();
+  }
+
+  // Lists open and close together; tell the core once they've settled.
+  void _track() {
+    _trackSoon?.cancel();
+    _trackSoon = Timer(const Duration(milliseconds: 300), () {
+      final ids = <String>{for (final ids in _following.values) ...ids};
+      client.trackPresence(userIds: ids.toList()).catchError((Object e) => debugPrint('track presence: $e'));
+    });
+  }
+
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _trackSoon?.cancel();
+    _sub.cancel();
+    super.dispose();
+  }
+}
+
+/// Hands a [PresenceStore] down to the widgets that show presence.
+class PresenceScope extends InheritedNotifier<PresenceStore> {
+  const PresenceScope({super.key, required PresenceStore store, required super.child}) : super(notifier: store);
+
+  /// The store, rebuilding the caller as presence changes; null outside one.
+  static PresenceStore? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<PresenceScope>()?.notifier;
+
+  /// The store, without rebuilding the caller when presence changes.
+  static PresenceStore? read(BuildContext context) => context.getInheritedWidgetOfExactType<PresenceScope>()?.notifier;
+}
+
+/// The dot colour for [activity].
+Color activityColor(MiscordColors c, Activity activity) => switch (activity) {
+  Activity.online => c.online,
+  Activity.idle => c.warning,
+  Activity.busy => c.mention,
+  Activity.offline => c.textFaint,
+};
+
+/// The dot colour for our own [status].
+Color statusColor(MiscordColors c, PresenceStatus status) => switch (status) {
+  PresenceStatus.online => c.online,
+  PresenceStatus.idle => c.warning,
+  PresenceStatus.invisible => c.textFaint,
+};
+
+String statusLabel(PresenceStatus status) => switch (status) {
+  PresenceStatus.online => 'Online',
+  PresenceStatus.idle => 'Idle',
+  PresenceStatus.invisible => 'Invisible',
+};
+
+/// "Online", "Idle", "Do Not Disturb", or "Last seen 3 hours ago".
+String activityLabel(UserPresence p) => switch (p.activity) {
+  Activity.online => 'Online',
+  Activity.idle => 'Idle',
+  Activity.busy => 'Do Not Disturb',
+  Activity.offline => switch (p.lastActiveTs) {
+    final ts? => 'Last seen ${_ago(DateTime.fromMillisecondsSinceEpoch(ts.toInt()))}',
+    null => 'Offline',
+  },
+};
+
+String _ago(DateTime then) {
+  final d = clock().difference(then);
+  String n(int count, String unit) => '$count $unit${count == 1 ? '' : 's'} ago';
+  if (d.inMinutes < 1) return 'just now';
+  if (d.inHours < 1) return n(d.inMinutes, 'minute');
+  if (d.inDays < 1) return n(d.inHours, 'hour');
+  if (d.inDays < 30) return n(d.inDays, 'day');
+  if (d.inDays < 365) return n(d.inDays ~/ 30, 'month');
+  return n(d.inDays ~/ 365, 'year');
+}
+
+/// Discord's member list: role groups hold who's online, and everyone
+/// offline goes in one group at the end. Someone not heard of yet stays
+/// in their role.
+List<MemberGroup> splitByPresence(List<MemberGroup> groups, PresenceStore presence) {
+  if (!presence.works) return groups;
+  bool offline(Member m) => presence.of(m.userId)?.activity == Activity.offline;
+  final away = [for (final g in groups) ...g.members.where(offline)];
+  return [
+    for (final g in groups)
+      if (g.members.where((m) => !offline(m)).toList() case final online when online.isNotEmpty)
+        MemberGroup(name: g.name, color: g.color, members: online),
+    if (away.isNotEmpty) MemberGroup(name: 'Offline', members: away),
+  ];
+}
+
+/// A user's [Avatar] with their presence dot, when it's known.
+class PresenceAvatar extends StatelessWidget {
+  const PresenceAvatar({super.key, required this.userId, required this.name, this.mxc, this.size = 40});
+
+  final String userId;
+  final String name;
+  final String? mxc;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = PresenceScope.maybeOf(context)?.of(userId);
+    return Avatar(
+      userId: userId,
+      name: name,
+      mxc: mxc,
+      size: size,
+      presence: p == null ? null : activityColor(context.colors, p.activity),
+      presenceHollow: p?.activity == Activity.offline,
+    );
+  }
+}

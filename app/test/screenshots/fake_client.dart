@@ -178,6 +178,7 @@ RoomSummary _dm(
   notify: notify,
   lastMessage: last,
   memberCount: BigInt.from(members),
+  dmPartner: members == 2 ? _dmPartners[id]?.userId : null,
 );
 
 /// A DM's newest message, [minutes] from 10:00 today.
@@ -226,6 +227,25 @@ final sampleMembers = [
       _m('@uma:example.org', 'Uma', -1, null),
     ],
   ),
+];
+
+UserPresence _presence(String id, Activity activity, {Duration? ago}) => UserPresence(
+  userId: id,
+  activity: activity,
+  lastActiveTs: ago == null ? null : BigInt.from(clock().subtract(ago).millisecondsSinceEpoch),
+  currentlyActive: activity == Activity.online,
+);
+
+/// Who's around: most of the server, with Theo and the bot offline.
+List<UserPresence> samplePresence() => [
+  _presence('@mira:example.org', Activity.online),
+  _presence('@jonas:example.org', Activity.idle, ago: const Duration(minutes: 12)),
+  _presence('@kai:example.org', Activity.busy),
+  _presence(me, Activity.online),
+  _presence('@lena:example.org', Activity.online),
+  _presence('@theo:example.org', Activity.offline, ago: const Duration(hours: 3)),
+  _presence('@rook:example.org', Activity.offline),
+  _presence('@uma:example.org', Activity.online),
 ];
 
 // 10:00 today, so the goldens' timestamps don't change with the clock.
@@ -881,6 +901,27 @@ class FakeClient implements MiscordClient {
   ];
 
   /// The account's sessions, this one first; timestamps are ms ago.
+  /// Presence the server reports; empty, as on a server with it turned off.
+  late List<UserPresence> presence = samplePresence();
+  PresenceStatus presenceStatusValue = PresenceStatus.online;
+  final trackedPresence = <List<String>>[];
+  final awayCalls = <bool>[];
+
+  @override
+  Stream<List<UserPresence>> watchPresence() => Stream.value(presence);
+
+  @override
+  Future<void> trackPresence({required List<String> userIds}) async => trackedPresence.add(userIds);
+
+  @override
+  Future<PresenceStatus> presenceStatus() async => presenceStatusValue;
+
+  @override
+  Future<void> setPresenceStatus({required PresenceStatus status}) async => presenceStatusValue = status;
+
+  @override
+  Future<void> setAway({required bool away}) async => awayCalls.add(away);
+
   late List<DeviceInfo> deviceList = [
     _device('MISCORDLAP', 'Miscord on Linux', ago: Duration.zero, current: true, verified: true),
     _device('PHONE42', 'Element Android', ago: const Duration(hours: 3), verified: true, ip: '203.0.113.7'),

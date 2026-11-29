@@ -32,6 +32,8 @@ pub struct RoomSummary {
     /// DMs only.
     pub last_message: Option<LastMessage>,
     pub member_count: u64,
+    /// The other person in a one-to-one DM.
+    pub dm_partner: Option<String>,
 }
 
 impl From<&RoomSnapshot> for RoomSummary {
@@ -44,6 +46,7 @@ impl From<&RoomSnapshot> for RoomSummary {
             notify: r.notify,
             last_message: r.last_message.clone(),
             member_count: r.member_count,
+            dm_partner: r.dm_partner.clone(),
         }
     }
 }
@@ -135,6 +138,7 @@ pub async fn snapshot(room: &Room, settings: &NotificationSettings) -> RoomSnaps
     let joined = room.state() == RoomState::Joined;
     let is_direct = room.is_direct().await.unwrap_or(false);
     let dm = joined && is_direct;
+    let partner = if dm { partner(room) } else { None };
     // The server can't see mentions in encrypted rooms and counts every
     // message there; matrix-sdk counts those from the decrypted events.
     // Elsewhere the server's counts win, except that Synapse's sliding sync
@@ -158,8 +162,10 @@ pub async fn snapshot(room: &Room, settings: &NotificationSettings) -> RoomSnaps
         topic: room.topic(),
         avatar_url: match room.avatar_url() {
             Some(url) => Some(url.to_string()),
-            None if dm => partner_avatar(room).await,
-            None => None,
+            None => match &partner {
+                Some(id) => partner_avatar(room, id).await,
+                None => None,
+            },
         },
         kind,
         joined,
@@ -174,17 +180,23 @@ pub async fn snapshot(room: &Room, settings: &NotificationSettings) -> RoomSnaps
         notify: crate::notifications::room_level(settings, room).await,
         last_message: if dm { last_message(room).await } else { None },
         member_count: room.joined_members_count(),
+        dm_partner: partner.map(|id| id.to_string()),
     }
 }
 
-/// A one-to-one DM usually has no avatar of its own; Discord shows the
-/// other person's.
-async fn partner_avatar(room: &Room) -> Option<String> {
+/// The other person in a one-to-one DM.
+fn partner(room: &Room) -> Option<matrix_sdk::ruma::OwnedUserId> {
     let targets = room.direct_targets();
     let [target] = targets.iter().collect::<Vec<_>>()[..] else {
         return None;
     };
-    let member = room.get_member_no_sync(target.as_user_id()?).await.ok()??;
+    target.as_user_id().map(|u| u.to_owned())
+}
+
+/// A one-to-one DM usually has no avatar of its own; Discord shows the
+/// other person's.
+async fn partner_avatar(room: &Room, partner: &matrix_sdk::ruma::UserId) -> Option<String> {
+    let member = room.get_member_no_sync(partner).await.ok()??;
     member.avatar_url().map(|u| u.to_string())
 }
 
@@ -344,6 +356,7 @@ pub async fn hierarchy(client: &Client, space_id: &str) -> Result<Vec<RoomSnapsh
                 notify: NotifyLevel::default(),
                 last_message: None,
                 member_count: s.num_joined_members.into(),
+                dm_partner: None,
             });
         }
         match response.next_batch {

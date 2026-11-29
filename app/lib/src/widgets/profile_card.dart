@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../clock.dart';
 import '../media.dart';
+import '../presence.dart';
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
@@ -30,8 +31,11 @@ Future<void> showProfileCard(
   VoidCallback? onMessage,
   VoidCallback? onEdit,
 }) {
-  // The card is a route above HomeScreen, outside its media cache.
+  // The card is a route above HomeScreen, outside its media cache and presence.
   final media = MediaScope.maybeOf(context);
+  final presence = PresenceScope.maybeOf(context);
+  final following = Object();
+  presence?.follow(following, [user.userId]);
   Widget card(BuildContext route, {required bool sheet}) {
     VoidCallback? closing(VoidCallback? then) => then == null
         ? null
@@ -46,8 +50,11 @@ Future<void> showProfileCard(
       onMessage: closing(onMessage),
       onEdit: closing(onEdit),
     );
-    return media == null ? child : MediaScope(cache: media, child: child);
+    final withPresence = presence == null ? child : PresenceScope(store: presence, child: child);
+    return media == null ? withPresence : MediaScope(cache: media, child: withPresence);
   }
+
+  void stopFollowing() => presence?.unfollow(following);
 
   if (MediaQuery.sizeOf(context).width < _sheetBelowWidth || at == null) {
     return showModalBottomSheet<void>(
@@ -55,7 +62,7 @@ Future<void> showProfileCard(
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (route) => SafeArea(child: SingleChildScrollView(child: card(route, sheet: true))),
-    );
+    ).whenComplete(stopFollowing);
   }
   return showGeneralDialog<void>(
     context: context,
@@ -68,7 +75,7 @@ Future<void> showProfileCard(
       child: ScaleTransition(scale: Tween(begin: 0.96, end: 1.0).animate(animation), child: child),
     ),
     pageBuilder: (route, _, _) => CustomSingleChildLayout(delegate: _BesidePoint(at), child: card(route, sheet: false)),
-  );
+  ).whenComplete(stopFollowing);
 }
 
 /// Puts the card to the right of the point, or to its left when there's no
@@ -209,6 +216,7 @@ class ProfileCardView extends StatelessWidget {
     final status = card?.status;
     final bio = card?.bio;
     final offset = card?.utcOffsetMinutes;
+    final presence = PresenceScope.maybeOf(context)?.of(userId);
 
     Widget section(String title, Widget body) => Padding(
       padding: const EdgeInsets.only(top: 12),
@@ -305,6 +313,8 @@ class ProfileCardView extends StatelessWidget {
                           ),
                           if (card?.pronouns case final pronouns?)
                             Text('  ·  $pronouns', style: TextStyle(color: c.textMuted, fontSize: 13)),
+                          if (presence != null)
+                            Text('  ·  ${activityLabel(presence)}', style: TextStyle(color: c.textMuted, fontSize: 13)),
                         ],
                       ),
                       if (status != null) ...[const SizedBox(height: 10), _StatusBubble(status: status)],
@@ -356,7 +366,7 @@ class ProfileCardView extends StatelessWidget {
                     ? ClipOval(
                         child: Image(image: avatar!, width: _avatarSize, height: _avatarSize, fit: BoxFit.cover),
                       )
-                    : Avatar(userId: userId, name: shown, mxc: avatarUrl, size: _avatarSize),
+                    : PresenceAvatar(userId: userId, name: shown, mxc: avatarUrl, size: _avatarSize),
               ),
             ),
           ],

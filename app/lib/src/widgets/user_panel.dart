@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../rust/api/types.dart';
+import '../presence.dart';
 import '../theme.dart';
 import 'avatar.dart';
 import 'profile_card.dart';
@@ -19,6 +20,8 @@ class UserPanel extends StatelessWidget {
     this.status,
     this.onShowProfile,
     this.onEditProfile,
+    this.presence = PresenceStatus.online,
+    this.onPresence,
   });
 
   final String userId;
@@ -36,6 +39,10 @@ class UserPanel extends StatelessWidget {
   /// Opens our own profile card, from the avatar and name.
   final ValueChanged<Offset>? onShowProfile;
   final VoidCallback? onEditProfile;
+
+  /// Our status as chosen, and choosing another.
+  final PresenceStatus presence;
+  final ValueChanged<PresenceStatus>? onPresence;
 
   @override
   Widget build(BuildContext context) {
@@ -73,7 +80,14 @@ class UserPanel extends StatelessWidget {
                 onTapUp: onShowProfile == null ? null : (d) => onShowProfile!(d.globalPosition),
                 child: Row(
                   children: [
-                    Avatar(userId: userId, name: name, mxc: profile?.avatarUrl, size: 36, presence: c.online),
+                    Avatar(
+                      userId: userId,
+                      name: name,
+                      mxc: profile?.avatarUrl,
+                      size: 36,
+                      presence: statusColor(c, presence),
+                      presenceHollow: presence == PresenceStatus.invisible,
+                    ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
@@ -90,7 +104,7 @@ class UserPanel extends StatelessWidget {
                             !verified
                                 ? 'Session not verified'
                                 : status == null
-                                ? 'Online'
+                                ? statusLabel(presence)
                                 : statusLine(status!),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -108,6 +122,45 @@ class UserPanel extends StatelessWidget {
             alignmentOffset: const Offset(-160, 8),
             menuChildren: [
               if (!verified) item(Icons.verified_user_rounded, 'Verify this session', onVerify, color: c.warning),
+              if (onPresence case final onPresence?)
+                SubmenuButton(
+                  leadingIcon: _StatusDot(
+                    color: statusColor(c, presence),
+                    hollow: presence == PresenceStatus.invisible,
+                  ),
+                  style: SubmenuButton.styleFrom(
+                    minimumSize: const Size(200, 36),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                  ),
+                  menuChildren: [
+                    for (final s in PresenceStatus.values)
+                      MenuItemButton(
+                        onPressed: () => onPresence(s),
+                        leadingIcon: _StatusDot(color: statusColor(c, s), hollow: s == PresenceStatus.invisible),
+                        trailingIcon: s == presence ? Icon(Icons.check_rounded, size: 18, color: c.text) : null,
+                        style: MenuItemButton.styleFrom(
+                          minimumSize: const Size(220, 44),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              statusLabel(s),
+                              style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+                            ),
+                            if (_statusHint(s) case final hint?)
+                              Text(hint, style: TextStyle(color: c.textMuted, fontSize: 12)),
+                          ],
+                        ),
+                      ),
+                  ],
+                  child: Text(
+                    statusLabel(presence),
+                    style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+                  ),
+                ),
               if (onEditProfile case final onEdit?) item(Icons.badge_outlined, 'Edit profile', onEdit),
               if (onSettings case final onSettings?) item(Icons.tune_rounded, 'Settings', onSettings),
               item(Icons.alternate_email_rounded, 'Copy user ID', () => Clipboard.setData(ClipboardData(text: userId))),
@@ -123,4 +176,34 @@ class UserPanel extends StatelessWidget {
       ),
     );
   }
+}
+
+String? _statusHint(PresenceStatus status) => switch (status) {
+  PresenceStatus.online => null,
+  PresenceStatus.idle => 'Shown as away',
+  PresenceStatus.invisible => 'You won\'t appear online, but can still use Miscord',
+};
+
+/// The status dot on its own, for the status menu.
+class _StatusDot extends StatelessWidget {
+  const _StatusDot({required this.color, this.hollow = false});
+
+  final Color color;
+  final bool hollow;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: 18,
+    child: Center(
+      child: Container(
+        width: 10,
+        height: 10,
+        decoration: BoxDecoration(
+          color: hollow ? null : color,
+          shape: BoxShape.circle,
+          border: hollow ? Border.all(color: color, width: 2.5) : null,
+        ),
+      ),
+    ),
+  );
 }

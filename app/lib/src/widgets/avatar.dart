@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../media.dart';
-import '../theme.dart';
 import 'server_rail.dart' show initials;
 
 /// Name colours tuned to read on both the dark and light chat surfaces.
@@ -41,15 +40,27 @@ String displayName(String userId, String? name) {
 
 /// A round user avatar: their picture, or initials on their colour.
 class Avatar extends StatelessWidget {
-  const Avatar({super.key, required this.userId, required this.name, this.mxc, this.size = 40, this.presence});
+  const Avatar({
+    super.key,
+    required this.userId,
+    required this.name,
+    this.mxc,
+    this.size = 40,
+    this.presence,
+    this.presenceHollow = false,
+  });
 
   final String userId;
   final String name;
   final String? mxc;
   final double size;
 
-  /// Draws a status dot in this colour at the bottom right.
+  /// Draws a status dot in this colour at the bottom right, cut out of the
+  /// picture so whatever is behind shows around it.
   final Color? presence;
+
+  /// The dot is a ring, Discord's sign for offline.
+  final bool presenceHollow;
 
   @override
   Widget build(BuildContext context) {
@@ -61,31 +72,37 @@ class Avatar extends StatelessWidget {
         style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: size * 0.38),
       ),
     );
-    final picture = SizedBox.square(
-      dimension: size,
-      child: ClipOval(
-        child: MxcImage(mxc: mxc, size: size, placeholder: fallback),
-      ),
-    );
+    final image = MxcImage(mxc: mxc, size: size, placeholder: fallback);
     final presence = this.presence;
-    if (presence == null) return picture;
+    if (presence == null) {
+      return SizedBox.square(
+        dimension: size,
+        child: ClipOval(child: image),
+      );
+    }
     final dot = size * 0.3;
+    final gap = dot * 0.22;
+    final centre = Offset(size - dot / 2 + dot * 0.15, size - dot / 2 + dot * 0.15);
+    final inner = dot - gap * 2;
     return SizedBox.square(
       dimension: size,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          picture,
+          ClipPath(
+            clipper: _CutOut(centre, dot / 2),
+            child: SizedBox.square(dimension: size, child: image),
+          ),
           Positioned(
-            right: -dot * 0.15,
-            bottom: -dot * 0.15,
+            left: centre.dx - inner / 2,
+            top: centre.dy - inner / 2,
             child: Container(
-              width: dot,
-              height: dot,
+              width: inner,
+              height: inner,
               decoration: BoxDecoration(
-                color: presence,
+                color: presenceHollow ? null : presence,
                 shape: BoxShape.circle,
-                border: Border.all(color: context.colors.panel, width: dot * 0.22),
+                border: presenceHollow ? Border.all(color: presence, width: inner * 0.28) : null,
               ),
             ),
           ),
@@ -93,4 +110,22 @@ class Avatar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A circle with a round bite taken out for the status dot.
+class _CutOut extends CustomClipper<Path> {
+  const _CutOut(this.centre, this.radius);
+
+  final Offset centre;
+  final double radius;
+
+  @override
+  Path getClip(Size size) => Path.combine(
+    PathOperation.difference,
+    Path()..addOval(Offset.zero & size),
+    Path()..addOval(Rect.fromCircle(center: centre, radius: radius)),
+  );
+
+  @override
+  bool shouldReclip(_CutOut old) => old.centre != centre || old.radius != radius;
 }
