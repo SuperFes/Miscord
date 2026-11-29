@@ -6,6 +6,8 @@ import 'package:miscord/src/desktop_theme.dart';
 import 'package:miscord/src/screens/settings_screen.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/themes.dart';
+import 'package:miscord/src/widgets/avatar.dart' show Avatar;
+import 'package:miscord/src/widgets/chat_preview.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -24,6 +26,53 @@ void main() {
     await appearance.setAccent(AccentSource.desktop);
     expect(appearance.value.reduceMotion, isTrue);
     expect((await Appearance.load()).value.reduceMotion, isTrue);
+  });
+
+  test('chat layout is saved, kept in range, and survives changing the accent', () async {
+    SharedPreferences.setMockInitialValues({});
+    final appearance = await Appearance.load();
+    expect(
+      (appearance.value.density, appearance.value.chatTextSize, appearance.value.groupSpacing),
+      (MessageDensity.cozy, 15.0, 14.0),
+    );
+    await appearance.setDensity(MessageDensity.compact);
+    await appearance.setChatTextSize(18);
+    await appearance.setGroupSpacing(4);
+    await appearance.setAccent(AccentSource.desktop);
+    final again = (await Appearance.load()).value;
+    expect((again.density, again.chatTextSize, again.groupSpacing), (MessageDensity.compact, 18.0, 4.0));
+
+    SharedPreferences.setMockInitialValues({
+      'appearance.chat_text_size': 99.0,
+      'appearance.group_spacing': -3.0,
+      'appearance.message_density': 'roomy',
+    });
+    final odd = (await Appearance.load()).value;
+    expect((odd.density, odd.chatTextSize, odd.groupSpacing), (MessageDensity.cozy, 20.0, 0.0));
+  });
+
+  testWidgets('compact messages put the time and name on every line', (tester) async {
+    Future<void> show(AppearanceSettings look) => tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: AppearanceScope(
+          appearance: Appearance(look),
+          child: const Scaffold(body: ChatPreview()),
+        ),
+      ),
+    );
+    await show(const AppearanceSettings());
+    // Cozy: Robin's second message joins the first, under one name.
+    expect(find.text('Robin'), findsOneWidget);
+    expect(find.byType(Avatar), findsNWidgets(2));
+
+    await show(const AppearanceSettings(density: MessageDensity.compact));
+    expect(find.text('Robin'), findsNWidgets(2));
+    expect(find.byType(Avatar), findsNothing);
+
+    await show(const AppearanceSettings(chatTextSize: 20));
+    final text = tester.element(find.text('Thinking around eight.'));
+    expect(MediaQuery.textScalerOf(text).scale(15), closeTo(20, 0.01));
   });
 
   test('an unknown saved shape falls back to rounded', () async {

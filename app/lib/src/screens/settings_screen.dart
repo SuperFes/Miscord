@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../appearance.dart';
 import '../dirs.dart';
 import '../themes.dart';
+import '../widgets/chat_preview.dart';
 import '../widgets/avatar.dart' show parseHexColor;
 import 'profile_editor.dart' show AccentPicker;
 import '../background.dart';
@@ -483,6 +484,55 @@ class _AppearanceSectionState extends State<AppearanceSection> {
           },
         ),
         const SizedBox(height: 20),
+        _sectionHeading(context, 'Chat', small: true),
+        detail('How messages are laid out, on this device.'),
+        const SizedBox(height: 12),
+        const ChatPreview(),
+        const SizedBox(height: 12),
+        Text(
+          'Message display',
+          style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+        ),
+        RadioGroup<MessageDensity>(
+          groupValue: s.density,
+          onChanged: (density) {
+            if (density != null) appearance.setDensity(density);
+          },
+          child: Column(
+            children: [
+              RadioListTile<MessageDensity>(
+                contentPadding: EdgeInsets.zero,
+                value: MessageDensity.cozy,
+                title: Text('Cozy', style: TextStyle(color: c.text)),
+                subtitle: detail('Avatars, with names above the messages.'),
+              ),
+              RadioListTile<MessageDensity>(
+                contentPadding: EdgeInsets.zero,
+                value: MessageDensity.compact,
+                title: Text('Compact', style: TextStyle(color: c.text)),
+                subtitle: detail('More on screen: a line each, with the time and name beside it.'),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        _SliderSetting(
+          label: 'Chat text size',
+          value: s.chatTextSize,
+          min: chatTextSizes.min,
+          max: chatTextSizes.max,
+          standard: chatTextSizes.standard,
+          onChanged: appearance.setChatTextSize,
+        ),
+        _SliderSetting(
+          label: 'Space between message groups',
+          value: s.groupSpacing,
+          min: groupSpacings.min,
+          max: groupSpacings.max,
+          standard: groupSpacings.standard,
+          onChanged: appearance.setGroupSpacing,
+        ),
+        const SizedBox(height: 20),
         _sectionHeading(context, 'Motion', small: true),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
@@ -501,6 +551,56 @@ class _AppearanceSectionState extends State<AppearanceSection> {
                 : 'Avatar decorations and other flair stay still, and fewer things slide and fade.',
             style: TextStyle(color: c.textMuted),
           ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A setting picked on a slider in whole pixels, with its value beside the
+/// label and a way back to the standard one.
+class _SliderSetting extends StatelessWidget {
+  const _SliderSetting({
+    required this.label,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.standard,
+    required this.onChanged,
+  });
+
+  final String label;
+  final double value;
+  final double min;
+  final double max;
+  final double standard;
+  final ValueChanged<double> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+              ),
+            ),
+            Text('${value.round()}px', style: TextStyle(color: c.textMuted)),
+            if (value != standard) TextButton(onPressed: () => onChanged(standard), child: const Text('Reset')),
+          ],
+        ),
+        Slider(
+          value: value,
+          min: min,
+          max: max,
+          divisions: (max - min).round(),
+          label: '${value.round()}px',
+          onChanged: onChanged,
         ),
       ],
     );

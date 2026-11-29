@@ -300,6 +300,10 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
         aliases) and the window (desktop)
   - [ ] Chat font, text size, message density (cozy/compact), saturation and
         reduced motion
+    - [x] Chat text size, cozy or compact messages and the space between
+          message groups, in Appearance with a live preview
+    - [x] Reduced motion (above, with the system's setting)
+    - [ ] Chat font and saturation
   - [ ] Translucent, frosted sidebars with the desktop showing through, as
         the NED editor does
   - [ ] Custom notification and call sounds, and a soundboard for voice

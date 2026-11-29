@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../appearance.dart' show MessageDensity, chatLook, chatTextSizes;
 import '../profiles.dart';
 import '../clock.dart';
 import '../media.dart';
@@ -268,23 +269,44 @@ class _MessageTileState extends State<MessageTile> {
       WidgetsBinding.instance.addPostFrameCallback((_) => widget.actions.onNeedReply(reply.eventId));
     }
 
+    final look = chatLook(context);
+    final compact = look.density == MessageDensity.compact;
+    // Compact lines each carry their name, IRC-style.
+    final named = !widget.grouped || compact;
     final name = displayName(e.sender, e.senderName);
-    final member = widget.grouped ? null : widget.actions.memberOf?.call(e.sender);
+    final member = named ? widget.actions.memberOf?.call(e.sender) : null;
     final role = member?.role;
     // Like Discord, a role colours the name; without one, the colour they
     // picked for this server, then for their profile (MSC4522), else a
     // stable per-user colour.
     final nameColor = role != null
         ? roleColor(context, role)
-        : widget.grouped
+        : !named
         ? c.text
         : nameColorOn(member?.nameColor, c.chat) ??
               personalNameColor(context, e.sender) ??
               legible(userColor(e.sender), c.chat);
+    final nameLine = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          child: widget.actions.profileTap(
+            e.sender,
+            Text(
+              name,
+              maxLines: compact ? 1 : null,
+              overflow: compact ? TextOverflow.ellipsis : null,
+              style: TextStyle(color: nameColor, fontWeight: FontWeight.w600, fontSize: 15),
+            ),
+          ),
+        ),
+        FlairTag(userId: e.sender),
+      ],
+    );
     final body = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (!widget.grouped)
+        if (!widget.grouped && !compact)
           Padding(
             padding: const EdgeInsets.only(bottom: 1),
             child: Wrap(
@@ -292,21 +314,7 @@ class _MessageTileState extends State<MessageTile> {
               spacing: 8,
               runSpacing: 2,
               children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Flexible(
-                      child: widget.actions.profileTap(
-                        e.sender,
-                        Text(
-                          name,
-                          style: TextStyle(color: nameColor, fontWeight: FontWeight.w600, fontSize: 15),
-                        ),
-                      ),
-                    ),
-                    FlairTag(userId: e.sender),
-                  ],
-                ),
+                nameLine,
                 if (role != null) RoleBadge(role: role),
                 Text(formatStamp(context, e.timestampMs), style: TextStyle(color: c.textFaint, fontSize: 12)),
               ],
@@ -354,7 +362,62 @@ class _MessageTileState extends State<MessageTile> {
       ],
     );
 
-    return MouseRegion(
+    final Widget line;
+    if (compact) {
+      line = Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 66,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: Text(
+                formatTime(context, e.timestampMs),
+                maxLines: 1,
+                style: TextStyle(color: c.textFaint, fontSize: 11),
+              ),
+            ),
+          ),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 180),
+            child: Padding(padding: const EdgeInsets.only(right: 8), child: nameLine),
+          ),
+          Expanded(child: body),
+        ],
+      );
+    } else {
+      line = Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 58,
+            child: widget.grouped
+                ? Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: Text(
+                      _hover ? formatTime(context, e.timestampMs) : '',
+                      style: TextStyle(color: c.textFaint, fontSize: 10.5),
+                    ),
+                  )
+                : Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Align(
+                      alignment: Alignment.topLeft,
+                      child: widget.actions.profileTap(
+                        e.sender,
+                        FlairAvatar(userId: e.sender, name: name, mxc: e.senderAvatar, presence: false, play: _hover),
+                      ),
+                    ),
+                  ),
+          ),
+          Expanded(child: body),
+        ],
+      );
+    }
+    // Compact groups sit closer together.
+    final spacing = compact ? look.groupSpacing / 2 : look.groupSpacing;
+
+    final tile = MouseRegion(
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
       child: GestureDetector(
@@ -363,8 +426,8 @@ class _MessageTileState extends State<MessageTile> {
           clipBehavior: Clip.none,
           children: [
             Container(
-              margin: EdgeInsets.only(top: widget.grouped ? 0 : 14),
-              padding: const EdgeInsets.fromLTRB(16, 2, 48, 2),
+              margin: EdgeInsets.only(top: widget.grouped ? 0 : spacing),
+              padding: EdgeInsets.fromLTRB(16, compact ? 1 : 2, 48, compact ? 1 : 2),
               decoration: BoxDecoration(
                 color: e.highlighted ? c.warning.withValues(alpha: 0.12) : (_hover ? c.hover : null),
                 border: e.highlighted ? Border(left: BorderSide(color: c.warning, width: 2)) : null,
@@ -380,39 +443,7 @@ class _MessageTileState extends State<MessageTile> {
                         null => null,
                       },
                     ),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SizedBox(
-                        width: 58,
-                        child: widget.grouped
-                            ? Padding(
-                                padding: const EdgeInsets.only(top: 3),
-                                child: Text(
-                                  _hover ? formatTime(context, e.timestampMs) : '',
-                                  style: TextStyle(color: c.textFaint, fontSize: 10.5),
-                                ),
-                              )
-                            : Padding(
-                                padding: const EdgeInsets.only(top: 2),
-                                child: Align(
-                                  alignment: Alignment.topLeft,
-                                  child: widget.actions.profileTap(
-                                    e.sender,
-                                    FlairAvatar(
-                                      userId: e.sender,
-                                      name: name,
-                                      mxc: e.senderAvatar,
-                                      presence: false,
-                                      play: _hover,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                      ),
-                      Expanded(child: body),
-                    ],
-                  ),
+                  line,
                 ],
               ),
             ),
@@ -420,14 +451,43 @@ class _MessageTileState extends State<MessageTile> {
             if (_hover && _hasActions)
               Positioned(
                 right: 16,
-                top: widget.grouped ? -14 : 0,
+                top: widget.grouped || compact ? -14 : 0,
                 child: _HoverBar(event: e, actions: widget.actions),
               ),
           ],
         ),
       ),
     );
+    if (look.chatTextSize == chatTextSizes.standard) return tile;
+    // Text in the message, its name and times, scaled together, over the
+    // system's own text scale.
+    final scale = look.chatTextSize / chatTextSizes.standard;
+    final system = MediaQuery.textScalerOf(context);
+    return MediaQuery(
+      data: MediaQuery.of(context).copyWith(textScaler: _Scaled(system, scale)),
+      child: tile,
+    );
   }
+}
+
+/// [base] then a linear [factor].
+class _Scaled extends TextScaler {
+  const _Scaled(this.base, this.factor);
+
+  final TextScaler base;
+  final double factor;
+
+  @override
+  double scale(double fontSize) => base.scale(fontSize) * factor;
+
+  @override
+  double get textScaleFactor => base.scale(1) * factor;
+
+  @override
+  bool operator ==(Object other) => other is _Scaled && other.base == base && other.factor == factor;
+
+  @override
+  int get hashCode => Object.hash(base, factor);
 }
 
 class _Content extends StatelessWidget {

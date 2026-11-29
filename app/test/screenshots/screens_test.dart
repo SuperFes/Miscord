@@ -106,6 +106,7 @@ Future<void> _render(
   Finder? capture,
   ShapeStyle shape = ShapeStyle.rounded,
   AppTheme appTheme = AppTheme.miscordDark,
+  AppearanceSettings? look,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -115,15 +116,18 @@ Future<void> _render(
     MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: _theme(shape, appTheme),
-      home: DefaultTextStyle.merge(
-        style: const TextStyle(fontFamilyFallback: ['Noto Color Emoji']),
-        child: HomeScreen(
-          client: FakeClient(),
-          media: FixtureMedia(),
-          onSessionChanged: () {},
-          onLogout: () {},
-          initialServer: server,
-          initialRoom: room,
+      home: AppearanceScope(
+        appearance: Appearance(look ?? const AppearanceSettings()),
+        child: DefaultTextStyle.merge(
+          style: const TextStyle(fontFamilyFallback: ['Noto Color Emoji']),
+          child: HomeScreen(
+            client: FakeClient(),
+            media: FixtureMedia(),
+            onSessionChanged: () {},
+            onLogout: () {},
+            initialServer: server,
+            initialRoom: room,
+          ),
         ),
       ),
     ),
@@ -647,18 +651,40 @@ void main() {
     });
   }
 
+  testWidgets('desktop: compact messages', (tester) async {
+    await _render(
+      tester,
+      const Size(1440, 900),
+      'home_desktop_compact.png',
+      look: const AppearanceSettings(density: MessageDensity.compact),
+    );
+  });
+
+  testWidgets('desktop: larger chat text', (tester) async {
+    await _render(
+      tester,
+      const Size(1440, 900),
+      'home_desktop_large_text.png',
+      look: const AppearanceSettings(chatTextSize: 18, groupSpacing: 20),
+    );
+  });
+
   testWidgets('settings: appearance', (tester) async {
-    tester.view.physicalSize = const Size(720, 1700);
+    tester.view.physicalSize = const Size(720, 2000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    final appearance = Appearance(const AppearanceSettings(shape: ShapeStyle.clipped));
     await tester.pumpWidget(
       MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: _theme(ShapeStyle.clipped),
-        home: Scaffold(
-          body: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [AppearanceSection(appearance: Appearance(const AppearanceSettings(shape: ShapeStyle.clipped)))],
+        home: AppearanceScope(
+          appearance: appearance,
+          child: Scaffold(
+            body: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [AppearanceSection(appearance: appearance)],
+            ),
           ),
         ),
       ),

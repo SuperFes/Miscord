@@ -16,6 +16,19 @@ const _darkThemeKey = 'appearance.dark_theme';
 const _lightThemeKey = 'appearance.light_theme';
 const _accentKey = 'appearance.accent';
 const _reduceMotionKey = 'appearance.reduce_motion';
+const _chatTextSizeKey = 'appearance.chat_text_size';
+const _densityKey = 'appearance.message_density';
+const _groupSpacingKey = 'appearance.group_spacing';
+
+/// How messages are laid out: Discord's cozy (avatars, names above the
+/// text) or compact (one line each, name beside the text).
+enum MessageDensity { cozy, compact }
+
+/// The chat's text sizes there are to pick from, in logical pixels.
+const chatTextSizes = (min: 12.0, standard: 15.0, max: 20.0);
+
+/// Space above each group of messages, in logical pixels.
+const groupSpacings = (min: 0.0, standard: 14.0, max: 24.0);
 
 /// The theme setting that follows the desktop between a dark and a light
 /// theme.
@@ -35,6 +48,9 @@ class AppearanceSettings {
     this.accent = AccentSource.theme,
     this.customAccent,
     this.reduceMotion = false,
+    this.chatTextSize = 15,
+    this.density = MessageDensity.cozy,
+    this.groupSpacing = 14,
   });
 
   final ShapeStyle shape;
@@ -52,6 +68,13 @@ class AppearanceSettings {
   /// reduce-motion setting does.
   final bool reduceMotion;
 
+  /// Messages' text size, in logical pixels; names and times follow it.
+  final double chatTextSize;
+  final MessageDensity density;
+
+  /// Space above each group of messages.
+  final double groupSpacing;
+
   AppearanceSettings copyWith({
     ShapeStyle? shape,
     String? theme,
@@ -60,6 +83,9 @@ class AppearanceSettings {
     AccentSource? accent,
     Color? customAccent,
     bool? reduceMotion,
+    double? chatTextSize,
+    MessageDensity? density,
+    double? groupSpacing,
   }) => AppearanceSettings(
     shape: shape ?? this.shape,
     theme: theme ?? this.theme,
@@ -68,6 +94,9 @@ class AppearanceSettings {
     accent: accent ?? this.accent,
     customAccent: customAccent ?? this.customAccent,
     reduceMotion: reduceMotion ?? this.reduceMotion,
+    chatTextSize: chatTextSize ?? this.chatTextSize,
+    density: density ?? this.density,
+    groupSpacing: groupSpacing ?? this.groupSpacing,
   );
 }
 
@@ -100,6 +129,15 @@ class Appearance extends ValueNotifier<AppearanceSettings> {
         accent: custom != null ? AccentSource.custom : AccentSource.values.asNameMap()[accent] ?? AccentSource.theme,
         customAccent: custom,
         reduceMotion: prefs.getBool(_reduceMotionKey) ?? false,
+        chatTextSize: (prefs.getDouble(_chatTextSizeKey) ?? chatTextSizes.standard).clamp(
+          chatTextSizes.min,
+          chatTextSizes.max,
+        ),
+        density: MessageDensity.values.asNameMap()[prefs.getString(_densityKey)] ?? MessageDensity.cozy,
+        groupSpacing: (prefs.getDouble(_groupSpacingKey) ?? groupSpacings.standard).clamp(
+          groupSpacings.min,
+          groupSpacings.max,
+        ),
       );
     } catch (e) {
       debugPrint('appearance: $e');
@@ -203,6 +241,9 @@ class Appearance extends ValueNotifier<AppearanceSettings> {
       accent: source,
       customAccent: source == AccentSource.custom ? custom ?? value.customAccent : value.customAccent,
       reduceMotion: value.reduceMotion,
+      chatTextSize: value.chatTextSize,
+      density: value.density,
+      groupSpacing: value.groupSpacing,
     );
     final saved = source == AccentSource.custom && settings.customAccent != null
         ? hexColor(settings.customAccent!)
@@ -214,6 +255,22 @@ class Appearance extends ValueNotifier<AppearanceSettings> {
     value = value.copyWith(reduceMotion: on);
     try {
       await (await SharedPreferences.getInstance()).setBool(_reduceMotionKey, on);
+    } catch (e) {
+      debugPrint('save appearance: $e');
+    }
+  }
+
+  Future<void> setChatTextSize(double size) => _saveDouble(value.copyWith(chatTextSize: size), _chatTextSizeKey, size);
+
+  Future<void> setDensity(MessageDensity density) => _save(value.copyWith(density: density), _densityKey, density.name);
+
+  Future<void> setGroupSpacing(double spacing) =>
+      _saveDouble(value.copyWith(groupSpacing: spacing), _groupSpacingKey, spacing);
+
+  Future<void> _saveDouble(AppearanceSettings settings, String key, double saved) async {
+    value = settings;
+    try {
+      await (await SharedPreferences.getInstance()).setDouble(key, saved);
     } catch (e) {
       debugPrint('save appearance: $e');
     }
@@ -246,3 +303,8 @@ class AppearanceScope extends InheritedNotifier<Appearance> {
   static Appearance? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<AppearanceScope>()?.notifier;
 }
+
+/// How the chat is laid out on this device, as the appearance settings
+/// have it; the defaults outside an [AppearanceScope].
+AppearanceSettings chatLook(BuildContext context) =>
+    AppearanceScope.maybeOf(context)?.value ?? const AppearanceSettings();
