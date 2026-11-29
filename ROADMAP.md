@@ -278,6 +278,8 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
           motion
     - [x] In the member list, beside messages and on the user panel, playing
           on hover
+    - [x] Now and then on their own, at a random moment every 20–60 s,
+          fading into motion and back, so they come alive on phones too
     - [ ] Profile effects across the whole card
   - [x] Nameplates: a picture or gradient behind your name in member lists
         (eight built-in ones in the profile's colours, moving on hover)

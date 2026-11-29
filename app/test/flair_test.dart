@@ -163,6 +163,57 @@ void main() {
     expect(tester.hasRunningAnimations, isFalse, reason: 'resting');
   });
 
+  testWidgets('a resting decoration plays now and then on its own, fading in and out', (tester) async {
+    DecorationPainter painter() =>
+        tester
+                .widget<CustomPaint>(
+                  find.byWidgetPredicate((w) => w is CustomPaint && w.foregroundPainter is DecorationPainter),
+                )
+                .foregroundPainter!
+            as DecorationPainter;
+    Future<void> show({bool still = false}) => tester.pumpWidget(
+      _app(
+        MediaQuery(
+          data: MediaQueryData(disableAnimations: still),
+          child: const Center(
+            child: DecoratedAvatar(
+              decoration: 'neon',
+              size: 40,
+              colors: [Colors.red, Colors.green, Colors.blue],
+              child: SizedBox.square(dimension: 40),
+            ),
+          ),
+        ),
+      ),
+    );
+    await show();
+    expect(tester.hasRunningAnimations, isFalse, reason: 'resting at first');
+    await tester.pump(DecoratedAvatar.idleEvery.min - const Duration(seconds: 1));
+    expect(tester.hasRunningAnimations, isFalse, reason: 'not before the shortest rest');
+    // Some time before the longest rest is over, it plays.
+    var played = false;
+    for (var waited = Duration.zero; waited < DecoratedAvatar.idleEvery.max; waited += const Duration(seconds: 1)) {
+      await tester.pump(const Duration(seconds: 1));
+      if (tester.hasRunningAnimations) {
+        played = true;
+        break;
+      }
+    }
+    expect(played, isTrue);
+    await tester.pump(const Duration(milliseconds: 100));
+    final blend = painter().blend!.value;
+    expect(blend, inExclusiveRange(0, 1), reason: 'fading into motion');
+    await tester.pump(const Duration(milliseconds: 1300));
+    expect(painter().blend!.value, 1, reason: 'in full motion midway');
+    await tester.pumpAndSettle();
+    expect(painter().blend, isNull, reason: 'back to rest');
+
+    // Never for those who want less motion.
+    await show(still: true);
+    await tester.pump(DecoratedAvatar.idleEvery.max * 2);
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
   testWidgets('a decoration stays still for those who want less motion', (tester) async {
     await tester.pumpWidget(
       _app(

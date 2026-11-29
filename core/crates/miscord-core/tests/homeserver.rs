@@ -2196,7 +2196,7 @@ async fn super_reactions_burst_and_count() {
     let owner = register(&hs, "superme").await;
     let friend = register(&hs, "superfriend").await;
     let me = owner.user_id().unwrap().to_owned();
-    let shared = create_room(&friend, "supers", false, &[me.clone()]).await;
+    let shared = create_room(&friend, "supers", false, std::slice::from_ref(&me)).await;
     owner.join_room_by_id(&shared).await.unwrap();
     friend.sync_once(Default::default()).await.unwrap();
     let room = friend.get_room(&shared).unwrap();

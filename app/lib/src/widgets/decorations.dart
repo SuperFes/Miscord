@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show listEquals;
@@ -45,7 +46,9 @@ List<Color> decorationColors({List<String> theme = const [], String? accent, req
 /// [child], an avatar [size] across, with [decoration] drawn around it. The
 /// frame plays a couple of times when it appears (if [playOnShow]) and
 /// whenever the pointer is over it, then rests, and stays still for those
-/// who've asked for less motion.
+/// who've asked for less motion. Now and then, at a random moment within
+/// [idleEvery], it also plays on its own, fading into motion and back to
+/// rest, so it comes alive where there's no pointer, as on phones.
 class DecoratedAvatar extends StatefulWidget {
   const DecoratedAvatar({
     super.key,
@@ -55,7 +58,11 @@ class DecoratedAvatar extends StatefulWidget {
     required this.child,
     this.playOnShow = false,
     this.play = false,
+    this.idle = true,
   });
+
+  /// How long a frame rests between plays of its own, at least and at most.
+  static const idleEvery = (min: Duration(seconds: 20), max: Duration(seconds: 60));
 
   /// A decoration id; unknown ones draw nothing.
   final String? decoration;
@@ -68,6 +75,9 @@ class DecoratedAvatar extends StatefulWidget {
   /// the row the avatar is in.
   final bool play;
 
+  /// Plays now and then on its own; see [idleEvery].
+  final bool idle;
+
   @override
   State<DecoratedAvatar> createState() => _DecoratedAvatarState();
 }
@@ -75,6 +85,36 @@ class DecoratedAvatar extends StatefulWidget {
 class _DecoratedAvatarState extends State<DecoratedAvatar> with SingleTickerProviderStateMixin {
   late final _loop = AnimationController(vsync: this, duration: const Duration(milliseconds: 2800));
   bool _shown = false;
+  Timer? _idleTimer;
+
+  /// Playing on its own, fading in and out of motion.
+  bool _idlePlaying = false;
+  static final _random = math.Random();
+
+  @override
+  void initState() {
+    super.initState();
+    _scheduleIdle();
+  }
+
+  void _scheduleIdle() {
+    _idleTimer?.cancel();
+    if (!widget.idle) return;
+    final (:min, :max) = DecoratedAvatar.idleEvery;
+    final wait = min + (max - min) * _random.nextDouble();
+    _idleTimer = Timer(wait, _idlePlay);
+  }
+
+  void _idlePlay() {
+    _scheduleIdle();
+    if (!mounted || _loop.isAnimating) return;
+    if (decorationById(widget.decoration) == null || MediaQuery.maybeDisableAnimationsOf(context) == true) return;
+    setState(() => _idlePlaying = true);
+    _loop.value = 0;
+    _loop.forward().whenCompleteOrCancel(() {
+      if (mounted) setState(() => _idlePlaying = false);
+    });
+  }
 
   @override
   void didChangeDependencies() {
@@ -91,6 +131,7 @@ class _DecoratedAvatarState extends State<DecoratedAvatar> with SingleTickerProv
     // A new pick shows itself off.
     if (widget.playOnShow && old.decoration != widget.decoration) _play(1);
     if (widget.play && !old.play) _play(1);
+    if (widget.idle != old.idle) _scheduleIdle();
   }
 
   void _play(int times) {
@@ -103,6 +144,7 @@ class _DecoratedAvatarState extends State<DecoratedAvatar> with SingleTickerProv
 
   @override
   void dispose() {
+    _idleTimer?.cancel();
     _loop.dispose();
     super.dispose();
   }
@@ -118,6 +160,7 @@ class _DecoratedAvatarState extends State<DecoratedAvatar> with SingleTickerProv
         foregroundPainter: DecorationPainter(
           decoration.id,
           progress: _loop,
+          blend: _idlePlaying ? _loop.drive(const _FadeInOut()) : null,
           colors: widget.colors,
           shape: (s) => context.shapes.avatar(s),
         ),
@@ -172,11 +215,15 @@ class FlairAvatar extends StatelessWidget {
 /// reaching a little past its edges. [progress] runs 0 to 1 per loop, and
 /// 0 and 1 are the same resting pose.
 class DecorationPainter extends CustomPainter {
-  DecorationPainter(this.id, {required this.progress, required this.colors, required this.shape})
+  DecorationPainter(this.id, {required this.progress, required this.colors, required this.shape, this.blend})
     : super(repaint: progress);
 
   final String id;
   final Animation<double> progress;
+
+  /// How much of the moving frame shows over the resting one, 0 to 1; all
+  /// of it when null.
+  final Animation<double>? blend;
   final List<Color> colors;
 
   /// The avatar's shape at a size, so frames follow round, squircle or
@@ -187,8 +234,21 @@ class DecorationPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final s = size.width;
     final t = progress.value;
+    final f = blend?.value ?? 1;
+    if (f >= 1 || t == 0 || t == 1) return _paintAt(canvas, size, t);
+    // The resting frame fading out under the moving one fading in.
+    final bounds = (Offset.zero & size).inflate(size.width * 0.5);
+    canvas.saveLayer(bounds, Paint()..color = Colors.black.withValues(alpha: 1 - f));
+    _paintAt(canvas, size, 0);
+    canvas.restore();
+    canvas.saveLayer(bounds, Paint()..color = Colors.black.withValues(alpha: f));
+    _paintAt(canvas, size, t);
+    canvas.restore();
+  }
+
+  void _paintAt(Canvas canvas, Size size, double t) {
+    final s = size.width;
     final turn = t * 2 * math.pi;
     Path frame(double grow) {
       final rect = (Offset.zero & size).inflate(s * grow);
@@ -327,5 +387,18 @@ class DecorationPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(DecorationPainter old) =>
-      old.id != id || old.progress != progress || !listEquals(old.colors, colors) || old.shape != shape;
+      old.id != id ||
+      old.progress != progress ||
+      old.blend != blend ||
+      !listEquals(old.colors, colors) ||
+      old.shape != shape;
+}
+
+/// Up from 0 over the first quarter, 1 through the middle, down over the
+/// last quarter.
+class _FadeInOut extends Animatable<double> {
+  const _FadeInOut();
+
+  @override
+  double transform(double t) => (math.min(t, 1 - t) / 0.25).clamp(0, 1);
 }
