@@ -1,8 +1,12 @@
 //! Channel member lists, grouped by role.
 
+use std::collections::HashMap;
+
+use matrix_sdk::deserialized_responses::RawAnySyncOrStrippedState;
+use matrix_sdk::ruma::events::StateEventType;
 use matrix_sdk::ruma::events::room::power_levels::UserPowerLevel;
 use matrix_sdk::{Client, RoomMemberships};
-use miscord_model::members::{Member, MemberGroup, Power, group_members, member_role};
+use miscord_model::members::{Member, MemberGroup, NameColor, Power, group_members, member_role};
 use miscord_model::roles::RolesConfig;
 
 use crate::session::{Error, Result};
@@ -10,14 +14,28 @@ use crate::session::{Error, Result};
 /// Joined members of `room_id`, grouped by role. `roles` are those of the
 /// room's server, which name the groups; without them, groups come from
 /// power levels alone. The first call for a room may fetch the member list.
-pub async fn member_groups(client: &Client, room_id: &str, roles: Option<&RolesConfig>) -> Result<Vec<MemberGroup>> {
+pub async fn member_groups(
+    client: &Client,
+    room_id: &str,
+    server_id: Option<&str>,
+    roles: Option<&RolesConfig>,
+) -> Result<Vec<MemberGroup>> {
     let parsed = matrix_sdk::ruma::OwnedRoomId::try_from(room_id)?;
     let room = client.get_room(&parsed).ok_or_else(|| Error::UnknownRoom(room_id.to_owned()))?;
     let creators = room.creators().unwrap_or_default();
 
-    let members = room
-        .members(RoomMemberships::JOIN)
-        .await?
+    let joined = room.members(RoomMemberships::JOIN).await?;
+    // A colour in the channel, else the one in the server, which is there
+    // before a newly joined channel has caught up.
+    let mut colors = match server_id
+        .and_then(|id| matrix_sdk::ruma::OwnedRoomId::try_from(id).ok())
+        .and_then(|id| client.get_room(&id))
+    {
+        Some(space) if space.room_id() != room.room_id() => name_colors(&space).await,
+        _ => HashMap::new(),
+    };
+    colors.extend(name_colors(&room).await);
+    let members = joined
         .into_iter()
         .map(|m| {
             let power = match m.power_level() {
@@ -34,8 +52,37 @@ pub async fn member_groups(client: &Client, room_id: &str, roles: Option<&RolesC
                 name: m.name().to_owned(),
                 avatar_url: m.avatar_url().map(|u| u.to_string()),
                 role: member_role(roles, m.user_id().as_str(), power, creator),
+                name_color: colors.get(m.user_id().as_str()).cloned(),
             }
         })
         .collect();
     Ok(group_members(members))
+}
+
+/// The name colours members picked for this room (MSC4522), from their
+/// member events, by user ID.
+async fn name_colors(room: &matrix_sdk::Room) -> HashMap<String, NameColor> {
+    let Ok(events) = room.get_state_events(StateEventType::RoomMember).await else {
+        return HashMap::new();
+    };
+    events
+        .into_iter()
+        .filter_map(|raw| {
+            let json = match raw {
+                RawAnySyncOrStrippedState::Sync(raw) => raw.json().get().to_owned(),
+                RawAnySyncOrStrippedState::Stripped(raw) => raw.json().get().to_owned(),
+            };
+            let event: serde_json::Value = serde_json::from_str(&json).ok()?;
+            let user = event.get("state_key")?.as_str()?.to_owned();
+            Some((user, crate::profiles::member_name_color(event.get("content")?)?))
+        })
+        .collect()
+}
+
+/// The name colour we picked for this room alone.
+pub async fn own_name_color(room: &matrix_sdk::Room) -> Option<NameColor> {
+    let raw = room.get_state_event(StateEventType::RoomMember, room.own_user_id().as_str()).await.ok()??;
+    let RawAnySyncOrStrippedState::Sync(raw) = raw else { return None };
+    let event: serde_json::Value = serde_json::from_str(raw.json().get()).ok()?;
+    crate::profiles::member_name_color(event.get("content")?)
 }

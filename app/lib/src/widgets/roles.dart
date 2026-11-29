@@ -335,7 +335,11 @@ class _MemberRowState extends State<_MemberRow> {
     final c = context.colors;
     final m = widget.member;
     final role = m.role;
-    final color = role == null ? personalNameColor(context, m.userId) ?? c.textMuted : roleColor(context, role);
+    // A role's colour, else the one they picked for this server or their
+    // profile; plain names brighten on hover.
+    final color = role == null
+        ? nameColorOn(m.nameColor, c.chat) ?? personalNameColor(context, m.userId)
+        : roleColor(context, role);
     final onMessage = widget.onMessage;
     final roles = widget.roles;
     final onSetRole = widget.onSetRole;
@@ -390,7 +394,7 @@ class _MemberRowState extends State<_MemberRow> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: (role == null ? (_hover ? c.text : c.textMuted) : color).withValues(
+                      color: (color ?? (_hover ? c.text : c.textMuted)).withValues(
                         alpha: widget.offline && !_hover ? 0.4 : 1,
                       ),
                       fontWeight: FontWeight.w500,

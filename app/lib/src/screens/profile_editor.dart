@@ -727,9 +727,18 @@ class NameColorPicker extends StatefulWidget {
     required this.name,
     required this.value,
     required this.onChanged,
+    this.noneLabel = 'No colour',
+    this.fallback,
   });
 
   final bool enabled;
+
+  /// The tooltip of the swatch for no colour.
+  final String noneLabel;
+
+  /// The colour shown in the samples with none picked, such as your
+  /// profile's for a server's.
+  final NameColor? fallback;
 
   /// You, for the colour your name has without one of its own.
   final String userId;
@@ -848,7 +857,8 @@ class _NameColorPickerState extends State<NameColorPicker> {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
-          color: nameColorOn(widget.value, background) ?? legible(userColor(widget.userId), background),
+          color:
+              nameColorOn(widget.value ?? widget.fallback, background) ?? legible(userColor(widget.userId), background),
           fontWeight: FontWeight.w600,
           fontSize: 15,
         ),
@@ -863,7 +873,10 @@ class _NameColorPickerState extends State<NameColorPicker> {
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: [swatch('No colour', null), for (final (name, color) in nameColorSwatches) swatch(name, color)],
+            children: [
+              swatch(widget.noneLabel, null),
+              for (final (name, color) in nameColorSwatches) swatch(name, color),
+            ],
           ),
           const SizedBox(height: 10),
           Wrap(

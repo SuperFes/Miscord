@@ -268,14 +268,18 @@ class _MessageTileState extends State<MessageTile> {
     }
 
     final name = displayName(e.sender, e.senderName);
-    final role = widget.grouped ? null : widget.actions.memberOf?.call(e.sender)?.role;
+    final member = widget.grouped ? null : widget.actions.memberOf?.call(e.sender);
+    final role = member?.role;
     // Like Discord, a role colours the name; without one, the colour they
-    // picked (MSC4522), else a stable per-user colour.
+    // picked for this server, then for their profile (MSC4522), else a
+    // stable per-user colour.
     final nameColor = role != null
         ? roleColor(context, role)
         : widget.grouped
         ? c.text
-        : personalNameColor(context, e.sender) ?? legible(userColor(e.sender), c.chat);
+        : nameColorOn(member?.nameColor, c.chat) ??
+              personalNameColor(context, e.sender) ??
+              legible(userColor(e.sender), c.chat);
     final body = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

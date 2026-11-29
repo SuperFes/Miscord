@@ -1918,3 +1918,72 @@ fn texts_or_notices(entries: &[miscord_core::timeline::TimelineEntry]) -> Vec<&s
         })
         .collect()
 }
+
+/// A name colour for one server lands in our membership of it and its
+/// channels, where MSC4522 puts per-room colours, shows in their member
+/// lists, and outlives a change of display name.
+#[tokio::test(flavor = "multi_thread")]
+async fn server_name_colours_stay_in_their_server() {
+    use miscord_core::profiles::{NameColor, ProfileEdit};
+    use miscord_core::servers::{Access, ChannelKind};
+
+    let hs = homeserver_or_skip!();
+    let me = register(&hs, "tinted").await;
+    let session = start(&hs, &localpart(&me), &scratch_dir(), true).await;
+    let server = session.create_server("Tints", None, Access::Invite, false).await.unwrap();
+    let channel = session.create_channel(&server, None, "chat", ChannelKind::Text, false).await.unwrap();
+    wait_for(&session, "the channel", |list| {
+        list.servers.iter().any(|s| s.space_id == server && s.all_channels().any(|c| c.room_id == channel && c.joined))
+    })
+    .await;
+
+    let gold = NameColor { on_dark: Some("#FD6".into()), on_light: None };
+    session.set_server_name_color(&server, Some(gold)).await.unwrap();
+    assert!(session.set_server_name_color(&server, Some(NameColor { on_dark: Some("gold".into()), on_light: None })).await.is_err());
+
+    let mine = |groups: Vec<miscord_model::members::MemberGroup>| {
+        groups.into_iter().flat_map(|g| g.members).find(|m| m.user_id == me.user_id().unwrap().as_str()).and_then(|m| m.name_color)
+    };
+    let want = Some(NameColor { on_dark: Some("#ffdd66".into()), on_light: None });
+    let mut shown = None;
+    for _ in 0..50 {
+        shown = mine(session.member_groups(&channel, Some(&server)).await.unwrap());
+        if shown == want {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    }
+    assert_eq!(shown, want, "the channel's member list shows it");
+    assert_eq!(session.server_name_color(&server).await.unwrap(), want);
+
+    // The homeserver rewrites our memberships without it when our name
+    // changes; Miscord puts it back.
+    session.edit_profile(ProfileEdit::DisplayName(Some("Renamed".into()))).await.unwrap();
+    let room = <&matrix_sdk::ruma::RoomId>::try_from(channel.as_str()).unwrap();
+    let membership = || async {
+        use matrix_sdk::ruma::api::client::state::get_state_event_for_key;
+        let key = me.user_id().unwrap().to_string();
+        let request = get_state_event_for_key::v3::Request::new(room.to_owned(), "m.room.member".into(), key);
+        serde_json::from_str::<serde_json::Value>(me.send(request).await.unwrap().event_or_content.get()).unwrap()
+    };
+    let mut member = membership().await;
+    for _ in 0..50 {
+        if member.get("displayname") == Some(&serde_json::json!("Renamed")) && member.get("eu.she-a.color").is_some() {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+        member = membership().await;
+    }
+    assert_eq!(member.get("displayname"), Some(&serde_json::json!("Renamed")));
+    assert_eq!(member.get("eu.she-a.color"), Some(&serde_json::json!({ "on_dark": "#ffdd66" })), "{member}");
+
+    session.set_server_name_color(&server, None).await.unwrap();
+    for _ in 0..50 {
+        shown = mine(session.member_groups(&channel, Some(&server)).await.unwrap());
+        if shown.is_none() {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    }
+    assert_eq!(shown, None, "cleared");
+}

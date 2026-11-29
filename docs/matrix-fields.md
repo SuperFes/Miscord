@@ -26,6 +26,13 @@ Extended profile fields ([MSC4133], in the spec since 1.16).
 | Profile theme | `com.miscord.profile_theme` | | `["#rrggbb", "#rrggbb"]`: the card's gradient, top then bottom; exactly two |
 | Avatar decoration | `com.miscord.avatar_decoration` | | The id of a frame from Miscord's set: `aurora`, `neon`, `orbit`, `sparkles`, `bubbles`, `halo`, `crown`. Unknown ids draw nothing |
 
+A name colour for one server alone goes in the user's `m.room.member`
+event in the server's space and each of its channels, under the same key
+and in the same format, as MSC4522 describes for per-room colours. It
+comes before the profile's colour there. Homeservers drop it from those
+events when the user's name or avatar changes, so Miscord also keeps it in
+account data (below) and puts it back.
+
 Miscord 0.5 and earlier wrote pronouns, bio and banner as
 `com.miscord.pronouns`, `com.miscord.bio` and `com.miscord.banner` (plain
 strings). Those are still read, and moved to the keys above the next time
@@ -91,6 +98,7 @@ Miscord device agrees.
 | Type | Format |
 |---|---|
 | `com.miscord.presence` | `{"status": "online" \| "idle" \| "invisible"}`: the status chosen in the user menu |
+| `com.miscord.server_name_colors` | `{"servers": {"!space:example.org": {"on_dark": "#ffd866", "on_light": "#8a6100"}}}`: the name colour picked for each server, to put back in the user's memberships when the homeserver drops it |
 | `com.miscord.closed_dms` | `{"rooms": {"!room:example.org": 1764400000000}}`: closed DMs, each with the newest message's timestamp (ms) when it was closed; a newer message reopens it |
 
 ## Also from the spec and proposals

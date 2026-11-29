@@ -28,12 +28,25 @@ pub struct MemberRole {
     pub rank: i64,
 }
 
+/// The colour someone wants their name in (MSC4522): one for dark themes,
+/// which should be light, and one for light themes, which should be dark.
+/// Either may be missing; at least one is there.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NameColor {
+    /// `#rrggbb`.
+    pub on_dark: Option<String>,
+    /// `#rrggbb`.
+    pub on_light: Option<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Member {
     pub user_id: String,
     pub name: String,
     pub avatar_url: Option<String>,
     pub role: Option<MemberRole>,
+    /// The name colour they picked for this server, from their membership.
+    pub name_color: Option<NameColor>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -101,7 +114,7 @@ mod tests {
     use crate::roles::{Permissions, Role};
 
     fn member(id: &str, name: &str, role: Option<MemberRole>) -> Member {
-        Member { user_id: id.into(), name: name.into(), avatar_url: None, role }
+        Member { user_id: id.into(), name: name.into(), avatar_url: None, role, name_color: None }
     }
 
     #[test]

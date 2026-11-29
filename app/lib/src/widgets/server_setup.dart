@@ -22,6 +22,7 @@ class ServerActions {
     required this.editCategory,
     this.arrange,
     this.addMembers,
+    this.serverProfile,
   });
 
   final void Function(Server server) invite;
@@ -46,6 +47,9 @@ class ServerActions {
 
   /// Adds people to the private channel or category [roomId], called [name].
   final void Function(Server server, String roomId, String name)? addMembers;
+
+  /// Edits how you look in the server.
+  final void Function(Server server)? serverProfile;
 }
 
 /// Picks a picture file: its bytes and name.

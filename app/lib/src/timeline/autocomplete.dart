@@ -263,7 +263,9 @@ class _SuggestionRow extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: main.copyWith(
-            color: member.role == null ? personalNameColor(context, member.userId) : roleColor(context, member.role!),
+            color: member.role == null
+                ? nameColorOn(member.nameColor, c.chat) ?? personalNameColor(context, member.userId)
+                : roleColor(context, member.role!),
           ),
         ),
         member.userId,

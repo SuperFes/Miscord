@@ -403,6 +403,18 @@ pub struct NameColor {
     pub on_light: Option<String>,
 }
 
+impl From<miscord_core::profiles::NameColor> for NameColor {
+    fn from(n: miscord_core::profiles::NameColor) -> Self {
+        Self { on_dark: n.on_dark, on_light: n.on_light }
+    }
+}
+
+impl From<NameColor> for miscord_core::profiles::NameColor {
+    fn from(n: NameColor) -> Self {
+        Self { on_dark: n.on_dark, on_light: n.on_light }
+    }
+}
+
 /// Everything a profile card shows; see `miscord_core::profiles`.
 #[derive(Debug, Clone)]
 pub struct UserCard {
@@ -437,10 +449,7 @@ impl From<miscord_core::profiles::UserCard> for UserCard {
             accent_color: c.accent_color,
             theme_colors: c.theme_colors,
             avatar_decoration: c.avatar_decoration,
-            name_color: c.name_color.map(|n| NameColor {
-                on_dark: n.on_dark,
-                on_light: n.on_light,
-            }),
+            name_color: c.name_color.map(Into::into),
             status: c.status.map(|s| UserStatus { emoji: s.emoji, text: s.text }),
             time_zone: c.time_zone,
             utc_offset_minutes: c.utc_offset_minutes,
@@ -473,10 +482,7 @@ impl From<ProfileEdit> for miscord_core::profiles::ProfileEdit {
             ProfileEdit::AccentColor(v) => Self::AccentColor(v),
             ProfileEdit::ThemeColors(v) => Self::ThemeColors(v),
             ProfileEdit::AvatarDecoration(v) => Self::AvatarDecoration(v),
-            ProfileEdit::NameColor(v) => Self::NameColor(v.map(|n| miscord_core::profiles::NameColor {
-                on_dark: n.on_dark,
-                on_light: n.on_light,
-            })),
+            ProfileEdit::NameColor(v) => Self::NameColor(v.map(Into::into)),
             ProfileEdit::Status(v) => Self::Status(v.map(|s| Status { emoji: s.emoji, text: s.text })),
         }
     }
@@ -750,6 +756,8 @@ pub struct Member {
     pub name: String,
     pub avatar_url: Option<String>,
     pub role: Option<MemberRole>,
+    /// The name colour they picked for this server.
+    pub name_color: Option<NameColor>,
 }
 
 #[derive(Debug, Clone)]
@@ -772,6 +780,7 @@ impl From<members::MemberGroup> for MemberGroup {
                     name: m.name,
                     avatar_url: m.avatar_url,
                     role: m.role.map(|r| MemberRole { name: r.name, color: r.color, rank: r.rank }),
+                    name_color: m.name_color.map(Into::into),
                 })
                 .collect(),
         }

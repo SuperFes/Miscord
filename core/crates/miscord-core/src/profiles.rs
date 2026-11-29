@@ -55,6 +55,7 @@ const STATUS: Field = Field {
     stable: Some("m.status"),
     legacy: None,
 };
+/// Also the key in a room member event for a colour in that room alone.
 const NAME_COLOR: Field = Field {
     write: "eu.she-a.color",
     stable: Some("m.color_preference"),
@@ -80,16 +81,7 @@ pub struct Status {
     pub text: String,
 }
 
-/// The colour someone wants their name in (MSC4522): one for dark themes,
-/// which should be light, and one for light themes, which should be dark.
-/// Either may be missing; at least one is there.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct NameColor {
-    /// `#rrggbb`.
-    pub on_dark: Option<String>,
-    /// `#rrggbb`.
-    pub on_light: Option<String>,
-}
+pub use miscord_model::members::NameColor;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct UserCard {
@@ -137,11 +129,105 @@ fn short_or_long_color(value: &str) -> Option<String> {
     }
 }
 
-fn name_color(value: Option<Value>) -> Option<NameColor> {
+pub(crate) fn name_color(value: Option<Value>) -> Option<NameColor> {
     let value = value?;
     let side = |key| value.get(key).and_then(Value::as_str).and_then(short_or_long_color);
     let (on_dark, on_light) = (side("on_dark"), side("on_light"));
     (on_dark.is_some() || on_light.is_some()).then_some(NameColor { on_dark, on_light })
+}
+
+/// The name colour in a room member event's content, read as from a profile.
+pub(crate) fn member_name_color(content: &Value) -> Option<NameColor> {
+    name_color(NAME_COLOR.read(&|key: &str| content.get(key).cloned()))
+}
+
+/// `name`, checked and tidied, as the JSON stored for it; `None` when it's
+/// empty.
+fn name_color_value(name: Option<NameColor>) -> Result<Option<Value>> {
+    let side = |c: Option<String>| match trimmed(c) {
+        Some(c) => short_or_long_color(&c)
+            .map(Some)
+            .ok_or_else(|| Error::Profile(format!("{c} isn't a #rrggbb colour"))),
+        None => Ok(None),
+    };
+    let (on_dark, on_light) = match name {
+        Some(n) => (side(n.on_dark)?, side(n.on_light)?),
+        None => (None, None),
+    };
+    Ok((on_dark.is_some() || on_light.is_some()).then(|| {
+        let mut sides = serde_json::Map::new();
+        sides.extend(on_dark.map(|c| ("on_dark".to_owned(), Value::String(c))));
+        sides.extend(on_light.map(|c| ("on_light".to_owned(), Value::String(c))));
+        Value::Object(sides)
+    }))
+}
+
+/// Sets our name colour in `room` alone, in our member event there (as
+/// MSC4522 puts per-room colours); `None` clears it. Nothing is sent when
+/// it's already so.
+pub async fn set_room_name_color(room: &matrix_sdk::Room, name: Option<NameColor>) -> Result<()> {
+    use matrix_sdk::ruma::api::client::state::get_state_event_for_key;
+
+    let value = name_color_value(name)?;
+    let me = room.own_user_id().to_owned();
+    // Asked fresh: the homeserver rewrites our memberships when our name or
+    // avatar changes, which may not have reached us yet.
+    let request = get_state_event_for_key::v3::Request::new(room.room_id().to_owned(), "m.room.member".into(), me.to_string());
+    let response = room.client().send(request).await?;
+    let Ok(Value::Object(mut content)) = serde_json::from_str(response.event_or_content.get()) else {
+        return Err(Error::Profile("membership without content".into()));
+    };
+    let before = content.clone();
+    for key in NAME_COLOR.stable.into_iter().chain([NAME_COLOR.write]) {
+        content.remove(key);
+    }
+    if let Some(value) = value {
+        content.insert(NAME_COLOR.write.to_owned(), value);
+    }
+    if content != before {
+        room.send_state_event_raw("m.room.member", me.as_str(), Value::Object(content)).await?;
+    }
+    Ok(())
+}
+
+/// Where we remember each server's name colour, by space ID, so it can be
+/// put back: the homeserver drops it from our memberships whenever our
+/// name or avatar changes.
+const SERVER_NAME_COLORS: &str = "com.miscord.server_name_colors";
+
+#[derive(Default, Serialize, Deserialize)]
+struct ServerNameColors {
+    #[serde(default)]
+    servers: std::collections::BTreeMap<String, Value>,
+}
+
+/// The name colour picked for each server, by space ID.
+pub async fn server_name_colors(client: &Client) -> std::collections::BTreeMap<String, NameColor> {
+    use matrix_sdk::ruma::events::GlobalAccountDataEventType;
+    let Ok(Some(raw)) = client.account().account_data_raw(GlobalAccountDataEventType::from(SERVER_NAME_COLORS)).await
+    else {
+        return Default::default();
+    };
+    let stored: ServerNameColors = serde_json::from_str(raw.json().get()).unwrap_or_default();
+    stored.servers.into_iter().filter_map(|(space, value)| Some((space, name_color(Some(value))?))).collect()
+}
+
+/// Remembers (or, for `None`, forgets) a server's name colour.
+pub async fn remember_server_name_color(client: &Client, space_id: &str, name: Option<NameColor>) -> Result<()> {
+    use matrix_sdk::ruma::events::GlobalAccountDataEventType;
+    let value = name_color_value(name)?;
+    let mut servers: std::collections::BTreeMap<String, Value> = server_name_colors(client)
+        .await
+        .into_iter()
+        .filter_map(|(space, name)| Some((space, name_color_value(Some(name)).ok()??)))
+        .collect();
+    match value {
+        Some(value) => servers.insert(space_id.to_owned(), value),
+        None => servers.remove(space_id),
+    };
+    let raw = matrix_sdk::ruma::serde::Raw::new(&ServerNameColors { servers })?.cast_unchecked();
+    client.account().set_account_data_raw(GlobalAccountDataEventType::from(SERVER_NAME_COLORS), raw).await?;
+    Ok(())
 }
 
 /// Exactly two `#rrggbb` colours, or none.
@@ -353,25 +439,7 @@ pub async fn edit(client: &Client, edit: ProfileEdit) -> Result<()> {
             };
             set(client, DECORATION, id.map(Value::String)).await
         }
-        ProfileEdit::NameColor(name) => {
-            let side = |c: Option<String>| match trimmed(c) {
-                Some(c) => short_or_long_color(&c)
-                    .map(Some)
-                    .ok_or_else(|| Error::Profile(format!("{c} isn't a #rrggbb colour"))),
-                None => Ok(None),
-            };
-            let (on_dark, on_light) = match name {
-                Some(n) => (side(n.on_dark)?, side(n.on_light)?),
-                None => (None, None),
-            };
-            let value = (on_dark.is_some() || on_light.is_some()).then(|| {
-                let mut sides = serde_json::Map::new();
-                sides.extend(on_dark.map(|c| ("on_dark".to_owned(), Value::String(c))));
-                sides.extend(on_light.map(|c| ("on_light".to_owned(), Value::String(c))));
-                Value::Object(sides)
-            });
-            set_field(client, &NAME_COLOR, value).await
-        }
+        ProfileEdit::NameColor(name) => set_field(client, &NAME_COLOR, name_color_value(name)?).await,
         ProfileEdit::Status(status) => {
             let status = status
                 .map(|s| Status {

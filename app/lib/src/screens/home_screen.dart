@@ -37,6 +37,7 @@ import '../widgets/quick_switcher.dart';
 import 'settings_screen.dart';
 import '../widgets/notify_menu.dart';
 import '../widgets/server_rail.dart';
+import '../widgets/server_profile.dart';
 import '../widgets/server_setup.dart';
 import '../widgets/swipe_panes.dart';
 import '../widgets/user_panel.dart';
@@ -961,6 +962,10 @@ class _HomeScreenState extends State<HomeScreen> {
     invite: (server) => showInviteDialog(context, widget.client, server),
     addMembers: (server, roomId, name) =>
         showAddMembersDialog(context, widget.client, server, roomId: roomId, name: name),
+    serverProfile: (server) async {
+      await showServerProfileDialog(context, widget.client, server);
+      if (mounted) setState(() => _membersVersion++);
+    },
     createChannel: (server, category) async {
       final id = await showCreateChannelDialog(
         context,

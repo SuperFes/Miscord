@@ -7,6 +7,8 @@ import 'package:miscord/src/screens/profile_editor.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/themes.dart' show contrast;
 import 'package:miscord/src/widgets/decorations.dart';
+import 'package:miscord/src/widgets/roles.dart';
+import 'package:miscord/src/widgets/server_profile.dart';
 
 import 'screenshots/fake_client.dart';
 
@@ -18,6 +20,16 @@ class _CountingClient extends FakeClient {
     asked.add(userId);
     return super.userCard(userId: userId);
   }
+}
+
+class _ServerColorClient extends FakeClient {
+  final saved = <(String, NameColor?)>[];
+
+  @override
+  Future<NameColor?> serverNameColor({required String spaceId}) async => null;
+
+  @override
+  Future<void> setServerNameColor({required String spaceId, NameColor? color}) async => saved.add((spaceId, color));
 }
 
 class _EditingClient extends FakeClient {
@@ -176,6 +188,59 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(client.edits, [const ProfileEdit.nameColor(NameColor(onDark: '#7ff2b0', onLight: '#123456'))]);
+  });
+
+  testWidgets('a server profile saves a name colour for that server', (tester) async {
+    final client = _ServerColorClient();
+    final server = sampleServers.servers.first;
+    await tester.pumpWidget(
+      _app(
+        Builder(
+          builder: (context) =>
+              TextButton(onPressed: () => showServerProfileDialog(context, client, server), child: const Text('open')),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('How you look in Nerd Haven'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Sky'));
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(client.saved, [('!haven', const NameColor(onDark: '#8fd3ff', onLight: '#0b5f99'))]);
+    expect(find.text('Server profile'), findsNothing);
+  });
+
+  testWidgets('a server\'s name colour comes before the profile\'s', (tester) async {
+    final store = ProfileStore(FakeClient());
+    addTearDown(store.dispose);
+    // Theo's profile colour is gold.
+    store.of('@theo:example.org');
+    await tester.pump(const Duration(milliseconds: 200));
+    Widget list(NameColor? server) => _app(
+      ProfileScope(
+        store: store,
+        child: Scaffold(
+          body: MemberList(
+            groups: [
+              MemberGroup(
+                name: 'Members',
+                members: [Member(userId: '@theo:example.org', name: 'Theo', nameColor: server)],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    Color? shown() => tester.widget<Text>(find.text('Theo')).style?.color;
+
+    await tester.pumpWidget(list(null));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(shown(), const Color(0xFFFFD866));
+    await tester.pumpWidget(list(const NameColor(onDark: '#8fd3ff')));
+    expect(shown(), const Color(0xFF8FD3FF));
   });
 
   testWidgets('typed theme colours count once both are colours', (tester) async {

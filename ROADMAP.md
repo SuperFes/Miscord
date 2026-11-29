@@ -270,12 +270,14 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
           on hover
     - [ ] Profile effects across the whole card
   - [ ] Nameplates: a picture or gradient behind your name in member lists
-  - [ ] Name colours of your own, as [MSC4522] proposes
+  - [x] Name colours of your own, as [MSC4522] proposes
         (`eu.she-a.color`, a colour for dark themes and one for light),
         below role colours
     - [x] Per account: picked in the profile editor, shown on names in
           messages, the member list and mention suggestions
-    - [ ] Per server, in the space's member events
+    - [x] Per server, from the server menu's "Server profile", in your
+          member events across the server (kept there when the homeserver
+          rewrites them on a name change)
   - [ ] Server tags: wear a server's short tag and badge next to your name
         everywhere, in the server's colours. Where your flair and the
         server's meet (your card in its member list, its tag on your name)

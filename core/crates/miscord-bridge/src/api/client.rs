@@ -14,7 +14,7 @@ use tokio::task::JoinHandle;
 use futures_util::StreamExt;
 
 use crate::api::types::{
-    AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, MutualServer, NotifyLevel, Permission,
+    AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, MutualServer, NameColor, NotifyLevel, Permission,
     PresenceStatus, PrivacySettings, Profile, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerRoles, SessionEvent, SignOut,
     SyncStatus, UserCard, UserPresence, to_flags,
 };
@@ -428,6 +428,19 @@ impl MiscordClient {
     pub async fn link_preview(&self, url: String) -> anyhow::Result<Option<LinkPreview>> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.link_preview(&url).await }).await?.map(Into::into))
+    }
+
+    /// Our name colour in one server alone, over our profile's; `None` goes
+    /// back to the profile's.
+    pub async fn set_server_name_color(&self, space_id: String, color: Option<NameColor>) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_server_name_color(&space_id, color.map(Into::into)).await }).await?)
+    }
+
+    /// The name colour we picked for a server, if any.
+    pub async fn server_name_color(&self, space_id: String) -> anyhow::Result<Option<NameColor>> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.server_name_color(&space_id).await }).await?.map(Into::into))
     }
 
     /// A room's joined members grouped by role, most senior first. Pass the

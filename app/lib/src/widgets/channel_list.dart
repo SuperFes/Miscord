@@ -645,6 +645,7 @@ class ServerHeader extends StatelessWidget {
         ],
         if (actions != null && (server.canInvite || server.canManage)) menuDivider(context),
         item(Icons.notifications_none_rounded, 'Server activity', onActivity),
+        if (actions?.serverProfile case final edit?) item(Icons.badge_outlined, 'Server profile', () => edit(server)),
         if (onEmoji case final onEmoji?) item(Icons.emoji_emotions_outlined, 'Emoji and stickers', onEmoji),
         if (notify case final notify?) ...[
           Padding(

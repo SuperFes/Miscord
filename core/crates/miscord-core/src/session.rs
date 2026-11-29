@@ -44,6 +44,10 @@ const RETRY_MIN: Duration = Duration::from_secs(1);
 const RETRY_MAX: Duration = Duration::from_secs(30);
 /// Notifications kept for a background check while nothing is listening.
 const MAX_PENDING: usize = 50;
+
+/// How long after our name or avatar changes to put our server name colours
+/// back, once the homeserver has rewritten our memberships without them.
+const RESTORE_NAME_COLORS_AFTER: Duration = Duration::from_secs(3);
 /// Marks a store whose to-device position is fit for sliding sync.
 const SLIDING_SYNC_READY: &str = "sliding-sync-ready";
 
@@ -935,6 +939,7 @@ impl Session {
     /// and moves our profile's old field names. Once per session.
     fn start_search_sweep(&self) {
         if !self.profile_moved.swap(true, Ordering::SeqCst) {
+            self.restore_server_name_colors(std::time::Duration::ZERO);
             let client = self.client.clone();
             tokio::spawn(async move {
                 if let Err(e) = crate::profiles::migrate(&client).await {
@@ -2126,7 +2131,12 @@ impl Session {
     }
 
     pub async fn edit_profile(&self, edit: crate::profiles::ProfileEdit) -> Result<()> {
-        crate::profiles::edit(&self.client, edit).await
+        let renamed = matches!(edit, crate::profiles::ProfileEdit::DisplayName(_));
+        crate::profiles::edit(&self.client, edit).await?;
+        if renamed {
+            self.restore_server_name_colors(RESTORE_NAME_COLORS_AFTER);
+        }
+        Ok(())
     }
 
     /// A new avatar or banner from image bytes, or `None` to remove it.
@@ -2135,7 +2145,12 @@ impl Session {
         which: crate::profiles::ProfileImage,
         image: Option<(Vec<u8>, String)>,
     ) -> Result<()> {
-        crate::profiles::set_image(&self.client, which, image).await
+        let avatar = which == crate::profiles::ProfileImage::Avatar;
+        crate::profiles::set_image(&self.client, which, image).await?;
+        if avatar {
+            self.restore_server_name_colors(RESTORE_NAME_COLORS_AFTER);
+        }
+        Ok(())
     }
 
     pub async fn thumbnail(&self, mxc: &str, size: u32) -> Result<Vec<u8>> {
@@ -2154,6 +2169,60 @@ impl Session {
         crate::link_preview::fetch(&self.client, url).await
     }
 
+    /// Our name colour in a server alone (MSC4522's per-room colour): set in
+    /// our membership of the server and each of its channels we're in, and
+    /// remembered in the account to be put back when the homeserver drops
+    /// it. `None` goes back to our profile's colour.
+    pub async fn set_server_name_color(
+        &self,
+        space_id: &str,
+        name: Option<crate::profiles::NameColor>,
+    ) -> Result<()> {
+        let space = self.joined_room(space_id)?;
+        crate::profiles::remember_server_name_color(&self.client, space_id, name.clone()).await?;
+        for room in std::iter::once(space).chain(self.server_rooms(space_id)) {
+            crate::profiles::set_room_name_color(&room, name.clone()).await?;
+        }
+        Ok(())
+    }
+
+    /// The name colour we picked for a server.
+    pub async fn server_name_color(&self, space_id: &str) -> Result<Option<crate::profiles::NameColor>> {
+        Ok(crate::profiles::server_name_colors(&self.client).await.remove(space_id))
+    }
+
+    /// Puts our server name colours back into our memberships, in the
+    /// background: the homeserver drops them when our name or avatar
+    /// changes, and channels joined since need them too.
+    fn restore_server_name_colors(&self, after: std::time::Duration) {
+        let rooms: Vec<(String, Vec<matrix_sdk::Room>)> = self
+            .servers
+            .borrow()
+            .servers
+            .iter()
+            .map(|s| s.space_id.clone())
+            .collect::<Vec<_>>()
+            .into_iter()
+            .map(|space| {
+                let rooms = self.joined_room(&space).into_iter().chain(self.server_rooms(&space)).collect();
+                (space, rooms)
+            })
+            .collect();
+        let client = self.client.clone();
+        tokio::spawn(async move {
+            tokio::time::sleep(after).await;
+            let colors = crate::profiles::server_name_colors(&client).await;
+            for (space, rooms) in rooms {
+                let Some(name) = colors.get(&space) else { continue };
+                for room in rooms {
+                    if let Err(e) = crate::profiles::set_room_name_color(&room, Some(name.clone())).await {
+                        warn!("couldn't put the name colour back in {}: {e}", room.room_id());
+                    }
+                }
+            }
+        });
+    }
+
     pub async fn member_groups(&self, room_id: &str, server_id: Option<&str>) -> Result<Vec<MemberGroup>> {
         let roles = match server_id {
             Some(id) => match self.roles.get(id) {
@@ -2162,7 +2231,7 @@ impl Session {
             },
             None => None,
         };
-        crate::members::member_groups(&self.client, room_id, roles.as_ref()).await
+        crate::members::member_groups(&self.client, room_id, server_id, roles.as_ref()).await
     }
 
     /// Log out on the server and delete local data.
