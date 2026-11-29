@@ -13,7 +13,6 @@ use futures_util::{Stream, StreamExt};
 use matrix_sdk::Room;
 use matrix_sdk::attachment::{AttachmentInfo, BaseAudioInfo, BaseFileInfo, BaseImageInfo, BaseVideoInfo};
 use matrix_sdk::room::edit::EditedContent;
-use matrix_sdk::ruma::api::client::receipt::create_receipt::v3::ReceiptType;
 use matrix_sdk::ruma::events::receipt::ReceiptThread;
 use matrix_sdk::ruma::events::room::MediaSource;
 use matrix_sdk::ruma::events::room::message::{
@@ -647,6 +646,7 @@ pub struct RoomTimeline {
     focused: bool,
     /// The last event a channel's read receipt went to, to skip repeats.
     last_read: std::sync::Mutex<Option<OwnedEventId>>,
+    privacy: Arc<crate::privacy::Privacy>,
 }
 
 impl RoomTimeline {
@@ -698,7 +698,15 @@ impl RoomTimeline {
             thread,
             focused,
             last_read: std::sync::Mutex::new(None),
+            privacy: Default::default(),
         })
+    }
+
+    /// Follow `privacy` for receipts, typing notices and link previews,
+    /// rather than the defaults.
+    pub fn with_privacy(mut self, privacy: Arc<crate::privacy::Privacy>) -> Self {
+        self.privacy = privacy;
+        self
     }
 
     /// Current entries plus a stream of batched diffs.
@@ -844,13 +852,16 @@ impl RoomTimeline {
 
     /// Tell the room we are or have stopped typing. The SDK skips repeats
     /// within its resend window, so this can be called on every keystroke.
+    /// With typing notices turned off, only "stopped" is sent, so one
+    /// already showing ends.
     pub async fn set_typing(&self, typing: bool) -> Result<()> {
+        let typing = typing && self.privacy.get().typing;
         self.timeline.room().typing_notice(typing).await.map_err(|e| Error::Timeline(e.to_string()))
     }
 
     /// Whether to show link previews here; see [`crate::link_preview::previews_allowed`].
     pub async fn previews_allowed(&self) -> bool {
-        crate::link_preview::previews_allowed(self.timeline.room()).await
+        crate::link_preview::previews_allowed(self.timeline.room(), self.privacy.get().link_previews).await
     }
 
     pub async fn mark_read(&self) -> Result<()> {
@@ -866,7 +877,7 @@ impl RoomTimeline {
             }
             return self
                 .timeline
-                .mark_as_read(ReceiptType::Read)
+                .mark_as_read(self.privacy.receipt())
                 .await
                 .map(|_| ())
                 .map_err(|e| Error::Timeline(e.to_string()));
@@ -887,11 +898,12 @@ impl RoomTimeline {
             *last = Some(newest.clone());
         }
         let room = self.timeline.room();
-        let mut sent = room.send_single_receipt(ReceiptType::Read, ReceiptThread::Unthreaded, newest.clone()).await;
+        let receipt = self.privacy.receipt();
+        let mut sent = room.send_single_receipt(receipt.clone(), ReceiptThread::Unthreaded, newest.clone()).await;
         if let Some(channel) = channel.filter(|c| *c != newest)
             && sent.is_ok()
         {
-            sent = room.send_single_receipt(ReceiptType::Read, ReceiptThread::Main, channel).await;
+            sent = room.send_single_receipt(receipt, ReceiptThread::Main, channel).await;
         }
         if sent.is_err() {
             *self.last_read.lock().unwrap() = None;

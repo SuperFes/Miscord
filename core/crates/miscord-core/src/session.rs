@@ -195,6 +195,7 @@ pub struct Session {
     packs: crate::emotes::PackCache,
     /// The background sweep that fills the search index has started.
     search_sweep: AtomicBool,
+    privacy: Arc<crate::privacy::Privacy>,
 }
 
 /// Shared with the notification handler, which outlives a borrow of the session.
@@ -331,6 +332,7 @@ impl Session {
             sliding: OnceCell::new(),
             packs: Default::default(),
             search_sweep: AtomicBool::new(false),
+            privacy: Arc::new(crate::privacy::Privacy::load(data_dir)),
         }
     }
 
@@ -576,7 +578,7 @@ impl Session {
 
     /// Mark a room read up to its newest message.
     pub async fn mark_read(&self, room_id: &str) -> Result<()> {
-        crate::notifications::mark_room_read(&self.client, &self.joined_room(room_id)?).await?;
+        crate::notifications::mark_room_read(&self.client, &self.joined_room(room_id)?, self.privacy.receipt()).await?;
         self.refresh_servers().await;
         Ok(())
     }
@@ -586,7 +588,7 @@ impl Session {
         for room in self.server_rooms(space_id) {
             let unread = room.num_unread_messages() > 0 || room.is_marked_unread();
             if unread || room.unread_notification_counts().notification_count > 0 {
-                crate::notifications::mark_room_read(&self.client, &room).await?;
+                crate::notifications::mark_room_read(&self.client, &room, self.privacy.receipt()).await?;
             }
         }
         self.refresh_servers().await;
@@ -1050,19 +1052,28 @@ impl Session {
         if let Some(Some(service)) = self.sliding.get() {
             service.room_list_service().set_room_subscriptions(&[&id]).await;
         }
-        RoomTimeline::open(&room, kind, thread).await
+        Ok(RoomTimeline::open(&room, kind, thread).await?.with_privacy(self.privacy.clone()))
     }
 
     /// A room's history around `event_id`; see [`RoomTimeline::open_around`].
     pub async fn timeline_around(&self, room_id: &str, kind: TimelineKind, event_id: &str) -> Result<RoomTimeline> {
         let id = matrix_sdk::ruma::OwnedRoomId::try_from(room_id)?;
         let room = self.client.get_room(&id).ok_or_else(|| Error::UnknownRoom(room_id.to_owned()))?;
-        RoomTimeline::open_around(&room, kind, event_id).await
+        Ok(RoomTimeline::open_around(&room, kind, event_id).await?.with_privacy(self.privacy.clone()))
     }
 
     /// A room's pinned messages; see [`RoomTimeline::open_pinned`].
     pub async fn pinned_timeline(&self, room_id: &str, kind: TimelineKind) -> Result<RoomTimeline> {
-        RoomTimeline::open_pinned(&self.joined_room(room_id)?, kind).await
+        Ok(RoomTimeline::open_pinned(&self.joined_room(room_id)?, kind).await?.with_privacy(self.privacy.clone()))
+    }
+
+    /// What reading, typing and links tell others; see [`crate::privacy`].
+    pub fn privacy(&self) -> crate::privacy::PrivacySettings {
+        self.privacy.get()
+    }
+
+    pub fn set_privacy(&self, settings: crate::privacy::PrivacySettings) -> Result<()> {
+        self.privacy.set(settings)
     }
 
     /// A room's pinned event IDs now, then each change; see [`crate::pins::watch`].

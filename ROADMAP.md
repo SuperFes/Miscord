@@ -42,8 +42,8 @@ What's missing before Miscord can replace another client for everyday chat.
       sending our own while there's text in it
 - [x] **Read receipts**: small avatars at each member's last-read message,
       names on hover, full list on tap
-  - [ ] Settings to stop sending typing notices and read receipts (private
-        receipts, `m.read.private`)
+  - [x] Settings to stop sending typing notices and read receipts (private
+        receipts, `m.read.private`, still clear unreads on your devices)
 - [x] **Autocomplete** in the composer: `@user`, `#channel`, `:emoji:`;
       mentions go out as `m.mentions` with matrix.to links and show as pills
   - [ ] `@room` / `@everyone`, mention pills in captions, keeping mentions
@@ -56,7 +56,8 @@ What's missing before Miscord can replace another client for everyday chat.
         `tel:`, `geo:`, `magnet:`, `matrix:`…, `www.`, emails, and bare
         `@user:server` / `#alias:server`; masked links warn before opening;
         `javascript:`/`file:`/`data:` are never opened
-  - [ ] Settings: previews on/off, allow in encrypted rooms, per room
+  - [x] Settings: previews off, in unencrypted rooms (default) or everywhere
+  - [ ] Link previews per room
   - [ ] Matrix links to people and aliases open in Miscord (they go to
         matrix.to for now; joined rooms already open in place), jump to
         linked message
@@ -243,7 +244,7 @@ gets as close as it can and says what's different.
 - [ ] Session/device list with sign-out and verification status
 - [ ] Message shields: unverified device, decryption failures explained
 - [ ] Multiple accounts
-- [~] Settings screen: profile and notifications done; privacy and sessions to come
+- [~] Settings screen: profile, notifications and privacy done; sessions to come
 
 ## 6. Platforms and release
 

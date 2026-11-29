@@ -78,6 +78,10 @@ class UploadFailed implements Exception {
   String toString() => message;
 }
 
+/// Bumped when the privacy settings change, so open rooms check again
+/// whether to preview links.
+final privacyVersion = ValueNotifier(0);
+
 /// Owns one room's timeline handle and the entries it streams.
 class TimelineController extends ChangeNotifier {
   TimelineController(this.timeline, {this.focused = false}) : reachedEnd = !focused {
@@ -89,6 +93,11 @@ class TimelineController extends ChangeNotifier {
       typing = users;
       notifyListeners();
     });
+    _checkPreviews();
+    privacyVersion.addListener(_checkPreviews);
+  }
+
+  void _checkPreviews() {
     timeline.previewsAllowed().then((allowed) {
       if (_disposed || allowed == previewsAllowed) return;
       previewsAllowed = allowed;
@@ -98,7 +107,8 @@ class TimelineController extends ChangeNotifier {
 
   bool _disposed = false;
 
-  /// Whether to preview linked pages: not in encrypted rooms.
+  /// Whether to preview linked pages: by default not in encrypted rooms;
+  /// see the privacy settings.
   bool previewsAllowed = false;
 
   final RoomTimeline timeline;
@@ -300,6 +310,7 @@ class TimelineController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    privacyVersion.removeListener(_checkPreviews);
     composing(false);
     _composingIdle?.cancel();
     _composingRenew?.cancel();

@@ -14,8 +14,8 @@ use tokio::task::JoinHandle;
 use futures_util::StreamExt;
 
 use crate::api::types::{
-    LinkPreview, MemberGroup, Mention, MessageNotification, NotifyLevel, Profile, ProfileEdit, ProfileImage, Security,
-    ServerList, SessionEvent, SyncStatus, UserCard,
+    LinkPreview, MemberGroup, Mention, MessageNotification, NotifyLevel, PrivacySettings, Profile, ProfileEdit,
+    ProfileImage, Security, ServerList, SessionEvent, SyncStatus, UserCard,
 };
 use crate::frb_generated::StreamSink;
 
@@ -213,6 +213,18 @@ impl MiscordClient {
     pub async fn set_server_notify_level(&self, space_id: String, level: NotifyLevel) -> anyhow::Result<()> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.set_server_notify_level(&space_id, level.into()).await }).await?)
+    }
+
+    /// What reading, typing and links tell others.
+    #[frb(sync)]
+    pub fn privacy(&self) -> PrivacySettings {
+        self.session.privacy().into()
+    }
+
+    /// Saves `settings`; open timelines follow them straight away.
+    #[frb(sync)]
+    pub fn set_privacy(&self, settings: PrivacySettings) -> anyhow::Result<()> {
+        Ok(self.session.set_privacy(settings.into())?)
     }
 
     /// Mark a room read up to its newest message.

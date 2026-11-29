@@ -263,7 +263,7 @@ Future<void> _renderChannelMenu(WidgetTester tester) async {
 
 /// Notification settings on a phone with two UnifiedPush distributors.
 Future<void> _renderSettings(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(400, 860);
+  tester.view.physicalSize = const Size(400, 1230);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   SharedPreferences.setMockInitialValues({Delivery.preferenceKey: Delivery.unifiedPush.name});
@@ -284,6 +284,8 @@ Future<void> _renderSettings(WidgetTester tester) async {
               supported: true,
               distributors: () async => ['io.heckel.ntfy', 'org.unifiedpush.distributor.nextpush'],
             ),
+            const SizedBox(height: 32),
+            PrivacySection(client: FakeClient()),
           ],
         ),
       ),

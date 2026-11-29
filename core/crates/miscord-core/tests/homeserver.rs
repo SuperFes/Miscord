@@ -1121,3 +1121,53 @@ async fn background_notifications_name_the_server() {
     assert_eq!(found[0].room_name.as_deref(), Some("general"));
     assert_eq!(found[0].server_name.as_deref(), Some("Nerd Haven"));
 }
+
+/// With read receipts turned off, reading still clears the unread count,
+/// but the receipt is private: others keep seeing the last public one.
+#[tokio::test(flavor = "multi_thread")]
+async fn private_read_receipts_clear_unreads_but_stay_private() {
+    use matrix_sdk::ruma::events::receipt::{ReceiptThread, ReceiptType};
+    use miscord_core::privacy::PrivacySettings;
+    use miscord_core::timeline::TimelineKind;
+
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "reader").await;
+    let friend = register(&hs, "writer").await;
+    let me = owner.user_id().unwrap().to_owned();
+    let shared = create_room(&friend, "receipts", false, std::slice::from_ref(&me)).await;
+    owner.join_room_by_id(&shared).await.unwrap();
+    friend.sync_once(Default::default()).await.unwrap();
+    let room = friend.get_room(&shared).unwrap();
+    let unread = |n: u64| {
+        let shared = shared.clone();
+        move |list: &ServerList| list.orphans.iter().any(|r| r.room_id == shared.as_str() && r.unread.notifications == n)
+    };
+    let public_receipt = async || {
+        friend.sync_once(Default::default()).await.unwrap();
+        room.load_user_receipt(ReceiptType::Read, &ReceiptThread::Unthreaded, &me).await.unwrap().map(|(id, _)| id)
+    };
+
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), false).await;
+    wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
+    let channel = session.timeline(shared.as_str(), TimelineKind::Standalone, None).await.unwrap();
+
+    let first = room.send(RoomMessageEventContent::text_plain("first")).await.unwrap().response.event_id;
+    wait_for(&session, "the first message", unread(1)).await;
+    channel.mark_read().await.unwrap();
+    wait_for(&session, "the count to clear", unread(0)).await;
+    assert_eq!(public_receipt().await, Some(first.clone()));
+
+    session.set_privacy(PrivacySettings { read_receipts: false, ..Default::default() }).unwrap();
+    room.send(RoomMessageEventContent::text_plain("second")).await.unwrap();
+    wait_for(&session, "the second message", unread(1)).await;
+    channel.mark_read().await.unwrap();
+    wait_for(&session, "the count to clear again", unread(0)).await;
+    assert_eq!(public_receipt().await, Some(first.clone()));
+
+    // Marking the room read from its menu is private too.
+    room.send(RoomMessageEventContent::text_plain("third")).await.unwrap();
+    wait_for(&session, "the third message", unread(1)).await;
+    session.mark_read(shared.as_str()).await.unwrap();
+    wait_for(&session, "the count to clear once more", unread(0)).await;
+    assert_eq!(public_receipt().await, Some(first));
+}

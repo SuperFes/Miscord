@@ -7,6 +7,7 @@ use matrix_sdk::ruma::events::StateEventType;
 use matrix_sdk::{Client, Room};
 use serde_json::Value;
 
+use crate::privacy::LinkPreviews;
 use crate::session::Result;
 
 /// The longest description kept, in characters.
@@ -38,16 +39,23 @@ pub async fn fetch(client: &Client, url: &str) -> Result<Option<LinkPreview>> {
         .and_then(|json| parse(url, &json)))
 }
 
-/// Whether to preview links in `room`. Off in encrypted rooms, as in other
-/// clients, since asking would tell the homeserver what was linked; off
-/// where the room's admins turned previews off (`org.matrix.room.preview_urls`).
-pub async fn previews_allowed(room: &Room) -> bool {
-    // Unknown counts as encrypted.
-    if !matches!(
-        room.latest_encryption_state().await,
-        Ok(matrix_sdk::EncryptionState::NotEncrypted)
-    ) {
-        return false;
+/// Whether to preview links in `room`, given where the user wants them
+/// (`wanted`). By default not in encrypted rooms, as in other clients,
+/// since asking would tell the homeserver what was linked; never where the
+/// room's admins turned previews off (`org.matrix.room.preview_urls`).
+pub async fn previews_allowed(room: &Room, wanted: LinkPreviews) -> bool {
+    match wanted {
+        LinkPreviews::Off => return false,
+        LinkPreviews::Everywhere => {}
+        // Unknown counts as encrypted.
+        LinkPreviews::Unencrypted => {
+            if !matches!(
+                room.latest_encryption_state().await,
+                Ok(matrix_sdk::EncryptionState::NotEncrypted)
+            ) {
+                return false;
+            }
+        }
     }
     let setting = room
         .get_state_event(StateEventType::from("org.matrix.room.preview_urls"), "")

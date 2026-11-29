@@ -162,6 +162,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PackImage dco_decode_box_autoadd_pack_image(dynamic raw);
 
   @protected
+  PrivacySettings dco_decode_box_autoadd_privacy_settings(dynamic raw);
+
+  @protected
   ProfileEdit dco_decode_box_autoadd_profile_edit(dynamic raw);
 
   @protected
@@ -349,6 +352,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PackImage dco_decode_pack_image(dynamic raw);
+
+  @protected
+  PreviewLinks dco_decode_preview_links(dynamic raw);
+
+  @protected
+  PrivacySettings dco_decode_privacy_settings(dynamic raw);
 
   @protected
   Profile dco_decode_profile(dynamic raw);
@@ -582,6 +591,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PackImage sse_decode_box_autoadd_pack_image(SseDeserializer deserializer);
 
   @protected
+  PrivacySettings sse_decode_box_autoadd_privacy_settings(SseDeserializer deserializer);
+
+  @protected
   ProfileEdit sse_decode_box_autoadd_profile_edit(SseDeserializer deserializer);
 
   @protected
@@ -769,6 +781,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PackImage sse_decode_pack_image(SseDeserializer deserializer);
+
+  @protected
+  PreviewLinks sse_decode_preview_links(SseDeserializer deserializer);
+
+  @protected
+  PrivacySettings sse_decode_privacy_settings(SseDeserializer deserializer);
 
   @protected
   Profile sse_decode_profile(SseDeserializer deserializer);
@@ -1020,6 +1038,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_pack_image(PackImage self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_privacy_settings(PrivacySettings self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_profile_edit(ProfileEdit self, SseSerializer serializer);
 
   @protected
@@ -1207,6 +1228,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_pack_image(PackImage self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_preview_links(PreviewLinks self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_privacy_settings(PrivacySettings self, SseSerializer serializer);
 
   @protected
   void sse_encode_profile(Profile self, SseSerializer serializer);

@@ -14,6 +14,7 @@ pub mod link_preview;
 pub mod mentions;
 pub mod notifications;
 pub mod pins;
+pub mod privacy;
 pub mod profiles;
 pub mod search;
 pub mod media;

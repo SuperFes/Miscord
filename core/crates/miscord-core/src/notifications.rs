@@ -98,7 +98,8 @@ pub async fn set_room_level(settings: &NotificationSettings, room: &Room, new: N
 }
 
 /// Mark everything in a joined room read, up to the newest event we have.
-pub async fn mark_room_read(client: &Client, room: &Room) -> Result<()> {
+/// `receipt` is public or private; see [`crate::privacy::Privacy::receipt`].
+pub async fn mark_room_read(client: &Client, room: &Room, receipt: ReceiptType) -> Result<()> {
     if room.is_marked_unread() {
         room.set_unread_flag(false).await?;
     }
@@ -114,7 +115,7 @@ pub async fn mark_room_read(client: &Client, room: &Room) -> Result<()> {
         .await
         .map_err(|e| Error::Notifications(e.to_string()))?;
     if let Some(event_id) = latest {
-        room.send_single_receipt(ReceiptType::Read, ReceiptThread::Unthreaded, event_id)
+        room.send_single_receipt(receipt, ReceiptThread::Unthreaded, event_id)
             .await?;
     }
     Ok(())

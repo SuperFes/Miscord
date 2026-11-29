@@ -136,6 +136,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Our own pack, which may have no images yet. Its ID is `user`.
   Future<ImagePack> personalPack();
 
+  /// What reading, typing and links tell others.
+  PrivacySettings privacy();
+
   /// Your display name and avatar.
   Future<Profile> profile();
 
@@ -174,6 +177,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Pin a message, or with `pinned` false unpin it.
   Future<void> setPinned({required String roomId, required String eventId, required bool pinned});
+
+  /// Saves `settings`; open timelines follow them straight away.
+  void setPrivacy({required PrivacySettings settings});
 
   /// Upload a new avatar or banner, or remove it when `data` is `None`.
   Future<void> setProfileImage({required ProfileImage which, Uint8List? data, required String filename});

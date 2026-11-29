@@ -10,7 +10,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'types.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `visible`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 class Category {
   final String spaceId;
@@ -399,6 +399,38 @@ enum NotifyLevel {
   mute;
 
   static Future<NotifyLevel> default_() => RustLib.instance.api.crateApiTypesNotifyLevelDefault();
+}
+
+/// Where link previews are asked for; the homeserver sees each previewed URL.
+enum PreviewLinks {
+  off,
+
+  /// Not in encrypted rooms.
+  unencrypted,
+  everywhere,
+}
+
+/// What reading, typing and links tell others; see `miscord_core::privacy`.
+class PrivacySettings {
+  /// Off, read receipts are private: unread counts still clear on our
+  /// other devices, but nobody else sees how far we've read.
+  final bool readReceipts;
+  final bool typing;
+  final PreviewLinks linkPreviews;
+
+  const PrivacySettings({required this.readReceipts, required this.typing, required this.linkPreviews});
+
+  @override
+  int get hashCode => readReceipts.hashCode ^ typing.hashCode ^ linkPreviews.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PrivacySettings &&
+          runtimeType == other.runtimeType &&
+          readReceipts == other.readReceipts &&
+          typing == other.typing &&
+          linkPreviews == other.linkPreviews;
 }
 
 /// The signed-in user.

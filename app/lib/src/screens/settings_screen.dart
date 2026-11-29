@@ -2,10 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../background.dart';
 import '../rust/api/client.dart';
+import '../rust/api/types.dart';
 import '../theme.dart';
+import '../timeline/timeline_controller.dart' show privacyVersion;
 
-/// User settings: profile and notifications so far; privacy toggles
-/// (typing, receipts, link previews) join it next.
+/// User settings: profile, emoji, notifications and privacy.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, required this.client, this.onEditProfile, this.onManageEmoji});
 
@@ -65,6 +66,8 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ),
               NotificationSettings(client: client),
+              const SizedBox(height: 32),
+              PrivacySection(client: client),
             ],
           ),
         ),
@@ -216,16 +219,117 @@ class _NotificationSettingsState extends State<NotificationSettings> {
     );
   }
 
-  Widget _heading(BuildContext context, String text, {bool small = false}) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Text(
-      small ? text.toUpperCase() : text,
-      style: small
-          ? TextStyle(color: context.colors.textFaint, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.4)
-          : TextStyle(color: context.colors.text, fontSize: 20, fontWeight: FontWeight.w700),
-    ),
-  );
+  Widget _heading(BuildContext context, String text, {bool small = false}) =>
+      _sectionHeading(context, text, small: small);
 }
+
+/// What reading, typing and links tell other people and the homeserver.
+class PrivacySection extends StatefulWidget {
+  const PrivacySection({super.key, required this.client});
+
+  final MiscordClient client;
+
+  @override
+  State<PrivacySection> createState() => _PrivacySectionState();
+}
+
+class _PrivacySectionState extends State<PrivacySection> {
+  late var _settings = widget.client.privacy();
+
+  void _set(PrivacySettings settings) {
+    final previous = _settings;
+    setState(() => _settings = settings);
+    try {
+      widget.client.setPrivacy(settings: settings);
+      privacyVersion.value++;
+    } catch (e) {
+      setState(() => _settings = previous);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t change it: $e')));
+    }
+  }
+
+  PrivacySettings _with({bool? readReceipts, bool? typing, PreviewLinks? linkPreviews}) => PrivacySettings(
+    readReceipts: readReceipts ?? _settings.readReceipts,
+    typing: typing ?? _settings.typing,
+    linkPreviews: linkPreviews ?? _settings.linkPreviews,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    Text title(String text) => Text(
+      text,
+      style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+    );
+    Text detail(String text) => Text(text, style: TextStyle(color: c.textMuted, height: 1.3));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _sectionHeading(context, 'Privacy'),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: _settings.readReceipts,
+          onChanged: (on) => _set(_with(readReceipts: on)),
+          title: title('Send read receipts'),
+          subtitle: detail(
+            'Others see how far you\'ve read. Turned off, your receipts are private: your other devices still '
+            'know what you\'ve read, nobody else does.',
+          ),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: _settings.typing,
+          onChanged: (on) => _set(_with(typing: on)),
+          title: title('Show when you\'re typing'),
+          subtitle: detail('Others see "typing…" while you write a message.'),
+        ),
+        const SizedBox(height: 16),
+        _sectionHeading(context, 'Link previews', small: true),
+        RadioGroup<PreviewLinks>(
+          groupValue: _settings.linkPreviews,
+          onChanged: (p) {
+            if (p != null) _set(_with(linkPreviews: p));
+          },
+          child: Column(
+            children: [
+              for (final (value, label, text) in const [
+                (PreviewLinks.off, 'Off', 'Links show as plain links.'),
+                (
+                  PreviewLinks.unencrypted,
+                  'In rooms that aren\'t encrypted',
+                  'Your homeserver fetches the page for you, so it sees the link; it could read those messages '
+                      'anyway.',
+                ),
+                (
+                  PreviewLinks.everywhere,
+                  'Everywhere',
+                  'Encrypted rooms too. Your homeserver then sees links sent there, which it otherwise couldn\'t '
+                      'read.',
+                ),
+              ])
+                RadioListTile<PreviewLinks>(
+                  value: value,
+                  contentPadding: EdgeInsets.zero,
+                  title: title(label),
+                  subtitle: detail(text),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+Widget _sectionHeading(BuildContext context, String text, {bool small = false}) => Padding(
+  padding: const EdgeInsets.only(bottom: 8),
+  child: Text(
+    small ? text.toUpperCase() : text,
+    style: small
+        ? TextStyle(color: context.colors.textFaint, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.4)
+        : TextStyle(color: context.colors.text, fontSize: 20, fontWeight: FontWeight.w700),
+  ),
+);
 
 /// A readable name for a distributor's Android package.
 String distributorName(String package) => switch (package) {

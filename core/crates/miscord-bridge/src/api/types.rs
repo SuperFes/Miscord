@@ -510,3 +510,52 @@ impl From<members::MemberGroup> for MemberGroup {
         }
     }
 }
+
+/// Where link previews are asked for; the homeserver sees each previewed URL.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PreviewLinks {
+    Off,
+    /// Not in encrypted rooms.
+    Unencrypted,
+    Everywhere,
+}
+
+/// What reading, typing and links tell others; see `miscord_core::privacy`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PrivacySettings {
+    /// Off, read receipts are private: unread counts still clear on our
+    /// other devices, but nobody else sees how far we've read.
+    pub read_receipts: bool,
+    pub typing: bool,
+    pub link_previews: PreviewLinks,
+}
+
+impl From<miscord_core::privacy::PrivacySettings> for PrivacySettings {
+    fn from(s: miscord_core::privacy::PrivacySettings) -> Self {
+        use miscord_core::privacy::LinkPreviews as L;
+        Self {
+            read_receipts: s.read_receipts,
+            typing: s.typing,
+            link_previews: match s.link_previews {
+                L::Off => PreviewLinks::Off,
+                L::Unencrypted => PreviewLinks::Unencrypted,
+                L::Everywhere => PreviewLinks::Everywhere,
+            },
+        }
+    }
+}
+
+impl From<PrivacySettings> for miscord_core::privacy::PrivacySettings {
+    fn from(s: PrivacySettings) -> Self {
+        use miscord_core::privacy::LinkPreviews as L;
+        Self {
+            read_receipts: s.read_receipts,
+            typing: s.typing,
+            link_previews: match s.link_previews {
+                PreviewLinks::Off => L::Off,
+                PreviewLinks::Unencrypted => L::Unencrypted,
+                PreviewLinks::Everywhere => L::Everywhere,
+            },
+        }
+    }
+}

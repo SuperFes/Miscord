@@ -833,6 +833,18 @@ class FakeClient implements MiscordClient {
 
   int retries = 0;
 
+  PrivacySettings privacySettings = const PrivacySettings(
+    readReceipts: true,
+    typing: true,
+    linkPreviews: PreviewLinks.unencrypted,
+  );
+
+  @override
+  PrivacySettings privacy() => privacySettings;
+
+  @override
+  void setPrivacy({required PrivacySettings settings}) => privacySettings = settings;
+
   @override
   String? userId() => me;
 
