@@ -5,5 +5,6 @@
 //! compiles Discord-style named roles into Matrix power levels.
 
 pub mod members;
+pub mod order;
 pub mod roles;
 pub mod spaces;
