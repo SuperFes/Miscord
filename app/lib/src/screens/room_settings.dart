@@ -31,8 +31,10 @@ class RoomSettingsScreen extends StatefulWidget {
     required this.client,
     required this.roomId,
     required this.kind,
+    this.serverId,
     this.onEmoji,
     this.onDelete,
+    this.onAddMembers,
     this.pickImage = pickPicture,
   });
 
@@ -40,11 +42,18 @@ class RoomSettingsScreen extends StatefulWidget {
   final String roomId;
   final SettingsKind kind;
 
+  /// The server a channel or category is in; it can't be made private
+  /// without it.
+  final String? serverId;
+
   /// Opens the server's emoji and stickers.
   final VoidCallback? onEmoji;
 
   /// Deletes the channel or category, once confirmed; the page closes first.
   final VoidCallback? onDelete;
+
+  /// Adds people to a private channel or category.
+  final VoidCallback? onAddMembers;
   final PickImage pickImage;
 
   @override
@@ -64,6 +73,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   final _accentText = TextEditingController();
   bool _open = false;
   bool _listed = false;
+  bool _private = false;
 
   bool get _server => widget.kind == SettingsKind.server;
   bool get _hasTopic => widget.kind != SettingsKind.category;
@@ -108,6 +118,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     _accentText.text = _accent ?? '';
     _open = saved?.open ?? false;
     _listed = saved?.listed ?? false;
+    _private = saved?.private ?? false;
   }
 
   String get _nameValue => _name.text.trim();
@@ -118,6 +129,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   bool get _accessChanged => _server && _open != _saved?.open;
   bool get _listedChanged => _server && _listed != _saved?.listed;
   bool get _accentChanged => _server && _accent != _saved?.accentColor;
+  bool get _privateChanged => !_server && widget.serverId != null && _private != _saved?.private;
   bool get _dirty =>
       _saved != null &&
       (_nameChanged ||
@@ -126,7 +138,8 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           _accessChanged ||
           _listedChanged ||
           _banner != null ||
-          _accentChanged);
+          _accentChanged ||
+          _privateChanged);
 
   Future<void> _save() async {
     final saved = _saved;
@@ -195,6 +208,11 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     if (_accentChanged && await attempt('Accent colour', () => client.setServerAccent(serverId: id, color: _accent))) {
       accent = _accent;
     }
+    var private = saved.private;
+    if (_privateChanged &&
+        await attempt('Private', () => client.setPrivate(serverId: widget.serverId!, roomId: id, private: _private))) {
+      private = _private;
+    }
     var listed = saved.listed;
     if (_listedChanged && await attempt('Discover', () => client.setServerListed(serverId: id, listed: _listed))) {
       listed = _listed;
@@ -213,6 +231,8 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         canChangeTopic: saved.canChangeTopic,
         canChangeAvatar: saved.canChangeAvatar,
         canChangeAccess: saved.canChangeAccess,
+        private: private,
+        canInvite: saved.canInvite,
         bannerUrl: bannerUrl,
         accentColor: accent,
         canChangeLook: saved.canChangeLook,
@@ -344,6 +364,42 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           ),
         ),
         why(saved.canChangeTopic),
+      ],
+      if (!_server && widget.serverId != null) ...[
+        gap(),
+        FieldLabel('Permissions'),
+        PrivateSwitch(
+          title: widget.kind == SettingsKind.category ? 'Private category' : 'Private channel',
+          subtitle: widget.kind == SettingsKind.category
+              ? 'Only people you add can see this category, and its channels that aren\'t private themselves.'
+              : 'Only people you add can see and join this channel.',
+          value: _private,
+          onChanged: saved.canChangeAccess && !_saving ? (v) => setState(() => _private = v) : null,
+        ),
+        why(saved.canChangeAccess),
+        if (_privateChanged)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              _private
+                  ? 'People already in it keep it. Add anyone else who should see it once it\'s saved.'
+                  : 'Everyone in the server will be able to see and join it.',
+              style: TextStyle(color: c.warning, fontSize: 13),
+            ),
+          ),
+        if (saved.private && !_privateChanged && saved.canInvite)
+          if (widget.onAddMembers case final add?)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  onPressed: add,
+                  icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+                  label: const Text('Add members'),
+                ),
+              ),
+            ),
       ],
       if (_server) ...[
         gap(),

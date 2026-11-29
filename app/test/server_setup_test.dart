@@ -230,6 +230,57 @@ void main() {
     expect(find.text('Only people you invite can join Nerd Haven.'), findsOneWidget);
   });
 
+  testWidgets('private channels and categories from the create dialogs', (tester) async {
+    final client = FakeClient();
+    await _open(tester, client);
+    await _serverMenu(tester);
+    await tester.tap(find.text('Create channel'));
+    await _settle(tester);
+    await tester.enterText(_field, 'secret');
+    await tester.tap(find.text('Private channel'));
+    await tester.pump();
+    await tester.tap(find.text('Create channel').last);
+    await _settle(tester);
+    await _serverMenu(tester);
+    await tester.tap(find.text('Create category'));
+    await _settle(tester);
+    await tester.enterText(_field, 'Staff');
+    await tester.tap(find.text('Private category'));
+    await tester.pump();
+    await tester.tap(find.text('Create category').last);
+    await _settle(tester);
+    expect(client.serverCalls, ['channel !haven - secret text private', 'category !haven Staff private']);
+  });
+
+  testWidgets('a private channel has a lock, and people are added to it', (tester) async {
+    final client = FakeClient();
+    await _open(tester, client);
+    final locked = find.byWidgetPredicate((w) => w is ChannelIcon && w.private);
+    expect(locked, findsOneWidget);
+    expect(find.ancestor(of: locked, matching: find.byType(ChannelRow)), findsOneWidget);
+    await tester.tap(find.text('miscord-dev').first, buttons: kSecondaryButton);
+    await _settle(tester);
+    await tester.tap(find.text('Add members'));
+    await _settle(tester);
+    expect(find.text('Add members to #miscord-dev'), findsOneWidget);
+    expect(find.text('Only people you add can see #miscord-dev.'), findsOneWidget);
+    await tester.enterText(_field, 'lena');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Add'));
+    await tester.pump();
+    expect(find.text('Added'), findsOneWidget);
+    expect(client.serverCalls, ['add !miscord @lena:example.org']);
+  });
+
+  testWidgets('public channels have no lock and no Add members', (tester) async {
+    final client = FakeClient();
+    await _open(tester, client);
+    await tester.tap(find.text('ask-for-help'), buttons: kSecondaryButton);
+    await _settle(tester);
+    expect(find.text('Add members'), findsNothing);
+  });
+
   test('text channel names are lower case and dashed', () {
     expect(textChannelName('Off Topic'), 'off-topic');
   });
@@ -244,7 +295,14 @@ final _png = Uint8List.fromList([
   0x42, 0x60, 0x82,
 ]);
 
-Future<void> _settingsPage(WidgetTester tester, FakeClient client, SettingsKind kind, {VoidCallback? onDelete}) async {
+Future<void> _settingsPage(
+  WidgetTester tester,
+  FakeClient client,
+  SettingsKind kind, {
+  VoidCallback? onDelete,
+  String? serverId,
+  VoidCallback? onAddMembers,
+}) async {
   tester.view.physicalSize = const Size(900, 1500);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -257,7 +315,9 @@ Future<void> _settingsPage(WidgetTester tester, FakeClient client, SettingsKind 
           client: client,
           roomId: '!haven',
           kind: kind,
+          serverId: serverId,
           onDelete: onDelete,
+          onAddMembers: onAddMembers,
           pickImage: () async => (_png, 'new.png'),
         ),
       ),
@@ -334,6 +394,8 @@ void settingsTests() {
         canChangeTopic: false,
         canChangeAvatar: true,
         canChangeAccess: true,
+        private: false,
+        canInvite: true,
         canChangeLook: true,
       );
     await _settingsPage(tester, client, SettingsKind.textChannel, onDelete: () => deleted = true);
@@ -352,6 +414,40 @@ void settingsTests() {
     await tester.tap(find.text('Delete channel'));
     await tester.pump();
     expect(deleted, isTrue);
+  });
+
+  testWidgets('a channel is made private from its settings, and a private one adds members', (tester) async {
+    RoomSettings channel({required bool private}) => RoomSettings(
+      name: 'plans',
+      open: false,
+      encrypted: true,
+      listed: false,
+      canRename: true,
+      canChangeTopic: true,
+      canChangeAvatar: true,
+      canChangeAccess: true,
+      private: private,
+      canInvite: true,
+      canChangeLook: true,
+    );
+    final client = FakeClient()..roomSettingsValue = channel(private: false);
+    await _settingsPage(tester, client, SettingsKind.textChannel, serverId: '!haven');
+    expect(find.text('Add members'), findsNothing);
+    await tester.tap(find.text('Private channel'));
+    await tester.pump();
+    expect(find.textContaining('People already in it keep it'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Save changes'));
+    await tester.pump();
+    expect(client.serverCalls, ['private !haven true']);
+
+    var adding = false;
+    client.roomSettingsValue = channel(private: true);
+    await tester.pumpWidget(const SizedBox());
+    await _settingsPage(tester, client, SettingsKind.category, serverId: '!haven', onAddMembers: () => adding = true);
+    expect(find.text('Private category'), findsOneWidget);
+    await tester.tap(find.text('Add members'));
+    expect(adding, isTrue);
   });
 
   testWidgets('the server menu opens its settings', (tester) async {

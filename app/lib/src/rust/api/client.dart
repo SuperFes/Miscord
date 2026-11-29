@@ -53,6 +53,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// through an authentication service; `None` for password accounts.
   Future<String?> accountPage({required AccountPage page});
 
+  /// Adds people to a private channel or category.
+  Future<void> addMembers({required String roomId, required List<String> userIds});
+
   /// Upload a picture into a pack under `shortcode`.
   Future<void> addPackImage({
     required String packId,
@@ -85,7 +88,8 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Close a DM: it leaves the list until someone writes in it again.
   Future<void> closeDm({required String roomId});
 
-  Future<String> createCategory({required String serverId, required String name});
+  /// A new category; only people added to it see it when `private`.
+  Future<String> createCategory({required String serverId, required String name, required bool private});
 
   /// A new channel in a server, inside `category` or loose at the top.
   Future<String> createChannel({
@@ -93,6 +97,7 @@ abstract class MiscordClient implements RustOpaqueInterface {
     String? category,
     required String name,
     required ChannelKind kind,
+    required bool private,
   });
 
   /// Creates a server, with Discord's starter channels when `starter` is
@@ -265,6 +270,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Saves `settings`; open timelines follow them straight away.
   void setPrivacy({required PrivacySettings settings});
+
+  /// Makes a channel or category private, or opens it to the server
+  /// again; a category's channels follow it.
+  Future<void> setPrivate({required String serverId, required String roomId, required bool private});
 
   /// Upload a new avatar or banner, or remove it when `data` is `None`.
   Future<void> setProfileImage({required ProfileImage which, Uint8List? data, required String filename});

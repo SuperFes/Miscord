@@ -21,6 +21,7 @@ class ServerActions {
     required this.editChannel,
     required this.editCategory,
     this.arrange,
+    this.addMembers,
   });
 
   final void Function(Server server) invite;
@@ -42,6 +43,9 @@ class ServerActions {
   /// Moves a channel or category by dragging: into [into] (the server
   /// itself when null), just before [before], or last.
   final Future<void> Function(Server server, String item, {String? into, String? before})? arrange;
+
+  /// Adds people to the private channel or category [roomId], called [name].
+  final void Function(Server server, String roomId, String name)? addMembers;
 }
 
 /// Picks a picture file: its bytes and name.
@@ -318,7 +322,7 @@ class _AddServerDialogState extends State<AddServerDialog> {
 Future<String?> showCreateChannelDialog(
   BuildContext context, {
   String? categoryName,
-  required Future<String> Function(String name, ChannelKind kind) create,
+  required Future<String> Function(String name, ChannelKind kind, bool private) create,
 }) => showDialog<String>(
   context: context,
   builder: (_) => CreateChannelDialog(categoryName: categoryName, create: create),
@@ -329,7 +333,7 @@ class CreateChannelDialog extends StatefulWidget {
 
   /// The category it goes in; none for the top of the server.
   final String? categoryName;
-  final Future<String> Function(String name, ChannelKind kind) create;
+  final Future<String> Function(String name, ChannelKind kind, bool private) create;
 
   @override
   State<CreateChannelDialog> createState() => _CreateChannelDialogState();
@@ -338,6 +342,7 @@ class CreateChannelDialog extends StatefulWidget {
 class _CreateChannelDialogState extends State<CreateChannelDialog> {
   final _name = TextEditingController();
   var _kind = ChannelKind.text;
+  var _private = false;
   bool _working = false;
   String? _error;
 
@@ -355,7 +360,7 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
       _error = null;
     });
     try {
-      final id = await widget.create(name, _kind);
+      final id = await widget.create(name, _kind, _private);
       if (mounted) Navigator.pop(context, id);
     } catch (e) {
       if (mounted) {
@@ -424,6 +429,13 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
               prefixIcon: Icon(text ? Icons.tag_rounded : Icons.volume_up_rounded, size: 18, color: c.textMuted),
             ),
           ),
+          const SizedBox(height: 16),
+          PrivateSwitch(
+            title: 'Private channel',
+            subtitle: 'Only people you add will be able to see and join this channel.',
+            value: _private,
+            onChanged: _working ? null : (v) => setState(() => _private = v),
+          ),
         ],
       ),
       actions: [
@@ -451,7 +463,7 @@ class TextChannelNameFormatter extends TextInputFormatter {
 /// Asks for a new category's name, then [create]s it.
 Future<String?> showCreateCategoryDialog(
   BuildContext context, {
-  required Future<String> Function(String name) create,
+  required Future<String> Function(String name, bool private) create,
 }) => showDialog<String>(
   context: context,
   builder: (_) => _CreateCategoryDialog(create: create),
@@ -460,7 +472,7 @@ Future<String?> showCreateCategoryDialog(
 class _CreateCategoryDialog extends StatefulWidget {
   const _CreateCategoryDialog({required this.create});
 
-  final Future<String> Function(String name) create;
+  final Future<String> Function(String name, bool private) create;
 
   @override
   State<_CreateCategoryDialog> createState() => _CreateCategoryDialogState();
@@ -468,6 +480,7 @@ class _CreateCategoryDialog extends StatefulWidget {
 
 class _CreateCategoryDialogState extends State<_CreateCategoryDialog> {
   final _name = TextEditingController();
+  var _private = false;
   bool _working = false;
   String? _error;
 
@@ -485,7 +498,7 @@ class _CreateCategoryDialogState extends State<_CreateCategoryDialog> {
       _error = null;
     });
     try {
-      final id = await widget.create(name);
+      final id = await widget.create(name, _private);
       if (mounted) Navigator.pop(context, id);
     } catch (e) {
       if (mounted) {
@@ -514,6 +527,13 @@ class _CreateCategoryDialogState extends State<_CreateCategoryDialog> {
           onSubmitted: (_) => _create(),
           decoration: const InputDecoration(counterText: '', hintText: 'New Category'),
         ),
+        const SizedBox(height: 16),
+        PrivateSwitch(
+          title: 'Private category',
+          subtitle: 'Only people you add will be able to see this category and the channels you make in it.',
+          value: _private,
+          onChanged: _working ? null : (v) => setState(() => _private = v),
+        ),
       ],
     ),
     actions: [
@@ -530,16 +550,35 @@ Future<void> showInviteDialog(BuildContext context, MiscordClient client, Server
   builder: (_) => InviteDialog(client: client, server: server),
 );
 
+/// Adds people to a private channel or category, [roomId], called [name].
+Future<void> showAddMembersDialog(
+  BuildContext context,
+  MiscordClient client,
+  Server server, {
+  required String roomId,
+  required String name,
+}) => showDialog<void>(
+  context: context,
+  builder: (_) => InviteDialog(client: client, server: server, roomId: roomId, roomName: name),
+);
+
 class InviteDialog extends StatefulWidget {
   const InviteDialog({
     super.key,
     required this.client,
     required this.server,
+    this.roomId,
+    this.roomName,
     this.debounce = const Duration(milliseconds: 300),
   });
 
   final MiscordClient client;
   final Server server;
+
+  /// A private channel or category to add people to, instead of inviting
+  /// them to the server.
+  final String? roomId;
+  final String? roomName;
   final Duration debounce;
 
   @override
@@ -551,7 +590,9 @@ enum _Invited { sending, sent }
 class _InviteDialogState extends State<InviteDialog> with UserSearch {
   final _invited = <String, _Invited>{};
   final _failed = <String, String>{};
-  late final Future<String?> _link = widget.client.serverInviteLink(serverId: widget.server.spaceId);
+  late final Future<String?> _link = widget.roomId != null
+      ? Future.value()
+      : widget.client.serverInviteLink(serverId: widget.server.spaceId);
   bool _copied = false;
 
   @override
@@ -566,7 +607,11 @@ class _InviteDialogState extends State<InviteDialog> with UserSearch {
       _failed.remove(p.userId);
     });
     try {
-      await widget.client.inviteToServer(serverId: widget.server.spaceId, userIds: [p.userId]);
+      if (widget.roomId case final room?) {
+        await widget.client.addMembers(roomId: room, userIds: [p.userId]);
+      } else {
+        await widget.client.inviteToServer(serverId: widget.server.spaceId, userIds: [p.userId]);
+      }
       if (mounted) setState(() => _invited[p.userId] = _Invited.sent);
     } catch (e) {
       if (mounted) {
@@ -581,9 +626,10 @@ class _InviteDialogState extends State<InviteDialog> with UserSearch {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final name = widget.server.name ?? 'the server';
+    final adding = widget.roomName;
+    final name = adding ?? widget.server.name ?? 'the server';
     return SetupDialog(
-      title: 'Invite friends to $name',
+      title: adding == null ? 'Invite friends to $name' : 'Add members to $name',
       body: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -621,7 +667,9 @@ class _InviteDialogState extends State<InviteDialog> with UserSearch {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Only people you invite can join $name.',
+                        adding == null
+                            ? 'Only people you invite can join $name.'
+                            : 'Only people you add can see $name.',
                         style: TextStyle(color: c.textMuted, fontSize: 13),
                       ),
                     ),
@@ -696,7 +744,7 @@ class _InviteDialogState extends State<InviteDialog> with UserSearch {
     final button = switch (state) {
       _Invited.sent => TextButton(
         onPressed: null,
-        child: Text('Invited', style: TextStyle(color: c.textMuted)),
+        child: Text(widget.roomId == null ? 'Invited' : 'Added', style: TextStyle(color: c.textMuted)),
       ),
       _Invited.sending => const SizedBox(
         width: 80,
@@ -709,10 +757,55 @@ class _InviteDialogState extends State<InviteDialog> with UserSearch {
           minimumSize: const Size(80, 32),
         ),
         onPressed: () => _invite(p),
-        child: Text(failed == null ? 'Invite' : 'Retry'),
+        child: Text(failed != null ? 'Retry' : (widget.roomId == null ? 'Invite' : 'Add')),
       ),
     };
     return failed == null ? button : Tooltip(message: failed, child: button);
+  }
+}
+
+/// Discord's "Private Channel" switch: a lock, what it means, and the toggle.
+class PrivateSwitch extends StatelessWidget {
+  const PrivateSwitch({super.key, required this.title, required this.subtitle, required this.value, this.onChanged});
+
+  final String title;
+  final String subtitle;
+  final bool value;
+
+  /// None while it can't change.
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return InkWell(
+      onTap: onChanged == null ? null : () => onChanged!(!value),
+      customBorder: context.shapes.control(),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            Icon(Icons.lock_outline_rounded, size: 20, color: c.textMuted),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(subtitle, style: TextStyle(color: c.textMuted, fontSize: 13)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Switch(value: value, onChanged: onChanged),
+          ],
+        ),
+      ),
+    );
   }
 }
 

@@ -34,16 +34,21 @@ class Category {
   /// We may add channels to it and remove them.
   final bool canManage;
 
+  /// Only people added to it can see and join it.
+  final bool private;
+
   const Category({
     required this.spaceId,
     this.name,
     required this.channels,
     required this.unread,
     required this.canManage,
+    required this.private,
   });
 
   @override
-  int get hashCode => spaceId.hashCode ^ name.hashCode ^ channels.hashCode ^ unread.hashCode ^ canManage.hashCode;
+  int get hashCode =>
+      spaceId.hashCode ^ name.hashCode ^ channels.hashCode ^ unread.hashCode ^ canManage.hashCode ^ private.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -54,7 +59,8 @@ class Category {
           name == other.name &&
           channels == other.channels &&
           unread == other.unread &&
-          canManage == other.canManage;
+          canManage == other.canManage &&
+          private == other.private;
 }
 
 class Channel {
@@ -68,6 +74,9 @@ class Channel {
   final Unread unread;
   final NotifyLevel notify;
 
+  /// Only people added to it can see and join it.
+  final bool private;
+
   const Channel({
     required this.roomId,
     this.name,
@@ -78,6 +87,7 @@ class Channel {
     required this.via,
     required this.unread,
     required this.notify,
+    required this.private,
   });
 
   @override
@@ -90,7 +100,8 @@ class Channel {
       suggested.hashCode ^
       via.hashCode ^
       unread.hashCode ^
-      notify.hashCode;
+      notify.hashCode ^
+      private.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -105,7 +116,8 @@ class Channel {
           suggested == other.suggested &&
           via == other.via &&
           unread == other.unread &&
-          notify == other.notify;
+          notify == other.notify &&
+          private == other.private;
 }
 
 enum ChannelKind { text, voice }
@@ -661,6 +673,12 @@ class RoomSettings {
   final bool canChangeAvatar;
   final bool canChangeAccess;
 
+  /// Channels and categories: only people added can see and join it.
+  final bool private;
+
+  /// We may add people to it.
+  final bool canInvite;
+
   /// Servers only: Miscord's banner and accent colour.
   final String? bannerUrl;
   final String? accentColor;
@@ -677,6 +695,8 @@ class RoomSettings {
     required this.canChangeTopic,
     required this.canChangeAvatar,
     required this.canChangeAccess,
+    required this.private,
+    required this.canInvite,
     this.bannerUrl,
     this.accentColor,
     required this.canChangeLook,
@@ -694,6 +714,8 @@ class RoomSettings {
       canChangeTopic.hashCode ^
       canChangeAvatar.hashCode ^
       canChangeAccess.hashCode ^
+      private.hashCode ^
+      canInvite.hashCode ^
       bannerUrl.hashCode ^
       accentColor.hashCode ^
       canChangeLook.hashCode;
@@ -713,6 +735,8 @@ class RoomSettings {
           canChangeTopic == other.canChangeTopic &&
           canChangeAvatar == other.canChangeAvatar &&
           canChangeAccess == other.canChangeAccess &&
+          private == other.private &&
+          canInvite == other.canInvite &&
           bannerUrl == other.bannerUrl &&
           accentColor == other.accentColor &&
           canChangeLook == other.canChangeLook;

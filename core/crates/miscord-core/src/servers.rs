@@ -115,11 +115,11 @@ pub async fn create_server(
     let space = client.create_room(request).await?;
     if starter {
         for (category, channels) in STARTER {
-            let category = create_category(client, space.room_id(), category).await?;
+            let category = create_category(client, space.room_id(), category, false).await?;
             for (channel, kind) in *channels {
                 create_channel(
                     client,
-                    space.room_id(),
+                    Some(space.room_id()),
                     &category,
                     channel,
                     *kind,
@@ -135,13 +135,13 @@ pub async fn create_server(
 /// A new channel in `parent`: the server itself, or one of its categories.
 pub async fn create_channel(
     client: &Client,
-    server: &RoomId,
+    open_to: Option<&RoomId>,
     parent: &Room,
     name: &str,
     kind: ChannelKind,
     encrypted: bool,
 ) -> Result<Room> {
-    let mut request = child_request(client, server, parent.room_id())?;
+    let mut request = child_request(client, open_to, parent.room_id())?;
     request.name = Some(channel_name(name, kind));
     if kind == ChannelKind::Voice {
         let mut creation = CreationContent::new();
@@ -157,12 +157,12 @@ pub async fn create_channel(
     add_child(client, parent, client.create_room(request).await?).await
 }
 
-/// A new category in `server`.
-pub async fn create_category(client: &Client, server: &RoomId, name: &str) -> Result<Room> {
+/// A new category in `server`, private when `private`.
+pub async fn create_category(client: &Client, server: &RoomId, name: &str, private: bool) -> Result<Room> {
     let parent = client
         .get_room(server)
         .ok_or_else(|| Error::UnknownRoom(server.to_string()))?;
-    let mut request = child_request(client, server, server)?;
+    let mut request = child_request(client, (!private).then_some(server), server)?;
     request.name = Some(name.trim().to_owned());
     let mut creation = CreationContent::new();
     creation.room_type = Some(RoomType::Space);
@@ -171,20 +171,42 @@ pub async fn create_category(client: &Client, server: &RoomId, name: &str) -> Re
     add_child(client, &parent, client.create_room(request).await?).await
 }
 
-/// A room any member of `server` may join, naming `parent` as its home.
-fn child_request(client: &Client, server: &RoomId, parent: &RoomId) -> Result<CreateRoom> {
+/// A room naming `parent` as its home, that members of `open_to` may join.
+fn child_request(client: &Client, open_to: Option<&RoomId>, parent: &RoomId) -> Result<CreateRoom> {
     let via = vec![own_server(client)?];
     let mut request = CreateRoom::new();
     request.preset = Some(RoomPreset::PrivateChat);
-    let allow = vec![AllowRule::room_membership(server.to_owned())];
     request.initial_state = vec![
-        InitialStateEvent::with_empty_state_key(RoomJoinRulesEventContent::new(JoinRule::Restricted(Restricted::new(
-            allow,
-        ))))
-        .to_raw_any(),
+        InitialStateEvent::with_empty_state_key(RoomJoinRulesEventContent::new(join_rule(open_to))).to_raw_any(),
         InitialStateEvent::new(parent.to_owned(), canonical_parent(via)).to_raw_any(),
     ];
     Ok(request)
+}
+
+/// Members of `open_to` may join; only people invited, when `None`.
+fn join_rule(open_to: Option<&RoomId>) -> JoinRule {
+    match open_to {
+        Some(room) => JoinRule::Restricted(Restricted::new(vec![AllowRule::room_membership(room.to_owned())])),
+        None => JoinRule::Invite,
+    }
+}
+
+/// Opens a channel or category to members of `open_to`, or keeps it to
+/// people added to it when `None`. People already in it stay.
+pub async fn set_open_to(room: &Room, open_to: Option<&RoomId>) -> Result<()> {
+    room.send_state_event(RoomJoinRulesEventContent::new(join_rule(open_to))).await?;
+    Ok(())
+}
+
+/// Whether members of `space` may join `room`, by its join rule.
+pub fn open_to_members_of(room: &Room, space: &RoomId) -> bool {
+    match room.join_rule() {
+        Some(JoinRule::Restricted(r) | JoinRule::KnockRestricted(r)) => r
+            .allow
+            .iter()
+            .any(|a| matches!(a, AllowRule::RoomMembership(m) if m.room_id == space)),
+        _ => false,
+    }
 }
 
 fn canonical_parent(via: Vec<OwnedServerName>) -> SpaceParentEventContent {
@@ -495,6 +517,10 @@ pub struct RoomSettings {
     pub can_change_topic: bool,
     pub can_change_avatar: bool,
     pub can_change_access: bool,
+    /// Channels and categories: only people added can see and join it.
+    pub private: bool,
+    /// We may add people to it.
+    pub can_invite: bool,
     /// Servers only: Miscord's banner and accent colour.
     pub banner_url: Option<String>,
     pub accent_color: Option<String>,
@@ -517,6 +543,8 @@ pub async fn settings(room: &Room) -> Result<RoomSettings> {
         can_change_topic: can(StateEventType::RoomTopic),
         can_change_avatar: can(StateEventType::RoomAvatar),
         can_change_access: can(StateEventType::RoomJoinRules),
+        private: false,
+        can_invite: levels.as_ref().is_some_and(|l| l.user_can_invite(me)),
         banner_url: look.banner_url,
         accent_color: look.accent_color,
         can_change_look: can(StateEventType::from(LOOK_EVENT)),

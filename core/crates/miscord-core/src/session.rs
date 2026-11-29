@@ -4,7 +4,7 @@
 //! the session as JSON for the caller to keep in the platform keychain, and
 //! the caller supplies the passphrase that encrypts the local sqlite store.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -185,6 +185,8 @@ pub struct Session {
     data_dir: PathBuf,
     servers: watch::Sender<ServerList>,
     hierarchy: Mutex<HashMap<String, Hierarchy>>,
+    /// Invites to channels and categories of our servers, being accepted.
+    letting_in: Arc<Mutex<std::collections::HashSet<String>>>,
     notification_settings: OnceCell<NotificationSettings>,
     notify: Arc<NotifyState>,
     notification_handler: AtomicBool,
@@ -253,6 +255,8 @@ struct Hierarchy {
     /// The server's room IDs when it was fetched; refetch when they change.
     signature: Vec<String>,
     rooms: Vec<RoomSnapshot>,
+    /// It listed every room we may see, so others are hidden from us.
+    complete: bool,
 }
 
 /// Every room and category ID in a server, to notice when it changes.
@@ -266,6 +270,35 @@ fn signature(server: &crate::model::spaces::Server) -> Vec<String> {
         .collect();
     ids.sort();
     ids
+}
+
+/// Joins a channel or category we were added to; a category's channels
+/// that its members join come along.
+async fn let_in(client: &Client, room_id: &str) -> Result<()> {
+    let room_id = matrix_sdk::ruma::OwnedRoomId::try_from(room_id)?;
+    let room = client.join_room_by_id(&room_id).await?;
+    if !room.is_space() {
+        return Ok(());
+    }
+    let (rooms, _) = hierarchy(client, room_id.as_str()).await?;
+    let Some(category) = rooms.iter().find(|r| r.room_id == room_id.as_str()) else {
+        return Ok(());
+    };
+    for link in category.children.iter().filter(|l| l.suggested) {
+        let joined = rooms.iter().any(|r| r.room_id == link.room_id && r.joined)
+            || matrix_sdk::ruma::RoomId::parse(&link.room_id)
+                .ok()
+                .and_then(|id| client.get_room(&id))
+                .is_some_and(|r| r.state() == matrix_sdk::RoomState::Joined);
+        if joined {
+            continue;
+        }
+        let id = OwnedRoomOrAliasId::try_from(link.room_id.as_str())?;
+        if let Err(e) = client.join_room_by_id_or_alias(&id, &parse_via(&link.via)?).await {
+            warn!(channel = %link.room_id, "couldn't join with its category: {e}");
+        }
+    }
+    Ok(())
 }
 
 /// The signed-in user's own profile.
@@ -327,6 +360,7 @@ impl Session {
             data_dir: data_dir.to_owned(),
             servers: watch::Sender::new(ServerList::default()),
             hierarchy: Mutex::new(HashMap::new()),
+            letting_in: Default::default(),
             notification_settings: OnceCell::new(),
             notify: Arc::new(NotifyState {
                 live: AtomicBool::new(false),
@@ -653,15 +687,53 @@ impl Session {
         self.hierarchy.lock().unwrap().values().flat_map(|h| h.rooms.iter().cloned()).collect()
     }
 
+    /// Servers whose rooms the homeserver listed in full.
+    fn listed_servers(&self) -> BTreeSet<String> {
+        let cache = self.hierarchy.lock().unwrap();
+        cache.iter().filter(|(_, h)| h.complete).map(|(id, _)| id.clone()).collect()
+    }
+
+    /// Being added to a private channel or category of a server we're in
+    /// is an invite: accept it ourselves, as Discord would just show it.
+    fn let_in(&self, all: &ServerList, list: &mut ServerList) {
+        let ours: BTreeSet<&str> = all
+            .servers
+            .iter()
+            .flat_map(|s| {
+                s.all_channels()
+                    .map(|c| c.room_id.as_str())
+                    .chain(s.categories.iter().map(|c| c.space_id.as_str()))
+            })
+            .collect();
+        let (mine, others): (Vec<_>, Vec<_>) =
+            std::mem::take(&mut list.invites).into_iter().partition(|i| ours.contains(i.room_id.as_str()));
+        list.invites = others;
+        for invite in mine {
+            if !self.letting_in.lock().unwrap().insert(invite.room_id.clone()) {
+                continue;
+            }
+            let client = self.client.clone();
+            let letting_in = self.letting_in.clone();
+            tokio::spawn(async move {
+                if let Err(e) = let_in(&client, &invite.room_id).await {
+                    warn!(room_id = %invite.room_id, "couldn't accept being added: {e}");
+                }
+                letting_in.lock().unwrap().remove(&invite.room_id);
+            });
+        }
+    }
+
     async fn refresh_servers(&self) {
         let local = local_snapshots(&self.client, self.notification_settings().await).await;
-        let mut list = build_list(local.clone(), &self.hierarchy_rooms());
+        // Hidden rooms count towards noticing a change, or a new channel
+        // nobody's told us about yet would never be looked up.
+        let mut all = build_list(local.clone(), &self.hierarchy_rooms(), &BTreeSet::new());
 
         // Ask the server about rooms we haven't joined, once per change to a
         // server's room set, so unjoined channels show their real names.
         let stale: Vec<(String, Vec<String>)> = {
             let cache = self.hierarchy.lock().unwrap();
-            list.servers
+            all.servers
                 .iter()
                 .map(|s| (s.space_id.clone(), signature(s)))
                 .filter(|(id, sig)| cache.get(id).is_none_or(|h| &h.signature != sig))
@@ -669,22 +741,24 @@ impl Session {
         };
         if !stale.is_empty() {
             for (space_id, sig) in &stale {
-                let rooms = hierarchy(&self.client, space_id).await.unwrap_or_else(|e| {
+                let (rooms, complete) = hierarchy(&self.client, space_id).await.unwrap_or_else(|e| {
                     warn!(%space_id, "space hierarchy unavailable: {e}");
-                    Vec::new()
+                    (Vec::new(), false)
                 });
-                self.hierarchy.lock().unwrap().insert(space_id.clone(), Hierarchy { signature: sig.clone(), rooms });
+                let entry = Hierarchy { signature: sig.clone(), rooms, complete };
+                self.hierarchy.lock().unwrap().insert(space_id.clone(), entry);
             }
-            list = build_list(local, &self.hierarchy_rooms());
+            all = build_list(local.clone(), &self.hierarchy_rooms(), &BTreeSet::new());
             // Record the room set as it looks with the hierarchy merged in, so
             // newly named sub-spaces don't trigger another fetch.
             let mut cache = self.hierarchy.lock().unwrap();
-            for server in &list.servers {
+            for server in &all.servers {
                 if let Some(h) = cache.get_mut(&server.space_id) {
                     h.signature = signature(server);
                 }
             }
         }
+        let mut list = build_list(local, &self.hierarchy_rooms(), &self.listed_servers());
 
         // Sliding sync doesn't bring servers' looks; the cache has them.
         let spaces: Vec<String> = list.servers.iter().map(|s| s.space_id.clone()).collect();
@@ -701,6 +775,7 @@ impl Session {
             debug!("couldn't set presence: {e}");
         }
         list.invites = invites(&self.client).await;
+        self.let_in(&all, &mut list);
         crate::dms::apply(&mut list, &self.closed_dms.get(&self.client).await);
         self.servers.send_if_modified(|current| {
             let changed = *current != list;
@@ -1055,25 +1130,108 @@ impl Session {
         category: Option<&str>,
         name: &str,
         kind: crate::servers::ChannelKind,
+        private: bool,
     ) -> Result<String> {
         let server = self.joined_room(server_id)?;
         let parent = match category {
             Some(id) => self.joined_room(id)?,
             None => server.clone(),
         };
-        let encrypted = crate::servers::encrypts_channels(&server);
-        let room = crate::servers::create_channel(&self.client, server.room_id(), &parent, name, kind, encrypted).await?;
+        // In a private category, a channel that isn't private itself is
+        // for the category's members.
+        let open_to = match (private, self.private_category(server_id, category)) {
+            (true, _) => None,
+            (false, true) => Some(parent.room_id()),
+            (false, false) => Some(server.room_id()),
+        };
+        // Private channels are encrypted even in servers anyone can join.
+        let encrypted = private || crate::servers::encrypts_channels(&server);
+        let room = crate::servers::create_channel(&self.client, open_to, &parent, name, kind, encrypted).await?;
         let id = room.room_id().to_string();
         self.wait_for_server(server_id, |s| s.all_channels().any(|c| c.room_id == id && c.joined)).await;
         Ok(id)
     }
 
-    /// A new, empty category at the bottom of a server.
-    pub async fn create_category(&self, server_id: &str, name: &str) -> Result<String> {
+    /// A new, empty category at the bottom of a server; only people added
+    /// to it see it when `private`.
+    pub async fn create_category(&self, server_id: &str, name: &str, private: bool) -> Result<String> {
         let server = self.joined_room(server_id)?;
-        let id = crate::servers::create_category(&self.client, server.room_id(), name).await?.room_id().to_string();
-        self.wait_for_server(server_id, |s| s.categories.iter().any(|c| c.space_id == id)).await;
+        let id = crate::servers::create_category(&self.client, server.room_id(), name, private)
+            .await?
+            .room_id()
+            .to_string();
+        self.wait_for_server(server_id, |s| s.categories.iter().any(|c| c.space_id == id && c.private == private))
+            .await;
         Ok(id)
+    }
+
+    fn private_category(&self, server_id: &str, category: Option<&str>) -> bool {
+        let Some(category) = category else { return false };
+        self.servers
+            .borrow()
+            .servers
+            .iter()
+            .filter(|s| s.space_id == server_id)
+            .flat_map(|s| &s.categories)
+            .any(|c| c.space_id == category && c.private)
+    }
+
+    /// Makes a channel or category private, so only people added to it see
+    /// it, or opens it to everyone in the server again. A category's
+    /// channels follow it, unless they're private themselves. Nobody
+    /// already in it is taken out.
+    pub async fn set_private(&self, server_id: &str, room_id: &str, private: bool) -> Result<()> {
+        let server = self.joined_room(server_id)?;
+        let room = self.joined_room(room_id)?;
+        let (category, channels): (Option<String>, Vec<String>) = {
+            let servers = self.servers.borrow();
+            let s = servers
+                .servers
+                .iter()
+                .find(|s| s.space_id == server_id)
+                .ok_or_else(|| Error::Invalid(format!("not in server {server_id}")))?;
+            match s.categories.iter().find(|c| c.space_id == room_id) {
+                Some(c) => (None, c.channels.iter().map(|ch| ch.room_id.clone()).collect()),
+                None => (
+                    s.categories
+                        .iter()
+                        .find(|c| c.private && c.channels.iter().any(|ch| ch.room_id == room_id))
+                        .map(|c| c.space_id.clone()),
+                    Vec::new(),
+                ),
+            }
+        };
+        let open_to = match (private, &category) {
+            (true, _) => None,
+            (false, Some(category)) => Some(self.joined_room(category)?),
+            (false, None) => Some(server.clone()),
+        };
+        crate::servers::set_open_to(&room, open_to.as_ref().map(|r| r.room_id())).await?;
+        // A category's channels open to whoever may see the category.
+        let (from, to) = if private { (server.room_id(), room.room_id()) } else { (room.room_id(), server.room_id()) };
+        for channel in channels.iter().filter_map(|id| self.joined_room(id).ok()) {
+            if crate::servers::open_to_members_of(&channel, from)
+                && let Err(e) = crate::servers::set_open_to(&channel, Some(to)).await
+            {
+                warn!(channel = %channel.room_id(), "couldn't follow its category: {e}");
+            }
+        }
+        self.wait_for_server(server_id, |s| {
+            s.categories.iter().any(|c| c.space_id == room_id && c.private == private)
+                || s.all_channels().any(|c| c.room_id == room_id && c.private == private)
+        })
+        .await;
+        Ok(())
+    }
+
+    /// Adds people to a private channel or category; they're let in as
+    /// soon as their client sees it.
+    pub async fn add_members(&self, room_id: &str, users: &[String]) -> Result<()> {
+        let room = self.joined_room(room_id)?;
+        for user in users {
+            room.invite_user_by_id(&OwnedUserId::try_from(user.as_str())?).await?;
+        }
+        Ok(())
     }
 
     /// Drags a channel or category within its server: into `category` (the
@@ -1199,7 +1357,12 @@ impl Session {
 
     /// What a server's or channel's settings page shows.
     pub async fn room_settings(&self, room_id: &str) -> Result<crate::servers::RoomSettings> {
-        crate::servers::settings(&self.joined_room(room_id)?).await
+        let mut settings = crate::servers::settings(&self.joined_room(room_id)?).await?;
+        settings.private = self.servers.borrow().servers.iter().any(|s| {
+            s.categories.iter().any(|c| c.space_id == room_id && c.private)
+                || s.all_channels().any(|c| c.room_id == room_id && c.private)
+        });
+        Ok(settings)
     }
 
     /// A room's topic, or a server's description; empty clears it.

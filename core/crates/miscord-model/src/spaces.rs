@@ -130,6 +130,9 @@ pub struct Channel {
     pub via: Vec<String>,
     pub unread: UnreadCounts,
     pub notify: NotifyLevel,
+    /// Only people added to it can see and join it: not every member of
+    /// the server may.
+    pub private: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -140,6 +143,8 @@ pub struct Category {
     pub unread: UnreadCounts,
     /// We may add channels to it and remove them.
     pub can_manage: bool,
+    /// Only people added to it can see and join it.
+    pub private: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -204,13 +209,31 @@ fn sorted_children(room: &RoomSnapshot) -> Vec<&ChildLink> {
     children
 }
 
+/// Whether a room under `server` is closed to some of its members: anything
+/// but public, or restricted to the server's members.
+pub fn is_private(rule: &JoinRule, server: &str) -> bool {
+    match rule {
+        JoinRule::Public => false,
+        JoinRule::Restricted { allow } | JoinRule::KnockRestricted { allow } => !allow.iter().any(|a| a == server),
+        JoinRule::Invite | JoinRule::Knock | JoinRule::Private => true,
+    }
+}
+
 struct Index<'a> {
     rooms: BTreeMap<&'a str, &'a RoomSnapshot>,
+    /// Servers whose every visible room we know of: rooms they link to that
+    /// we know nothing about are hidden from us, not merely unnamed.
+    complete: BTreeSet<&'a str>,
 }
 
 impl<'a> Index<'a> {
     fn new(rooms: &'a [RoomSnapshot]) -> Self {
-        Self { rooms: rooms.iter().map(|r| (r.room_id.as_str(), r)).collect() }
+        Self { rooms: rooms.iter().map(|r| (r.room_id.as_str(), r)).collect(), complete: BTreeSet::new() }
+    }
+
+    /// Whether to list `link` in `server`: not when it's a room hidden from us.
+    fn visible(&self, server: &str, link: &ChildLink) -> bool {
+        !self.complete.contains(server) || self.get(&link.room_id).is_some()
     }
 
     fn get(&self, id: &str) -> Option<&'a RoomSnapshot> {
@@ -225,7 +248,7 @@ impl<'a> Index<'a> {
         self.rooms.values().copied().filter(|r| r.kind == RoomKind::Space && r.joined)
     }
 
-    fn channel(&self, link: &ChildLink) -> Channel {
+    fn channel(&self, server: &str, link: &ChildLink) -> Channel {
         match self.get(&link.room_id) {
             Some(room) => Channel {
                 room_id: room.room_id.clone(),
@@ -237,6 +260,7 @@ impl<'a> Index<'a> {
                 via: link.via.clone(),
                 unread: if room.joined { room.unread } else { UnreadCounts::default() },
                 notify: room.notify,
+                private: is_private(&room.join_rule, server),
             },
             None => Channel {
                 room_id: link.room_id.clone(),
@@ -248,19 +272,20 @@ impl<'a> Index<'a> {
                 via: link.via.clone(),
                 unread: UnreadCounts::default(),
                 notify: NotifyLevel::default(),
+                private: false,
             },
         }
     }
 
     /// Depth-first flatten of every non-space room under `space`.
-    fn flatten_into(&self, space: &RoomSnapshot, visited: &mut BTreeSet<String>, out: &mut Vec<Channel>) {
+    fn flatten_into(&self, server: &str, space: &RoomSnapshot, visited: &mut BTreeSet<String>, out: &mut Vec<Channel>) {
         for link in sorted_children(space) {
-            if !visited.insert(link.room_id.clone()) {
+            if !self.visible(server, link) || !visited.insert(link.room_id.clone()) {
                 continue;
             }
             match self.get(&link.room_id) {
-                Some(child) if child.kind == RoomKind::Space => self.flatten_into(child, visited, out),
-                _ => out.push(self.channel(link)),
+                Some(child) if child.kind == RoomKind::Space => self.flatten_into(server, child, visited, out),
+                _ => out.push(self.channel(server, link)),
             }
         }
     }
@@ -270,23 +295,25 @@ impl<'a> Index<'a> {
         let mut channels = Vec::new();
         let mut categories = Vec::new();
 
+        let server = space.room_id.as_str();
         for link in sorted_children(space) {
-            if !visited.insert(link.room_id.clone()) {
+            if !self.visible(server, link) || !visited.insert(link.room_id.clone()) {
                 continue;
             }
             match self.get(&link.room_id) {
                 Some(sub) if sub.kind == RoomKind::Space => {
                     let mut cat_channels = Vec::new();
-                    self.flatten_into(sub, &mut visited, &mut cat_channels);
+                    self.flatten_into(server, sub, &mut visited, &mut cat_channels);
                     categories.push(Category {
                         space_id: sub.room_id.clone(),
                         name: sub.name.clone(),
                         unread: sum_unread(&cat_channels),
                         channels: cat_channels,
                         can_manage: sub.can_manage,
+                        private: is_private(&sub.join_rule, server),
                     });
                 }
-                _ => channels.push(self.channel(link)),
+                _ => channels.push(self.channel(server, link)),
             }
         }
 
@@ -341,7 +368,15 @@ fn sum_unread(channels: &[Channel]) -> UnreadCounts {
 /// they never silently disappear. Servers are returned sorted by room ID;
 /// the user's own server ordering is a client preference layered on top.
 pub fn build_servers(rooms: &[RoomSnapshot]) -> Vec<Server> {
-    let index = Index::new(rooms);
+    build_servers_hiding(rooms, &BTreeSet::new())
+}
+
+/// [`build_servers`], knowing which servers' rooms are `complete`: the
+/// homeserver listed every room in them we may see, so rooms they link to
+/// that aren't in `rooms` are private ones we're not in, and are left out.
+pub fn build_servers_hiding(rooms: &[RoomSnapshot], complete: &BTreeSet<String>) -> Vec<Server> {
+    let mut index = Index::new(rooms);
+    index.complete = complete.iter().map(String::as_str).collect();
 
     let child_of_joined_space: BTreeSet<&str> = index
         .joined_spaces()
@@ -450,6 +485,33 @@ mod tests {
         assert_eq!(s.categories[0].space_id, "!text");
         assert_eq!(ids(&s.categories[0].channels), ["!general", "!memes"]);
         assert_eq!(s.categories[1].channels[0].kind, RoomKind::Voice);
+    }
+
+    #[test]
+    fn rooms_closed_to_the_servers_members_are_private() {
+        let restricted = |allow: &[&str]| JoinRule::Restricted { allow: allow.iter().map(|a| a.to_string()).collect() };
+        let rooms = vec![
+            space("!server", &["!open", "!secret", "!staff"]),
+            RoomSnapshot { join_rule: restricted(&["!server"]), ..room("!open", RoomKind::Text) },
+            RoomSnapshot { join_rule: JoinRule::Invite, ..room("!secret", RoomKind::Text) },
+            RoomSnapshot { join_rule: JoinRule::Invite, ..space("!staff", &["!plans"]) },
+            // A private category's channels are for its members.
+            RoomSnapshot { join_rule: restricted(&["!staff"]), ..room("!plans", RoomKind::Text) },
+        ];
+        let s = &build_servers(&rooms)[0];
+        let private: Vec<_> = s.channels.iter().map(|c| (c.room_id.as_str(), c.private)).collect();
+        assert_eq!(private, [("!open", false), ("!secret", true)]);
+        assert!(s.categories[0].private && s.categories[0].channels[0].private);
+        assert!(!is_private(&JoinRule::Public, "!server"));
+    }
+
+    #[test]
+    fn rooms_hidden_from_us_are_left_out_once_the_server_is_fully_listed() {
+        let rooms = vec![space("!server", &["!general", "!hidden"]), room("!general", RoomKind::Text)];
+        // Before the homeserver has listed the server's rooms, an unknown one is just unnamed.
+        assert_eq!(ids(&build_servers(&rooms)[0].channels), ["!general", "!hidden"]);
+        let complete = BTreeSet::from(["!server".to_owned()]);
+        assert_eq!(ids(&build_servers_hiding(&rooms, &complete)[0].channels), ["!general"]);
     }
 
     #[test]

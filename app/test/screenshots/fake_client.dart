@@ -27,6 +27,7 @@ Channel _ch(
   Unread? unread,
   bool joined = true,
   NotifyLevel notify = NotifyLevel.all,
+  bool private = false,
 }) => Channel(
   roomId: id,
   name: name,
@@ -37,6 +38,7 @@ Channel _ch(
   via: const [],
   unread: unread ?? _none,
   notify: notify,
+  private: private,
 );
 
 final sampleServers = ServerList(
@@ -56,6 +58,7 @@ final sampleServers = ServerList(
           name: 'Community',
           unread: _unread(),
           canManage: true,
+          private: false,
           channels: [
             _ch('!general', 'general', unread: _unread()),
             _ch('!showcase', 'showcase', unread: _unread(mentions: 2)),
@@ -67,11 +70,13 @@ final sampleServers = ServerList(
           name: 'Projects',
           unread: _none,
           canManage: true,
+          private: false,
           channels: [
             _ch(
               '!miscord',
               'miscord-dev',
               topic: 'Building a Matrix client that feels like Discord. Screenshots welcome, bug reports even more so.',
+              private: true,
             ),
             _ch('!help', 'ask-for-help'),
             _ch('!hangout', 'Hacking Hangout', voice: true),
@@ -82,6 +87,7 @@ final sampleServers = ServerList(
           name: 'Gaming',
           unread: _none,
           canManage: true,
+          private: false,
           channels: [_ch('!gamenight', 'game-night'), _ch('!lfg', 'looking-for-group', joined: false)],
         ),
       ],
@@ -1177,14 +1183,15 @@ class FakeClient implements MiscordClient {
     String? category,
     required String name,
     required ChannelKind kind,
+    required bool private,
   }) async {
-    serverCalls.add('channel $serverId ${category ?? '-'} $name ${kind.name}');
+    serverCalls.add('channel $serverId ${category ?? '-'} $name ${kind.name}${private ? ' private' : ''}');
     return '!showcase';
   }
 
   @override
-  Future<String> createCategory({required String serverId, required String name}) async {
-    serverCalls.add('category $serverId $name');
+  Future<String> createCategory({required String serverId, required String name, required bool private}) async {
+    serverCalls.add('category $serverId $name${private ? ' private' : ''}');
     return '!newcategory';
   }
 
@@ -1199,6 +1206,14 @@ class FakeClient implements MiscordClient {
   @override
   Future<void> arrange({required String serverId, required String itemId, String? category, String? before}) async =>
       serverCalls.add('arrange $serverId $itemId ${category ?? '-'} ${before ?? '-'}');
+
+  @override
+  Future<void> setPrivate({required String serverId, required String roomId, required bool private}) async =>
+      serverCalls.add('private $roomId $private');
+
+  @override
+  Future<void> addMembers({required String roomId, required List<String> userIds}) async =>
+      serverCalls.add('add $roomId ${userIds.join(',')}');
 
   @override
   Future<void> leaveServer({required String serverId}) async => serverCalls.add('leave $serverId');
@@ -1222,6 +1237,8 @@ class FakeClient implements MiscordClient {
     canChangeTopic: true,
     canChangeAvatar: true,
     canChangeAccess: true,
+    private: false,
+    canInvite: true,
     canChangeLook: true,
   );
 

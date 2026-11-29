@@ -265,8 +265,13 @@ gets as close as it can and says what's different.
   - [ ] Reordering on phones: a separate arrange mode, since long press
         opens the menu there
   - [x] Channels outside any category, at the top like Discord's
-  - [ ] Private channels and categories (invite-only or restricted join
-        rules), shown with a lock; who can see them follows who can join
+  - [x] Private channels and categories (invite-only join rules), shown
+        with a lock; who can see them follows who can join. A private
+        category's channels are for its members, and follow it when it
+        changes. Adding people invites them, and Miscord accepts invites
+        to its own servers' rooms by itself
+  - [ ] Roles: let a role (rather than people one by one) into a private
+        channel
   - [x] Delete a channel (out of the server for everyone, and left), or a
         category (its channels move to the top, as on Discord)
   - [ ] Close and tombstone a deleted channel, so its members lose it too

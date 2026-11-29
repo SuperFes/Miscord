@@ -1367,9 +1367,9 @@ async fn servers_are_made_arranged_and_shared() {
     assert!(!seen.can_manage && seen.categories.iter().all(|c| !c.can_manage));
 
     // Channels and categories come and go.
-    let loose = session.create_channel(&private, None, "Off Topic", ChannelKind::Text).await.unwrap();
-    let games = session.create_category(&private, "Games").await.unwrap();
-    let lobby = session.create_channel(&private, Some(&games), "Lobby", ChannelKind::Voice).await.unwrap();
+    let loose = session.create_channel(&private, None, "Off Topic", ChannelKind::Text, false).await.unwrap();
+    let games = session.create_category(&private, "Games", false).await.unwrap();
+    let lobby = session.create_channel(&private, Some(&games), "Lobby", ChannelKind::Voice, false).await.unwrap();
     let now = server(&session.servers().borrow(), &private).unwrap();
     assert_eq!(now.channels.iter().map(|c| c.name.clone().unwrap()).collect::<Vec<_>>(), ["off-topic"]);
     assert!(now.categories.iter().any(|c| c.space_id == games && c.channels.iter().any(|ch| ch.room_id == lobby)));
@@ -1417,11 +1417,11 @@ async fn channels_and_categories_are_dragged_into_place() {
     let server = session.create_server("Shuffle", None, Access::Invite, false).await.unwrap();
     let mut made = Vec::new();
     for name in ["a", "b", "c"] {
-        made.push(session.create_channel(&server, None, name, ChannelKind::Text).await.unwrap());
+        made.push(session.create_channel(&server, None, name, ChannelKind::Text, false).await.unwrap());
     }
     let [a, b, c] = made.try_into().unwrap();
-    let x = session.create_category(&server, "X").await.unwrap();
-    let y = session.create_category(&server, "Y").await.unwrap();
+    let x = session.create_category(&server, "X", false).await.unwrap();
+    let y = session.create_category(&server, "Y", false).await.unwrap();
     let layout = |list: &ServerList| {
         let s = list.servers.iter().find(|s| s.space_id == server)?;
         let channels = |cs: &[miscord_model::spaces::Channel]| -> Vec<String> {
@@ -1459,6 +1459,67 @@ async fn channels_and_categories_are_dragged_into_place() {
     wait_for(&again, "the same layout", |list| layout(list).as_ref() == Some(&want)).await;
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn private_channels_and_categories_are_for_people_added() {
+    use miscord_core::servers::{Access, ChannelKind};
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "keeper").await;
+    let friend = register(&hs, "member").await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let guest = start(&hs, &localpart(&friend), &scratch_dir(), true).await;
+    let guest_id = friend.user_id().unwrap().to_string();
+    let server_id = session.create_server("Clubhouse", None, Access::Invite, false).await.unwrap();
+    session.invite_to_server(&server_id, std::slice::from_ref(&guest_id)).await.unwrap();
+    wait_for(&guest, "the invite", |list| list.invites.iter().any(|i| i.room_id == server_id)).await;
+    guest.accept_invite(&server_id).await.unwrap();
+
+    let lobby = session.create_channel(&server_id, None, "lobby", ChannelKind::Text, false).await.unwrap();
+    let secret = session.create_channel(&server_id, None, "secret", ChannelKind::Text, true).await.unwrap();
+    let staff = session.create_category(&server_id, "Staff", true).await.unwrap();
+    let plans = session.create_channel(&server_id, Some(&staff), "plans", ChannelKind::Text, false).await.unwrap();
+    let server = |list: &ServerList| list.servers.iter().find(|s| s.space_id == server_id).cloned();
+    let channel = |list: &ServerList, id: &str| server(list).and_then(|s| s.all_channels().find(|c| c.room_id == id).cloned());
+
+    // The owner sees all of it, private where it is; a private category's
+    // channels are for its members.
+    let mine = server(&session.servers().borrow()).unwrap();
+    assert!(!channel(&session.servers().borrow(), &lobby).unwrap().private);
+    assert!(channel(&session.servers().borrow(), &secret).unwrap().private);
+    assert!(mine.categories.iter().any(|c| c.space_id == staff && c.private && c.channels[0].room_id == plans));
+    assert!(session.room_settings(&secret).await.unwrap().private);
+    assert!(!session.room_settings(&lobby).await.unwrap().private);
+    assert!(owner_room(&session, &secret).latest_encryption_state().await.unwrap().is_encrypted());
+
+    // Everyone else sees only what's open to them.
+    wait_for(&guest, "the open channel, without the private ones", |list| {
+        server(list).is_some_and(|s| {
+            s.all_channels().any(|c| c.room_id == lobby && c.name.is_some())
+                && s.all_channels().all(|c| c.room_id != secret && c.room_id != plans)
+                && s.categories.iter().all(|c| c.space_id != staff)
+        })
+    })
+    .await;
+
+    // Being added lets them straight in, a category's channels too.
+    session.add_members(&secret, std::slice::from_ref(&guest_id)).await.unwrap();
+    session.add_members(&staff, std::slice::from_ref(&guest_id)).await.unwrap();
+    wait_for(&guest, "the channels they were added to", |list| {
+        channel(list, &secret).is_some_and(|c| c.joined && c.private)
+            && channel(list, &plans).is_some_and(|c| c.joined)
+            && server(list).is_some_and(|s| s.categories.iter().any(|c| c.space_id == staff && c.private))
+    })
+    .await;
+    assert!(guest.servers().borrow().invites.is_empty());
+
+    // Privacy changes either way; a category's channels follow it.
+    session.set_private(&server_id, &lobby, true).await.unwrap();
+    assert!(channel(&session.servers().borrow(), &lobby).unwrap().private);
+    session.set_private(&server_id, &staff, false).await.unwrap();
+    let now = server(&session.servers().borrow()).unwrap();
+    assert!(now.categories.iter().any(|c| c.space_id == staff && !c.private));
+    wait_for(&session, "the category's channel to open up", |list| channel(list, &plans).is_some_and(|c| !c.private)).await;
+}
+
 fn owner_room(session: &Session, id: &str) -> matrix_sdk::Room {
     session.client().get_room(<&matrix_sdk::ruma::RoomId>::try_from(id).unwrap()).unwrap()
 }
@@ -1470,7 +1531,7 @@ async fn server_and_channel_settings_change() {
     let owner = register(&hs, "admin").await;
     let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
     let server = session.create_server("Draft", None, Access::Invite, false).await.unwrap();
-    let channel = session.create_channel(&server, None, "chat", ChannelKind::Text).await.unwrap();
+    let channel = session.create_channel(&server, None, "chat", ChannelKind::Text, false).await.unwrap();
 
     let before = session.room_settings(&server).await.unwrap();
     assert_eq!((before.name.as_deref(), before.open), (Some("Draft"), false));

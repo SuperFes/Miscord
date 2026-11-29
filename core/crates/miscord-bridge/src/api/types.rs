@@ -119,6 +119,8 @@ pub struct Channel {
     pub via: Vec<String>,
     pub unread: Unread,
     pub notify: NotifyLevel,
+    /// Only people added to it can see and join it.
+    pub private: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -129,6 +131,8 @@ pub struct Category {
     pub unread: Unread,
     /// We may add channels to it and remove them.
     pub can_manage: bool,
+    /// Only people added to it can see and join it.
+    pub private: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -279,6 +283,7 @@ impl From<spaces::Channel> for Channel {
             via: c.via,
             unread: c.unread.into(),
             notify: c.notify.into(),
+            private: c.private,
         }
     }
 }
@@ -297,6 +302,7 @@ impl From<spaces::Category> for Category {
             channels: visible(c.channels),
             unread: c.unread.into(),
             can_manage: c.can_manage,
+            private: c.private,
         }
     }
 }
@@ -462,6 +468,10 @@ pub struct RoomSettings {
     pub can_change_topic: bool,
     pub can_change_avatar: bool,
     pub can_change_access: bool,
+    /// Channels and categories: only people added can see and join it.
+    pub private: bool,
+    /// We may add people to it.
+    pub can_invite: bool,
     /// Servers only: Miscord's banner and accent colour.
     pub banner_url: Option<String>,
     pub accent_color: Option<String>,
@@ -481,6 +491,8 @@ impl From<miscord_core::servers::RoomSettings> for RoomSettings {
             can_change_topic: s.can_change_topic,
             can_change_avatar: s.can_change_avatar,
             can_change_access: s.can_change_access,
+            private: s.private,
+            can_invite: s.can_invite,
             banner_url: s.banner_url,
             accent_color: s.accent_color,
             can_change_look: s.can_change_look,

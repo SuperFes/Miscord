@@ -38,6 +38,7 @@ Channel _channel(String id, {NotifyLevel notify = NotifyLevel.all, Unread? unrea
   via: const [],
   unread: unread ?? _none,
   notify: notify,
+  private: false,
 );
 
 void main() {

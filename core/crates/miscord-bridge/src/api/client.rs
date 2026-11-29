@@ -470,17 +470,32 @@ impl MiscordClient {
         category: Option<String>,
         name: String,
         kind: ChannelKind,
+        private: bool,
     ) -> anyhow::Result<String> {
         let session = self.session.clone();
         Ok(on_runtime(async move {
-            session.create_channel(&server_id, category.as_deref(), &name, kind.into()).await
+            session.create_channel(&server_id, category.as_deref(), &name, kind.into(), private).await
         })
         .await?)
     }
 
-    pub async fn create_category(&self, server_id: String, name: String) -> anyhow::Result<String> {
+    /// A new category; only people added to it see it when `private`.
+    pub async fn create_category(&self, server_id: String, name: String, private: bool) -> anyhow::Result<String> {
         let session = self.session.clone();
-        Ok(on_runtime(async move { session.create_category(&server_id, &name).await }).await?)
+        Ok(on_runtime(async move { session.create_category(&server_id, &name, private).await }).await?)
+    }
+
+    /// Makes a channel or category private, or opens it to the server
+    /// again; a category's channels follow it.
+    pub async fn set_private(&self, server_id: String, room_id: String, private: bool) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_private(&server_id, &room_id, private).await }).await?)
+    }
+
+    /// Adds people to a private channel or category.
+    pub async fn add_members(&self, room_id: String, user_ids: Vec<String>) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.add_members(&room_id, &user_ids).await }).await?)
     }
 
     /// Drags a channel or category within its server: into `category` (the

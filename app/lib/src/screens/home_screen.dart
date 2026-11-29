@@ -861,19 +861,27 @@ class _HomeScreenState extends State<HomeScreen> {
     _openJoinedServer(id);
   }
 
-  Future<void> _settingsPage(String roomId, SettingsKind kind, {VoidCallback? onEmoji, VoidCallback? onDelete}) =>
-      Navigator.of(context).push(
-        mediaRoute<void>(
-          context,
-          (_) => RoomSettingsScreen(
-            client: widget.client,
-            roomId: roomId,
-            kind: kind,
-            onEmoji: onEmoji,
-            onDelete: onDelete,
-          ),
-        ),
-      );
+  Future<void> _settingsPage(
+    String roomId,
+    SettingsKind kind, {
+    String? serverId,
+    VoidCallback? onEmoji,
+    VoidCallback? onDelete,
+    VoidCallback? onAddMembers,
+  }) => Navigator.of(context).push(
+    mediaRoute<void>(
+      context,
+      (_) => RoomSettingsScreen(
+        client: widget.client,
+        roomId: roomId,
+        kind: kind,
+        serverId: serverId,
+        onEmoji: onEmoji,
+        onDelete: onDelete,
+        onAddMembers: onAddMembers,
+      ),
+    ),
+  );
 
   /// Public servers to browse and join.
   void _discover() => Navigator.of(context).push(
@@ -905,28 +913,51 @@ class _HomeScreenState extends State<HomeScreen> {
     editChannel: (server, category, channel) => _settingsPage(
       channel.roomId,
       channel.kind == ChannelKind.voice ? SettingsKind.voiceChannel : SettingsKind.textChannel,
+      serverId: server.spaceId,
       onDelete: () => _serverActions.deleteChannel(server, category, channel),
+      onAddMembers: () => showAddMembersDialog(
+        context,
+        widget.client,
+        server,
+        roomId: channel.roomId,
+        name: channel.kind == ChannelKind.text ? '#${channel.name ?? 'channel'}' : channel.name ?? 'the channel',
+      ),
     ),
     editCategory: (server, category) => _settingsPage(
       category.spaceId,
       SettingsKind.category,
+      serverId: server.spaceId,
       onDelete: () => _serverActions.deleteCategory(server, category),
+      onAddMembers: () => showAddMembersDialog(
+        context,
+        widget.client,
+        server,
+        roomId: category.spaceId,
+        name: category.name ?? 'the category',
+      ),
     ),
     arrange: (server, item, {into, before}) =>
         _try(() => widget.client.arrange(serverId: server.spaceId, itemId: item, category: into, before: before)),
     invite: (server) => showInviteDialog(context, widget.client, server),
+    addMembers: (server, roomId, name) =>
+        showAddMembersDialog(context, widget.client, server, roomId: roomId, name: name),
     createChannel: (server, category) async {
       final id = await showCreateChannelDialog(
         context,
         categoryName: category?.name,
-        create: (name, kind) =>
-            widget.client.createChannel(serverId: server.spaceId, category: category?.spaceId, name: name, kind: kind),
+        create: (name, kind, private) => widget.client.createChannel(
+          serverId: server.spaceId,
+          category: category?.spaceId,
+          name: name,
+          kind: kind,
+          private: private,
+        ),
       );
       if (id != null && mounted) _openServerRoom(id);
     },
     createCategory: (server) => showCreateCategoryDialog(
       context,
-      create: (name) => widget.client.createCategory(serverId: server.spaceId, name: name),
+      create: (name, private) => widget.client.createCategory(serverId: server.spaceId, name: name, private: private),
     ),
     deleteChannel: (server, category, channel) async {
       final name = channel.kind == ChannelKind.text ? '#${channel.name ?? 'channel'}' : channel.name ?? 'the channel';

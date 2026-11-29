@@ -169,6 +169,7 @@ class _ChannelListState extends State<ChannelList> {
                         : _drop(item.id, into: cat.spaceId, before: cat.channels.firstOrNull?.roomId),
                     child: _CategoryHeader(
                       name: cat.name ?? 'Unnamed',
+                      private: cat.private,
                       collapsed: _collapsed.contains(cat.spaceId),
                       onTap: () => setState(() {
                         if (!_collapsed.remove(cat.spaceId)) _collapsed.add(cat.spaceId);
@@ -189,6 +190,13 @@ class _ChannelListState extends State<ChannelList> {
                               () => actions.editCategory(s, cat),
                             ),
                             menuItem(context, 'Create channel', Icons.add_rounded, () => actions.createChannel(s, cat)),
+                            if (cat.private && actions.addMembers != null)
+                              menuItem(
+                                context,
+                                'Add members',
+                                Icons.person_add_alt_1_rounded,
+                                () => actions.addMembers!(s, cat.spaceId, cat.name ?? 'the category'),
+                              ),
                             menuItem(
                               context,
                               'Delete category',
@@ -254,6 +262,17 @@ class _ChannelListState extends State<ChannelList> {
         if (notify != null && ch.joined) menuDivider(context),
         if (ch.joined)
           menuItem(context, 'Edit channel', Icons.settings_rounded, () => actions.editChannel(s, category, ch)),
+        if (ch.joined && ch.private && actions.addMembers != null)
+          menuItem(
+            context,
+            'Add members',
+            Icons.person_add_alt_1_rounded,
+            () => actions.addMembers!(
+              s,
+              ch.roomId,
+              ch.kind == ChannelKind.text ? '#${ch.name}' : ch.name ?? 'the channel',
+            ),
+          ),
         menuItem(
           context,
           'Delete channel',
@@ -347,6 +366,7 @@ Server rearrange(Server s, String item, {String? into, String? before}) {
           channels: cat.spaceId == into ? place(cat.channels, channel, id) : without(cat.channels),
           unread: cat.unread,
           canManage: cat.canManage,
+          private: cat.private,
         ),
     ],
   );
@@ -684,9 +704,19 @@ class ShortcutRow extends StatelessWidget {
 }
 
 class _CategoryHeader extends StatefulWidget {
-  const _CategoryHeader({required this.name, required this.collapsed, required this.onTap, this.onAdd, this.onMenu});
+  const _CategoryHeader({
+    required this.name,
+    required this.collapsed,
+    required this.onTap,
+    this.private = false,
+    this.onAdd,
+    this.onMenu,
+  });
 
   final String name;
+
+  /// Only people added to it see it: a lock before the name.
+  final bool private;
   final bool collapsed;
   final VoidCallback onTap;
 
@@ -723,6 +753,7 @@ class _CategoryHeaderState extends State<_CategoryHeader> {
               Expanded(
                 child: Row(
                   children: [
+                    if (widget.private) ...[Icon(Icons.lock_rounded, size: 11, color: color), const SizedBox(width: 3)],
                     Flexible(
                       child: Text(
                         widget.name.toUpperCase(),
@@ -885,12 +916,7 @@ class ChannelRow extends StatelessWidget {
         final color = ch.joined && !muted ? fg : c.textFaint;
         return Row(
           children: [
-            leading ??
-                Icon(
-                  ch.kind == ChannelKind.voice ? Icons.volume_up_rounded : Icons.tag_rounded,
-                  size: 20,
-                  color: selected ? fg : c.textFaint,
-                ),
+            leading ?? ChannelIcon(kind: ch.kind, private: ch.private, color: selected ? fg : c.textFaint),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -927,6 +953,41 @@ class ChannelRow extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// A channel's icon: # or a speaker, with a lock when it's private.
+class ChannelIcon extends StatelessWidget {
+  const ChannelIcon({super.key, required this.kind, required this.color, this.private = false, this.size = 20});
+
+  final ChannelKind kind;
+  final Color color;
+  final bool private;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final glyph = kind == ChannelKind.voice ? Icons.volume_up_rounded : Icons.tag_rounded;
+    if (!private) return Icon(glyph, size: size, color: color);
+    // Discord's private channel: a smaller # with a lock at its top right.
+    return SizedBox.square(
+      dimension: size,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: 0,
+            bottom: 0,
+            child: Icon(glyph, size: size * 0.8, color: color),
+          ),
+          Positioned(
+            right: -size * 0.1,
+            top: -size * 0.1,
+            child: Icon(Icons.lock_rounded, size: size * 0.5, color: color),
+          ),
+        ],
+      ),
     );
   }
 }

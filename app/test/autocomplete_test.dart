@@ -24,6 +24,7 @@ Channel _channel(String id, String name) => Channel(
   via: const ['example.org'],
   unread: _unread,
   notify: NotifyLevel.all,
+  private: false,
 );
 
 final _members = [

@@ -11,7 +11,7 @@ use matrix_sdk::{Client, Room, RoomState};
 use matrix_sdk::latest_events::LatestEventValue;
 use matrix_sdk::ruma::events::AnySyncTimelineEvent;
 use miscord_model::spaces::{
-    ChildLink, JoinRule, LastMessage, NotifyLevel, RoomKind, RoomSnapshot, Server, UnreadCounts, build_servers,
+    ChildLink, JoinRule, LastMessage, NotifyLevel, RoomKind, RoomSnapshot, Server, UnreadCounts, build_servers_hiding,
     direct_messages, orphan_rooms,
 };
 use serde::Serialize;
@@ -301,11 +301,17 @@ pub async fn local_snapshots(client: &Client, settings: &NotificationSettings) -
 
 /// Build the server list. `extra` describes rooms the client has no state
 /// for, from [`hierarchy`]; rooms the client does know take precedence.
-pub fn build_list(mut snapshots: Vec<RoomSnapshot>, extra: &[RoomSnapshot]) -> ServerList {
+/// Servers in `complete` were listed in full, so rooms they link to that we
+/// know nothing of are private ones we're not in, and are left out.
+pub fn build_list(
+    mut snapshots: Vec<RoomSnapshot>,
+    extra: &[RoomSnapshot],
+    complete: &std::collections::BTreeSet<String>,
+) -> ServerList {
     let known: std::collections::BTreeSet<String> = snapshots.iter().map(|r| r.room_id.clone()).collect();
     snapshots.extend(extra.iter().filter(|r| !known.contains(&r.room_id)).cloned());
     ServerList {
-        servers: build_servers(&snapshots),
+        servers: build_servers_hiding(&snapshots, complete),
         orphans: orphan_rooms(&snapshots).into_iter().map(Into::into).collect(),
         direct_messages: direct_messages(&snapshots).into_iter().map(Into::into).collect(),
         closed_direct_messages: Vec::new(),
@@ -327,8 +333,9 @@ fn summary_join_rule(rule: &JoinRuleSummary) -> JoinRule {
 
 /// The rooms of a space as the server describes them, including ones we
 /// haven't joined, so the channel list can name them. Rooms the user can't
-/// see or join are left out by the server.
-pub async fn hierarchy(client: &Client, space_id: &str) -> Result<Vec<RoomSnapshot>> {
+/// see or join are left out by the server. Also says whether that's all
+/// of them, rather than as many as we asked for.
+pub async fn hierarchy(client: &Client, space_id: &str) -> Result<(Vec<RoomSnapshot>, bool)> {
     const MAX_PAGES: usize = 10;
     let space = OwnedRoomId::try_from(space_id)?;
     let mut rooms = Vec::new();
@@ -378,8 +385,8 @@ pub async fn hierarchy(client: &Client, space_id: &str) -> Result<Vec<RoomSnapsh
         }
         match response.next_batch {
             Some(next) => from = Some(next),
-            None => break,
+            None => return Ok((rooms, true)),
         }
     }
-    Ok(rooms)
+    Ok((rooms, false))
 }

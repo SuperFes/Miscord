@@ -20,6 +20,7 @@ Channel _channel(String id, {bool unread = false, int mentions = 0, bool joined 
   via: const [],
   unread: Unread(notifications: BigInt.from(mentions), highlights: BigInt.from(mentions), hasUnread: unread),
   notify: NotifyLevel.all,
+  private: false,
 );
 
 Server _server({bool manage = false}) => Server(
@@ -32,10 +33,18 @@ Server _server({bool manage = false}) => Server(
       name: 'Text',
       unread: _none,
       canManage: manage,
+      private: false,
       channels: [_channel('!general'), _channel('!memes', unread: true, mentions: 3)],
     ),
     if (manage)
-      Category(spaceId: '!voice', name: 'Voice', unread: _none, canManage: true, channels: [_channel('!lounge')]),
+      Category(
+        spaceId: '!voice',
+        name: 'Voice',
+        unread: _none,
+        canManage: true,
+        private: true,
+        channels: [_channel('!lounge')],
+      ),
   ],
   unread: _none,
   muted: false,
@@ -151,6 +160,22 @@ void main() {
     expect(initials('matrix'), 'M');
     expect(initials('!abc:server'), 'AS');
     expect(initials('Nieminen (Joseph, he/him)'), 'NJH');
+  });
+
+  testWidgets('a private category has a lock by its name', (tester) async {
+    await _pump(
+      tester,
+      ChannelList(
+        server: _server(manage: true),
+        selected: null,
+        onSelect: (_) {},
+        activitySelected: false,
+        onActivity: () {},
+      ),
+    );
+    final lock = find.byIcon(Icons.lock_rounded);
+    expect(lock, findsOneWidget);
+    expect(tester.getCenter(lock).dy, closeTo(tester.getCenter(find.text('VOICE')).dy, 2));
   });
 
   group('rearrange', () {
