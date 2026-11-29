@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/services.dart' show KeyUpEvent, LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 
 import '../rust/api/client.dart';
@@ -9,7 +10,7 @@ import '../rust/api/types.dart';
 import '../theme.dart';
 import '../widgets/avatar.dart';
 import '../clock.dart';
-import 'message_tile.dart' show formatStamp;
+import 'message_tile.dart' show formatStamp, touchPlatform;
 import 'search_query.dart';
 import 'threads.dart' show PanelHeader, threadIcon;
 
@@ -116,7 +117,11 @@ class SearchPanel extends StatefulWidget {
 
 class _SearchPanelState extends State<SearchPanel> {
   late final _field = TextEditingController(text: widget.query);
-  final _focus = FocusNode();
+  late final _focus = FocusNode(onKeyEvent: _key);
+
+  /// The result the arrow keys are on; Enter opens it.
+  int? _selected;
+  final _tileKeys = <int, GlobalKey>{};
   int _scope = 0;
   Timer? _pause;
 
@@ -182,6 +187,7 @@ class _SearchPanelState extends State<SearchPanel> {
     setState(() {
       _searched = query;
       _results = const [];
+      _selected = null;
       _error = null;
       _more = false;
       _problem = request.problem;
@@ -193,6 +199,31 @@ class _SearchPanelState extends State<SearchPanel> {
       filters: request.filters,
     );
     _next();
+  }
+
+  /// Up and Down move through the results from the box.
+  KeyEventResult _key(FocusNode node, KeyEvent event) {
+    if (event is KeyUpEvent || _results.isEmpty) return KeyEventResult.ignored;
+    final step = switch (event.logicalKey) {
+      LogicalKeyboardKey.arrowDown => 1,
+      LogicalKeyboardKey.arrowUp => -1,
+      LogicalKeyboardKey.escape when _selected != null => 0,
+      _ => null,
+    };
+    if (step == null) return KeyEventResult.ignored;
+    setState(() {
+      _selected = step == 0 ? null : ((_selected ?? -1) + step).clamp(0, _results.length - 1);
+    });
+    if (_selected case final i?) {
+      if (i >= _results.length - 3 && _more) _next();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final tile = _tileKeys[i]?.currentContext;
+        if (tile != null && tile.mounted) {
+          Scrollable.ensureVisible(tile, alignment: 0.5, duration: const Duration(milliseconds: 120));
+        }
+      });
+    }
+    return KeyEventResult.handled;
   }
 
   Future<void> _next() async {
@@ -230,7 +261,16 @@ class _SearchPanelState extends State<SearchPanel> {
               autofocus: widget.query.isEmpty,
               textInputAction: TextInputAction.search,
               onChanged: _changed,
-              onSubmitted: (_) => _run(),
+              // On desktop the box keeps focus, for the arrow keys; on a
+              // phone the keyboard goes, to show the results.
+              onEditingComplete: touchPlatform(context) ? null : () {},
+              onSubmitted: (_) {
+                if (_selected case final i? when i < _results.length) {
+                  widget.onOpen(_results[i]);
+                } else {
+                  _run();
+                }
+              },
               decoration: InputDecoration(
                 isDense: true,
                 hintText: 'Search messages',
@@ -452,12 +492,16 @@ class _SearchPanelState extends State<SearchPanel> {
           final m = _results[i];
           final place = widget.placeOf(m);
           final newPlace = i == 0 || _results[i - 1].roomId != m.roomId;
-          return _ResultTile(
-            key: ValueKey(m.eventId),
-            message: m,
-            place: newPlace ? place : null,
-            terms: terms,
-            onTap: () => widget.onOpen(m),
+          return KeyedSubtree(
+            key: _tileKeys.putIfAbsent(i, GlobalKey.new),
+            child: _ResultTile(
+              key: ValueKey(m.eventId),
+              message: m,
+              place: newPlace ? place : null,
+              terms: terms,
+              selected: i == _selected,
+              onTap: () => widget.onOpen(m),
+            ),
           );
         },
       ),
@@ -491,7 +535,17 @@ TextSpan highlightTerms(String text, List<String> terms, TextStyle style, TextSt
 }
 
 class _ResultTile extends StatelessWidget {
-  const _ResultTile({super.key, required this.message, required this.terms, required this.onTap, this.place});
+  const _ResultTile({
+    super.key,
+    required this.message,
+    required this.terms,
+    required this.onTap,
+    this.place,
+    this.selected = false,
+  });
+
+  /// Picked with the arrow keys.
+  final bool selected;
 
   final MessageNotification message;
   final List<String> terms;
@@ -523,8 +577,11 @@ class _ResultTile extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 2),
             child: Material(
-              color: c.panel,
-              borderRadius: BorderRadius.circular(8),
+              color: selected ? c.hover : c.panel,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+                side: selected ? BorderSide(color: c.accent) : BorderSide.none,
+              ),
               child: InkWell(
                 onTap: onTap,
                 borderRadius: BorderRadius.circular(8),

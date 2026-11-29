@@ -161,7 +161,7 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
   - [x] An "Everywhere" scope covering DMs and every server
   - [x] Edited messages found by, and shown with, their newest text
   - [x] On phones, Search in the channel and Home lists, no channel needed
-  - [ ] Jump between results with the keyboard
+  - [x] Up, Down and Enter through results on desktop
 - [ ] **Presence and status**: online dots, custom status, online/offline
       split in the member list
 - [x] **Custom emoji and stickers** from image packs, in both the spec's

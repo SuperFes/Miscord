@@ -186,4 +186,18 @@ void main() {
     await _settle(tester);
     expect(find.byType(SearchPanel), findsOneWidget);
   });
+
+  testWidgets('arrow keys pick a result and Enter opens it', (tester) async {
+    await _channel(tester);
+    await tester.tap(find.text('Search'));
+    await _settle(tester);
+    await _search(tester, 'space');
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump();
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await _settle(tester);
+    // The second result: Lena's, in a thread.
+    expect(find.byType(ThreadPanel), findsOneWidget);
+  });
 }
