@@ -809,3 +809,84 @@ async fn timeline_opens_around_an_old_message() {
     let unread = session.servers().borrow().orphans.iter().find(|r| r.room_id == shared.as_str()).unwrap().unread.notifications;
     assert!(unread > 0, "reading around a message shouldn't mark the room read");
 }
+
+fn notices(entries: &[miscord_core::timeline::TimelineEntry]) -> Vec<&str> {
+    use miscord_core::timeline::{EntryContent, TimelineEntry};
+    entries
+        .iter()
+        .filter_map(|e| match e {
+            TimelineEntry::Event(e) => match &e.content {
+                EntryContent::Notice { text, .. } => Some(text.as_str()),
+                _ => None,
+            },
+            _ => None,
+        })
+        .collect()
+}
+
+/// Pinning shows in the room's pinned IDs and its pinned timeline, and
+/// the channel says who pinned what; unpinning takes it back out.
+async fn pins_round_trip(sliding: bool) {
+    use futures_util::StreamExt;
+    use miscord_core::timeline::TimelineKind;
+
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "pinner").await;
+    let friend = register(&hs, "poster").await;
+    let shared = create_room(&owner, "pins", false, &[friend.user_id().unwrap().to_owned()]).await;
+    friend.join_room_by_id(&shared).await.unwrap();
+    friend.sync_once(Default::default()).await.unwrap();
+    let room = friend.get_room(&shared).unwrap();
+    let mut ids = Vec::new();
+    for body in ["rules", "faq", "chatter"] {
+        ids.push(room.send(RoomMessageEventContent::text_plain(body)).await.unwrap().response.event_id.to_string());
+    }
+
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), sliding).await;
+    wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
+    // Opening it subscribes to it, which brings its pinned events.
+    let live = session.timeline(shared.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    assert!(session.can_pin(shared.as_str()).await.unwrap(), "the room's creator may pin");
+
+    let (now, changes) = session.pins(shared.as_str()).unwrap();
+    assert!(now.is_empty());
+    let mut changes = Box::pin(changes);
+    session.set_pinned(shared.as_str(), &ids[0], true).await.unwrap();
+    session.set_pinned(shared.as_str(), &ids[1], true).await.unwrap();
+    let pinned = tokio::time::timeout(WAIT, async {
+        loop {
+            let pins = changes.next().await.unwrap();
+            if pins.len() == 2 {
+                return pins;
+            }
+        }
+    })
+    .await
+    .expect("pins never arrived");
+    assert_eq!(pinned, ids[..2]);
+
+    let pinned_timeline = session.pinned_timeline(shared.as_str(), TimelineKind::Standalone).await.unwrap();
+    wait_for_entries(&pinned_timeline, "both pinned messages", |e| {
+        let t = texts(e);
+        t.contains(&"rules") && t.contains(&"faq") && !t.contains(&"chatter")
+    })
+    .await;
+    wait_for_entries(&live, "the pin notices", |e| notices(e).iter().filter(|n| n.ends_with("pinned a message")).count() == 2)
+        .await;
+
+    session.set_pinned(shared.as_str(), &ids[0], false).await.unwrap();
+    wait_for_entries(&pinned_timeline, "the unpinned message to go", |e| !texts(e).contains(&"rules")).await;
+    wait_for_entries(&live, "the unpin notice", |e| notices(e).iter().any(|n| n.ends_with("unpinned a message"))).await;
+    let (now, _) = session.pins(shared.as_str()).unwrap();
+    assert_eq!(now, ids[1..2]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn sliding_sync_pins_round_trip() {
+    pins_round_trip(true).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn plain_sync_pins_round_trip() {
+    pins_round_trip(false).await;
+}

@@ -12,6 +12,7 @@ import '../theme.dart';
 import '../widgets/avatar.dart';
 import 'composer.dart';
 import 'message_list.dart';
+import 'pins.dart';
 import 'timeline_controller.dart';
 import 'typing.dart';
 
@@ -135,10 +136,19 @@ class _LatestLine extends StatelessWidget {
 }
 
 /// Header of the thread and thread list panels.
-class _PanelHeader extends StatelessWidget {
-  const _PanelHeader({required this.title, required this.onClose, this.subtitle, this.onBack});
+/// The title bar of a panel beside the channel.
+class PanelHeader extends StatelessWidget {
+  const PanelHeader({
+    super.key,
+    required this.title,
+    required this.onClose,
+    this.subtitle,
+    this.onBack,
+    this.icon = threadIcon,
+  });
 
   final String title;
+  final IconData icon;
   final String? subtitle;
   final VoidCallback onClose;
   final VoidCallback? onBack;
@@ -160,7 +170,7 @@ class _PanelHeader extends StatelessWidget {
               onPressed: onBack,
               icon: Icon(Icons.arrow_back_rounded, color: c.textMuted),
             ),
-          Icon(threadIcon, color: c.textFaint, size: 20),
+          Icon(icon, color: c.textFaint, size: 20),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
@@ -215,11 +225,15 @@ class ThreadPanel extends StatefulWidget {
     this.onShowProfile,
     this.packs = const [],
     this.reveal,
+    this.pins,
   });
 
   final MiscordClient client;
   final String roomId;
   final String rootId;
+
+  /// The room's pinned messages, for the message menu.
+  final PinActions? pins;
 
   /// A reply to scroll to once the thread has loaded.
   final Reveal? reveal;
@@ -301,7 +315,7 @@ class _ThreadPanelState extends State<ThreadPanel> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _PanelHeader(
+          PanelHeader(
             title: widget.title,
             subtitle: '#${widget.roomName}',
             onClose: widget.onClose,
@@ -325,6 +339,7 @@ class _ThreadPanelState extends State<ThreadPanel> {
                 inThread: true,
                 onShowProfile: widget.onShowProfile,
                 reveal: widget.reveal,
+                pins: widget.pins,
               ),
             },
           ),
@@ -515,7 +530,7 @@ class _ThreadListPanelState extends State<ThreadListPanel> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _PanelHeader(title: 'Threads', subtitle: '#${widget.roomName}', onClose: widget.onClose),
+          PanelHeader(title: 'Threads', subtitle: '#${widget.roomName}', onClose: widget.onClose),
           Expanded(child: body),
         ],
       ),

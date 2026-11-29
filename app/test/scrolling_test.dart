@@ -171,6 +171,6 @@ void main() {
     // Back at the bottom, there's nothing to remember.
     await tester.tap(find.text('Jump to present'));
     await tester.pumpAndSettle();
-    expect(readingPositions, isNot(contains('!room/normal')));
+    expect(readingPositions.containsKey('!room/normal'), isFalse);
   });
 }

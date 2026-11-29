@@ -8,14 +8,46 @@ import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import 'message_tile.dart';
+import 'pins.dart';
 import 'timeline_controller.dart';
 
 /// Where someone was reading in a channel: a message, and how far its
 /// bottom edge sat above the bottom of the list.
 typedef ReadingPosition = ({String eventId, double fromBottom});
 
-/// Reading positions by [MessageList.memoryKey], for this run of the app.
-final readingPositions = <String, ReadingPosition>{};
+/// Reading positions by [MessageList.memoryKey], most recently changed last.
+class ReadingPositions extends ChangeNotifier {
+  final _positions = <String, ReadingPosition>{};
+
+  ReadingPosition? operator [](String key) => _positions[key];
+
+  void operator []=(String key, ReadingPosition position) {
+    if (_positions[key] == position) return;
+    _positions
+      ..remove(key)
+      ..[key] = position;
+    notifyListeners();
+  }
+
+  void remove(String key) {
+    if (_positions.remove(key) != null) notifyListeners();
+  }
+
+  Map<String, ReadingPosition> get all => Map.unmodifiable(_positions);
+
+  bool containsKey(String key) => _positions.containsKey(key);
+
+  void clear() => _positions.clear();
+
+  /// Puts back positions saved last time, replacing these.
+  void restore(Map<String, ReadingPosition> positions) {
+    _positions
+      ..clear()
+      ..addAll(positions);
+  }
+}
+
+final readingPositions = ReadingPositions();
 
 String? _eventId(TimelineEntry entry) => switch (entry) {
   TimelineEntry_Event(field0: EventEntry(id: ItemId_Event(:final field0))) => field0,
@@ -46,6 +78,7 @@ class MessageList extends StatefulWidget {
     this.reveal,
     this.onNotLoaded,
     this.onJumpToPresent,
+    this.pins,
   });
 
   final TimelineController controller;
@@ -79,6 +112,9 @@ class MessageList extends StatefulWidget {
 
   /// Back to the live timeline from a [TimelineController.focused] one.
   final VoidCallback? onJumpToPresent;
+
+  /// The room's pinned messages, for the message menu.
+  final PinActions? pins;
 
   @override
   State<MessageList> createState() => _MessageListState();
@@ -374,6 +410,7 @@ class _MessageListState extends State<MessageList> {
     onShowProfile: widget.onShowProfile,
     linkPreviews: _c.previewsAllowed,
     packs: _c.packs,
+    pins: widget.pins,
   );
 
   @override

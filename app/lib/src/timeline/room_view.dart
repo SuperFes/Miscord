@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../links.dart';
@@ -11,6 +13,7 @@ import '../widgets/profile_card.dart';
 import '../widgets/roles.dart';
 import 'composer.dart';
 import 'message_list.dart';
+import 'pins.dart';
 import 'threads.dart';
 import 'timeline_controller.dart';
 import 'typing.dart';
@@ -92,8 +95,9 @@ class RoomView extends StatefulWidget {
 class _RoomViewState extends State<RoomView> {
   TimelineController? _controller;
 
-  /// The room [_controller] is for.
+  /// The room [_controller] is for, and the message it was opened around.
   String? _controllerRoom;
+  String? _around;
   Object? _error;
   List<MemberGroup>? _members;
   Map<String, Member> _memberById = const {};
@@ -114,12 +118,22 @@ class _RoomViewState extends State<RoomView> {
   /// one too old to scroll back to, once the timeline is opened around it.
   Reveal? _reveal;
 
+  /// The room's pinned messages in the order they were pinned, and
+  /// whether we may change them.
+  List<String> _pins = const [];
+  bool _canPin = false;
+  StreamSubscription<List<String>>? _pinsSub;
+  bool _pinsOpen = false;
+
+  /// [RoomView.reveal] is for the channel unless it's for a thread.
+  Reveal? get _channelReveal => widget.openThread == null ? widget.reveal : null;
+
   bool get _showMembers => widget._oneToOne ? _membersInDms : _membersInRooms;
 
   @override
   void initState() {
     super.initState();
-    _reveal = widget.reveal;
+    _reveal = _channelReveal;
     _open();
     _showRequestedThread();
   }
@@ -128,7 +142,7 @@ class _RoomViewState extends State<RoomView> {
   void didUpdateWidget(RoomView old) {
     super.didUpdateWidget(old);
     final moved = old.roomId != widget.roomId || old.kind != widget.kind;
-    if (moved || !identical(old.reveal, widget.reveal)) _reveal = widget.reveal;
+    if (moved || !identical(old.reveal, widget.reveal)) _reveal = _channelReveal;
     if (moved) {
       _open();
     } else if (old.packsVersion != widget.packsVersion) {
@@ -149,6 +163,7 @@ class _RoomViewState extends State<RoomView> {
 
   @override
   void dispose() {
+    _pinsSub?.cancel();
     _controller?.dispose();
     super.dispose();
   }
@@ -161,8 +176,10 @@ class _RoomViewState extends State<RoomView> {
       _memberById = const {};
       _thread = null;
       _threadsOpen = false;
+      _pinsOpen = false;
       _packs = const [];
     });
+    _watchPins(roomId);
     _loadMembers(roomId);
     _loadPacks(roomId);
     await _openTimeline();
@@ -194,6 +211,7 @@ class _RoomViewState extends State<RoomView> {
       setState(() {
         _controller = controller;
         _controllerRoom = roomId;
+        _around = around;
         if (around != null) _reveal = Reveal(around);
       });
       if (sameRoom) old.dispose();
@@ -211,7 +229,7 @@ class _RoomViewState extends State<RoomView> {
   /// A message too old to scroll back to: show the history around it.
   void _openAround(String eventId) {
     // Already opened around it and still not there: deleted, or never ours to see.
-    if ((_controller?.focused ?? false) && _reveal?.eventId == eventId) {
+    if ((_controller?.focused ?? false) && _around == eventId) {
       _toast('Couldn\'t find that message.');
       return;
     }
@@ -221,6 +239,92 @@ class _RoomViewState extends State<RoomView> {
   void _backToLive() {
     _reveal = null;
     _openTimeline();
+  }
+
+  Future<void> _watchPins(String roomId) async {
+    _pinsSub?.cancel();
+    _pinsSub = null;
+    setState(() {
+      _pins = const [];
+      _canPin = false;
+    });
+    if (widget._activity) return;
+    try {
+      _pinsSub = widget.client.watchPins(roomId: roomId).listen((pins) {
+        if (mounted && widget.roomId == roomId) setState(() => _pins = pins);
+      });
+      final can = await widget.client.canPin(roomId: roomId);
+      if (mounted && widget.roomId == roomId) setState(() => _canPin = can);
+    } catch (e) {
+      debugPrint('pins of $roomId: $e');
+    }
+  }
+
+  Future<void> _setPinned(String eventId, bool pin) async {
+    final roomId = widget.roomId;
+    try {
+      await widget.client.setPinned(roomId: roomId, eventId: eventId, pinned: pin);
+    } catch (e) {
+      _toast(pin ? 'Couldn\'t pin that message: $e' : 'Couldn\'t unpin that message: $e');
+      return;
+    }
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(pin ? 'Message pinned' : 'Message unpinned'),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () => widget.client
+              .setPinned(roomId: roomId, eventId: eventId, pinned: !pin)
+              .catchError((Object e) => _toast('Couldn\'t undo: $e')),
+        ),
+      ),
+    );
+  }
+
+  PinActions get _pinActions => PinActions(pinned: _pins.toSet(), onPin: _canPin ? _setPinned : null);
+
+  /// Scrolls the channel to a message, opening its history if it's too old.
+  void _jumpTo(String eventId) => setState(() => _reveal = Reveal(eventId));
+
+  Widget _pinnedPanel({required VoidCallback onClose, required ValueChanged<String> onJump}) => PinnedPanel(
+    key: ValueKey(('pins', widget.roomId)),
+    client: widget.client,
+    roomId: widget.roomId,
+    roomName: widget.name,
+    kind: widget.kind,
+    pins: _pins,
+    onJump: onJump,
+    onClose: onClose,
+    onUnpin: _canPin ? (id) => _setPinned(id, false) : null,
+    resolveRoom: widget.resolveRoom,
+    onError: _toast,
+    memberOf: _memberOf,
+    onMatrixLink: widget.onMatrixLink,
+    onShowProfile: _showProfile,
+    packs: _packs,
+  );
+
+  void _togglePins() {
+    if (_wide) {
+      setState(() {
+        _pinsOpen = !_pinsOpen;
+        _thread = null;
+        _threadsOpen = false;
+      });
+      return;
+    }
+    _push(
+      (page) => _pinnedPanel(
+        onClose: () => Navigator.pop(page),
+        onJump: (id) {
+          Navigator.pop(page);
+          _jumpTo(id);
+        },
+      ),
+    );
   }
 
   Future<void> _loadPacks(String roomId) async {
@@ -299,6 +403,7 @@ class _RoomViewState extends State<RoomView> {
     onMatrixLink: widget.onMatrixLink,
     onShowProfile: _showProfile,
     packs: _packs,
+    pins: _pinActions,
   );
 
   Widget _threadList({required VoidCallback onClose, required void Function(String rootId, String title) onOpen}) =>
@@ -327,7 +432,10 @@ class _RoomViewState extends State<RoomView> {
   /// Open a thread beside the channel, or as its own page on a phone.
   void _openThread(String rootId, String title, {bool fromList = false, Reveal? reveal}) {
     if (_wide) {
-      setState(() => _thread = (rootId: rootId, title: title, fromList: fromList, reveal: reveal));
+      setState(() {
+        _thread = (rootId: rootId, title: title, fromList: fromList, reveal: reveal);
+        _pinsOpen = false;
+      });
       return;
     }
     _push((page) => _threadPanel(rootId, title, onClose: () => Navigator.pop(page), reveal: reveal));
@@ -338,6 +446,7 @@ class _RoomViewState extends State<RoomView> {
       setState(() {
         _threadsOpen = !(_threadsOpen && _thread == null);
         _thread = null;
+        _pinsOpen = false;
       });
       return;
     }
@@ -354,6 +463,7 @@ class _RoomViewState extends State<RoomView> {
       setState(() {
         _thread = null;
         _threadsOpen = false;
+        _pinsOpen = false;
         if (widget._oneToOne) {
           _membersInDms = !_membersInDms;
         } else {
@@ -394,7 +504,8 @@ class _RoomViewState extends State<RoomView> {
         _wide = column;
         final thread = column ? _thread : null;
         final threadsOpen = column && _threadsOpen && thread == null;
-        final membersOpen = column && _showMembers && thread == null && !threadsOpen;
+        final pinsOpen = column && _pinsOpen && thread == null && !threadsOpen;
+        final membersOpen = column && _showMembers && thread == null && !threadsOpen && !pinsOpen;
         return Container(
           color: c.chat,
           child: Column(
@@ -418,6 +529,8 @@ class _RoomViewState extends State<RoomView> {
                 onToggleMembers: () => _toggleMembers(column),
                 threadsOpen: threadsOpen || thread != null,
                 onToggleThreads: widget._activity ? null : _toggleThreads,
+                pinsOpen: pinsOpen,
+                onTogglePins: widget._activity ? null : _togglePins,
                 onBack: widget.onBack,
               ),
               Expanded(
@@ -447,7 +560,8 @@ class _RoomViewState extends State<RoomView> {
                                   memberOf: _memberOf,
                                   onMatrixLink: widget.onMatrixLink,
                                   memoryKey: '${widget.roomId}/${widget.kind.name}',
-                                  reveal: widget.openThread == null ? _reveal : null,
+                                  reveal: _reveal,
+                                  pins: widget._activity ? null : _pinActions,
                                   onNotLoaded: _openAround,
                                   onJumpToPresent: _backToLive,
                                   onShowProfile: _showProfile,
@@ -476,6 +590,14 @@ class _RoomViewState extends State<RoomView> {
                         ),
                       ),
                     ),
+                    if (pinsOpen)
+                      Container(
+                        width: threadPanelWidth,
+                        decoration: BoxDecoration(
+                          border: Border(left: BorderSide(color: c.border)),
+                        ),
+                        child: _pinnedPanel(onClose: () => setState(() => _pinsOpen = false), onJump: _jumpTo),
+                      ),
                     if (thread != null || threadsOpen)
                       Container(
                         width: threadPanelWidth,
@@ -532,6 +654,8 @@ class RoomHeader extends StatelessWidget {
     this.onToggleMembers,
     this.threadsOpen = false,
     this.onToggleThreads,
+    this.pinsOpen = false,
+    this.onTogglePins,
     this.actions = const [],
   });
 
@@ -547,6 +671,8 @@ class RoomHeader extends StatelessWidget {
   final VoidCallback? onToggleMembers;
   final bool threadsOpen;
   final VoidCallback? onToggleThreads;
+  final bool pinsOpen;
+  final VoidCallback? onTogglePins;
 
   /// More buttons at the end.
   final List<Widget> actions;
@@ -572,41 +698,61 @@ class RoomHeader extends StatelessWidget {
           if (name != null) ...[
             Icon(icon ?? Icons.tag_rounded, color: c.textFaint, size: 22),
             const SizedBox(width: 6),
-            Flexible(
-              flex: 0,
-              child: Text(
-                name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: 16),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  final hasSubtitle = subtitle != null && subtitle.isNotEmpty;
+                  // The name first, cut short only when it alone won't fit;
+                  // the topic gets whatever is left.
+                  return Row(
+                    children: [
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: (box.maxWidth - (hasSubtitle ? 24 : 0)).clamp(0, double.infinity),
+                        ),
+                        child: Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: 16),
+                        ),
+                      ),
+                      if (hasSubtitle) ...[
+                        Container(
+                          width: 4,
+                          height: 4,
+                          margin: const EdgeInsets.symmetric(horizontal: 10),
+                          decoration: BoxDecoration(color: c.textFaint, shape: BoxShape.circle),
+                        ),
+                        Expanded(
+                          child: Tooltip(
+                            message: subtitle,
+                            waitDuration: const Duration(milliseconds: 600),
+                            child: Text(
+                              subtitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: c.textMuted, fontSize: 14),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  );
+                },
               ),
             ),
-            if (subtitle != null && subtitle.isNotEmpty) ...[
-              Container(
-                width: 4,
-                height: 4,
-                margin: const EdgeInsets.symmetric(horizontal: 10),
-                decoration: BoxDecoration(color: c.textFaint, shape: BoxShape.circle),
-              ),
-              Expanded(
-                child: Tooltip(
-                  message: subtitle,
-                  waitDuration: const Duration(milliseconds: 600),
-                  child: Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: c.textMuted, fontSize: 14),
-                  ),
-                ),
-              ),
-            ] else
-              const Spacer(),
             if (onToggleThreads != null)
               IconButton(
                 tooltip: 'Threads',
                 onPressed: onToggleThreads,
                 icon: Icon(threadIcon, size: 22, color: threadsOpen ? c.text : c.textMuted),
+              ),
+            if (onTogglePins != null)
+              IconButton(
+                tooltip: 'Pinned messages',
+                onPressed: onTogglePins,
+                icon: Icon(pinIcon, size: 22, color: pinsOpen ? c.text : c.textMuted),
               ),
             if (onToggleMembers != null)
               IconButton(

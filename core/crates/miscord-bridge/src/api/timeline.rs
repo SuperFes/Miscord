@@ -44,6 +44,44 @@ impl MiscordClient {
         Ok(RoomTimeline { inner: Arc::new(inner) })
     }
 
+    /// A room's pinned messages, oldest first, kept up to date as they're
+    /// pinned and unpinned.
+    pub async fn open_pinned_timeline(&self, room_id: String, kind: TimelineKind) -> anyhow::Result<RoomTimeline> {
+        let session = self.session();
+        let inner = on_runtime(async move { session.pinned_timeline(&room_id, kind.into()).await }).await?;
+        Ok(RoomTimeline { inner: Arc::new(inner) })
+    }
+
+    /// Stream a room's pinned event IDs: the current ones first, then each change.
+    #[frb(sync)]
+    pub fn watch_pins(&self, room_id: String, sink: StreamSink<Vec<String>>) -> anyhow::Result<()> {
+        let (now, changes) = self.session().pins(&room_id)?;
+        RUNTIME.spawn(async move {
+            if sink.add(now).is_err() {
+                return;
+            }
+            let mut changes = Box::pin(changes);
+            while let Some(ids) = changes.next().await {
+                if sink.add(ids).is_err() {
+                    break;
+                }
+            }
+        });
+        Ok(())
+    }
+
+    /// Whether we may pin and unpin messages in a room.
+    pub async fn can_pin(&self, room_id: String) -> anyhow::Result<bool> {
+        let session = self.session();
+        Ok(on_runtime(async move { session.can_pin(&room_id).await }).await?)
+    }
+
+    /// Pin a message, or with `pinned` false unpin it.
+    pub async fn set_pinned(&self, room_id: String, event_id: String, pinned: bool) -> anyhow::Result<()> {
+        let session = self.session();
+        Ok(on_runtime(async move { session.set_pinned(&room_id, &event_id, pinned).await }).await?)
+    }
+
     /// The custom emoji and sticker packs usable in a room.
     pub async fn image_packs(&self, room_id: String) -> anyhow::Result<Vec<ImagePack>> {
         let session = self.session();

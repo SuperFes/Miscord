@@ -65,6 +65,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Whether the server lets us set pronouns, bio, banner and status.
   Future<bool> canEditProfileExtras();
 
+  /// Whether we may pin and unpin messages in a room.
+  Future<bool> canPin({required String roomId});
+
   /// Decline an invite; `block` also ignores whoever sent it.
   Future<void> declineInvite({required String roomId, required bool block});
 
@@ -104,6 +107,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Fetch older mentions from the server; false once there are no more.
   Future<bool> olderMentions();
+
+  /// A room's pinned messages, oldest first, kept up to date as they're
+  /// pinned and unpinned.
+  Future<RoomTimeline> openPinnedTimeline({required String roomId, required TimelineKind kind});
 
   /// A joined room's threads. Keep the handle while the list is on screen.
   Future<ThreadList> openThreads({required String roomId});
@@ -154,6 +161,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// When a room notifies: every message, mentions only, or never.
   Future<void> setNotifyLevel({required String roomId, required NotifyLevel level});
 
+  /// Pin a message, or with `pinned` false unpin it.
+  Future<void> setPinned({required String roomId, required String eventId, required bool pinned});
+
   /// Upload a new avatar or banner, or remove it when `data` is `None`.
   Future<void> setProfileImage({required ProfileImage which, Uint8List? data, required String filename});
 
@@ -183,6 +193,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Stream messages that should notify, as they arrive while syncing.
   /// Catching up after startup doesn't notify; the unread counts show it.
   Stream<MessageNotification> watchNotifications();
+
+  /// Stream a room's pinned event IDs: the current ones first, then each change.
+  Stream<List<String>> watchPins({required String roomId});
 
   /// Stream this session's encryption status: current value first, then changes.
   Stream<Security> watchSecurity();

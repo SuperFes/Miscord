@@ -17,6 +17,7 @@ import 'link_preview.dart';
 import 'open_link.dart' as open_link;
 import 'mentions.dart';
 import 'receipts.dart';
+import 'pins.dart';
 import 'threads.dart';
 import 'uploads.dart';
 
@@ -39,6 +40,7 @@ class MessageActions {
     this.onShowProfile,
     this.linkPreviews = false,
     this.packs = const [],
+    this.pins,
   });
 
   final void Function(EventEntry event, String key) onReact;
@@ -73,6 +75,27 @@ class MessageActions {
 
   /// Custom emoji packs, for reacting with them and naming custom reactions.
   final List<ImagePack> packs;
+
+  /// The room's pinned messages; null leaves pinning out.
+  final PinActions? pins;
+
+  /// [event]'s ID, if it's a sent message that can be pinned and we may.
+  String? pinnable(EventEntry event) => switch ((pins?.onPin, event.id, event.sendState, event.content)) {
+    (null, _, _, _) || (_, _, _, EntryContent_Notice() || EntryContent_Redacted()) => null,
+    (_, ItemId_Event(:final field0), SendState_Sent(), _) => field0,
+    _ => null,
+  };
+
+  /// Pins [event], or unpins it if it's pinned.
+  void togglePin(EventEntry event) {
+    final id = pinnable(event);
+    if (id != null) pins!.onPin!(id, !pins!.pinned.contains(id));
+  }
+
+  bool isPinned(EventEntry event) => switch (event.id) {
+    ItemId_Event(:final field0) => pins?.pinned.contains(field0) ?? false,
+    _ => false,
+  };
 
   /// Makes [child] open [userId]'s profile card when tapped.
   Widget profileTap(String userId, Widget child) {
@@ -113,9 +136,13 @@ String formatStamp(BuildContext context, BigInt timestampMs) {
 }
 
 class MessageTile extends StatefulWidget {
-  const MessageTile({super.key, required this.event, required this.grouped, required this.actions});
+  const MessageTile({super.key, required this.event, required this.grouped, required this.actions, this.menu = true});
 
   final EventEntry event;
+
+  /// Offers the hover bar and long-press menu; off where a message is only
+  /// shown, such as the pinned list.
+  final bool menu;
 
   /// Continues the previous message's group: no avatar or name.
   final bool grouped;
@@ -129,7 +156,7 @@ class _MessageTileState extends State<MessageTile> {
   bool _hover = false;
   bool _requestedReply = false;
 
-  bool get _hasActions => widget.event.content is! EntryContent_Redacted;
+  bool get _hasActions => widget.menu && widget.event.content is! EntryContent_Redacted;
 
   void _showSheet() {
     if (!_hasActions) return;
@@ -183,6 +210,12 @@ class _MessageTileState extends State<MessageTile> {
                   leading: const Icon(Icons.edit_rounded),
                   title: const Text('Edit'),
                   onTap: () => run(() => a.onEdit(e)),
+                ),
+              if (a.pinnable(e) != null)
+                ListTile(
+                  leading: Icon(a.isPinned(e) ? unpinIcon : pinIcon),
+                  title: Text(a.isPinned(e) ? 'Unpin message' : 'Pin message'),
+                  onTap: () => run(() => a.togglePin(e)),
                 ),
               if (body != null)
                 ListTile(
@@ -283,7 +316,8 @@ class _MessageTileState extends State<MessageTile> {
                     packs: widget.actions.packs,
                     onTap: () => widget.actions.onReact(e, r.key),
                   ),
-                _AddReactionChip(packs: widget.actions.packs, onPick: (key) => widget.actions.onReact(e, key)),
+                if (widget.menu)
+                  _AddReactionChip(packs: widget.actions.packs, onPick: (key) => widget.actions.onReact(e, key)),
               ],
             ),
           ),
@@ -705,6 +739,10 @@ class _HoverBar extends StatelessWidget {
                 () => actions.onOpenThread!(event),
               ),
             if (event.editable) button(Icons.edit_rounded, 'Edit', () => actions.onEdit(event)),
+            if (actions.pinnable(event) != null)
+              actions.isPinned(event)
+                  ? button(unpinIcon, 'Unpin message', () => actions.togglePin(event))
+                  : button(pinIcon, 'Pin message', () => actions.togglePin(event)),
             if (event.isOwn) button(Icons.delete_rounded, 'Delete', () => actions.onDelete(event), color: c.mention),
           ],
         ),

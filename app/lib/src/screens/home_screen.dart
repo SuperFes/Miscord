@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../background.dart';
+import '../last_place.dart';
 import '../links.dart';
 import '../media.dart';
 import '../notifications.dart';
@@ -11,7 +12,7 @@ import '../rust/api/client.dart';
 import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
-import '../timeline/message_list.dart' show Reveal;
+import '../timeline/message_list.dart' show Reveal, readingPositions;
 import '../timeline/room_view.dart';
 import '../widgets/emoji_picker.dart';
 import '../widgets/channel_list.dart';
@@ -85,6 +86,7 @@ class HomeScreen extends StatefulWidget {
     this.initialServer,
     this.initialRoom,
     this.notifications,
+    this.places,
   });
 
   final MiscordClient client;
@@ -103,6 +105,10 @@ class HomeScreen extends StatefulWidget {
   /// Sets up system notifications; it gets the handler for a tapped one.
   /// None without it.
   final Future<Notifier?> Function({required ValueChanged<String> onOpen})? notifications;
+
+  /// Remembers where the user was, to open there next time. Without it,
+  /// the app opens on Home.
+  final PlaceStore? places;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -177,10 +183,14 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() => _list = list);
       _openInitialRoom();
       _openLaunchRoom();
+      _restorePlace();
       _clearReadNotifications();
     });
+    _loadPlace();
     _lifecycle = AppLifecycleListener(
       onStateChange: (state) => _foreground = state == AppLifecycleState.resumed,
+      // Phones may stop the app any time once it's out of sight.
+      onHide: _savePositionsNow,
       // The connection usually dropped while away; don't sit out the wait.
       onResume: () {
         if (_sync is SyncStatus_Reconnecting) widget.client.retrySyncNow();
@@ -243,6 +253,118 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   bool _initialOpened = false;
+
+  /// Where the user was last time, until it's been put back.
+  Place? _lastPlace;
+  bool _placeLoaded = false;
+
+  /// Done restoring (or nothing to restore): from now on, moves are saved.
+  bool _placeSettled = false;
+
+  /// Rooms arrive a few at a time; stop waiting for the last one after a while.
+  Timer? _placeGiveUp;
+  Place? _savedPlace;
+  Timer? _positionsTimer;
+
+  Future<void> _loadPlace() async {
+    final store = widget.places;
+    if (store == null) {
+      _placeSettled = true;
+      return;
+    }
+    readingPositions.restore(await store.loadPositions());
+    readingPositions.addListener(_positionsChanged);
+    final place = await store.load();
+    if (!mounted) return;
+    _lastPlace = place;
+    _savedPlace = place;
+    _placeLoaded = true;
+    _restorePlace();
+  }
+
+  void _settlePlace() {
+    _placeSettled = true;
+    _placeGiveUp?.cancel();
+  }
+
+  /// Opens where the user was last time, once the server list has it.
+  void _restorePlace() {
+    final list = _list;
+    if (_placeSettled || !_placeLoaded || list == null) return;
+    final place = _lastPlace;
+    // Nothing to go back to, or something else (a notification) opened first.
+    if (place == null || _room != null || _inviteId != null) {
+      _settlePlace();
+      return;
+    }
+    _placeGiveUp ??= Timer(const Duration(seconds: 15), _settlePlace);
+    final server = place.server;
+    if (server != null) {
+      if (!list.servers.any((s) => s.spaceId == server)) return;
+      if (_serverId != server) setState(() => _serverId = server);
+    }
+    switch (place.view) {
+      case PlaceView.mentions:
+        _openRoom(_OpenRoom.mentions(server ?? _allMentions));
+      case PlaceView.activity when server != null:
+        _openRoom(_OpenRoom(roomId: server, name: 'Activity', kind: TimelineKind.serverActivity, serverId: server));
+      case PlaceView.room when place.room != null:
+        if (!_knowsRoom(place.room!)) return;
+        _openRoomById(place.room!);
+      case _:
+    }
+    if (!place.chat) setState(() => _mobileChat = false);
+    _settlePlace();
+  }
+
+  /// Whether [roomId] is a joined channel, DM or loose room in the list.
+  bool _knowsRoom(String roomId) {
+    final list = _list;
+    if (list == null) return false;
+    return [
+          for (final s in list.servers) ...[...s.channels, ...s.categories.expand((c) => c.channels)],
+        ].any((ch) => ch.roomId == roomId && ch.joined) ||
+        [...list.directMessages, ...list.orphans].any((r) => r.roomId == roomId);
+  }
+
+  /// Where the user is now; null while an invite is showing.
+  Place? get _place {
+    if (_inviteId != null) return null;
+    final room = _room;
+    final view = switch (room) {
+      _OpenRoom(mentions: true) => PlaceView.mentions,
+      _OpenRoom(kind: TimelineKind.serverActivity) => PlaceView.activity,
+      _ => PlaceView.room,
+    };
+    return (
+      server: _serverId,
+      room: view == PlaceView.room ? room?.roomId : null,
+      view: view,
+      chat: _mobileChat && room != null,
+    );
+  }
+
+  /// Saves where the user is, if it's moved since last time.
+  void _savePlace() {
+    final store = widget.places;
+    final place = _place;
+    if (store == null || !_placeSettled || place == null || place == _savedPlace) return;
+    _savedPlace = place;
+    store.save(place).catchError((Object e) => debugPrint('save place: $e'));
+  }
+
+  void _positionsChanged() {
+    _positionsTimer?.cancel();
+    _positionsTimer = Timer(const Duration(seconds: 2), _savePositionsNow);
+  }
+
+  void _savePositionsNow() {
+    _positionsTimer?.cancel();
+    _positionsTimer = null;
+    widget.places
+        ?.savePositions(readingPositions.all)
+        .catchError((Object e) => debugPrint('save reading positions: $e'));
+  }
 
   void _openInitialRoom() {
     final id = widget.initialRoom;
@@ -357,6 +479,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _showInvite(Invite invite) {
+    _settlePlace();
     setState(() {
       _serverId = null;
       _inviteId = invite.roomId;
@@ -443,6 +566,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    _placeGiveUp?.cancel();
+    if (_positionsTimer != null) _savePositionsNow();
+    readingPositions.removeListener(_positionsChanged);
     _notificationSub?.cancel();
     _lifecycle.dispose();
     _serversSub?.cancel();
@@ -551,6 +677,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _openRoom(_OpenRoom room) {
+    _settlePlace();
     setState(() {
       _room = room;
       _inviteId = null;
@@ -630,6 +757,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    _savePlace();
     return MediaScope(
       cache: _media,
       child: Scaffold(
@@ -647,7 +775,10 @@ class _HomeScreenState extends State<HomeScreen> {
                         directMessages: _list?.directMessages ?? const [],
                         invites: _list?.invites.length ?? 0,
                         selected: _serverId,
-                        onSelect: (id) => setState(() => _serverId = id),
+                        onSelect: (id) {
+                          _settlePlace();
+                          setState(() => _serverId = id);
+                        },
                         onOpenDm: _openHomeRoom,
                         onAddServer: _joinServerDialog,
                       ),

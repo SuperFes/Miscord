@@ -996,6 +996,26 @@ impl Session {
         RoomTimeline::open_around(&room, kind, event_id).await
     }
 
+    /// A room's pinned messages; see [`RoomTimeline::open_pinned`].
+    pub async fn pinned_timeline(&self, room_id: &str, kind: TimelineKind) -> Result<RoomTimeline> {
+        RoomTimeline::open_pinned(&self.joined_room(room_id)?, kind).await
+    }
+
+    /// A room's pinned event IDs now, then each change; see [`crate::pins::watch`].
+    pub fn pins(&self, room_id: &str) -> Result<(Vec<String>, impl Stream<Item = Vec<String>> + use<>)> {
+        Ok(crate::pins::watch(&self.joined_room(room_id)?))
+    }
+
+    /// Whether we may pin and unpin messages in a room.
+    pub async fn can_pin(&self, room_id: &str) -> Result<bool> {
+        Ok(crate::pins::can_pin(&self.joined_room(room_id)?).await)
+    }
+
+    /// Pin a message, or unpin it.
+    pub async fn set_pinned(&self, room_id: &str, event_id: &str, pinned: bool) -> Result<()> {
+        crate::pins::set_pinned(&self.joined_room(room_id)?, event_id, pinned).await
+    }
+
     /// The custom emoji and sticker packs usable in a room: the user's own,
     /// the ones they enabled everywhere, the room's and its spaces'.
     pub async fn image_packs(&self, room_id: &str) -> Result<Vec<crate::emotes::Pack>> {

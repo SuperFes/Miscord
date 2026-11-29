@@ -545,6 +545,14 @@ fn other_state(change: &AnyOtherStateEventContentChange, state_key: &str, who: &
         S::RoomEncryption(_) => "turned on end-to-end encryption".to_owned(),
         S::RoomPowerLevels(_) => "updated roles and permissions".to_owned(),
         S::RoomJoinRules(_) => "changed who can join".to_owned(),
+        S::RoomPinnedEvents(StateEventContentChange::Original { content, prev_content }) => {
+            let before = prev_content.as_ref().and_then(|p| p.pinned.as_ref()).map_or(0, Vec::len);
+            match content.pinned.len().cmp(&before) {
+                std::cmp::Ordering::Greater => "pinned a message".to_owned(),
+                std::cmp::Ordering::Less => "unpinned a message".to_owned(),
+                std::cmp::Ordering::Equal => "changed the pinned messages".to_owned(),
+            }
+        }
         S::RoomPinnedEvents(_) => "changed the pinned messages".to_owned(),
         S::SpaceChild(change) => {
             room = Some(state_key.to_owned());
@@ -663,6 +671,12 @@ impl RoomTimeline {
             thread_mode: TimelineEventFocusThreadMode::Automatic { hide_threaded_events: true },
         };
         Self::build(room, kind, focus, false, true).await
+    }
+
+    /// The room's pinned messages, oldest first. Pinning and unpinning
+    /// update it; reading it marks nothing read.
+    pub async fn open_pinned(room: &Room, kind: TimelineKind) -> Result<Self> {
+        Self::build(room, kind, TimelineFocus::PinnedEvents, false, true).await
     }
 
     async fn build(room: &Room, kind: TimelineKind, focus: TimelineFocus, threaded: bool, focused: bool) -> Result<Self> {

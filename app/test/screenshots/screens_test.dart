@@ -445,6 +445,15 @@ void main() {
     await _render(tester, const Size(1440, 900), 'threads_desktop.png', then: (t) => t.tap(find.byTooltip('Threads')));
   });
 
+  testWidgets('desktop: pinned messages', (tester) async {
+    await _render(
+      tester,
+      const Size(1440, 900),
+      'pins_desktop.png',
+      then: (t) => t.tap(find.byTooltip('Pinned messages')),
+    );
+  });
+
   testWidgets('phone: thread page', (tester) async {
     await _render(
       tester,

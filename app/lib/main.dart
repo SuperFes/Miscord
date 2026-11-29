@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 
 import 'src/background.dart';
+import 'src/last_place.dart';
 import 'src/media.dart';
 import 'src/notifications.dart';
 import 'src/rust/api/client.dart';
@@ -116,6 +117,7 @@ class _AuthGateState extends State<AuthGate> {
       debugPrint('stop background delivery: $e');
     }
     await _store.clear();
+    if (client.userId() case final me?) await PrefsPlaceStore.forget(me);
     try {
       await logout(client: client);
     } catch (e) {
@@ -137,6 +139,7 @@ class _AuthGateState extends State<AuthGate> {
       onSessionChanged: () => _store.save(client),
       onLogout: _logout,
       notifications: SystemNotifier.create,
+      places: PrefsPlaceStore(client.userId() ?? ''),
     );
   }
 }

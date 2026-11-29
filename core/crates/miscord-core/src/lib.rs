@@ -13,6 +13,7 @@ pub mod emotes;
 pub mod link_preview;
 pub mod mentions;
 pub mod notifications;
+pub mod pins;
 pub mod profiles;
 pub mod media;
 pub mod members;

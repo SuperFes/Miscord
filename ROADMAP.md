@@ -100,8 +100,9 @@ What's missing before Miscord can replace another client for everyday chat.
   - [ ] Profile panel beside one-to-one DMs (Discord's), DM call buttons
   - [ ] Close / hide a DM, leave a group DM, rename a group DM
   - [ ] Invite people to a room or server; knock and room previews by link
-- [x] **Jump to present / jump to reply** and keeping scroll position per channel
-      (remembered while the app runs, not across restarts)
+- [x] **Jump to present / jump to reply** and keeping scroll position per channel,
+      across restarts too; the app opens on the server and channel (or inbox)
+      it was left on
 - [x] **Sliding sync** (matrix-sdk-ui `SyncService`) for fast startup on
       big accounts, where the server offers it (matrix.org, recent Synapse);
       plain `/sync` otherwise
@@ -148,7 +149,9 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
         channel; unread and mention dots on threads and in the thread list
   - [ ] Follow / unfollow threads (MSC4306 thread subscriptions), so
         followed threads notify like Discord's
-- [ ] **Pinned messages** (`m.room.pinned_events`) with a header button
+- [x] **Pinned messages** (`m.room.pinned_events`) with a header button: a
+      panel of pins, newest first, with Jump and Unpin; pin from the message
+      menu (with Undo) when the room's permissions allow
 - [ ] **Search**: server-side for unencrypted rooms, local index for
       encrypted ones; header search box scoped to the server
 - [ ] **Presence and status**: online dots, custom status, online/offline

@@ -411,6 +411,7 @@ List<TimelineEntry> sampleTimeline() => [
     -1400,
     _text('Welcome to **#miscord-dev**! Post what you are working on.'),
     avatar: 0,
+    id: r'$welcome',
     reactions: [_r('👋', 4)],
   ),
   TimelineEntry.dateDivider(timestampMs: BigInt.from(_base)),
@@ -420,6 +421,7 @@ List<TimelineEntry> sampleTimeline() => [
     0,
     _text('The space hierarchy fix landed, so channels you haven\'t joined finally show their real names.'),
     avatar: 1,
+    id: r'$hierarchy',
   ),
   _msg(
     '@jonas:example.org',
@@ -848,6 +850,32 @@ class FakeClient implements MiscordClient {
 
   @override
   Future<String> startDm({required List<String> userIds}) async => '!new';
+
+  /// Pinned messages in the sample room, in the order they were pinned.
+  List<String> pins = [r'$welcome', r'$hierarchy'];
+  final _pinChanges = StreamController<List<String>>.broadcast();
+  bool mayPin = true;
+
+  @override
+  Stream<List<String>> watchPins({required String roomId}) async* {
+    yield pins;
+    yield* _pinChanges.stream;
+  }
+
+  @override
+  Future<bool> canPin({required String roomId}) async => mayPin;
+
+  @override
+  Future<void> setPinned({required String roomId, required String eventId, required bool pinned}) async {
+    pins = [...pins.where((p) => p != eventId), if (pinned) eventId];
+    _pinChanges.add(pins);
+  }
+
+  @override
+  Future<RoomTimeline> openPinnedTimeline({required String roomId, required TimelineKind kind}) async => FakeTimeline([
+    for (final e in sampleTimeline())
+      if (e case TimelineEntry_Event(field0: EventEntry(id: ItemId_Event(:final field0))) when pins.contains(field0)) e,
+  ]);
 
   /// Mentions taken out of the inbox, by event ID.
   final dismissed = <String>[];
