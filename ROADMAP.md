@@ -208,6 +208,15 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
         bulk upload
   - [x] Animated custom emoji, moving while their message or picker cell
         is hovered (see Extras)
+- [ ] **GIF picker**, like Discord's: a GIF tab beside emoji and stickers
+      with trending GIFs, categories, search and favourites. Use whichever
+      GIF search API is least bad: compare KLIPY, GIPHY and Tenor on key
+      requirements, terms, rate limits, ads and privacy, and how long
+      each is likely to keep running. Searches go to that provider, so
+      say so and make it optional. The picked GIF is uploaded to the
+      homeserver and sent as an ordinary `m.image` (or `m.video` for MP4),
+      so every client shows it and nobody else's client contacts the
+      provider. Favourites are kept in account data
 - [~] **Searchable emoji picker** with names, skin tones and recently used
       (names and search are in `emoji.dart`; the picker doesn't use them yet)
 - [x] **Swipe gestures on phones**, Discord-style: swipe right in a
