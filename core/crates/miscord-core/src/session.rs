@@ -31,7 +31,10 @@ use crate::model::members::MemberGroup;
 use crate::model::spaces::{NotifyLevel, RoomSnapshot};
 use crate::notifications::MessageNotification;
 use crate::snapshot::{ServerList, build_list, hierarchy, invites, local_snapshots};
+use crate::search::Search;
 use crate::timeline::{RoomTimeline, TimelineKind};
+use matrix_sdk::event_cache::SearchBackfillStrategy;
+use matrix_sdk::search_index::SearchIndexStoreKind;
 
 pub(crate) const DEVICE_NAME: &str = "Miscord";
 const JOIN_SYNC_TIMEOUT: Duration = Duration::from_secs(30);
@@ -43,6 +46,9 @@ const RETRY_MAX: Duration = Duration::from_secs(30);
 const MAX_PENDING: usize = 50;
 /// Marks a store whose to-device position is fit for sliding sync.
 const SLIDING_SYNC_READY: &str = "sliding-sync-ready";
+
+/// The message search index, beside the store.
+const SEARCH_INDEX: &str = "search";
 /// Identifies our pushers on the homeserver.
 pub const PUSHER_APP_ID: &str = "app.miscord.miscord";
 
@@ -187,6 +193,8 @@ pub struct Session {
     sliding: OnceCell<Option<Arc<SyncService>>>,
     /// Image packs fetched from the server, for rooms sync doesn't bring them for.
     packs: crate::emotes::PackCache,
+    /// The background sweep that fills the search index has started.
+    search_sweep: AtomicBool,
 }
 
 /// Shared with the notification handler, which outlives a borrow of the session.
@@ -275,7 +283,16 @@ impl Session {
         } else {
             builder.homeserver_url(homeserver)
         };
+        // The search index, encrypted like the store when it is.
+        let index = data_dir.join(SEARCH_INDEX);
+        let index = match passphrase {
+            Some(key) => SearchIndexStoreKind::EncryptedDirectory(index, key.to_owned()),
+            None => SearchIndexStoreKind::UnencryptedDirectory(index),
+        };
         Ok(builder
+            .search_index_store(index)
+            // Lets the search sweep page back through history.
+            .with_enable_automatic_back_pagination(true)
             // OAuth access tokens last minutes; refresh them as they expire.
             .handle_refresh_tokens()
             .sqlite_store(data_dir.join("store"), passphrase)
@@ -313,6 +330,7 @@ impl Session {
             retry: tokio::sync::Notify::new(),
             sliding: OnceCell::new(),
             packs: Default::default(),
+            search_sweep: AtomicBool::new(false),
         }
     }
 
@@ -691,6 +709,36 @@ impl Session {
         }
     }
 
+    /// Once the rooms are in, pages back through recent history in the
+    /// background so search finds older messages, encrypted ones included.
+    /// Once per session.
+    fn start_search_sweep(&self) {
+        if self.search_sweep.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        let client = self.client.clone();
+        tokio::spawn(async move {
+            if let Some(cache) = client.event_cache() {
+                cache.run_search_backfill(SearchBackfillStrategy::Foreground).await;
+            }
+        });
+    }
+
+    /// Searches messages in `room_ids`, or every joined room when it's empty.
+    pub fn search(&self, query: &str, room_ids: &[String]) -> Search {
+        let rooms = if room_ids.is_empty() {
+            self.client.joined_rooms()
+        } else {
+            room_ids
+                .iter()
+                .filter_map(|id| matrix_sdk::ruma::OwnedRoomId::try_from(id.as_str()).ok())
+                .filter_map(|id| self.client.get_room(&id))
+                .filter(|r| r.state() == matrix_sdk::RoomState::Joined)
+                .collect()
+        };
+        Search::new(&self.client, query, rooms)
+    }
+
     /// Stop using sliding sync even where the server offers it; for tests.
     /// Takes effect if called before the first sync.
     pub fn disable_sliding_sync(&self) {
@@ -762,6 +810,7 @@ impl Session {
                         // we were away; only notify from here on.
                         self.notify.live.store(true, Ordering::SeqCst);
                         self.refresh_servers().await;
+                        self.start_search_sweep();
                     }
                 }
                 Some(state) = states.next() => match state {
@@ -796,6 +845,7 @@ impl Session {
         }
         self.notify.live.store(true, Ordering::SeqCst);
         self.refresh_servers().await;
+        self.start_search_sweep();
 
         let sync = self.client.sync_with_result_callback(settings, |result| async move {
             match result {
@@ -1211,9 +1261,11 @@ impl Session {
 /// whatever is left belongs to a session that's no longer saved. The new
 /// device's keys can't share it with the old one's.
 pub fn forget_store(data_dir: &Path) -> Result<()> {
-    let store = data_dir.join("store");
-    if store.exists() {
-        std::fs::remove_dir_all(store)?;
+    for dir in ["store", SEARCH_INDEX] {
+        let dir = data_dir.join(dir);
+        if dir.exists() {
+            std::fs::remove_dir_all(dir)?;
+        }
     }
     let _ = std::fs::remove_file(data_dir.join(SLIDING_SYNC_READY));
     Ok(())

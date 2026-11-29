@@ -933,3 +933,77 @@ async fn sessions_restore_offline_and_sign_in_over_leftovers() {
     let (again, _) = Session::login(&dir, &hs, &localpart(&user), PASSWORD, None).await.expect("sign-in over a leftover store");
     assert_ne!(again.client().device_id(), user.device_id());
 }
+
+/// Runs a search to the end, polling until `f` is satisfied (the index
+/// fills as messages arrive).
+async fn wait_for_search(
+    session: &Session,
+    query: &str,
+    rooms: &[String],
+    what: &str,
+    f: impl Fn(&[miscord_core::notifications::MessageNotification]) -> bool,
+) -> Vec<miscord_core::notifications::MessageNotification> {
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        let search = session.search(query, rooms);
+        let mut all = Vec::new();
+        loop {
+            let (page, more) = search.next_page().await.unwrap();
+            all.extend(page);
+            if !more {
+                break;
+            }
+        }
+        if f(&all) {
+            return all;
+        }
+        assert!(tokio::time::Instant::now() < deadline, "timed out waiting for {what}: {all:#?}");
+        tokio::time::sleep(Duration::from_millis(300)).await;
+    }
+}
+
+/// Search finds messages in encrypted rooms (on the device) and in plain
+/// ones (on the server too, from before this device), newest first, each
+/// once, edits not on their own; and keeps to the rooms it's given.
+#[tokio::test(flavor = "multi_thread")]
+async fn search_finds_messages_encrypted_or_not() {
+    use matrix_sdk::ruma::events::room::encryption::RoomEncryptionEventContent;
+    use matrix_sdk::ruma::events::room::message::{ReplacementMetadata, RoomMessageEventContentWithoutRelation};
+
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "seeker").await;
+    let friend = register(&hs, "hider").await;
+    let me = owner.user_id().unwrap().to_owned();
+    let plain = create_room(&friend, "plain", false, std::slice::from_ref(&me)).await;
+    let secret = create_room(&friend, "secret", false, std::slice::from_ref(&me)).await;
+    owner.join_room_by_id(&plain).await.unwrap();
+    owner.join_room_by_id(&secret).await.unwrap();
+    friend.sync_once(Default::default()).await.unwrap();
+    friend.get_room(&secret).unwrap().send_state_event(RoomEncryptionEventContent::with_recommended_defaults()).await.unwrap();
+    let open = friend.get_room(&plain).unwrap();
+    open.send(RoomMessageEventContent::text_plain("an old purple elephant")).await.unwrap();
+
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), false).await;
+    wait_for(&session, "both rooms", |list| list.orphans.len() == 2).await;
+    friend.sync_once(Default::default()).await.unwrap();
+    friend.get_room(&secret).unwrap().send(RoomMessageEventContent::text_plain("a purple elephant, encrypted")).await.unwrap();
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    let latest = open.send(RoomMessageEventContent::text_plain("a purple elephant in the open")).await.unwrap().response.event_id;
+    open.send(RoomMessageEventContent::text_plain("nothing to see here")).await.unwrap();
+    let edit = RoomMessageEventContentWithoutRelation::text_plain("a purple elephant in the open!")
+        .make_replacement(ReplacementMetadata::new(latest.clone(), None));
+    open.send(edit).await.unwrap();
+
+    let found = wait_for_search(&session, "purple elephant", &[], "three elephants", |r| r.len() >= 3).await;
+    let bodies: Vec<_> = found.iter().map(|m| m.body.as_str()).collect();
+    assert_eq!(bodies, ["a purple elephant in the open", "a purple elephant, encrypted", "an old purple elephant"]);
+    assert_eq!(found[0].event_id.as_deref(), Some(latest.as_str()));
+    assert_eq!(found[1].room_id, secret.as_str());
+
+    let secret_only = wait_for_search(&session, "elephant", &[secret.to_string()], "the encrypted one", |r| !r.is_empty()).await;
+    assert_eq!(secret_only.len(), 1);
+    assert_eq!(secret_only[0].body, "a purple elephant, encrypted");
+
+    let (none, more) = session.search("giraffe", &[]).next_page().await.unwrap();
+    assert!(none.is_empty() && !more);
+}

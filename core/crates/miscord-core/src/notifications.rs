@@ -170,6 +170,23 @@ pub async fn describe_event(
     Some(n)
 }
 
+/// A message as a search result shows it: ours too, and all of its text.
+pub async fn describe_message(room: &Room, raw: &Raw<AnySyncTimelineEvent>) -> Option<MessageNotification> {
+    let event = raw.deserialize().ok()?;
+    let body = body(&event)?;
+    let mut n = notification_for(
+        room,
+        event.sender(),
+        Some(event.event_id().to_string()),
+        event.origin_server_ts().0.into(),
+        String::new(),
+    )
+    .await;
+    n.body = body.render(&n.sender_name).trim().to_owned();
+    n.thread_root = thread_root(&event);
+    Some(n)
+}
+
 async fn notification_for(
     room: &Room,
     sender: &matrix_sdk::ruma::UserId,

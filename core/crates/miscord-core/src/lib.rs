@@ -15,6 +15,7 @@ pub mod mentions;
 pub mod notifications;
 pub mod pins;
 pub mod profiles;
+pub mod search;
 pub mod media;
 pub mod members;
 pub mod session;

@@ -32,6 +32,7 @@ import 'package:miscord/src/timeline/timeline_controller.dart';
 import 'package:miscord/src/timeline/uploads.dart';
 import 'package:miscord/src/rust/api/types.dart' show NotifyLevel;
 import 'package:miscord/src/theme.dart';
+import 'package:miscord/src/timeline/search.dart';
 import 'package:miscord/src/widgets/channel_list.dart';
 import 'package:miscord/src/widgets/new_message_dialog.dart';
 import 'package:miscord/src/widgets/roles.dart';
@@ -451,6 +452,20 @@ void main() {
       const Size(1440, 900),
       'pins_desktop.png',
       then: (t) => t.tap(find.byTooltip('Pinned messages')),
+    );
+  });
+
+  testWidgets('desktop: search results', (tester) async {
+    await _render(
+      tester,
+      const Size(1440, 900),
+      'search_desktop.png',
+      then: (t) async {
+        await t.tap(find.text('Search'));
+        await t.pump(const Duration(milliseconds: 300));
+        await t.enterText(find.descendant(of: find.byType(SearchPanel), matching: find.byType(TextField)), 'space');
+        await t.testTextInput.receiveAction(TextInputAction.search);
+      },
     );
   });
 

@@ -1,0 +1,139 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/screens/home_screen.dart';
+import 'package:miscord/src/theme.dart';
+import 'package:miscord/src/timeline/room_view.dart';
+import 'package:miscord/src/timeline/search.dart';
+import 'package:miscord/src/timeline/threads.dart';
+
+import 'screenshots/fake_client.dart';
+
+Future<FakeClient> _channel(WidgetTester tester, {Size size = const Size(1440, 900)}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final client = FakeClient();
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: buildTheme(Brightness.dark).copyWith(platform: TargetPlatform.linux),
+      home: HomeScreen(
+        client: client,
+        media: FixtureMedia(),
+        onSessionChanged: () {},
+        onLogout: () {},
+        initialServer: '!haven',
+        initialRoom: '!miscord',
+      ),
+    ),
+  );
+  await _settle(tester);
+  return client;
+}
+
+// Not pumpAndSettle: the typing dots in an open channel never stop.
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+}
+
+Finder _inPanel(Finder f) => find.descendant(of: find.byType(SearchPanel), matching: f);
+
+Future<void> _search(WidgetTester tester, String query) async {
+  await tester.enterText(_inPanel(find.byType(TextField)), query);
+  await tester.testTextInput.receiveAction(TextInputAction.search);
+  await _settle(tester);
+}
+
+void main() {
+  testWidgets('searches the server\'s joined channels, newest first', (tester) async {
+    final client = await _channel(tester);
+    await tester.tap(find.text('Search'));
+    await _settle(tester);
+    await _search(tester, 'space');
+
+    final (query, rooms) = client.searches.last;
+    expect(query, 'space');
+    expect(rooms, containsAll(['!welcome', '!general', '!miscord']));
+    expect(rooms, isNot(contains('!lfg')), reason: 'not joined');
+
+    final kai = _inPanel(find.textContaining('Is the space list any faster', findRichText: true));
+    final mira = _inPanel(find.textContaining('keep spaces tidy', findRichText: true));
+    expect(kai, findsOneWidget);
+    expect(tester.getTopLeft(kai).dy, lessThan(tester.getTopLeft(mira).dy));
+    expect(_inPanel(find.text('#general')), findsOneWidget);
+    expect(_inPanel(find.text('4 results')), findsOneWidget);
+  });
+
+  testWidgets('a result here scrolls the channel to it', (tester) async {
+    await _channel(tester);
+    await tester.tap(find.text('Search'));
+    await _settle(tester);
+    await _search(tester, 'hierarchy');
+    final inChannel = find.descendant(
+      of: find.byType(RoomView),
+      matching: find.textContaining('space hierarchy fix landed', findRichText: true),
+    );
+    // Only the result: the message is scrolled out of view up the channel.
+    expect(inChannel.hitTestable(), findsOneWidget);
+    await tester.tap(_inPanel(find.textContaining('space hierarchy fix landed', findRichText: true)));
+    await _settle(tester);
+    expect(inChannel.hitTestable(), findsNWidgets(2));
+    expect(find.byType(SearchPanel), findsOneWidget, reason: 'results stay open');
+  });
+
+  testWidgets('a result in another channel opens it, keeping the results', (tester) async {
+    await _channel(tester);
+    await tester.tap(find.text('Search'));
+    await _settle(tester);
+    await _search(tester, 'faster');
+    await tester.tap(_inPanel(find.textContaining('Is the space list any faster', findRichText: true)));
+    await _settle(tester);
+    expect(tester.widget<RoomView>(find.byType(RoomView)).roomId, '!general');
+    expect(_inPanel(find.textContaining('Is the space list any faster', findRichText: true)), findsOneWidget);
+  });
+
+  testWidgets('a result in a thread opens the thread', (tester) async {
+    await _channel(tester);
+    await tester.tap(find.text('Search'));
+    await _settle(tester);
+    await _search(tester, 'blink');
+    await tester.tap(_inPanel(find.textContaining('Spaces load in a blink', findRichText: true)));
+    await _settle(tester);
+    expect(find.byType(ThreadPanel), findsOneWidget);
+  });
+
+  testWidgets('"this channel" searches only the channel', (tester) async {
+    final client = await _channel(tester);
+    await tester.tap(find.text('Search'));
+    await _settle(tester);
+    await _search(tester, 'space');
+    await tester.tap(_inPanel(find.text('#miscord-dev')).first);
+    await _settle(tester);
+    expect(client.searches.last.$2, ['!miscord']);
+    expect(_inPanel(find.textContaining('Is the space list any faster', findRichText: true)), findsNothing);
+    expect(_inPanel(find.text('2 results')), findsOneWidget);
+  });
+
+  testWidgets('on a phone, search is a page that closes on opening a result', (tester) async {
+    await _channel(tester, size: const Size(400, 860));
+    await tester.tap(find.byTooltip('Search'));
+    await _settle(tester);
+    await _search(tester, 'faster');
+    await tester.tap(_inPanel(find.textContaining('Is the space list any faster', findRichText: true)));
+    await _settle(tester);
+    expect(find.byType(SearchPanel), findsNothing);
+    expect(tester.widget<RoomView>(find.byType(RoomView)).roomId, '!general');
+  });
+
+  test('query words light up where they start a word', () {
+    const plain = TextStyle();
+    const hit = TextStyle(fontWeight: FontWeight.bold);
+    final span = highlightTerms('Spaces and namespace', ['space'], plain, hit);
+    final lit = [
+      for (final s in span.children!.cast<TextSpan>())
+        if (s.style == hit) s.text,
+    ];
+    expect(lit, ['Space']);
+  });
+}

@@ -626,10 +626,13 @@ class _HomeScreenState extends State<HomeScreen> {
     return (name: m.message.roomName ?? m.message.senderName, server: null, direct: direct);
   }
 
-  void _openMention(Mention m) {
-    _openRoomById(m.message.roomId);
+  void _openMention(Mention m) => _openMessage(m.message);
+
+  /// Opens a message's room and shows it: in its thread if it's in one.
+  void _openMessage(MessageNotification m) {
+    _openRoomById(m.roomId);
     final open = _room;
-    if (open != null && open.roomId == m.message.roomId) {
+    if (open != null && open.roomId == m.roomId) {
       _openRoom(
         _OpenRoom(
           roomId: open.roomId,
@@ -640,8 +643,8 @@ class _HomeScreenState extends State<HomeScreen> {
           serverId: open.serverId,
           direct: open.direct,
           group: open.group,
-          thread: m.message.threadRoot,
-          reveal: m.message.eventId == null ? null : Reveal(m.message.eventId!),
+          thread: m.threadRoot,
+          reveal: m.eventId == null ? null : Reveal(m.eventId!),
         ),
       );
     }
@@ -852,6 +855,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       channels: _channelsOf(_room?.serverId),
                       resolveRoom: _roomName,
                       onMatrixLink: _openMatrixLink,
+                      onOpenMessage: _openMessage,
                       onBack: back,
                     );
 
@@ -947,11 +951,13 @@ class _Conversation extends StatelessWidget {
     this.onBack,
     this.onMessage,
     this.onEditProfile,
+    this.onOpenMessage,
     this.packsVersion = 0,
   });
 
   final MiscordClient client;
   final _OpenRoom? room;
+  final ValueChanged<MessageNotification>? onOpenMessage;
   final int packsVersion;
   final ValueChanged<Member>? onMessage;
   final VoidCallback? onEditProfile;
@@ -998,6 +1004,7 @@ class _Conversation extends StatelessWidget {
       group: room.group,
       openThread: room.thread,
       reveal: room.reveal,
+      onOpenMessage: onOpenMessage,
     );
   }
 }

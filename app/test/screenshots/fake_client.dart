@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import 'package:miscord/src/media.dart';
 import 'package:miscord/src/rust/api/client.dart';
+import 'package:miscord/src/rust/api/search.dart';
 import 'package:miscord/src/rust/api/timeline.dart';
 import 'package:miscord/src/rust/api/timeline_types.dart';
 import 'package:miscord/src/rust/api/types.dart';
@@ -699,6 +700,67 @@ Mention _mention(
   read: read,
 );
 
+MessageNotification _found(
+  String room,
+  String roomName,
+  String sender,
+  String name,
+  int minutes,
+  String body, {
+  int avatar = -1,
+  String? id,
+  String? thread,
+}) => _mention(room, roomName, sender, name, minutes, body, avatar: avatar, id: id, thread: thread).message;
+
+/// Messages the fake search finds, newest first.
+final sampleSearch = [
+  _found('!general', 'general', '@kai:example.org', 'Kai', 40, 'Is the space list any faster now?', avatar: 2),
+  _found(
+    '!miscord',
+    'miscord-dev',
+    '@lena:example.org',
+    'Lena',
+    20,
+    'Spaces load in a blink on my phone',
+    avatar: 3,
+    thread: r'$t1',
+  ),
+  _found(
+    '!miscord',
+    'miscord-dev',
+    '@jonas:example.org',
+    'Jonas',
+    0,
+    'The space hierarchy fix landed, so channels you haven\'t joined finally show their real names.',
+    avatar: 1,
+    id: r'$hierarchy',
+  ),
+  _found('!welcome', 'welcome', '@mira:example.org', 'Mira', -1400, 'Rules: be kind, and keep spaces tidy', avatar: 0),
+];
+
+class FakeSearch implements MessageSearch {
+  FakeSearch(this.results);
+
+  final List<MessageNotification> results;
+  bool _done = false;
+
+  @override
+  Future<SearchPage> nextPage() async {
+    final page = SearchPage(results: _done ? const [] : results, more: false);
+    _done = true;
+    return page;
+  }
+
+  @override
+  void dispose() {}
+
+  @override
+  bool get isDisposed => false;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 /// Mira's "can you review" message in the sample timeline, which mentions Sam.
 const reviewRequestId = r'$review-request';
 
@@ -850,6 +912,19 @@ class FakeClient implements MiscordClient {
 
   @override
   Future<String> startDm({required List<String> userIds}) async => '!new';
+
+  /// Searches made: the query and the rooms it covered.
+  final searches = <(String, List<String>)>[];
+
+  @override
+  MessageSearch searchMessages({required String query, required List<String> roomIds}) {
+    searches.add((query, roomIds));
+    final words = query.toLowerCase().split(' ');
+    return FakeSearch([
+      for (final m in sampleSearch)
+        if (roomIds.contains(m.roomId) && words.every((w) => m.body.toLowerCase().contains(w))) m,
+    ]);
+  }
 
   /// Pinned messages in the sample room, in the order they were pinned.
   List<String> pins = [r'$welcome', r'$hierarchy'];

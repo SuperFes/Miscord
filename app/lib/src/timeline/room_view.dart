@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 
 import '../links.dart';
@@ -14,6 +15,7 @@ import '../widgets/roles.dart';
 import 'composer.dart';
 import 'message_list.dart';
 import 'pins.dart';
+import 'search.dart';
 import 'threads.dart';
 import 'timeline_controller.dart';
 import 'typing.dart';
@@ -44,6 +46,7 @@ class RoomView extends StatefulWidget {
     this.group = false,
     this.openThread,
     this.reveal,
+    this.onOpenMessage,
   });
 
   final MiscordClient client;
@@ -82,6 +85,9 @@ class RoomView extends StatefulWidget {
 
   /// A message to scroll to: in [openThread] when there is one, else in the channel.
   final Reveal? reveal;
+
+  /// Opens a message found by search, wherever it is.
+  final ValueChanged<MessageNotification>? onOpenMessage;
 
   /// One-to-one DMs start without the member list; there's only the two of you.
   bool get _oneToOne => direct && !group;
@@ -125,6 +131,11 @@ class _RoomViewState extends State<RoomView> {
   StreamSubscription<List<String>>? _pinsSub;
   bool _pinsOpen = false;
 
+  /// Search beside the channel, and what was searched for. It stays open
+  /// moving between a server's channels, as results are opened.
+  bool _searchOpen = false;
+  String _searchQuery = '';
+
   /// [RoomView.reveal] is for the channel unless it's for a thread.
   Reveal? get _channelReveal => widget.openThread == null ? widget.reveal : null;
 
@@ -143,6 +154,10 @@ class _RoomViewState extends State<RoomView> {
     super.didUpdateWidget(old);
     final moved = old.roomId != widget.roomId || old.kind != widget.kind;
     if (moved || !identical(old.reveal, widget.reveal)) _reveal = _channelReveal;
+    if (moved && (widget.serverId == null || old.serverId != widget.serverId)) {
+      _searchOpen = false;
+      _searchQuery = '';
+    }
     if (moved) {
       _open();
     } else if (old.packsVersion != widget.packsVersion) {
@@ -307,9 +322,69 @@ class _RoomViewState extends State<RoomView> {
     packs: _packs,
   );
 
+  /// Search covers the server's channels, or just this one.
+  List<SearchScope> get _searchScopes {
+    final here = (label: widget.direct ? widget.name : '#${widget.name}', rooms: [widget.roomId]);
+    final server = widget.serverId;
+    if (server == null) return [here];
+    final channels = [
+      for (final ch in widget.channels)
+        if (ch.joined) ch.roomId,
+    ];
+    return [(label: widget.resolveRoom(server) ?? 'This server', rooms: channels), here];
+  }
+
+  String _placeOf(MessageNotification m) => switch (widget.resolveRoom(m.roomId)) {
+    final name? => '#$name',
+    null => m.roomName ?? (m.isDirect ? m.senderName : 'Conversation'),
+  };
+
+  void _openResult(MessageNotification m) {
+    final open = widget.onOpenMessage;
+    if (open != null) {
+      open(m);
+    } else if (m.eventId case final id? when m.roomId == widget.roomId && m.threadRoot == null) {
+      _jumpTo(id);
+    }
+  }
+
+  Widget _searchPanel({required VoidCallback onClose, required ValueChanged<MessageNotification> onOpen}) =>
+      SearchPanel(
+        key: ValueKey(('search', widget.serverId ?? widget.roomId)),
+        client: widget.client,
+        scopes: _searchScopes,
+        query: _searchQuery,
+        onQueryChanged: (q) => _searchQuery = q,
+        placeOf: _placeOf,
+        onOpen: onOpen,
+        onClose: onClose,
+      );
+
+  void _openSearch() {
+    if (_wide) {
+      setState(() {
+        _searchOpen = true;
+        _pinsOpen = false;
+        _thread = null;
+        _threadsOpen = false;
+      });
+      return;
+    }
+    _push(
+      (page) => _searchPanel(
+        onClose: () => Navigator.pop(page),
+        onOpen: (m) {
+          Navigator.pop(page);
+          _openResult(m);
+        },
+      ),
+    );
+  }
+
   void _togglePins() {
     if (_wide) {
       setState(() {
+        _searchOpen = false;
         _pinsOpen = !_pinsOpen;
         _thread = null;
         _threadsOpen = false;
@@ -447,6 +522,7 @@ class _RoomViewState extends State<RoomView> {
         _threadsOpen = !(_threadsOpen && _thread == null);
         _thread = null;
         _pinsOpen = false;
+        _searchOpen = false;
       });
       return;
     }
@@ -464,6 +540,7 @@ class _RoomViewState extends State<RoomView> {
         _thread = null;
         _threadsOpen = false;
         _pinsOpen = false;
+        _searchOpen = false;
         if (widget._oneToOne) {
           _membersInDms = !_membersInDms;
         } else {
@@ -505,137 +582,154 @@ class _RoomViewState extends State<RoomView> {
         final thread = column ? _thread : null;
         final threadsOpen = column && _threadsOpen && thread == null;
         final pinsOpen = column && _pinsOpen && thread == null && !threadsOpen;
-        final membersOpen = column && _showMembers && thread == null && !threadsOpen && !pinsOpen;
-        return Container(
-          color: c.chat,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              RoomHeader(
-                name: widget.name,
-                icon: widget._activity
-                    ? Icons.notifications_none_rounded
-                    : widget.voice
-                    ? Icons.volume_up_rounded
-                    : widget.group
-                    ? Icons.group_rounded
-                    : widget.direct
-                    ? Icons.alternate_email_rounded
-                    : null,
-                subtitle: widget._activity
-                    ? 'Joins, renames and server changes, once instead of in every channel'
-                    : widget.topic,
-                membersOpen: membersOpen,
-                onToggleMembers: () => _toggleMembers(column),
-                threadsOpen: threadsOpen || thread != null,
-                onToggleThreads: widget._activity ? null : _toggleThreads,
-                pinsOpen: pinsOpen,
-                onTogglePins: widget._activity ? null : _togglePins,
-                onBack: widget.onBack,
-              ),
-              Expanded(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(
-                      child: UploadDropTarget(
-                        roomName: widget.name,
-                        enabled: controller != null && !widget._activity,
-                        onFiles: (files) => controller?.attach(files),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Expanded(
-                              child: switch ((controller, _error)) {
-                                (_, final Object error) => Center(
-                                  child: Text('Couldn\'t open this room: $error', style: TextStyle(color: c.textMuted)),
-                                ),
-                                (null, _) => const Center(child: CircularProgressIndicator()),
-                                (final TimelineController controller, _) => MessageList(
-                                  key: ValueKey((widget.roomId, widget.kind, controller.focused)),
+        // An opened thread goes over the results; closing it shows them again.
+        final searchOpen = column && _searchOpen && thread == null && !threadsOpen && !pinsOpen;
+        final membersOpen = column && _showMembers && thread == null && !threadsOpen && !pinsOpen && !searchOpen;
+        return CallbackShortcuts(
+          bindings: {if (!widget._activity) const SingleActivator(LogicalKeyboardKey.keyF, control: true): _openSearch},
+          child: Container(
+            color: c.chat,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                RoomHeader(
+                  name: widget.name,
+                  icon: widget._activity
+                      ? Icons.notifications_none_rounded
+                      : widget.voice
+                      ? Icons.volume_up_rounded
+                      : widget.group
+                      ? Icons.group_rounded
+                      : widget.direct
+                      ? Icons.alternate_email_rounded
+                      : null,
+                  subtitle: widget._activity
+                      ? 'Joins, renames and server changes, once instead of in every channel'
+                      : widget.topic,
+                  membersOpen: membersOpen,
+                  onToggleMembers: () => _toggleMembers(column),
+                  threadsOpen: threadsOpen || thread != null,
+                  onToggleThreads: widget._activity ? null : _toggleThreads,
+                  pinsOpen: pinsOpen,
+                  onTogglePins: widget._activity ? null : _togglePins,
+                  actions: [if (!widget._activity) SearchButton(onPressed: _openSearch, wide: column)],
+                  onBack: widget.onBack,
+                ),
+                Expanded(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: UploadDropTarget(
+                          roomName: widget.name,
+                          enabled: controller != null && !widget._activity,
+                          onFiles: (files) => controller?.attach(files),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(
+                                child: switch ((controller, _error)) {
+                                  (_, final Object error) => Center(
+                                    child: Text(
+                                      'Couldn\'t open this room: $error',
+                                      style: TextStyle(color: c.textMuted),
+                                    ),
+                                  ),
+                                  (null, _) => const Center(child: CircularProgressIndicator()),
+                                  (final TimelineController controller, _) => MessageList(
+                                    key: ValueKey((widget.roomId, widget.kind, controller.focused)),
+                                    controller: controller,
+                                    roomName: widget.name,
+                                    onError: _toast,
+                                    resolveRoom: widget.resolveRoom,
+                                    memberOf: _memberOf,
+                                    onMatrixLink: widget.onMatrixLink,
+                                    memoryKey: '${widget.roomId}/${widget.kind.name}',
+                                    reveal: _reveal,
+                                    pins: widget._activity ? null : _pinActions,
+                                    onNotLoaded: _openAround,
+                                    onJumpToPresent: _backToLive,
+                                    onShowProfile: _showProfile,
+                                    onOpenThread: widget._activity
+                                        ? null
+                                        : (e) => switch (e.id) {
+                                            ItemId_Event(:final field0) => _openThread(field0, threadTitle(e)),
+                                            ItemId_Transaction() => null,
+                                          },
+                                  ),
+                                },
+                              ),
+                              if (controller != null && !widget._activity) ...[
+                                Composer(
+                                  key: ValueKey(widget.roomId),
                                   controller: controller,
                                   roomName: widget.name,
+                                  roomPrefix: widget.direct ? (widget.group ? '' : '@') : '#',
                                   onError: _toast,
-                                  resolveRoom: widget.resolveRoom,
-                                  memberOf: _memberOf,
-                                  onMatrixLink: widget.onMatrixLink,
-                                  memoryKey: '${widget.roomId}/${widget.kind.name}',
-                                  reveal: _reveal,
-                                  pins: widget._activity ? null : _pinActions,
-                                  onNotLoaded: _openAround,
-                                  onJumpToPresent: _backToLive,
-                                  onShowProfile: _showProfile,
-                                  onOpenThread: widget._activity
-                                      ? null
-                                      : (e) => switch (e.id) {
-                                          ItemId_Event(:final field0) => _openThread(field0, threadTitle(e)),
-                                          ItemId_Transaction() => null,
-                                        },
+                                  members: _memberById.values.toList(),
+                                  channels: widget.channels,
                                 ),
-                              },
-                            ),
-                            if (controller != null && !widget._activity) ...[
-                              Composer(
-                                key: ValueKey(widget.roomId),
-                                controller: controller,
-                                roomName: widget.name,
-                                roomPrefix: widget.direct ? (widget.group ? '' : '@') : '#',
-                                onError: _toast,
-                                members: _memberById.values.toList(),
-                                channels: widget.channels,
-                              ),
-                              TypingIndicator(controller: controller, memberOf: (userId) => _memberById[userId]),
+                                TypingIndicator(controller: controller, memberOf: (userId) => _memberById[userId]),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
                       ),
-                    ),
-                    if (pinsOpen)
-                      Container(
-                        width: threadPanelWidth,
-                        decoration: BoxDecoration(
-                          border: Border(left: BorderSide(color: c.border)),
+                      if (searchOpen)
+                        Container(
+                          width: threadPanelWidth,
+                          decoration: BoxDecoration(
+                            border: Border(left: BorderSide(color: c.border)),
+                          ),
+                          child: _searchPanel(onClose: () => setState(() => _searchOpen = false), onOpen: _openResult),
                         ),
-                        child: _pinnedPanel(onClose: () => setState(() => _pinsOpen = false), onJump: _jumpTo),
-                      ),
-                    if (thread != null || threadsOpen)
-                      Container(
-                        width: threadPanelWidth,
-                        decoration: BoxDecoration(
-                          border: Border(left: BorderSide(color: c.border)),
+                      if (pinsOpen)
+                        Container(
+                          width: threadPanelWidth,
+                          decoration: BoxDecoration(
+                            border: Border(left: BorderSide(color: c.border)),
+                          ),
+                          child: _pinnedPanel(onClose: () => setState(() => _pinsOpen = false), onJump: _jumpTo),
                         ),
-                        child: thread != null
-                            ? _threadPanel(
-                                thread.rootId,
-                                thread.title,
-                                reveal: thread.reveal,
-                                onClose: () => setState(() {
-                                  _thread = null;
-                                  _threadsOpen = false;
-                                }),
-                                onBack: thread.fromList
-                                    ? () => setState(() {
-                                        _thread = null;
-                                        _threadsOpen = true;
-                                      })
-                                    : null,
-                              )
-                            : _threadList(
-                                onClose: () => setState(() => _threadsOpen = false),
-                                onOpen: (rootId, title) => _openThread(rootId, title, fromList: true),
-                              ),
-                      ),
-                    if (membersOpen)
-                      MemberList(
-                        groups: _members,
-                        me: widget.client.userId(),
-                        onMessage: widget.onMessage,
-                        onShowProfile: (m, at) => _showProfile(m.userId, at),
-                      ),
-                  ],
+                      if (thread != null || threadsOpen)
+                        Container(
+                          width: threadPanelWidth,
+                          decoration: BoxDecoration(
+                            border: Border(left: BorderSide(color: c.border)),
+                          ),
+                          child: thread != null
+                              ? _threadPanel(
+                                  thread.rootId,
+                                  thread.title,
+                                  reveal: thread.reveal,
+                                  onClose: () => setState(() {
+                                    _thread = null;
+                                    _threadsOpen = false;
+                                  }),
+                                  onBack: thread.fromList
+                                      ? () => setState(() {
+                                          _thread = null;
+                                          _threadsOpen = true;
+                                        })
+                                      : null,
+                                )
+                              : _threadList(
+                                  onClose: () => setState(() => _threadsOpen = false),
+                                  onOpen: (rootId, title) => _openThread(rootId, title, fromList: true),
+                                ),
+                        ),
+                      if (membersOpen)
+                        MemberList(
+                          groups: _members,
+                          me: widget.client.userId(),
+                          onMessage: widget.onMessage,
+                          onShowProfile: (m, at) => _showProfile(m.userId, at),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },

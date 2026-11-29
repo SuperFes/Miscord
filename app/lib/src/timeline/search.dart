@@ -1,0 +1,465 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart' show listEquals;
+import 'package:material_ui/material_ui.dart';
+
+import '../rust/api/client.dart';
+import '../rust/api/search.dart';
+import '../rust/api/types.dart';
+import '../theme.dart';
+import '../widgets/avatar.dart';
+import 'message_tile.dart' show formatStamp;
+import 'threads.dart' show PanelHeader, threadIcon;
+
+const searchIcon = Icons.search_rounded;
+
+/// What a search covers: a label for the chip, and its rooms.
+typedef SearchScope = ({String label, List<String> rooms});
+
+/// Wait this long after typing stops before searching.
+const _typingPause = Duration(milliseconds: 400);
+
+/// A box in the channel header that opens search, like Discord's.
+class SearchButton extends StatelessWidget {
+  const SearchButton({super.key, required this.onPressed, this.wide = true});
+
+  final VoidCallback onPressed;
+
+  /// A box with "Search" in it; narrower, just the icon.
+  final bool wide;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    if (!wide) {
+      return IconButton(
+        tooltip: 'Search',
+        onPressed: onPressed,
+        icon: Icon(searchIcon, size: 22, color: c.textMuted),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Tooltip(
+        message: 'Search (Ctrl+F)',
+        waitDuration: const Duration(milliseconds: 600),
+        child: Material(
+          color: c.rail,
+          borderRadius: BorderRadius.circular(6),
+          child: InkWell(
+            onTap: onPressed,
+            borderRadius: BorderRadius.circular(6),
+            child: SizedBox(
+              width: 180,
+              height: 28,
+              child: Row(
+                children: [
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text('Search', style: TextStyle(color: c.textFaint, fontSize: 13)),
+                  ),
+                  Icon(searchIcon, size: 16, color: c.textFaint),
+                  const SizedBox(width: 6),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Searches messages in one of [scopes] and lists what it finds, newest
+/// first; tapping one opens it.
+class SearchPanel extends StatefulWidget {
+  const SearchPanel({
+    super.key,
+    required this.client,
+    required this.scopes,
+    required this.onOpen,
+    required this.onClose,
+    required this.placeOf,
+    this.query = '',
+    this.onQueryChanged,
+  });
+
+  final MiscordClient client;
+
+  /// Widest first: a server, then the channel.
+  final List<SearchScope> scopes;
+  final ValueChanged<MessageNotification> onOpen;
+  final VoidCallback onClose;
+
+  /// The channel or conversation a result is in, by room ID.
+  final String Function(MessageNotification message) placeOf;
+
+  /// What to search for at first.
+  final String query;
+
+  /// Keeps the query, so the panel comes back with it.
+  final ValueChanged<String>? onQueryChanged;
+
+  @override
+  State<SearchPanel> createState() => _SearchPanelState();
+}
+
+class _SearchPanelState extends State<SearchPanel> {
+  late final _field = TextEditingController(text: widget.query);
+  final _focus = FocusNode();
+  int _scope = 0;
+  Timer? _pause;
+
+  MessageSearch? _search;
+  List<MessageNotification> _results = const [];
+  bool _loading = false;
+  bool _more = false;
+  Object? _error;
+
+  /// The query [_results] are for.
+  String _searched = '';
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.query.trim().isNotEmpty) {
+      _run();
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _focus.requestFocus());
+    }
+  }
+
+  @override
+  void didUpdateWidget(SearchPanel old) {
+    super.didUpdateWidget(old);
+    if (_scope >= widget.scopes.length) {
+      _scope = 0;
+      _run();
+    } else if (_scope >= old.scopes.length || !listEquals(old.scopes[_scope].rooms, widget.scopes[_scope].rooms)) {
+      // "This channel" is another channel now.
+      _run();
+    }
+  }
+
+  @override
+  void dispose() {
+    _pause?.cancel();
+    _search?.dispose();
+    _field.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _changed(String text) {
+    widget.onQueryChanged?.call(text);
+    _pause?.cancel();
+    _pause = Timer(_typingPause, _run);
+  }
+
+  /// Starts the search over for the current query and scope.
+  void _run() {
+    _pause?.cancel();
+    final query = _field.text.trim();
+    _search?.dispose();
+    _search = null;
+    setState(() {
+      _searched = query;
+      _results = const [];
+      _error = null;
+      _more = false;
+    });
+    if (query.isEmpty || widget.scopes.isEmpty) return;
+    _search = widget.client.searchMessages(query: query, roomIds: widget.scopes[_scope].rooms);
+    _next();
+  }
+
+  Future<void> _next() async {
+    final search = _search;
+    if (search == null || _loading) return;
+    setState(() => _loading = true);
+    try {
+      final page = await search.nextPage();
+      if (!mounted || search != _search) return;
+      setState(() {
+        _results = [..._results, ...page.results];
+        _more = page.more;
+      });
+    } catch (e) {
+      if (mounted && search == _search) setState(() => _error = e);
+    } finally {
+      if (mounted && search == _search) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      color: c.chat,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PanelHeader(title: 'Search', icon: searchIcon, onClose: widget.onClose),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+            child: TextField(
+              controller: _field,
+              focusNode: _focus,
+              autofocus: widget.query.isEmpty,
+              textInputAction: TextInputAction.search,
+              onChanged: _changed,
+              onSubmitted: (_) => _run(),
+              decoration: InputDecoration(
+                isDense: true,
+                hintText: 'Search messages',
+                prefixIcon: const Icon(searchIcon, size: 20),
+                suffixIcon: _field.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Clear',
+                        icon: const Icon(Icons.close_rounded, size: 18),
+                        onPressed: () {
+                          _field.clear();
+                          _changed('');
+                          _focus.requestFocus();
+                        },
+                      ),
+              ),
+            ),
+          ),
+          if (widget.scopes.length > 1)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Wrap(
+                spacing: 6,
+                children: [
+                  for (final (i, scope) in widget.scopes.indexed)
+                    ChoiceChip(
+                      label: Text(scope.label, overflow: TextOverflow.ellipsis),
+                      selected: i == _scope,
+                      onSelected: (_) {
+                        if (i == _scope) return;
+                        setState(() => _scope = i);
+                        _run();
+                      },
+                    ),
+                ],
+              ),
+            ),
+          Expanded(child: _body(c)),
+        ],
+      ),
+    );
+  }
+
+  Widget _body(MiscordColors c) {
+    Widget note(IconData icon, String title, String text) => Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 48, color: c.textFaint),
+            const SizedBox(height: 12),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: 16),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              text,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: c.textMuted),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (_searched.isEmpty) {
+      return note(
+        searchIcon,
+        'Search messages',
+        'Encrypted channels are searched on this device, as far back as it has loaded.',
+      );
+    }
+    if (_error != null && _results.isEmpty) {
+      return note(Icons.error_outline_rounded, 'Search didn\'t work', '$_error');
+    }
+    if (_results.isEmpty && _loading) return const Center(child: CircularProgressIndicator());
+    if (_results.isEmpty) {
+      return note(searchIcon, 'Nothing found', 'Try other words, or a wider search.');
+    }
+    final terms = _terms(_searched);
+    return NotificationListener<ScrollNotification>(
+      onNotification: (n) {
+        if (_more && !_loading && n.metrics.extentAfter < 400) _next();
+        return false;
+      },
+      child: ListView.builder(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        itemCount: _results.length + 1,
+        itemBuilder: (context, i) {
+          if (i == _results.length) {
+            return Padding(
+              padding: const EdgeInsets.all(16),
+              child: Center(
+                child: _more || _loading
+                    ? SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: c.textFaint),
+                      )
+                    : Text(
+                        '${_results.length} ${_results.length == 1 ? 'result' : 'results'}',
+                        style: TextStyle(color: c.textFaint, fontSize: 12),
+                      ),
+              ),
+            );
+          }
+          final m = _results[i];
+          final place = widget.placeOf(m);
+          final newPlace = i == 0 || _results[i - 1].roomId != m.roomId;
+          return _ResultTile(
+            key: ValueKey(m.eventId),
+            message: m,
+            place: newPlace ? place : null,
+            terms: terms,
+            onTap: () => widget.onOpen(m),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// The words of a query, to light up in results.
+List<String> _terms(String query) => [
+  for (final t in query.toLowerCase().split(RegExp(r'[^\p{L}\p{N}_\x27]+', unicode: true)))
+    if (t.isNotEmpty) t,
+];
+
+/// [text] with each of [terms] lit up wherever it starts a word.
+TextSpan highlightTerms(String text, List<String> terms, TextStyle style, TextStyle hit) {
+  if (terms.isEmpty) return TextSpan(text: text, style: style);
+  final pattern = RegExp(
+    '(?<![\\p{L}\\p{N}_])(${terms.map(RegExp.escape).join('|')})',
+    caseSensitive: false,
+    unicode: true,
+  );
+  final spans = <TextSpan>[];
+  var at = 0;
+  for (final m in pattern.allMatches(text)) {
+    if (m.start > at) spans.add(TextSpan(text: text.substring(at, m.start)));
+    spans.add(TextSpan(text: m.group(0), style: hit));
+    at = m.end;
+  }
+  if (at < text.length) spans.add(TextSpan(text: text.substring(at)));
+  return TextSpan(style: style, children: spans);
+}
+
+class _ResultTile extends StatelessWidget {
+  const _ResultTile({super.key, required this.message, required this.terms, required this.onTap, this.place});
+
+  final MessageNotification message;
+  final List<String> terms;
+  final VoidCallback onTap;
+
+  /// Where it is, shown above the first result from each place.
+  final String? place;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final m = message;
+    final place = this.place;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (place != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 12, 8, 4),
+              child: Text(
+                place,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: c.textMuted, fontSize: 12, fontWeight: FontWeight.w700),
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Material(
+              color: c.panel,
+              borderRadius: BorderRadius.circular(8),
+              child: InkWell(
+                onTap: onTap,
+                borderRadius: BorderRadius.circular(8),
+                child: Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Avatar(userId: m.senderId, name: m.senderName, mxc: m.senderAvatar, size: 32),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Wrap(
+                              spacing: 8,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text(
+                                  m.senderName,
+                                  style: TextStyle(
+                                    color: userColor(m.senderId),
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                                Text(
+                                  formatStamp(context, m.timestamp),
+                                  style: TextStyle(color: c.textFaint, fontSize: 11),
+                                ),
+                                if (m.threadRoot != null)
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(threadIcon, size: 12, color: c.textFaint),
+                                      const SizedBox(width: 3),
+                                      Text('in a thread', style: TextStyle(color: c.textFaint, fontSize: 11)),
+                                    ],
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 2),
+                            Text.rich(
+                              highlightTerms(
+                                m.body,
+                                terms,
+                                TextStyle(color: c.text, fontSize: 14),
+                                TextStyle(
+                                  color: c.text,
+                                  fontWeight: FontWeight.w700,
+                                  backgroundColor: c.warning.withValues(alpha: 0.25),
+                                ),
+                              ),
+                              maxLines: 6,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

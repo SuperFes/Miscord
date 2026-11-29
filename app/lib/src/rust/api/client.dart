@@ -7,6 +7,7 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+import 'search.dart';
 import 'timeline.dart';
 import 'timeline_types.dart';
 import 'types.dart';
@@ -155,6 +156,11 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Downloads a whole attachment, decrypted, to `path`. Parent folders
   /// are created; an existing file is replaced.
   Future<void> saveAttachment({required String sourceJson, required String path});
+
+  /// Search messages in `room_ids`, or in every joined room when it's
+  /// empty: encrypted rooms from what this device has seen, the others
+  /// from the server too.
+  MessageSearch searchMessages({required String query, required List<String> roomIds});
 
   /// People to message, from the homeserver's user directory.
   Future<List<Profile>> searchUsers({required String term});

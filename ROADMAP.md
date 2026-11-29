@@ -152,8 +152,12 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
 - [x] **Pinned messages** (`m.room.pinned_events`) with a header button: a
       panel of pins, newest first, with Jump and Unpin; pin from the message
       menu (with Undo) when the room's permissions allow
-- [ ] **Search**: server-side for unencrypted rooms, local index for
-      encrypted ones; header search box scoped to the server
+- [x] **Search** from the channel header (Ctrl+F): a server's channels or
+      just this one, newest first, with Jump into channels and threads.
+      Encrypted rooms are searched on the device, whose index a background
+      sweep fills with the last ~3 months; plain rooms on the server too
+  - [ ] Filters (from:, in:, has: file/image/link, before/after dates)
+  - [ ] Search DMs and everything from Home
 - [ ] **Presence and status**: online dots, custom status, online/offline
       split in the member list
 - [x] **Custom emoji and stickers** from image packs, in both the spec's
@@ -170,6 +174,8 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
   - [ ] Animated custom emoji (they show their first frame for now)
 - [~] **Searchable emoji picker** with names, skin tones and recently used
       (names and search are in `emoji.dart`; the picker doesn't use them yet)
+- [ ] **Swipe gestures on phones**, Discord-style: swipe right in a
+      conversation for the server and channel list, left for the member list
 - [ ] **Quick switcher** (Ctrl+K) and keyboard shortcuts throughout
 - [ ] **Server banner** and server/channel icons shown Armada-style
 
