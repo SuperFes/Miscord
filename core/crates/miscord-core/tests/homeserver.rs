@@ -528,7 +528,7 @@ async fn reading_a_channel_clears_thread_replies_too() {
 /// people see it.
 #[tokio::test(flavor = "multi_thread")]
 async fn profile_card_fields_round_trip() {
-    use miscord_core::profiles::{ProfileEdit, ProfileImage, Status};
+    use miscord_core::profiles::{NameColor, ProfileEdit, ProfileImage, Status};
 
     let hs = homeserver_or_skip!();
     let me = register(&hs, "card").await;
@@ -541,10 +541,14 @@ async fn profile_card_fields_round_trip() {
     session.edit_profile(ProfileEdit::Bio(Some("Builds chat apps.".into()))).await.unwrap();
     session.edit_profile(ProfileEdit::AccentColor(Some("#FF8800".into()))).await.unwrap();
     session.edit_profile(ProfileEdit::Status(Some(Status { emoji: "🎮".into(), text: "raiding".into() }))).await.unwrap();
+    let gold = NameColor { on_dark: Some("#FFD866".into()), on_light: Some("#8a6100".into()) };
+    session.edit_profile(ProfileEdit::NameColor(Some(gold))).await.unwrap();
     const PNG: &[u8] = include_bytes!("../../../../app/test/fixtures/avatar0.png");
     session.set_profile_image(ProfileImage::Banner, Some((PNG.to_vec(), "banner.png".into()))).await.unwrap();
     session.set_profile_image(ProfileImage::Avatar, Some((PNG.to_vec(), "me.png".into()))).await.unwrap();
     assert!(session.edit_profile(ProfileEdit::AccentColor(Some("orange".into()))).await.is_err());
+    let junk = NameColor { on_dark: Some("gold".into()), on_light: None };
+    assert!(session.edit_profile(ProfileEdit::NameColor(Some(junk))).await.is_err());
 
     let viewer = Session::login(&scratch_dir(), &hs, &localpart(&other), PASSWORD, None).await.unwrap().0;
     let card = viewer.user_card(me.user_id().unwrap().as_str()).await.unwrap();
@@ -555,6 +559,7 @@ async fn profile_card_fields_round_trip() {
     assert_eq!(card.status, Some(Status { emoji: "🎮".into(), text: "raiding".into() }));
     assert!(card.banner_url.as_deref().is_some_and(|u| u.starts_with("mxc://")));
     assert!(card.avatar_url.is_some());
+    assert_eq!(card.name_color.and_then(|n| n.on_dark).as_deref(), Some("#ffd866"));
 
     // Under the proposals' keys, where other clients look.
     let raw = me.account().fetch_user_profile().await.unwrap();
@@ -562,6 +567,7 @@ async fn profile_card_fields_round_trip() {
     assert_eq!(raw.get("gay.fomx.biography"), Some(&serde_json::json!({ "m.text": [{ "body": "Builds chat apps." }] })));
     assert!(raw.get("chat.commet.profile_banner").is_some());
     assert!(raw.get("com.miscord.bio").is_none());
+    assert_eq!(raw.get("eu.she-a.color"), Some(&serde_json::json!({ "on_dark": "#ffd866", "on_light": "#8a6100" })));
 
     // Clearing removes them, including ones that were never set.
     session.edit_profile(ProfileEdit::Bio(None)).await.unwrap();
@@ -569,8 +575,10 @@ async fn profile_card_fields_round_trip() {
     session.set_profile_image(ProfileImage::Banner, None).await.unwrap();
     session.edit_profile(ProfileEdit::Pronouns(None)).await.unwrap();
     session.edit_profile(ProfileEdit::Pronouns(None)).await.unwrap();
+    session.edit_profile(ProfileEdit::NameColor(None)).await.unwrap();
     let card = viewer.user_card(me.user_id().unwrap().as_str()).await.unwrap();
     assert_eq!((card.bio, card.status, card.banner_url, card.pronouns), (None, None, None, None));
+    assert_eq!(card.name_color, None);
 }
 
 /// Profiles older Miscords saved under `com.miscord.*` names move to the

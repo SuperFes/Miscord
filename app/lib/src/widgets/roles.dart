@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../profiles.dart';
 import '../rust/api/types.dart';
 import '../presence.dart';
 import '../theme.dart';
@@ -334,7 +335,7 @@ class _MemberRowState extends State<_MemberRow> {
     final c = context.colors;
     final m = widget.member;
     final role = m.role;
-    final color = role == null ? c.textMuted : roleColor(context, role);
+    final color = role == null ? personalNameColor(context, m.userId) ?? c.textMuted : roleColor(context, role);
     final onMessage = widget.onMessage;
     final roles = widget.roles;
     final onSetRole = widget.onSetRole;

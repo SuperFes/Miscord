@@ -5,6 +5,7 @@ import 'package:miscord/src/profiles.dart';
 import 'package:miscord/src/rust/api/types.dart';
 import 'package:miscord/src/screens/profile_editor.dart';
 import 'package:miscord/src/theme.dart';
+import 'package:miscord/src/themes.dart' show contrast;
 import 'package:miscord/src/widgets/decorations.dart';
 
 import 'screenshots/fake_client.dart';
@@ -50,6 +51,24 @@ void main() {
 
     test('then the app\'s accent', () {
       expect(decorationColors(fallback: fallback).first, fallback);
+    });
+  });
+
+  group('name colours', () {
+    const both = NameColor(onDark: '#ffd9f5', onLight: '#440000');
+
+    test('use the side meant for the theme', () {
+      expect(nameColorOn(both, const Color(0xFF313338)), const Color(0xFFFFD9F5));
+      expect(nameColorOn(both, const Color(0xFFFFFFFF)), const Color(0xFF440000));
+    });
+
+    test('borrow the other side when only one is set, kept readable', () {
+      final shown = nameColorOn(const NameColor(onDark: '#ffffcc'), const Color(0xFFFFFFFF))!;
+      expect(contrast(shown, const Color(0xFFFFFFFF)), greaterThanOrEqualTo(3));
+    });
+
+    test('are nothing when none was picked', () {
+      expect(nameColorOn(null, const Color(0xFF313338)), isNull);
     });
   });
 
@@ -136,6 +155,27 @@ void main() {
     expect(client.edits, hasLength(2));
     expect(client.edits, contains(const ProfileEdit.themeColors(['#ff7a59', '#8e2de2'])));
     expect(client.edits, contains(const ProfileEdit.avatarDecoration('halo')));
+  });
+
+  testWidgets('the editor saves a name colour, typed or picked', (tester) async {
+    tester.view.physicalSize = const Size(1100, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final client = _EditingClient();
+    await tester.pumpWidget(_app(ProfileEditor(client: client)));
+    await tester.pump();
+    await tester.pump();
+
+    await tester.tap(find.byTooltip('Spring'));
+    await tester.pump();
+    await tester.enterText(find.widgetWithText(TextField, '#0d7a44'), '#123');
+    await tester.pump();
+    await tester.enterText(find.widgetWithText(TextField, '#123'), '#123456');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save changes'));
+    await tester.pumpAndSettle();
+
+    expect(client.edits, [const ProfileEdit.nameColor(NameColor(onDark: '#7ff2b0', onLight: '#123456'))]);
   });
 
   testWidgets('typed theme colours count once both are colours', (tester) async {

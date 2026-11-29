@@ -528,6 +528,13 @@ UserCard sampleCard(String userId) => switch (userId) {
     themeColors: [],
     status: UserStatus(emoji: '🔍', text: 'reviewing'),
   ),
+  '@theo:example.org' => const UserCard(
+    userId: '@theo:example.org',
+    displayName: 'Theo',
+    avatarUrl: 'mxc://example.org/avatar4',
+    themeColors: [],
+    nameColor: NameColor(onDark: '#ffd866', onLight: '#8a6100'),
+  ),
   _ => UserCard(userId: userId, themeColors: const []),
 };
 

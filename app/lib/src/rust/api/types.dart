@@ -10,7 +10,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'types.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `from_flags`, `to_flags`, `visible`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 /// A page of the account's website.
 enum AccountPage { account, sessions }
@@ -48,7 +48,12 @@ class Category {
 
   @override
   int get hashCode =>
-      spaceId.hashCode ^ name.hashCode ^ channels.hashCode ^ unread.hashCode ^ canManage.hashCode ^ private.hashCode;
+      spaceId.hashCode ^
+      name.hashCode ^
+      channels.hashCode ^
+      unread.hashCode ^
+      canManage.hashCode ^
+      private.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -266,7 +271,12 @@ class LastMessage {
   });
 
   @override
-  int get hashCode => senderId.hashCode ^ senderName.hashCode ^ body.hashCode ^ timestamp.hashCode ^ own.hashCode;
+  int get hashCode =>
+      senderId.hashCode ^
+      senderName.hashCode ^
+      body.hashCode ^
+      timestamp.hashCode ^
+      own.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -332,10 +342,16 @@ class Member {
   final String? avatarUrl;
   final MemberRole? role;
 
-  const Member({required this.userId, required this.name, this.avatarUrl, this.role});
+  const Member({
+    required this.userId,
+    required this.name,
+    this.avatarUrl,
+    this.role,
+  });
 
   @override
-  int get hashCode => userId.hashCode ^ name.hashCode ^ avatarUrl.hashCode ^ role.hashCode;
+  int get hashCode =>
+      userId.hashCode ^ name.hashCode ^ avatarUrl.hashCode ^ role.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -408,7 +424,10 @@ class Mention {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is Mention && runtimeType == other.runtimeType && message == other.message && read == other.read;
+      other is Mention &&
+          runtimeType == other.runtimeType &&
+          message == other.message &&
+          read == other.read;
 }
 
 /// A message (or invite) that should notify; see [`crate::api::client::MiscordClient::watch_notifications`].
@@ -495,7 +514,11 @@ class MutualServer {
   final String name;
   final String? avatarUrl;
 
-  const MutualServer({required this.spaceId, required this.name, this.avatarUrl});
+  const MutualServer({
+    required this.spaceId,
+    required this.name,
+    this.avatarUrl,
+  });
 
   @override
   int get hashCode => spaceId.hashCode ^ name.hashCode ^ avatarUrl.hashCode;
@@ -510,6 +533,26 @@ class MutualServer {
           avatarUrl == other.avatarUrl;
 }
 
+/// The colour someone wants their name in (MSC4522), `#rrggbb`: light for
+/// dark themes, dark for light themes. At least one is set.
+class NameColor {
+  final String? onDark;
+  final String? onLight;
+
+  const NameColor({this.onDark, this.onLight});
+
+  @override
+  int get hashCode => onDark.hashCode ^ onLight.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is NameColor &&
+          runtimeType == other.runtimeType &&
+          onDark == other.onDark &&
+          onLight == other.onLight;
+}
+
 /// When a channel notifies.
 enum NotifyLevel {
   /// Every message.
@@ -521,7 +564,8 @@ enum NotifyLevel {
   /// Never; muted channels don't show as unread either.
   mute;
 
-  static Future<NotifyLevel> default_() => RustLib.instance.api.crateApiTypesNotifyLevelDefault();
+  static Future<NotifyLevel> default_() =>
+      RustLib.instance.api.crateApiTypesNotifyLevelDefault();
 }
 
 /// Something a role lets its members do.
@@ -567,10 +611,15 @@ class PrivacySettings {
   final bool typing;
   final PreviewLinks linkPreviews;
 
-  const PrivacySettings({required this.readReceipts, required this.typing, required this.linkPreviews});
+  const PrivacySettings({
+    required this.readReceipts,
+    required this.typing,
+    required this.linkPreviews,
+  });
 
   @override
-  int get hashCode => readReceipts.hashCode ^ typing.hashCode ^ linkPreviews.hashCode;
+  int get hashCode =>
+      readReceipts.hashCode ^ typing.hashCode ^ linkPreviews.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -591,7 +640,8 @@ class Profile {
   const Profile({required this.userId, this.displayName, this.avatarUrl});
 
   @override
-  int get hashCode => userId.hashCode ^ displayName.hashCode ^ avatarUrl.hashCode;
+  int get hashCode =>
+      userId.hashCode ^ displayName.hashCode ^ avatarUrl.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -607,14 +657,22 @@ class Profile {
 sealed class ProfileEdit with _$ProfileEdit {
   const ProfileEdit._();
 
-  const factory ProfileEdit.displayName([String? field0]) = ProfileEdit_DisplayName;
+  const factory ProfileEdit.displayName([String? field0]) =
+      ProfileEdit_DisplayName;
   const factory ProfileEdit.pronouns([String? field0]) = ProfileEdit_Pronouns;
   const factory ProfileEdit.bio([String? field0]) = ProfileEdit_Bio;
-  const factory ProfileEdit.accentColor([String? field0]) = ProfileEdit_AccentColor;
+  const factory ProfileEdit.accentColor([String? field0]) =
+      ProfileEdit_AccentColor;
 
   /// Two `#rrggbb` colours, top then bottom; empty clears it.
-  const factory ProfileEdit.themeColors(List<String> field0) = ProfileEdit_ThemeColors;
-  const factory ProfileEdit.avatarDecoration([String? field0]) = ProfileEdit_AvatarDecoration;
+  const factory ProfileEdit.themeColors(List<String> field0) =
+      ProfileEdit_ThemeColors;
+  const factory ProfileEdit.avatarDecoration([String? field0]) =
+      ProfileEdit_AvatarDecoration;
+
+  /// `None` clears it.
+  const factory ProfileEdit.nameColor([NameColor? field0]) =
+      ProfileEdit_NameColor;
   const factory ProfileEdit.status([UserStatus? field0]) = ProfileEdit_Status;
 }
 
@@ -833,7 +891,10 @@ class Security {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is Security && runtimeType == other.runtimeType && verified == other.verified && recovery == other.recovery;
+      other is Security &&
+          runtimeType == other.runtimeType &&
+          verified == other.verified &&
+          recovery == other.recovery;
 }
 
 class Server {
@@ -933,11 +994,16 @@ class ServerList {
     required this.invites,
   });
 
-  static Future<ServerList> default_() => RustLib.instance.api.crateApiTypesServerListDefault();
+  static Future<ServerList> default_() =>
+      RustLib.instance.api.crateApiTypesServerListDefault();
 
   @override
   int get hashCode =>
-      servers.hashCode ^ orphans.hashCode ^ directMessages.hashCode ^ closedDirectMessages.hashCode ^ invites.hashCode;
+      servers.hashCode ^
+      orphans.hashCode ^
+      directMessages.hashCode ^
+      closedDirectMessages.hashCode ^
+      invites.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -977,7 +1043,12 @@ class ServerRole {
 
   @override
   int get hashCode =>
-      id.hashCode ^ name.hashCode ^ color.hashCode ^ permissions.hashCode ^ members.hashCode ^ everyone.hashCode;
+      id.hashCode ^
+      name.hashCode ^
+      color.hashCode ^
+      permissions.hashCode ^
+      members.hashCode ^
+      everyone.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1007,7 +1078,10 @@ class ServerRoles {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is ServerRoles && runtimeType == other.runtimeType && roles == other.roles && canManage == other.canManage;
+      other is ServerRoles &&
+          runtimeType == other.runtimeType &&
+          roles == other.roles &&
+          canManage == other.canManage;
 }
 
 @freezed
@@ -1018,7 +1092,8 @@ sealed class SessionEvent with _$SessionEvent {
   const factory SessionEvent.tokensRefreshed() = SessionEvent_TokensRefreshed;
 
   /// The server no longer accepts this session; sign in again.
-  const factory SessionEvent.signedOut({required bool softLogout}) = SessionEvent_SignedOut;
+  const factory SessionEvent.signedOut({required bool softLogout}) =
+      SessionEvent_SignedOut;
 }
 
 @freezed
@@ -1042,9 +1117,11 @@ sealed class SyncStatus with _$SyncStatus {
   const factory SyncStatus.running() = SyncStatus_Running;
 
   /// The connection dropped; sync tries again by itself.
-  const factory SyncStatus.reconnecting({required String message}) = SyncStatus_Reconnecting;
+  const factory SyncStatus.reconnecting({required String message}) =
+      SyncStatus_Reconnecting;
   const factory SyncStatus.stopped() = SyncStatus_Stopped;
-  const factory SyncStatus.failed({required String message}) = SyncStatus_Failed;
+  const factory SyncStatus.failed({required String message}) =
+      SyncStatus_Failed;
 }
 
 class Unread {
@@ -1052,12 +1129,18 @@ class Unread {
   final BigInt highlights;
   final bool hasUnread;
 
-  const Unread({required this.notifications, required this.highlights, required this.hasUnread});
+  const Unread({
+    required this.notifications,
+    required this.highlights,
+    required this.hasUnread,
+  });
 
-  static Future<Unread> default_() => RustLib.instance.api.crateApiTypesUnreadDefault();
+  static Future<Unread> default_() =>
+      RustLib.instance.api.crateApiTypesUnreadDefault();
 
   @override
-  int get hashCode => notifications.hashCode ^ highlights.hashCode ^ hasUnread.hashCode;
+  int get hashCode =>
+      notifications.hashCode ^ highlights.hashCode ^ hasUnread.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1086,6 +1169,7 @@ class UserCard {
 
   /// A built-in avatar decoration's id.
   final String? avatarDecoration;
+  final NameColor? nameColor;
   final UserStatus? status;
   final String? timeZone;
 
@@ -1102,6 +1186,7 @@ class UserCard {
     this.accentColor,
     required this.themeColors,
     this.avatarDecoration,
+    this.nameColor,
     this.status,
     this.timeZone,
     this.utcOffsetMinutes,
@@ -1118,6 +1203,7 @@ class UserCard {
       accentColor.hashCode ^
       themeColors.hashCode ^
       avatarDecoration.hashCode ^
+      nameColor.hashCode ^
       status.hashCode ^
       timeZone.hashCode ^
       utcOffsetMinutes.hashCode;
@@ -1136,6 +1222,7 @@ class UserCard {
           accentColor == other.accentColor &&
           themeColors == other.themeColors &&
           avatarDecoration == other.avatarDecoration &&
+          nameColor == other.nameColor &&
           status == other.status &&
           timeZone == other.timeZone &&
           utcOffsetMinutes == other.utcOffsetMinutes;
@@ -1161,7 +1248,11 @@ class UserPresence {
 
   @override
   int get hashCode =>
-      userId.hashCode ^ activity.hashCode ^ lastActiveTs.hashCode ^ currentlyActive.hashCode ^ statusMsg.hashCode;
+      userId.hashCode ^
+      activity.hashCode ^
+      lastActiveTs.hashCode ^
+      currentlyActive.hashCode ^
+      statusMsg.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1188,5 +1279,8 @@ class UserStatus {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is UserStatus && runtimeType == other.runtimeType && emoji == other.emoji && text == other.text;
+      other is UserStatus &&
+          runtimeType == other.runtimeType &&
+          emoji == other.emoji &&
+          text == other.text;
 }

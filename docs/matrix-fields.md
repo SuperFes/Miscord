@@ -21,6 +21,7 @@ Extended profile fields ([MSC4133], in the spec since 1.16).
 | Bio | `gay.fomx.biography` | `m.biography` | `{"m.text": [{"body": "…"}]}`; an HTML entry is read too ([MSC4440]) |
 | Banner | `chat.commet.profile_banner` | `m.banner_url` | `mxc://` URI ([MSC4427]) |
 | Status | `org.matrix.msc4426.status` | `m.status` | `{"emoji": "🎮", "text": "raiding"}` ([MSC4426]) |
+| Name colour | `eu.she-a.color` | `m.color_preference` | `{"on_dark": "#ffd866", "on_light": "#8a6100"}`: a light colour for dark themes, a dark one for light; either may be missing, and `#rgb` is read too ([MSC4522]). A role's colour in a server comes first |
 | Accent colour | `com.miscord.accent_color` | | `"#rrggbb"`; tints the profile card and wherever the user's flair shows |
 | Profile theme | `com.miscord.profile_theme` | | `["#rrggbb", "#rrggbb"]`: the card's gradient, top then bottom; exactly two |
 | Avatar decoration | `com.miscord.avatar_decoration` | | The id of a frame from Miscord's set: `aurora`, `neon`, `orbit`, `sparkles`, `bubbles`, `halo`, `crown`. Unknown ids draw nothing |
@@ -111,3 +112,4 @@ Miscord device agrees.
 [MSC4426]: https://github.com/matrix-org/matrix-spec-proposals/pull/4426
 [MSC4427]: https://github.com/matrix-org/matrix-spec-proposals/pull/4427
 [MSC4440]: https://github.com/matrix-org/matrix-spec-proposals/pull/4440
+[MSC4522]: https://github.com/matrix-org/matrix-spec-proposals/pull/4522

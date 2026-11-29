@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../profiles.dart';
 import '../emoji.dart';
 import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
@@ -261,7 +262,9 @@ class _SuggestionRow extends StatelessWidget {
           member.name,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: main.copyWith(color: member.role == null ? null : roleColor(context, member.role!)),
+          style: main.copyWith(
+            color: member.role == null ? personalNameColor(context, member.userId) : roleColor(context, member.role!),
+          ),
         ),
         member.userId,
       ),

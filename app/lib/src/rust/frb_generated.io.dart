@@ -26,104 +26,143 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     required super.portManager,
   });
 
-  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_MessageSearchPtr => wire
+  CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_MessageSearchPtr => wire
       ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearchPtr;
 
-  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_MiscordClientPtr => wire
+  CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_MiscordClientPtr => wire
       ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClientPtr;
 
-  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_PendingLoginPtr => wire
+  CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_PendingLoginPtr => wire
       ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLoginPtr;
 
-  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_RoomTimelinePtr => wire
+  CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_RoomTimelinePtr => wire
       ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimelinePtr;
 
-  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_ThreadListPtr =>
-      wire._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadListPtr;
+  CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_ThreadListPtr => wire
+      ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadListPtr;
 
   @protected
   AnyhowException dco_decode_AnyhowException(dynamic raw);
 
   @protected
-  MessageSearch dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
+  MessageSearch
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
     dynamic raw,
   );
 
   @protected
-  MiscordClient dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
+  MiscordClient
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
     dynamic raw,
   );
 
   @protected
-  PendingLogin dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
+  PendingLogin
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
     dynamic raw,
   );
 
   @protected
-  RoomTimeline dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
+  RoomTimeline
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
     dynamic raw,
   );
 
   @protected
-  ThreadList dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
+  ThreadList
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
     dynamic raw,
   );
 
   @protected
-  MessageSearch dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
+  MessageSearch
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
     dynamic raw,
   );
 
   @protected
-  MiscordClient dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
+  MiscordClient
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
     dynamic raw,
   );
 
   @protected
-  PendingLogin dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
+  PendingLogin
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
     dynamic raw,
   );
 
   @protected
-  RoomTimeline dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
+  RoomTimeline
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
     dynamic raw,
   );
 
   @protected
-  ThreadList dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(dynamic raw);
+  ThreadList
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
+    dynamic raw,
+  );
 
   @protected
   Map<String, String> dco_decode_Map_String_String_None(dynamic raw);
 
   @protected
-  MessageSearch dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(dynamic raw);
+  MessageSearch
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
+    dynamic raw,
+  );
 
   @protected
-  MiscordClient dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(dynamic raw);
+  MiscordClient
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
+    dynamic raw,
+  );
 
   @protected
-  PendingLogin dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(dynamic raw);
+  PendingLogin
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
+    dynamic raw,
+  );
 
   @protected
-  RoomTimeline dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(dynamic raw);
+  RoomTimeline
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
+    dynamic raw,
+  );
 
   @protected
-  ThreadList dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(dynamic raw);
+  ThreadList
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
+    dynamic raw,
+  );
 
   @protected
-  RustStreamSink<List<String>> dco_decode_StreamSink_list_String_Sse(dynamic raw);
+  RustStreamSink<List<String>> dco_decode_StreamSink_list_String_Sse(
+    dynamic raw,
+  );
 
   @protected
-  RustStreamSink<List<ThreadItem>> dco_decode_StreamSink_list_thread_item_Sse(dynamic raw);
+  RustStreamSink<List<ThreadItem>> dco_decode_StreamSink_list_thread_item_Sse(
+    dynamic raw,
+  );
 
   @protected
-  RustStreamSink<List<TimelineDiff>> dco_decode_StreamSink_list_timeline_diff_Sse(dynamic raw);
+  RustStreamSink<List<TimelineDiff>>
+  dco_decode_StreamSink_list_timeline_diff_Sse(dynamic raw);
 
   @protected
-  RustStreamSink<List<UserPresence>> dco_decode_StreamSink_list_user_presence_Sse(dynamic raw);
+  RustStreamSink<List<UserPresence>>
+  dco_decode_StreamSink_list_user_presence_Sse(dynamic raw);
 
   @protected
-  RustStreamSink<MessageNotification> dco_decode_StreamSink_message_notification_Sse(dynamic raw);
+  RustStreamSink<MessageNotification>
+  dco_decode_StreamSink_message_notification_Sse(dynamic raw);
 
   @protected
   RustStreamSink<Security> dco_decode_StreamSink_security_Sse(dynamic raw);
@@ -132,7 +171,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustStreamSink<ServerList> dco_decode_StreamSink_server_list_Sse(dynamic raw);
 
   @protected
-  RustStreamSink<SessionEvent> dco_decode_StreamSink_session_event_Sse(dynamic raw);
+  RustStreamSink<SessionEvent> dco_decode_StreamSink_session_event_Sse(
+    dynamic raw,
+  );
 
   @protected
   RustStreamSink<SyncStatus> dco_decode_StreamSink_sync_status_Sse(dynamic raw);
@@ -169,6 +210,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MemberRole dco_decode_box_autoadd_member_role(dynamic raw);
+
+  @protected
+  NameColor dco_decode_box_autoadd_name_color(dynamic raw);
 
   @protected
   PackImage dco_decode_box_autoadd_pack_image(dynamic raw);
@@ -351,6 +395,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MutualServer dco_decode_mutual_server(dynamic raw);
 
   @protected
+  NameColor dco_decode_name_color(dynamic raw);
+
+  @protected
   NotifyLevel dco_decode_notify_level(dynamic raw);
 
   @protected
@@ -370,6 +417,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MemberRole? dco_decode_opt_box_autoadd_member_role(dynamic raw);
+
+  @protected
+  NameColor? dco_decode_opt_box_autoadd_name_color(dynamic raw);
 
   @protected
   ReplyPreview? dco_decode_opt_box_autoadd_reply_preview(dynamic raw);
@@ -531,109 +581,141 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
 
   @protected
-  MessageSearch sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
+  MessageSearch
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
     SseDeserializer deserializer,
   );
 
   @protected
-  MiscordClient sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
+  MiscordClient
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
     SseDeserializer deserializer,
   );
 
   @protected
-  PendingLogin sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
+  PendingLogin
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
     SseDeserializer deserializer,
   );
 
   @protected
-  RoomTimeline sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
+  RoomTimeline
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
     SseDeserializer deserializer,
   );
 
   @protected
-  ThreadList sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
+  ThreadList
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
     SseDeserializer deserializer,
   );
 
   @protected
-  MessageSearch sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
+  MessageSearch
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
     SseDeserializer deserializer,
   );
 
   @protected
-  MiscordClient sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
+  MiscordClient
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
     SseDeserializer deserializer,
   );
 
   @protected
-  PendingLogin sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
+  PendingLogin
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
     SseDeserializer deserializer,
   );
 
   @protected
-  RoomTimeline sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
+  RoomTimeline
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
     SseDeserializer deserializer,
   );
 
   @protected
-  ThreadList sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
+  ThreadList
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
     SseDeserializer deserializer,
   );
 
   @protected
-  Map<String, String> sse_decode_Map_String_String_None(SseDeserializer deserializer);
-
-  @protected
-  MessageSearch sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
+  Map<String, String> sse_decode_Map_String_String_None(
     SseDeserializer deserializer,
   );
 
   @protected
-  MiscordClient sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
+  MessageSearch
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
     SseDeserializer deserializer,
   );
 
   @protected
-  PendingLogin sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
+  MiscordClient
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
     SseDeserializer deserializer,
   );
 
   @protected
-  RoomTimeline sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
+  PendingLogin
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
     SseDeserializer deserializer,
   );
 
   @protected
-  ThreadList sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
+  RoomTimeline
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
     SseDeserializer deserializer,
   );
 
   @protected
-  RustStreamSink<List<String>> sse_decode_StreamSink_list_String_Sse(SseDeserializer deserializer);
+  ThreadList
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
+    SseDeserializer deserializer,
+  );
 
   @protected
-  RustStreamSink<List<ThreadItem>> sse_decode_StreamSink_list_thread_item_Sse(SseDeserializer deserializer);
+  RustStreamSink<List<String>> sse_decode_StreamSink_list_String_Sse(
+    SseDeserializer deserializer,
+  );
 
   @protected
-  RustStreamSink<List<TimelineDiff>> sse_decode_StreamSink_list_timeline_diff_Sse(SseDeserializer deserializer);
+  RustStreamSink<List<ThreadItem>> sse_decode_StreamSink_list_thread_item_Sse(
+    SseDeserializer deserializer,
+  );
 
   @protected
-  RustStreamSink<List<UserPresence>> sse_decode_StreamSink_list_user_presence_Sse(SseDeserializer deserializer);
+  RustStreamSink<List<TimelineDiff>>
+  sse_decode_StreamSink_list_timeline_diff_Sse(SseDeserializer deserializer);
 
   @protected
-  RustStreamSink<MessageNotification> sse_decode_StreamSink_message_notification_Sse(SseDeserializer deserializer);
+  RustStreamSink<List<UserPresence>>
+  sse_decode_StreamSink_list_user_presence_Sse(SseDeserializer deserializer);
 
   @protected
-  RustStreamSink<Security> sse_decode_StreamSink_security_Sse(SseDeserializer deserializer);
+  RustStreamSink<MessageNotification>
+  sse_decode_StreamSink_message_notification_Sse(SseDeserializer deserializer);
 
   @protected
-  RustStreamSink<ServerList> sse_decode_StreamSink_server_list_Sse(SseDeserializer deserializer);
+  RustStreamSink<Security> sse_decode_StreamSink_security_Sse(
+    SseDeserializer deserializer,
+  );
 
   @protected
-  RustStreamSink<SessionEvent> sse_decode_StreamSink_session_event_Sse(SseDeserializer deserializer);
+  RustStreamSink<ServerList> sse_decode_StreamSink_server_list_Sse(
+    SseDeserializer deserializer,
+  );
 
   @protected
-  RustStreamSink<SyncStatus> sse_decode_StreamSink_sync_status_Sse(SseDeserializer deserializer);
+  RustStreamSink<SessionEvent> sse_decode_StreamSink_session_event_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RustStreamSink<SyncStatus> sse_decode_StreamSink_sync_status_Sse(
+    SseDeserializer deserializer,
+  );
 
   @protected
   String sse_decode_String(SseDeserializer deserializer);
@@ -669,28 +751,41 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MemberRole sse_decode_box_autoadd_member_role(SseDeserializer deserializer);
 
   @protected
+  NameColor sse_decode_box_autoadd_name_color(SseDeserializer deserializer);
+
+  @protected
   PackImage sse_decode_box_autoadd_pack_image(SseDeserializer deserializer);
 
   @protected
-  PrivacySettings sse_decode_box_autoadd_privacy_settings(SseDeserializer deserializer);
+  PrivacySettings sse_decode_box_autoadd_privacy_settings(
+    SseDeserializer deserializer,
+  );
 
   @protected
   ProfileEdit sse_decode_box_autoadd_profile_edit(SseDeserializer deserializer);
 
   @protected
-  ReplyPreview sse_decode_box_autoadd_reply_preview(SseDeserializer deserializer);
+  ReplyPreview sse_decode_box_autoadd_reply_preview(
+    SseDeserializer deserializer,
+  );
 
   @protected
-  SearchFilters sse_decode_box_autoadd_search_filters(SseDeserializer deserializer);
+  SearchFilters sse_decode_box_autoadd_search_filters(
+    SseDeserializer deserializer,
+  );
 
   @protected
   ThreadEvent sse_decode_box_autoadd_thread_event(SseDeserializer deserializer);
 
   @protected
-  ThreadSummary sse_decode_box_autoadd_thread_summary(SseDeserializer deserializer);
+  ThreadSummary sse_decode_box_autoadd_thread_summary(
+    SseDeserializer deserializer,
+  );
 
   @protected
-  TimelineEntry sse_decode_box_autoadd_timeline_entry(SseDeserializer deserializer);
+  TimelineEntry sse_decode_box_autoadd_timeline_entry(
+    SseDeserializer deserializer,
+  );
 
   @protected
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
@@ -771,10 +866,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Mention> sse_decode_list_mention(SseDeserializer deserializer);
 
   @protected
-  List<MessageNotification> sse_decode_list_message_notification(SseDeserializer deserializer);
+  List<MessageNotification> sse_decode_list_message_notification(
+    SseDeserializer deserializer,
+  );
 
   @protected
-  List<MutualServer> sse_decode_list_mutual_server(SseDeserializer deserializer);
+  List<MutualServer> sse_decode_list_mutual_server(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<PackImage> sse_decode_list_pack_image(SseDeserializer deserializer);
@@ -792,13 +891,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Profile> sse_decode_list_profile(SseDeserializer deserializer);
 
   @protected
-  List<PublicServer> sse_decode_list_public_server(SseDeserializer deserializer);
+  List<PublicServer> sse_decode_list_public_server(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<Reaction> sse_decode_list_reaction(SseDeserializer deserializer);
 
   @protected
-  List<(String, String)> sse_decode_list_record_string_string(SseDeserializer deserializer);
+  List<(String, String)> sse_decode_list_record_string_string(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<RoomSummary> sse_decode_list_room_summary(SseDeserializer deserializer);
@@ -816,13 +919,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ThreadItem> sse_decode_list_thread_item(SseDeserializer deserializer);
 
   @protected
-  List<TimelineDiff> sse_decode_list_timeline_diff(SseDeserializer deserializer);
+  List<TimelineDiff> sse_decode_list_timeline_diff(
+    SseDeserializer deserializer,
+  );
 
   @protected
-  List<TimelineEntry> sse_decode_list_timeline_entry(SseDeserializer deserializer);
+  List<TimelineEntry> sse_decode_list_timeline_entry(
+    SseDeserializer deserializer,
+  );
 
   @protected
-  List<UserPresence> sse_decode_list_user_presence(SseDeserializer deserializer);
+  List<UserPresence> sse_decode_list_user_presence(
+    SseDeserializer deserializer,
+  );
 
   @protected
   LoginOptions sse_decode_login_options(SseDeserializer deserializer);
@@ -843,10 +952,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Mention sse_decode_mention(SseDeserializer deserializer);
 
   @protected
-  MessageNotification sse_decode_message_notification(SseDeserializer deserializer);
+  MessageNotification sse_decode_message_notification(
+    SseDeserializer deserializer,
+  );
 
   @protected
   MutualServer sse_decode_mutual_server(SseDeserializer deserializer);
+
+  @protected
+  NameColor sse_decode_name_color(SseDeserializer deserializer);
 
   @protected
   NotifyLevel sse_decode_notify_level(SseDeserializer deserializer);
@@ -861,22 +975,39 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int? sse_decode_opt_box_autoadd_i_32(SseDeserializer deserializer);
 
   @protected
-  LastMessage? sse_decode_opt_box_autoadd_last_message(SseDeserializer deserializer);
+  LastMessage? sse_decode_opt_box_autoadd_last_message(
+    SseDeserializer deserializer,
+  );
 
   @protected
-  LinkPreview? sse_decode_opt_box_autoadd_link_preview(SseDeserializer deserializer);
+  LinkPreview? sse_decode_opt_box_autoadd_link_preview(
+    SseDeserializer deserializer,
+  );
 
   @protected
-  MemberRole? sse_decode_opt_box_autoadd_member_role(SseDeserializer deserializer);
+  MemberRole? sse_decode_opt_box_autoadd_member_role(
+    SseDeserializer deserializer,
+  );
 
   @protected
-  ReplyPreview? sse_decode_opt_box_autoadd_reply_preview(SseDeserializer deserializer);
+  NameColor? sse_decode_opt_box_autoadd_name_color(
+    SseDeserializer deserializer,
+  );
 
   @protected
-  ThreadEvent? sse_decode_opt_box_autoadd_thread_event(SseDeserializer deserializer);
+  ReplyPreview? sse_decode_opt_box_autoadd_reply_preview(
+    SseDeserializer deserializer,
+  );
 
   @protected
-  ThreadSummary? sse_decode_opt_box_autoadd_thread_summary(SseDeserializer deserializer);
+  ThreadEvent? sse_decode_opt_box_autoadd_thread_event(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ThreadSummary? sse_decode_opt_box_autoadd_thread_summary(
+    SseDeserializer deserializer,
+  );
 
   @protected
   int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
@@ -885,7 +1016,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer);
 
   @protected
-  UserStatus? sse_decode_opt_box_autoadd_user_status(SseDeserializer deserializer);
+  UserStatus? sse_decode_opt_box_autoadd_user_status(
+    SseDeserializer deserializer,
+  );
 
   @protected
   Uint8List? sse_decode_opt_list_prim_u_8_strict(SseDeserializer deserializer);
@@ -921,7 +1054,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Reaction sse_decode_reaction(SseDeserializer deserializer);
 
   @protected
-  (String, String) sse_decode_record_string_string(SseDeserializer deserializer);
+  (String, String) sse_decode_record_string_string(
+    SseDeserializer deserializer,
+  );
 
   @protected
   Recovery sse_decode_recovery(SseDeserializer deserializer);
@@ -1026,112 +1161,145 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt sse_decode_usize(SseDeserializer deserializer);
 
   @protected
-  void sse_encode_AnyhowException(AnyhowException self, SseSerializer serializer);
+  void sse_encode_AnyhowException(
+    AnyhowException self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
+  void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
     MessageSearch self,
     SseSerializer serializer,
   );
 
   @protected
-  void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
+  void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
     MiscordClient self,
     SseSerializer serializer,
   );
 
   @protected
-  void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
+  void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
     PendingLogin self,
     SseSerializer serializer,
   );
 
   @protected
-  void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
+  void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
     RoomTimeline self,
     SseSerializer serializer,
   );
 
   @protected
-  void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
+  void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
     ThreadList self,
     SseSerializer serializer,
   );
 
   @protected
-  void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
+  void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
     MessageSearch self,
     SseSerializer serializer,
   );
 
   @protected
-  void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
+  void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
     MiscordClient self,
     SseSerializer serializer,
   );
 
   @protected
-  void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
+  void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
     PendingLogin self,
     SseSerializer serializer,
   );
 
   @protected
-  void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
+  void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
     RoomTimeline self,
     SseSerializer serializer,
   );
 
   @protected
-  void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
+  void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
     ThreadList self,
     SseSerializer serializer,
   );
 
   @protected
-  void sse_encode_Map_String_String_None(Map<String, String> self, SseSerializer serializer);
+  void sse_encode_Map_String_String_None(
+    Map<String, String> self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
     MessageSearch self,
     SseSerializer serializer,
   );
 
   @protected
-  void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
     MiscordClient self,
     SseSerializer serializer,
   );
 
   @protected
-  void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
     PendingLogin self,
     SseSerializer serializer,
   );
 
   @protected
-  void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
     RoomTimeline self,
     SseSerializer serializer,
   );
 
   @protected
-  void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
     ThreadList self,
     SseSerializer serializer,
   );
 
   @protected
-  void sse_encode_StreamSink_list_String_Sse(RustStreamSink<List<String>> self, SseSerializer serializer);
+  void sse_encode_StreamSink_list_String_Sse(
+    RustStreamSink<List<String>> self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_StreamSink_list_thread_item_Sse(RustStreamSink<List<ThreadItem>> self, SseSerializer serializer);
+  void sse_encode_StreamSink_list_thread_item_Sse(
+    RustStreamSink<List<ThreadItem>> self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_StreamSink_list_timeline_diff_Sse(RustStreamSink<List<TimelineDiff>> self, SseSerializer serializer);
+  void sse_encode_StreamSink_list_timeline_diff_Sse(
+    RustStreamSink<List<TimelineDiff>> self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_StreamSink_list_user_presence_Sse(RustStreamSink<List<UserPresence>> self, SseSerializer serializer);
+  void sse_encode_StreamSink_list_user_presence_Sse(
+    RustStreamSink<List<UserPresence>> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_StreamSink_message_notification_Sse(
@@ -1140,16 +1308,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_StreamSink_security_Sse(RustStreamSink<Security> self, SseSerializer serializer);
+  void sse_encode_StreamSink_security_Sse(
+    RustStreamSink<Security> self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_StreamSink_server_list_Sse(RustStreamSink<ServerList> self, SseSerializer serializer);
+  void sse_encode_StreamSink_server_list_Sse(
+    RustStreamSink<ServerList> self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_StreamSink_session_event_Sse(RustStreamSink<SessionEvent> self, SseSerializer serializer);
+  void sse_encode_StreamSink_session_event_Sse(
+    RustStreamSink<SessionEvent> self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_StreamSink_sync_status_Sse(RustStreamSink<SyncStatus> self, SseSerializer serializer);
+  void sse_encode_StreamSink_sync_status_Sse(
+    RustStreamSink<SyncStatus> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_String(String self, SseSerializer serializer);
@@ -1167,7 +1347,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_event_entry(EventEntry self, SseSerializer serializer);
+  void sse_encode_box_autoadd_event_entry(
+    EventEntry self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_box_autoadd_i_32(int self, SseSerializer serializer);
@@ -1176,37 +1359,76 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_item_id(ItemId self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_last_message(LastMessage self, SseSerializer serializer);
+  void sse_encode_box_autoadd_last_message(
+    LastMessage self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_box_autoadd_link_preview(LinkPreview self, SseSerializer serializer);
+  void sse_encode_box_autoadd_link_preview(
+    LinkPreview self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_box_autoadd_member_role(MemberRole self, SseSerializer serializer);
+  void sse_encode_box_autoadd_member_role(
+    MemberRole self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_box_autoadd_pack_image(PackImage self, SseSerializer serializer);
+  void sse_encode_box_autoadd_name_color(
+    NameColor self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_box_autoadd_privacy_settings(PrivacySettings self, SseSerializer serializer);
+  void sse_encode_box_autoadd_pack_image(
+    PackImage self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_box_autoadd_profile_edit(ProfileEdit self, SseSerializer serializer);
+  void sse_encode_box_autoadd_privacy_settings(
+    PrivacySettings self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_box_autoadd_reply_preview(ReplyPreview self, SseSerializer serializer);
+  void sse_encode_box_autoadd_profile_edit(
+    ProfileEdit self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_box_autoadd_search_filters(SearchFilters self, SseSerializer serializer);
+  void sse_encode_box_autoadd_reply_preview(
+    ReplyPreview self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_box_autoadd_thread_event(ThreadEvent self, SseSerializer serializer);
+  void sse_encode_box_autoadd_search_filters(
+    SearchFilters self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_box_autoadd_thread_summary(ThreadSummary self, SseSerializer serializer);
+  void sse_encode_box_autoadd_thread_event(
+    ThreadEvent self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_box_autoadd_timeline_entry(TimelineEntry self, SseSerializer serializer);
+  void sse_encode_box_autoadd_thread_summary(
+    ThreadSummary self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_timeline_entry(
+    TimelineEntry self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
@@ -1215,7 +1437,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_user_status(UserStatus self, SseSerializer serializer);
+  void sse_encode_box_autoadd_user_status(
+    UserStatus self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_category(Category self, SseSerializer serializer);
@@ -1269,10 +1494,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_channel(List<Channel> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_device_info(List<DeviceInfo> self, SseSerializer serializer);
+  void sse_encode_list_device_info(
+    List<DeviceInfo> self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_list_image_pack(List<ImagePack> self, SseSerializer serializer);
+  void sse_encode_list_image_pack(
+    List<ImagePack> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_invite(List<Invite> self, SseSerializer serializer);
@@ -1281,64 +1512,109 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_member(List<Member> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_member_group(List<MemberGroup> self, SseSerializer serializer);
+  void sse_encode_list_member_group(
+    List<MemberGroup> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_mention(List<Mention> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_message_notification(List<MessageNotification> self, SseSerializer serializer);
+  void sse_encode_list_message_notification(
+    List<MessageNotification> self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_list_mutual_server(List<MutualServer> self, SseSerializer serializer);
+  void sse_encode_list_mutual_server(
+    List<MutualServer> self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_list_pack_image(List<PackImage> self, SseSerializer serializer);
+  void sse_encode_list_pack_image(
+    List<PackImage> self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_list_permission(List<Permission> self, SseSerializer serializer);
+  void sse_encode_list_permission(
+    List<Permission> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_prim_u_8_strict(Uint8List self, SseSerializer serializer);
+  void sse_encode_list_prim_u_8_strict(
+    Uint8List self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_profile(List<Profile> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_public_server(List<PublicServer> self, SseSerializer serializer);
+  void sse_encode_list_public_server(
+    List<PublicServer> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_reaction(List<Reaction> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_record_string_string(List<(String, String)> self, SseSerializer serializer);
+  void sse_encode_list_record_string_string(
+    List<(String, String)> self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_list_room_summary(List<RoomSummary> self, SseSerializer serializer);
+  void sse_encode_list_room_summary(
+    List<RoomSummary> self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_list_search_has(List<SearchHas> self, SseSerializer serializer);
+  void sse_encode_list_search_has(
+    List<SearchHas> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_server(List<Server> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_server_role(List<ServerRole> self, SseSerializer serializer);
+  void sse_encode_list_server_role(
+    List<ServerRole> self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_list_thread_item(List<ThreadItem> self, SseSerializer serializer);
+  void sse_encode_list_thread_item(
+    List<ThreadItem> self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_list_timeline_diff(List<TimelineDiff> self, SseSerializer serializer);
+  void sse_encode_list_timeline_diff(
+    List<TimelineDiff> self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_list_timeline_entry(List<TimelineEntry> self, SseSerializer serializer);
+  void sse_encode_list_timeline_entry(
+    List<TimelineEntry> self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_list_user_presence(List<UserPresence> self, SseSerializer serializer);
+  void sse_encode_list_user_presence(
+    List<UserPresence> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_login_options(LoginOptions self, SseSerializer serializer);
@@ -1359,10 +1635,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_mention(Mention self, SseSerializer serializer);
 
   @protected
-  void sse_encode_message_notification(MessageNotification self, SseSerializer serializer);
+  void sse_encode_message_notification(
+    MessageNotification self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_mutual_server(MutualServer self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_name_color(NameColor self, SseSerializer serializer);
 
   @protected
   void sse_encode_notify_level(NotifyLevel self, SseSerializer serializer);
@@ -1377,22 +1659,46 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_i_32(int? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_last_message(LastMessage? self, SseSerializer serializer);
+  void sse_encode_opt_box_autoadd_last_message(
+    LastMessage? self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_opt_box_autoadd_link_preview(LinkPreview? self, SseSerializer serializer);
+  void sse_encode_opt_box_autoadd_link_preview(
+    LinkPreview? self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_opt_box_autoadd_member_role(MemberRole? self, SseSerializer serializer);
+  void sse_encode_opt_box_autoadd_member_role(
+    MemberRole? self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_opt_box_autoadd_reply_preview(ReplyPreview? self, SseSerializer serializer);
+  void sse_encode_opt_box_autoadd_name_color(
+    NameColor? self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_opt_box_autoadd_thread_event(ThreadEvent? self, SseSerializer serializer);
+  void sse_encode_opt_box_autoadd_reply_preview(
+    ReplyPreview? self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_opt_box_autoadd_thread_summary(ThreadSummary? self, SseSerializer serializer);
+  void sse_encode_opt_box_autoadd_thread_event(
+    ThreadEvent? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_thread_summary(
+    ThreadSummary? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
@@ -1401,10 +1707,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_user_status(UserStatus? self, SseSerializer serializer);
+  void sse_encode_opt_box_autoadd_user_status(
+    UserStatus? self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_opt_list_prim_u_8_strict(Uint8List? self, SseSerializer serializer);
+  void sse_encode_opt_list_prim_u_8_strict(
+    Uint8List? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_pack_image(PackImage self, SseSerializer serializer);
@@ -1413,13 +1725,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_permission(Permission self, SseSerializer serializer);
 
   @protected
-  void sse_encode_presence_status(PresenceStatus self, SseSerializer serializer);
+  void sse_encode_presence_status(
+    PresenceStatus self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_preview_links(PreviewLinks self, SseSerializer serializer);
 
   @protected
-  void sse_encode_privacy_settings(PrivacySettings self, SseSerializer serializer);
+  void sse_encode_privacy_settings(
+    PrivacySettings self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_profile(Profile self, SseSerializer serializer);
@@ -1437,7 +1755,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_reaction(Reaction self, SseSerializer serializer);
 
   @protected
-  void sse_encode_record_string_string((String, String) self, SseSerializer serializer);
+  void sse_encode_record_string_string(
+    (String, String) self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_recovery(Recovery self, SseSerializer serializer);
@@ -1545,15 +1866,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 // Section: wire_class
 
 class RustLibWire implements BaseWire {
-  factory RustLibWire.fromExternalLibrary(ExternalLibrary lib) => RustLibWire(lib.ffiDynamicLibrary);
+  factory RustLibWire.fromExternalLibrary(ExternalLibrary lib) =>
+      RustLibWire(lib.ffiDynamicLibrary);
 
   /// Holds the symbol lookup function.
-  final ffi.Pointer<T> Function<T extends ffi.NativeType>(String symbolName) _lookup;
+  final ffi.Pointer<T> Function<T extends ffi.NativeType>(String symbolName)
+  _lookup;
 
   /// The symbols are looked up in [dynamicLibrary].
-  RustLibWire(ffi.DynamicLibrary dynamicLibrary) : _lookup = dynamicLibrary.lookup;
+  RustLibWire(ffi.DynamicLibrary dynamicLibrary)
+    : _lookup = dynamicLibrary.lookup;
 
-  void rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
+  void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
     ffi.Pointer<ffi.Void> ptr,
   ) {
     return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
@@ -1569,7 +1894,8 @@ class RustLibWire implements BaseWire {
       _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearchPtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 
-  void rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
+  void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
     ffi.Pointer<ffi.Void> ptr,
   ) {
     return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
@@ -1585,7 +1911,8 @@ class RustLibWire implements BaseWire {
       _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearchPtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 
-  void rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
+  void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
     ffi.Pointer<ffi.Void> ptr,
   ) {
     return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
@@ -1601,7 +1928,8 @@ class RustLibWire implements BaseWire {
       _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClientPtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 
-  void rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
+  void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
     ffi.Pointer<ffi.Void> ptr,
   ) {
     return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
@@ -1617,7 +1945,8 @@ class RustLibWire implements BaseWire {
       _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClientPtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 
-  void rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
+  void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
     ffi.Pointer<ffi.Void> ptr,
   ) {
     return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
@@ -1633,7 +1962,8 @@ class RustLibWire implements BaseWire {
       _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLoginPtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 
-  void rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
+  void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
     ffi.Pointer<ffi.Void> ptr,
   ) {
     return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
@@ -1649,7 +1979,8 @@ class RustLibWire implements BaseWire {
       _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLoginPtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 
-  void rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
+  void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
     ffi.Pointer<ffi.Void> ptr,
   ) {
     return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
@@ -1665,7 +1996,8 @@ class RustLibWire implements BaseWire {
       _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimelinePtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 
-  void rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
+  void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
     ffi.Pointer<ffi.Void> ptr,
   ) {
     return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
@@ -1681,7 +2013,8 @@ class RustLibWire implements BaseWire {
       _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimelinePtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 
-  void rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
+  void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
     ffi.Pointer<ffi.Void> ptr,
   ) {
     return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
@@ -1697,7 +2030,8 @@ class RustLibWire implements BaseWire {
       _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadListPtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 
-  void rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
+  void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
     ffi.Pointer<ffi.Void> ptr,
   ) {
     return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(

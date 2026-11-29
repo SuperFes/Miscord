@@ -5,9 +5,12 @@ import 'package:material_ui/material_ui.dart';
 
 import 'rust/api/client.dart';
 import 'rust/api/types.dart';
+import 'theme.dart';
+import 'themes.dart' show legible;
+import 'widgets/avatar.dart' show parseHexColor;
 
 /// Other people's profile cards, for the flair drawn around their names and
-/// avatars in lists: their decoration, theme and accent.
+/// avatars in lists: their decoration, theme, accent and name colour.
 ///
 /// Widgets ask with [of] as they build; a profile not seen yet, or seen too
 /// long ago, is fetched in the background, a few at a time, and listeners
@@ -95,7 +98,24 @@ class ProfileStore extends ChangeNotifier {
 bool _sameFlair(UserCard? a, UserCard? b) =>
     a?.avatarDecoration == b?.avatarDecoration &&
     a?.accentColor == b?.accentColor &&
-    (a?.themeColors.join() ?? '') == (b?.themeColors.join() ?? '');
+    (a?.themeColors.join() ?? '') == (b?.themeColors.join() ?? '') &&
+    a?.nameColor == b?.nameColor;
+
+/// The side of [name] meant for [background] (light names on dark themes,
+/// dark on light), or the other side when only that's set, made readable
+/// there; null for no colour.
+Color? nameColorOn(NameColor? name, Color background) {
+  if (name == null) return null;
+  final dark = background.computeLuminance() <= 0.4;
+  final hex = dark ? name.onDark ?? name.onLight : name.onLight ?? name.onDark;
+  final color = parseHexColor(hex);
+  return color == null ? null : legible(color, background);
+}
+
+/// The colour [userId] picked for their name, readable on the chat; null
+/// when they haven't picked one, or before their profile has come in.
+Color? personalNameColor(BuildContext context, String userId) =>
+    nameColorOn(ProfileScope.maybeOf(context)?.of(userId)?.nameColor, context.colors.chat);
 
 /// Hands a [ProfileStore] down to the widgets that draw people's flair.
 class ProfileScope extends InheritedNotifier<ProfileStore> {

@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../profiles.dart';
 import '../clock.dart';
 import '../media.dart';
 import '../rust/api/timeline_types.dart';
@@ -268,8 +269,13 @@ class _MessageTileState extends State<MessageTile> {
 
     final name = displayName(e.sender, e.senderName);
     final role = widget.grouped ? null : widget.actions.memberOf?.call(e.sender)?.role;
-    // Like Discord, a role colours the name; without one, a stable per-user colour.
-    final nameColor = role != null ? roleColor(context, role) : legible(userColor(e.sender), c.chat);
+    // Like Discord, a role colours the name; without one, the colour they
+    // picked (MSC4522), else a stable per-user colour.
+    final nameColor = role != null
+        ? roleColor(context, role)
+        : widget.grouped
+        ? c.text
+        : personalNameColor(context, e.sender) ?? legible(userColor(e.sender), c.chat);
     final body = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

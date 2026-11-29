@@ -395,6 +395,14 @@ pub struct UserStatus {
     pub text: String,
 }
 
+/// The colour someone wants their name in (MSC4522), `#rrggbb`: light for
+/// dark themes, dark for light themes. At least one is set.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NameColor {
+    pub on_dark: Option<String>,
+    pub on_light: Option<String>,
+}
+
 /// Everything a profile card shows; see `miscord_core::profiles`.
 #[derive(Debug, Clone)]
 pub struct UserCard {
@@ -410,6 +418,7 @@ pub struct UserCard {
     pub theme_colors: Vec<String>,
     /// A built-in avatar decoration's id.
     pub avatar_decoration: Option<String>,
+    pub name_color: Option<NameColor>,
     pub status: Option<UserStatus>,
     pub time_zone: Option<String>,
     /// Their time zone's offset from UTC now, for their local time.
@@ -428,6 +437,10 @@ impl From<miscord_core::profiles::UserCard> for UserCard {
             accent_color: c.accent_color,
             theme_colors: c.theme_colors,
             avatar_decoration: c.avatar_decoration,
+            name_color: c.name_color.map(|n| NameColor {
+                on_dark: n.on_dark,
+                on_light: n.on_light,
+            }),
             status: c.status.map(|s| UserStatus { emoji: s.emoji, text: s.text }),
             time_zone: c.time_zone,
             utc_offset_minutes: c.utc_offset_minutes,
@@ -445,6 +458,8 @@ pub enum ProfileEdit {
     /// Two `#rrggbb` colours, top then bottom; empty clears it.
     ThemeColors(Vec<String>),
     AvatarDecoration(Option<String>),
+    /// `None` clears it.
+    NameColor(Option<NameColor>),
     Status(Option<UserStatus>),
 }
 
@@ -458,6 +473,10 @@ impl From<ProfileEdit> for miscord_core::profiles::ProfileEdit {
             ProfileEdit::AccentColor(v) => Self::AccentColor(v),
             ProfileEdit::ThemeColors(v) => Self::ThemeColors(v),
             ProfileEdit::AvatarDecoration(v) => Self::AvatarDecoration(v),
+            ProfileEdit::NameColor(v) => Self::NameColor(v.map(|n| miscord_core::profiles::NameColor {
+                on_dark: n.on_dark,
+                on_light: n.on_light,
+            })),
             ProfileEdit::Status(v) => Self::Status(v.map(|s| Status { emoji: s.emoji, text: s.text })),
         }
     }

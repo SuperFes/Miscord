@@ -8215,6 +8215,18 @@ impl SseDecode for crate::api::types::MutualServer {
     }
 }
 
+impl SseDecode for crate::api::types::NameColor {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_onDark = <Option<String>>::sse_decode(deserializer);
+        let mut var_onLight = <Option<String>>::sse_decode(deserializer);
+        return crate::api::types::NameColor {
+            on_dark: var_onDark,
+            on_light: var_onLight,
+        };
+    }
+}
+
 impl SseDecode for crate::api::types::NotifyLevel {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -8288,6 +8300,17 @@ impl SseDecode for Option<crate::api::types::MemberRole> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<crate::api::types::MemberRole>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::types::NameColor> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::types::NameColor>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -8504,6 +8527,11 @@ impl SseDecode for crate::api::types::ProfileEdit {
                 return crate::api::types::ProfileEdit::AvatarDecoration(var_field0);
             }
             6 => {
+                let mut var_field0 =
+                    <Option<crate::api::types::NameColor>>::sse_decode(deserializer);
+                return crate::api::types::ProfileEdit::NameColor(var_field0);
+            }
+            7 => {
                 let mut var_field0 =
                     <Option<crate::api::types::UserStatus>>::sse_decode(deserializer);
                 return crate::api::types::ProfileEdit::Status(var_field0);
@@ -9161,6 +9189,7 @@ impl SseDecode for crate::api::types::UserCard {
         let mut var_accentColor = <Option<String>>::sse_decode(deserializer);
         let mut var_themeColors = <Vec<String>>::sse_decode(deserializer);
         let mut var_avatarDecoration = <Option<String>>::sse_decode(deserializer);
+        let mut var_nameColor = <Option<crate::api::types::NameColor>>::sse_decode(deserializer);
         let mut var_status = <Option<crate::api::types::UserStatus>>::sse_decode(deserializer);
         let mut var_timeZone = <Option<String>>::sse_decode(deserializer);
         let mut var_utcOffsetMinutes = <Option<i32>>::sse_decode(deserializer);
@@ -9174,6 +9203,7 @@ impl SseDecode for crate::api::types::UserCard {
             accent_color: var_accentColor,
             theme_colors: var_themeColors,
             avatar_decoration: var_avatarDecoration,
+            name_color: var_nameColor,
             status: var_status,
             time_zone: var_timeZone,
             utc_offset_minutes: var_utcOffsetMinutes,
@@ -10457,6 +10487,24 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::MutualServer>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::NameColor {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.on_dark.into_into_dart().into_dart(),
+            self.on_light.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::types::NameColor {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::NameColor>
+    for crate::api::types::NameColor
+{
+    fn into_into_dart(self) -> crate::api::types::NameColor {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::types::NotifyLevel {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
@@ -10636,8 +10684,11 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::ProfileEdit {
             crate::api::types::ProfileEdit::AvatarDecoration(field0) => {
                 [5.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::types::ProfileEdit::Status(field0) => {
+            crate::api::types::ProfileEdit::NameColor(field0) => {
                 [6.into_dart(), field0.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::types::ProfileEdit::Status(field0) => {
+                [7.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
             _ => {
                 unimplemented!("");
@@ -11361,6 +11412,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::UserCard {
             self.accent_color.into_into_dart().into_dart(),
             self.theme_colors.into_into_dart().into_dart(),
             self.avatar_decoration.into_into_dart().into_dart(),
+            self.name_color.into_into_dart().into_dart(),
             self.status.into_into_dart().into_dart(),
             self.time_zone.into_into_dart().into_dart(),
             self.utc_offset_minutes.into_into_dart().into_dart(),
@@ -12267,6 +12319,14 @@ impl SseEncode for crate::api::types::MutualServer {
     }
 }
 
+impl SseEncode for crate::api::types::NameColor {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<String>>::sse_encode(self.on_dark, serializer);
+        <Option<String>>::sse_encode(self.on_light, serializer);
+    }
+}
+
 impl SseEncode for crate::api::types::NotifyLevel {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -12340,6 +12400,16 @@ impl SseEncode for Option<crate::api::types::MemberRole> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <crate::api::types::MemberRole>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::types::NameColor> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::types::NameColor>::sse_encode(value, serializer);
         }
     }
 }
@@ -12532,8 +12602,12 @@ impl SseEncode for crate::api::types::ProfileEdit {
                 <i32>::sse_encode(5, serializer);
                 <Option<String>>::sse_encode(field0, serializer);
             }
-            crate::api::types::ProfileEdit::Status(field0) => {
+            crate::api::types::ProfileEdit::NameColor(field0) => {
                 <i32>::sse_encode(6, serializer);
+                <Option<crate::api::types::NameColor>>::sse_encode(field0, serializer);
+            }
+            crate::api::types::ProfileEdit::Status(field0) => {
+                <i32>::sse_encode(7, serializer);
                 <Option<crate::api::types::UserStatus>>::sse_encode(field0, serializer);
             }
             _ => {
@@ -13049,6 +13123,7 @@ impl SseEncode for crate::api::types::UserCard {
         <Option<String>>::sse_encode(self.accent_color, serializer);
         <Vec<String>>::sse_encode(self.theme_colors, serializer);
         <Option<String>>::sse_encode(self.avatar_decoration, serializer);
+        <Option<crate::api::types::NameColor>>::sse_encode(self.name_color, serializer);
         <Option<crate::api::types::UserStatus>>::sse_encode(self.status, serializer);
         <Option<String>>::sse_encode(self.time_zone, serializer);
         <Option<i32>>::sse_encode(self.utc_offset_minutes, serializer);

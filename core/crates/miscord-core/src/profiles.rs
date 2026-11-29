@@ -4,7 +4,8 @@
 //! Where a proposal names a field, we write it under the proposal's unstable
 //! key and read the stable `m.*` key too, so other clients that follow the
 //! same proposals see the same profile: bio (MSC4440), banner (MSC4427),
-//! pronouns (MSC4247) and status (MSC4426). Time zone is the spec's `m.tz`.
+//! pronouns (MSC4247), status (MSC4426) and name colour (MSC4522). Time
+//! zone is the spec's `m.tz`.
 //! What only Miscord has, the accent colour, profile theme and avatar
 //! decoration, lives under `com.miscord.*`; other clients ignore it.
 //! Profiles saved by older Miscords under `com.miscord.*` names are still
@@ -54,6 +55,11 @@ const STATUS: Field = Field {
     stable: Some("m.status"),
     legacy: None,
 };
+const NAME_COLOR: Field = Field {
+    write: "eu.she-a.color",
+    stable: Some("m.color_preference"),
+    legacy: None,
+};
 pub const ACCENT: &str = "com.miscord.accent_color";
 /// `["#primary", "#accent"]`: the card's gradient, top to bottom.
 pub const THEME: &str = "com.miscord.profile_theme";
@@ -74,6 +80,17 @@ pub struct Status {
     pub text: String,
 }
 
+/// The colour someone wants their name in (MSC4522): one for dark themes,
+/// which should be light, and one for light themes, which should be dark.
+/// Either may be missing; at least one is there.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct NameColor {
+    /// `#rrggbb`.
+    pub on_dark: Option<String>,
+    /// `#rrggbb`.
+    pub on_light: Option<String>,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct UserCard {
     pub user_id: String,
@@ -88,6 +105,7 @@ pub struct UserCard {
     pub theme_colors: Vec<String>,
     /// A built-in avatar decoration's id.
     pub avatar_decoration: Option<String>,
+    pub name_color: Option<NameColor>,
     pub status: Option<Status>,
     /// IANA name, such as `Europe/Berlin`.
     pub time_zone: Option<String>,
@@ -107,6 +125,23 @@ fn text(value: Option<&Value>) -> Option<String> {
 pub fn color(value: &str) -> Option<String> {
     let hex = value.trim().strip_prefix('#')?;
     (hex.len() == 6 && hex.chars().all(|c| c.is_ascii_hexdigit())).then(|| format!("#{}", hex.to_ascii_lowercase()))
+}
+
+/// `#rgb` or `#rrggbb`, as MSC4522 allows, as `#rrggbb`.
+fn short_or_long_color(value: &str) -> Option<String> {
+    let hex = value.trim().strip_prefix('#')?;
+    if hex.len() == 3 {
+        color(&format!("#{}", hex.chars().flat_map(|c| [c, c]).collect::<String>()))
+    } else {
+        color(value)
+    }
+}
+
+fn name_color(value: Option<Value>) -> Option<NameColor> {
+    let value = value?;
+    let side = |key| value.get(key).and_then(Value::as_str).and_then(short_or_long_color);
+    let (on_dark, on_light) = (side("on_dark"), side("on_light"));
+    (on_dark.is_some() || on_light.is_some()).then_some(NameColor { on_dark, on_light })
 }
 
 /// Exactly two `#rrggbb` colours, or none.
@@ -210,6 +245,7 @@ pub fn card(user_id: &str, get: impl Fn(&str) -> Option<Value>) -> UserCard {
         accent_color: get(ACCENT).as_ref().and_then(Value::as_str).and_then(color),
         theme_colors: theme(get(THEME).as_ref()),
         avatar_decoration: get(DECORATION).as_ref().and_then(Value::as_str).and_then(decoration_id),
+        name_color: name_color(NAME_COLOR.read(&get)),
         status,
         utc_offset_minutes: time_zone.as_deref().and_then(utc_offset_minutes),
         time_zone,
@@ -244,6 +280,8 @@ pub enum ProfileEdit {
     /// Two `#rrggbb` colours, top then bottom; empty clears it.
     ThemeColors(Vec<String>),
     AvatarDecoration(Option<String>),
+    /// Each side `#rrggbb`; `None`, or both sides empty, clears it.
+    NameColor(Option<NameColor>),
     Status(Option<Status>),
 }
 
@@ -314,6 +352,25 @@ pub async fn edit(client: &Client, edit: ProfileEdit) -> Result<()> {
                 None => None,
             };
             set(client, DECORATION, id.map(Value::String)).await
+        }
+        ProfileEdit::NameColor(name) => {
+            let side = |c: Option<String>| match trimmed(c) {
+                Some(c) => short_or_long_color(&c)
+                    .map(Some)
+                    .ok_or_else(|| Error::Profile(format!("{c} isn't a #rrggbb colour"))),
+                None => Ok(None),
+            };
+            let (on_dark, on_light) = match name {
+                Some(n) => (side(n.on_dark)?, side(n.on_light)?),
+                None => (None, None),
+            };
+            let value = (on_dark.is_some() || on_light.is_some()).then(|| {
+                let mut sides = serde_json::Map::new();
+                sides.extend(on_dark.map(|c| ("on_dark".to_owned(), Value::String(c))));
+                sides.extend(on_light.map(|c| ("on_light".to_owned(), Value::String(c))));
+                Value::Object(sides)
+            });
+            set_field(client, &NAME_COLOR, value).await
         }
         ProfileEdit::Status(status) => {
             let status = status
@@ -400,6 +457,7 @@ mod tests {
             "com.miscord.profile_theme": ["#112233", "#AABBCC"],
             "com.miscord.avatar_decoration": "aurora",
             "org.matrix.msc4426.status": { "emoji": "🎮", "text": "raiding" },
+            "eu.she-a.color": { "on_dark": "#FFD9F5", "on_light": "#400" },
             "m.tz": "Europe/Berlin",
         }));
         assert_eq!(c.display_name.as_deref(), Some("Ada"));
@@ -409,6 +467,13 @@ mod tests {
         assert_eq!(c.accent_color.as_deref(), Some("#ff8800"));
         assert_eq!(c.theme_colors, ["#112233", "#aabbcc"]);
         assert_eq!(c.avatar_decoration.as_deref(), Some("aurora"));
+        assert_eq!(
+            c.name_color,
+            Some(NameColor {
+                on_dark: Some("#ffd9f5".into()),
+                on_light: Some("#440000".into())
+            })
+        );
         assert_eq!(
             c.status,
             Some(Status {
@@ -430,11 +495,15 @@ mod tests {
             "m.banner_url": "mxc://x/stable",
             "chat.commet.profile_banner": "mxc://x/unstable",
             "m.status": { "emoji": "🌴", "text": "away" },
+            "m.color_preference": { "on_dark": "#82f2a3" },
+            "eu.she-a.color": { "on_dark": "#ffffff", "on_light": "#000000" },
         }));
         assert_eq!(c.pronouns.as_deref(), Some("it/its, she/her"));
         assert_eq!(c.bio.as_deref(), Some("stable"));
         assert_eq!(c.banner_url.as_deref(), Some("mxc://x/stable"));
         assert_eq!(c.status.map(|s| s.text).as_deref(), Some("away"));
+        let name = c.name_color.unwrap();
+        assert_eq!((name.on_dark.as_deref(), name.on_light), (Some("#82f2a3"), None));
     }
 
     #[test]
@@ -465,9 +534,11 @@ mod tests {
             "com.miscord.avatar_decoration": "../../etc",
             "org.matrix.msc4426.status": { "emoji": " ", "text": "" },
             "m.tz": "Mars/Olympus",
+            "eu.she-a.color": { "on_dark": "pink", "on_light": "#12345" },
         }));
         assert_eq!((c.accent_color, c.status, c.utc_offset_minutes), (None, None, None));
         assert!(c.theme_colors.is_empty(), "a theme needs both colours");
         assert_eq!(c.avatar_decoration, None);
+        assert_eq!(c.name_color, None);
     }
 }

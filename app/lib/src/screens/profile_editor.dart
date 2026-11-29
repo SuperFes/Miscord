@@ -4,9 +4,11 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../profiles.dart' show nameColorOn;
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
+import '../themes.dart' show legible;
 import '../widgets/avatar.dart';
 import '../widgets/decorations.dart';
 import '../widgets/emoji_picker.dart';
@@ -30,6 +32,19 @@ const themeSwatches = [
   ('Ember', ['#c31432', '#f5af19']),
   ('Nebula', ['#3a1c71', '#d76d77']),
   ('Steel', ['#5a6b7d', '#1f262e']),
+];
+
+/// Ready-made name colours: a light one for dark themes and a dark one for
+/// light themes, each pair the same hue.
+const nameColorSwatches = [
+  ('Rose', NameColor(onDark: '#ff9ccf', onLight: '#a8125f')),
+  ('Coral', NameColor(onDark: '#ff8f80', onLight: '#b3261e')),
+  ('Peach', NameColor(onDark: '#ffb38a', onLight: '#a84300')),
+  ('Gold', NameColor(onDark: '#ffd866', onLight: '#8a6100')),
+  ('Spring', NameColor(onDark: '#7ff2b0', onLight: '#0d7a44')),
+  ('Teal', NameColor(onDark: '#6ff0e0', onLight: '#00756b')),
+  ('Sky', NameColor(onDark: '#8fd3ff', onLight: '#0b5f99')),
+  ('Lavender', NameColor(onDark: '#c9a8ff', onLight: '#5b2bd1')),
 ];
 
 /// Matches `BIO_MAX` in `miscord_core::profiles`.
@@ -77,6 +92,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
   String? _accent;
   List<String> _theme = const [];
   String? _decoration;
+  NameColor? _nameColor;
   _Picture? _avatar;
   _Picture? _banner;
 
@@ -124,6 +140,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
     _accentText.text = _accent ?? '';
     _theme = card?.themeColors ?? const [];
     _decoration = card?.avatarDecoration;
+    _nameColor = card?.nameColor;
     _avatar = null;
     _banner = null;
   }
@@ -148,6 +165,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
         if (_accent != saved.accentColor) ProfileEdit.accentColor(_accent),
         if (!listEquals(_theme, saved.themeColors)) ProfileEdit.themeColors(_theme),
         if (_decoration != saved.avatarDecoration) ProfileEdit.avatarDecoration(_decoration),
+        if (_nameColor != saved.nameColor) ProfileEdit.nameColor(_nameColor),
         if (status?.emoji != saved.status?.emoji || status?.text != saved.status?.text) ProfileEdit.status(status),
       ],
     ];
@@ -229,6 +247,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
       accentColor: _accent,
       themeColors: _theme,
       avatarDecoration: _decoration,
+      nameColor: _nameColor,
       status: status,
       timeZone: saved?.timeZone,
       utcOffsetMinutes: saved?.utcOffsetMinutes,
@@ -411,6 +430,14 @@ class _ProfileEditorState extends State<ProfileEditor> {
           value: _accent,
           text: _accentText,
           onChanged: (hex) => setState(() => _accent = hex),
+        ),
+        label('NAME COLOUR', hint: 'Your name in chats, unless a role colours it'),
+        NameColorPicker(
+          enabled: extras,
+          userId: _me,
+          name: displayName(_me, _value(_name)),
+          value: _nameColor,
+          onChanged: (color) => setState(() => _nameColor = color),
         ),
         label('PROFILE THEME', hint: 'Two colours down your card'),
         ThemeColorsPicker(enabled: extras, value: _theme, onChanged: (colors) => setState(() => _theme = colors)),
@@ -682,6 +709,172 @@ class _ThemeColorsPickerState extends State<ThemeColorsPicker> {
               box(_top, 'Top'),
               Icon(Icons.arrow_downward_rounded, size: 16, color: c.textFaint),
               box(_bottom, 'Bottom'),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Ready-made name colours, "none", and boxes for your own, with your name
+/// shown on a dark and a light background.
+class NameColorPicker extends StatefulWidget {
+  const NameColorPicker({
+    super.key,
+    required this.enabled,
+    required this.userId,
+    required this.name,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final bool enabled;
+
+  /// You, for the colour your name has without one of its own.
+  final String userId;
+
+  /// Your display name, for the samples.
+  final String name;
+  final NameColor? value;
+  final ValueChanged<NameColor?> onChanged;
+
+  @override
+  State<NameColorPicker> createState() => _NameColorPickerState();
+}
+
+class _NameColorPickerState extends State<NameColorPicker> {
+  final _onDark = TextEditingController();
+  final _onLight = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _fill();
+  }
+
+  @override
+  void didUpdateWidget(NameColorPicker old) {
+    super.didUpdateWidget(old);
+    if (old.value != widget.value && widget.value != _typed) _fill();
+  }
+
+  void _fill() {
+    _onDark.text = widget.value?.onDark ?? '';
+    _onLight.text = widget.value?.onLight ?? '';
+  }
+
+  /// What the boxes hold: null when both are empty, and the boxes are left
+  /// alone (`false`) while either holds something that isn't a colour yet.
+  Object? get _typed {
+    String? side(TextEditingController box) => box.text.trim().isEmpty ? null : box.text.trim().toLowerCase();
+    final (dark, light) = (side(_onDark), side(_onLight));
+    if (dark == null && light == null) return null;
+    final ok = [dark, light].nonNulls.every(AccentPicker._hex.hasMatch);
+    return ok ? NameColor(onDark: dark, onLight: light) : false;
+  }
+
+  @override
+  void dispose() {
+    _onDark.dispose();
+    _onLight.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    void pick(NameColor? color) {
+      widget.onChanged(color);
+      setState(_fill);
+    }
+
+    Widget swatch(String name, NameColor? color) {
+      final selected = widget.value == color;
+      final shown = parseHexColor(dark ? color?.onDark : color?.onLight);
+      return Tooltip(
+        message: name,
+        child: InkWell(
+          onTap: widget.enabled ? () => pick(color) : null,
+          customBorder: const CircleBorder(),
+          child: Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              color: shown ?? c.sidebar,
+              shape: BoxShape.circle,
+              border: Border.all(color: selected ? c.text : c.border, width: selected ? 2.5 : 1),
+            ),
+            child: shown == null ? Icon(Icons.block_rounded, size: 16, color: c.textFaint) : null,
+          ),
+        ),
+      );
+    }
+
+    Widget box(TextEditingController controller, String hint) => SizedBox(
+      width: 110,
+      child: TextField(
+        controller: controller,
+        enabled: widget.enabled,
+        decoration: InputDecoration(
+          hintText: hint,
+          isDense: true,
+          filled: true,
+          fillColor: c.sidebar,
+          border: ShapeInputBorder(context.shapes.field()),
+        ),
+        onChanged: (_) {
+          switch (_typed) {
+            case final NameColor color:
+              widget.onChanged(color);
+            case null:
+              widget.onChanged(null);
+          }
+          setState(() {});
+        },
+      ),
+    );
+
+    // How the name looks to people on dark and light themes.
+    Widget sample(Color background) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: ShapeDecoration(
+        color: background,
+        shape: context.shapes.control(8).copyWith(side: BorderSide(color: c.border)),
+      ),
+      child: Text(
+        widget.name,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          color: nameColorOn(widget.value, background) ?? legible(userColor(widget.userId), background),
+          fontWeight: FontWeight.w600,
+          fontSize: 15,
+        ),
+      ),
+    );
+
+    return Opacity(
+      opacity: widget.enabled ? 1 : 0.5,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [swatch('No colour', null), for (final (name, color) in nameColorSwatches) swatch(name, color)],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              box(_onDark, 'On dark'),
+              box(_onLight, 'On light'),
+              sample(const Color(0xFF313338)),
+              sample(const Color(0xFFFFFFFF)),
             ],
           ),
         ],
