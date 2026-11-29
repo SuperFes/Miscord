@@ -50,3 +50,10 @@ cd app && flutter test --update-goldens test/screenshots
 
 Pushing a `v*` tag builds AppImages and Android APKs and drafts a GitHub
 release; see [.github/RELEASING.md](.github/RELEASING.md).
+
+## License
+
+Miscord is under the [MIT License](LICENSE). The Inter font is under the
+SIL Open Font License (`app/assets/fonts/Inter-LICENSE.txt`), and the
+bundled colour themes come from the NED editor, most of them after MIT
+licensed upstream themes (Nord, Dracula, Catppuccin, Solarized and others).
