@@ -22,6 +22,21 @@ typedef RoomPlace = ({String? channel, String? server});
   return (title: '${n.senderName} ($where)', body: n.body, conversation: where);
 }
 
+/// What a tapped notification opens: its room, and the message and thread
+/// it was about.
+typedef NotificationTarget = ({String room, String? event, String? thread});
+
+/// A notification's payload: room, message and thread, a line each.
+String encodeTarget(MessageNotification n) => [n.roomId, n.eventId ?? '', n.threadRoot ?? ''].join('\n');
+
+/// The target in a payload; older ones are just the room.
+NotificationTarget? decodeTarget(String? payload) {
+  if (payload == null || payload.isEmpty) return null;
+  final parts = payload.split('\n');
+  String? part(int i) => i < parts.length && parts[i].isNotEmpty ? parts[i] : null;
+  return (room: parts.first, event: part(1), thread: part(2));
+}
+
 /// Stable per-room ID, so a room's newest message replaces its last one.
 int notificationId(String roomId) => roomId.hashCode & 0x7fffffff;
 
@@ -29,8 +44,8 @@ int notificationId(String roomId) => roomId.hashCode & 0x7fffffff;
 abstract interface class Notifier {
   Future<void> show(MessageNotification n, RoomPlace place, {Uint8List? avatar});
 
-  /// The room of the notification that launched the app, if one did.
-  Future<String?> launchRoom();
+  /// What the notification that launched the app was about, if one did.
+  Future<NotificationTarget?> launchTarget();
 
   /// Rooms with a notification showing, including ones a background check
   /// put up before the app opened.
@@ -52,9 +67,12 @@ class SystemNotifier implements Notifier {
   static const _keep = 6;
 
   /// Null where notifications aren't set up (web, tests) or the system
-  /// refused. [onOpen] gets the room ID of a tapped notification. Background
+  /// refused. [onOpen] gets what a tapped notification was about. Background
   /// tasks pass [askPermission] false: there's no screen to ask on.
-  static Future<SystemNotifier?> create({required ValueChanged<String> onOpen, bool askPermission = true}) async {
+  static Future<SystemNotifier?> create({
+    required ValueChanged<NotificationTarget> onOpen,
+    bool askPermission = true,
+  }) async {
     if (kIsWeb || !(Platform.isLinux || Platform.isAndroid || Platform.isMacOS || Platform.isWindows)) return null;
     final plugin = FlutterLocalNotificationsPlugin();
     try {
@@ -70,7 +88,7 @@ class SystemNotifier implements Notifier {
           ),
         ),
         onDidReceiveNotificationResponse: (response) {
-          if (response.payload case final roomId? when roomId.isNotEmpty) onOpen(roomId);
+          if (decodeTarget(response.payload) case final target?) onOpen(target);
         },
       );
       if (ok == false) return null;
@@ -132,16 +150,15 @@ class SystemNotifier implements Notifier {
       title: title,
       body: body,
       notificationDetails: details,
-      payload: n.roomId,
+      payload: encodeTarget(n),
     );
   }
 
   @override
-  Future<String?> launchRoom() async {
+  Future<NotificationTarget?> launchTarget() async {
     final details = await _plugin.getNotificationAppLaunchDetails();
     if (details == null || !details.didNotificationLaunchApp) return null;
-    final room = details.notificationResponse?.payload;
-    return room == null || room.isEmpty ? null : room;
+    return decodeTarget(details.notificationResponse?.payload);
   }
 
   @override
@@ -150,7 +167,7 @@ class SystemNotifier implements Notifier {
       final active = await _plugin.getActiveNotifications();
       return [
         for (final n in active)
-          if (n.payload case final room? when room.isNotEmpty) room,
+          if (decodeTarget(n.payload) case final target?) target.room,
       ];
     } catch (_) {
       // Not every platform can list them.

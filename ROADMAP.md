@@ -145,8 +145,9 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
       the channel and show as a chip under the message (count, newest reply),
       "Create thread" on any message, the thread beside the channel (its own
       page on a phone), and a thread list per channel from the header
-  - [ ] Notifications for thread replies open the thread, not just the
-        channel; unread and mention dots on threads and in the thread list
+  - [x] Notifications for thread replies open the thread, not just the
+        channel
+  - [ ] Unread and mention dots on threads and in the thread list
   - [ ] Follow / unfollow threads (MSC4306 thread subscriptions), so
         followed threads notify like Discord's
 - [x] **Pinned messages** (`m.room.pinned_events`) with a header button: a

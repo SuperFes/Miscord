@@ -840,6 +840,9 @@ class FakeClient implements MiscordClient {
   Stream<ServerList> watchServers() => Stream.value(sampleServers);
 
   @override
+  Stream<MessageNotification> watchNotifications() => const Stream.empty();
+
+  @override
   Stream<Security> watchSecurity() => Stream.value(const Security(verified: true, recovery: Recovery.enabled));
 
   @override

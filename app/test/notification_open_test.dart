@@ -1,0 +1,107 @@
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/notifications.dart';
+import 'package:miscord/src/rust/api/types.dart';
+import 'package:miscord/src/screens/home_screen.dart';
+import 'package:miscord/src/theme.dart';
+import 'package:miscord/src/timeline/room_view.dart';
+import 'package:miscord/src/timeline/threads.dart';
+
+import 'screenshots/fake_client.dart';
+
+class _Notifier implements Notifier {
+  _Notifier(this.launch);
+
+  final NotificationTarget? launch;
+
+  @override
+  Future<void> show(MessageNotification n, RoomPlace place, {Uint8List? avatar}) async {}
+
+  @override
+  Future<NotificationTarget?> launchTarget() async => launch;
+
+  @override
+  Future<List<String>> showing() async => const [];
+
+  @override
+  Future<void> clear(String roomId) async {}
+}
+
+MessageNotification _n({String? event, String? thread}) => MessageNotification(
+  roomId: '!miscord',
+  eventId: event,
+  senderId: '@kai:example.org',
+  senderName: 'Kai',
+  isDirect: false,
+  body: 'hi',
+  highlight: false,
+  invite: false,
+  timestamp: BigInt.one,
+  threadRoot: thread,
+);
+
+Future<ValueChanged<NotificationTarget>> _home(WidgetTester tester, {NotificationTarget? launch}) async {
+  tester.view.physicalSize = const Size(1440, 900);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  late ValueChanged<NotificationTarget> open;
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: buildTheme(Brightness.dark).copyWith(platform: TargetPlatform.linux),
+      home: HomeScreen(
+        client: FakeClient(),
+        media: FixtureMedia(),
+        onSessionChanged: () {},
+        onLogout: () {},
+        notifications: ({required onOpen}) async {
+          open = onOpen;
+          return _Notifier(launch);
+        },
+      ),
+    ),
+  );
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+  return open;
+}
+
+void main() {
+  test('a payload carries the room, message and thread', () {
+    expect(decodeTarget(encodeTarget(_n(event: r'$e', thread: r'$t'))), (
+      room: '!miscord',
+      event: r'$e',
+      thread: r'$t',
+    ));
+    expect(decodeTarget(encodeTarget(_n(event: r'$e'))), (room: '!miscord', event: r'$e', thread: null));
+    expect(decodeTarget('!old'), (room: '!old', event: null, thread: null), reason: 'from before threads');
+    expect(decodeTarget(''), isNull);
+  });
+
+  testWidgets('a thread reply\'s notification opens the thread', (tester) async {
+    final open = await _home(tester);
+    open((room: '!miscord', event: r'$reply', thread: r'$t1'));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(tester.widget<RoomView>(find.byType(RoomView)).roomId, '!miscord');
+    expect(find.byType(ThreadPanel), findsOneWidget);
+  });
+
+  testWidgets('a channel message\'s notification opens the channel', (tester) async {
+    final open = await _home(tester);
+    open((room: '!general', event: r'$msg', thread: null));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(tester.widget<RoomView>(find.byType(RoomView)).roomId, '!general');
+    expect(find.byType(ThreadPanel), findsNothing);
+  });
+
+  testWidgets('a thread reply that launched the app opens the thread', (tester) async {
+    await _home(tester, launch: (room: '!miscord', event: r'$reply', thread: r'$t1'));
+    expect(find.byType(ThreadPanel), findsOneWidget);
+  });
+}

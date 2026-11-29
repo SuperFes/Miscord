@@ -106,7 +106,7 @@ class HomeScreen extends StatefulWidget {
 
   /// Sets up system notifications; it gets the handler for a tapped one.
   /// None without it.
-  final Future<Notifier?> Function({required ValueChanged<String> onOpen})? notifications;
+  final Future<Notifier?> Function({required ValueChanged<NotificationTarget> onOpen})? notifications;
 
   /// Remembers where the user was, to open there next time. Without it,
   /// the app opens on Home.
@@ -382,26 +382,26 @@ class _HomeScreenState extends State<HomeScreen> {
     final create = widget.notifications;
     if (create == null) return;
     unawaited(resumeDelivery(widget.client).catchError((Object e) => debugPrint('background delivery: $e')));
-    final notifier = await create(onOpen: _openRoomById);
+    final notifier = await create(onOpen: _openTarget);
     if (notifier == null || !mounted) return;
     _notifier = notifier;
     _notificationSub = widget.client.watchNotifications().listen(_onNotification);
     // Shown by a background check while the app was closed.
     _notified.addAll(await notifier.showing());
-    _launchRoom = await notifier.launchRoom();
+    _launchTarget = await notifier.launchTarget();
     _openLaunchRoom();
     _clearReadNotifications();
   }
 
   /// The room whose notification launched the app, opened once the server
   /// list has arrived.
-  String? _launchRoom;
+  NotificationTarget? _launchTarget;
 
   void _openLaunchRoom() {
-    final room = _launchRoom;
-    if (room == null || _list == null) return;
-    _launchRoom = null;
-    _openRoomById(room);
+    final target = _launchTarget;
+    if (target == null || _list == null) return;
+    _launchTarget = null;
+    _openTarget(target);
   }
 
   Future<void> _onNotification(MessageNotification n) async {
@@ -634,11 +634,23 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _openMention(Mention m) => _openMessage(m.message);
 
-  /// Opens a message's room and shows it: in its thread if it's in one.
-  void _openMessage(MessageNotification m) {
-    _openRoomById(m.roomId);
+  void _openMessage(MessageNotification m) => _openAt(m.roomId, eventId: m.eventId, thread: m.threadRoot);
+
+  /// A tapped notification: a thread reply opens its thread; anything else
+  /// opens the room where the user was reading.
+  void _openTarget(NotificationTarget t) {
+    if (t.thread != null) {
+      _openAt(t.room, eventId: t.event, thread: t.thread);
+    } else {
+      _openRoomById(t.room);
+    }
+  }
+
+  /// Opens a room and shows a message in it: in its thread if it's in one.
+  void _openAt(String roomId, {String? eventId, String? thread}) {
+    _openRoomById(roomId);
     final open = _room;
-    if (open != null && open.roomId == m.roomId) {
+    if (open != null && open.roomId == roomId) {
       _openRoom(
         _OpenRoom(
           roomId: open.roomId,
@@ -649,8 +661,8 @@ class _HomeScreenState extends State<HomeScreen> {
           serverId: open.serverId,
           direct: open.direct,
           group: open.group,
-          thread: m.threadRoot,
-          reveal: m.eventId == null ? null : Reveal(m.eventId!),
+          thread: thread,
+          reveal: eventId == null ? null : Reveal(eventId),
         ),
       );
     }
