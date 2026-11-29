@@ -77,8 +77,6 @@ What's missing before Miscord can replace another client for everyday chat.
         only IDs, the phone fetches and decrypts), periodic checks (every
         15 min, the default / hourly / a few times a day), or only while
         open. A background check shares the app's session if it's running
-  - [ ] FCM for phones without a distributor, once there's a Firebase
-        project and a push gateway to run
   - [x] Show server and channel names in background notifications, found
         from the stored spaces (through categories)
   - [ ] Settings: quiet hours, keywords, default levels for DMs and group
@@ -247,15 +245,29 @@ gets as close as it can and says what's different.
 
 ## 6. Platforms and release
 
-- [~] Mobile push: UnifiedPush on Android (done); FCM and APNs on iOS to come
+- [~] Mobile push: UnifiedPush on Android (done), APNs on iOS to come. No
+      Firebase/Google Play Services: Android stays free of Google
 - [x] Background sync and notification handling on Android
 - [ ] System tray, start minimised, deep links (`matrix:` and matrix.to)
 - [ ] Themes: light theme, accent colour choice (Armada-style pink, etc.)
 - [ ] Accessibility (screen readers, contrast, scaling) and translations
 - [x] Release builds: AppImage (x86_64, aarch64) and signed Android APKs,
       drafted as a GitHub release from a `v*` tag
-- [ ] More packaging: Flatpak, Windows installer, macOS dmg,
-      Play Store/F-Droid, TestFlight
+- [ ] What's new: a card on the first launch after an update, and the
+      notes for this version in Settings → About. Bundled with the app (no
+      fetch), written once and used for the GitHub release too
+- [ ] Update check for the AppImage: at most once a day, can be turned off,
+      a banner with the notes and a link to the release
+- [ ] AppImage updates in place: update info and `.zsync` files from
+      appimagetool (delta downloads; Gear Lever/AppImageLauncher see it),
+      releases signed with our key and checked before swapping, an atomic
+      replace next to `$APPIMAGE` and a restart when the person's ready.
+      Left to the file's manager when it isn't ours to write
+- [ ] Android through IzzyOnDroid (takes our signed APKs from the GitHub
+      releases, so installs keep updating); F-Droid's main repository later
+      (they build and sign it themselves, so it's a separate install).
+      Obtainium works now. No Play Store
+- [ ] More packaging: Flatpak, Windows installer, macOS dmg, TestFlight
 - [ ] A real app icon (Linux uses a placeholder, Android/iOS/macOS still
       have Flutter's)
 - [x] CI: Rust tests and clippy, Flutter analyze and tests with screenshot
