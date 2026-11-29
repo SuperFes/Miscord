@@ -49,6 +49,9 @@ class _SwipePanesState extends State<SwipePanes> with SingleTickerProviderStateM
   );
   bool _dragging = false;
 
+  /// Holds whatever has focus in the conversation, such as the composer.
+  final _chatFocus = FocusNode(debugLabel: 'conversation', canRequestFocus: false, skipTraversal: true);
+
   /// A swipe left that started with the conversation in front: it doesn't
   /// move the panes; past [_sidePanelSwipe] it opens the side panel.
   double? _leftward;
@@ -58,18 +61,22 @@ class _SwipePanesState extends State<SwipePanes> with SingleTickerProviderStateM
   @override
   void didUpdateWidget(SwipePanes old) {
     super.didUpdateWidget(old);
-    if (!_dragging) _settle(_wantsChat);
+    // Only a change of side moves the panes: the keyboard opening rebuilds
+    // this too, and settling then would take its focus away again.
+    if (!_dragging && _wantsChat != (old.showChat && old.chat != null)) _settle(_wantsChat);
   }
 
   @override
   void dispose() {
+    _chatFocus.dispose();
     _shown.dispose();
     super.dispose();
   }
 
   void _settle(bool chat) {
     // The keyboard shouldn't stay up for a conversation slid away.
-    if (!chat) FocusManager.instance.primaryFocus?.unfocus();
+    // Fields elsewhere, like a dialog's, keep theirs.
+    if (!chat && _chatFocus.hasFocus) FocusManager.instance.primaryFocus?.unfocus();
     _shown.animateTo(chat ? 1 : 0, curve: Curves.easeOutCubic);
   }
 
@@ -138,7 +145,7 @@ class _SwipePanesState extends State<SwipePanes> with SingleTickerProviderStateM
                               if (t < 1) BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 12),
                             ],
                           ),
-                          child: chat,
+                          child: Focus(focusNode: _chatFocus, child: chat),
                         ),
                       ),
                     ),

@@ -74,6 +74,36 @@ void main() {
     expect(find.widgetWithText(TextField, 'half a thought'), findsOneWidget);
   });
 
+  testWidgets('the keyboard opening for a dialog over the channel list stays open', (tester) async {
+    await _phone(tester);
+    await tester.flingFrom(const Offset(100, 400), const Offset(250, 0), 1500);
+    await _settle(tester);
+    showDialog<void>(
+      context: tester.element(find.byType(ChannelList)),
+      builder: (_) => const AlertDialog(content: TextField(key: Key('name'))),
+    );
+    await _settle(tester);
+    await tester.tap(find.byKey(const Key('name')));
+    await tester.pump();
+    // The keyboard rises, and everything under it rebuilds.
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    await _settle(tester);
+    final field = tester.widget<EditableText>(
+      find.descendant(of: find.byKey(const Key('name')), matching: find.byType(EditableText)),
+    );
+    expect(field.focusNode.hasFocus, isTrue);
+  });
+
+  testWidgets('the keyboard goes down with the conversation swiped away', (tester) async {
+    await _phone(tester);
+    await tester.showKeyboard(find.byType(TextField));
+    final composer = tester.widget<EditableText>(find.byType(EditableText)).focusNode;
+    expect(composer.hasFocus, isTrue);
+    await tester.flingFrom(const Offset(100, 400), const Offset(250, 0), 1500);
+    await _settle(tester);
+    expect(composer.hasFocus, isFalse);
+  });
+
   testWidgets('swiping left in a conversation brings in the member list', (tester) async {
     await _phone(tester);
     await tester.flingFrom(const Offset(300, 400), const Offset(-250, 0), 1500);
