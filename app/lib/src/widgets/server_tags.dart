@@ -234,3 +234,75 @@ class ServerTagEditor extends StatelessWidget {
     );
   }
 }
+
+/// Which server's tag to wear, or none, from the servers that have one.
+class WornTagPicker extends StatelessWidget {
+  const WornTagPicker({
+    super.key,
+    required this.tags,
+    required this.value,
+    required this.onChanged,
+    this.enabled = true,
+  });
+
+  final List<WearableTag> tags;
+
+  /// The server whose tag is picked; null for none.
+  final String? value;
+  final ValueChanged<String?> onChanged;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    if (tags.isEmpty) {
+      return Text(
+        'None of your servers has a tag yet. A server\'s admins can make one in its settings.',
+        style: TextStyle(color: c.textMuted, fontSize: 13),
+      );
+    }
+    Widget tile(WearableTag? t) {
+      final selected = value == t?.serverId;
+      return InkWell(
+        onTap: enabled ? () => onChanged(t?.serverId) : null,
+        customBorder: context.shapes.control(8),
+        child: Container(
+          width: 112,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+          decoration: ShapeDecoration(
+            color: selected ? c.selected : c.sidebar,
+            shape: context.shapes
+                .control(8)
+                .copyWith(
+                  side: BorderSide(color: selected ? c.accent : c.border, width: selected ? 2 : 1),
+                ),
+          ),
+          child: Column(
+            children: [
+              SizedBox(
+                height: 22,
+                child: Center(
+                  child: t == null
+                      ? Icon(Icons.block_rounded, size: 18, color: c.textFaint)
+                      : ServerTagChip(tag: t.tag, size: 12),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                t == null ? 'None' : t.serverName ?? 'A server',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: selected ? c.text : c.textMuted, fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Opacity(
+      opacity: enabled ? 1 : 0.5,
+      child: Wrap(spacing: 8, runSpacing: 8, children: [tile(null), for (final t in tags) tile(t)]),
+    );
+  }
+}

@@ -530,6 +530,14 @@ impl From<ServerProfile> for miscord_core::profiles::ServerProfile {
     }
 }
 
+/// A server's tag we could wear, with the server's name.
+#[derive(Debug, Clone)]
+pub struct WearableTag {
+    pub server_id: String,
+    pub server_name: Option<String>,
+    pub tag: ServerTag,
+}
+
 /// One change to our own profile. `None` clears the field.
 #[derive(Debug, Clone)]
 pub enum ProfileEdit {

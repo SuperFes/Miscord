@@ -412,4 +412,7 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Wears a server's tag beside our name everywhere, or none.
   Future<void> wearServerTag({String? serverId});
+
+  /// The tags of the servers we're in that have one, to pick one to wear.
+  Future<List<WearableTag>> wearableTags();
 }

@@ -339,6 +339,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<UserPresence> dco_decode_list_user_presence(dynamic raw);
 
   @protected
+  List<WearableTag> dco_decode_list_wearable_tag(dynamic raw);
+
+  @protected
   LoginOptions dco_decode_login_options(dynamic raw);
 
   @protected
@@ -559,6 +562,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BigInt dco_decode_usize(dynamic raw);
+
+  @protected
+  WearableTag dco_decode_wearable_tag(dynamic raw);
 
   @protected
   WornTag dco_decode_worn_tag(dynamic raw);
@@ -873,6 +879,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<UserPresence> sse_decode_list_user_presence(SseDeserializer deserializer);
 
   @protected
+  List<WearableTag> sse_decode_list_wearable_tag(SseDeserializer deserializer);
+
+  @protected
   LoginOptions sse_decode_login_options(SseDeserializer deserializer);
 
   @protected
@@ -1093,6 +1102,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BigInt sse_decode_usize(SseDeserializer deserializer);
+
+  @protected
+  WearableTag sse_decode_wearable_tag(SseDeserializer deserializer);
 
   @protected
   WornTag sse_decode_worn_tag(SseDeserializer deserializer);
@@ -1425,6 +1437,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_user_presence(List<UserPresence> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_wearable_tag(List<WearableTag> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_login_options(LoginOptions self, SseSerializer serializer);
 
   @protected
@@ -1645,6 +1660,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_usize(BigInt self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_wearable_tag(WearableTag self, SseSerializer serializer);
 
   @protected
   void sse_encode_worn_tag(WornTag self, SseSerializer serializer);

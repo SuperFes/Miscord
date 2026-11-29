@@ -2107,6 +2107,12 @@ async fn server_tags_are_worn_and_kept_honest() {
     session.set_server_tag(&server_id, Some(tag)).await.unwrap();
     let shown = session.room_settings(&server_id).await.unwrap().tag.unwrap();
     assert_eq!((shown.text.as_str(), shown.colors[0].as_str()), ("TAG", "#ff8800"));
+    wait_for(&session, "the server", |list| list.servers.iter().any(|s| s.space_id == server_id)).await;
+    let wearable = session.wearable_tags().await;
+    assert!(
+        wearable.iter().any(|(w, name)| w.server_id == server_id && w.tag.text == "TAG" && name.as_deref() == Some("Tagged")),
+        "{wearable:?}"
+    );
 
     session.invite_to_server(&server_id, std::slice::from_ref(&guest_id)).await.unwrap();
     wait_for(&guest, "the invite", |list| list.invites.iter().any(|i| i.room_id == server_id)).await;

@@ -14,6 +14,7 @@ import '../widgets/nameplates.dart';
 import '../widgets/emoji_picker.dart';
 import '../widgets/profile_card.dart';
 import '../widgets/server_setup.dart' show pickPicture;
+import '../widgets/server_tags.dart' show WornTagPicker;
 
 /// Accent colours offered as swatches; any `#rrggbb` can be typed too.
 const accentSwatches = [
@@ -95,6 +96,8 @@ class _ProfileEditorState extends State<ProfileEditor> {
   String? _decoration;
   String? _nameplate;
   NameColor? _nameColor;
+  List<WearableTag> _tags = const [];
+  String? _wornServer;
   _Picture? _avatar;
   _Picture? _banner;
 
@@ -119,11 +122,16 @@ class _ProfileEditorState extends State<ProfileEditor> {
 
   Future<void> _load() async {
     try {
-      final (card, extras) = await (widget.client.userCard(userId: _me), widget.client.canEditProfileExtras()).wait;
+      final (card, extras, tags) = await (
+        widget.client.userCard(userId: _me),
+        widget.client.canEditProfileExtras(),
+        widget.client.wearableTags(),
+      ).wait;
       if (!mounted) return;
       setState(() {
         _saved = card;
         _extras = extras;
+        _tags = tags;
         _reset();
       });
     } catch (e) {
@@ -144,6 +152,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
     _decoration = card?.avatarDecoration;
     _nameplate = card?.nameplate;
     _nameColor = card?.nameColor;
+    _wornServer = card?.serverTag?.serverId;
     _avatar = null;
     _banner = null;
   }
@@ -175,7 +184,19 @@ class _ProfileEditorState extends State<ProfileEditor> {
     ];
   }
 
-  bool get _dirty => _edits.isNotEmpty || _avatar != null || _banner != null;
+  bool get _wearChanged => _wornServer != _saved?.serverTag?.serverId;
+
+  bool get _dirty => _edits.isNotEmpty || _avatar != null || _banner != null || _wearChanged;
+
+  /// The tag picked to wear: one of the servers', or the one worn now.
+  WornTag? get _worn {
+    final id = _wornServer;
+    if (id == null) return null;
+    final saved = _saved?.serverTag;
+    if (saved?.serverId == id) return saved;
+    final tag = _tags.where((t) => t.serverId == id).firstOrNull?.tag;
+    return tag == null ? null : WornTag(serverId: id, tag: tag);
+  }
 
   Future<(Uint8List, String)?> _pick() => (widget.pickImage ?? pickPicture)();
 
@@ -207,6 +228,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
     for (final edit in _edits) {
       await attempt('Profile', () => client.editProfile(edit: edit));
     }
+    if (_wearChanged) await attempt('Server tag', () => client.wearServerTag(serverId: _wornServer));
     for (final (which, picture) in [(ProfileImage.avatar, _avatar), (ProfileImage.banner, _banner)]) {
       final what = which == ProfileImage.avatar ? 'Avatar' : 'Banner';
       switch (picture) {
@@ -240,7 +262,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
       themeColors: _theme,
       avatarDecoration: _decoration,
       nameplate: _nameplate,
-      serverTag: saved?.serverTag,
+      serverTag: _worn,
       nameColor: _nameColor,
       status: status,
       timeZone: saved?.timeZone,
@@ -455,6 +477,18 @@ class _ProfileEditorState extends State<ProfileEditor> {
           colors: decorationColors(theme: _theme, accent: _accent, fallback: c.accent),
           value: _nameplate,
           onChanged: (id) => setState(() => _nameplate = id),
+        ),
+        label('SERVER TAG', hint: 'Beside your name everywhere'),
+        WornTagPicker(
+          enabled: extras,
+          tags: [
+            // The one worn now, even from a server not in the list.
+            if (_saved?.serverTag case final worn? when !_tags.any((t) => t.serverId == worn.serverId))
+              WearableTag(serverId: worn.serverId, tag: worn.tag),
+            ..._tags,
+          ],
+          value: _wornServer,
+          onChanged: (id) => setState(() => _wornServer = id),
         ),
         label('STATUS'),
         Row(

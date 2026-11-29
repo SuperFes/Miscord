@@ -1354,6 +1354,16 @@ class FakeClient implements MiscordClient {
   Future<ServerTagState> serverTag({required String serverId}) async =>
       ServerTagState(tag: serverId == '!haven' ? havenTag : null, wearing: false);
 
+  @override
+  Future<List<WearableTag>> wearableTags() async => [
+    const WearableTag(serverId: '!haven', serverName: 'Nerd Haven', tag: havenTag),
+    const WearableTag(
+      serverId: '!rust',
+      serverName: 'Rustaceans',
+      tag: ServerTag(text: 'RUST', badge: 'gem', colors: ['#f74c00', '#ffb347']),
+    ),
+  ];
+
   /// Servers whose tag was put on, or null for taking it off.
   final worn = <String?>[];
 

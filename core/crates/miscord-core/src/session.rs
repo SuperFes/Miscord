@@ -1729,6 +1729,36 @@ impl Session {
         Ok(crate::servers::TagState { tag, wearing })
     }
 
+    /// The tags of the servers we're in that have one, in the server
+    /// list's order, with each server's name: the ones we could wear.
+    pub async fn wearable_tags(&self) -> Vec<(crate::profiles::WornTag, Option<String>)> {
+        let servers: Vec<(String, Option<String>)> =
+            self.servers.borrow().servers.iter().map(|s| (s.space_id.clone(), s.name.clone())).collect();
+        let mut tags = Vec::new();
+        for (id, name) in servers {
+            let look = match self.looks.get(&id) {
+                Some(look) => look,
+                None => {
+                    let Ok(room) = self.joined_room(&id) else { continue };
+                    match crate::servers::fetch_look(&self.client, room.room_id()).await {
+                        Ok(parts) => {
+                            self.looks.set(&id, parts.clone());
+                            parts.look()
+                        }
+                        Err(e) => {
+                            warn!("couldn't fetch the look of {id}: {e}");
+                            continue;
+                        }
+                    }
+                }
+            };
+            if let Some(tag) = look.tag {
+                tags.push((crate::profiles::WornTag { server_id: id, tag }, name));
+            }
+        }
+        tags
+    }
+
     /// Wears a server's tag beside our name everywhere, or none. Wearing one
     /// takes off any other.
     pub async fn wear_server_tag(&self, server_id: Option<&str>) -> Result<()> {

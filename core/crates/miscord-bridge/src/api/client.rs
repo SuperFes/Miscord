@@ -15,7 +15,7 @@ use futures_util::StreamExt;
 
 use crate::api::types::{
     AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, MutualServer, NameColor, NotifyLevel, Permission,
-    PresenceStatus, PrivacySettings, Profile, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerProfile, ServerRoles, ServerTag, ServerTagState, SessionEvent, SignOut,
+    PresenceStatus, PrivacySettings, Profile, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerProfile, ServerRoles, ServerTag, ServerTagState, SessionEvent, WearableTag, SignOut,
     SyncStatus, UserCard, UserPresence, to_flags,
 };
 use crate::frb_generated::StreamSink;
@@ -670,6 +670,16 @@ impl MiscordClient {
     pub async fn set_server_tag(&self, server_id: String, tag: Option<ServerTag>) -> anyhow::Result<()> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.set_server_tag(&server_id, tag.map(Into::into)).await }).await?)
+    }
+
+    /// The tags of the servers we're in that have one, to pick one to wear.
+    pub async fn wearable_tags(&self) -> Vec<WearableTag> {
+        let session = self.session.clone();
+        on_runtime(async move { session.wearable_tags().await })
+            .await
+            .into_iter()
+            .map(|(w, server_name)| WearableTag { server_id: w.server_id, server_name, tag: w.tag.into() })
+            .collect()
     }
 
     /// A server's tag as it is now, and whether we wear it.

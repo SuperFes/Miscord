@@ -45,6 +45,33 @@ class _EditingClient extends FakeClient {
   Future<void> editProfile({required ProfileEdit edit}) async => edits.add(edit);
 }
 
+/// Wears what it's told to, as the next card fetched shows.
+class _WearingClient extends _EditingClient {
+  @override
+  Future<UserCard> userCard({required String userId}) async {
+    final c = sampleCard(userId);
+    final id = worn.lastOrNull;
+    final tag = (await wearableTags()).where((t) => t.serverId == id).firstOrNull?.tag;
+    return UserCard(
+      userId: c.userId,
+      displayName: c.displayName,
+      avatarUrl: c.avatarUrl,
+      pronouns: c.pronouns,
+      bio: c.bio,
+      bannerUrl: c.bannerUrl,
+      accentColor: c.accentColor,
+      themeColors: c.themeColors,
+      avatarDecoration: c.avatarDecoration,
+      nameplate: c.nameplate,
+      serverTag: id == null || tag == null ? null : WornTag(serverId: id, tag: tag),
+      nameColor: c.nameColor,
+      status: c.status,
+      timeZone: c.timeZone,
+      utcOffsetMinutes: c.utcOffsetMinutes,
+    );
+  }
+}
+
 /// A 1×1 transparent PNG.
 final _png = Uint8List.fromList([
   0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52, //
@@ -199,6 +226,33 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(client.edits, [const ProfileEdit.nameplate('lights')]);
+  });
+
+  testWidgets('the editor puts on another server\'s tag, or none', (tester) async {
+    tester.view.physicalSize = const Size(1100, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final client = _WearingClient();
+    await tester.pumpWidget(_app(ProfileEditor(client: client)));
+    await tester.pump();
+    await tester.pump();
+
+    final picker = find.byType(WornTagPicker);
+    expect(find.descendant(of: picker, matching: find.text('Nerd Haven')), findsOneWidget);
+    await tester.tap(find.descendant(of: picker, matching: find.text('Rustaceans')));
+    await tester.pumpAndSettle();
+    // The preview wears it.
+    expect(find.descendant(of: find.byType(ProfileCardView), matching: find.text('RUST')), findsOneWidget);
+    await tester.tap(find.text('Save changes'));
+    await tester.pumpAndSettle();
+    expect(client.worn, ['!rust']);
+    expect(client.edits, isEmpty);
+
+    await tester.tap(find.descendant(of: picker, matching: find.text('None')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save changes'));
+    await tester.pumpAndSettle();
+    expect(client.worn, ['!rust', null]);
   });
 
   testWidgets('the member list draws nameplates behind those who have one', (tester) async {

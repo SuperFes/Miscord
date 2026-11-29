@@ -286,7 +286,7 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
     - [ ] Where your flair and the server's meet (your card in its member
           list, its tag on your name) they're drawn together, as the
           channel list and user panel do now
-    - [ ] Pick which server's tag to wear in the profile editor too
+    - [x] Pick which server's tag to wear in the profile editor too
   - [x] Per-server profiles: a nickname, avatar, banner and bio per server,
         from "Server profile" with a preview of the card (the spec's
         per-room name and avatar in member events, the bio and banner
