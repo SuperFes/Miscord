@@ -3265,3 +3265,47 @@ async fn verifying_someone_through_a_dm() {
         .expect("each shows the other verified");
     }
 }
+
+/// An account without backup sets it up, and the recovery key it's given
+/// lets a new session in, verified, with backup working there too.
+#[tokio::test(flavor = "multi_thread")]
+async fn setting_up_recovery_lets_a_new_session_in() {
+    use futures_util::StreamExt;
+    use miscord_core::session::{Recovery, Security};
+
+    let hs = homeserver_or_skip!();
+    let user = register(&hs, "backsup").await;
+    let name = localpart(&user);
+    let until = |session: Arc<Session>, f: fn(&Security) -> bool, what: &'static str| async move {
+        tokio::time::timeout(WAIT, async {
+            let mut security = Box::pin(session.security());
+            while let Some(s) = security.next().await {
+                if f(&s) {
+                    return;
+                }
+            }
+        })
+        .await
+        .unwrap_or_else(|_| panic!("{what}"));
+    };
+    let first = start(&hs, &name, &scratch_dir(), false).await;
+    until(first.clone(), |s| s.verified && s.recovery == Recovery::Disabled, "no backup yet").await;
+
+    let key = first.enable_recovery(None).await.unwrap();
+    assert!(key.split_whitespace().count() >= 12, "a recovery key to write down: {key}");
+    until(first.clone(), |s| s.recovery == Recovery::Enabled, "backup on").await;
+
+    let second = start(&hs, &name, &scratch_dir(), false).await;
+    until(second.clone(), |s| !s.verified && s.recovery == Recovery::Incomplete, "a new session, locked out").await;
+    second.recover(&key).await.unwrap();
+    until(second.clone(), |s| s.verified && s.recovery == Recovery::Enabled, "the key lets it in").await;
+
+    // A new key: the old one no longer works.
+    let new_key = second.reset_recovery_key(Some("correct horse battery staple")).await.unwrap();
+    assert_ne!(new_key, key);
+    let third = start(&hs, &name, &scratch_dir(), false).await;
+    until(third.clone(), |s| s.recovery == Recovery::Incomplete, "locked out").await;
+    assert!(third.recover(&key).await.is_err(), "the old key is gone");
+    third.recover("correct horse battery staple").await.unwrap();
+    until(third, |s| s.verified, "the passphrase lets it in").await;
+}

@@ -1258,6 +1258,10 @@ class FakeClient implements MiscordClient {
   @override
   Stream<List<RoomCall>> watchCalls() => Stream.value(calls);
 
+  @override
+  Future<String> enableRecovery({String? passphrase}) async =>
+      'EsTj 3yST y93F SLpB jJsz eAXc 2XzA ygD3 w69H fGaN TKBj jXEd';
+
   /// Nobody's verified yet, so cards offer it.
   @override
   Future<bool?> userVerified({required String userId}) async => false;

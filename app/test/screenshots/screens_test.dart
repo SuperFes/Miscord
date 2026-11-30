@@ -22,6 +22,7 @@ import 'package:miscord/src/clock.dart';
 import 'package:miscord/src/global_shortcut.dart';
 import 'package:miscord/src/rust/api/verification.dart';
 import 'package:miscord/src/widgets/emoji_verification.dart';
+import 'package:miscord/src/widgets/verify_session.dart' show RecoveryDialog;
 import 'package:miscord/src/media.dart';
 import 'package:miscord/src/session_store.dart';
 import 'package:miscord/src/background.dart' show Delivery;
@@ -857,6 +858,24 @@ void main() {
     await tester.pump();
     await tester.pump();
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/verify_emoji.png'));
+  });
+
+  testWidgets('setting up secure backup: the key to save', (tester) async {
+    tester.view.physicalSize = const Size(640, 480);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: _theme(ShapeStyle.rounded),
+        home: Scaffold(body: RecoveryDialog(client: FakeClient())),
+      ),
+    );
+    await tester.tap(find.text('Set up'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Save your recovery key'), findsOneWidget);
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/recovery_key.png'));
   });
 
   testWidgets('narrow desktop: member list collapses', (tester) async {

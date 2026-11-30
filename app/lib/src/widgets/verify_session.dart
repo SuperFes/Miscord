@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../rust/api/client.dart';
@@ -38,6 +39,21 @@ class VerifyBanner extends StatelessWidget {
                 : 'Verify this session to read your encrypted messages.',
             style: const TextStyle(color: Color(0xFF1A1300), fontWeight: FontWeight.w600),
           ),
+          if (noBackup)
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF1A1300),
+                foregroundColor: context.colors.warning,
+                visualDensity: VisualDensity.compact,
+                minimumSize: const Size(0, 36),
+              ),
+              onPressed: () => showDialog<void>(
+                context: context,
+                barrierDismissible: false,
+                builder: (_) => RecoveryDialog(client: client),
+              ),
+              child: const Text('Set up backup'),
+            ),
           OutlinedButton(
             style: OutlinedButton.styleFrom(
               foregroundColor: const Color(0xFF1A1300),
@@ -156,6 +172,140 @@ class _VerifyDialogState extends State<VerifyDialog> {
               : const Text('Verify'),
         ),
       ],
+    );
+  }
+}
+
+/// Sets up secure backup, or makes a new recovery key, and shows the key
+/// once to write down.
+class RecoveryDialog extends StatefulWidget {
+  const RecoveryDialog({super.key, required this.client, this.replacing = false});
+
+  final MiscordClient client;
+
+  /// The account has backup already: a new key replaces the old.
+  final bool replacing;
+
+  @override
+  State<RecoveryDialog> createState() => _RecoveryDialogState();
+}
+
+class _RecoveryDialogState extends State<RecoveryDialog> {
+  final _passphrase = TextEditingController();
+  bool _busy = false;
+  String? _key;
+  String? _error;
+  bool _copied = false;
+
+  @override
+  void dispose() {
+    _passphrase.dispose();
+    super.dispose();
+  }
+
+  Future<void> _start() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final passphrase = _passphrase.text.trim().isEmpty ? null : _passphrase.text;
+    try {
+      final key = widget.replacing
+          ? await widget.client.resetRecoveryKey(passphrase: passphrase)
+          : await widget.client.enableRecovery(passphrase: passphrase);
+      if (mounted) setState(() => _key = key);
+    } catch (e) {
+      if (mounted) setState(() => _error = '$e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final key = _key;
+    return AlertDialog(
+      backgroundColor: c.sidebar,
+      title: Text(
+        key != null
+            ? 'Save your recovery key'
+            : widget.replacing
+            ? 'Make a new recovery key'
+            : 'Set up secure backup',
+      ),
+      content: SizedBox(
+        width: 460,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: key != null
+              ? [
+                  Text(
+                    'Keep it somewhere safe, like a password manager. With it'
+                    '${_passphrase.text.trim().isEmpty ? '' : ', or your passphrase,'} you can read your encrypted '
+                    'messages on a new device. Miscord can\'t show it again.',
+                    style: TextStyle(color: c.textMuted, height: 1.4),
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: ShapeDecoration(color: c.chat, shape: context.shapes.surface(8)),
+                    child: SelectableText(
+                      key,
+                      style: TextStyle(color: c.text, fontFamily: 'monospace', fontSize: 15, height: 1.5),
+                    ),
+                  ),
+                ]
+              : [
+                  Text(
+                    widget.replacing
+                        ? 'Your current recovery key and passphrase will stop working. Sessions already signed in '
+                              'keep their messages.'
+                        : 'Your message keys are stored on your homeserver, encrypted, so you can read your history '
+                              'when you sign in somewhere new. You\'ll get a recovery key to unlock them.',
+                    style: TextStyle(color: c.textMuted, height: 1.4),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: _passphrase,
+                    obscureText: true,
+                    enableSuggestions: false,
+                    autocorrect: false,
+                    decoration: const InputDecoration(
+                      labelText: 'Passphrase (optional)',
+                      helperText: 'Something you\'ll remember, to use instead of the key',
+                    ),
+                  ),
+                  if (_error != null) ...[
+                    const SizedBox(height: 12),
+                    Text(_error!, style: TextStyle(color: c.mention)),
+                  ],
+                ],
+        ),
+      ),
+      actions: key != null
+          ? [
+              TextButton.icon(
+                onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text: key));
+                  if (mounted) setState(() => _copied = true);
+                },
+                icon: Icon(_copied ? Icons.check_rounded : Icons.copy_rounded, size: 18),
+                label: Text(_copied ? 'Copied' : 'Copy'),
+              ),
+              FilledButton(onPressed: () => Navigator.pop(context), child: const Text('I\'ve saved it')),
+            ]
+          : [
+              TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('Cancel')),
+              FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size(110, 40)),
+                onPressed: _busy ? null : _start,
+                child: _busy
+                    ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                    : Text(widget.replacing ? 'Make new key' : 'Set up'),
+              ),
+            ],
     );
   }
 }

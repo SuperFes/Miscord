@@ -1382,6 +1382,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       client: widget.client,
                                       onEditProfile: _editProfile,
                                       onVerify: _verify,
+                                      recovery: _security?.recovery,
                                     ),
                                   ),
                                 ),

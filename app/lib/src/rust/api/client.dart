@@ -157,6 +157,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   Future<void> editProfile({required ProfileEdit edit});
 
+  /// Sets up secure backup; returns the recovery key to write down (the
+  /// passphrase works too, when given).
+  Future<String> enableRecovery({String? passphrase});
+
   /// The custom emoji and sticker packs usable in a room.
   Future<List<ImagePack>> imagePacks({required String roomId});
 
@@ -281,6 +285,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Puts a server's roles in order, most senior first.
   Future<void> reorderRoles({required String serverId, required List<String> seniorFirst});
+
+  /// A new recovery key (and passphrase, when given); the old ones stop
+  /// working.
+  Future<String> resetRecoveryKey({String? passphrase});
 
   /// While sync is reconnecting, skip the rest of the wait and try now.
   void retrySyncNow();

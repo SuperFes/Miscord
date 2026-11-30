@@ -2407,6 +2407,31 @@ impl Session {
         self.verifications.subscribe()
     }
 
+    /// Sets up secure backup for an account without it: message keys go
+    /// up encrypted, and the returned recovery key (or `passphrase`, if
+    /// given) gets them back on a new session.
+    pub async fn enable_recovery(&self, passphrase: Option<&str>) -> Result<String> {
+        let recovery = self.client.encryption().recovery();
+        let enable = recovery.enable();
+        let enable = match passphrase.map(str::trim).filter(|p| !p.is_empty()) {
+            Some(passphrase) => enable.with_passphrase(passphrase),
+            None => enable,
+        };
+        enable.await.map_err(|e| Error::Recovery(e.to_string()))
+    }
+
+    /// A new recovery key (or `passphrase`) for an account that has
+    /// backup; the old one stops working.
+    pub async fn reset_recovery_key(&self, passphrase: Option<&str>) -> Result<String> {
+        let recovery = self.client.encryption().recovery();
+        let reset = recovery.reset_key();
+        let reset = match passphrase.map(str::trim).filter(|p| !p.is_empty()) {
+            Some(passphrase) => reset.with_passphrase(passphrase),
+            None => reset,
+        };
+        reset.await.map_err(|e| Error::Recovery(e.to_string()))
+    }
+
     /// Verify this session with the account's recovery key or passphrase.
     /// This unlocks key backup, so older encrypted messages can be read.
     pub async fn recover(&self, key: &str) -> Result<()> {

@@ -12,6 +12,7 @@ import '../themes.dart';
 import '../widgets/chat_preview.dart';
 import '../widgets/notify_menu.dart' show notifyLevelLabels;
 import '../widgets/avatar.dart' show parseHexColor;
+import '../widgets/verify_session.dart' show RecoveryDialog;
 import 'profile_editor.dart' show AccentPicker;
 import '../background.dart';
 import '../rust/api/client.dart';
@@ -32,7 +33,12 @@ class SettingsScreen extends StatelessWidget {
     this.onManageEmoji,
     this.onVerify,
     this.voice,
+    this.recovery,
   });
+
+  /// Whether the account has secure backup; the entry sets it up or makes
+  /// a new key. None while unknown.
+  final Recovery? recovery;
 
   final MiscordClient client;
 
@@ -86,6 +92,19 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (recovery case final recovery? when recovery != Recovery.unknown)
+                  _LinkTile(
+                    icon: Icons.key_rounded,
+                    title: 'Secure backup',
+                    subtitle: recovery == Recovery.disabled
+                        ? 'Off: set it up to keep your encrypted messages when you sign in somewhere new'
+                        : 'On. Make a new recovery key if you lost yours or think someone else has it',
+                    onTap: () => showDialog<void>(
+                      context: context,
+                      barrierDismissible: false,
+                      builder: (_) => RecoveryDialog(client: client, replacing: recovery != Recovery.disabled),
+                    ),
+                  ),
                 _AccountPageTile(client: client),
                 if (voice case final voice?)
                   _LinkTile(

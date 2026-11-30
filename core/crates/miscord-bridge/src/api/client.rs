@@ -365,6 +365,20 @@ impl MiscordClient {
         Ok(on_runtime(async move { session.remove_pusher(&pushkey).await }).await?)
     }
 
+    /// Sets up secure backup; returns the recovery key to write down (the
+    /// passphrase works too, when given).
+    pub async fn enable_recovery(&self, passphrase: Option<String>) -> anyhow::Result<String> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.enable_recovery(passphrase.as_deref()).await }).await?)
+    }
+
+    /// A new recovery key (and passphrase, when given); the old ones stop
+    /// working.
+    pub async fn reset_recovery_key(&self, passphrase: Option<String>) -> anyhow::Result<String> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.reset_recovery_key(passphrase.as_deref()).await }).await?)
+    }
+
     /// Verify this session with the recovery key or passphrase.
     pub async fn recover(&self, key: String) -> anyhow::Result<()> {
         let session = self.session.clone();
