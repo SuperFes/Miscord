@@ -27,6 +27,8 @@ import '../widgets/avatar.dart' show displayName, parseHexColor;
 import '../widgets/channel_list.dart';
 import '../widgets/home_list.dart';
 import '../widgets/linked_room_dialog.dart';
+import '../widgets/link_preview_choice.dart';
+import '../timeline/timeline_controller.dart' show privacyVersion;
 import '../widgets/mentions_inbox.dart';
 import '../widgets/new_message_dialog.dart';
 import 'discover_screen.dart';
@@ -151,7 +153,28 @@ class _HomeScreenState extends State<HomeScreen> {
     markRead: (room) => _try(() => widget.client.markRead(roomId: room)),
     setServerLevel: (space, level) => _try(() => widget.client.setServerNotifyLevel(spaceId: space, level: level)),
     markServerRead: (space) => _try(() => widget.client.markServerRead(spaceId: space)),
+    linkPreviews: (room, name) => _try(() => _chooseLinkPreviews(room, name)),
   );
+
+  /// Asks whether to preview links in [room], and has open timelines follow.
+  Future<void> _chooseLinkPreviews(String room, String name) async {
+    final current = await widget.client.ownLinkPreviews(roomId: room);
+    if (!mounted) return;
+    final picked = await showDialog<PreviewChoice>(
+      context: context,
+      builder: (_) => LinkPreviewChoiceDialog(room: name, current: current),
+    );
+    if (picked == null) return;
+    await widget.client.setOwnLinkPreviews(
+      roomId: room,
+      enabled: switch (picked) {
+        PreviewDefault() => null,
+        PreviewOn() => true,
+        PreviewOff() => false,
+      },
+    );
+    privacyVersion.value++;
+  }
 
   Future<void> _try(Future<void> Function() action) async {
     try {

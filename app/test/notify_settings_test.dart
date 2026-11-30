@@ -17,9 +17,7 @@ Future<FakeClient> _pump(WidgetTester tester) async {
     MaterialApp(
       theme: buildTheme(Brightness.dark),
       home: Scaffold(
-        body: SingleChildScrollView(
-          child: NotificationSettings(client: client, supported: false),
-        ),
+        body: SingleChildScrollView(child: NotificationSettings(client: client, supported: false)),
       ),
     ),
   );

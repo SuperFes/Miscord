@@ -2388,3 +2388,38 @@ async fn super_reactions_burst_and_count() {
     })
     .await;
 }
+
+/// Link previews in a room follow the user's own choice for it first, then
+/// the room's admins (`org.matrix.room.preview_urls`), then their settings.
+#[tokio::test(flavor = "multi_thread")]
+async fn link_previews_per_room() {
+    use miscord_core::timeline::TimelineKind;
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "previewer").await;
+    let room = create_room(&owner, "links", false, &[]).await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), false).await;
+    wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == room.as_str())).await;
+    let timeline = session.timeline(room.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    assert_eq!(session.own_link_previews(room.as_str()).await.unwrap(), (None, true));
+    assert!(timeline.previews_allowed().await);
+
+    session.set_own_link_previews(room.as_str(), Some(false)).await.unwrap();
+    assert_eq!(session.own_link_previews(room.as_str()).await.unwrap(), (Some(false), true));
+    assert!(!timeline.previews_allowed().await, "our own choice counts at once");
+    session.set_own_link_previews(room.as_str(), None).await.unwrap();
+    assert_eq!(session.own_link_previews(room.as_str()).await.unwrap(), (None, true));
+
+    let settings = session.room_settings(room.as_str()).await.unwrap();
+    assert!(settings.link_previews && settings.can_change_link_previews);
+    session.set_room_link_previews(room.as_str(), false).await.unwrap();
+    tokio::time::timeout(WAIT, async {
+        while session.room_settings(room.as_str()).await.unwrap().link_previews {
+            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        }
+    })
+    .await
+    .expect("the room's previews turned off");
+    assert!(!timeline.previews_allowed().await, "the room's admins turned them off");
+    session.set_own_link_previews(room.as_str(), Some(true)).await.unwrap();
+    assert!(timeline.previews_allowed().await, "but we may still want them");
+}

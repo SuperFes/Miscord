@@ -1023,6 +1023,17 @@ class FakeClient implements MiscordClient {
     notifyDefaultsNow = NotifyDefaults(direct: d.direct, group: d.group, keywords: keywords);
   }
 
+  /// Our own choices of link previews, by room.
+  final ownLinkPreviewsNow = <String, bool?>{};
+
+  @override
+  Future<OwnLinkPreviews> ownLinkPreviews({required String roomId}) async =>
+      OwnLinkPreviews(choice: ownLinkPreviewsNow[roomId], defaultOn: true);
+
+  @override
+  Future<void> setOwnLinkPreviews({required String roomId, bool? enabled}) async =>
+      ownLinkPreviewsNow[roomId] = enabled;
+
   /// Sync status updates; just "running" when left out.
   final Stream<SyncStatus>? sync;
 
@@ -1373,6 +1384,8 @@ class FakeClient implements MiscordClient {
     roles: [],
     tag: havenTag,
     canChangeLook: true,
+    linkPreviews: true,
+    canChangeLinkPreviews: true,
   );
 
   @override

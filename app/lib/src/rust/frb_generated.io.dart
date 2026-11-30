@@ -429,6 +429,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List? dco_decode_opt_list_prim_u_8_strict(dynamic raw);
 
   @protected
+  OwnLinkPreviews dco_decode_own_link_previews(dynamic raw);
+
+  @protected
   PackImage dco_decode_pack_image(dynamic raw);
 
   @protected
@@ -979,6 +982,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Uint8List? sse_decode_opt_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
+  OwnLinkPreviews sse_decode_own_link_previews(SseDeserializer deserializer);
 
   @protected
   PackImage sse_decode_pack_image(SseDeserializer deserializer);
@@ -1549,6 +1555,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_list_prim_u_8_strict(Uint8List? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_own_link_previews(OwnLinkPreviews self, SseSerializer serializer);
 
   @protected
   void sse_encode_pack_image(PackImage self, SseSerializer serializer);

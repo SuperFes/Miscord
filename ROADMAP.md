@@ -60,7 +60,9 @@ What's missing before Miscord can replace another client for everyday chat.
         `@user:server` / `#alias:server`; masked links warn before opening;
         `javascript:`/`file:`/`data:` are never opened
   - [x] Settings: previews off, in unencrypted rooms (default) or everywhere
-  - [ ] Link previews per room
+  - [x] Link previews per room: your own choice from a channel's or DM's
+        menu, and the admins' for everyone in channel settings
+        (`org.matrix.room.preview_urls`, as Element uses it)
   - [x] Matrix links to people and aliases open in Miscord: a person's
         card, a room or server we're in (at the linked message), or a
         preview to join (or knock); mention pills open the same way

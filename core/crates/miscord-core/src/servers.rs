@@ -664,6 +664,10 @@ pub struct RoomSettings {
     pub accent_color: Option<String>,
     pub tag: Option<ServerTag>,
     pub can_change_look: bool,
+    /// Links are previewed here unless people choose otherwise
+    /// (`org.matrix.room.preview_urls`).
+    pub link_previews: bool,
+    pub can_change_link_previews: bool,
 }
 
 pub async fn settings(room: &Room) -> Result<RoomSettings> {
@@ -689,6 +693,8 @@ pub async fn settings(room: &Room) -> Result<RoomSettings> {
         accent_color: look.accent_color,
         tag: look.tag,
         can_change_look: can(StateEventType::from(LOOK_EVENT)) && can(StateEventType::from(BANNER_EVENT)),
+        link_previews: !crate::link_preview::room_disabled(room).await,
+        can_change_link_previews: can(StateEventType::from("org.matrix.room.preview_urls")),
     })
 }
 

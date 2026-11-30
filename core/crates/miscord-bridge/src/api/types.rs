@@ -634,6 +634,9 @@ pub struct RoomSettings {
     pub accent_color: Option<String>,
     pub tag: Option<ServerTag>,
     pub can_change_look: bool,
+    /// Links are previewed here unless people choose otherwise.
+    pub link_previews: bool,
+    pub can_change_link_previews: bool,
 }
 
 impl From<miscord_core::servers::RoomSettings> for RoomSettings {
@@ -656,6 +659,8 @@ impl From<miscord_core::servers::RoomSettings> for RoomSettings {
             accent_color: s.accent_color,
             tag: s.tag.map(Into::into),
             can_change_look: s.can_change_look,
+            link_previews: s.link_previews,
+            can_change_link_previews: s.can_change_link_previews,
         }
     }
 }
@@ -1123,4 +1128,13 @@ impl From<miscord_core::presence::UserPresence> for UserPresence {
             status_msg: p.status_msg,
         }
     }
+}
+
+/// Someone's own choice of link previews in a room.
+#[derive(Debug, Clone)]
+pub struct OwnLinkPreviews {
+    /// On or off, or none to go by their settings and the room's.
+    pub choice: Option<bool>,
+    /// Whether they're shown without a choice.
+    pub default_on: bool,
 }

@@ -153,6 +153,7 @@ class HomeList extends StatelessWidget {
       unread: isUnread(true, r.unread, r.notify) || r.unread.highlights > BigInt.zero,
       onMarkRead: () => notify.markRead(r.roomId),
       onLevel: (level) => notify.setLevel(r.roomId, level),
+      onLinkPreviews: notify.linkPreviews == null ? null : () => notify.linkPreviews!(r.roomId, r.name ?? r.roomId),
     ),
     if (dmActions case final actions? when noun == 'conversation') ...dmMenuItems(context, r, actions),
   ]);

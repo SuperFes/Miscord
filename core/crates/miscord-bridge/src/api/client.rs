@@ -14,6 +14,7 @@ use tokio::task::JoinHandle;
 use futures_util::StreamExt;
 
 use crate::api::types::{
+    OwnLinkPreviews,
     AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, MutualServer, NameColor, LinkedRoom, NotifyDefaults, NotifyLevel, Permission,
     PresenceStatus, PrivacySettings, Profile, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerProfile, ServerRoles, ServerTag, ServerTagState, SessionEvent, SuperReaction, WearableTag, SignOut,
     SyncStatus, UserCard, UserPresence, to_flags,
@@ -676,6 +677,26 @@ impl MiscordClient {
     pub async fn room_settings(&self, room_id: String) -> anyhow::Result<RoomSettings> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.room_settings(&room_id).await }).await?.into())
+    }
+
+    /// Turns link previews on or off for everyone in a room.
+    pub async fn set_room_link_previews(&self, room_id: String, enabled: bool) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_room_link_previews(&room_id, enabled).await }).await?)
+    }
+
+    /// The user's own choice of link previews in a room.
+    pub async fn own_link_previews(&self, room_id: String) -> anyhow::Result<OwnLinkPreviews> {
+        let session = self.session.clone();
+        let (choice, default_on) = on_runtime(async move { session.own_link_previews(&room_id).await }).await?;
+        Ok(OwnLinkPreviews { choice, default_on })
+    }
+
+    /// Link previews on or off in a room just for this user, or none to go
+    /// by their settings and the room's.
+    pub async fn set_own_link_previews(&self, room_id: String, enabled: Option<bool>) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_own_link_previews(&room_id, enabled).await }).await?)
     }
 
     /// A channel's topic, or a server's description; empty clears it.

@@ -10,12 +10,16 @@ class NotifyActions {
     required this.markRead,
     required this.setServerLevel,
     required this.markServerRead,
+    this.linkPreviews,
   });
 
   final void Function(String roomId, NotifyLevel level) setLevel;
   final void Function(String roomId) markRead;
   final void Function(String spaceId, NotifyLevel level) setServerLevel;
   final void Function(String spaceId) markServerRead;
+
+  /// Asks whether to preview links in a room, given its name as shown.
+  final void Function(String roomId, String name)? linkPreviews;
 }
 
 const notifyLevelLabels = {
@@ -24,8 +28,9 @@ const notifyLevelLabels = {
   NotifyLevel.mute: 'Nothing',
 };
 
-/// Menu entries for one channel or a whole server: mark read, mute, and
-/// the three notification levels with the current one ticked. [level] is
+/// Menu entries for one channel or a whole server: mark read, mute, link
+/// previews for a channel, and the three notification levels with the
+/// current one ticked. [level] is
 /// null for a server whose channels differ.
 List<Widget> notifyMenuItems(
   BuildContext context, {
@@ -34,6 +39,7 @@ List<Widget> notifyMenuItems(
   required bool unread,
   required VoidCallback onMarkRead,
   required ValueChanged<NotifyLevel> onLevel,
+  VoidCallback? onLinkPreviews,
 }) {
   final c = context.colors;
   Widget item(String label, VoidCallback? onPressed, {IconData? icon, bool checked = false}) => MenuItemButton(
@@ -54,6 +60,7 @@ List<Widget> notifyMenuItems(
       () => onLevel(muted ? NotifyLevel.all : NotifyLevel.mute),
       icon: muted ? Icons.notifications_active_outlined : Icons.notifications_off_outlined,
     ),
+    if (onLinkPreviews != null) item('Link previews…', onLinkPreviews, icon: Icons.link_rounded),
     Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Divider(height: 1, color: c.border),

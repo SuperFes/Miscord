@@ -1760,6 +1760,25 @@ impl Session {
         Ok(settings)
     }
 
+    /// Turns link previews on or off for everyone in a room.
+    pub async fn set_room_link_previews(&self, room_id: &str, on: bool) -> Result<()> {
+        crate::link_preview::set_room_disabled(&self.joined_room(room_id)?, !on).await
+    }
+
+    /// The user's own choice of link previews in a room (`None` for none),
+    /// and whether they're shown there without it.
+    pub async fn own_link_previews(&self, room_id: &str) -> Result<(Option<bool>, bool)> {
+        let room = self.joined_room(room_id)?;
+        let default = crate::link_preview::default_allowed(&room, self.privacy.get().link_previews).await;
+        Ok((crate::link_preview::own_choice(&room).await, default))
+    }
+
+    /// Link previews on or off in a room just for this user, or `None` to go
+    /// by their settings and the room's.
+    pub async fn set_own_link_previews(&self, room_id: &str, on: Option<bool>) -> Result<()> {
+        crate::link_preview::set_own_choice(&self.joined_room(room_id)?, on).await
+    }
+
     /// A room's topic, or a server's description; empty clears it.
     pub async fn set_topic(&self, room_id: &str, topic: &str) -> Result<()> {
         self.joined_room(room_id)?.set_room_topic(topic.trim()).await?;

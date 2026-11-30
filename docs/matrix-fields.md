@@ -138,6 +138,11 @@ Miscord device agrees.
   as Element Call uses.
 - Room creators' power ([MSC4289]) is honoured when working out who's an
   owner.
+- Link previews per room: `org.matrix.room.preview_urls` as Element uses
+  it, `{"disable": true}`. As room state (`""`) it's the admins' choice for
+  everyone; as room account data it's one person's, which comes first.
+  Going back to the default writes `{}`, since account data can't be
+  removed.
 
 [MSC2545]: https://github.com/matrix-org/matrix-spec-proposals/pull/2545
 [MSC3401]: https://github.com/matrix-org/matrix-spec-proposals/pull/3401

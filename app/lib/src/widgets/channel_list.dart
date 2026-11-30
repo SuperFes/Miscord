@@ -268,6 +268,9 @@ class _ChannelListState extends State<ChannelList> {
           unread: _isUnread(ch) || ch.unread.highlights > BigInt.zero,
           onMarkRead: () => notify.markRead(ch.roomId),
           onLevel: (level) => notify.setLevel(ch.roomId, level),
+          onLinkPreviews: notify.linkPreviews == null || ch.kind != ChannelKind.text
+              ? null
+              : () => notify.linkPreviews!(ch.roomId, '#${ch.name ?? ch.roomId}'),
         ),
       if (deletable) ...[
         if (notify != null && ch.joined) menuDivider(context),

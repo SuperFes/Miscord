@@ -38,7 +38,8 @@ import 'package:miscord/src/timeline/message_list.dart';
 import 'package:miscord/src/timeline/threads.dart';
 import 'package:miscord/src/timeline/timeline_controller.dart';
 import 'package:miscord/src/timeline/uploads.dart';
-import 'package:miscord/src/rust/api/types.dart' show DeviceInfo, NotifyLevel, RoomSettings, ServerProfile, SuperReaction;
+import 'package:miscord/src/rust/api/types.dart'
+    show DeviceInfo, NotifyLevel, RoomSettings, ServerProfile, SuperReaction;
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/themes.dart';
 import 'package:miscord/src/timeline/search.dart';
@@ -529,6 +530,8 @@ Future<void> _renderPrivateChannel(WidgetTester tester) async {
       canInvite: true,
       roles: ['!role-mod'],
       canChangeLook: true,
+      linkPreviews: true,
+      canChangeLinkPreviews: true,
     );
   await tester.pumpWidget(
     MaterialApp(

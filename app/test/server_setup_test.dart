@@ -421,6 +421,8 @@ void settingsTests() {
         canInvite: true,
         roles: [],
         canChangeLook: true,
+        linkPreviews: true,
+        canChangeLinkPreviews: true,
       );
     await _settingsPage(tester, client, SettingsKind.textChannel, onDelete: () => deleted = true);
     expect(find.text('Who can join'.toUpperCase()), findsNothing);
@@ -454,6 +456,8 @@ void settingsTests() {
       canInvite: true,
       roles: roles,
       canChangeLook: true,
+      linkPreviews: true,
+      canChangeLinkPreviews: true,
     );
     final client = FakeClient()..roomSettingsValue = channel(private: false);
     await _settingsPage(tester, client, SettingsKind.textChannel, serverId: '!haven');

@@ -39,11 +39,24 @@ pub async fn fetch(client: &Client, url: &str) -> Result<Option<LinkPreview>> {
         .and_then(|json| parse(url, &json)))
 }
 
+/// The event type for turning previews off: a room's state for everyone in
+/// it, its account data for one person, as Element does.
+const PREVIEW_URLS: &str = "org.matrix.room.preview_urls";
+
 /// Whether to preview links in `room`, given where the user wants them
-/// (`wanted`). By default not in encrypted rooms, as in other clients,
-/// since asking would tell the homeserver what was linked; never where the
-/// room's admins turned previews off (`org.matrix.room.preview_urls`).
+/// (`wanted`). Their own choice for the room comes first. Otherwise by
+/// default not in encrypted rooms, as in other clients, since asking would
+/// tell the homeserver what was linked; not where the room's admins
+/// turned previews off.
 pub async fn previews_allowed(room: &Room, wanted: LinkPreviews) -> bool {
+    match own_choice(room).await {
+        Some(mine) => mine,
+        None => default_allowed(room, wanted).await,
+    }
+}
+
+/// [`previews_allowed`] without the user's own choice for the room.
+pub async fn default_allowed(room: &Room, wanted: LinkPreviews) -> bool {
     match wanted {
         LinkPreviews::Off => return false,
         LinkPreviews::Everywhere => {}
@@ -57,10 +70,12 @@ pub async fn previews_allowed(room: &Room, wanted: LinkPreviews) -> bool {
             }
         }
     }
-    let setting = room
-        .get_state_event(StateEventType::from("org.matrix.room.preview_urls"), "")
-        .await;
-    let disabled = match setting {
+    !room_disabled(room).await
+}
+
+/// Whether the room's admins turned previews off for everyone.
+pub async fn room_disabled(room: &Room) -> bool {
+    match room.get_state_event(StateEventType::from(PREVIEW_URLS), "").await {
         Ok(Some(matrix_sdk::deserialized_responses::RawAnySyncOrStrippedState::Sync(raw))) => raw
             .get_field::<Value>("content")
             .ok()
@@ -68,8 +83,52 @@ pub async fn previews_allowed(room: &Room, wanted: LinkPreviews) -> bool {
             .and_then(|content| content.get("disable").and_then(Value::as_bool))
             .unwrap_or(false),
         _ => false,
+    }
+}
+
+/// Turns previews on or off for everyone in the room.
+pub async fn set_room_disabled(room: &Room, disabled: bool) -> Result<()> {
+    room.send_state_event_raw(PREVIEW_URLS, "", serde_json::json!({ "disable": disabled })).await?;
+    Ok(())
+}
+
+/// The user's own choice for the room: previews on, off, or `None` to go by
+/// their settings and the room's. Asked of the server, so a choice just made
+/// counts before it comes back in a sync.
+pub async fn own_choice(room: &Room) -> Option<bool> {
+    use matrix_sdk::ruma::api::client::config::get_room_account_data;
+    let client = room.client();
+    let user = client.user_id()?.to_owned();
+    let request = get_room_account_data::v3::Request::new(user, room.room_id().to_owned(), PREVIEW_URLS.into());
+    let content: Value = match client.send(request).await {
+        Ok(response) => response.account_data.deserialize_as().ok()?,
+        // Not found means no choice; offline, go by what sync brought.
+        Err(e) if e.client_api_error_kind() == Some(&matrix_sdk::ruma::api::error::ErrorKind::NotFound) => {
+            return None;
+        }
+        Err(_) => room
+            .account_data(PREVIEW_URLS.into())
+            .await
+            .ok()
+            .flatten()?
+            .get_field::<Value>("content")
+            .ok()
+            .flatten()?,
     };
-    !disabled
+    content.get("disable").and_then(Value::as_bool).map(|disable| !disable)
+}
+
+/// Makes the user's own choice for the room; `None` goes back to their
+/// settings and the room's. Account data can't be removed, so that leaves
+/// it without `disable`.
+pub async fn set_own_choice(room: &Room, on: Option<bool>) -> Result<()> {
+    let content = match on {
+        Some(on) => serde_json::json!({ "disable": !on }),
+        None => serde_json::json!({}),
+    };
+    let raw = matrix_sdk::ruma::serde::Raw::new(&content)?.cast_unchecked();
+    room.set_account_data_raw(PREVIEW_URLS.into(), raw).await?;
+    Ok(())
 }
 
 /// `http://` or `https://` with a host.

@@ -83,6 +83,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   bool _open = false;
   bool _listed = false;
   bool _private = false;
+  bool _previews = true;
 
   /// The roles whose members may join a private channel or category.
   Set<String> _roles = {};
@@ -144,6 +145,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     _listed = saved?.listed ?? false;
     _private = saved?.private ?? false;
     _roles = {...?saved?.roles};
+    _previews = saved?.linkPreviews ?? true;
   }
 
   String get _nameValue => _name.text.trim();
@@ -162,6 +164,8 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   }
 
   bool get _tagChanged => _server && !sameTag(_tag, _saved?.tag);
+  bool get _textChannel => widget.kind == SettingsKind.textChannel;
+  bool get _previewsChanged => _textChannel && _previews != _saved?.linkPreviews;
   bool get _privateChanged => !_server && widget.serverId != null && _private != _saved?.private;
   bool get _rolesChanged {
     final saved = _saved?.roles ?? const [];
@@ -179,7 +183,8 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           _accentChanged ||
           _tagChanged ||
           _privateChanged ||
-          _rolesChanged);
+          _rolesChanged ||
+          _previewsChanged);
 
   Future<void> _save() async {
     final saved = _saved;
@@ -270,6 +275,11 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     if (_listedChanged && await attempt('Discover', () => client.setServerListed(serverId: id, listed: _listed))) {
       listed = _listed;
     }
+    var previews = saved.linkPreviews;
+    if (_previewsChanged &&
+        await attempt('Link previews', () => client.setRoomLinkPreviews(roomId: id, enabled: _previews))) {
+      previews = _previews;
+    }
     if (!mounted) return;
     setState(() {
       _saving = false;
@@ -291,6 +301,8 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         accentColor: accent,
         tag: tag,
         canChangeLook: saved.canChangeLook,
+        linkPreviews: previews,
+        canChangeLinkPreviews: saved.canChangeLinkPreviews,
       );
       _reset();
       _shownBanner = shownBanner;
@@ -483,6 +495,24 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
                 ),
               ),
             ),
+      ],
+      if (_textChannel) ...[
+        gap(),
+        SwitchListTile(
+          value: _previews,
+          onChanged: saved.canChangeLinkPreviews && !_saving ? (v) => setState(() => _previews = v) : null,
+          tileColor: c.sidebar,
+          title: Text(
+            'Link previews',
+            style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
+          ),
+          subtitle: Text(
+            'Show what linked pages are about, for everyone whose settings allow it here. Anyone can still '
+            'choose for themselves from the channel\'s menu.',
+            style: TextStyle(color: c.textMuted, fontSize: 12),
+          ),
+        ),
+        why(saved.canChangeLinkPreviews),
       ],
       if (_server) ...[
         gap(),

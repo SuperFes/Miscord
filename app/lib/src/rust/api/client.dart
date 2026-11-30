@@ -214,6 +214,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required String eventId,
   });
 
+  /// The user's own choice of link previews in a room.
+  Future<OwnLinkPreviews> ownLinkPreviews({required String roomId});
+
   /// Our own pack, which may have no images yet. Its ID is `user`.
   Future<ImagePack> personalPack();
 
@@ -308,6 +311,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// When a room notifies: every message, mentions only, or never.
   Future<void> setNotifyLevel({required String roomId, required NotifyLevel level});
 
+  /// Link previews on or off in a room just for this user, or none to go
+  /// by their settings and the room's.
+  Future<void> setOwnLinkPreviews({required String roomId, bool? enabled});
+
   /// Pin a message, or with `pinned` false unpin it.
   Future<void> setPinned({required String roomId, required String eventId, required bool pinned});
 
@@ -344,6 +351,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// A server's or channel's icon from picture bytes, or none to remove it.
   Future<void> setRoomIcon({required String roomId, Uint8List? data, required String filename});
+
+  /// Turns link previews on or off for everyone in a room.
+  Future<void> setRoomLinkPreviews({required String roomId, required bool enabled});
 
   /// A server's accent colour as `#rrggbb`, or none for the app's own.
   Future<void> setServerAccent({required String serverId, String? color});
