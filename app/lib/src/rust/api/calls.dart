@@ -254,6 +254,12 @@ class VoiceSettings {
   /// dBFS, −100 to 0.
   final double threshold;
 
+  /// Takes what the speakers play back out of the microphone.
+  final bool echoCancellation;
+
+  /// Evens out a quiet or loud microphone.
+  final bool autoGain;
+
   /// Chimes for joining, leaving, muting and deafening.
   final bool sounds;
 
@@ -266,6 +272,8 @@ class VoiceSettings {
     required this.highPass,
     required this.autoSensitivity,
     required this.threshold,
+    required this.echoCancellation,
+    required this.autoGain,
     required this.sounds,
   });
 
@@ -279,6 +287,8 @@ class VoiceSettings {
       highPass.hashCode ^
       autoSensitivity.hashCode ^
       threshold.hashCode ^
+      echoCancellation.hashCode ^
+      autoGain.hashCode ^
       sounds.hashCode;
 
   @override
@@ -294,5 +304,7 @@ class VoiceSettings {
           highPass == other.highPass &&
           autoSensitivity == other.autoSensitivity &&
           threshold == other.threshold &&
+          echoCancellation == other.echoCancellation &&
+          autoGain == other.autoGain &&
           sounds == other.sounds;
 }

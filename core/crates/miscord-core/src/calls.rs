@@ -891,9 +891,11 @@ impl CallAudio {
         use livekit::webrtc::audio_source::{AudioSourceOptions, RtcAudioSource};
         use livekit::webrtc::audio_stream::native::NativeAudioStream;
 
-        use crate::audio::{Cue, FRAME, InputProcessor, Level, Mixer, RATE};
+        use crate::audio::{Cue, FRAME, InputProcessor, Level, Mixer, RATE, Webrtc};
 
         let mixer = Arc::new(Mutex::new(Mixer::default()));
+        // Hears the speakers to take them back out of the microphone.
+        let webrtc = Arc::new(Mutex::new(Webrtc::default()));
         let input_settings = Arc::new(Mutex::new(settings));
         let (level_tx, level) = tokio::sync::watch::channel(Level {
             dbfs: -100.0,
@@ -905,8 +907,11 @@ impl CallAudio {
         let (frames_tx, mut frames_rx) = tokio::sync::mpsc::unbounded_channel::<[i16; FRAME]>();
         let processing = input_settings.clone();
         let mut processor = InputProcessor::new(settings);
+        let cleaning = webrtc.clone();
         let (microphone, microphone_error) = match crate::audio_devices::record(input, move |raw| {
             processor.settings = *processing.lock().unwrap();
+            let mut raw = *raw;
+            cleaning.lock().unwrap().capture(&mut raw, &processor.settings);
             let mut frame: [f32; FRAME] = std::array::from_fn(|i| f32::from(raw[i]));
             let level = processor.process(&mut frame);
             let _ = level_tx.send(level);
@@ -1001,7 +1006,11 @@ impl CallAudio {
             }
         }));
         let playing = mixer.clone();
-        let speakers = crate::audio_devices::play(output, move || playing.lock().unwrap().mix())?;
+        let speakers = crate::audio_devices::play(output, move || {
+            let frame = playing.lock().unwrap().mix();
+            webrtc.lock().unwrap().render(&frame);
+            frame
+        })?;
         Ok(Self {
             mixer,
             input: input_settings,
@@ -1036,7 +1045,7 @@ impl MicTest {
         loopback: bool,
         settings: crate::audio::InputSettings,
     ) -> Result<Self> {
-        use crate::audio::{FRAME, InputProcessor, Level, Mixer};
+        use crate::audio::{FRAME, InputProcessor, Level, Mixer, Webrtc};
         let shared = Arc::new(Mutex::new(settings));
         let (level_tx, level) = watch::channel(Level {
             dbfs: -100.0,
@@ -1046,8 +1055,16 @@ impl MicTest {
         let processing = shared.clone();
         let heard = mixer.clone();
         let mut processor = InputProcessor::new(settings);
+        let mut webrtc = Webrtc::default();
         let microphone = crate::audio_devices::record(input, move |raw| {
             processor.settings = *processing.lock().unwrap();
+            // Hearing yourself back would be cancelled as echo.
+            let cleaning = crate::audio::InputSettings {
+                echo_cancellation: false,
+                ..processor.settings
+            };
+            let mut raw = *raw;
+            webrtc.capture(&mut raw, &cleaning);
             let mut frame: [f32; FRAME] = std::array::from_fn(|i| f32::from(raw[i]));
             let level = processor.process(&mut frame);
             let _ = level_tx.send(level);

@@ -507,7 +507,8 @@ Element Call's in the same rooms, encryption included.
         where it offers one (KDE)
   - [x] Noise suppression (RNNoise), a high-pass filter against rumble and
         pops, a soft limiter and fades on the gate against crackle
-  - [ ] Echo cancellation and automatic gain (WebRTC's audio processing)
+  - [x] Echo cancellation and automatic gain (WebRTC's audio processing,
+        hearing what the mixer plays); phones use their own echo cancelling
   - [x] Per-person volume (0–200%) and mute just for you, remembered
   - [ ] Lowering others while someone speaks; priority speaker
   - [ ] Speaking rings in calls you're not in, as Discord shows them

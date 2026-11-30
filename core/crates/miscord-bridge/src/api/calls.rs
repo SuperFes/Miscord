@@ -58,6 +58,10 @@ pub struct VoiceSettings {
     pub auto_sensitivity: bool,
     /// dBFS, −100 to 0.
     pub threshold: f32,
+    /// Takes what the speakers play back out of the microphone.
+    pub echo_cancellation: bool,
+    /// Evens out a quiet or loud microphone.
+    pub auto_gain: bool,
     /// Chimes for joining, leaving, muting and deafening.
     pub sounds: bool,
 }
@@ -73,6 +77,8 @@ impl VoiceSettings {
             } else {
                 Sensitivity::Threshold(self.threshold)
             },
+            echo_cancellation: self.echo_cancellation,
+            auto_gain: self.auto_gain,
             muted,
         }
     }

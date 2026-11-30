@@ -2,8 +2,10 @@
 //! the call and the speakers. Calls carry 48 kHz mono in 10 ms frames,
 //! which is also what RNNoise works in.
 //!
-//! On the way out: a high-pass filter (rumble, desk knocks, breath pops),
-//! RNNoise against background noise, input volume, then a gate that only
+//! On the way out: WebRTC's echo canceller, which hears what the speakers
+//! play and takes it back out of the microphone, and its automatic gain;
+//! then a high-pass filter (rumble, desk knocks, breath pops), RNNoise
+//! against background noise, input volume, then a gate that only
 //! lets speech through, by voice detection or a threshold, opening and
 //! closing with short fades so it never clicks. On the way in: each
 //! person's own volume, the output volume, and a soft limiter so loud
@@ -12,6 +14,7 @@
 
 use std::collections::{HashMap, VecDeque};
 
+use livekit::webrtc::native::apm::AudioProcessingModule;
 use nnnoiseless::DenoiseState;
 
 /// Samples a second.
@@ -36,6 +39,11 @@ pub struct InputSettings {
     pub noise_suppression: bool,
     pub high_pass: bool,
     pub sensitivity: Sensitivity,
+    /// Takes what the speakers play back out of the microphone. On
+    /// Android the phone does it.
+    pub echo_cancellation: bool,
+    /// Evens out a quiet or loud microphone.
+    pub auto_gain: bool,
     /// Muted: nothing goes out, though the meter still moves.
     pub muted: bool,
 }
@@ -47,6 +55,8 @@ impl Default for InputSettings {
             noise_suppression: true,
             high_pass: true,
             sensitivity: Sensitivity::Auto,
+            echo_cancellation: true,
+            auto_gain: false,
             muted: false,
         }
     }
@@ -120,6 +130,48 @@ fn soft_limit(sample: f32) -> f32 {
     let room = 32767.0 - KNEE;
     let over = (magnitude - KNEE) / room;
     sample.signum() * (KNEE + room * over.tanh())
+}
+
+/// Roughly how long after the mixer hands a frame to the speakers the
+/// microphone hears it: the speakers' buffer and the microphone's. The
+/// echo canceller finds the exact delay itself; this is where it starts.
+const ECHO_DELAY_MS: i32 = 40;
+
+/// WebRTC's echo canceller and automatic gain. It's shared between the
+/// speakers, which tell it what they play, and the microphone, whose sound
+/// it cleans before the rest of [`InputProcessor`].
+#[derive(Default)]
+pub struct Webrtc {
+    apm: Option<AudioProcessingModule>,
+    /// What `apm` was made to do: echo cancellation, automatic gain.
+    made_for: (bool, bool),
+}
+
+impl Webrtc {
+    /// Cleans a frame from the microphone, doing what `settings` ask.
+    pub fn capture(&mut self, frame: &mut [i16; FRAME], settings: &InputSettings) {
+        // The phone cancels echo itself, in the voice call it records as.
+        let echo = settings.echo_cancellation && !cfg!(target_os = "android");
+        let wanted = (echo, settings.auto_gain);
+        if wanted != self.made_for || (self.apm.is_none() && wanted != (false, false)) {
+            self.apm = (wanted != (false, false)).then(|| AudioProcessingModule::new(echo, settings.auto_gain, false, false));
+            self.made_for = wanted;
+        }
+        let Some(apm) = &mut self.apm else { return };
+        let _ = apm.set_stream_delay_ms(ECHO_DELAY_MS);
+        let _ = apm.process_stream(frame, RATE as i32, 1);
+    }
+
+    /// Hears a frame the speakers are about to play, to cancel it.
+    pub fn render(&mut self, frame: &[i16; FRAME]) {
+        if !self.made_for.0 {
+            return;
+        }
+        if let Some(apm) = &mut self.apm {
+            let mut copy = *frame;
+            let _ = apm.process_reverse_stream(&mut copy, RATE as i32, 1);
+        }
+    }
 }
 
 /// The microphone's processing, frame by frame.
@@ -546,6 +598,51 @@ mod tests {
         mixer.sounds = false;
         mixer.cue(Cue::Joined);
         assert_eq!(mixer.mix(), [0; FRAME]);
+    }
+
+    #[test]
+    fn the_echo_canceller_takes_the_speakers_out_of_the_microphone() {
+        let settings = InputSettings::default();
+        let mut webrtc = Webrtc::default();
+        // The far end: a tone, played, and heard back by the microphone a
+        // few frames later at half its loudness, as from laptop speakers.
+        let played: Vec<[i16; FRAME]> = tone(440.0, 8_000.0, 600)
+            .into_iter()
+            .map(|f| std::array::from_fn(|i| f[i] as i16))
+            .collect();
+        let mut last_second = Vec::new();
+        for (n, frame) in played.iter().enumerate() {
+            webrtc.render(frame);
+            let mut heard: [i16; FRAME] = match n.checked_sub(4) {
+                Some(earlier) => std::array::from_fn(|i| played[earlier][i] / 2),
+                None => [0; FRAME],
+            };
+            webrtc.capture(&mut heard, &settings);
+            if n >= 500 {
+                last_second.extend(heard.iter().map(|&s| f32::from(s)));
+            }
+        }
+        let left = dbfs(&last_second);
+        assert!(left < -40.0, "the echo is still {left} dBFS");
+
+        // Speaking over it: our voice still goes out.
+        let voice: Vec<[i16; FRAME]> = tone(1_000.0, 6_000.0, 100)
+            .into_iter()
+            .map(|f| std::array::from_fn(|i| f[i] as i16))
+            .collect();
+        let mut spoken = Vec::new();
+        for (n, ours) in voice.iter().enumerate() {
+            let frame = &played[n % 100];
+            webrtc.render(frame);
+            let echo = played[(n + 96) % 100];
+            let mut heard: [i16; FRAME] = std::array::from_fn(|i| echo[i] / 2 + ours[i]);
+            webrtc.capture(&mut heard, &settings);
+            if n >= 50 {
+                spoken.extend(heard.iter().map(|&s| f32::from(s)));
+            }
+        }
+        let kept = dbfs(&spoken);
+        assert!(kept > -30.0, "our voice went down to {kept} dBFS");
     }
 
     #[test]

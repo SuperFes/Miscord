@@ -285,6 +285,28 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                       value: prefs.highPass,
                       onChanged: (on) => _set(prefs.copyWith(highPass: on)),
                     ),
+                    // Phones cancel echo themselves, in the voice call they record as.
+                    if (!Platform.isAndroid)
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text('Echo cancellation', style: TextStyle(color: c.text)),
+                        subtitle: Text(
+                          'Keeps the others from hearing themselves through your speakers.',
+                          style: TextStyle(color: c.textMuted),
+                        ),
+                        value: prefs.echoCancellation,
+                        onChanged: (on) => _set(prefs.copyWith(echoCancellation: on)),
+                      ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text('Automatic gain control', style: TextStyle(color: c.text)),
+                      subtitle: Text(
+                        'Evens out your volume when you\'re too quiet or too loud.',
+                        style: TextStyle(color: c.textMuted),
+                      ),
+                      value: prefs.autoGain,
+                      onChanged: (on) => _set(prefs.copyWith(autoGain: on)),
+                    ),
                     const SizedBox(height: 24),
                     _heading(context, 'Sounds', small: true),
                     SwitchListTile(

@@ -25,6 +25,8 @@ class VoicePrefs {
     this.highPass = true,
     this.autoSensitivity = true,
     this.threshold = -50,
+    this.echoCancellation = true,
+    this.autoGain = false,
     this.sounds = true,
   });
 
@@ -40,6 +42,12 @@ class VoicePrefs {
   /// dBFS the microphone has to pass to count as speaking.
   final double threshold;
 
+  /// Takes what the speakers play back out of the microphone.
+  final bool echoCancellation;
+
+  /// Evens out a quiet or loud microphone.
+  final bool autoGain;
+
   /// Chimes for joining, leaving, muting and deafening.
   final bool sounds;
 
@@ -52,6 +60,8 @@ class VoicePrefs {
     highPass: highPass,
     autoSensitivity: autoSensitivity,
     threshold: threshold,
+    echoCancellation: echoCancellation,
+    autoGain: autoGain,
     sounds: sounds,
   );
 
@@ -64,6 +74,8 @@ class VoicePrefs {
     bool? highPass,
     bool? autoSensitivity,
     double? threshold,
+    bool? echoCancellation,
+    bool? autoGain,
     bool? sounds,
   }) => VoicePrefs(
     inputDevice: inputDevice == null ? this.inputDevice : inputDevice(),
@@ -74,6 +86,8 @@ class VoicePrefs {
     highPass: highPass ?? this.highPass,
     autoSensitivity: autoSensitivity ?? this.autoSensitivity,
     threshold: threshold ?? this.threshold,
+    echoCancellation: echoCancellation ?? this.echoCancellation,
+    autoGain: autoGain ?? this.autoGain,
     sounds: sounds ?? this.sounds,
   );
 
@@ -86,6 +100,8 @@ class VoicePrefs {
     'high_pass': highPass,
     'auto_sensitivity': autoSensitivity,
     'threshold': threshold,
+    'echo_cancellation': echoCancellation,
+    'auto_gain': autoGain,
     'sounds': sounds,
   };
 
@@ -101,6 +117,8 @@ class VoicePrefs {
       highPass: json['high_pass'] as bool? ?? d.highPass,
       autoSensitivity: json['auto_sensitivity'] as bool? ?? d.autoSensitivity,
       threshold: number('threshold', d.threshold),
+      echoCancellation: json['echo_cancellation'] as bool? ?? d.echoCancellation,
+      autoGain: json['auto_gain'] as bool? ?? d.autoGain,
       sounds: json['sounds'] as bool? ?? d.sounds,
     );
   }
