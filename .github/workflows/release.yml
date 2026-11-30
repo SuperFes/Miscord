@@ -194,6 +194,23 @@ jobs:
           key: rust-windows-${{ hashFiles('core/Cargo.lock') }}
           restore-keys: rust-windows-
 
+      # media_kit's build downloads libmpv and ANGLE without retrying, and a
+      # dropped download fails it; fetched here first, with retries, and kept.
+      - name: Media libraries cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            app/build/windows/x64/mpv-dev-x86_64-20230924-git-652a1dd.7z
+            app/build/windows/x64/ANGLE.7z
+          key: media-kit-windows-20230924
+      - name: Media libraries
+        run: |
+          mkdir -p build/windows/x64
+          cd build/windows/x64
+          get() { [[ -s $2 ]] || curl --fail --location --retry 5 --retry-all-errors --silent --show-error -o "$2" "$1"; }
+          get https://github.com/media-kit/libmpv-win32-video-build/releases/download/2023-09-24/mpv-dev-x86_64-20230924-git-652a1dd.7z mpv-dev-x86_64-20230924-git-652a1dd.7z
+          get https://github.com/alexmercerind/flutter-windows-ANGLE-OpenGL-ES/releases/download/v1.0.1/ANGLE.7z ANGLE.7z
+
       - run: flutter config --no-analytics --enable-windows-desktop
       - run: flutter build windows --release --build-name "${{ steps.version.outputs.build_name }}" --build-number "${{ github.run_number }}"
 
