@@ -243,7 +243,7 @@ fn diff(diff: VectorDiff<Arc<TimelineItem>>, me: &UserId) -> EntryDiff {
 /// `me` is the logged-in user, to mark our own reactions.
 pub fn entry(item: &TimelineItem, me: &UserId) -> TimelineEntry {
     match item.kind() {
-        TimelineItemKind::Event(event) if is_space_parent(event.content()) => TimelineEntry::Other,
+        TimelineItemKind::Event(event) if is_hidden(event.content()) => TimelineEntry::Other,
         TimelineItemKind::Event(event) => TimelineEntry::Event(Box::new(event_entry(event, me))),
         TimelineItemKind::Virtual(VirtualTimelineItem::DateDivider(ts)) => {
             TimelineEntry::DateDivider { timestamp_ms: ts.0.into() }
@@ -258,11 +258,17 @@ pub fn entry(item: &TimelineItem, me: &UserId) -> TimelineEntry {
 /// Which space a room is in: worth nothing in its timeline, the way moving
 /// a channel shows nothing on Discord. A cleared one (empty content, which
 /// is how moving takes a room out of its old category) can't even be read.
-fn is_space_parent(content: &TimelineItemContent) -> bool {
+/// Nor are people joining and leaving a call, which the channel list shows.
+fn is_hidden(content: &TimelineItemContent) -> bool {
+    use matrix_sdk::ruma::events::StateEventType;
     match content {
-        TimelineItemContent::OtherState(s) => matches!(s.content(), AnyOtherStateEventContentChange::SpaceParent(_)),
+        TimelineItemContent::OtherState(s) => match s.content() {
+            AnyOtherStateEventContentChange::SpaceParent(_) => true,
+            AnyOtherStateEventContentChange::_Custom { event_type } => event_type == crate::calls::MEMBER_EVENT,
+            _ => false,
+        },
         TimelineItemContent::FailedToParseState { event_type, .. } => {
-            *event_type == matrix_sdk::ruma::events::StateEventType::SpaceParent
+            *event_type == StateEventType::SpaceParent || event_type.to_string() == crate::calls::MEMBER_EVENT
         }
         _ => false,
     }

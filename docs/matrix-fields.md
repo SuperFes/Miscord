@@ -135,7 +135,10 @@ Miscord device agrees.
   `m.image_pack.rooms` ([MSC2545]), and their older `im.ponies.*` names,
   read and written.
 - Calls in voice channels: `org.matrix.msc3401.call.member` ([MSC3401]),
-  as Element Call uses.
+  as Element Call uses, with a delayed leave ([MSC4140]) where the
+  homeserver has them. Where it doesn't (matrix.org), `expires` is 15
+  minutes from a fixed `created_ts`, stretched every 5 while in the call,
+  so a crashed client's membership runs out soon after.
 - Room creators' power ([MSC4289]) is honoured when working out who's an
   owner.
 - Blurhashes of pictures and video posters we send:
@@ -153,6 +156,7 @@ Miscord device agrees.
 [MSC2448]: https://github.com/matrix-org/matrix-spec-proposals/pull/2448
 [MSC2545]: https://github.com/matrix-org/matrix-spec-proposals/pull/2545
 [MSC3401]: https://github.com/matrix-org/matrix-spec-proposals/pull/3401
+[MSC4140]: https://github.com/matrix-org/matrix-spec-proposals/pull/4140
 [MSC4095]: https://github.com/matrix-org/matrix-spec-proposals/pull/4095
 [MSC4133]: https://github.com/matrix-org/matrix-spec-proposals/pull/4133
 [MSC4221]: https://github.com/matrix-org/matrix-spec-proposals/pull/4221

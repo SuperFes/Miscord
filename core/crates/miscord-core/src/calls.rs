@@ -11,8 +11,9 @@
 //! come back, for LiveKit's frame encryption.
 
 use std::collections::{BTreeMap, HashSet};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use livekit::e2ee::key_provider::{KeyProvider, KeyProviderOptions};
 use livekit::e2ee::{E2eeOptions, EncryptionType};
@@ -38,6 +39,13 @@ pub const KEYS_EVENT: &str = "io.element.call.encryption_keys";
 const LEAVE_DELAY_MS: u64 = 8_000;
 /// How often we tell it we're still here.
 const LEAVE_RESTART: Duration = Duration::from_secs(5);
+/// How long a membership lasts when the homeserver has no delayed leave
+/// (matrix.org): a crashed client's lingers this long at most.
+const EXPIRES: Duration = Duration::from_secs(15 * 60);
+/// How often it's renewed then.
+const RENEW: Duration = Duration::from_secs(5 * 60);
+/// With a delayed leave the expiry only matters if that fails.
+const EXPIRES_WITH_DELAY: Duration = Duration::from_secs(4 * 60 * 60);
 /// How often the members are checked for ones without our key.
 const KEY_SHARING: Duration = Duration::from_secs(1);
 
@@ -125,16 +133,21 @@ pub fn identity(user: &str, device: &str) -> String {
     format!("{user}:{device}")
 }
 
-/// Our membership, as Element Call writes it.
-fn membership(user: &UserId, device: &str, service_url: &str) -> Value {
+fn now_ms() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64)
+}
+
+/// Our membership, as Element Call writes it: joined at `created_ts`, and
+/// over `expires` after that.
+fn membership(user: &UserId, device: &str, service_url: &str, created_ts: u64, expires: Duration) -> Value {
     json!({
         "application": "m.call",
         "call_id": "",
         "scope": "m.room",
         "device_id": device,
         "membershipID": identity(user.as_str(), device),
-        // Four hours: only matters if the delayed leave fails.
-        "expires": 14_400_000,
+        "created_ts": created_ts,
+        "expires": expires.as_millis() as u64,
         "m.call.intent": "audio",
         "focus_active": { "type": "livekit", "focus_selection": "multi_sfu" },
         "foci_preferred": [{ "type": "livekit", "livekit_service_url": service_url }],
@@ -177,6 +190,64 @@ pub fn participants(room: &Room) -> Vec<String> {
         .filter(|u| seen.insert(u.clone()))
         .map(|u| u.to_string())
         .collect()
+}
+
+/// Calls this process is in, so sweeping up leftovers never takes our
+/// own membership while it's live.
+static IN_CALL: AtomicUsize = AtomicUsize::new(0);
+
+/// Takes back our memberships that nobody is behind: this device's, left
+/// by a crash while no call is open here, and those of devices since signed
+/// out. On a homeserver without delayed leaves they'd keep us in the call
+/// until they expire.
+async fn clear_leftovers(client: &Client, rooms: &[Room]) {
+    let (Some(user), Some(own)) = (client.user_id(), client.device_id()) else { return };
+    let mut ours = Vec::new();
+    for room in rooms {
+        let Ok(events) = room.get_state_events(MEMBER_EVENT.into()).await else { continue };
+        for raw in events {
+            let matrix_sdk::deserialized_responses::RawAnySyncOrStrippedState::Sync(raw) = raw else { continue };
+            let Ok(json) = raw.deserialize_as::<Value>() else { continue };
+            let (Some(sender), Some(key), Some(device)) =
+                (json["sender"].as_str(), json["state_key"].as_str(), json["content"]["device_id"].as_str())
+            else {
+                continue;
+            };
+            if sender == user.as_str() {
+                ours.push((room.clone(), key.to_owned(), device.to_owned()));
+            }
+        }
+    }
+    if ours.is_empty() {
+        return;
+    }
+    // Only asked for when there's someone else's to judge.
+    let mut devices: Option<HashSet<String>> = None;
+    for (room, key, device) in ours {
+        let stale = if device == own.as_str() {
+            IN_CALL.load(Ordering::SeqCst) == 0
+        } else {
+            if devices.is_none() {
+                match client.devices().await {
+                    Ok(list) => devices = Some(list.devices.into_iter().map(|d| d.device_id.to_string()).collect()),
+                    Err(e) => {
+                        debug!("couldn't list our devices: {e}");
+                        return;
+                    }
+                }
+            }
+            devices.as_ref().is_some_and(|d| !d.contains(&device))
+        };
+        if !stale {
+            continue;
+        }
+        let empty = Raw::new(&json!({})).map(Raw::cast_unchecked);
+        if let Ok(empty) = empty
+            && let Err(e) = room.send_state_event_raw(MEMBER_EVENT, &key, empty).await
+        {
+            debug!("couldn't take back a leftover call membership: {e}");
+        }
+    }
 }
 
 /// Brings `room`'s entry in `calls` up to date.
@@ -225,6 +296,7 @@ pub async fn follow(client: Client, calls: watch::Sender<ActiveCalls>) {
         for room in &joined {
             refresh(&calls, room);
         }
+        clear_leftovers(&client, &joined).await;
         // Rooms we left.
         calls.send_if_modified(|calls| {
             let before = calls.len();
@@ -345,8 +417,11 @@ impl Call {
                 None
             }
         };
-        let content = Raw::new(&membership(&user, &device, &service_url))?.cast_unchecked();
+        let created_ts = now_ms();
+        let expires = if delay_id.is_some() { EXPIRES_WITH_DELAY } else { EXPIRES };
+        let content = Raw::new(&membership(&user, &device, &service_url, created_ts, expires))?.cast_unchecked();
         room.send_state_event_raw(MEMBER_EVENT, &state_key, content).await?;
+        IN_CALL.fetch_add(1, Ordering::SeqCst);
 
         // Encrypted rooms get encrypted calls, as in Element Call.
         let encrypted = room.latest_encryption_state().await.is_ok_and(|s| s.is_encrypted());
@@ -396,6 +471,29 @@ impl Call {
                     ];
                     if let Err(e) = delayed(&client, "POST", &path, None, json!({ "action": "restart" })).await {
                         warn!("couldn't keep the call's delayed leave going: {e}");
+                    }
+                }
+            }));
+        }
+        // Without a delayed leave, a short expiry renewed while we're here
+        // stands in for one. Renewing stretches `expires` from the same
+        // `created_ts`, which also keeps the event from being identical to
+        // the last (Synapse drops those).
+        if delay_id.is_none() {
+            let room = room.clone();
+            let state_key = state_key.clone();
+            let (user, device, service_url) = (user.clone(), device.clone(), service_url.clone());
+            tasks.push(tokio::spawn(async move {
+                loop {
+                    tokio::time::sleep(RENEW).await;
+                    let expires = Duration::from_millis(now_ms().saturating_sub(created_ts)) + EXPIRES;
+                    let content = membership(&user, &device, &service_url, created_ts, expires);
+                    let sent = match Raw::new(&content) {
+                        Ok(raw) => room.send_state_event_raw(MEMBER_EVENT, &state_key, raw.cast_unchecked()).await.err(),
+                        Err(e) => Some(e.into()),
+                    };
+                    if let Some(e) = sent {
+                        warn!("couldn't renew the call membership: {e}");
                     }
                 }
             }));
@@ -489,6 +587,7 @@ impl Call {
         for task in &self.tasks {
             task.abort();
         }
+        IN_CALL.fetch_sub(1, Ordering::SeqCst);
         let client = self.room.client();
         if let Some(handle) = self.key_handler {
             client.remove_event_handler(handle);
