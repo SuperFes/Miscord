@@ -13,6 +13,15 @@ import '../widgets/emoji_verification.dart';
 /// Sessions not seen for this long are marked inactive, as in Element.
 const inactiveAfter = Duration(days: 90);
 
+/// How long since [device] was last seen, if the homeserver says.
+Duration? _away(DeviceInfo device) {
+  final seen = device.lastSeenTs;
+  return seen == null ? null : clock().difference(DateTime.fromMillisecondsSinceEpoch(seen.toInt()));
+}
+
+/// Another session, not seen for [inactiveAfter].
+bool isInactive(DeviceInfo device) => !device.current && (_away(device) ?? Duration.zero) > inactiveAfter;
+
 Future<bool> _openExternally(Uri url) => launchUrl(url, mode: LaunchMode.externalApplication);
 
 /// The account's signed-in sessions: this one, then the others, with
@@ -114,14 +123,21 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
     }
   }
 
-  Future<void> _signOut(List<DeviceInfo> devices) async {
+  Future<void> _signOut(List<DeviceInfo> devices, {bool inactive = false}) async {
     final one = devices.length == 1;
     final sure = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(one ? 'Sign out ${deviceLabel(devices.single)}?' : 'Sign out ${devices.length} sessions?'),
-        content: Text(
+        title: Text(
           one
+              ? 'Sign out ${deviceLabel(devices.single)}?'
+              : 'Sign out ${devices.length}${inactive ? ' inactive' : ''} sessions?',
+        ),
+        content: Text(
+          inactive && !one
+              ? 'None of them has been used for ${inactiveAfter.inDays} days. Each will need to sign in again to '
+                    'read your messages.'
+              : one
               ? 'It will need to sign in again to read your messages. If it isn\'t verified, encrypted messages '
                     'only it could read are lost.'
               : 'Each of them will need to sign in again to read your messages.',
@@ -172,6 +188,7 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
     final devices = _devices;
     final current = devices?.where((d) => d.current).firstOrNull;
     final others = devices?.where((d) => !d.current).toList() ?? const [];
+    final inactive = others.where(isInactive).toList();
     return Scaffold(
       backgroundColor: c.chat,
       appBar: AppBar(backgroundColor: c.sidebar, foregroundColor: c.text, title: const Text('Sessions')),
@@ -222,16 +239,30 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
                         verifyLabel: 'Verify',
                       ),
                     ),
-                  if (others.length > 1)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton.icon(
-                        style: TextButton.styleFrom(foregroundColor: c.mention),
-                        onPressed: () => _signOut(others),
-                        icon: const Icon(Icons.logout_rounded),
-                        label: const Text('Sign out of all other sessions'),
-                      ),
-                    ),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      // When they're all inactive, that's all the others.
+                      if (inactive.isNotEmpty && inactive.length < others.length)
+                        TextButton.icon(
+                          style: TextButton.styleFrom(foregroundColor: c.mention),
+                          onPressed: () => _signOut(inactive, inactive: true),
+                          icon: const Icon(Icons.bedtime_outlined),
+                          label: Text(
+                            inactive.length == 1
+                                ? 'Sign out of the inactive session'
+                                : 'Sign out of ${inactive.length} inactive sessions',
+                          ),
+                        ),
+                      if (others.length > 1)
+                        TextButton.icon(
+                          style: TextButton.styleFrom(foregroundColor: c.mention),
+                          onPressed: () => _signOut(others),
+                          icon: const Icon(Icons.logout_rounded),
+                          label: const Text('Sign out of all other sessions'),
+                        ),
+                    ],
+                  ),
                 ],
                 if (_accountPage case final url?) ...[
                   const SizedBox(height: 24),
@@ -306,8 +337,8 @@ class _SessionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final seen = device.lastSeenTs;
-    final away = seen == null ? null : clock().difference(DateTime.fromMillisecondsSinceEpoch(seen.toInt()));
-    final inactive = !device.current && away != null && away > inactiveAfter;
+    final away = _away(device);
+    final inactive = isInactive(device);
     final (badge, badgeColor, badgeIcon) = switch (device.verified) {
       true => ('Verified', c.online, Icons.verified_user_rounded),
       false => ('Not verified', c.warning, Icons.gpp_maybe_rounded),
@@ -317,7 +348,7 @@ class _SessionTile extends StatelessWidget {
       if (device.current)
         'Active now'
       else if (inactive)
-        'Inactive for ${away.inDays ~/ 30} months'
+        'Inactive for ${away!.inDays ~/ 30} months'
       else if (seen != null)
         'Last active ${ago(context, seen)}',
       ?device.lastSeenIp,

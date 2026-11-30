@@ -96,6 +96,37 @@ void main() {
     expect(client.deviceCalls, hasLength(4));
   });
 
+  testWidgets('signs out of the inactive sessions in one go', (tester) async {
+    final client = FakeClient();
+    final old = client.deviceList.last;
+    client.deviceList = [
+      ...client.deviceList,
+      DeviceInfo(
+        deviceId: 'OLDTAB',
+        displayName: 'Old tablet',
+        lastSeenTs: old.lastSeenTs,
+        current: false,
+        verified: false,
+      ),
+    ];
+    await _show(tester, SessionsScreen(client: client));
+
+    await tester.tap(find.text('Sign out of 2 inactive sessions'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sign out 2 inactive sessions?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign out'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'hunter2');
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign out'));
+    await tester.pumpAndSettle();
+
+    expect(client.deviceCalls.last, 'sign out OLDBOT,OLDTAB with hunter2');
+    expect(find.text('OTHER SESSIONS — 2'), findsOneWidget);
+    // Nothing inactive is left to sign out of.
+    expect(find.textContaining('inactive session'), findsNothing);
+    expect(find.text('Sign out of all other sessions'), findsOneWidget);
+  });
+
   testWidgets('accounts on an authentication service sign out on their account page', (tester) async {
     final opened = <Uri>[];
     final client = FakeClient()..accountPageUrl = 'https://account.example.org/';

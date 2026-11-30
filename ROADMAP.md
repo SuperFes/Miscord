@@ -558,7 +558,7 @@ Element Call's in the same rooms, encryption included.
   - [ ] Show which app and OS each session is (MSC3852 client info) and
         whether it gets notifications (pushers per device, MSC3881), with
         a switch to turn them off for it
-  - [ ] Sign out of every inactive session in one go
+  - [x] Sign out of every inactive session in one go
 - [x] Message shields: unverified device, decryption failures explained
 - [ ] Multiple accounts
 - [x] Settings screen: profile, emoji, sessions, account, notifications and
