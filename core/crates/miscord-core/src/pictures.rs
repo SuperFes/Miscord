@@ -45,11 +45,17 @@ pub struct Encoded {
 /// Decodes the picture in `data`, the right way up, or `None` when it
 /// can't be (an unknown format, or too big to bother).
 fn decode(data: &[u8]) -> Option<DynamicImage> {
-    let (w, h) = imagesize::blob_size(data).ok().map(|s| (s.width as u64, s.height as u64))?;
+    let (w, h) = imagesize::blob_size(data)
+        .ok()
+        .map(|s| (s.width as u64, s.height as u64))?;
     if w * h > MAX_PIXELS {
         return None;
     }
-    let mut decoder = ImageReader::new(Cursor::new(data)).with_guessed_format().ok()?.into_decoder().ok()?;
+    let mut decoder = ImageReader::new(Cursor::new(data))
+        .with_guessed_format()
+        .ok()?
+        .into_decoder()
+        .ok()?;
     let orientation = decoder.orientation().ok();
     let mut picture = DynamicImage::from_decoder(decoder).ok()?;
     if let Some(orientation) = orientation {
@@ -70,7 +76,12 @@ fn encode(picture: &DynamicImage) -> Option<Encoded> {
         encoder.encode_image(&rgb).ok()?;
         mime::IMAGE_JPEG
     };
-    Some(Encoded { data, mime, width: picture.width(), height: picture.height() })
+    Some(Encoded {
+        data,
+        mime,
+        width: picture.width(),
+        height: picture.height(),
+    })
 }
 
 /// A blurhash of `picture`, from a tiny copy: blurhashes are blurry anyway.
@@ -98,7 +109,11 @@ pub fn prepare(data: Vec<u8>, filename: String, mime: mime::Mime, compress: bool
     };
     let big = picture.width().max(picture.height()) > COMPRESSED_SIDE;
     if compress && !animated && (big || prepared.data.len() > COMPRESS_OVER) {
-        let smaller = if big { picture.thumbnail(COMPRESSED_SIDE, COMPRESSED_SIDE) } else { picture.clone() };
+        let smaller = if big {
+            picture.thumbnail(COMPRESSED_SIDE, COMPRESSED_SIDE)
+        } else {
+            picture.clone()
+        };
         if let Some(copy) = encode(&smaller).filter(|c| c.data.len() < prepared.data.len()) {
             prepared.filename = with_extension(&prepared.filename, &copy.mime);
             prepared.width = copy.width;

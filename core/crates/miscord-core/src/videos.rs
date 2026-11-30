@@ -11,7 +11,9 @@ pub fn mp4_details(data: &[u8]) -> Option<(u32, u32, u64)> {
         match &kind {
             b"mvhd" => duration = movie_duration(body),
             b"trak" if size.is_none() && is_video(body) => {
-                size = boxes(body).find(|(k, _)| k == b"tkhd").and_then(|(_, tkhd)| track_size(tkhd));
+                size = boxes(body)
+                    .find(|(k, _)| k == b"tkhd")
+                    .and_then(|(_, tkhd)| track_size(tkhd));
             }
             _ => {}
         }
@@ -46,7 +48,10 @@ fn u32_at(data: &[u8], at: usize) -> Option<u32> {
 fn movie_duration(mvhd: &[u8]) -> Option<u64> {
     let (scale, length) = match mvhd.first()? {
         0 => (u32_at(mvhd, 12)?, u64::from(u32_at(mvhd, 16)?)),
-        1 => (u32_at(mvhd, 20)?, u64::from_be_bytes(mvhd.get(24..32)?.try_into().ok()?)),
+        1 => (
+            u32_at(mvhd, 20)?,
+            u64::from_be_bytes(mvhd.get(24..32)?.try_into().ok()?),
+        ),
         _ => return None,
     };
     (scale > 0).then(|| length.saturating_mul(1000) / u64::from(scale))
@@ -108,8 +113,14 @@ mod tests {
         hdlr[8..12].copy_from_slice(b"vide");
         let mut sound = vec![0u8; 24];
         sound[8..12].copy_from_slice(b"soun");
-        let audio = boxed(b"trak", &[tkhd(0, 0, false), boxed(b"mdia", &boxed(b"hdlr", &sound))].concat());
-        let video = boxed(b"trak", &[tkhd(width, height, rotated), boxed(b"mdia", &boxed(b"hdlr", &hdlr))].concat());
+        let audio = boxed(
+            b"trak",
+            &[tkhd(0, 0, false), boxed(b"mdia", &boxed(b"hdlr", &sound))].concat(),
+        );
+        let video = boxed(
+            b"trak",
+            &[tkhd(width, height, rotated), boxed(b"mdia", &boxed(b"hdlr", &hdlr))].concat(),
+        );
         let moov = boxed(b"moov", &[boxed(b"mvhd", &mvhd), audio, video].concat());
         [boxed(b"ftyp", b"isom\0\0\0\0"), moov, boxed(b"mdat", &[0; 32])].concat()
     }
