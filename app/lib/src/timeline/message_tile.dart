@@ -475,13 +475,29 @@ class _MessageTileState extends State<MessageTile> {
                 nameLine,
                 if (role != null) RoleBadge(role: role),
                 Text(formatStamp(context, e.timestampMs), style: TextStyle(color: c.textFaint, fontSize: 12)),
-                if (e.shield case final shield?) MessageShield(shield: shield),
               ],
             ),
           ),
         Opacity(
           opacity: e.sendState is SendState_Sending ? 0.55 : 1,
-          child: _Content(event: e, name: name, actions: widget.actions),
+          child: switch (e.shield) {
+            null => _Content(event: e, name: name, actions: widget.actions),
+            // Always at the end of what it's about: after a short message,
+            // at the foot of a long one.
+            final shield => Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Flexible(
+                  child: _Content(event: e, name: name, actions: widget.actions),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(left: 6, bottom: 3),
+                  child: MessageShield(shield: shield, size: 14),
+                ),
+              ],
+            ),
+          },
         ),
         if (e.sendState case SendState_Sending(:final sent, :final total) when total > BigInt.zero)
           _UploadProgress(sent: sent.toInt(), total: total.toInt()),
@@ -536,20 +552,10 @@ class _MessageTileState extends State<MessageTile> {
             width: 66,
             child: Padding(
               padding: const EdgeInsets.only(top: 3),
-              child: Row(
-                children: [
-                  Flexible(
-                    child: Text(
-                      formatTime(context, e.timestampMs),
-                      maxLines: 1,
-                      style: TextStyle(color: c.textFaint, fontSize: 11),
-                    ),
-                  ),
-                  if (e.shield case final shield?) ...[
-                    const SizedBox(width: 2),
-                    MessageShield(shield: shield, size: 12),
-                  ],
-                ],
+              child: Text(
+                formatTime(context, e.timestampMs),
+                maxLines: 1,
+                style: TextStyle(color: c.textFaint, fontSize: 11),
               ),
             ),
           ),
@@ -569,19 +575,10 @@ class _MessageTileState extends State<MessageTile> {
             child: widget.grouped
                 ? Padding(
                     padding: const EdgeInsets.only(top: 3),
-                    child: switch ((_hover, e.shield)) {
-                      (false, final shield?) => Align(
-                        alignment: Alignment.topRight,
-                        child: Padding(
-                          padding: const EdgeInsets.only(right: 14),
-                          child: MessageShield(shield: shield, size: 13),
-                        ),
-                      ),
-                      _ => Text(
-                        _hover ? formatTime(context, e.timestampMs) : '',
-                        style: TextStyle(color: c.textFaint, fontSize: 10.5),
-                      ),
-                    },
+                    child: Text(
+                      _hover ? formatTime(context, e.timestampMs) : '',
+                      style: TextStyle(color: c.textFaint, fontSize: 10.5),
+                    ),
                   )
                 : Padding(
                     padding: const EdgeInsets.only(top: 2),
@@ -598,6 +595,7 @@ class _MessageTileState extends State<MessageTile> {
         ],
       );
     }
+    final danger = e.shield?.red ?? false;
     // Compact groups sit closer together.
     final spacing = compact ? look.groupSpacing / 2 : look.groupSpacing;
 
@@ -613,9 +611,17 @@ class _MessageTileState extends State<MessageTile> {
             Container(
               margin: EdgeInsets.only(top: widget.grouped ? 0 : spacing),
               padding: EdgeInsets.fromLTRB(16, compact ? 1 : 2, 48, compact ? 1 : 2),
+              // Mentions in yellow; messages that may not be what they seem
+              // in red, as well as their shield.
               decoration: BoxDecoration(
-                color: e.highlighted ? c.warning.withValues(alpha: 0.12) : (_hover ? c.hover : null),
-                border: e.highlighted ? Border(left: BorderSide(color: c.warning, width: 2)) : null,
+                color: e.highlighted
+                    ? c.warning.withValues(alpha: 0.12)
+                    : danger
+                    ? c.mention.withValues(alpha: _hover ? 0.14 : 0.08)
+                    : (_hover ? c.hover : null),
+                border: e.highlighted || danger
+                    ? Border(left: BorderSide(color: e.highlighted ? c.warning : c.mention, width: 2))
+                    : null,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
