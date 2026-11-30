@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:miscord/src/call_platform.dart';
 import 'package:miscord/src/rust/api/calls.dart';
 import 'package:miscord/src/voice.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -39,6 +40,23 @@ class _FakeBackend implements VoiceBackend {
 
   @override
   Future<void> setSettings(VoiceSettings settings) async => log.add('settings ${settings.inputVolume}');
+}
+
+class _FakePlatform implements CallPlatform {
+  final log = <String>[];
+  Completer<bool> asked = Completer();
+
+  @override
+  Future<bool> askMicrophone() {
+    log.add('ask');
+    return asked.future;
+  }
+
+  @override
+  void started(String place) => log.add('started $place');
+
+  @override
+  void ended() => log.add('ended');
 }
 
 CallState _connected(String roomId, {List<CallParticipant> participants = const [], bool speaking = false}) =>
@@ -177,5 +195,63 @@ void main() {
     await pumpEventQueue();
     expect(again.prefs.inputVolume, 0.8);
     expect(again.prefs.inputDevice, 'usb-mic');
+  });
+
+  test('on a phone, the microphone is asked for first and the notification follows the call', () async {
+    final backend = _FakeBackend();
+    final platform = _FakePlatform();
+    final voice = Voice(backend, ownId: '@me:x', platform: platform);
+    await pumpEventQueue();
+    voice.join('!a', place: 'General / Club');
+    expect(voice.state!.phase, CallPhase.connecting);
+    expect(platform.log, ['ask']);
+    expect(backend.log, isEmpty, reason: 'still asking');
+
+    // Refused: the call goes on, to listen.
+    platform.asked.complete(false);
+    await pumpEventQueue();
+    expect(platform.log, ['ask', 'started General / Club']);
+    expect(backend.log.single, startsWith('join !a'));
+
+    await voice.leave();
+    expect(platform.log.last, 'ended');
+  });
+
+  test('leaving while the microphone is asked for joins nothing', () async {
+    final backend = _FakeBackend();
+    final platform = _FakePlatform();
+    final voice = Voice(backend, ownId: '@me:x', platform: platform);
+    await pumpEventQueue();
+    voice.join('!a');
+    await voice.leave();
+    platform.asked.complete(true);
+    await pumpEventQueue();
+    expect(backend.log.where((l) => l.startsWith('join')), isEmpty);
+    expect(platform.log.where((l) => l.startsWith('started')), isEmpty);
+    expect(voice.state, isNull);
+  });
+
+  test('a call that ends by itself takes the notification away', () async {
+    final backend = _FakeBackend();
+    final platform = _FakePlatform()..asked.complete(true);
+    final voice = Voice(backend, ownId: '@me:x', platform: platform);
+    await pumpEventQueue();
+    voice.join('!a');
+    await pumpEventQueue();
+    backend.states['!a']!.add(
+      const CallState(
+        roomId: '!a',
+        phase: CallPhase.ended,
+        encrypted: false,
+        audio: false,
+        muted: false,
+        deafened: false,
+        speaking: false,
+        level: -100,
+        participants: [],
+      ),
+    );
+    await pumpEventQueue();
+    expect(platform.log, ['ask', 'started ', 'ended']);
   });
 }

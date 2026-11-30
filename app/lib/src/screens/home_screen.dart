@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -6,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../background.dart';
 import '../badge.dart';
+import '../call_platform.dart';
 import '../clock.dart';
 import '../last_place.dart';
 import '../links.dart';
@@ -201,7 +203,11 @@ class _HomeScreenState extends State<HomeScreen> {
   UserCard? _card;
   late final PresenceStore _presence = PresenceStore(widget.client);
   late final ProfileStore _profiles = ProfileStore(widget.client);
-  late final Voice _voice = Voice(RustVoiceBackend(widget.client), ownId: widget.client.userId() ?? '');
+  late final Voice _voice = Voice(
+    RustVoiceBackend(widget.client),
+    ownId: widget.client.userId() ?? '',
+    platform: Platform.isAndroid ? AndroidCallPlatform() : null,
+  );
   late final SuperReactions _supers = SuperReactions(widget.client.userId() ?? '');
   StreamSubscription<SuperReaction>? _superSub;
   ServerList? _list;
@@ -1058,7 +1064,7 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     }
     // A voice channel connects as well as opening its chat, as in Discord.
-    if (ch.kind == ChannelKind.voice) _voice.join(ch.roomId);
+    if (ch.kind == ChannelKind.voice) _voice.join(ch.roomId, place: _callPlace(ch.roomId));
     _openRoom(
       _OpenRoom(
         roomId: ch.roomId,

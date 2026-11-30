@@ -567,7 +567,7 @@ impl Call {
     /// Starts sound: the microphone (`input`, or the default) through
     /// [`crate::audio::InputProcessor`] into the call, and everyone else
     /// through the [`crate::audio::Mixer`] out of `output`.
-    #[cfg(target_os = "linux")]
+    #[cfg(voice)]
     pub async fn start_audio(
         &self,
         input: Option<&str>,
@@ -696,7 +696,7 @@ fn receive_keys(client: &Client, room_id: &str, keys: KeyProvider) -> matrix_sdk
 }
 
 /// Sound in a call: the microphone going out and everyone coming in.
-#[cfg(target_os = "linux")]
+#[cfg(voice)]
 pub struct CallAudio {
     /// Who's heard how loud; deafening.
     pub mixer: Arc<Mutex<crate::audio::Mixer>>,
@@ -704,13 +704,17 @@ pub struct CallAudio {
     pub input: Arc<Mutex<crate::audio::InputSettings>>,
     /// The microphone's latest level, for the meter.
     pub level: tokio::sync::watch::Receiver<crate::audio::Level>,
-    track: livekit::prelude::LocalAudioTrack,
-    _microphone: crate::audio_devices::Running,
+    /// Why there's no microphone, such as Android's permission refused:
+    /// the others are still heard.
+    pub microphone_error: Option<String>,
+    /// Ours in the call; none without a microphone.
+    track: Option<livekit::prelude::LocalAudioTrack>,
+    _microphone: Option<crate::audio_devices::Running>,
     _speakers: crate::audio_devices::Running,
     tasks: Vec<JoinHandle<()>>,
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(voice)]
 impl Drop for CallAudio {
     fn drop(&mut self) {
         for task in &self.tasks {
@@ -719,21 +723,23 @@ impl Drop for CallAudio {
     }
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(voice)]
 impl CallAudio {
     /// Mutes the microphone: silence goes out, and the others see it muted.
     pub fn set_muted(&self, muted: bool) {
         self.input.lock().unwrap().muted = muted;
+        let Some(track) = &self.track else { return };
         if muted {
-            self.track.mute();
+            track.mute();
         } else {
-            self.track.unmute();
+            track.unmute();
         }
     }
 
     /// Stops sound, taking the microphone out of the call.
     pub async fn stop(self, call: &Call) {
-        let sid = self.track.sid();
+        let Some(track) = &self.track else { return };
+        let sid = track.sid();
         if let Err(e) = call.livekit.local_participant().unpublish_track(&sid).await {
             debug!("couldn't take the microphone out of the call: {e}");
         }
@@ -763,54 +769,63 @@ impl CallAudio {
         });
         let mut tasks = Vec::new();
 
-        // Out: our own processing, so WebRTC's is off.
-        let source = NativeAudioSource::new(
-            AudioSourceOptions {
-                echo_cancellation: false,
-                noise_suppression: false,
-                auto_gain_control: false,
-            },
-            RATE,
-            1,
-            0,
-        );
-        let track = LocalAudioTrack::create_audio_track("microphone", RtcAudioSource::Native(source.clone()));
-        if settings.muted {
-            track.mute();
-        }
-        let options = TrackPublishOptions {
-            source: TrackSource::Microphone,
-            dtx: true,
-            ..Default::default()
-        };
-        call.livekit
-            .local_participant()
-            .publish_track(LocalTrack::Audio(track.clone()), options)
-            .await
-            .map_err(|e| Error::Media(format!("can't send the microphone: {e}")))?;
+        // Out: the microphone first, so a call goes on without it.
         let (frames_tx, mut frames_rx) = tokio::sync::mpsc::unbounded_channel::<[i16; FRAME]>();
-        tasks.push(tokio::spawn(async move {
-            while let Some(samples) = frames_rx.recv().await {
-                let frame = AudioFrame {
-                    data: samples.to_vec().into(),
-                    sample_rate: RATE,
-                    num_channels: 1,
-                    samples_per_channel: FRAME as u32,
-                };
-                if source.capture_frame(&frame).await.is_err() {
-                    break;
-                }
-            }
-        }));
         let processing = input_settings.clone();
         let mut processor = InputProcessor::new(settings);
-        let microphone = crate::audio_devices::record(input, move |raw| {
+        let (microphone, microphone_error) = match crate::audio_devices::record(input, move |raw| {
             processor.settings = *processing.lock().unwrap();
             let mut frame: [f32; FRAME] = std::array::from_fn(|i| f32::from(raw[i]));
             let level = processor.process(&mut frame);
             let _ = level_tx.send(level);
             let _ = frames_tx.send(std::array::from_fn(|i| frame[i] as i16));
-        })?;
+        }) {
+            Ok(microphone) => (Some(microphone), None),
+            Err(e) => (None, Some(e.to_string())),
+        };
+        // Our own processing, so WebRTC's is off.
+        let track = if microphone.is_some() {
+            let source = NativeAudioSource::new(
+                AudioSourceOptions {
+                    echo_cancellation: false,
+                    noise_suppression: false,
+                    auto_gain_control: false,
+                },
+                RATE,
+                1,
+                0,
+            );
+            let track = LocalAudioTrack::create_audio_track("microphone", RtcAudioSource::Native(source.clone()));
+            if settings.muted {
+                track.mute();
+            }
+            let options = TrackPublishOptions {
+                source: TrackSource::Microphone,
+                dtx: true,
+                ..Default::default()
+            };
+            call.livekit
+                .local_participant()
+                .publish_track(LocalTrack::Audio(track.clone()), options)
+                .await
+                .map_err(|e| Error::Media(format!("can't send the microphone: {e}")))?;
+            tasks.push(tokio::spawn(async move {
+                while let Some(samples) = frames_rx.recv().await {
+                    let frame = AudioFrame {
+                        data: samples.to_vec().into(),
+                        sample_rate: RATE,
+                        num_channels: 1,
+                        samples_per_channel: FRAME as u32,
+                    };
+                    if source.capture_frame(&frame).await.is_err() {
+                        break;
+                    }
+                }
+            }));
+            Some(track)
+        } else {
+            None
+        };
 
         // In: every audio track into the mixer, under its participant.
         let mut events = call.events();
@@ -857,6 +872,7 @@ impl CallAudio {
             mixer,
             input: input_settings,
             level,
+            microphone_error,
             track,
             _microphone: microphone,
             _speakers: speakers,
@@ -867,7 +883,7 @@ impl CallAudio {
 
 /// Trying the microphone outside a call: the meter, and optionally hearing
 /// yourself through `output` as the others would.
-#[cfg(target_os = "linux")]
+#[cfg(voice)]
 pub struct MicTest {
     /// Changed as the settings are, to hear the difference.
     pub input: Arc<Mutex<crate::audio::InputSettings>>,
@@ -876,7 +892,7 @@ pub struct MicTest {
     _speakers: Option<crate::audio_devices::Running>,
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(voice)]
 impl MicTest {
     /// Starts listening to `input`; with `loopback`, plays it back out of
     /// `output`.

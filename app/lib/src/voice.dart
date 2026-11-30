@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'call_platform.dart';
 import 'rust/api/calls.dart';
 import 'rust/api/client.dart';
 
@@ -156,7 +157,7 @@ class RustVoiceBackend implements VoiceBackend {
 /// everyone's volume and the sound settings. Mute, deafen and volumes are
 /// remembered between calls, as in Discord.
 class Voice extends ChangeNotifier {
-  Voice(this._backend, {required this.ownId}) {
+  Voice(this._backend, {required this.ownId, this.platform}) {
     try {
       _callsSub = _backend.watchCalls().listen((calls) {
         _calls = {for (final call in calls) call.roomId: call.userIds};
@@ -170,6 +171,13 @@ class Voice extends ChangeNotifier {
   }
 
   final VoiceBackend _backend;
+
+  /// The phone's side of a call; null on desktops.
+  final CallPlatform? platform;
+
+  /// Bumped by every join and leave, so a join still asking for the
+  /// microphone knows it was overtaken.
+  int _joins = 0;
 
   /// Us.
   final String ownId;
@@ -231,10 +239,12 @@ class Voice extends ChangeNotifier {
     }
   }
 
-  /// Joins the call in [roomId], leaving any other.
-  void join(String roomId) {
+  /// Joins the call in [roomId], leaving any other; [place] names it for
+  /// the phone's notification.
+  void join(String roomId, {String place = ''}) {
     if (this.roomId == roomId) return;
     _stateSub?.cancel();
+    _stateSub = null;
     _state = CallState(
       roomId: roomId,
       phase: CallPhase.connecting,
@@ -247,6 +257,17 @@ class Voice extends ChangeNotifier {
       participants: const [],
     );
     notifyListeners();
+    unawaited(_connect(roomId, place, ++_joins));
+  }
+
+  Future<void> _connect(String roomId, String place, int join) async {
+    if (platform case final platform?) {
+      // Refused, the call goes on without the microphone: the others are
+      // still heard.
+      await platform.askMicrophone();
+      if (join != _joins) return;
+      platform.started(place);
+    }
     _stateSub = _backend
         .join(roomId, _prefs.settings, muted: _muted, deafened: _deafened, people: _people.values.toList())
         .listen(
@@ -254,14 +275,20 @@ class Voice extends ChangeNotifier {
             // A previous call's goodbye.
             if (state.roomId != roomId) return;
             _state = state;
+            if (state.phase == CallPhase.ended || state.phase == CallPhase.failed) platform?.ended();
             notifyListeners();
           },
           onError: (Object e) {
             _state = _ended(roomId, CallPhase.failed, '$e');
+            platform?.ended();
             notifyListeners();
           },
         );
   }
+
+  /// Asks for the microphone where that's needed, as for the mic test;
+  /// whether it may be used.
+  Future<bool> askMicrophone() async => await platform?.askMicrophone() ?? true;
 
   CallState _ended(String roomId, CallPhase phase, [String? message]) => CallState(
     roomId: roomId,
@@ -280,9 +307,11 @@ class Voice extends ChangeNotifier {
   Future<void> leave() async {
     final roomId = this.roomId;
     if (roomId == null) return;
+    _joins++;
     _stateSub?.cancel();
     _stateSub = null;
     _state = null;
+    platform?.ended();
     notifyListeners();
     await _backend.leave();
   }
@@ -363,7 +392,10 @@ class Voice extends ChangeNotifier {
   void dispose() {
     _callsSub?.cancel();
     _stateSub?.cancel();
-    if (roomId != null) unawaited(_backend.leave());
+    if (roomId != null) {
+      unawaited(_backend.leave());
+      platform?.ended();
+    }
     super.dispose();
   }
 }

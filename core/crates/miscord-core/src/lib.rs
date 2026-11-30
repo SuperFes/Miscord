@@ -10,6 +10,9 @@
 pub mod audio;
 #[cfg(target_os = "linux")]
 pub mod audio_devices;
+#[cfg(target_os = "android")]
+#[path = "audio_devices_android.rs"]
+pub mod audio_devices;
 pub mod auth;
 pub mod calls;
 pub mod compose;

@@ -39,6 +39,11 @@ jiff = "1"
 libpulse-binding = "2.30"
 libpulse-simple-binding = "2.29"
 
+# Microphones and speakers on Android: AAudio, opened for voice calls
+# (echo cancellation, routing) from Android 9.
+[target.'cfg(target_os = "android")'.dependencies]
+ndk = { version = "0.9", default-features = false, features = ["audio", "api-level-28"] }
+
 # Desktop OAuth sign-in comes back to a server on localhost; Android uses
 # a custom URL scheme instead.
 [target.'cfg(not(target_os = "android"))'.dependencies]

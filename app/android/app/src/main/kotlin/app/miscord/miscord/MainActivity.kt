@@ -1,5 +1,6 @@
 package app.miscord.miscord
 
+import android.Manifest
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -13,6 +14,9 @@ class MainActivity : FlutterActivity() {
 
     // A sign-in redirect Dart hasn't taken yet.
     private var pendingRedirect: String? = null
+
+    // Waiting on the microphone permission prompt.
+    private var askingMicrophone: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -55,7 +59,37 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+        // Calls: the microphone permission, and CallService while in one.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "miscord/call").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "askMicrophone" -> when {
+                    checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED ->
+                        result.success(true)
+                    askingMicrophone != null -> result.error("asking", "already asking", null)
+                    else -> {
+                        askingMicrophone = result
+                        requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), MICROPHONE_REQUEST)
+                    }
+                }
+                "started" -> {
+                    CallService.start(this, call.arguments as? String ?: "")
+                    result.success(null)
+                }
+                "ended" -> {
+                    CallService.stop(this)
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
         onRedirect(intent)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != MICROPHONE_REQUEST) return
+        askingMicrophone?.success(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
+        askingMicrophone = null
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -102,5 +136,6 @@ class MainActivity : FlutterActivity() {
     companion object {
         private val ICONS = listOf("default", "bumps", "ink", "poster", "silhouette", "snow", "spray", "wax")
         private const val REDIRECT_SCHEME = "com.github.superfes.miscord"
+        private const val MICROPHONE_REQUEST = 7002
     }
 }

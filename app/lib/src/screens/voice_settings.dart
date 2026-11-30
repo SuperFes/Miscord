@@ -68,15 +68,31 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
   MicLevel _level = const MicLevel(dbfs: -100, speaking: false);
   bool _loopback = false;
 
-  bool get _supported => widget.supported ?? Platform.isLinux;
+  /// Android's microphone permission, refused.
+  bool _micRefused = false;
+
+  bool get _supported => widget.supported ?? (Platform.isLinux || Platform.isAndroid);
+
+  /// Android routes the sound itself: nothing to pick.
+  bool get _pickDevices => widget.supported ?? Platform.isLinux;
 
   @override
   void initState() {
     super.initState();
     widget.voice.addListener(_changed);
     if (_supported) {
-      _loadDevices();
+      if (_pickDevices) _loadDevices();
+      unawaited(_askThenStartMic());
+    }
+  }
+
+  Future<void> _askThenStartMic() async {
+    final allowed = await widget.voice.askMicrophone();
+    if (!mounted) return;
+    if (allowed) {
       _startMic();
+    } else {
+      setState(() => _micRefused = true);
     }
   }
 
@@ -150,7 +166,13 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                   ]
                 : [
                     _heading(context, 'Devices', small: true),
-                    if (_devicesError case final error?)
+                    if (!_pickDevices)
+                      Text(
+                        'Your phone picks the microphone and speaker: a headset when one is connected, '
+                        'otherwise the speaker.',
+                        style: TextStyle(color: c.textMuted, height: 1.4),
+                      )
+                    else if (_devicesError case final error?)
                       Text('Couldn\'t list devices: $error', style: TextStyle(color: c.mention))
                     else
                       Wrap(
@@ -187,10 +209,12 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                     const SizedBox(height: 24),
                     _heading(context, 'Mic test', small: true),
                     Text(
-                      _loopback
+                      _micRefused
+                          ? 'Miscord isn\'t allowed to use the microphone. Allow it in Android\'s settings for the app.'
+                          : _loopback
                           ? 'You\'re hearing yourself as others will, filters and all.'
                           : 'Say something: the bar lights up when you\'d be heard.',
-                      style: TextStyle(color: c.textMuted, height: 1.4),
+                      style: TextStyle(color: _micRefused ? c.mention : c.textMuted, height: 1.4),
                     ),
                     const SizedBox(height: 12),
                     Row(

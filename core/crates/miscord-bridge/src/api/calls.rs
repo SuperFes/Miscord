@@ -10,7 +10,7 @@ use std::time::Duration;
 use flutter_rust_bridge::frb;
 use miscord_core::audio::{InputSettings, Level, Sensitivity};
 use miscord_core::calls::Call;
-#[cfg(target_os = "linux")]
+#[cfg(voice)]
 use miscord_core::calls::CallAudio;
 
 use crate::api::client::{on_runtime, MiscordClient, RUNTIME};
@@ -147,7 +147,7 @@ const STATE_EVERY: Duration = Duration::from_millis(100);
 /// The call we're in.
 struct Active {
     call: Arc<Call>,
-    #[cfg(target_os = "linux")]
+    #[cfg(voice)]
     audio: Option<CallAudio>,
     settings: VoiceSettings,
     people: HashMap<String, PersonVolume>,
@@ -182,7 +182,7 @@ fn ended(sink: &StreamSink<CallState>, room_id: &str, phase: CallPhase, message:
 /// Hangs up `active`.
 async fn hang_up(active: Active) {
     active.pump.abort();
-    #[cfg(target_os = "linux")]
+    #[cfg(voice)]
     if let Some(audio) = active.audio {
         audio.stop(&active.call).await;
     }
@@ -198,12 +198,22 @@ async fn hang_up(active: Active) {
     ended(&active.sink, &room_id, CallPhase::Ended, None);
 }
 
+/// Leaves the call from Android's side; Dart hears it end.
+#[cfg(target_os = "android")]
+pub(crate) fn hang_up_from_android() {
+    GENERATION.fetch_add(1, Ordering::SeqCst);
+    let active = ACTIVE.lock().unwrap().take();
+    if let Some(active) = active {
+        RUNTIME.spawn(hang_up(active));
+    }
+}
+
 fn tracing_warn(message: &str) {
     eprintln!("miscord calls: {message}");
 }
 
 /// Starts sound for `active`'s call with its settings.
-#[cfg(target_os = "linux")]
+#[cfg(voice)]
 async fn start_audio(
     call: &Call,
     settings: &VoiceSettings,
@@ -232,6 +242,12 @@ async fn start_audio(
     Ok(audio)
 }
 
+/// What to say when `audio` runs without the microphone.
+#[cfg(voice)]
+fn no_microphone(audio: &CallAudio) -> Option<String> {
+    audio.microphone_error.as_ref().map(|e| format!("No microphone: {e}"))
+}
+
 /// The call's state, from LiveKit and our microphone.
 fn state_of(active: &Active) -> CallState {
     use miscord_core::audio::user_of;
@@ -252,7 +268,7 @@ fn state_of(active: &Active) -> CallState {
             muted: p.muted,
         })
         .collect();
-    #[cfg(target_os = "linux")]
+    #[cfg(voice)]
     let (audio, level) = match &active.audio {
         Some(audio) => (true, *audio.level.borrow()),
         None => (
@@ -263,7 +279,7 @@ fn state_of(active: &Active) -> CallState {
             },
         ),
     };
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(not(voice))]
     let (audio, level) = (
         false,
         Level {
@@ -376,16 +392,19 @@ impl MiscordClient {
                 Err(e) => return ended(&sink, &room_id, CallPhase::Failed, Some(e.to_string())),
             };
             let people: HashMap<String, PersonVolume> = people.into_iter().map(|p| (p.user_id.clone(), p)).collect();
-            #[cfg(target_os = "linux")]
+            #[cfg(voice)]
             let (audio, audio_error) = match start_audio(&call, &settings, muted, deafened, &people).await {
-                Ok(audio) => (Some(audio), None),
+                Ok(audio) => {
+                    let error = no_microphone(&audio);
+                    (Some(audio), error)
+                }
                 Err(e) => (None, Some(format!("No sound: {e}"))),
             };
-            #[cfg(not(target_os = "linux"))]
+            #[cfg(not(voice))]
             let audio_error = Some("Voice isn't available on this device yet".to_owned());
             let active = Active {
                 call,
-                #[cfg(target_os = "linux")]
+                #[cfg(voice)]
                 audio,
                 settings,
                 people,
@@ -419,7 +438,7 @@ impl MiscordClient {
         let _runtime = RUNTIME.enter();
         if let Some(active) = ACTIVE.lock().unwrap().as_mut() {
             active.muted = muted;
-            #[cfg(target_os = "linux")]
+            #[cfg(voice)]
             if let Some(audio) = &active.audio {
                 audio.set_muted(muted || active.deafened);
             }
@@ -433,7 +452,7 @@ impl MiscordClient {
         let _runtime = RUNTIME.enter();
         if let Some(active) = ACTIVE.lock().unwrap().as_mut() {
             active.deafened = deafened;
-            #[cfg(target_os = "linux")]
+            #[cfg(voice)]
             if let Some(audio) = &active.audio {
                 audio.mixer.lock().unwrap().deafened = deafened;
                 audio.set_muted(active.muted || deafened);
@@ -447,7 +466,7 @@ impl MiscordClient {
         // LiveKit's track muting spawns onto Tokio, and this is called from Dart's thread.
         let _runtime = RUNTIME.enter();
         if let Some(active) = ACTIVE.lock().unwrap().as_mut() {
-            #[cfg(target_os = "linux")]
+            #[cfg(voice)]
             if let Some(audio) = &active.audio {
                 let mut mixer = audio.mixer.lock().unwrap();
                 mixer.set_gain(&person.user_id, person.volume);
@@ -464,7 +483,7 @@ impl MiscordClient {
             let Some(active) = guard.as_mut() else { return };
             let devices_changed = active.settings.input_device != settings.input_device
                 || active.settings.output_device != settings.output_device;
-            #[cfg(target_os = "linux")]
+            #[cfg(voice)]
             if let Some(audio) = &active.audio {
                 let muted = active.muted || active.deafened;
                 *audio.input.lock().unwrap() = settings.input(muted);
@@ -473,7 +492,7 @@ impl MiscordClient {
             active.settings = settings.clone();
             devices_changed
         };
-        #[cfg(target_os = "linux")]
+        #[cfg(voice)]
         if restart {
             on_runtime(async move {
                 let (call, old, muted, deafened, people) = {
@@ -499,22 +518,22 @@ impl MiscordClient {
                 }
                 match started {
                     Ok(audio) => {
+                        active.audio_error = no_microphone(&audio);
                         active.audio = Some(audio);
-                        active.audio_error = None;
                     }
                     Err(e) => active.audio_error = Some(format!("No sound: {e}")),
                 }
             })
             .await;
         }
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(not(voice))]
         let _ = restart;
     }
 }
 
 /// The microphones and speakers there are.
 pub async fn audio_devices() -> anyhow::Result<AudioDevices> {
-    #[cfg(target_os = "linux")]
+    #[cfg(voice)]
     {
         let found = tokio::task::spawn_blocking(miscord_core::audio_devices::devices).await??;
         let convert = |d: Vec<miscord_core::audio_devices::Device>| {
@@ -527,14 +546,14 @@ pub async fn audio_devices() -> anyhow::Result<AudioDevices> {
             default_output: found.default_output,
         })
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(not(voice))]
     Ok(AudioDevices::default())
 }
 
 /// Trying the microphone in the settings.
 #[frb(opaque)]
 pub struct MicTest {
-    #[cfg(target_os = "linux")]
+    #[cfg(voice)]
     inner: Mutex<Option<miscord_core::calls::MicTest>>,
 }
 
@@ -543,7 +562,7 @@ impl MicTest {
     /// yourself as the others would.
     #[frb(sync)]
     pub fn start(settings: VoiceSettings, loopback: bool) -> anyhow::Result<MicTest> {
-        #[cfg(target_os = "linux")]
+        #[cfg(voice)]
         {
             let test = miscord_core::calls::MicTest::start(
                 settings.input_device.as_deref(),
@@ -555,7 +574,7 @@ impl MicTest {
                 inner: Mutex::new(Some(test)),
             })
         }
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(not(voice))]
         {
             let _ = (settings, loopback);
             anyhow::bail!("Voice isn't available on this device yet")
@@ -565,7 +584,7 @@ impl MicTest {
     /// Stream the microphone's level, twenty times a second, until it stops.
     #[frb(sync)]
     pub fn levels(&self, sink: StreamSink<MicLevel>) {
-        #[cfg(target_os = "linux")]
+        #[cfg(voice)]
         if let Some(test) = self.inner.lock().unwrap().as_ref() {
             let mut level = test.level.clone();
             RUNTIME.spawn(async move {
@@ -582,25 +601,25 @@ impl MicTest {
                 }
             });
         }
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(not(voice))]
         let _ = sink;
     }
 
     /// Hear the difference as settings change.
     #[frb(sync)]
     pub fn set_settings(&self, settings: VoiceSettings) {
-        #[cfg(target_os = "linux")]
+        #[cfg(voice)]
         if let Some(test) = self.inner.lock().unwrap().as_ref() {
             *test.input.lock().unwrap() = settings.input(false);
         }
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(not(voice))]
         let _ = settings;
     }
 
     /// Stops listening.
     #[frb(sync)]
     pub fn stop(&self) {
-        #[cfg(target_os = "linux")]
+        #[cfg(voice)]
         self.inner.lock().unwrap().take();
     }
 }

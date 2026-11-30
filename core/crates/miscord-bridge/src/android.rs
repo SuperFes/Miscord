@@ -13,3 +13,13 @@ pub extern "system" fn Java_app_miscord_miscord_MiscordApplication_initTls<'call
     env.with_env(|env| rustls_platform_verifier::android::init_with_env(env, application))
         .resolve::<jni::errors::ThrowRuntimeExAndDefault>()
 }
+
+/// `CallService.hangUp()`: leaves the call when Dart can't, from the
+/// notification's Disconnect or with the app swiped away.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_miscord_miscord_CallService_hangUp<'caller>(
+    _env: EnvUnowned<'caller>,
+    _service: JObject<'caller>,
+) {
+    crate::api::calls::hang_up_from_android();
+}

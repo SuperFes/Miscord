@@ -489,6 +489,11 @@ Element Call's in the same rooms, encryption included.
   - [x] Mute and deafen in the user panel, remembered; "Voice connected"
         above it with the channel, encryption and hanging up
   - [ ] Join, leave and mute sounds
+  - [x] Sound on Android (AAudio, from Android 9) opened for voice, so the
+        phone's echo cancellation works; a headset when one's connected,
+        otherwise the speaker; asks for the microphone and listens without
+        it; a notification while in a call keeps it going with the screen
+        off, with Disconnect
   - [x] Settings → Voice & Audio: input and output device (PipeWire /
         PulseAudio; Default follows plugged-in headsets), input and output
         volume, mic test with a meter and hearing yourself

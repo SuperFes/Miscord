@@ -228,6 +228,7 @@ class VoicePanel extends StatelessWidget {
     if (state == null) return const SizedBox.shrink();
     final (label, color) = switch (state.phase) {
       CallPhase.connecting => ('Connecting…', c.warning),
+      CallPhase.connected when state.message != null && state.audio => ('Connected, no microphone', c.warning),
       CallPhase.connected when state.message != null => ('Connected, no sound', c.warning),
       CallPhase.connected => ('Voice connected', c.online),
       CallPhase.reconnecting => ('Reconnecting…', c.warning),
