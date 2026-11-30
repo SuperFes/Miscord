@@ -141,7 +141,9 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  Future<void> _browserLogin() async {
+  /// Signs in in the browser: through OAuth 2.0, or with [sso] the older
+  /// single sign-on, at [provider] if the server offers a choice.
+  Future<void> _browserLogin({bool sso = false, SsoProvider? provider}) async {
     final options = _options;
     if (options == null) return;
     setState(() {
@@ -150,7 +152,9 @@ class _LoginScreenState extends State<LoginScreen> {
     });
     PendingLogin? login;
     try {
-      login = await widget.store.startBrowserLogin(options.homeserver);
+      login = sso
+          ? await widget.store.startSsoLogin(options.homeserver, provider: provider?.id)
+          : await widget.store.startBrowserLogin(options.homeserver);
       if (!mounted) {
         unawaited(login.cancel());
         return;
@@ -267,8 +271,17 @@ class _LoginScreenState extends State<LoginScreen> {
 
   List<Widget> _form(MiscordColors c) {
     final options = _options;
-    final browser = options != null && options.oauth && !(_usePassword && options.password);
-    final password = options != null && options.password && !browser;
+    final passwordChosen = _usePassword && (options?.password ?? false);
+    final browser = options != null && options.oauth && !passwordChosen;
+    final sso = options != null && !options.oauth && options.sso && !passwordChosen;
+    final password = options != null && options.password && !browser && !sso;
+    Widget browserButton(String label, VoidCallback onPressed) => FilledButton.icon(
+      onPressed: _busy ? null : onPressed,
+      icon: _busy
+          ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+          : const Icon(Icons.open_in_new_rounded, size: 18),
+      label: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+    );
     return [
       TextField(
         controller: _homeserver,
@@ -302,13 +315,26 @@ class _LoginScreenState extends State<LoginScreen> {
           style: TextStyle(color: c.textMuted, fontSize: 13),
         ),
         const SizedBox(height: 20),
-        FilledButton.icon(
-          onPressed: _busy ? null : _browserLogin,
-          icon: _busy
-              ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Icon(Icons.open_in_new_rounded, size: 18),
-          label: const Text('Continue in browser', style: TextStyle(fontWeight: FontWeight.w700)),
+        browserButton('Continue in browser', _browserLogin),
+        if (options.password)
+          TextButton(
+            onPressed: _busy ? null : () => setState(() => _usePassword = true),
+            child: const Text('Use a password instead'),
+          ),
+      ] else if (sso) ...[
+        const SizedBox(height: 12),
+        Text(
+          '${_hostOf(_server)} signs you in on its own page. Your password never passes through Miscord.',
+          style: TextStyle(color: c.textMuted, fontSize: 13),
         ),
+        const SizedBox(height: 20),
+        if (options.ssoProviders.isEmpty)
+          browserButton('Continue in browser', () => _browserLogin(sso: true))
+        else
+          for (final (i, provider) in options.ssoProviders.indexed) ...[
+            if (i > 0) const SizedBox(height: 8),
+            browserButton('Continue with ${provider.name}', () => _browserLogin(sso: true, provider: provider)),
+          ],
         if (options.password)
           TextButton(
             onPressed: _busy ? null : () => setState(() => _usePassword = true),
@@ -339,7 +365,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
               : const Text('Log In', style: TextStyle(fontWeight: FontWeight.w700)),
         ),
-        if (options.oauth)
+        if (options.oauth || options.sso)
           TextButton(
             onPressed: _busy ? null : () => setState(() => _usePassword = false),
             child: const Text('Sign in with the browser instead'),
@@ -347,7 +373,7 @@ class _LoginScreenState extends State<LoginScreen> {
       ] else ...[
         const SizedBox(height: 12),
         Text(
-          '${_hostOf(_server)} only offers single sign-on, which Miscord doesn\'t support yet.',
+          '${_hostOf(_server)} offers no way to sign in that Miscord knows.',
           style: TextStyle(color: c.textMuted, fontSize: 13),
         ),
       ],

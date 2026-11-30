@@ -1,5 +1,6 @@
 //! Finding out how a homeserver signs people in, and OAuth 2.0 login
-//! (Matrix Authentication Service, which matrix.org and others use).
+//! (Matrix Authentication Service, which matrix.org and others use), or
+//! the older single sign-on for servers without it.
 //!
 //! The browser does the signing in. On desktop it comes back to a server
 //! on localhost; on Android to our `com.github.superfes.miscord:` scheme,
@@ -43,6 +44,19 @@ pub struct LoginOptions {
     pub oauth: bool,
     /// Username and password.
     pub password: bool,
+    /// Single sign-on in the browser (`m.login.sso`), for servers without
+    /// OAuth 2.0.
+    pub sso: bool,
+    /// Where single sign-on can start, such as GitHub or Google; empty for
+    /// the server's own choice page.
+    pub sso_providers: Vec<SsoProvider>,
+}
+
+/// One of the identity providers a server's single sign-on offers.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SsoProvider {
+    pub id: String,
+    pub name: String,
 }
 
 /// Asks the server how to sign in. Doesn't touch the local store.
@@ -57,16 +71,31 @@ pub async fn login_options(server: &str) -> Result<LoginOptions> {
             false
         }
     };
-    let password = match client.matrix_auth().get_login_types().await {
-        Ok(types) => types.flows.iter().any(|f| matches!(f, LoginType::Password(_))),
+    let flows = match client.matrix_auth().get_login_types().await {
+        Ok(types) => types.flows,
         // Servers that moved to OAuth may not answer this at all.
         Err(e) if oauth => {
             tracing::debug!("login types for {server}: {e}");
-            false
+            Vec::new()
         }
         Err(e) => return Err(e.into()),
     };
-    Ok(LoginOptions { homeserver: client.homeserver().to_string(), oauth, password })
+    let password = flows.iter().any(|f| matches!(f, LoginType::Password(_)));
+    let sso = flows.iter().find_map(|f| match f {
+        LoginType::Sso(sso) => Some(sso),
+        _ => None,
+    });
+    Ok(LoginOptions {
+        homeserver: client.homeserver().to_string(),
+        oauth,
+        password,
+        sso: sso.is_some(),
+        sso_providers: sso
+            .into_iter()
+            .flat_map(|s| &s.identity_providers)
+            .map(|p| SsoProvider { id: p.id.clone(), name: p.name.clone() })
+            .collect(),
+    })
 }
 
 /// What we tell the server about ourselves when registering.
@@ -171,6 +200,82 @@ impl OAuthLogin {
     /// Gives up on this sign-in.
     pub async fn abort(self) {
         self.client.oauth().abort_login(&self.state).await;
+    }
+}
+
+/// A single sign-on waiting for the browser: the older way servers without
+/// OAuth 2.0 sign people in elsewhere, which comes back with a login token.
+pub struct SsoLogin {
+    client: Client,
+    data_dir: PathBuf,
+    url: String,
+    #[cfg(not(target_os = "android"))]
+    redirect: LocalServerRedirectHandle,
+}
+
+impl SsoLogin {
+    /// Prepares the browser URL, through `provider` if the server offers a
+    /// choice. Open [`SsoLogin::url`], then call [`SsoLogin::finish`].
+    pub async fn start(
+        data_dir: &Path,
+        homeserver: &str,
+        provider: Option<&str>,
+        store_passphrase: Option<&str>,
+    ) -> Result<Self> {
+        crate::session::forget_store(data_dir)?;
+        let client = Session::build_client(homeserver, data_dir, store_passphrase, true).await?;
+        #[cfg(not(target_os = "android"))]
+        let (redirect_uri, redirect) = LocalServerBuilder::new()
+            .ip_address(LocalServerIpAddress::Localhostv4)
+            .response(LocalServerResponse::Html(SIGNED_IN_PAGE.to_owned()))
+            .spawn()
+            .await?;
+        #[cfg(target_os = "android")]
+        let redirect_uri = Url::parse(MOBILE_REDIRECT_URI).expect("valid redirect URI");
+        let url = client.matrix_auth().get_sso_login_url(redirect_uri.as_str(), provider).await?;
+        Ok(Self {
+            client,
+            data_dir: data_dir.to_owned(),
+            url,
+            #[cfg(not(target_os = "android"))]
+            redirect,
+        })
+    }
+
+    pub fn url(&self) -> &str {
+        &self.url
+    }
+
+    pub fn canceller(&self) -> LoginCanceller {
+        LoginCanceller {
+            #[cfg(not(target_os = "android"))]
+            redirect: self.redirect.shutdown_handle(),
+        }
+    }
+
+    /// Signs in with the token the browser comes back with. On desktop this
+    /// waits for it; on Android `redirect` is the URL the app was opened with.
+    pub async fn finish(self, redirect: Option<&str>) -> Result<Session> {
+        #[cfg(not(target_os = "android"))]
+        let callback = {
+            let _ = redirect;
+            match self.redirect.await {
+                Some(query) => UrlOrQuery::Query(query.0),
+                None => return Err(Error::OAuth("sign-in cancelled".into())),
+            }
+        };
+        #[cfg(target_os = "android")]
+        let callback = match redirect.map(Url::parse) {
+            Some(Ok(url)) => UrlOrQuery::Url(url),
+            _ => return Err(Error::OAuth("sign-in cancelled".into())),
+        };
+        self.client
+            .matrix_auth()
+            .login_with_sso_callback(callback)
+            .map_err(|e| Error::OAuth(e.to_string()))?
+            .initial_device_display_name(&crate::devices::new_device_name())
+            .await?;
+        Ok(Session::new(self.client, &self.data_dir))
     }
 }
 

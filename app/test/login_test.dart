@@ -54,16 +54,56 @@ class _Store extends SessionStore {
   }
 
   @override
+  Future<PendingLogin> startSsoLogin(String homeserver, {String? provider}) async {
+    calls.add('sso $homeserver $provider');
+    return pending;
+  }
+
+  @override
   Future<MiscordClient> finishBrowserLogin(PendingLogin login, {String? redirect}) {
     calls.add('finish $redirect');
     return redirect != null ? Future.value(_Client()) : finished.future;
   }
 }
 
-const _oauth = LoginOptions(homeserver: 'https://matrix-client.example.org/', oauth: true, password: false);
-const _both = LoginOptions(homeserver: 'https://both.example.org/', oauth: true, password: true);
-const _password = LoginOptions(homeserver: 'https://old.example.org/', oauth: false, password: true);
-const _sso = LoginOptions(homeserver: 'https://sso.example.org/', oauth: false, password: false);
+const _oauth = LoginOptions(
+  homeserver: 'https://matrix-client.example.org/',
+  oauth: true,
+  password: false,
+  sso: false,
+  ssoProviders: [],
+);
+const _both = LoginOptions(
+  homeserver: 'https://both.example.org/',
+  oauth: true,
+  password: true,
+  sso: false,
+  ssoProviders: [],
+);
+const _password = LoginOptions(
+  homeserver: 'https://old.example.org/',
+  oauth: false,
+  password: true,
+  sso: false,
+  ssoProviders: [],
+);
+const _sso = LoginOptions(
+  homeserver: 'https://sso.example.org/',
+  oauth: false,
+  password: false,
+  sso: true,
+  ssoProviders: [
+    SsoProvider(id: 'oidc-github', name: 'GitHub'),
+    SsoProvider(id: 'oidc-gitlab', name: 'GitLab'),
+  ],
+);
+const _nothing = LoginOptions(
+  homeserver: 'https://odd.example.org/',
+  oauth: false,
+  password: false,
+  sso: false,
+  ssoProviders: [],
+);
 
 void main() {
   late List<Uri> opened;
@@ -172,15 +212,34 @@ void main() {
     expect(find.text('Continue in browser'), findsOneWidget);
   });
 
-  testWidgets('unreachable and SSO-only servers say so', (tester) async {
-    await pump(tester, {'matrix.org': _oauth, 'sso.example.org': _sso});
+  testWidgets('unreachable servers, and ones with no way in we know, say so', (tester) async {
+    await pump(tester, {'matrix.org': _oauth, 'odd.example.org': _nothing});
     await server(tester, 'nowhere.invalid');
     expect(find.textContaining('Couldn\'t reach nowhere.invalid'), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
 
-    await server(tester, 'sso.example.org');
-    expect(find.textContaining('only offers single sign-on'), findsOneWidget);
+    await server(tester, 'odd.example.org');
+    expect(find.textContaining('no way to sign in that Miscord knows'), findsOneWidget);
     expect(find.text('Continue in browser'), findsNothing);
+  });
+
+  testWidgets('a single sign-on server offers its identity providers', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final store = await pump(tester, {'matrix.org': _oauth, 'sso.example.org': _sso});
+    await server(tester, 'sso.example.org');
+    expect(find.text('Continue with GitHub'), findsOneWidget);
+    expect(find.text('Continue with GitLab'), findsOneWidget);
+    await tester.tap(find.text('Continue with GitLab'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Finish signing in in your browser'), findsOneWidget);
+    expect(store.calls, ['sso https://sso.example.org/ oidc-gitlab', 'finish null']);
+    final client = _Client();
+    store.finished.complete(client);
+    await tester.pumpAndSettle();
+    expect(loggedIn, [client]);
+    debugDefaultTargetPlatformOverride = null;
   });
 
   testWidgets('a sign-out notice shows above the form', (tester) async {

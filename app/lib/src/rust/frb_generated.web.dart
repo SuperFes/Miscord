@@ -353,6 +353,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ServerRole> dco_decode_list_server_role(dynamic raw);
 
   @protected
+  List<SsoProvider> dco_decode_list_sso_provider(dynamic raw);
+
+  @protected
   List<ThreadItem> dco_decode_list_thread_item(dynamic raw);
 
   @protected
@@ -552,6 +555,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SignOut dco_decode_sign_out(dynamic raw);
+
+  @protected
+  SsoProvider dco_decode_sso_provider(dynamic raw);
 
   @protected
   StreamSource dco_decode_stream_source(dynamic raw);
@@ -944,6 +950,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ServerRole> sse_decode_list_server_role(SseDeserializer deserializer);
 
   @protected
+  List<SsoProvider> sse_decode_list_sso_provider(SseDeserializer deserializer);
+
+  @protected
   List<ThreadItem> sse_decode_list_thread_item(SseDeserializer deserializer);
 
   @protected
@@ -1143,6 +1152,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SignOut sse_decode_sign_out(SseDeserializer deserializer);
+
+  @protected
+  SsoProvider sse_decode_sso_provider(SseDeserializer deserializer);
 
   @protected
   StreamSource sse_decode_stream_source(SseDeserializer deserializer);
@@ -1553,6 +1565,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_server_role(List<ServerRole> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_sso_provider(List<SsoProvider> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_thread_item(List<ThreadItem> self, SseSerializer serializer);
 
   @protected
@@ -1752,6 +1767,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_sign_out(SignOut self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sso_provider(SsoProvider self, SseSerializer serializer);
 
   @protected
   void sse_encode_stream_source(StreamSource self, SseSerializer serializer);

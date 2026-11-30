@@ -8,7 +8,8 @@ import 'client.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `fmt`
+// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Browser`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `fmt`, `fmt`
 
 /// Asks `server` (a name like `matrix.org`, or a URL) how to sign in.
 Future<LoginOptions> loginOptions({required String server}) =>
@@ -22,6 +23,20 @@ Future<PendingLogin> startOauthLogin({required String dataDir, required String h
       homeserver: homeserver,
       storePassphrase: storePassphrase,
     );
+
+/// Starts single sign-on in the browser, at `provider` if given: open
+/// [`PendingLogin::url`], then call [`PendingLogin::finish`].
+Future<PendingLogin> startSsoLogin({
+  required String dataDir,
+  required String homeserver,
+  String? provider,
+  String? storePassphrase,
+}) => RustLib.instance.api.crateApiAuthStartSsoLogin(
+  dataDir: dataDir,
+  homeserver: homeserver,
+  provider: provider,
+  storePassphrase: storePassphrase,
+);
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PendingLogin>>
 abstract class PendingLogin implements RustOpaqueInterface {
@@ -47,10 +62,23 @@ class LoginOptions {
   /// Username and password.
   final bool password;
 
-  const LoginOptions({required this.homeserver, required this.oauth, required this.password});
+  /// Single sign-on in the browser, for servers without OAuth 2.0.
+  final bool sso;
+
+  /// Identity providers single sign-on can start at; empty for the
+  /// server's own page.
+  final List<SsoProvider> ssoProviders;
+
+  const LoginOptions({
+    required this.homeserver,
+    required this.oauth,
+    required this.password,
+    required this.sso,
+    required this.ssoProviders,
+  });
 
   @override
-  int get hashCode => homeserver.hashCode ^ oauth.hashCode ^ password.hashCode;
+  int get hashCode => homeserver.hashCode ^ oauth.hashCode ^ password.hashCode ^ sso.hashCode ^ ssoProviders.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -59,5 +87,23 @@ class LoginOptions {
           runtimeType == other.runtimeType &&
           homeserver == other.homeserver &&
           oauth == other.oauth &&
-          password == other.password;
+          password == other.password &&
+          sso == other.sso &&
+          ssoProviders == other.ssoProviders;
+}
+
+/// One of the identity providers a server's single sign-on offers.
+class SsoProvider {
+  final String id;
+  final String name;
+
+  const SsoProvider({required this.id, required this.name});
+
+  @override
+  int get hashCode => id.hashCode ^ name.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SsoProvider && runtimeType == other.runtimeType && id == other.id && name == other.name;
 }

@@ -57,6 +57,15 @@ class SessionStore {
   Future<rust.PendingLogin> startBrowserLogin(String homeserver) async =>
       rust.startOauthLogin(dataDir: await dataDir(), homeserver: homeserver, storePassphrase: await passphrase());
 
+  /// Starts single sign-on through the browser, at [provider] (an
+  /// identity provider's ID) if given; see [finishBrowserLogin].
+  Future<rust.PendingLogin> startSsoLogin(String homeserver, {String? provider}) async => rust.startSsoLogin(
+    dataDir: await dataDir(),
+    homeserver: homeserver,
+    provider: provider,
+    storePassphrase: await passphrase(),
+  );
+
   /// Waits for the browser (desktop) or uses the URL it sent the app back
   /// with (Android), then saves the new session.
   Future<rust.MiscordClient> finishBrowserLogin(rust.PendingLogin login, {String? redirect}) async {

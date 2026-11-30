@@ -47,6 +47,9 @@ rc_delayed_event_mgmt: {per_second: 10000, burst_count: 10000}
 suppress_key_server_warning: true
 # Synapse only lets admins publish rooms to its directory by default.
 room_list_publication_rules: [{action: allow}]
+# Login tokens from a signed-in session stand in for what single sign-on
+# hands back.
+login_via_existing_session: {enabled: true, require_ui_auth: false}
 YAML
     docker run -d --name "$NAME" -v "$NAME:/data" -p "127.0.0.1:$PORT:8008" "$IMAGE" >/dev/null
     printf 'waiting for synapse'

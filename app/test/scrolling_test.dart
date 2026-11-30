@@ -77,9 +77,7 @@ class _Timeline implements RoomTimeline {
   @override
   Future<bool> previewsAllowed() async => false;
 
-
   @override
-
   Future<bool> bundledPreviewsAllowed() async => false;
 
   @override

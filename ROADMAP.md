@@ -146,8 +146,9 @@ What's missing before Miscord can replace another client for everyday chat.
   - [x] Re-authenticating as the same device after a soft logout (password
         sessions: messages, keys and verification stay; browser sign-ins
         refresh their own tokens)
-  - [ ] Legacy SSO (`m.login.sso`) for servers without OAuth, registration,
-        login by QR code from another device (MSC4108)
+  - [x] Legacy single sign-on (`m.login.sso`) for servers without OAuth,
+        with a button per identity provider ("Continue with GitHub")
+  - [ ] Registration, login by QR code from another device (MSC4108)
 
 ## 2. Discord feel
 

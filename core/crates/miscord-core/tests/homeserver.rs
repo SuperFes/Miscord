@@ -2624,3 +2624,30 @@ async fn signing_back_in_keeps_the_device() {
     assert_eq!(session.client().encryption().ed25519_key().await, Some(key));
     session.client().whoami().await.expect("the new token works");
 }
+
+/// Single sign-on comes back to Miscord's local page with a login token,
+/// which signs in. A token from a signed-in session stands in for the
+/// identity provider's.
+#[cfg(not(target_os = "android"))]
+#[tokio::test(flavor = "multi_thread")]
+async fn single_sign_on_signs_in_with_the_token_it_brings_back() {
+    use matrix_sdk::ruma::api::client::session::get_login_token;
+    use miscord_core::auth::SsoLogin;
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "ssoer").await;
+    let token = owner.send(get_login_token::v1::Request::new()).await.unwrap().login_token;
+
+    let dir = scratch_dir();
+    let login = SsoLogin::start(&dir, &hs, None, None).await.unwrap();
+    let url = matrix_sdk::reqwest::Url::parse(login.url()).unwrap();
+    assert!(url.path().ends_with("/login/sso/redirect"), "{url}");
+    let back = url.query_pairs().find(|(k, _)| k == "redirectUrl").expect("where to come back to").1.into_owned();
+    // The browser, coming back.
+    let browser = std::thread::spawn(move || {
+        std::process::Command::new("curl").args(["--silent", &format!("{back}?loginToken={token}")]).output()
+    });
+    let session = login.finish(None).await.unwrap();
+    assert!(browser.join().unwrap().unwrap().status.success());
+    assert_eq!(session.client().user_id(), owner.user_id());
+    session.client().whoami().await.expect("signed in");
+}

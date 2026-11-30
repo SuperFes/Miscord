@@ -558,8 +558,13 @@ Future<void> _renderPrivateChannel(WidgetTester tester) async {
 
 class _OAuthStore extends SessionStore {
   @override
-  Future<LoginOptions> loginOptions(String server) async =>
-      const LoginOptions(homeserver: 'https://matrix-client.matrix.org/', oauth: true, password: true);
+  Future<LoginOptions> loginOptions(String server) async => const LoginOptions(
+    homeserver: 'https://matrix-client.matrix.org/',
+    oauth: true,
+    password: true,
+    sso: false,
+    ssoProviders: [],
+  );
 }
 
 Future<void> _renderLogin(WidgetTester tester) async {

@@ -43,7 +43,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -2121794041;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -914268659;
 
 // Section: executor
 
@@ -8763,6 +8763,51 @@ fn wire__crate__api__auth__start_oauth_login_impl(
         },
     )
 }
+fn wire__crate__api__auth__start_sso_login_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "start_sso_login",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_data_dir = <String>::sse_decode(&mut deserializer);
+            let api_homeserver = <String>::sse_decode(&mut deserializer);
+            let api_provider = <Option<String>>::sse_decode(&mut deserializer);
+            let api_store_passphrase = <Option<String>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::auth::start_sso_login(
+                            api_data_dir,
+                            api_homeserver,
+                            api_provider,
+                            api_store_passphrase,
+                        )
+                        .await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__types__unread_default_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -9840,6 +9885,18 @@ impl SseDecode for Vec<crate::api::types::ServerRole> {
     }
 }
 
+impl SseDecode for Vec<crate::api::auth::SsoProvider> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::auth::SsoProvider>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::timeline_types::ThreadItem> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -9912,10 +9969,14 @@ impl SseDecode for crate::api::auth::LoginOptions {
         let mut var_homeserver = <String>::sse_decode(deserializer);
         let mut var_oauth = <bool>::sse_decode(deserializer);
         let mut var_password = <bool>::sse_decode(deserializer);
+        let mut var_sso = <bool>::sse_decode(deserializer);
+        let mut var_ssoProviders = <Vec<crate::api::auth::SsoProvider>>::sse_decode(deserializer);
         return crate::api::auth::LoginOptions {
             homeserver: var_homeserver,
             oauth: var_oauth,
             password: var_password,
+            sso: var_sso,
+            sso_providers: var_ssoProviders,
         };
     }
 }
@@ -10905,6 +10966,18 @@ impl SseDecode for crate::api::types::SignOut {
                 unimplemented!("");
             }
         }
+    }
+}
+
+impl SseDecode for crate::api::auth::SsoProvider {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <String>::sse_decode(deserializer);
+        let mut var_name = <String>::sse_decode(deserializer);
+        return crate::api::auth::SsoProvider {
+            id: var_id,
+            name: var_name,
+        };
     }
 }
 
@@ -11985,14 +12058,15 @@ fn pde_ffi_dispatcher_primary_impl(
             wire__crate__api__types__server_profile_default_impl(port, ptr, rust_vec_len, data_len)
         }
         150 => wire__crate__api__auth__start_oauth_login_impl(port, ptr, rust_vec_len, data_len),
-        151 => wire__crate__api__types__unread_default_impl(port, ptr, rust_vec_len, data_len),
-        152 => wire__crate__api__timeline_types__upload_options_default_impl(
+        151 => wire__crate__api__auth__start_sso_login_impl(port, ptr, rust_vec_len, data_len),
+        152 => wire__crate__api__types__unread_default_impl(port, ptr, rust_vec_len, data_len),
+        153 => wire__crate__api__timeline_types__upload_options_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        153 => wire__crate__api__timeline_types__video_details_default_impl(
+        154 => wire__crate__api__timeline_types__video_details_default_impl(
             port,
             ptr,
             rust_vec_len,
@@ -12604,6 +12678,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::auth::LoginOptions {
             self.homeserver.into_into_dart().into_dart(),
             self.oauth.into_into_dart().into_dart(),
             self.password.into_into_dart().into_dart(),
+            self.sso.into_into_dart().into_dart(),
+            self.sso_providers.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -13581,6 +13657,24 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::SignOut {
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::types::SignOut {}
 impl flutter_rust_bridge::IntoIntoDart<crate::api::types::SignOut> for crate::api::types::SignOut {
     fn into_into_dart(self) -> crate::api::types::SignOut {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::auth::SsoProvider {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.name.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::auth::SsoProvider {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::auth::SsoProvider>
+    for crate::api::auth::SsoProvider
+{
+    fn into_into_dart(self) -> crate::api::auth::SsoProvider {
         self
     }
 }
@@ -14779,6 +14873,16 @@ impl SseEncode for Vec<crate::api::types::ServerRole> {
     }
 }
 
+impl SseEncode for Vec<crate::api::auth::SsoProvider> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::auth::SsoProvider>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::timeline_types::ThreadItem> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -14835,6 +14939,8 @@ impl SseEncode for crate::api::auth::LoginOptions {
         <String>::sse_encode(self.homeserver, serializer);
         <bool>::sse_encode(self.oauth, serializer);
         <bool>::sse_encode(self.password, serializer);
+        <bool>::sse_encode(self.sso, serializer);
+        <Vec<crate::api::auth::SsoProvider>>::sse_encode(self.sso_providers, serializer);
     }
 }
 
@@ -15620,6 +15726,14 @@ impl SseEncode for crate::api::types::SignOut {
                 unimplemented!("");
             }
         }
+    }
+}
+
+impl SseEncode for crate::api::auth::SsoProvider {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.id, serializer);
+        <String>::sse_encode(self.name, serializer);
     }
 }
 
