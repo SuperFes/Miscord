@@ -561,6 +561,7 @@ class _OAuthStore extends SessionStore {
   Future<LoginOptions> loginOptions(String server) async => const LoginOptions(
     homeserver: 'https://matrix-client.matrix.org/',
     oauth: true,
+    oauthRegister: true,
     password: true,
     sso: false,
     ssoProviders: [],

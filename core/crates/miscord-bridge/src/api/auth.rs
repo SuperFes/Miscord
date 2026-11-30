@@ -6,7 +6,7 @@ use std::sync::Mutex;
 use flutter_rust_bridge::frb;
 use miscord_core::auth::{self, LoginCanceller, OAuthLogin, SsoLogin};
 
-use crate::api::client::{MiscordClient, on_runtime, register};
+use crate::api::client::{MiscordClient, on_runtime, register as register_session};
 
 /// How a homeserver lets people sign in.
 #[derive(Debug, Clone)]
@@ -15,6 +15,8 @@ pub struct LoginOptions {
     pub homeserver: String,
     /// In the browser, through the server's OAuth 2.0 provider.
     pub oauth: bool,
+    /// That provider creates accounts too.
+    pub oauth_register: bool,
     /// Username and password.
     pub password: bool,
     /// Single sign-on in the browser, for servers without OAuth 2.0.
@@ -37,22 +39,25 @@ pub async fn login_options(server: String) -> anyhow::Result<LoginOptions> {
     Ok(LoginOptions {
         homeserver: options.homeserver,
         oauth: options.oauth,
+        oauth_register: options.oauth_register,
         password: options.password,
         sso: options.sso,
         sso_providers: options.sso_providers.into_iter().map(|p| SsoProvider { id: p.id, name: p.name }).collect(),
     })
 }
 
-/// Starts signing in through the browser: open [`PendingLogin::url`], then
-/// call [`PendingLogin::finish`]. Save [`MiscordClient::session_json`] after.
+/// Starts signing in through the browser, or with `create` making an
+/// account there: open [`PendingLogin::url`], then call
+/// [`PendingLogin::finish`]. Save [`MiscordClient::session_json`] after.
 pub async fn start_oauth_login(
     data_dir: String,
     homeserver: String,
+    create: bool,
     store_passphrase: Option<String>,
 ) -> anyhow::Result<PendingLogin> {
     let dir = data_dir.clone();
     let login = on_runtime(async move {
-        OAuthLogin::start(Path::new(&dir), &homeserver, store_passphrase.as_deref()).await
+        OAuthLogin::start(Path::new(&dir), &homeserver, create, store_passphrase.as_deref()).await
     })
     .await?;
     Ok(PendingLogin {
@@ -82,6 +87,50 @@ pub async fn start_sso_login(
         canceller: Mutex::new(Some(login.canceller())),
         login: Mutex::new(Some(Browser::Sso(login))),
     })
+}
+
+/// What signing up takes on a server without OAuth 2.0.
+#[derive(Debug, Clone)]
+pub struct Registration {
+    /// It takes new accounts at all.
+    pub open: bool,
+    /// Miscord can do every step; otherwise it's the server's website.
+    pub here: bool,
+    /// Policies to agree to.
+    pub terms: Vec<Policy>,
+}
+
+#[derive(Debug, Clone)]
+pub struct Policy {
+    pub name: String,
+    pub url: String,
+}
+
+/// Asks `server` what signing up takes.
+pub async fn registration(server: String) -> anyhow::Result<Registration> {
+    let r = on_runtime(async move { auth::registration(&server).await }).await?;
+    Ok(Registration {
+        open: r.open,
+        here: r.here,
+        terms: r.terms.into_iter().map(|(name, url)| Policy { name, url }).collect(),
+    })
+}
+
+/// Creates an account on a server without OAuth 2.0, agreeing to its
+/// terms, and signs in. Save [`MiscordClient::session_json`] after.
+pub async fn register(
+    data_dir: String,
+    homeserver: String,
+    username: String,
+    password: String,
+    store_passphrase: Option<String>,
+) -> anyhow::Result<MiscordClient> {
+    let dir = data_dir.clone();
+    let session = on_runtime(async move {
+        auth::register(Path::new(&dir), &homeserver, &username, &password, store_passphrase.as_deref()).await
+    })
+    .await?;
+    Ok(MiscordClient::new(register_session(&data_dir, session)))
 }
 
 /// Which way a browser sign-in goes.
@@ -117,7 +166,7 @@ impl PendingLogin {
             }
         })
         .await?;
-        Ok(MiscordClient::new(register(&self.data_dir, session)))
+        Ok(MiscordClient::new(register_session(&self.data_dir, session)))
     }
 
     /// Gives up, including while [`PendingLogin::finish`] waits.

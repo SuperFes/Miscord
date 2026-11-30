@@ -70,7 +70,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -914268659;
+  int get rustContentHash => -1884079886;
 
   static const kDefaultExternalLibraryLoaderConfig = ExternalLibraryLoaderConfig(
     stem: 'miscord_bridge',
@@ -668,6 +668,16 @@ abstract class RustLibApi extends BaseApi {
 
   Future<NotifyLevel> crateApiTypesNotifyLevelDefault();
 
+  Future<MiscordClient> crateApiAuthRegister({
+    required String dataDir,
+    required String homeserver,
+    required String username,
+    required String password,
+    String? storePassphrase,
+  });
+
+  Future<Registration> crateApiAuthRegistration({required String server});
+
   Future<MiscordClient> crateApiClientRestore({
     required String dataDir,
     required String sessionJson,
@@ -685,6 +695,7 @@ abstract class RustLibApi extends BaseApi {
   Future<PendingLogin> crateApiAuthStartOauthLogin({
     required String dataDir,
     required String homeserver,
+    required bool create,
     String? storePassphrase,
   });
 
@@ -4661,6 +4672,62 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "notify_level_default", argNames: []);
 
   @override
+  Future<MiscordClient> crateApiAuthRegister({
+    required String dataDir,
+    required String homeserver,
+    required String username,
+    required String password,
+    String? storePassphrase,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(dataDir, serializer);
+          sse_encode_String(homeserver, serializer);
+          sse_encode_String(username, serializer);
+          sse_encode_String(password, serializer);
+          sse_encode_opt_String(storePassphrase, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 145, port: port_);
+        },
+        codec: SseCodec(
+          decodeSuccessData:
+              sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAuthRegisterConstMeta,
+        argValues: [dataDir, homeserver, username, password, storePassphrase],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAuthRegisterConstMeta => const TaskConstMeta(
+    debugName: "register",
+    argNames: ["dataDir", "homeserver", "username", "password", "storePassphrase"],
+  );
+
+  @override
+  Future<Registration> crateApiAuthRegistration({required String server}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(server, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 146, port: port_);
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_registration, decodeErrorData: sse_decode_AnyhowException),
+        constMeta: kCrateApiAuthRegistrationConstMeta,
+        argValues: [server],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAuthRegistrationConstMeta =>
+      const TaskConstMeta(debugName: "registration", argNames: ["server"]);
+
+  @override
   Future<MiscordClient> crateApiClientRestore({
     required String dataDir,
     required String sessionJson,
@@ -4673,7 +4740,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(dataDir, serializer);
           sse_encode_String(sessionJson, serializer);
           sse_encode_opt_String(storePassphrase, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 145, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 147, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -4696,7 +4763,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 146, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 148, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_search_filters, decodeErrorData: null),
         constMeta: kCrateApiSearchSearchFiltersDefaultConstMeta,
@@ -4715,7 +4782,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 147, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 149, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_server_list, decodeErrorData: null),
         constMeta: kCrateApiTypesServerListDefaultConstMeta,
@@ -4734,7 +4801,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 148, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 150, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_server_profile, decodeErrorData: null),
         constMeta: kCrateApiTypesServerProfileDefaultConstMeta,
@@ -4754,7 +4821,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(dir, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 149)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 151)!;
         },
         codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiClientSetCacheDirConstMeta,
@@ -4771,6 +4838,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Future<PendingLogin> crateApiAuthStartOauthLogin({
     required String dataDir,
     required String homeserver,
+    required bool create,
     String? storePassphrase,
   }) {
     return handler.executeNormal(
@@ -4779,8 +4847,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(dataDir, serializer);
           sse_encode_String(homeserver, serializer);
+          sse_encode_bool(create, serializer);
           sse_encode_opt_String(storePassphrase, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 150, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 152, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -4788,14 +4857,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_AnyhowException,
         ),
         constMeta: kCrateApiAuthStartOauthLoginConstMeta,
-        argValues: [dataDir, homeserver, storePassphrase],
+        argValues: [dataDir, homeserver, create, storePassphrase],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiAuthStartOauthLoginConstMeta =>
-      const TaskConstMeta(debugName: "start_oauth_login", argNames: ["dataDir", "homeserver", "storePassphrase"]);
+  TaskConstMeta get kCrateApiAuthStartOauthLoginConstMeta => const TaskConstMeta(
+    debugName: "start_oauth_login",
+    argNames: ["dataDir", "homeserver", "create", "storePassphrase"],
+  );
 
   @override
   Future<PendingLogin> crateApiAuthStartSsoLogin({
@@ -4812,7 +4883,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(homeserver, serializer);
           sse_encode_opt_String(provider, serializer);
           sse_encode_opt_String(storePassphrase, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 151, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 153, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -4837,7 +4908,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 152, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 154, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_unread, decodeErrorData: null),
         constMeta: kCrateApiTypesUnreadDefaultConstMeta,
@@ -4856,7 +4927,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 153, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 155, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_upload_options, decodeErrorData: null),
         constMeta: kCrateApiTimelineTypesUploadOptionsDefaultConstMeta,
@@ -4875,7 +4946,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 154, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 156, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_video_details, decodeErrorData: null),
         constMeta: kCrateApiTimelineTypesVideoDetailsDefaultConstMeta,
@@ -5624,6 +5695,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<Policy> dco_decode_list_policy(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_policy).toList();
+  }
+
+  @protected
   List<int> dco_decode_list_prim_u_8_loose(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as List<int>;
@@ -5723,13 +5800,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   LoginOptions dco_decode_login_options(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 5) throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    if (arr.length != 6) throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
     return LoginOptions(
       homeserver: dco_decode_String(arr[0]),
       oauth: dco_decode_bool(arr[1]),
-      password: dco_decode_bool(arr[2]),
-      sso: dco_decode_bool(arr[3]),
-      ssoProviders: dco_decode_list_sso_provider(arr[4]),
+      oauthRegister: dco_decode_bool(arr[2]),
+      password: dco_decode_bool(arr[3]),
+      sso: dco_decode_bool(arr[4]),
+      ssoProviders: dco_decode_list_sso_provider(arr[5]),
     );
   }
 
@@ -5990,6 +6068,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Policy dco_decode_policy(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return Policy(name: dco_decode_String(arr[0]), url: dco_decode_String(arr[1]));
+  }
+
+  @protected
   PresenceStatus dco_decode_presence_status(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return PresenceStatus.values[raw as int];
@@ -6102,6 +6188,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Recovery dco_decode_recovery(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return Recovery.values[raw as int];
+  }
+
+  @protected
+  Registration dco_decode_registration(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return Registration(
+      open: dco_decode_bool(arr[0]),
+      here: dco_decode_bool(arr[1]),
+      terms: dco_decode_list_policy(arr[2]),
+    );
   }
 
   @protected
@@ -7522,6 +7620,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<Policy> sse_decode_list_policy(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <Policy>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_policy(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var len_ = sse_decode_i_32(deserializer);
@@ -7708,12 +7818,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_homeserver = sse_decode_String(deserializer);
     var var_oauth = sse_decode_bool(deserializer);
+    var var_oauthRegister = sse_decode_bool(deserializer);
     var var_password = sse_decode_bool(deserializer);
     var var_sso = sse_decode_bool(deserializer);
     var var_ssoProviders = sse_decode_list_sso_provider(deserializer);
     return LoginOptions(
       homeserver: var_homeserver,
       oauth: var_oauth,
+      oauthRegister: var_oauthRegister,
       password: var_password,
       sso: var_sso,
       ssoProviders: var_ssoProviders,
@@ -8082,6 +8194,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Policy sse_decode_policy(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_String(deserializer);
+    var var_url = sse_decode_String(deserializer);
+    return Policy(name: var_name, url: var_url);
+  }
+
+  @protected
   PresenceStatus sse_decode_presence_status(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
@@ -8204,6 +8324,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
     return Recovery.values[inner];
+  }
+
+  @protected
+  Registration sse_decode_registration(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_open = sse_decode_bool(deserializer);
+    var var_here = sse_decode_bool(deserializer);
+    var var_terms = sse_decode_list_policy(deserializer);
+    return Registration(open: var_open, here: var_here, terms: var_terms);
   }
 
   @protected
@@ -9606,6 +9735,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_policy(List<Policy> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_policy(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
@@ -9750,6 +9888,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.homeserver, serializer);
     sse_encode_bool(self.oauth, serializer);
+    sse_encode_bool(self.oauthRegister, serializer);
     sse_encode_bool(self.password, serializer);
     sse_encode_bool(self.sso, serializer);
     sse_encode_list_sso_provider(self.ssoProviders, serializer);
@@ -10057,6 +10196,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_policy(Policy self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_String(self.url, serializer);
+  }
+
+  @protected
   void sse_encode_presence_status(PresenceStatus self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
@@ -10157,6 +10303,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_recovery(Recovery self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_registration(Registration self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_bool(self.open, serializer);
+    sse_encode_bool(self.here, serializer);
+    sse_encode_list_policy(self.terms, serializer);
   }
 
   @protected

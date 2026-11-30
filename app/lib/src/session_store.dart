@@ -53,9 +53,30 @@ class SessionStore {
   /// How [server] lets people sign in.
   Future<rust.LoginOptions> loginOptions(String server) => rust.loginOptions(server: server);
 
-  /// Starts signing in through the browser; see [finishBrowserLogin].
-  Future<rust.PendingLogin> startBrowserLogin(String homeserver) async =>
-      rust.startOauthLogin(dataDir: await dataDir(), homeserver: homeserver, storePassphrase: await passphrase());
+  /// Starts signing in through the browser, or with [create] making an
+  /// account there; see [finishBrowserLogin].
+  Future<rust.PendingLogin> startBrowserLogin(String homeserver, {bool create = false}) async => rust.startOauthLogin(
+    dataDir: await dataDir(),
+    homeserver: homeserver,
+    create: create,
+    storePassphrase: await passphrase(),
+  );
+
+  /// What signing up takes on a server without OAuth 2.0.
+  Future<rust.Registration> registration(String homeserver) => rust.registration(server: homeserver);
+
+  /// Creates an account there, and saves the session.
+  Future<rust.MiscordClient> register(String homeserver, String username, String password) async {
+    final client = await rust.register(
+      dataDir: await dataDir(),
+      homeserver: homeserver,
+      username: username,
+      password: password,
+      storePassphrase: await passphrase(),
+    );
+    await save(client);
+    return client;
+  }
 
   /// Starts single sign-on through the browser, at [provider] (an
   /// identity provider's ID) if given; see [finishBrowserLogin].

@@ -321,6 +321,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Permission> dco_decode_list_permission(dynamic raw);
 
   @protected
+  List<Policy> dco_decode_list_policy(dynamic raw);
+
+  @protected
   List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
 
   @protected
@@ -468,6 +471,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Permission dco_decode_permission(dynamic raw);
 
   @protected
+  Policy dco_decode_policy(dynamic raw);
+
+  @protected
   PresenceStatus dco_decode_presence_status(dynamic raw);
 
   @protected
@@ -496,6 +502,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Recovery dco_decode_recovery(dynamic raw);
+
+  @protected
+  Registration dco_decode_registration(dynamic raw);
 
   @protected
   ReplyPreview dco_decode_reply_preview(dynamic raw);
@@ -918,6 +927,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Permission> sse_decode_list_permission(SseDeserializer deserializer);
 
   @protected
+  List<Policy> sse_decode_list_policy(SseDeserializer deserializer);
+
+  @protected
   List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
 
   @protected
@@ -1065,6 +1077,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Permission sse_decode_permission(SseDeserializer deserializer);
 
   @protected
+  Policy sse_decode_policy(SseDeserializer deserializer);
+
+  @protected
   PresenceStatus sse_decode_presence_status(SseDeserializer deserializer);
 
   @protected
@@ -1093,6 +1108,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Recovery sse_decode_recovery(SseDeserializer deserializer);
+
+  @protected
+  Registration sse_decode_registration(SseDeserializer deserializer);
 
   @protected
   ReplyPreview sse_decode_reply_preview(SseDeserializer deserializer);
@@ -1533,6 +1551,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_permission(List<Permission> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_policy(List<Policy> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer);
 
   @protected
@@ -1680,6 +1701,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_permission(Permission self, SseSerializer serializer);
 
   @protected
+  void sse_encode_policy(Policy self, SseSerializer serializer);
+
+  @protected
   void sse_encode_presence_status(PresenceStatus self, SseSerializer serializer);
 
   @protected
@@ -1708,6 +1732,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_recovery(Recovery self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_registration(Registration self, SseSerializer serializer);
 
   @protected
   void sse_encode_reply_preview(ReplyPreview self, SseSerializer serializer);

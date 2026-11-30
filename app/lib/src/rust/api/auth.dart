@@ -9,20 +9,26 @@ import 'client.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Browser`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Asks `server` (a name like `matrix.org`, or a URL) how to sign in.
 Future<LoginOptions> loginOptions({required String server}) =>
     RustLib.instance.api.crateApiAuthLoginOptions(server: server);
 
-/// Starts signing in through the browser: open [`PendingLogin::url`], then
-/// call [`PendingLogin::finish`]. Save [`MiscordClient::session_json`] after.
-Future<PendingLogin> startOauthLogin({required String dataDir, required String homeserver, String? storePassphrase}) =>
-    RustLib.instance.api.crateApiAuthStartOauthLogin(
-      dataDir: dataDir,
-      homeserver: homeserver,
-      storePassphrase: storePassphrase,
-    );
+/// Starts signing in through the browser, or with `create` making an
+/// account there: open [`PendingLogin::url`], then call
+/// [`PendingLogin::finish`]. Save [`MiscordClient::session_json`] after.
+Future<PendingLogin> startOauthLogin({
+  required String dataDir,
+  required String homeserver,
+  required bool create,
+  String? storePassphrase,
+}) => RustLib.instance.api.crateApiAuthStartOauthLogin(
+  dataDir: dataDir,
+  homeserver: homeserver,
+  create: create,
+  storePassphrase: storePassphrase,
+);
 
 /// Starts single sign-on in the browser, at `provider` if given: open
 /// [`PendingLogin::url`], then call [`PendingLogin::finish`].
@@ -35,6 +41,26 @@ Future<PendingLogin> startSsoLogin({
   dataDir: dataDir,
   homeserver: homeserver,
   provider: provider,
+  storePassphrase: storePassphrase,
+);
+
+/// Asks `server` what signing up takes.
+Future<Registration> registration({required String server}) =>
+    RustLib.instance.api.crateApiAuthRegistration(server: server);
+
+/// Creates an account on a server without OAuth 2.0, agreeing to its
+/// terms, and signs in. Save [`MiscordClient::session_json`] after.
+Future<MiscordClient> register({
+  required String dataDir,
+  required String homeserver,
+  required String username,
+  required String password,
+  String? storePassphrase,
+}) => RustLib.instance.api.crateApiAuthRegister(
+  dataDir: dataDir,
+  homeserver: homeserver,
+  username: username,
+  password: password,
   storePassphrase: storePassphrase,
 );
 
@@ -59,6 +85,9 @@ class LoginOptions {
   /// In the browser, through the server's OAuth 2.0 provider.
   final bool oauth;
 
+  /// That provider creates accounts too.
+  final bool oauthRegister;
+
   /// Username and password.
   final bool password;
 
@@ -72,13 +101,20 @@ class LoginOptions {
   const LoginOptions({
     required this.homeserver,
     required this.oauth,
+    required this.oauthRegister,
     required this.password,
     required this.sso,
     required this.ssoProviders,
   });
 
   @override
-  int get hashCode => homeserver.hashCode ^ oauth.hashCode ^ password.hashCode ^ sso.hashCode ^ ssoProviders.hashCode;
+  int get hashCode =>
+      homeserver.hashCode ^
+      oauth.hashCode ^
+      oauthRegister.hashCode ^
+      password.hashCode ^
+      sso.hashCode ^
+      ssoProviders.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -87,9 +123,51 @@ class LoginOptions {
           runtimeType == other.runtimeType &&
           homeserver == other.homeserver &&
           oauth == other.oauth &&
+          oauthRegister == other.oauthRegister &&
           password == other.password &&
           sso == other.sso &&
           ssoProviders == other.ssoProviders;
+}
+
+class Policy {
+  final String name;
+  final String url;
+
+  const Policy({required this.name, required this.url});
+
+  @override
+  int get hashCode => name.hashCode ^ url.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Policy && runtimeType == other.runtimeType && name == other.name && url == other.url;
+}
+
+/// What signing up takes on a server without OAuth 2.0.
+class Registration {
+  /// It takes new accounts at all.
+  final bool open;
+
+  /// Miscord can do every step; otherwise it's the server's website.
+  final bool here;
+
+  /// Policies to agree to.
+  final List<Policy> terms;
+
+  const Registration({required this.open, required this.here, required this.terms});
+
+  @override
+  int get hashCode => open.hashCode ^ here.hashCode ^ terms.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Registration &&
+          runtimeType == other.runtimeType &&
+          open == other.open &&
+          here == other.here &&
+          terms == other.terms;
 }
 
 /// One of the identity providers a server's single sign-on offers.

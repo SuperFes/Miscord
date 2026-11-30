@@ -70,6 +70,12 @@ class _LoginScreenState extends State<LoginScreen> {
   /// A browser sign-in that hasn't come back yet.
   PendingLogin? _pending;
 
+  /// Making an account on a server without OAuth, and what that takes
+  /// there (null while it's being asked).
+  bool _signingUp = false;
+  Registration? _registration;
+  bool _agreed = false;
+
   @override
   void initState() {
     super.initState();
@@ -95,6 +101,8 @@ class _LoginScreenState extends State<LoginScreen> {
       _options = null;
       _probeError = null;
       _error = null;
+      _signingUp = false;
+      _registration = null;
       _probing = _server.isNotEmpty;
     });
     if (_server.isNotEmpty) _probeTimer = Timer(widget.probeDelay, _probeNow);
@@ -143,7 +151,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   /// Signs in in the browser: through OAuth 2.0, or with [sso] the older
   /// single sign-on, at [provider] if the server offers a choice.
-  Future<void> _browserLogin({bool sso = false, SsoProvider? provider}) async {
+  Future<void> _browserLogin({bool sso = false, SsoProvider? provider, bool create = false}) async {
     final options = _options;
     if (options == null) return;
     setState(() {
@@ -154,7 +162,7 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       login = sso
           ? await widget.store.startSsoLogin(options.homeserver, provider: provider?.id)
-          : await widget.store.startBrowserLogin(options.homeserver);
+          : await widget.store.startBrowserLogin(options.homeserver, create: create);
       if (!mounted) {
         unawaited(login.cancel());
         return;
@@ -177,6 +185,41 @@ class _LoginScreenState extends State<LoginScreen> {
           _error = 'Sign-in didn\'t finish: $e';
         });
       }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Shows the sign-up form, once the server says what it takes.
+  Future<void> _startSignUp() async {
+    final options = _options;
+    if (options == null) return;
+    setState(() {
+      _signingUp = true;
+      _registration = null;
+      _agreed = false;
+      _error = null;
+    });
+    try {
+      final registration = await widget.store.registration(options.homeserver);
+      if (mounted && _options == options) setState(() => _registration = registration);
+    } catch (e) {
+      if (mounted) setState(() => _error = 'Couldn\'t ask ${_hostOf(_server)} about signing up: $e');
+    }
+  }
+
+  Future<void> _signUp() async {
+    final options = _options;
+    if (options == null) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final client = await widget.store.register(options.homeserver, _username.text.trim(), _password.text);
+      widget.onLoggedIn(client);
+    } catch (e) {
+      if (mounted) setState(() => _error = e.toString());
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -271,6 +314,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   List<Widget> _form(MiscordColors c) {
     final options = _options;
+    if (_signingUp && options != null) return _signUpForm(c);
     final passwordChosen = _usePassword && (options?.password ?? false);
     final browser = options != null && options.oauth && !passwordChosen;
     final sso = options != null && !options.oauth && options.sso && !passwordChosen;
@@ -377,6 +421,102 @@ class _LoginScreenState extends State<LoginScreen> {
           style: TextStyle(color: c.textMuted, fontSize: 13),
         ),
       ],
+      if (options != null && (options.oauthRegister || (!options.oauth && options.password))) ...[
+        const SizedBox(height: 4),
+        TextButton(
+          onPressed: _busy ? null : () => options.oauthRegister ? _browserLogin(create: true) : _startSignUp(),
+          child: const Text('Create an account'),
+        ),
+      ],
+    ];
+  }
+
+  /// Making an account on a server without OAuth: a username and password,
+  /// and the server's terms to agree to.
+  List<Widget> _signUpForm(MiscordColors c) {
+    final registration = _registration;
+    final host = _hostOf(_server);
+    final back = TextButton(
+      onPressed: _busy ? null : () => setState(() => _signingUp = false),
+      child: const Text('Back to signing in'),
+    );
+    Text note(String text) => Text(text, style: TextStyle(color: c.textMuted, fontSize: 13));
+    if (registration == null) {
+      return [
+        if (_error == null)
+          const Center(child: SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2.5))),
+        const SizedBox(height: 12),
+        back,
+      ];
+    }
+    if (!registration.open) return [note('$host isn\'t taking new accounts.'), const SizedBox(height: 12), back];
+    if (!registration.here) {
+      return [
+        note('$host asks for something when signing up (such as a captcha or an email) that only its website does.'),
+        const SizedBox(height: 12),
+        back,
+      ];
+    }
+    final ready =
+        _username.text.trim().isNotEmpty && _password.text.isNotEmpty && (registration.terms.isEmpty || _agreed);
+    return [
+      note('A new account on $host.'),
+      const SizedBox(height: 12),
+      TextField(
+        controller: _username,
+        enabled: !_busy,
+        onChanged: (_) => setState(() {}),
+        decoration: const InputDecoration(labelText: 'Username'),
+        autofillHints: const [AutofillHints.newUsername],
+        autocorrect: false,
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        controller: _password,
+        enabled: !_busy,
+        onChanged: (_) => setState(() {}),
+        decoration: const InputDecoration(labelText: 'Password'),
+        autofillHints: const [AutofillHints.newPassword],
+        obscureText: true,
+      ),
+      if (registration.terms.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Checkbox(value: _agreed, onChanged: _busy ? null : (v) => setState(() => _agreed = v ?? false)),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    Text('I agree to $host\'s', style: TextStyle(color: c.text, fontSize: 13)),
+                    for (final policy in registration.terms)
+                      GestureDetector(
+                        onTap: () => widget.openUrl(Uri.parse(policy.url)),
+                        child: MouseRegion(
+                          cursor: SystemMouseCursors.click,
+                          child: Text(policy.name, style: TextStyle(color: c.link, fontSize: 13)),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+      const SizedBox(height: 16),
+      FilledButton(
+        onPressed: _busy || !ready ? null : _signUp,
+        child: _busy
+            ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
+            : const Text('Create account', style: TextStyle(fontWeight: FontWeight.w700)),
+      ),
+      back,
     ];
   }
 

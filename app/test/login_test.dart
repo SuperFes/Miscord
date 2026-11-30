@@ -48,9 +48,22 @@ class _Store extends SessionStore {
   }
 
   @override
-  Future<PendingLogin> startBrowserLogin(String homeserver) async {
-    calls.add('browser $homeserver');
+  Future<PendingLogin> startBrowserLogin(String homeserver, {bool create = false}) async {
+    calls.add('${create ? 'create' : 'browser'} $homeserver');
     return pending;
+  }
+
+  @override
+  Future<Registration> registration(String homeserver) async => const Registration(
+    open: true,
+    here: true,
+    terms: [Policy(name: 'Terms of service', url: 'https://old.example.org/terms')],
+  );
+
+  @override
+  Future<MiscordClient> register(String homeserver, String username, String password) async {
+    calls.add('register $homeserver $username');
+    return _Client();
   }
 
   @override
@@ -69,6 +82,7 @@ class _Store extends SessionStore {
 const _oauth = LoginOptions(
   homeserver: 'https://matrix-client.example.org/',
   oauth: true,
+  oauthRegister: true,
   password: false,
   sso: false,
   ssoProviders: [],
@@ -76,6 +90,7 @@ const _oauth = LoginOptions(
 const _both = LoginOptions(
   homeserver: 'https://both.example.org/',
   oauth: true,
+  oauthRegister: true,
   password: true,
   sso: false,
   ssoProviders: [],
@@ -83,6 +98,7 @@ const _both = LoginOptions(
 const _password = LoginOptions(
   homeserver: 'https://old.example.org/',
   oauth: false,
+  oauthRegister: false,
   password: true,
   sso: false,
   ssoProviders: [],
@@ -90,6 +106,7 @@ const _password = LoginOptions(
 const _sso = LoginOptions(
   homeserver: 'https://sso.example.org/',
   oauth: false,
+  oauthRegister: false,
   password: false,
   sso: true,
   ssoProviders: [
@@ -100,6 +117,7 @@ const _sso = LoginOptions(
 const _nothing = LoginOptions(
   homeserver: 'https://odd.example.org/',
   oauth: false,
+  oauthRegister: false,
   password: false,
   sso: false,
   ssoProviders: [],
@@ -221,6 +239,39 @@ void main() {
     await server(tester, 'odd.example.org');
     expect(find.textContaining('no way to sign in that Miscord knows'), findsOneWidget);
     expect(find.text('Continue in browser'), findsNothing);
+  });
+
+  testWidgets('an OAuth server makes accounts in the browser', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final store = await pump(tester, {'matrix.org': _oauth});
+    await tester.tap(find.text('Create an account'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Finish signing in in your browser'), findsOneWidget);
+    expect(store.calls.first, 'create https://matrix-client.example.org/');
+    store.finished.complete(_Client());
+    await tester.pumpAndSettle();
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('a password server signs up here, once its terms are agreed to', (tester) async {
+    final store = await pump(tester, {'matrix.org': _oauth, 'old.example.org': _password});
+    await server(tester, 'old.example.org');
+    await tester.tap(find.text('Create an account'));
+    await tester.pumpAndSettle();
+    expect(find.text('Terms of service'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, 'Username'), 'newbie');
+    await tester.enterText(find.widgetWithText(TextField, 'Password'), 'hunter2');
+    await tester.pump();
+    final create = find.widgetWithText(FilledButton, 'Create account');
+    expect(tester.widget<FilledButton>(create).onPressed, isNull, reason: 'not before agreeing');
+    await tester.tap(find.byType(Checkbox));
+    await tester.pump();
+    await tester.tap(create);
+    await tester.pumpAndSettle();
+    expect(store.calls, ['register https://old.example.org/ newbie']);
+    expect(loggedIn, hasLength(1));
   });
 
   testWidgets('a single sign-on server offers its identity providers', (tester) async {

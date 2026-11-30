@@ -44,6 +44,8 @@ pub struct LoginOptions {
     pub oauth: bool,
     /// Username and password.
     pub password: bool,
+    /// The OAuth 2.0 provider can create accounts too, from the browser.
+    pub oauth_register: bool,
     /// Single sign-on in the browser (`m.login.sso`), for servers without
     /// OAuth 2.0.
     pub sso: bool,
@@ -62,13 +64,16 @@ pub struct SsoProvider {
 /// Asks the server how to sign in. Doesn't touch the local store.
 pub async fn login_options(server: &str) -> Result<LoginOptions> {
     let client = Client::builder().server_name_or_homeserver_url(server).build().await?;
-    let oauth = match client.oauth().server_metadata().await {
-        Ok(_) => true,
+    let (oauth, oauth_register) = match client.oauth().server_metadata().await {
+        Ok(metadata) => {
+            use matrix_sdk::ruma::api::client::discovery::get_authorization_server_metadata::v1::Prompt;
+            (true, metadata.prompt_values_supported.contains(&Prompt::Create))
+        }
         Err(e) => {
             if !e.is_not_supported() {
                 tracing::warn!("OAuth discovery for {server}: {e}");
             }
-            false
+            (false, false)
         }
     };
     let flows = match client.matrix_auth().get_login_types().await {
@@ -88,6 +93,7 @@ pub async fn login_options(server: &str) -> Result<LoginOptions> {
     Ok(LoginOptions {
         homeserver: client.homeserver().to_string(),
         oauth,
+        oauth_register,
         password,
         sso: sso.is_some(),
         sso_providers: sso
@@ -120,9 +126,10 @@ pub struct OAuthLogin {
 }
 
 impl OAuthLogin {
-    /// Registers with the server and prepares the browser URL. Open
-    /// [`OAuthLogin::url`], then call [`OAuthLogin::finish`].
-    pub async fn start(data_dir: &Path, homeserver: &str, store_passphrase: Option<&str>) -> Result<Self> {
+    /// Registers with the server and prepares the browser URL; with
+    /// `create`, the page creates an account instead of signing in to one.
+    /// Open [`OAuthLogin::url`], then call [`OAuthLogin::finish`].
+    pub async fn start(data_dir: &Path, homeserver: &str, create: bool, store_passphrase: Option<&str>) -> Result<Self> {
         crate::session::forget_store(data_dir)?;
         let client = Session::build_client(homeserver, data_dir, store_passphrase, true).await?;
 
@@ -140,9 +147,12 @@ impl OAuthLogin {
 
         let metadata = Raw::new(&client_metadata(&redirect_uri)).map_err(Error::Session)?;
         let registration = ClientRegistrationData::new(metadata);
-        let data = client
-            .oauth()
-            .login(redirect_uri, None, Some(registration), None)
+        let mut login = client.oauth().login(redirect_uri, None, Some(registration), None);
+        if create {
+            use matrix_sdk::ruma::api::client::discovery::get_authorization_server_metadata::v1::Prompt;
+            login = login.prompt(vec![Prompt::Create]);
+        }
+        let data = login
             .build()
             .await
             .map_err(|e| Error::OAuth(e.to_string()))?;
@@ -277,6 +287,102 @@ impl SsoLogin {
             .await?;
         Ok(Session::new(self.client, &self.data_dir))
     }
+}
+
+/// What signing up takes on a server without OAuth 2.0.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Registration {
+    /// It takes new accounts at all.
+    pub open: bool,
+    /// Miscord can do every step: none, or agreeing to [`Self::terms`].
+    /// Otherwise (a captcha, an email) it's done on the server's website.
+    pub here: bool,
+    /// Policies to agree to, as (name, address).
+    pub terms: Vec<(String, String)>,
+}
+
+/// The steps of user-interactive authentication Miscord can do itself.
+fn doable(stage: &matrix_sdk::ruma::api::client::uiaa::AuthType) -> bool {
+    use matrix_sdk::ruma::api::client::uiaa::AuthType;
+    matches!(stage, AuthType::Dummy | AuthType::Terms)
+}
+
+/// Asks the server what signing up takes. Doesn't touch the local store.
+pub async fn registration(homeserver: &str) -> Result<Registration> {
+    use matrix_sdk::ruma::api::client::account::register;
+    let client = Client::builder().server_name_or_homeserver_url(homeserver).build().await?;
+    let info = match client.matrix_auth().register(register::v3::Request::new()).await {
+        Err(e) => match e.as_uiaa_response() {
+            Some(info) => info.clone(),
+            // Forbidden: registration is closed.
+            None => return Ok(Registration::default()),
+        },
+        // Nothing asked of us (no username either): unusual, but open.
+        Ok(_) => return Ok(Registration { open: true, here: true, terms: Vec::new() }),
+    };
+    let here = info.flows.iter().any(|f| f.stages.iter().all(doable));
+    let params: serde_json::Value =
+        info.params.as_deref().and_then(|p| serde_json::from_str(p.get()).ok()).unwrap_or_default();
+    let terms = params["m.login.terms"]["policies"]
+        .as_object()
+        .into_iter()
+        .flat_map(|policies| policies.values())
+        .filter_map(|policy| {
+            // Each language has its own name and page; English, or whatever's first.
+            let fields = policy.as_object()?;
+            let text = fields.get("en").or_else(|| fields.values().find(|v| v.get("url").is_some()))?;
+            Some((text["name"].as_str()?.to_owned(), text["url"].as_str()?.to_owned()))
+        })
+        .collect();
+    Ok(Registration { open: true, here, terms })
+}
+
+/// Creates an account and signs in to it, agreeing to the server's terms
+/// if it has any (the caller showed them).
+pub async fn register(
+    data_dir: &Path,
+    homeserver: &str,
+    username: &str,
+    password: &str,
+    store_passphrase: Option<&str>,
+) -> Result<Session> {
+    use matrix_sdk::ruma::api::client::account::register;
+    use matrix_sdk::ruma::api::client::uiaa::{AuthData, AuthType, Dummy, Terms};
+    crate::session::forget_store(data_dir)?;
+    let client = Session::build_client(homeserver, data_dir, store_passphrase, true).await?;
+    let mut request = register::v3::Request::new();
+    request.username = Some(username.trim().to_owned());
+    request.password = Some(password.to_owned());
+    request.initial_device_display_name = Some(crate::devices::new_device_name());
+    // One step per round: the server says what's left.
+    for _ in 0..8 {
+        let info = match client.matrix_auth().register(request.clone()).await {
+            Ok(_) => return Ok(Session::new(client, data_dir)),
+            Err(e) => match e.as_uiaa_response() {
+                Some(info) => info.clone(),
+                None => return Err(e.into()),
+            },
+        };
+        let flow = info
+            .flows
+            .iter()
+            .find(|f| f.stages.iter().all(doable))
+            .ok_or_else(|| Error::OAuth("this server asks for steps only its website can do".into()))?;
+        let next = flow.stages.iter().find(|s| !info.completed.contains(s));
+        request.auth = Some(match next {
+            Some(AuthType::Terms) => {
+                let mut terms = Terms::new();
+                terms.session = info.session.clone();
+                AuthData::Terms(terms)
+            }
+            _ => {
+                let mut dummy = Dummy::new();
+                dummy.session = info.session.clone();
+                AuthData::Dummy(dummy)
+            }
+        });
+    }
+    Err(Error::OAuth("signing up didn't finish".into()))
 }
 
 /// Cancels an [`OAuthLogin`] from elsewhere while it waits.

@@ -148,7 +148,10 @@ What's missing before Miscord can replace another client for everyday chat.
         refresh their own tokens)
   - [x] Legacy single sign-on (`m.login.sso`) for servers without OAuth,
         with a button per identity provider ("Continue with GitHub")
-  - [ ] Registration, login by QR code from another device (MSC4108)
+  - [x] Registration: on the OAuth provider's page where it makes accounts
+        (`prompt=create`), or here on servers without OAuth, agreeing to their
+        terms; ones that want a captcha or email say to use their website
+  - [ ] Login by QR code from another device (MSC4108)
 
 ## 2. Discord feel
 

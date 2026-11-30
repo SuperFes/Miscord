@@ -2651,3 +2651,20 @@ async fn single_sign_on_signs_in_with_the_token_it_brings_back() {
     assert_eq!(session.client().user_id(), owner.user_id());
     session.client().whoami().await.expect("signed in");
 }
+
+/// A server with open registration and no OAuth signs people up here.
+#[tokio::test(flavor = "multi_thread")]
+async fn signing_up_makes_an_account_and_signs_in() {
+    let hs = homeserver_or_skip!();
+    let options = miscord_core::auth::login_options(&hs).await.unwrap();
+    assert!(!options.oauth && !options.oauth_register && options.password);
+    let registration = miscord_core::auth::registration(&hs).await.unwrap();
+    assert!(registration.open && registration.here, "{registration:?}");
+
+    let name = unique("newbie");
+    let dir = scratch_dir();
+    let session = miscord_core::auth::register(&dir, &hs, &name, PASSWORD, None).await.unwrap();
+    let me = session.client().whoami().await.expect("signed in").user_id;
+    assert_eq!(me.localpart(), name);
+    assert!(miscord_core::auth::register(&scratch_dir(), &hs, &name, PASSWORD, None).await.is_err(), "taken");
+}
