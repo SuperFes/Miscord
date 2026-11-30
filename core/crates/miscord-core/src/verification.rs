@@ -4,6 +4,7 @@
 //! with them. [`Verification`] walks either through to the end. Only emoji
 //! are offered: we don't show or scan QR codes yet.
 
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -45,6 +46,8 @@ const START_GRACE: Duration = Duration::from_secs(3);
 pub struct Verification {
     request: VerificationRequest,
     sas: Arc<Mutex<Option<SasVerification>>>,
+    /// Counts the comparisons followed, so a replaced one stops.
+    generation: Arc<AtomicU64>,
     step: watch::Sender<Step>,
 }
 
@@ -55,6 +58,7 @@ impl Verification {
         let verification = Self {
             request,
             sas: Arc::default(),
+            generation: Arc::default(),
             step: watch::Sender::new(first),
         };
         tokio::spawn(verification.clone().drive());
@@ -171,24 +175,26 @@ impl Verification {
     }
 
     async fn start_sas(&self) {
+        // The request moves on to it, and `drive` follows it from there.
         match self.request.start_sas().await {
-            Ok(Some(sas)) => self.follow_sas(sas).await,
+            Ok(Some(_)) => {}
             Ok(None) => debug!("the other side can't compare emoji"),
             Err(e) => debug!("couldn't start comparing emoji: {e}"),
         }
     }
 
-    /// Follows the emoji comparison, once, however it started.
+    /// Follows the emoji comparison the request has moved on to. When both
+    /// sides start one at once, the one from the side with the smaller user
+    /// and device ID wins, and the request moves on again: to theirs, if
+    /// ours lost, which then replaces it here.
     async fn follow_sas(&self, sas: SasVerification) {
-        {
-            // Starting it ourselves and the request moving on both bring it.
+        let generation = {
             let mut ours = self.sas.lock().unwrap();
-            if ours.is_some() {
-                return;
-            }
             *ours = Some(sas.clone());
-        }
-        if !sas.we_started()
+            self.generation.fetch_add(1, Ordering::SeqCst) + 1
+        };
+        // They started it: it waits for us to agree.
+        if matches!(sas.state(), SasState::Started { .. })
             && let Err(e) = sas.accept().await
         {
             debug!("couldn't accept comparing emoji: {e}");
@@ -205,6 +211,10 @@ impl Verification {
                     }
                     continue;
                 };
+                // Replaced: that one's followed now.
+                if this.generation.load(Ordering::SeqCst) != generation {
+                    break;
+                }
                 match now {
                     SasState::KeysExchanged { .. } => {
                         if let Some(emoji) = sas.emoji() {

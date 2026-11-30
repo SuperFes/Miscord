@@ -3403,3 +3403,147 @@ async fn kicks_and_bans_reach_every_channel() {
     }
     assert!(session.bans(&server_id).await.unwrap().is_empty());
 }
+
+/// Another client's session, as Element's behaves: it offers QR codes as
+/// well as emoji, and starts comparing emoji itself as soon as it's ready,
+/// even though the asker starts too. Whichever comparison wins, it says the
+/// emoji match.
+async fn element_like(request: matrix_sdk::encryption::verification::VerificationRequest) {
+    use matrix_sdk::encryption::verification::{SasState, SasVerification, VerificationRequestState};
+    use matrix_sdk::ruma::events::key::verification::VerificationMethod;
+    async fn confirm(sas: SasVerification) {
+        if !sas.we_started() {
+            let _ = sas.accept().await;
+        }
+        let mut changes = futures_util::StreamExt::boxed(sas.changes());
+        let mut state = Some(sas.state());
+        loop {
+            let now = match state.take() {
+                Some(s) => s,
+                None => match futures_util::StreamExt::next(&mut changes).await {
+                    Some(s) => s,
+                    None => break,
+                },
+            };
+            match now {
+                SasState::KeysExchanged { .. } => sas.confirm().await.unwrap(),
+                SasState::Done { .. } | SasState::Cancelled(_) => break,
+                _ => {}
+            }
+        }
+    }
+    let mut changes = futures_util::StreamExt::boxed(request.changes());
+    request
+        .accept_with_methods(vec![
+            VerificationMethod::SasV1,
+            VerificationMethod::QrCodeScanV1,
+            VerificationMethod::QrCodeShowV1,
+            VerificationMethod::ReciprocateV1,
+        ])
+        .await
+        .unwrap();
+    if let Ok(Some(sas)) = request.start_sas().await {
+        tokio::spawn(confirm(sas));
+    }
+    while let Some(state) = futures_util::StreamExt::next(&mut changes).await {
+        if let VerificationRequestState::Transitioned { verification } = state
+            && let Some(sas) = verification.sas()
+        {
+            tokio::spawn(confirm(sas));
+        }
+    }
+}
+
+/// Verifying this session with another client's, which offers QR codes too
+/// and starts comparing emoji as soon as it's ready, as Miscord does: one of
+/// the two comparisons wins, and both sides follow it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_new_session_is_verified_by_another_client() {
+    use futures_util::StreamExt;
+    use matrix_sdk::config::SyncSettings;
+    use matrix_sdk::ruma::events::key::verification::request::ToDeviceKeyVerificationRequestEvent;
+    use miscord_core::verification::Step;
+
+    let hs = homeserver_or_skip!();
+    let other = register(&hs, "otherclient").await;
+    let name = localpart(&other);
+    other
+        .encryption()
+        .bootstrap_cross_signing(Some(AuthData::Password(matrix_sdk::ruma::api::client::uiaa::Password::new(
+            matrix_sdk::ruma::api::client::uiaa::UserIdentifier::Matrix(matrix_sdk::ruma::api::client::uiaa::MatrixUserIdentifier::new(name.clone())),
+            PASSWORD.to_owned(),
+        ))))
+        .await
+        .unwrap();
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    other.add_event_handler(move |event: ToDeviceKeyVerificationRequestEvent, client: Client| {
+        let tx = tx.clone();
+        async move {
+            for _ in 0..50 {
+                if let Some(request) =
+                    client.encryption().get_verification_request(&event.sender, &event.content.transaction_id).await
+                {
+                    let _ = tx.send(request);
+                    return;
+                }
+                tokio::time::sleep(Duration::from_millis(200)).await;
+            }
+        }
+    });
+    let syncing = other.clone();
+    tokio::spawn(async move { syncing.sync(SyncSettings::new()).await });
+
+    let new = start(&hs, &name, &scratch_dir(), false).await;
+    let device = other.device_id().unwrap().to_owned();
+    tokio::time::timeout(WAIT, async {
+        while new.client().encryption().get_device(other.user_id().unwrap(), &device).await.unwrap().is_none() {
+            tokio::time::sleep(Duration::from_millis(300)).await;
+        }
+    })
+    .await
+    .expect("the new session knows the other client's");
+    let mine = new.client().device_id().unwrap().to_owned();
+    tokio::time::timeout(WAIT, async {
+        while other.encryption().get_device(other.user_id().unwrap(), &mine).await.unwrap().is_none() {
+            tokio::time::sleep(Duration::from_millis(300)).await;
+        }
+    })
+    .await
+    .expect("the other client knows the new session");
+    let ours = tokio::time::timeout(WAIT, async {
+        loop {
+            if let Ok(v) = new.verify_this_session().await {
+                return v;
+            }
+            tokio::time::sleep(Duration::from_millis(500)).await;
+        }
+    })
+    .await
+    .expect("the request goes out");
+    let request = tokio::time::timeout(WAIT, rx.recv()).await.expect("the other client is asked").unwrap();
+    tokio::spawn(element_like(request));
+
+    let step = tokio::time::timeout(WAIT, ours.steps().wait_for(|s| matches!(s, Step::Emojis(_) | Step::Cancelled(_))))
+        .await
+        .expect("emoji")
+        .unwrap()
+        .clone();
+    assert!(matches!(step, Step::Emojis(_)), "{step:?}");
+    ours.confirm().await.unwrap();
+    let step = tokio::time::timeout(WAIT, ours.steps().wait_for(|s| matches!(s, Step::Done | Step::Cancelled(_))))
+        .await
+        .expect("done")
+        .unwrap()
+        .clone();
+    assert_eq!(step, Step::Done);
+    tokio::time::timeout(WAIT, async {
+        let mut security = Box::pin(new.security());
+        while let Some(s) = security.next().await {
+            if s.verified {
+                break;
+            }
+        }
+    })
+    .await
+    .expect("the new session is verified");
+}
