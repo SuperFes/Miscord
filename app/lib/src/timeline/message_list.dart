@@ -232,7 +232,12 @@ class _MessageListState extends State<MessageList> {
     // Older messages, not what's new.
     if (_c.focused) return;
     _readTimer?.cancel();
-    _readTimer = Timer(const Duration(milliseconds: 800), () => _guard(_c.timeline.markRead));
+    // Receipts are best effort: one that doesn't go out is sent with the
+    // next read, and isn't worth an error.
+    _readTimer = Timer(
+      const Duration(milliseconds: 800),
+      () => _c.timeline.markRead().catchError((Object e) => debugPrint('read receipt: $e')),
+    );
   }
 
   Future<void> _guard(Future<Object?> Function() f) async {

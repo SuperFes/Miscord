@@ -1213,13 +1213,23 @@ impl RoomTimeline {
         }
         let room = self.timeline.room();
         let receipt = self.privacy.receipt();
-        let mut sent = room.send_single_receipt(receipt.clone(), ReceiptThread::Unthreaded, newest.clone()).await;
-        if let Some(channel) = channel.filter(|c| *c != newest)
-            && sent.is_ok()
-        {
-            sent = room.send_single_receipt(receipt, ReceiptThread::Main, channel).await;
+        // Opened from a notification, the phone's connection may not be
+        // back yet: try again for a little while before giving up.
+        let mut sent = Ok(());
+        for wait in [0, 1, 3, 8] {
+            tokio::time::sleep(std::time::Duration::from_secs(wait)).await;
+            sent = room.send_single_receipt(receipt.clone(), ReceiptThread::Unthreaded, newest.clone()).await;
+            if let Some(channel) = channel.as_ref().filter(|c| **c != newest)
+                && sent.is_ok()
+            {
+                sent = room.send_single_receipt(receipt.clone(), ReceiptThread::Main, channel.clone()).await;
+            }
+            // A newer read is on its way instead.
+            if sent.is_ok() || self.last_read.lock().unwrap().as_ref() != Some(&newest) {
+                break;
+            }
         }
-        if sent.is_err() {
+        if sent.is_err() && self.last_read.lock().unwrap().as_ref() == Some(&newest) {
             *self.last_read.lock().unwrap() = None;
         }
         sent.map_err(|e| Error::Timeline(e.to_string()))
