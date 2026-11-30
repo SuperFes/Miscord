@@ -121,6 +121,19 @@ impl MiscordClient {
         Ok(SessionVerification { inner })
     }
 
+    /// Asks `user_id` to verify with us, in our DM with them.
+    pub async fn verify_user(&self, user_id: String) -> anyhow::Result<SessionVerification> {
+        let session = self.session();
+        let inner = on_runtime(async move { session.verify_user(&user_id).await }).await?;
+        Ok(SessionVerification { inner })
+    }
+
+    /// Whether we've verified `user_id`; null when they have nothing to verify.
+    pub async fn user_verified(&self, user_id: String) -> anyhow::Result<Option<bool>> {
+        let session = self.session();
+        Ok(on_runtime(async move { session.user_verified(&user_id).await }).await?)
+    }
+
     /// Asks our session `device_id` to verify with this one.
     pub async fn verify_session(&self, device_id: String) -> anyhow::Result<SessionVerification> {
         let session = self.session();

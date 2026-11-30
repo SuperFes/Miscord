@@ -471,11 +471,17 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   String? userId();
 
+  /// Whether we've verified `user_id`; null when they have nothing to verify.
+  Future<bool?> userVerified({required String userId});
+
   /// Asks our session `device_id` to verify with this one.
   Future<SessionVerification> verifySession({required String deviceId});
 
   /// Asks our other sessions to verify this one.
   Future<SessionVerification> verifyThisSession();
+
+  /// Asks `user_id` to verify with us, in our DM with them.
+  Future<SessionVerification> verifyUser({required String userId});
 
   /// Stream who's in each room's call: everything now, then every change.
   Stream<List<RoomCall>> watchCalls();

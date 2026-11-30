@@ -2386,6 +2386,16 @@ impl Session {
         crate::verification::verify_this_session(&self.client).await
     }
 
+    /// Asks `user_id` to verify with us, in our DM with them.
+    pub async fn verify_user(&self, user_id: &str) -> Result<crate::verification::Verification> {
+        crate::verification::verify_user(&self.client, user_id).await
+    }
+
+    /// Whether we've verified `user_id`; none when there's nothing to verify.
+    pub async fn user_verified(&self, user_id: &str) -> Result<Option<bool>> {
+        crate::verification::user_verified(&self.client, user_id).await
+    }
+
     /// Asks our session `device_id` to verify with this one.
     pub async fn verify_session(&self, device_id: &str) -> Result<crate::verification::Verification> {
         crate::verification::verify_device(&self.client, device_id).await

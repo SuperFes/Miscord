@@ -537,7 +537,9 @@ Element Call's in the same rooms, encryption included.
 - [x] Interactive verification with emoji (SAS): this session from
       another of ours (the verify banner, even without a backup), another
       from this one (the sessions list), and requests that come in
-  - [ ] QR codes, and verifying other people in DMs
+  - [x] Verifying other people, from their profile card, through the DM
+        (theirs come in the same way)
+  - [ ] QR codes
 - [ ] Set up recovery for accounts that don't have it; reset identity
 - [x] Sessions in Settings: this one and the others with name, last seen,
       IP and verified / not verified / no encryption, inactive after 90

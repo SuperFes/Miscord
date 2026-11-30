@@ -38,12 +38,16 @@ class RustVerificationFlow implements VerificationFlow {
 /// Verifying a session by comparing emoji with another of ours, from the
 /// request to done. [flow] is still being asked for when it's outgoing.
 class EmojiVerificationDialog extends StatefulWidget {
-  const EmojiVerificationDialog({super.key, required this.flow, this.device});
+  const EmojiVerificationDialog({super.key, required this.flow, this.other, this.person = false});
 
   final Future<VerificationFlow> flow;
 
-  /// The other session, by name, when we picked it.
-  final String? device;
+  /// Who or what's on the other side, by name: a session we picked, or a
+  /// person.
+  final String? other;
+
+  /// Verifying someone else, not a session of ours.
+  final bool person;
 
   @override
   State<EmojiVerificationDialog> createState() => _EmojiVerificationDialogState();
@@ -107,7 +111,8 @@ class _EmojiVerificationDialogState extends State<EmojiVerificationDialog> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final other = widget.device ?? 'your other session';
+    final person = widget.person;
+    final other = widget.other ?? (person ? 'they' : 'your other session');
     Widget text(String s) => Text(s, style: TextStyle(color: c.textMuted, height: 1.4));
     Widget waiting(String s) => Row(
       children: [
@@ -123,13 +128,20 @@ class _EmojiVerificationDialogState extends State<EmojiVerificationDialog> {
       ),
       (_, null || VerificationStep_Waiting()) => (
         waiting(
-          'Open Miscord, or Element, on $other and accept the request there. '
-          'It\'s waiting for you.',
+          person
+              ? 'Waiting for $other to accept. The request is in your DM with them.'
+              : 'Open Miscord, or Element, on $other and accept the request there. '
+                    'It\'s waiting for you.',
         ),
         [TextButton(onPressed: _close, child: const Text('Cancel'))],
       ),
       (_, VerificationStep_Incoming()) => (
-        text('Another of your sessions asks to be verified. Accept on this device only if you just asked for it.'),
+        text(
+          person
+              ? '$other wants to verify you. Compare the emoji together, in person or on a call, '
+                    'so you know nobody\'s in between.'
+              : 'Another of your sessions asks to be verified. Accept on this device only if you just asked for it.',
+        ),
         [
           TextButton(onPressed: _busy ? null : () => _do((f) => f.cancel()), child: const Text('Decline')),
           FilledButton(onPressed: _busy ? null : () => _do((f) => f.accept()), child: const Text('Accept')),
@@ -144,7 +156,11 @@ class _EmojiVerificationDialogState extends State<EmojiVerificationDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            text('Check that $other shows these emoji, in this order.'),
+            text(
+              person
+                  ? 'Check that $other sees these emoji, in this order.'
+                  : 'Check that $other shows these emoji, in this order.',
+            ),
             const SizedBox(height: 20),
             Wrap(
               alignment: WrapAlignment.center,
@@ -174,7 +190,9 @@ class _EmojiVerificationDialogState extends State<EmojiVerificationDialog> {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                'Verified. Your sessions trust each other, and encrypted messages will decrypt here.',
+                person
+                    ? '$other is verified. Their sessions are trusted, and you\'ll be told if that changes.'
+                    : 'Verified. Your sessions trust each other, and encrypted messages will decrypt here.',
                 style: TextStyle(color: c.text, height: 1.4),
               ),
             ),

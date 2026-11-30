@@ -1,13 +1,15 @@
-//! Verifying a session interactively: both sides compare seven emoji (SAS),
-//! as Element does, and each marks the other trusted when they match.
-//! Requests go out to our own other sessions, or to one of them, and come
-//! in from them; [`Verification`] walks either through to the end.
+//! Verifying interactively: both sides compare seven emoji (SAS), as
+//! Element does, and each marks the other trusted when they match. Between
+//! our own sessions requests go to-device; with someone else, into our DM
+//! with them. [`Verification`] walks either through to the end. Only emoji
+//! are offered: we don't show or scan QR codes yet.
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use futures_util::StreamExt;
 use matrix_sdk::Client;
+use matrix_sdk::ruma::events::key::verification::VerificationMethod;
 use matrix_sdk::encryption::verification::{
     SasState, SasVerification, Verification as Flow, VerificationRequest, VerificationRequestState,
 };
@@ -80,7 +82,7 @@ impl Verification {
 
     /// Accepts a request that came in.
     pub async fn accept(&self) -> Result<()> {
-        self.request.accept().await.map_err(failed)
+        self.request.accept_with_methods(emoji_only()).await.map_err(failed)
     }
 
     /// The emoji match.
@@ -227,6 +229,11 @@ impl Verification {
     }
 }
 
+/// What we offer: comparing emoji.
+fn emoji_only() -> Vec<VerificationMethod> {
+    vec![VerificationMethod::SasV1]
+}
+
 fn failed(e: impl std::fmt::Display) -> Error {
     Error::Timeline(format!("verification: {e}"))
 }
@@ -240,8 +247,30 @@ pub async fn verify_this_session(client: &Client) -> Result<Verification> {
         .await
         .map_err(|e| Error::Timeline(e.to_string()))?
         .ok_or_else(|| Error::Timeline("this account has no cross-signing yet".into()))?;
-    let request = identity.request_verification().await.map_err(failed)?;
+    let request = identity.request_verification_with_methods(emoji_only()).await.map_err(failed)?;
     Ok(Verification::follow(request))
+}
+
+/// Asks `user_id` to verify with us, in our DM with them (made if there's
+/// none).
+pub async fn verify_user(client: &Client, user_id: &str) -> Result<Verification> {
+    let user = matrix_sdk::ruma::UserId::parse(user_id)?;
+    let identity = client
+        .encryption()
+        .get_user_identity(&user)
+        .await
+        .map_err(|e| Error::Timeline(e.to_string()))?
+        .ok_or_else(|| Error::Timeline("they haven't set up verification yet".into()))?;
+    let request = identity.request_verification_with_methods(emoji_only()).await.map_err(failed)?;
+    Ok(Verification::follow(request))
+}
+
+/// Whether we've verified `user_id`; none when they have no cross-signing
+/// to verify.
+pub async fn user_verified(client: &Client, user_id: &str) -> Result<Option<bool>> {
+    let user = matrix_sdk::ruma::UserId::parse(user_id)?;
+    let identity = client.encryption().get_user_identity(&user).await.map_err(|e| Error::Timeline(e.to_string()))?;
+    Ok(identity.map(|i| i.is_verified()))
 }
 
 /// Asks our session `device_id` to verify with this one.
@@ -253,27 +282,43 @@ pub async fn verify_device(client: &Client, device_id: &str) -> Result<Verificat
         .await
         .map_err(|e| Error::Timeline(e.to_string()))?
         .ok_or_else(|| Error::Timeline("no such session".into()))?;
-    let request = device.request_verification().await.map_err(failed)?;
+    let request = device.request_verification_with_methods(emoji_only()).await.map_err(failed)?;
     Ok(Verification::follow(request))
 }
 
-/// Hands every verification request another session sends us to
-/// `incoming`, until the handler is removed.
-pub fn receive(client: &Client, incoming: watch::Sender<Option<Verification>>) -> matrix_sdk::event_handler::EventHandlerHandle {
+/// Hands every verification request sent to us to `incoming`: our other
+/// sessions' to-device, and other people's in a room.
+pub fn receive(client: &Client, incoming: watch::Sender<Option<Verification>>) {
     use matrix_sdk::ruma::events::key::verification::request::ToDeviceKeyVerificationRequestEvent;
+    use matrix_sdk::ruma::events::room::message::{MessageType, OriginalSyncRoomMessageEvent};
+    let to_device = incoming.clone();
     client.add_event_handler(move |event: ToDeviceKeyVerificationRequestEvent, client: Client| {
+        let incoming = to_device.clone();
+        async move {
+            if let Some(request) =
+                client.encryption().get_verification_request(&event.sender, &event.content.transaction_id).await
+            {
+                incoming.send_replace(Some(Verification::follow(request)));
+            }
+        }
+    });
+    client.add_event_handler(move |event: OriginalSyncRoomMessageEvent, client: Client| {
         let incoming = incoming.clone();
         async move {
-            let Some(request) =
-                client.encryption().get_verification_request(&event.sender, &event.content.transaction_id).await
+            let MessageType::VerificationRequest(content) = &event.content.msgtype else { return };
+            // Ours, sent from here, or meant for someone else in the room.
+            if Some(event.sender.as_ref()) == client.user_id() || Some(content.to.as_ref()) != client.user_id() {
+                return;
+            }
+            let Some(request) = client.encryption().get_verification_request(&event.sender, &event.event_id).await
             else {
                 return;
             };
-            // Only our own sessions verify with us this way.
-            if !request.is_self_verification() {
+            // Requests in the history from before are long over.
+            if request.is_done() || request.is_cancelled() || request.is_passive() {
                 return;
             }
             incoming.send_replace(Some(Verification::follow(request)));
         }
-    })
+    });
 }

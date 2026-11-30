@@ -7,6 +7,7 @@ import '../presence.dart';
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
+import 'emoji_verification.dart';
 import '../themes.dart' show readableOn;
 import 'avatar.dart';
 import 'decorations.dart';
@@ -66,6 +67,21 @@ Future<void> showProfileCard(
       sheet: sheet,
       onMessage: closing(onMessage),
       onEdit: closing(onEdit),
+      // Someone else's card: whether we've verified them, and verifying.
+      loadVerified: onMessage == null ? null : () => client.userVerified(userId: user.userId),
+      onVerify: onMessage == null
+          ? null
+          : closing(
+              () => showDialog<void>(
+                context: context,
+                barrierDismissible: false,
+                builder: (_) => EmojiVerificationDialog(
+                  flow: client.verifyUser(userId: user.userId).then(RustVerificationFlow.new),
+                  other: user.name ?? user.userId,
+                  person: true,
+                ),
+              ),
+            ),
     );
     final withPresence = presence == null ? child : PresenceScope(store: presence, child: child);
     return media == null ? withPresence : MediaScope(cache: media, child: withPresence);
@@ -139,9 +155,15 @@ class ProfileCard extends StatefulWidget {
     this.panel = false,
     this.onMessage,
     this.onEdit,
+    this.loadVerified,
+    this.onVerify,
   });
 
   final KnownUser user;
+
+  /// Whether we've verified them; null when they have nothing to verify.
+  final Future<bool?> Function()? loadVerified;
+  final VoidCallback? onVerify;
 
   /// Fetches the full profile; the card shows [user] until it arrives.
   final Future<UserCard> Function() load;
@@ -167,6 +189,7 @@ class ProfileCard extends StatefulWidget {
 class _ProfileCardState extends State<ProfileCard> {
   UserCard? _card;
   ServerRoles? _roles;
+  bool? _verified;
 
   @override
   void initState() {
@@ -183,6 +206,14 @@ class _ProfileCardState extends State<ProfileCard> {
           if (mounted) setState(() => _roles = roles);
         })
         .catchError((Object e) => debugPrint('roles for ${widget.user.userId}: $e'));
+    if (widget.loadVerified case final load?) {
+      // Clients without it throw at once; the card goes on without.
+      Future.sync(load)
+          .then((verified) {
+            if (mounted) setState(() => _verified = verified);
+          })
+          .catchError((Object e) => debugPrint('verified ${widget.user.userId}: $e'));
+    }
   }
 
   /// Shown as done at once, and put back if it fails.
@@ -217,6 +248,8 @@ class _ProfileCardState extends State<ProfileCard> {
       panel: widget.panel,
       onMessage: widget.onMessage,
       onEdit: widget.onEdit,
+      verified: _verified,
+      onVerify: widget.onVerify,
       roles: _roles,
       onSetRole: widget.setRole == null || _roles?.canManage != true ? null : _setRole,
     );
@@ -253,11 +286,17 @@ class ProfileCardView extends StatelessWidget {
     this.panel = false,
     this.onMessage,
     this.onEdit,
+    this.verified,
+    this.onVerify,
     this.roles,
     this.onSetRole,
     this.banner,
     this.avatar,
   });
+
+  /// Whether we've verified them; null when unknown or not for them.
+  final bool? verified;
+  final VoidCallback? onVerify;
 
   final String userId;
   final String? name;
@@ -480,6 +519,29 @@ class ProfileCardView extends StatelessWidget {
                                       icon: const Icon(Icons.chat_bubble_rounded, size: 18),
                                       label: Text('Message $shown', maxLines: 1, overflow: TextOverflow.ellipsis),
                                     ),
+                            ),
+                          ],
+                          if (verified == true) ...[
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                Icon(Icons.verified_user_rounded, size: 16, color: c.online),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Verified',
+                                  style: TextStyle(color: c.online, fontWeight: FontWeight.w600),
+                                ),
+                              ],
+                            ),
+                          ] else if (verified == false && onVerify != null) ...[
+                            const SizedBox(height: 8),
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton.icon(
+                                onPressed: onVerify,
+                                icon: const Icon(Icons.gpp_maybe_rounded, size: 18),
+                                label: const Text('Verify by comparing emoji'),
+                              ),
                             ),
                           ],
                         ],

@@ -1219,6 +1219,10 @@ class FakeClient implements MiscordClient {
   @override
   Stream<List<RoomCall>> watchCalls() => Stream.value(calls);
 
+  /// Nobody's verified yet, so cards offer it.
+  @override
+  Future<bool?> userVerified({required String userId}) async => false;
+
   /// Calls ringing us.
   List<IncomingCall> rings = const [];
 

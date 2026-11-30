@@ -45,7 +45,7 @@ Future<_FakeFlow> _open(WidgetTester tester) async {
         builder: (context) => TextButton(
           onPressed: () => showDialog<void>(
             context: context,
-            builder: (_) => EmojiVerificationDialog(flow: Future.value(flow), device: 'Pixel'),
+            builder: (_) => EmojiVerificationDialog(flow: Future.value(flow), other: 'Pixel'),
           ),
           child: const Text('open'),
         ),

@@ -262,7 +262,13 @@ class _HomeScreenState extends State<HomeScreen> {
         showDialog<void>(
           context: context,
           barrierDismissible: false,
-          builder: (_) => EmojiVerificationDialog(flow: Future.value(RustVerificationFlow(request))),
+          builder: (_) => EmojiVerificationDialog(
+            flow: Future.value(RustVerificationFlow(request)),
+            other: request.isSelfVerification()
+                ? null
+                : displayName(request.otherUser(), _profiles.of(request.otherUser())?.displayName),
+            person: !request.isSelfVerification(),
+          ),
         );
       });
     } catch (e) {

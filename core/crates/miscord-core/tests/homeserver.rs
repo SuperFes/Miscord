@@ -3182,3 +3182,86 @@ async fn a_new_session_is_verified_by_comparing_emoji() {
     .await
     .expect("the new session is verified");
 }
+
+/// Verifying someone else: the request goes into the DM, they accept, both
+/// compare the same emoji, and each then shows the other verified.
+#[tokio::test(flavor = "multi_thread")]
+async fn verifying_someone_through_a_dm() {
+    use futures_util::StreamExt;
+    use miscord_core::verification::Step;
+
+    let hs = homeserver_or_skip!();
+    let alice = register(&hs, "verifier").await;
+    let bob = register(&hs, "verifiee").await;
+    let bob_id = bob.user_id().unwrap().to_string();
+    let alice_id = alice.user_id().unwrap().to_string();
+    let a = start(&hs, &localpart(&alice), &scratch_dir(), false).await;
+    let b = start(&hs, &localpart(&bob), &scratch_dir(), false).await;
+    for s in [&a, &b] {
+        tokio::time::timeout(WAIT, async {
+            let mut security = Box::pin(s.security());
+            while let Some(state) = security.next().await {
+                if state.verified {
+                    break;
+                }
+            }
+        })
+        .await
+        .expect("cross-signing set up");
+    }
+    let dm = a.start_dm(std::slice::from_ref(&bob_id)).await.unwrap();
+    wait_for(&b, "the invite", |list| list.invites.iter().any(|r| r.room_id == dm)).await;
+    b.accept_invite(&dm).await.unwrap();
+    wait_for(&a, "bob in the DM", |list| list.direct_messages.iter().any(|r| r.room_id == dm)).await;
+    // Each has the other's identity, as by the time someone verifies.
+    for (s, other) in [(&a, &bob_id), (&b, &alice_id)] {
+        tokio::time::timeout(WAIT, async {
+            while s.user_verified(other).await.unwrap().is_none() {
+                tokio::time::sleep(Duration::from_millis(300)).await;
+            }
+        })
+        .await
+        .expect("identities known");
+    }
+    assert_eq!(a.user_verified(&bob_id).await.unwrap(), Some(false));
+
+    let mut asked = b.verification_requests();
+    let ours = a.verify_user(&bob_id).await.unwrap();
+    tokio::time::timeout(WAIT, asked.wait_for(Option::is_some)).await.expect("bob is asked").unwrap();
+    let theirs = asked.borrow().clone().unwrap();
+    assert!(!theirs.is_self_verification());
+    assert_eq!(theirs.other_user(), alice_id);
+    theirs.accept().await.unwrap();
+
+    let emoji = |v: &miscord_core::verification::Verification| {
+        let mut steps = v.steps();
+        async move {
+            match tokio::time::timeout(WAIT, steps.wait_for(|s| matches!(s, Step::Emojis(_))))
+                .await
+                .expect("emoji to compare")
+                .unwrap()
+                .clone()
+            {
+                Step::Emojis(e) => e,
+                _ => unreachable!(),
+            }
+        }
+    };
+    let (mine, others) = tokio::join!(emoji(&ours), emoji(&theirs));
+    assert_eq!(mine, others);
+    ours.confirm().await.unwrap();
+    theirs.confirm().await.unwrap();
+    for v in [&ours, &theirs] {
+        tokio::time::timeout(WAIT, v.steps().wait_for(|s| *s == Step::Done)).await.expect("done").unwrap();
+    }
+    // The signatures go up just after.
+    for (s, other) in [(&a, &bob_id), (&b, &alice_id)] {
+        tokio::time::timeout(WAIT, async {
+            while s.user_verified(other).await.unwrap() != Some(true) {
+                tokio::time::sleep(Duration::from_millis(200)).await;
+            }
+        })
+        .await
+        .expect("each shows the other verified");
+    }
+}

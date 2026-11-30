@@ -94,7 +94,7 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
       barrierDismissible: false,
       builder: (_) => EmojiVerificationDialog(
         flow: widget.client.verifySession(deviceId: device.deviceId).then(RustVerificationFlow.new),
-        device: deviceLabel(device),
+        other: deviceLabel(device),
       ),
     );
     if (mounted) unawaited(_load());

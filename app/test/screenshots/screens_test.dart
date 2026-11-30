@@ -837,7 +837,7 @@ void main() {
         home: DefaultTextStyle.merge(
           style: const TextStyle(fontFamilyFallback: ['Noto Color Emoji']),
           child: Scaffold(
-            body: EmojiVerificationDialog(flow: Future.value(_StepsFlow(steps.stream)), device: 'Pixel 9'),
+            body: EmojiVerificationDialog(flow: Future.value(_StepsFlow(steps.stream)), other: 'Pixel 9'),
           ),
         ),
       ),
