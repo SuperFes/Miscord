@@ -208,7 +208,14 @@ class PersonVolumeMenu extends StatelessWidget {
 /// Above the user panel while in a call: how the connection is, which
 /// channel, and hanging up.
 class VoicePanel extends StatelessWidget {
-  const VoicePanel({super.key, required this.voice, required this.channelName, this.onOpen, this.framed = true});
+  const VoicePanel({
+    super.key,
+    required this.voice,
+    required this.channelName,
+    this.onOpen,
+    this.framed = true,
+    this.actions = const [],
+  });
 
   final Voice voice;
 
@@ -220,6 +227,9 @@ class VoicePanel extends StatelessWidget {
 
   /// In a card of its own; false inside the user panel's.
   final bool framed;
+
+  /// Before hanging up, such as mute and deafen in the phone's call bar.
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
@@ -290,6 +300,7 @@ class VoicePanel extends StatelessWidget {
               ),
             ),
           ),
+          ...actions,
           if (live)
             IconButton(
               tooltip: 'Disconnect',
@@ -349,6 +360,162 @@ class VoiceButtons extends StatelessWidget {
             off: Icons.headset_off_rounded,
             onPressed: () => voice.setDeafened(!voice.deafened),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Across the top of a conversation on a phone while in a call, where the
+/// sidebar's voice panel is out of sight: how it's going, the channel
+/// (tap to open it), mute, deafen and hanging up.
+class CallBar extends StatelessWidget {
+  const CallBar({super.key, required this.voice, required this.place, this.onOpen});
+
+  final Voice voice;
+
+  /// A call's channel and server, e.g. "General / My Server".
+  final String Function(String roomId) place;
+
+  /// Opens a call's channel.
+  final ValueChanged<String>? onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return ListenableBuilder(
+      listenable: voice,
+      builder: (context, _) {
+        final state = voice.state;
+        if (state == null) return const SizedBox.shrink();
+        return Material(
+          color: c.panel,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: c.border)),
+            ),
+            child: VoicePanel(
+              voice: voice,
+              channelName: place(state.roomId),
+              onOpen: onOpen == null ? null : () => onOpen!(state.roomId),
+              framed: false,
+              actions: [if (voice.roomId != null) VoiceButtons(voice: voice)],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// At the top of a voice channel's chat: who's in its call, speaking ones
+/// ringed, and joining, moving here or leaving.
+class VoiceChannelCard extends StatelessWidget {
+  const VoiceChannelCard({super.key, required this.roomId, required this.name});
+
+  final String roomId;
+
+  /// The channel's name, for the phone's notification.
+  final String name;
+
+  /// Faces shown before "+N".
+  static const _faces = 8;
+
+  @override
+  Widget build(BuildContext context) {
+    final voice = VoiceScope.maybeOf(context);
+    if (voice == null) return const SizedBox.shrink();
+    final c = context.colors;
+    final people = voice.calls[roomId] ?? const <String>[];
+    final ours = voice.roomId == roomId;
+    final connecting = ours && voice.state?.phase != CallPhase.connected;
+    final elsewhere = voice.roomId != null && !ours;
+    final profiles = ProfileScope.maybeOf(context);
+    final title = switch (people.length) {
+      _ when connecting => 'Connecting…',
+      _ when ours => 'You\'re in voice',
+      0 => 'No one\'s in voice',
+      1 => '1 person in voice',
+      final n => '$n people in voice',
+    };
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 10, 12, 2),
+      padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+      decoration: ShapeDecoration(
+        color: c.panel,
+        shape: context.shapes.surface(12).copyWith(side: BorderSide(color: c.border)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.graphic_eq_rounded, size: 20, color: ours ? c.online : c.textMuted),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(color: ours ? c.online : c.text, fontWeight: FontWeight.w700),
+                ),
+                if (people.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: [
+                      for (final userId in people.take(_faces))
+                        Tooltip(
+                          message: displayName(userId, profiles?.of(userId)?.displayName),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 120),
+                            padding: const EdgeInsets.all(2),
+                            decoration: ShapeDecoration(
+                              shape: context.shapes
+                                  .avatar(32)
+                                  .copyWith(
+                                    side: BorderSide(
+                                      color: ours && voice.speaking(userId) ? c.online : Colors.transparent,
+                                      width: 2,
+                                    ),
+                                  ),
+                            ),
+                            child: Avatar(
+                              userId: userId,
+                              name: displayName(userId, profiles?.of(userId)?.displayName),
+                              mxc: profiles?.of(userId)?.avatarUrl,
+                              size: 26,
+                            ),
+                          ),
+                        ),
+                      if (people.length > _faces)
+                        Padding(
+                          padding: const EdgeInsets.only(left: 4, top: 7),
+                          child: Text('+${people.length - _faces}', style: TextStyle(color: c.textMuted)),
+                        ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          if (ours)
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, 40),
+                foregroundColor: c.mention,
+                side: BorderSide(color: c.mention),
+              ),
+              onPressed: voice.leave,
+              child: const Text('Leave'),
+            )
+          else
+            FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+              onPressed: () => voice.join(roomId, place: name),
+              child: Text(elsewhere ? 'Switch here' : 'Join voice'),
+            ),
         ],
       ),
     );

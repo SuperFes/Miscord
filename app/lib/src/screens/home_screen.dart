@@ -1414,6 +1414,8 @@ class _HomeScreenState extends State<HomeScreen> {
                             if (_security case final security?
                                 when !security.verified && security.recovery != Recovery.unknown)
                               VerifyBanner(client: widget.client, security: security),
+                            // The sidebar's voice panel is out of sight in a conversation.
+                            if (inChat) CallBar(voice: _voice, place: _callPlace, onOpen: _openCall),
                             Expanded(
                               child: Stack(
                                 children: [

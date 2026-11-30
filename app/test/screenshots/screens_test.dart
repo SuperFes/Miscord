@@ -51,6 +51,7 @@ import 'package:miscord/src/widgets/channel_list.dart';
 import 'package:miscord/src/widgets/new_message_dialog.dart';
 import 'package:miscord/src/widgets/roles.dart';
 import 'package:miscord/src/widgets/notify_menu.dart';
+import 'package:miscord/src/widgets/voice_widgets.dart' show CallBar;
 
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -845,6 +846,27 @@ void main() {
         await t.testTextInput.receiveAction(TextInputAction.search);
       },
     );
+  });
+
+  testWidgets('phone: in a voice channel, the call bar over its chat', (tester) async {
+    final client = FakeClient()
+      ..calls = const [
+        RoomCall(roomId: '!hangout', userIds: ['@kai:example.org', '@lena:example.org', me]),
+      ];
+    await _render(
+      tester,
+      const Size(400, 860),
+      'voice_phone.png',
+      client: client,
+      then: (t) async {
+        await t.tap(find.byIcon(Icons.arrow_back_rounded));
+        await t.pumpAndSettle();
+        await t.tap(find.text('Hacking Hangout'));
+      },
+    );
+    expect(client.joinedCalls, ['!hangout']);
+    expect(find.byType(CallBar), findsOneWidget);
+    expect(find.text('Leave'), findsOneWidget);
   });
 
   testWidgets('phone: thread page', (tester) async {

@@ -14,6 +14,7 @@ import '../widgets/avatar.dart';
 import '../widgets/dm_profile.dart';
 import '../widgets/profile_card.dart';
 import '../widgets/roles.dart';
+import '../widgets/voice_widgets.dart' show VoiceChannelCard;
 import 'composer.dart';
 import 'message_list.dart';
 import 'pins.dart';
@@ -747,6 +748,7 @@ class _RoomViewState extends State<RoomView> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
+                              if (widget.voice) VoiceChannelCard(roomId: widget.roomId, name: widget.name),
                               Expanded(
                                 child: switch ((controller, _error)) {
                                   (_, final Object error) => Center(
