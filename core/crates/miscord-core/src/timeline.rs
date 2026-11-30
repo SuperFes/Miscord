@@ -917,9 +917,9 @@ impl RoomTimeline {
                 (data, filename, mime)
             }
             (mime::VIDEO, video) => {
-                // What the app found, or what an MP4's headers say.
+                // What the app found, or what the file's headers say.
                 let video = video.unwrap_or_else(|| {
-                    let found = crate::videos::mp4_details(&data);
+                    let found = crate::videos::details(&data);
                     VideoDetails {
                         width: found.map(|f| f.0),
                         height: found.map(|f| f.1),

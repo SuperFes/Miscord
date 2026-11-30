@@ -1,5 +1,12 @@
-//! A video's size and length from its MP4 or QuickTime headers, without
-//! decoding it, for the event other clients size their players by.
+//! A video's size and length from its MP4, QuickTime, WebM or Matroska
+//! headers, without decoding it, for the event other clients size their
+//! players by.
+
+/// Width, height and length in milliseconds of an MP4, QuickTime, WebM or
+/// Matroska video.
+pub fn details(data: &[u8]) -> Option<(u32, u32, u64)> {
+    mp4_details(data).or_else(|| matroska_details(data))
+}
 
 /// Width, height (upright) and length in milliseconds, when `data` is an
 /// MP4 or QuickTime file with a video track.
@@ -84,6 +91,118 @@ fn track_size(tkhd: &[u8]) -> Option<(u32, u32)> {
     Some(if quarter_turn { (height, width) } else { (width, height) })
 }
 
+/// Matroska's element IDs we look for.
+const EBML: u64 = 0x1A45_DFA3;
+const SEGMENT: u64 = 0x1853_8067;
+const INFO: u64 = 0x1549_A966;
+const TIMECODE_SCALE: u64 = 0x2A_D7B1;
+const DURATION: u64 = 0x4489;
+const TRACKS: u64 = 0x1654_AE6B;
+const TRACK_ENTRY: u64 = 0xAE;
+const TRACK_TYPE: u64 = 0x83;
+const VIDEO: u64 = 0xE0;
+const PIXEL_WIDTH: u64 = 0xB0;
+const PIXEL_HEIGHT: u64 = 0xBA;
+
+/// Width, height and length in milliseconds, when `data` is WebM or
+/// Matroska with a video track. Live recordings may not say how long they
+/// are; then there's no answer.
+pub fn matroska_details(data: &[u8]) -> Option<(u32, u32, u64)> {
+    let (id, _) = elements(data).next()?;
+    if id != EBML {
+        return None;
+    }
+    let segment = elements(data).find(|(id, _)| *id == SEGMENT)?.1;
+    let mut scale = 1_000_000u64;
+    let mut duration = None;
+    let mut size = None;
+    for (id, body) in elements(segment) {
+        match id {
+            INFO => {
+                for (id, value) in elements(body) {
+                    match id {
+                        TIMECODE_SCALE => scale = uint(value)?,
+                        DURATION => duration = float(value),
+                        _ => {}
+                    }
+                }
+            }
+            TRACKS if size.is_none() => {
+                size = elements(body)
+                    .filter(|(id, _)| *id == TRACK_ENTRY)
+                    .find_map(|(_, entry)| {
+                        let is_video = elements(entry).any(|(id, v)| id == TRACK_TYPE && uint(v) == Some(1));
+                        let video = elements(entry).find(|(id, _)| *id == VIDEO)?.1;
+                        let get = |want| elements(video).find(|(id, _)| *id == want).and_then(|(_, v)| uint(v));
+                        is_video.then_some(())?;
+                        Some((
+                            u32::try_from(get(PIXEL_WIDTH)?).ok()?,
+                            u32::try_from(get(PIXEL_HEIGHT)?).ok()?,
+                        ))
+                    });
+            }
+            _ => {}
+        }
+        if size.is_some() && duration.is_some() {
+            break;
+        }
+    }
+    let (width, height) = size?;
+    // Duration counts in ticks of `scale` nanoseconds.
+    let ms = duration? * scale as f64 / 1_000_000.0;
+    Some((width, height, ms as u64))
+}
+
+/// A variable-length number: its value, and how many bytes it took. IDs
+/// keep their length marker; sizes drop it.
+fn vint(data: &[u8], keep_marker: bool) -> Option<(u64, usize)> {
+    let first = *data.first()?;
+    let len = first.leading_zeros() as usize + 1;
+    if len > 8 || data.len() < len {
+        return None;
+    }
+    let mut value = if keep_marker {
+        u64::from(first)
+    } else {
+        u64::from(first) & (0xFF >> len)
+    };
+    for &b in &data[1..len] {
+        value = (value << 8) | u64::from(b);
+    }
+    Some((value, len))
+}
+
+/// The elements directly in `data`, as (ID, contents). One of unknown
+/// size (as a live recording's segment is) runs to the end.
+fn elements(mut data: &[u8]) -> impl Iterator<Item = (u64, &[u8])> {
+    std::iter::from_fn(move || {
+        let (id, id_len) = vint(data, true)?;
+        let (size, size_len) = vint(&data[id_len..], false)?;
+        let start = id_len + size_len;
+        let unknown = size == (1u64 << (7 * size_len)) - 1;
+        let end = if unknown {
+            data.len()
+        } else {
+            start.checked_add(usize::try_from(size).ok()?)?.min(data.len())
+        };
+        let body = data.get(start..end)?;
+        data = &data[end..];
+        Some((id, body))
+    })
+}
+
+fn uint(data: &[u8]) -> Option<u64> {
+    (data.len() <= 8).then(|| data.iter().fold(0u64, |v, &b| (v << 8) | u64::from(b)))
+}
+
+fn float(data: &[u8]) -> Option<f64> {
+    match data.len() {
+        4 => Some(f64::from(f32::from_be_bytes(data.try_into().ok()?))),
+        8 => Some(f64::from_be_bytes(data.try_into().ok()?)),
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -139,5 +258,54 @@ mod tests {
     fn other_files_have_none() {
         assert_eq!(mp4_details(b"not a video at all"), None);
         assert_eq!(mp4_details(&boxed(b"ftyp", b"isom")), None);
+    }
+
+    fn element(id: &[u8], body: &[u8]) -> Vec<u8> {
+        assert!(body.len() < 0x7F);
+        [id, &[0x80 | body.len() as u8], body].concat()
+    }
+
+    fn webm(duration_ms: f64) -> Vec<u8> {
+        let header = element(&[0x1A, 0x45, 0xDF, 0xA3], &element(&[0x42, 0x82], b"webm"));
+        let info = element(
+            &[0x15, 0x49, 0xA9, 0x66],
+            &[
+                element(&[0x2A, 0xD7, 0xB1], &[0x0F, 0x42, 0x40]),
+                element(&[0x44, 0x89], &duration_ms.to_be_bytes()),
+            ]
+            .concat(),
+        );
+        let audio = element(&[0xAE], &element(&[0x83], &[2]));
+        let video = element(
+            &[0xAE],
+            &[
+                element(&[0x83], &[1]),
+                element(
+                    &[0xE0],
+                    &[element(&[0xB0], &[0x02, 0x80]), element(&[0xBA], &[0x01, 0x68])].concat(),
+                ),
+            ]
+            .concat(),
+        );
+        let tracks = element(&[0x16, 0x54, 0xAE, 0x6B], &[audio, video].concat());
+        // A live recording's segment, of unknown size.
+        let segment = [
+            &[0x18, 0x53, 0x80, 0x67, 0x01, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF][..],
+            &info,
+            &tracks,
+        ]
+        .concat();
+        [header, segment].concat()
+    }
+
+    #[test]
+    fn webm_size_and_length_come_from_its_headers() {
+        assert_eq!(details(&webm(84_000.0)), Some((640, 360, 84_000)));
+    }
+
+    #[test]
+    fn matroska_isnt_mistaken_for_mp4_or_the_other_way() {
+        assert_eq!(matroska_details(&movie(1920, 1080, false)), None);
+        assert_eq!(mp4_details(&webm(1000.0)), None);
     }
 }

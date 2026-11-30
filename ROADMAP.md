@@ -33,8 +33,9 @@ What's missing before Miscord can replace another client for everyday chat.
         the right way up; a sender's thumbnail shows encrypted pictures
         without downloading them whole; video size and length from MP4 and
         QuickTime headers (portrait phone videos turned upright)
-  - [ ] Poster frames for videos, and the size and length of WebM and MKV
-        (libmpv's Lua thread crashed decoding without a video output)
+  - [x] The size and length of WebM and Matroska videos too
+  - [ ] Poster frames for videos (libmpv's Lua thread crashed decoding
+        without a video output)
   - [x] Optional image compression before sending (Settings → Uploads: at
         most 2048 pixels, metadata such as location left behind)
 - [x] **Media playback**: inline video and audio players (media_kit/libmpv),
