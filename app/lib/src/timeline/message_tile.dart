@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+import 'package:markdown/markdown.dart' as md;
 import 'package:material_ui/material_ui.dart';
 
 import '../appearance.dart' show ChatFont, MessageDensity, chatLook, chatTextSizes;
@@ -21,6 +22,7 @@ import '../widgets/server_tags.dart';
 import '../links.dart';
 import 'attachments.dart';
 import 'emotes.dart';
+import 'html_body.dart';
 import 'link_preview.dart';
 import 'open_link.dart' as open_link;
 import 'mentions.dart';
@@ -722,41 +724,82 @@ class _Content extends StatelessWidget {
   final String name;
   final MessageActions actions;
 
-  /// [data] as Markdown, with the custom emoji, mentions and masked links
-  /// that the [html] body has and the plain [body] only names.
-  Widget _markdown(BuildContext context, String data, {required String body, String? html, required TextStyle style}) {
+  /// A message's text: drawn from its [html] body when it has one, which
+  /// is how its sender formatted it, else [data] as Markdown with the
+  /// custom emoji, mentions and masked links the plain [body] only names.
+  /// [lead] starts it (an emote's sender name).
+  Widget _markdown(
+    BuildContext context,
+    String data, {
+    required String body,
+    String? html,
+    String? lead,
+    required TextStyle style,
+  }) {
     final c = context.colors;
     final emotes = htmlEmotes(html);
-    final mentions = [...htmlMentions(html), ...roomMentions(body)];
-    final masked = maskedLinks(html, body);
-    return MarkdownBody(
-      data: data,
-      // Touch screens long-press for the message menu (it has "Copy text").
-      selectable: !touchPlatform(context),
-      // The package's default menu comes from Flutter's material library,
-      // which finds no localizations under material_ui's MaterialApp.
-      contextMenuBuilder: (context, state) => AdaptiveTextSelectionToolbar.editableText(editableTextState: state),
-      softLineBreak: true,
-      extensionSet: messageMarkdown,
-      inlineSyntaxes: [
-        if (emotes.isNotEmpty) EmoteSyntax(emotes),
-        if (mentions.isNotEmpty) MentionSyntax(mentions),
-        if (masked.isNotEmpty) MaskedLinkSyntax(masked),
+    final styleSheet = _markdownStyle(context, style);
+    final builders = <String, MarkdownElementBuilder>{
+      // Only custom emoji: big, like jumbo emoji.
+      'emote': EmoteBuilder(size: onlyEmotes(body, emotes) ? 48 : 22),
+      'mention': MentionBuilder(
+        colors: c,
+        userName: (id) => actions.memberOf?.call(id)?.name,
+        roomName: actions.roomName,
+        onTap: (target) => actions.openLink(context, matrixToUrl(target)),
+      ),
+    };
+    MarkdownBody markdown(String data, {List<md.BlockSyntax> blockSyntaxes = const [], Key? key}) {
+      final mentions = [...htmlMentions(html), ...roomMentions(body)];
+      final masked = maskedLinks(html, body);
+      return MarkdownBody(
+        key: key,
+        data: data,
+        // Touch screens long-press for the message menu (it has "Copy text").
+        selectable: !touchPlatform(context),
+        // The package's default menu comes from Flutter's material library,
+        // which finds no localizations under material_ui's MaterialApp.
+        contextMenuBuilder: (context, state) => AdaptiveTextSelectionToolbar.editableText(editableTextState: state),
+        softLineBreak: true,
+        extensionSet: messageMarkdown,
+        blockSyntaxes: blockSyntaxes,
+        inlineSyntaxes: [
+          if (emotes.isNotEmpty) EmoteSyntax(emotes),
+          if (mentions.isNotEmpty) MentionSyntax(mentions),
+          if (masked.isNotEmpty) MaskedLinkSyntax(masked),
+        ],
+        builders: builders,
+        onTapLink: (text, href, _) {
+          if (href != null) actions.openLink(context, href, text: text);
+        },
+        styleSheet: styleSheet,
+      );
+    }
+
+    if (html == null || html.trim().isEmpty) return markdown(lead == null ? data : '_${lead}_ $data');
+    final nodes = htmlNodes(
+      html,
+      lead: [
+        if (lead != null) ...[md.Element.text('em', lead), md.Text(' ')],
       ],
-      builders: {
-        // Only custom emoji: big, like jumbo emoji.
-        'emote': EmoteBuilder(size: onlyEmotes(body, emotes) ? 48 : 22),
-        'mention': MentionBuilder(
+    );
+    return _Spoilers(
+      builder: (revealed, reveal) {
+        final formatting = FormattingBuilder(
           colors: c,
-          userName: (id) => actions.memberOf?.call(id)?.name,
-          roomName: actions.roomName,
-          onTap: (target) => actions.openLink(context, matrixToUrl(target)),
-        ),
+          code: styleSheet.code ?? const TextStyle(fontFamily: 'monospace'),
+          builders: builders,
+          onTapLink: (text, href) => actions.openLink(context, href, text: text),
+          revealed: revealed,
+          onReveal: reveal,
+        );
+        for (final tag in formattingTags) {
+          builders[tag] = formatting;
+        }
+        // Built again when a spoiler opens: the renderer only redraws for
+        // new text.
+        return markdown(NodesSyntax.source(nodes), blockSyntaxes: [NodesSyntax(nodes)], key: ValueKey(revealed.length));
       },
-      onTapLink: (text, href, _) {
-        if (href != null) actions.openLink(context, href, text: text);
-      },
-      styleSheet: _markdownStyle(context, style),
     );
   }
 
@@ -779,16 +822,16 @@ class _Content extends StatelessWidget {
             ],
           );
         }
-        final text = emote ? '_${name}_ $body' : body;
         final previews = actions.previewsOf(event);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _markdown(
               context,
-              text,
+              body,
               body: body,
               html: html,
+              lead: emote ? name : null,
               style: notice ? base.copyWith(color: c.textMuted) : base,
             ),
             ?edit,
@@ -897,6 +940,23 @@ class _Content extends StatelessWidget {
   }
 }
 
+/// Which of a message's spoilers are open, for [builder] to draw.
+class _Spoilers extends StatefulWidget {
+  const _Spoilers({required this.builder});
+
+  final Widget Function(Set<int> revealed, ValueChanged<int> reveal) builder;
+
+  @override
+  State<_Spoilers> createState() => _SpoilersState();
+}
+
+class _SpoilersState extends State<_Spoilers> {
+  final _revealed = <int>{};
+
+  @override
+  Widget build(BuildContext context) => widget.builder(_revealed, (i) => setState(() => _revealed.add(i)));
+}
+
 MarkdownStyleSheet _markdownStyle(BuildContext context, TextStyle base) {
   final c = context.colors;
   final mono = base.copyWith(fontFamily: 'monospace', fontSize: 13.5, backgroundColor: c.rail);
@@ -919,6 +979,12 @@ MarkdownStyleSheet _markdownStyle(BuildContext context, TextStyle base) {
     h3: base.copyWith(fontSize: 17, fontWeight: FontWeight.w700),
     listBullet: base,
     strong: const TextStyle(fontWeight: FontWeight.w700),
+    tableHead: base.copyWith(fontWeight: FontWeight.w700),
+    tableBody: base,
+    tableBorder: TableBorder.all(color: c.elevated),
+    tableHeadCellsDecoration: BoxDecoration(color: c.rail),
+    tableCellsPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+    tableColumnWidth: const IntrinsicColumnWidth(),
   );
 }
 

@@ -1,0 +1,201 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:markdown/markdown.dart' as md;
+import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/rust/api/timeline.dart';
+import 'package:miscord/src/rust/api/timeline_types.dart';
+import 'package:miscord/src/screens/home_screen.dart';
+import 'package:miscord/src/theme.dart';
+import 'package:miscord/src/timeline/html_body.dart';
+
+import 'screenshots/fake_client.dart';
+
+/// [html] as the Markdown renderer gets it, written back out as HTML
+/// (without the renderer's line breaks between tags).
+String _nodes(String html, {List<md.Node> lead = const []}) =>
+    md.renderToHtml(htmlNodes(html, lead: lead)).replaceAll('\n', '');
+
+/// A channel whose one message has [html] for its formatting and a plain
+/// [body] that says something else, as a bridge's might.
+class _FormattedClient extends FakeClient {
+  _FormattedClient(this.body, this.html);
+
+  final String body;
+  final String html;
+
+  @override
+  Future<RoomTimeline> openTimeline({required String roomId, required TimelineKind kind, String? thread}) async =>
+      FakeTimeline([
+        TimelineEntry.event(
+          EventEntry(
+            id: const ItemId.event(r'$formatted'),
+            sender: '@kai:example.org',
+            senderName: 'Kai',
+            timestampMs: BigInt.from(DateTime.now().millisecondsSinceEpoch),
+            isOwn: false,
+            editable: false,
+            canReply: true,
+            highlighted: false,
+            content: EntryContent.text(
+              body: body,
+              html: html,
+              emote: false,
+              notice: false,
+              edited: false,
+              emojiOnly: false,
+            ),
+            reactions: const [],
+            sendState: const SendState.sent(),
+            readBy: const [],
+          ),
+        ),
+      ]);
+}
+
+Future<void> _open(WidgetTester tester, FakeClient client) async {
+  tester.view.physicalSize = const Size(1440, 900);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: buildTheme(Brightness.dark).copyWith(platform: TargetPlatform.linux),
+      home: HomeScreen(
+        client: client,
+        media: FixtureMedia(),
+        onSessionChanged: () {},
+        onLogout: () {},
+        initialServer: '!haven',
+        initialRoom: '!miscord',
+      ),
+    ),
+  );
+  await _settle(tester);
+}
+
+// Not pumpAndSettle: the typing dots in an open channel never stop.
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+}
+
+/// The message text's editable (it's selectable on desktop) holding [text].
+EditableTextState _editable(WidgetTester tester, String text) => tester.state<EditableTextState>(
+  find.byWidgetPredicate((w) => w is EditableText && w.controller.text.contains(text)).first,
+);
+
+/// The style [text] is drawn in, from the spans of the message holding it.
+TextStyle? _styleOf(WidgetTester tester, String text) {
+  TextStyle? found;
+  void visit(InlineSpan span, TextStyle? inherited) {
+    if (span is! TextSpan) return;
+    final style = inherited?.merge(span.style) ?? span.style;
+    if (span.text == text) found = style;
+    for (final child in span.children ?? const <InlineSpan>[]) {
+      visit(child, style);
+    }
+  }
+
+  final editable = _editable(tester, text);
+  visit(editable.widget.controller.buildTextSpan(context: editable.context, withComposing: false), null);
+  return found;
+}
+
+void main() {
+  test('formatting comes through as Markdown would have made it', () {
+    expect(
+      _nodes('<h2>Plan</h2><p>Do <b>this</b>, <i>then</i> <del>that</del><br/>and <code>x()</code></p>'),
+      '<h2>Plan</h2><p>Do <strong>this</strong>, <em>then</em> <del>that</del><br />and <code>x()</code></p>',
+    );
+    expect(
+      _nodes('<pre><code class="language-rust">fn main() {}\n</code></pre>'),
+      '<pre><code class="language-rust">fn main() {}</code></pre>',
+    );
+    expect(
+      _nodes('<blockquote>\n<p>quoted</p>\n</blockquote>\n<p>reply</p>'),
+      '<blockquote><p>quoted</p></blockquote><p>reply</p>',
+    );
+  });
+
+  test('HTML layout spaces go, the spaces between words stay', () {
+    expect(_nodes('  one<br />\n  two  '), '<p>one<br />two</p>');
+    expect(_nodes('<b>bold</b> <i>then</i>'), '<p><strong>bold</strong> <em>then</em></p>');
+  });
+
+  test('nested lists keep their items\' text inline', () {
+    expect(
+      _nodes('<ul><li>one<ul><li>inner</li></ul></li><li>two</li></ul><ol start="3"><li>three</li></ol>'),
+      '<ul><li>one<ul><li>inner</li></ul></li><li>two</li></ul><ol start="3"><li>three</li></ol>',
+    );
+  });
+
+  test('ragged tables are filled out, with a head only when the HTML has one', () {
+    expect(
+      _nodes('<table><tr><th>A</th><th>B</th></tr><tr><td>1</td></tr></table>'),
+      '<table><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td>1</td><td></td></tr></tbody></table>',
+    );
+    expect(
+      _nodes('<table><tbody><tr><td>1</td><td>2</td></tr></tbody></table>'),
+      '<table><tbody><tr><td>1</td><td>2</td></tr></tbody></table>',
+    );
+  });
+
+  test('links: people and rooms are mentions, URLs in the text are links', () {
+    expect(
+      _nodes('<a href="https://matrix.to/#/@mira:example.org">Mira</a> see https://example.org and @room'),
+      '<p><mention target="@mira:example.org">Mira</mention> see '
+      '<a href="https://example.org">https://example.org</a> and <mention target="@room">@room</mention></p>',
+    );
+    expect(
+      _nodes('<a href="https://example.org/docs">the docs</a>'),
+      '<p><a href="https://example.org/docs">the docs</a></p>',
+    );
+    expect(
+      _nodes('<img data-mx-emoticon src="mxc://example.org/blob" alt=":blob:">'),
+      '<p><emote src="mxc://example.org/blob" alt=":blob:">:blob:</emote></p>',
+    );
+  });
+
+  test('what Markdown can\'t say gets elements of its own', () {
+    expect(
+      _nodes(
+        '<u>under</u> <font color="#f00">red</font> <span data-mx-bg-color="#00ff00">green</span> '
+        'x<sup>2</sup> H<sub>2</sub>O <span data-mx-spoiler>secret</span>',
+      ),
+      '<p><u>under</u> <color fg="ff0000">red</color> <color bg="00ff00">green</color> '
+      'x<sup>2</sup> H<sub>2</sub>O <spoiler reason="">secret</spoiler></p>',
+    );
+    // Not colours: left as plain text.
+    expect(_nodes('<font color="red">red</font>'), '<p>red</p>');
+  });
+
+  test('scripts and reply fallbacks are dropped; an emote starts with its sender', () {
+    expect(_nodes('<mx-reply><blockquote>old</blockquote></mx-reply>new<script>x</script>'), '<p>new</p>');
+    expect(
+      _nodes('<b>waves</b>', lead: [md.Element.text('em', 'Kai'), md.Text(' ')]),
+      '<p><em>Kai</em> <strong>waves</strong></p>',
+    );
+  });
+
+  testWidgets('a message is drawn from its HTML, not its plain body', (tester) async {
+    await _open(tester, _FormattedClient('Release notes: bold move', '<h1>Release notes</h1><p><u>bold</u> move</p>'));
+    expect(find.text('Release notes: bold move'), findsNothing);
+    expect(_styleOf(tester, 'Release notes')?.fontSize, 24);
+    expect(_styleOf(tester, 'bold')?.decoration, TextDecoration.underline);
+  });
+
+  testWidgets('a spoiler is hidden until tapped', (tester) async {
+    await _open(tester, _FormattedClient('It was the butler', 'It was <span data-mx-spoiler>the butler</span>'));
+    final hidden = _styleOf(tester, 'the butler')!;
+    expect(hidden.color, hidden.backgroundColor);
+
+    final state = _editable(tester, 'the butler');
+    final start = state.textEditingValue.text.indexOf('the butler');
+    final boxes = state.renderEditable.getBoxesForSelection(
+      TextSelection(baseOffset: start, extentOffset: start + 'the butler'.length),
+    );
+    await tester.tapAt(state.renderEditable.localToGlobal(boxes.first.toRect().center));
+    await _settle(tester);
+    final shown = _styleOf(tester, 'the butler')!;
+    expect(shown.color, isNot(shown.backgroundColor));
+  });
+}

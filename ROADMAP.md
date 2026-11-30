@@ -133,6 +133,19 @@ What's missing before Miscord can replace another client for everyday chat.
         link; servers anyone can ask to join (knock), with requests counted
         on the server header for those who can invite, let in or turned
         away, and the answering invite accepted for the asker
+- [~] **Message formatting**: Markdown in the message box (bold, italics,
+      strikethrough, code, quotes, lists, tables, `[text](link)`), sent as
+      HTML and drawn as it was sent
+  - [x] Messages drawn from their HTML whenever they have it, not from the
+        plain body, so what other clients and bridges formatted shows as
+        they meant it: headings, colours (`data-mx-color`, `<font>`),
+        underline, superscript and subscript, nested lists, tables; their
+        spoilers hidden until tapped
+  - [ ] Sending spoilers: `||like this||` as `data-mx-spoiler`
+  - [ ] Syntax highlighting in code blocks (```` ```rust ````)
+  - [ ] `__underline__` as on Discord, not bold
+  - [ ] Ctrl+B / Ctrl+I / Ctrl+E (code) / Ctrl+Shift+X (strikethrough) on
+        desktop; a formatting bar over selected text on phones
 - [x] **Spelling and grammar** in the message box: on desktop, misspellings
       underlined from the Hunspell dictionaries installed (language picked in
       Settings, the system's by default), grammar from Harper (`harper-ls`)

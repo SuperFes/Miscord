@@ -158,6 +158,11 @@ Miscord device agrees.
   from the message or its latest edit; `[]` means the sender took them off,
   which Miscord's "Remove embeds" writes in an edit. Miscord bundles its own
   (`matched_url` and the `og:` fields) where link previews are allowed.
+- Message formatting: the `org.matrix.custom.html` body is what's drawn
+  whenever a message has one, the plain body only when it doesn't. The
+  spec's tags are all shown, with `data-mx-color` / `data-mx-bg-color`
+  (and `<font color>`) as colours and `data-mx-spoiler` as a spoiler
+  hidden until tapped; messages we send are Markdown turned into that HTML.
 - Link previews per room: `org.matrix.room.preview_urls` as Element uses
   it, `{"disable": true}`. As room state (`""`) it's the admins' choice for
   everyone; as room account data it's one person's, which comes first.

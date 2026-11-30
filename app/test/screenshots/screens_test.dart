@@ -28,6 +28,8 @@ import 'package:miscord/src/session_store.dart';
 import 'package:miscord/src/background.dart' show Delivery;
 import 'package:miscord/src/rust/api/auth.dart' show LoginOptions;
 import 'package:miscord/src/rust/api/calls.dart';
+import 'package:miscord/src/rust/api/timeline.dart' show RoomTimeline;
+import 'package:miscord/src/rust/api/timeline_types.dart';
 import 'package:miscord/src/screens/discover_screen.dart';
 import 'package:miscord/src/screens/emoji_manager.dart';
 import 'package:miscord/src/screens/home_screen.dart';
@@ -657,6 +659,48 @@ Future<void> _renderProfileEditor(WidgetTester tester) async {
   await expectLater(find.byType(ProfileEditor), matchesGoldenFile('goldens/profile_editor.png'));
 }
 
+/// A channel with one message formatted in HTML, the way a bridge or
+/// another client might send it.
+class _FormattedClient extends FakeClient {
+  @override
+  Future<RoomTimeline> openTimeline({required String roomId, required TimelineKind kind, String? thread}) async =>
+      FakeTimeline([
+        TimelineEntry.event(
+          EventEntry(
+            id: const ItemId.event(r'$formatted'),
+            sender: '@kai:example.org',
+            senderName: 'Kai',
+            timestampMs: BigInt.from(DateTime(2026, 11, 30, 18, 5).millisecondsSinceEpoch),
+            isOwn: false,
+            editable: false,
+            canReply: true,
+            highlighted: false,
+            content: const EntryContent.text(
+              body: 'Release notes',
+              html:
+                  '<h2>Release notes</h2>'
+                  '<p>Thanks <a href="https://matrix.to/#/@mira:example.org">Mira</a>! Details at https://example.org/notes. '
+                  '<u>Underlined</u>, <font color="#e74c3c">red</font>, '
+                  '<span data-mx-bg-color="#f1c40f" data-mx-color="#000000">highlighted</span>, '
+                  'E = mc<sup>2</sup>, H<sub>2</sub>O, and the ending: <span data-mx-spoiler>it was a dream</span>.</p>'
+                  '<ul><li>One<ul><li>One and a half</li></ul></li><li><b>Two</b> with <code>code</code></li></ul>'
+                  '<blockquote><p>A quote, <em>emphasised</em></p></blockquote>'
+                  '<table><thead><tr><th>Platform</th><th>Status</th></tr></thead>'
+                  '<tbody><tr><td>Linux</td><td>Done</td></tr><tr><td>Windows</td></tr></tbody></table>'
+                  '<pre><code class="language-rust">fn main() {\n    println!("hi");\n}\n</code></pre>',
+              emote: false,
+              notice: false,
+              edited: false,
+              emojiOnly: false,
+            ),
+            reactions: const [],
+            sendState: const SendState.sent(),
+            readBy: const [],
+          ),
+        ),
+      ]);
+}
+
 void main() {
   setUpAll(_loadFonts);
   // An hour after the sample messages' 10:00, for "5m ago" and the like.
@@ -669,6 +713,10 @@ void main() {
 
   testWidgets('desktop: server, channel, members', (tester) async {
     await _render(tester, const Size(1440, 900), 'home_desktop.png');
+  });
+
+  testWidgets('desktop: a message formatted in HTML', (tester) async {
+    await _render(tester, const Size(1440, 900), 'formatted_message.png', client: _FormattedClient());
   });
 
   testWidgets('desktop: in a voice channel, someone speaking', (tester) async {
