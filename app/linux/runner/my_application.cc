@@ -1,5 +1,9 @@
 #include "my_application.h"
 
+#include <string>
+
+#include "taskbar_icon.h"
+
 #include <flutter_linux/flutter_linux.h>
 
 #include <cstring>
@@ -19,7 +23,18 @@ static void first_frame_cb(MyApplication* self, FlView* view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
 }
 
-// "miscord/window": setTitle, for the unread count in the title.
+// The taskbar icon for a light or dark desktop, installed beside the
+// executable in data/icons.
+static std::string taskbar_icon_path(const char* variant) {
+  g_autofree gchar* exe = g_file_read_link("/proc/self/exe", nullptr);
+  g_autofree gchar* dir = g_path_get_dirname(exe != nullptr ? exe : ".");
+  g_autofree gchar* name = g_strdup_printf("task-%s.png", variant);
+  g_autofree gchar* path = g_build_filename(dir, "data", "icons", name, nullptr);
+  return path;
+}
+
+// "miscord/window": setTitle, for the unread count in the title;
+// setTaskbarIcon ("light" or "dark"), following the desktop's colour scheme.
 static void window_method_cb(FlMethodChannel* channel, FlMethodCall* call,
                              gpointer user_data) {
   GtkWindow* window = GTK_WINDOW(user_data);
@@ -28,6 +43,11 @@ static void window_method_cb(FlMethodChannel* channel, FlMethodCall* call,
   if (strcmp(fl_method_call_get_name(call), "setTitle") == 0 &&
       fl_value_get_type(args) == FL_VALUE_TYPE_STRING) {
     gtk_window_set_title(window, fl_value_get_string(args));
+    response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
+  } else if (strcmp(fl_method_call_get_name(call), "setTaskbarIcon") == 0 &&
+             fl_value_get_type(args) == FL_VALUE_TYPE_STRING) {
+    const char* variant = strcmp(fl_value_get_string(args), "dark") == 0 ? "dark" : "light";
+    taskbar_icon_set(window, taskbar_icon_path(variant).c_str());
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
   } else {
     response = FL_METHOD_RESPONSE(fl_method_not_implemented_response_new());

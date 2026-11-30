@@ -9,6 +9,7 @@ project(runner LANGUAGES CXX)
 add_executable(${BINARY_NAME}
   "main.cc"
   "my_application.cc"
+  "taskbar_icon.cc"
   "${FLUTTER_MANAGED_DIR}/generated_plugin_registrant.cc"
 )
 
@@ -24,3 +25,30 @@ target_link_libraries(${BINARY_NAME} PRIVATE flutter)
 target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::GTK)
 
 target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
+
+# The taskbar icon on Wayland goes through xdg-toplevel-icon-v1 (KDE Plasma),
+# when the protocol's description is here to build it from.
+find_program(WAYLAND_SCANNER wayland-scanner)
+pkg_check_modules(WAYLAND_CLIENT IMPORTED_TARGET wayland-client)
+pkg_get_variable(WAYLAND_PROTOCOLS_DIR wayland-protocols pkgdatadir)
+set(TOPLEVEL_ICON_XML "${WAYLAND_PROTOCOLS_DIR}/staging/xdg-toplevel-icon/xdg-toplevel-icon-v1.xml")
+set(XDG_SHELL_XML "${WAYLAND_PROTOCOLS_DIR}/stable/xdg-shell/xdg-shell.xml")
+if(WAYLAND_SCANNER AND WAYLAND_CLIENT_FOUND AND EXISTS "${TOPLEVEL_ICON_XML}" AND EXISTS "${XDG_SHELL_XML}")
+  enable_language(C)
+  set(PROTOCOL_DIR "${CMAKE_CURRENT_BINARY_DIR}/protocols")
+  file(MAKE_DIRECTORY "${PROTOCOL_DIR}")
+  foreach(xml "${TOPLEVEL_ICON_XML}" "${XDG_SHELL_XML}")
+    get_filename_component(name "${xml}" NAME_WE)
+    add_custom_command(
+      OUTPUT "${PROTOCOL_DIR}/${name}-client-protocol.h" "${PROTOCOL_DIR}/${name}-protocol.c"
+      COMMAND "${WAYLAND_SCANNER}" client-header "${xml}" "${PROTOCOL_DIR}/${name}-client-protocol.h"
+      COMMAND "${WAYLAND_SCANNER}" private-code "${xml}" "${PROTOCOL_DIR}/${name}-protocol.c"
+      DEPENDS "${xml}")
+    target_sources(${BINARY_NAME} PRIVATE "${PROTOCOL_DIR}/${name}-protocol.c" "${PROTOCOL_DIR}/${name}-client-protocol.h")
+  endforeach()
+  target_include_directories(${BINARY_NAME} PRIVATE "${PROTOCOL_DIR}")
+  target_compile_definitions(${BINARY_NAME} PRIVATE MISCORD_TOPLEVEL_ICON)
+  target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::WAYLAND_CLIENT ${CMAKE_DL_LIBS})
+  # GDK's wl_proxy_add_listener calls have to reach ours (taskbar_icon.cc).
+  target_link_options(${BINARY_NAME} PRIVATE "-Wl,--export-dynamic-symbol=wl_proxy_add_listener")
+endif()

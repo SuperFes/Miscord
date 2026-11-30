@@ -118,6 +118,11 @@ set(FLUTTER_ASSET_DIR_NAME "flutter_assets")
 install(CODE "
   file(REMOVE_RECURSE \"${INSTALL_BUNDLE_DATA_DIR}/${FLUTTER_ASSET_DIR_NAME}\")
   " COMPONENT Runtime)
+# Taskbar icons for light and dark panels (runner/taskbar_icon.cc).
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../../assets/desktop/task-light.png"
+  "${CMAKE_CURRENT_SOURCE_DIR}/../../assets/desktop/task-dark.png"
+  DESTINATION "${INSTALL_BUNDLE_DATA_DIR}/icons" COMPONENT Runtime)
+
 install(DIRECTORY "${PROJECT_BUILD_DIR}/${FLUTTER_ASSET_DIR_NAME}"
   DESTINATION "${INSTALL_BUNDLE_DATA_DIR}" COMPONENT Runtime)
 
