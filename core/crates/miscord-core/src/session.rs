@@ -1760,6 +1760,22 @@ impl Session {
         Ok(settings)
     }
 
+    /// Who's asking to join a server, fresh from the homeserver.
+    pub async fn join_requests(&self, server_id: &str) -> Result<Vec<crate::servers::JoinRequest>> {
+        let server = self.joined_room(server_id)?;
+        server.sync_members().await?;
+        crate::servers::join_requests(&server).await
+    }
+
+    /// Lets someone who asked to join a server in, or turns them away; the
+    /// server's count follows.
+    pub async fn answer_join_request(&self, server_id: &str, user_id: &str, accept: bool) -> Result<()> {
+        let server = self.joined_room(server_id)?;
+        crate::servers::answer_join_request(&server, &OwnedUserId::try_from(user_id)?, accept).await?;
+        self.refresh_servers().await;
+        Ok(())
+    }
+
     /// Turns link previews on or off for everyone in a room.
     pub async fn set_room_link_previews(&self, room_id: &str, on: bool) -> Result<()> {
         crate::link_preview::set_room_disabled(&self.joined_room(room_id)?, !on).await

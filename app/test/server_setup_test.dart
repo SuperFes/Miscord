@@ -393,6 +393,21 @@ void settingsTests() {
     expect(client.serverCalls.last, 'tag !haven none');
   });
 
+  testWidgets('a server can let people ask to join', (tester) async {
+    final client = FakeClient();
+    await _settingsPage(tester, client, SettingsKind.server);
+    await tester.ensureVisible(find.text('Anyone can ask to join'));
+    await tester.tap(find.text('Anyone can ask to join'));
+    await tester.pump();
+    // Its channels stay encrypted, so there's nothing to warn about.
+    expect(find.textContaining('Ones that already are stay that way'), findsNothing);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Save changes'));
+    await tester.pump();
+    expect(client.serverCalls, ['access !haven knock']);
+  });
+
   testWidgets('reset puts things back', (tester) async {
     final client = FakeClient();
     await _settingsPage(tester, client, SettingsKind.server);
@@ -411,6 +426,7 @@ void settingsTests() {
       ..roomSettingsValue = const RoomSettings(
         name: 'general',
         open: false,
+        knock: false,
         encrypted: true,
         listed: false,
         canRename: true,
@@ -446,6 +462,7 @@ void settingsTests() {
     RoomSettings channel({required bool private, List<String> roles = const []}) => RoomSettings(
       name: 'plans',
       open: false,
+      knock: false,
       encrypted: true,
       listed: false,
       canRename: true,

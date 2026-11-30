@@ -10,7 +10,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'types.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `from_flags`, `to_flags`, `visible`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 /// A page of the account's website.
 enum AccountPage { account, sessions }
@@ -241,6 +241,31 @@ class Invite {
           inviterId == other.inviterId &&
           inviterName == other.inviterName &&
           inviterAvatar == other.inviterAvatar;
+}
+
+/// Someone asking to join a server.
+class JoinRequest {
+  final String userId;
+  final String? name;
+  final String? avatarUrl;
+
+  /// What they said when asking.
+  final String? reason;
+
+  const JoinRequest({required this.userId, this.name, this.avatarUrl, this.reason});
+
+  @override
+  int get hashCode => userId.hashCode ^ name.hashCode ^ avatarUrl.hashCode ^ reason.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is JoinRequest &&
+          runtimeType == other.runtimeType &&
+          userId == other.userId &&
+          name == other.name &&
+          avatarUrl == other.avatarUrl &&
+          reason == other.reason;
 }
 
 /// The newest message in a DM.
@@ -809,6 +834,9 @@ class RoomSettings {
 
   /// Anyone may join, not just people invited (or a server's members).
   final bool open;
+
+  /// Anyone may ask to join it.
+  final bool knock;
   final bool encrypted;
 
   /// Listed in the homeserver's directory, so Discover shows it.
@@ -842,6 +870,7 @@ class RoomSettings {
     this.topic,
     this.avatarUrl,
     required this.open,
+    required this.knock,
     required this.encrypted,
     required this.listed,
     required this.canRename,
@@ -865,6 +894,7 @@ class RoomSettings {
       topic.hashCode ^
       avatarUrl.hashCode ^
       open.hashCode ^
+      knock.hashCode ^
       encrypted.hashCode ^
       listed.hashCode ^
       canRename.hashCode ^
@@ -890,6 +920,7 @@ class RoomSettings {
           topic == other.topic &&
           avatarUrl == other.avatarUrl &&
           open == other.open &&
+          knock == other.knock &&
           encrypted == other.encrypted &&
           listed == other.listed &&
           canRename == other.canRename &&
@@ -991,6 +1022,9 @@ class Server {
   /// We may invite people.
   final bool canInvite;
 
+  /// People asking to join, counted when we may let them in.
+  final int joinRequests;
+
   /// A wide picture above the channels, Armada-style.
   final String? bannerUrl;
 
@@ -1007,6 +1041,7 @@ class Server {
     required this.muted,
     required this.canManage,
     required this.canInvite,
+    required this.joinRequests,
     this.bannerUrl,
     this.accentColor,
   });
@@ -1022,6 +1057,7 @@ class Server {
       muted.hashCode ^
       canManage.hashCode ^
       canInvite.hashCode ^
+      joinRequests.hashCode ^
       bannerUrl.hashCode ^
       accentColor.hashCode;
 
@@ -1039,6 +1075,7 @@ class Server {
           muted == other.muted &&
           canManage == other.canManage &&
           canInvite == other.canInvite &&
+          joinRequests == other.joinRequests &&
           bannerUrl == other.bannerUrl &&
           accentColor == other.accentColor;
 }
@@ -1050,6 +1087,9 @@ enum ServerAccess {
 
   /// Anyone with its link.
   link,
+
+  /// Anyone may ask to join, and those who may invite let them in.
+  knock,
 }
 
 class ServerList {

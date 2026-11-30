@@ -96,6 +96,7 @@ final sampleServers = ServerList(
       muted: false,
       canManage: true,
       canInvite: true,
+      joinRequests: 0,
     ),
     Server(
       spaceId: '!rust',
@@ -107,6 +108,7 @@ final sampleServers = ServerList(
       muted: false,
       canManage: false,
       canInvite: false,
+      joinRequests: 0,
     ),
     Server(
       spaceId: '!art',
@@ -118,6 +120,7 @@ final sampleServers = ServerList(
       muted: false,
       canManage: false,
       canInvite: false,
+      joinRequests: 0,
     ),
     Server(
       spaceId: '!hike',
@@ -129,6 +132,7 @@ final sampleServers = ServerList(
       muted: false,
       canManage: false,
       canInvite: false,
+      joinRequests: 0,
     ),
     Server(
       spaceId: '!book',
@@ -139,6 +143,7 @@ final sampleServers = ServerList(
       muted: false,
       canManage: false,
       canInvite: false,
+      joinRequests: 0,
     ),
   ],
   orphans: const [],
@@ -1034,6 +1039,23 @@ class FakeClient implements MiscordClient {
   Future<void> setOwnLinkPreviews({required String roomId, bool? enabled}) async =>
       ownLinkPreviewsNow[roomId] = enabled;
 
+  /// Invites accepted, by room.
+  final accepted = <String>[];
+
+  @override
+  Future<void> acceptInvite({required String roomId}) async => accepted.add(roomId);
+
+  /// People asking to join, and how they were answered.
+  var joinRequestsNow = <JoinRequest>[];
+  final answered = <String>[];
+
+  @override
+  Future<List<JoinRequest>> joinRequests({required String serverId}) async => [...joinRequestsNow];
+
+  @override
+  Future<void> answerJoinRequest({required String serverId, required String userId, required bool accept}) async =>
+      answered.add('${accept ? 'let in' : 'turned away'} $userId');
+
   /// Sync status updates; just "running" when left out.
   final Stream<SyncStatus>? sync;
 
@@ -1373,6 +1395,7 @@ class FakeClient implements MiscordClient {
     topic: 'Programming, games and whatever else',
     avatarUrl: 'mxc://example.org/server0',
     open: false,
+    knock: false,
     encrypted: false,
     listed: false,
     canRename: true,

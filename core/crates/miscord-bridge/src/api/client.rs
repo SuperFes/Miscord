@@ -14,7 +14,7 @@ use tokio::task::JoinHandle;
 use futures_util::StreamExt;
 
 use crate::api::types::{
-    OwnLinkPreviews,
+    JoinRequest, OwnLinkPreviews,
     AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, MutualServer, NameColor, LinkedRoom, NotifyDefaults, NotifyLevel, Permission,
     PresenceStatus, PrivacySettings, Profile, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerProfile, ServerRoles, ServerTag, ServerTagState, SessionEvent, SuperReaction, WearableTag, SignOut,
     SyncStatus, UserCard, UserPresence, to_flags,
@@ -677,6 +677,19 @@ impl MiscordClient {
     pub async fn room_settings(&self, room_id: String) -> anyhow::Result<RoomSettings> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.room_settings(&room_id).await }).await?.into())
+    }
+
+    /// Who's asking to join a server.
+    pub async fn join_requests(&self, server_id: String) -> anyhow::Result<Vec<JoinRequest>> {
+        let session = self.session.clone();
+        let requests = on_runtime(async move { session.join_requests(&server_id).await }).await?;
+        Ok(requests.into_iter().map(Into::into).collect())
+    }
+
+    /// Lets someone who asked to join a server in, or turns them away.
+    pub async fn answer_join_request(&self, server_id: String, user_id: String, accept: bool) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.answer_join_request(&server_id, &user_id, accept).await }).await?)
     }
 
     /// Turns link previews on or off for everyone in a room.

@@ -51,6 +51,7 @@ Server _server({bool manage = false}) => Server(
   muted: false,
   canManage: manage,
   canInvite: false,
+  joinRequests: 0,
 );
 
 /// Everything in order, categories' channels in braces.
@@ -105,6 +106,7 @@ void main() {
       muted: false,
       canManage: false,
       canInvite: false,
+      joinRequests: 0,
       accentColor: '#eb459e',
     );
     await _pump(

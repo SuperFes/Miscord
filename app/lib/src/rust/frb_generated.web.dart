@@ -257,6 +257,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ItemId dco_decode_item_id(dynamic raw);
 
   @protected
+  JoinRequest dco_decode_join_request(dynamic raw);
+
+  @protected
   LastMessage dco_decode_last_message(dynamic raw);
 
   @protected
@@ -282,6 +285,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<Invite> dco_decode_list_invite(dynamic raw);
+
+  @protected
+  List<JoinRequest> dco_decode_list_join_request(dynamic raw);
 
   @protected
   List<Member> dco_decode_list_member(dynamic raw);
@@ -812,6 +818,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ItemId sse_decode_item_id(SseDeserializer deserializer);
 
   @protected
+  JoinRequest sse_decode_join_request(SseDeserializer deserializer);
+
+  @protected
   LastMessage sse_decode_last_message(SseDeserializer deserializer);
 
   @protected
@@ -837,6 +846,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<Invite> sse_decode_list_invite(SseDeserializer deserializer);
+
+  @protected
+  List<JoinRequest> sse_decode_list_join_request(SseDeserializer deserializer);
 
   @protected
   List<Member> sse_decode_list_member(SseDeserializer deserializer);
@@ -1385,6 +1397,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_item_id(ItemId self, SseSerializer serializer);
 
   @protected
+  void sse_encode_join_request(JoinRequest self, SseSerializer serializer);
+
+  @protected
   void sse_encode_last_message(LastMessage self, SseSerializer serializer);
 
   @protected
@@ -1410,6 +1425,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_invite(List<Invite> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_join_request(List<JoinRequest> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_member(List<Member> self, SseSerializer serializer);

@@ -2423,3 +2423,38 @@ async fn link_previews_per_room() {
     session.set_own_link_previews(room.as_str(), Some(true)).await.unwrap();
     assert!(timeline.previews_allowed().await, "but we may still want them");
 }
+
+/// A server anyone can ask to join: knocks are counted for those who may
+/// invite, let in or turned away.
+#[tokio::test(flavor = "multi_thread")]
+async fn knocks_are_let_in_or_turned_away() {
+    use miscord_core::servers::Access;
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "doorkeeper").await;
+    let knocker = register(&hs, "knocker").await;
+    let pest = register(&hs, "pest").await;
+    let server = |list: &ServerList, id: &str| list.servers.iter().find(|s| s.space_id == id).cloned();
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), false).await;
+    let server_id = session.create_server("Speakeasy", None, Access::Knock, true).await.unwrap();
+    let settings = session.room_settings(&server_id).await.unwrap();
+    assert!(settings.knock && !settings.open);
+    let link = session.server_invite_link(&server_id).await.unwrap().expect("a knock server has a link");
+
+    let guest = start(&hs, &localpart(&knocker), &scratch_dir(), false).await;
+    let other = start(&hs, &localpart(&pest), &scratch_dir(), false).await;
+    assert!(guest.linked_room(&server_id, &[]).await.unwrap().knock);
+    guest.knock(&link, &[]).await.unwrap();
+    other.knock(&server_id, &[]).await.unwrap();
+    wait_for(&session, "two requests", |list| server(list, &server_id).is_some_and(|s| s.join_requests == 2)).await;
+    let mut asking: Vec<_> = session.join_requests(&server_id).await.unwrap().into_iter().map(|r| r.user_id).collect();
+    asking.sort();
+    let mut expected = vec![knocker.user_id().unwrap().to_string(), pest.user_id().unwrap().to_string()];
+    expected.sort();
+    assert_eq!(asking, expected);
+
+    session.answer_join_request(&server_id, pest.user_id().unwrap().as_str(), false).await.unwrap();
+    session.answer_join_request(&server_id, knocker.user_id().unwrap().as_str(), true).await.unwrap();
+    wait_for(&session, "no requests", |list| server(list, &server_id).is_some_and(|s| s.join_requests == 0)).await;
+    wait_for(&guest, "the invite", |list| list.invites.iter().any(|i| i.room_id == server_id)).await;
+    assert!(session.join_requests(&server_id).await.unwrap().is_empty());
+}

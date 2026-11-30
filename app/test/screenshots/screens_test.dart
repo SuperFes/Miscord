@@ -520,6 +520,7 @@ Future<void> _renderPrivateChannel(WidgetTester tester) async {
       name: 'mod-chat',
       topic: 'Reports, rule changes and who\'s on duty',
       open: false,
+      knock: false,
       encrypted: true,
       listed: false,
       canRename: true,

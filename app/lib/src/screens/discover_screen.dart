@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../knocks.dart';
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
@@ -135,7 +136,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     final via = [?s.via];
     try {
       if (s.knock) {
-        await widget.client.knock(space: s.roomId, via: via);
+        await knockOn(widget.client, address: s.roomId, roomId: s.roomId, via: via);
         if (mounted) setState(() => _joining[s.roomId] = JoinState.asked);
         return;
       }

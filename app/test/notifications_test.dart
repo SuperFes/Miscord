@@ -90,6 +90,7 @@ void main() {
       muted: false,
       canManage: false,
       canInvite: false,
+      joinRequests: 0,
     );
     await tester.pumpWidget(
       MaterialApp(

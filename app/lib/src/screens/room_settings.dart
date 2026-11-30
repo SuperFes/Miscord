@@ -80,7 +80,10 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   final _tagText = TextEditingController();
   String? _tagBadge;
   List<String> _tagColors = const [];
-  bool _open = false;
+  ServerAccess _access = ServerAccess.invite;
+
+  /// Anyone may join, or ask to: not just people invited.
+  bool get _findable => _access != ServerAccess.invite;
   bool _listed = false;
   bool _private = false;
   bool _previews = true;
@@ -141,7 +144,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     _tagText.text = saved?.tag?.text ?? '';
     _tagBadge = saved?.tag?.badge ?? (saved?.tag == null ? 'star' : null);
     _tagColors = saved?.tag?.colors ?? const [];
-    _open = saved?.open ?? false;
+    _access = _savedAccess;
     _listed = saved?.listed ?? false;
     _private = saved?.private ?? false;
     _roles = {...?saved?.roles};
@@ -153,7 +156,13 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
 
   bool get _nameChanged => _nameValue.isNotEmpty && _nameValue != (_saved?.name ?? '');
   bool get _topicChanged => _hasTopic && _topicValue != (_saved?.topic ?? '');
-  bool get _accessChanged => _server && _open != _saved?.open;
+  ServerAccess get _savedAccess => switch (_saved) {
+    RoomSettings(open: true) => ServerAccess.link,
+    RoomSettings(knock: true) => ServerAccess.knock,
+    _ => ServerAccess.invite,
+  };
+
+  bool get _accessChanged => _server && _access != _savedAccess;
   bool get _listedChanged => _server && _listed != _saved?.listed;
   bool get _accentChanged => _server && _accent != _saved?.accentColor;
 
@@ -229,9 +238,11 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         }
       case null:
     }
-    final access = _open ? ServerAccess.link : ServerAccess.invite;
+    var knock = saved.knock;
+    final access = _access;
     if (_accessChanged && await attempt('Who can join', () => client.setServerAccess(serverId: id, access: access))) {
-      open = _open;
+      open = access == ServerAccess.link;
+      knock = access == ServerAccess.knock;
     }
     var bannerUrl = saved.bannerUrl;
     var shownBanner = _shownBanner;
@@ -288,6 +299,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         topic: topic,
         avatarUrl: avatarUrl,
         open: open,
+        knock: knock,
         encrypted: saved.encrypted,
         listed: listed,
         canRename: saved.canRename,
@@ -560,24 +572,32 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           ignoring: !saved.canChangeAccess || _saving,
           child: Opacity(
             opacity: saved.canChangeAccess ? 1 : 0.5,
-            child: RadioGroup<bool>(
-              groupValue: _open,
+            child: RadioGroup<ServerAccess>(
+              groupValue: _access,
               onChanged: (v) {
-                if (v != null) setState(() => _open = v);
+                if (v != null) setState(() => _access = v);
               },
               child: Column(
                 children: [
                   OptionTile(
-                    value: false,
-                    selected: !_open,
+                    value: ServerAccess.invite,
+                    selected: _access == ServerAccess.invite,
                     icon: Icons.lock_outline_rounded,
                     title: 'Only people invited',
                     subtitle: 'Members invite whoever they like; nobody else gets in',
                   ),
                   const SizedBox(height: 8),
                   OptionTile(
-                    value: true,
-                    selected: _open,
+                    value: ServerAccess.knock,
+                    selected: _access == ServerAccess.knock,
+                    icon: Icons.front_hand_outlined,
+                    title: 'Anyone can ask to join',
+                    subtitle: 'People with the link ask, and anyone who can invite lets them in',
+                  ),
+                  const SizedBox(height: 8),
+                  OptionTile(
+                    value: ServerAccess.link,
+                    selected: _access == ServerAccess.link,
                     icon: Icons.link_rounded,
                     title: 'Anyone with the link',
                     subtitle: 'The server\'s link or address is all anyone needs',
@@ -588,11 +608,11 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           ),
         ),
         why(saved.canChangeAccess),
-        if (_accessChanged)
+        if (_server && (_access == ServerAccess.link) != (_savedAccess == ServerAccess.link))
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
-              _open
+              _access == ServerAccess.link
                   ? 'Channels made from now on won\'t be encrypted. Ones that already are stay that way.'
                   : 'Channels made from now on will be encrypted. Ones that aren\'t stay that way.',
               style: TextStyle(color: c.warning, fontSize: 13),
@@ -600,18 +620,18 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           ),
         gap(),
         SwitchListTile(
-          value: _listed && _open,
-          onChanged: !_open || !saved.canChangeAccess || _saving ? null : (v) => setState(() => _listed = v),
+          value: _listed && _findable,
+          onChanged: !_findable || !saved.canChangeAccess || _saving ? null : (v) => setState(() => _listed = v),
           tileColor: c.sidebar,
           title: Text(
             'Show in Discover',
             style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
           ),
           subtitle: Text(
-            _open
+            _findable
                 ? 'List it in your homeserver\'s directory, where anyone can find it. Some homeservers only '
                       'let their admins do this.'
-                : 'Only servers anyone can join can be listed.',
+                : 'Only servers anyone can join, or ask to, can be listed.',
             style: TextStyle(color: c.textMuted, fontSize: 12),
           ),
         ),

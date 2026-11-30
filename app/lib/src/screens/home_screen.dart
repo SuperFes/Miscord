@@ -27,6 +27,8 @@ import '../widgets/avatar.dart' show displayName, parseHexColor;
 import '../widgets/channel_list.dart';
 import '../widgets/home_list.dart';
 import '../widgets/linked_room_dialog.dart';
+import '../knocks.dart';
+import '../widgets/join_requests.dart';
 import '../widgets/link_preview_choice.dart';
 import '../timeline/timeline_controller.dart' show privacyVersion;
 import '../widgets/mentions_inbox.dart';
@@ -240,6 +242,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     _serversSub = widget.client.watchServers().listen((list) {
       setState(() => _list = list);
+      _acceptAnswers(list.invites);
       _badge.show(badgeCount(list));
       _presence.follow(#dms, [
         for (final dm in list.directMessages)
@@ -590,6 +593,25 @@ class _HomeScreenState extends State<HomeScreen> {
     _notifier?.clear(invite.roomId);
   }
 
+  /// Invites to rooms we asked to join, being accepted.
+  final _answered = <String>{};
+
+  /// Accepts the invites that let us into rooms we asked to join.
+  Future<void> _acceptAnswers(List<Invite> invites) async {
+    for (final invite in invites) {
+      if (_answered.contains(invite.roomId) || !await takeKnock(invite.roomId) || !mounted) continue;
+      _answered.add(invite.roomId);
+      // Quietly, without leaving what's open: it shows up in the list.
+      try {
+        await widget.client.acceptInvite(roomId: invite.roomId);
+        _toast('You\'ve been let into ${inviteName(invite)}');
+      } catch (e) {
+        _toast('Couldn\'t join ${inviteName(invite)}: $e');
+      }
+      _answered.remove(invite.roomId);
+    }
+  }
+
   Future<void> _acceptInvite(Invite invite) async {
     try {
       await widget.client.acceptInvite(roomId: invite.roomId);
@@ -878,7 +900,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (join != true || !mounted) return;
     try {
       if (room.knock) {
-        await widget.client.knock(space: link.id, via: link.via);
+        await knockOn(widget.client, address: link.id, roomId: room.roomId, via: link.via);
         _toast('Asked to join ${room.name ?? link.id}');
         return;
       }
@@ -1070,6 +1092,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   late final ServerActions _serverActions = ServerActions(
+    joinRequests: (server) => showJoinRequestsDialog(context, widget.client, server),
     settings: (server) => _settingsPage(
       server.spaceId,
       SettingsKind.server,
@@ -1459,6 +1482,8 @@ class _HomeScreenState extends State<HomeScreen> {
       onFind: _quickSwitcher,
       notify: _notify,
       dmActions: _dmActions,
+      onAddPeople: (room) =>
+          showRoomInviteDialog(context, widget.client, roomId: room.roomId, name: room.name ?? room.roomId),
     );
   }
 }

@@ -21,7 +21,7 @@ use matrix_sdk::ruma::{
     MatrixToUri, MatrixUri, OwnedRoomId, OwnedRoomOrAliasId, OwnedServerName, RoomId, SpaceChildOrder, UserId,
 };
 use miscord_model::order::{Sibling, place};
-use matrix_sdk::{Client, Room};
+use matrix_sdk::{Client, Room, RoomMemberships};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
@@ -43,6 +43,9 @@ pub enum Access {
     Invite,
     /// Anyone with its link or address.
     Link,
+    /// Anyone may ask to join (knock), and those who may invite let them
+    /// in; its channels are encrypted.
+    Knock,
 }
 
 /// Discord's starter layout: a category of text channels and one of voice.
@@ -81,9 +84,14 @@ pub async fn create_server(
     creation.room_type = Some(RoomType::Space);
     request.creation_content = Some(Raw::new(&creation)?);
     request.preset = Some(match access {
-        Access::Invite => RoomPreset::PrivateChat,
+        Access::Invite | Access::Knock => RoomPreset::PrivateChat,
         Access::Link => RoomPreset::PublicChat,
     });
+    if access == Access::Knock {
+        request
+            .initial_state
+            .push(InitialStateEvent::with_empty_state_key(RoomJoinRulesEventContent::new(JoinRule::Knock)).to_raw_any());
+    }
     request.power_level_content_override = Some(admin_only_events()?);
     if let Some((data, filename)) = icon {
         let url = crate::media::upload_picture(client, data, &filename).await?;
@@ -104,7 +112,7 @@ pub async fn create_server(
                     &category,
                     channel,
                     *kind,
-                    access == Access::Invite,
+                    access != Access::Link,
                 )
                 .await?;
             }
@@ -335,9 +343,10 @@ pub fn encrypts_channels(server: &Room) -> bool {
     !matches!(server.join_rule(), Some(JoinRule::Public))
 }
 
-/// A link that lets anyone join the server, when it's open to anyone.
+/// A link that lets anyone join the server, or ask to, when it's open to
+/// them.
 pub async fn invite_link(server: &Room) -> Result<Option<String>> {
-    if encrypts_channels(server) {
+    if !matches!(server.join_rule(), Some(JoinRule::Public | JoinRule::Knock | JoinRule::KnockRestricted(_))) {
         return Ok(None);
     }
     Ok(Some(server.matrix_to_permalink().await?.to_string()))
@@ -646,6 +655,8 @@ pub struct RoomSettings {
     pub avatar_url: Option<String>,
     /// Anyone may join it, not just people invited (or a server's members).
     pub open: bool,
+    /// Anyone may ask to join it.
+    pub knock: bool,
     pub encrypted: bool,
     /// Listed in the homeserver's directory, so Discover shows it.
     pub listed: bool,
@@ -680,6 +691,7 @@ pub async fn settings(room: &Room) -> Result<RoomSettings> {
         topic: room.topic(),
         avatar_url: room.avatar_url().map(|u| u.to_string()),
         open: !encrypts_channels(room),
+        knock: matches!(room.join_rule(), Some(JoinRule::Knock | JoinRule::KnockRestricted(_))),
         encrypted: room.latest_encryption_state().await?.is_encrypted(),
         listed: listed(room).await,
         can_rename: can(StateEventType::RoomName),
@@ -730,12 +742,49 @@ pub async fn set_icon(client: &Client, room: &Room, icon: Option<(Vec<u8>, Strin
     Ok(())
 }
 
+/// Someone asking to join a room or server.
+#[derive(Clone, Debug, PartialEq)]
+pub struct JoinRequest {
+    pub user_id: String,
+    pub name: Option<String>,
+    pub avatar_url: Option<String>,
+    /// What they said when asking.
+    pub reason: Option<String>,
+}
+
+/// Who's asking to join `room`, oldest first as the server gave them.
+pub async fn join_requests(room: &Room) -> Result<Vec<JoinRequest>> {
+    Ok(room
+        .members(RoomMemberships::KNOCK)
+        .await?
+        .into_iter()
+        .map(|m| JoinRequest {
+            user_id: m.user_id().to_string(),
+            name: m.display_name().map(str::to_owned),
+            avatar_url: m.avatar_url().map(|u| u.to_string()),
+            reason: m.event().reason().map(str::to_owned),
+        })
+        .collect())
+}
+
+/// Lets someone who asked to join in (an invite, which a knock turns into
+/// a join), or turns them away.
+pub async fn answer_join_request(room: &Room, user: &UserId, accept: bool) -> Result<()> {
+    if accept {
+        room.invite_user_by_id(user).await?;
+    } else {
+        room.kick_user(user, None).await?;
+    }
+    Ok(())
+}
+
 /// Opens a server to anyone with its link, or closes it to invitees only.
 /// Its channels stay as they were made: encrypted or not.
 pub async fn set_access(room: &Room, access: Access) -> Result<()> {
     let rule = match access {
         Access::Invite => JoinRule::Invite,
         Access::Link => JoinRule::Public,
+        Access::Knock => JoinRule::Knock,
     };
     room.send_state_event(RoomJoinRulesEventContent::new(rule)).await?;
     Ok(())

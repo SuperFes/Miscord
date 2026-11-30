@@ -110,7 +110,11 @@ What's missing before Miscord can replace another client for everyday chat.
   - [x] Close a DM (it comes back with a new message or when opened, kept
         in the account as `com.miscord.closed_dms`), leave a group DM, rename
         a group DM
-  - [ ] Invite people to a room or server; knock and room previews by link
+  - [x] Invite people to a room or server (rooms and group DMs from their
+        menu, with the room's link when anyone can join); room previews by
+        link; servers anyone can ask to join (knock), with requests counted
+        on the server header for those who can invite, let in or turned
+        away, and the answering invite accepted for the asker
 - [x] **Jump to present / jump to reply** and keeping scroll position per channel,
       across restarts too; the app opens on the server and channel (or inbox)
       it was left on

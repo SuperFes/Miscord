@@ -28,6 +28,7 @@ class HomeList extends StatelessWidget {
     this.onSearch,
     this.onFind,
     this.dmActions,
+    this.onAddPeople,
   });
 
   final ServerList list;
@@ -55,6 +56,9 @@ class HomeList extends StatelessWidget {
 
   /// Close, rename and leave in a DM's menu; not offered without them.
   final DmActions? dmActions;
+
+  /// Invites people to a room or group DM; not offered without it.
+  final ValueChanged<RoomSummary>? onAddPeople;
 
   @override
   Widget build(BuildContext context) {
@@ -146,6 +150,22 @@ class HomeList extends StatelessWidget {
   }
 
   void _menu(BuildContext context, Offset position, RoomSummary r, String noun) => showContextMenu(context, position, [
+    if (onAddPeople case final add? when noun == 'room' || isGroupDm(r)) ...[
+      MenuItemButton(
+        onPressed: () => add(r),
+        leadingIcon: const SizedBox(width: 18),
+        trailingIcon: Icon(Icons.person_add_alt_1_rounded, size: 18, color: context.colors.accent),
+        style: MenuItemButton.styleFrom(minimumSize: const Size(220, 36)),
+        child: Text(
+          'Invite people',
+          style: TextStyle(color: context.colors.accent, fontWeight: FontWeight.w600),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Divider(height: 1, color: context.colors.border),
+      ),
+    ],
     ...notifyMenuItems(
       context,
       noun: noun,

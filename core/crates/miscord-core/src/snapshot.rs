@@ -185,9 +185,20 @@ pub async fn snapshot(room: &Room, settings: &NotificationSettings) -> RoomSnaps
         dm_partner: partner.map(|id| id.to_string()),
         can_manage: space_powers.0,
         can_invite: space_powers.1,
+        join_requests: if space_powers.1 && kind == RoomKind::Space { join_requests(room).await } else { 0 },
         banner_url: look.banner_url,
         accent_color: look.accent_color,
     }
+}
+
+/// How many people are asking to join, as far as we've synced.
+async fn join_requests(room: &Room) -> u32 {
+    if !matches!(room.join_rule(), Some(RumaJoinRule::Knock | RumaJoinRule::KnockRestricted(_))) {
+        return 0;
+    }
+    room.members_no_sync(matrix_sdk::RoomMemberships::KNOCK)
+        .await
+        .map_or(0, |m| u32::try_from(m.len()).unwrap_or(u32::MAX))
 }
 
 /// Whether we may (manage the space's rooms, invite people to it).
@@ -380,6 +391,7 @@ pub async fn hierarchy(client: &Client, space_id: &str) -> Result<(Vec<RoomSnaps
                 dm_partner: None,
                 can_manage: false,
                 can_invite: false,
+                join_requests: 0,
                 banner_url: None,
                 accent_color: None,
             });

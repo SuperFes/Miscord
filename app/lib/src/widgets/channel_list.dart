@@ -359,6 +359,7 @@ Server rearrange(Server s, String item, {String? into, String? before}) {
     muted: s.muted,
     canManage: s.canManage,
     canInvite: s.canInvite,
+    joinRequests: s.joinRequests,
     bannerUrl: s.bannerUrl,
     accentColor: s.accentColor,
   );
@@ -546,10 +547,13 @@ bool isUnread(bool joined, Unread unread, NotifyLevel notify) =>
 
 /// The bar at the top of the sidebar. Pass [menu] to make it a dropdown.
 class SidebarHeader extends StatelessWidget {
-  const SidebarHeader({super.key, required this.title, this.menu});
+  const SidebarHeader({super.key, required this.title, this.menu, this.badge = 0});
 
   final String title;
   final List<Widget>? menu;
+
+  /// Something in the menu waiting for us, such as requests to join.
+  final int badge;
 
   @override
   Widget build(BuildContext context) {
@@ -576,6 +580,7 @@ class SidebarHeader extends StatelessWidget {
                   style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: 15),
                 ),
               ),
+              if (badge > 0) ...[MentionBadge(count: badge), const SizedBox(width: 6)],
               if (menu != null)
                 AnimatedRotation(
                   turns: open ? 0.5 : 0,
@@ -632,6 +637,7 @@ class ServerHeader extends StatelessWidget {
     final actions = this.actions;
     return SidebarHeader(
       title: server.name ?? server.spaceId,
+      badge: actions?.joinRequests != null && server.canInvite ? server.joinRequests : 0,
       menu: [
         if (actions != null && server.canInvite)
           MenuItemButton(
@@ -641,6 +647,16 @@ class ServerHeader extends StatelessWidget {
             child: Text(
               'Invite people',
               style: TextStyle(color: c.accent, fontWeight: FontWeight.w600),
+            ),
+          ),
+        if (actions?.joinRequests case final requests? when server.canInvite && server.joinRequests > 0)
+          MenuItemButton(
+            onPressed: () => requests(server),
+            trailingIcon: MentionBadge(count: server.joinRequests),
+            style: MenuItemButton.styleFrom(minimumSize: const Size(200, 36)),
+            child: Text(
+              'Requests to join',
+              style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
             ),
           ),
         if (actions != null && server.canManage) ...[

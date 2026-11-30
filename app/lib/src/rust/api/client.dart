@@ -70,6 +70,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required bool sticker,
   });
 
+  /// Lets someone who asked to join a server in, or turns them away.
+  Future<void> answerJoinRequest({required String serverId, required String userId, required bool accept});
+
   /// Drags a channel or category within its server: into `category` (the
   /// server itself when `None`), just before `before`, or last.
   Future<void> arrange({required String serverId, required String itemId, String? category, String? before});
@@ -149,6 +152,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   Future<List<ImagePack>> imagePacks({required String roomId});
 
   Future<void> inviteToServer({required String serverId, required List<String> userIds});
+
+  /// Who's asking to join a server.
+  Future<List<JoinRequest>> joinRequests({required String serverId});
 
   /// Join a single room, such as an unjoined channel of a server.
   Future<void> joinRoom({required String room, required List<String> via});

@@ -181,6 +181,8 @@ pub struct Server {
     pub can_manage: bool,
     /// We may invite people.
     pub can_invite: bool,
+    /// People asking to join, counted when we may let them in.
+    pub join_requests: u32,
     /// A wide picture above the channels, Armada-style.
     pub banner_url: Option<String>,
     /// `#rrggbb` the server's channel list is tinted with.
@@ -351,6 +353,7 @@ impl From<spaces::Server> for Server {
             muted: s.muted,
             can_manage: s.can_manage,
             can_invite: s.can_invite,
+            join_requests: s.join_requests,
             banner_url: s.banner_url,
             accent_color: s.accent_color,
         }
@@ -616,6 +619,8 @@ pub struct RoomSettings {
     pub avatar_url: Option<String>,
     /// Anyone may join, not just people invited (or a server's members).
     pub open: bool,
+    /// Anyone may ask to join it.
+    pub knock: bool,
     pub encrypted: bool,
     /// Listed in the homeserver's directory, so Discover shows it.
     pub listed: bool,
@@ -646,6 +651,7 @@ impl From<miscord_core::servers::RoomSettings> for RoomSettings {
             topic: s.topic,
             avatar_url: s.avatar_url,
             open: s.open,
+            knock: s.knock,
             encrypted: s.encrypted,
             listed: s.listed,
             can_rename: s.can_rename,
@@ -834,6 +840,8 @@ pub enum ServerAccess {
     Invite,
     /// Anyone with its link.
     Link,
+    /// Anyone may ask to join, and those who may invite let them in.
+    Knock,
 }
 
 impl From<ServerAccess> for miscord_core::servers::Access {
@@ -841,6 +849,7 @@ impl From<ServerAccess> for miscord_core::servers::Access {
         match a {
             ServerAccess::Invite => Self::Invite,
             ServerAccess::Link => Self::Link,
+            ServerAccess::Knock => Self::Knock,
         }
     }
 }
@@ -1137,4 +1146,20 @@ pub struct OwnLinkPreviews {
     pub choice: Option<bool>,
     /// Whether they're shown without a choice.
     pub default_on: bool,
+}
+
+/// Someone asking to join a server.
+#[derive(Debug, Clone)]
+pub struct JoinRequest {
+    pub user_id: String,
+    pub name: Option<String>,
+    pub avatar_url: Option<String>,
+    /// What they said when asking.
+    pub reason: Option<String>,
+}
+
+impl From<miscord_core::servers::JoinRequest> for JoinRequest {
+    fn from(r: miscord_core::servers::JoinRequest) -> Self {
+        Self { user_id: r.user_id, name: r.name, avatar_url: r.avatar_url, reason: r.reason }
+    }
 }

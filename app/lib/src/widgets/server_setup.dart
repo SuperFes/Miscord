@@ -23,9 +23,13 @@ class ServerActions {
     this.arrange,
     this.addMembers,
     this.serverProfile,
+    this.joinRequests,
   });
 
   final void Function(Server server) invite;
+
+  /// Lists the people asking to join, to let them in or turn them away.
+  final void Function(Server server)? joinRequests;
 
   /// A new channel in [category], or loose at the top of the server.
   final void Function(Server server, Category? category) createChannel;
@@ -552,21 +556,36 @@ Future<void> showAddMembersDialog(
   builder: (_) => InviteDialog(client: client, server: server, roomId: roomId, roomName: name),
 );
 
+/// Invites people to a room or group DM outside any server, [roomId],
+/// called [name], and offers its link when anyone may join with it.
+Future<void> showRoomInviteDialog(
+  BuildContext context,
+  MiscordClient client, {
+  required String roomId,
+  required String name,
+}) => showDialog<void>(
+  context: context,
+  builder: (_) => InviteDialog(client: client, roomId: roomId, roomName: name),
+);
+
 class InviteDialog extends StatefulWidget {
   const InviteDialog({
     super.key,
     required this.client,
-    required this.server,
+    this.server,
     this.roomId,
     this.roomName,
     this.debounce = const Duration(milliseconds: 300),
-  });
+  }) : assert(server != null || roomId != null);
 
   final MiscordClient client;
-  final Server server;
+
+  /// The server to invite people to, or that [roomId] is in; none for a
+  /// room outside any server.
+  final Server? server;
 
   /// A private channel or category to add people to, instead of inviting
-  /// them to the server.
+  /// them to the server; or, without a server, a room to invite them to.
   final String? roomId;
   final String? roomName;
   final Duration debounce;
@@ -580,9 +599,14 @@ enum _Invited { sending, sent }
 class _InviteDialogState extends State<InviteDialog> with UserSearch {
   final _invited = <String, _Invited>{};
   final _failed = <String, String>{};
-  late final Future<String?> _link = widget.roomId != null
-      ? Future.value()
-      : widget.client.serverInviteLink(serverId: widget.server.spaceId);
+
+  /// Adding people to a private channel or category, not inviting them.
+  bool get _adding => widget.server != null && widget.roomId != null;
+
+  /// Where an invite takes people: the server, or the room outside one.
+  String get _target => widget.server?.spaceId ?? widget.roomId!;
+
+  late final Future<String?> _link = _adding ? Future.value() : widget.client.serverInviteLink(serverId: _target);
   bool _copied = false;
 
   @override
@@ -597,10 +621,10 @@ class _InviteDialogState extends State<InviteDialog> with UserSearch {
       _failed.remove(p.userId);
     });
     try {
-      if (widget.roomId case final room?) {
-        await widget.client.addMembers(roomId: room, userIds: [p.userId]);
+      if (widget.server == null || _adding) {
+        await widget.client.addMembers(roomId: widget.roomId!, userIds: [p.userId]);
       } else {
-        await widget.client.inviteToServer(serverId: widget.server.spaceId, userIds: [p.userId]);
+        await widget.client.inviteToServer(serverId: _target, userIds: [p.userId]);
       }
       if (mounted) setState(() => _invited[p.userId] = _Invited.sent);
     } catch (e) {
@@ -616,10 +640,10 @@ class _InviteDialogState extends State<InviteDialog> with UserSearch {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final adding = widget.roomName;
-    final name = adding ?? widget.server.name ?? 'the server';
+    final adding = _adding;
+    final name = widget.roomName ?? widget.server?.name ?? 'the server';
     return SetupDialog(
-      title: adding == null ? 'Invite friends to $name' : 'Add members to $name',
+      title: adding ? 'Add members to $name' : 'Invite friends to $name',
       body: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -657,9 +681,7 @@ class _InviteDialogState extends State<InviteDialog> with UserSearch {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        adding == null
-                            ? 'Only people you invite can join $name.'
-                            : 'Only people you add can see $name.',
+                        adding ? 'Only people you add can see $name.' : 'Only people you invite can join $name.',
                         style: TextStyle(color: c.textMuted, fontSize: 13),
                       ),
                     ),
@@ -669,7 +691,7 @@ class _InviteDialogState extends State<InviteDialog> with UserSearch {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  FieldLabel('Or send a server invite link'),
+                  FieldLabel(widget.server == null ? 'Or send its link' : 'Or send a server invite link'),
                   Container(
                     padding: const EdgeInsets.only(left: 12),
                     decoration: ShapeDecoration(color: c.elevated, shape: context.shapes.field()),
@@ -734,7 +756,7 @@ class _InviteDialogState extends State<InviteDialog> with UserSearch {
     final button = switch (state) {
       _Invited.sent => TextButton(
         onPressed: null,
-        child: Text(widget.roomId == null ? 'Invited' : 'Added', style: TextStyle(color: c.textMuted)),
+        child: Text(_adding ? 'Added' : 'Invited', style: TextStyle(color: c.textMuted)),
       ),
       _Invited.sending => const SizedBox(
         width: 80,
@@ -747,7 +769,7 @@ class _InviteDialogState extends State<InviteDialog> with UserSearch {
           minimumSize: const Size(80, 32),
         ),
         onPressed: () => _invite(p),
-        child: Text(failed != null ? 'Retry' : (widget.roomId == null ? 'Invite' : 'Add')),
+        child: Text(failed != null ? 'Retry' : (_adding ? 'Add' : 'Invite')),
       ),
     };
     return failed == null ? button : Tooltip(message: failed, child: button);
