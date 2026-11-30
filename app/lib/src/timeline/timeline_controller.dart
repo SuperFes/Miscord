@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../upload_settings.dart';
 import '../rust/api/timeline.dart';
 import '../rust/api/timeline_types.dart';
 import 'emotes.dart';
@@ -281,11 +282,12 @@ class TimelineController extends ChangeNotifier {
     }
     final failed = <PendingUpload>[];
     final errors = <String>[];
+    final options = UploadOptions(compress: await compressPictures());
     for (final file in files) {
       try {
         final path = file.path;
         if (path != null) {
-          await timeline.sendFile(path: path, caption: caption, replyTo: replyId, emotes: emotes);
+          await timeline.sendFile(path: path, caption: caption, replyTo: replyId, emotes: emotes, options: options);
         } else {
           await timeline.sendBytes(
             data: file.bytes!,
@@ -293,6 +295,7 @@ class TimelineController extends ChangeNotifier {
             caption: caption,
             replyTo: replyId,
             emotes: emotes,
+            options: options,
           );
         }
         replyId = null;

@@ -70,7 +70,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -722112944;
+  int get rustContentHash => 1181496087;
 
   static const kDefaultExternalLibraryLoaderConfig = ExternalLibraryLoaderConfig(
     stem: 'miscord_bridge',
@@ -601,6 +601,7 @@ abstract class RustLibApi extends BaseApi {
     String? caption,
     String? replyTo,
     required Map<String, String> emotes,
+    required UploadOptions options,
   });
 
   Future<void> crateApiTimelineRoomTimelineSendFile({
@@ -609,6 +610,7 @@ abstract class RustLibApi extends BaseApi {
     String? caption,
     String? replyTo,
     required Map<String, String> emotes,
+    required UploadOptions options,
   });
 
   Future<void> crateApiTimelineRoomTimelineSendSticker({required RoomTimeline that, required PackImage image});
@@ -674,6 +676,10 @@ abstract class RustLibApi extends BaseApi {
   });
 
   Future<Unread> crateApiTypesUnreadDefault();
+
+  Future<UploadOptions> crateApiTimelineTypesUploadOptionsDefault();
+
+  Future<VideoDetails> crateApiTimelineTypesVideoDetailsDefault();
 
   RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_MessageSearch;
 
@@ -4100,6 +4106,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     String? caption,
     String? replyTo,
     required Map<String, String> emotes,
+    required UploadOptions options,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -4114,11 +4121,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_opt_String(caption, serializer);
           sse_encode_opt_String(replyTo, serializer);
           sse_encode_Map_String_String_None(emotes, serializer);
+          sse_encode_box_autoadd_upload_options(options, serializer);
           pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 124, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiTimelineRoomTimelineSendBytesConstMeta,
-        argValues: [that, data, filename, caption, replyTo, emotes],
+        argValues: [that, data, filename, caption, replyTo, emotes, options],
         apiImpl: this,
       ),
     );
@@ -4126,7 +4134,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiTimelineRoomTimelineSendBytesConstMeta => const TaskConstMeta(
     debugName: "RoomTimeline_send_bytes",
-    argNames: ["that", "data", "filename", "caption", "replyTo", "emotes"],
+    argNames: ["that", "data", "filename", "caption", "replyTo", "emotes", "options"],
   );
 
   @override
@@ -4136,6 +4144,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     String? caption,
     String? replyTo,
     required Map<String, String> emotes,
+    required UploadOptions options,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -4149,11 +4158,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_opt_String(caption, serializer);
           sse_encode_opt_String(replyTo, serializer);
           sse_encode_Map_String_String_None(emotes, serializer);
+          sse_encode_box_autoadd_upload_options(options, serializer);
           pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 125, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiTimelineRoomTimelineSendFileConstMeta,
-        argValues: [that, path, caption, replyTo, emotes],
+        argValues: [that, path, caption, replyTo, emotes, options],
         apiImpl: this,
       ),
     );
@@ -4161,7 +4171,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiTimelineRoomTimelineSendFileConstMeta => const TaskConstMeta(
     debugName: "RoomTimeline_send_file",
-    argNames: ["that", "path", "caption", "replyTo", "emotes"],
+    argNames: ["that", "path", "caption", "replyTo", "emotes", "options"],
   );
 
   @override
@@ -4662,6 +4672,44 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiTypesUnreadDefaultConstMeta =>
       const TaskConstMeta(debugName: "unread_default", argNames: []);
 
+  @override
+  Future<UploadOptions> crateApiTimelineTypesUploadOptionsDefault() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 147, port: port_);
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_upload_options, decodeErrorData: null),
+        constMeta: kCrateApiTimelineTypesUploadOptionsDefaultConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiTimelineTypesUploadOptionsDefaultConstMeta =>
+      const TaskConstMeta(debugName: "upload_options_default", argNames: []);
+
+  @override
+  Future<VideoDetails> crateApiTimelineTypesVideoDetailsDefault() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 148, port: port_);
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_video_details, decodeErrorData: null),
+        constMeta: kCrateApiTimelineTypesVideoDetailsDefaultConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiTimelineTypesVideoDetailsDefaultConstMeta =>
+      const TaskConstMeta(debugName: "video_details_default", argNames: []);
+
   RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_MessageSearch =>
       wire.rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch;
 
@@ -5017,9 +5065,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  UploadOptions dco_decode_box_autoadd_upload_options(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_upload_options(raw);
+  }
+
+  @protected
   UserStatus dco_decode_box_autoadd_user_status(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_user_status(raw);
+  }
+
+  @protected
+  VideoDetails dco_decode_box_autoadd_video_details(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_video_details(raw);
   }
 
   @protected
@@ -5670,6 +5730,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  VideoDetails? dco_decode_opt_box_autoadd_video_details(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_video_details(raw);
+  }
+
+  @protected
   WornTag? dco_decode_opt_box_autoadd_worn_tag(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_worn_tag(raw);
@@ -6241,6 +6307,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  UploadOptions dco_decode_upload_options(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return UploadOptions(compress: dco_decode_bool(arr[0]), video: dco_decode_opt_box_autoadd_video_details(arr[1]));
+  }
+
+  @protected
   UserCard dco_decode_user_card(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -6294,6 +6368,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   BigInt dco_decode_usize(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dcoDecodeU64(raw);
+  }
+
+  @protected
+  VideoDetails dco_decode_video_details(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return VideoDetails(
+      width: dco_decode_opt_box_autoadd_u_32(arr[0]),
+      height: dco_decode_opt_box_autoadd_u_32(arr[1]),
+      durationMs: dco_decode_opt_box_autoadd_u_64(arr[2]),
+      poster: dco_decode_opt_list_prim_u_8_strict(arr[3]),
+    );
   }
 
   @protected
@@ -6658,9 +6745,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  UploadOptions sse_decode_box_autoadd_upload_options(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_upload_options(deserializer));
+  }
+
+  @protected
   UserStatus sse_decode_box_autoadd_user_status(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_user_status(deserializer));
+  }
+
+  @protected
+  VideoDetails sse_decode_box_autoadd_video_details(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_video_details(deserializer));
   }
 
   @protected
@@ -7622,6 +7721,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  VideoDetails? sse_decode_opt_box_autoadd_video_details(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_video_details(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   WornTag? sse_decode_opt_box_autoadd_worn_tag(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -8271,6 +8381,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  UploadOptions sse_decode_upload_options(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_compress = sse_decode_bool(deserializer);
+    var var_video = sse_decode_opt_box_autoadd_video_details(deserializer);
+    return UploadOptions(compress: var_compress, video: var_video);
+  }
+
+  @protected
   UserCard sse_decode_user_card(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_userId = sse_decode_String(deserializer);
@@ -8337,6 +8455,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   BigInt sse_decode_usize(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getBigUint64();
+  }
+
+  @protected
+  VideoDetails sse_decode_video_details(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_width = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_height = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_durationMs = sse_decode_opt_box_autoadd_u_64(deserializer);
+    var var_poster = sse_decode_opt_list_prim_u_8_strict(deserializer);
+    return VideoDetails(width: var_width, height: var_height, durationMs: var_durationMs, poster: var_poster);
   }
 
   @protected
@@ -8764,9 +8892,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_upload_options(UploadOptions self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_upload_options(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_user_status(UserStatus self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_user_status(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_video_details(VideoDetails self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_video_details(self, serializer);
   }
 
   @protected
@@ -9506,6 +9646,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_video_details(VideoDetails? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_video_details(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_worn_tag(WornTag? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -10011,6 +10161,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_upload_options(UploadOptions self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_bool(self.compress, serializer);
+    sse_encode_opt_box_autoadd_video_details(self.video, serializer);
+  }
+
+  @protected
   void sse_encode_user_card(UserCard self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.userId, serializer);
@@ -10052,6 +10209,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_usize(BigInt self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putBigUint64(self);
+  }
+
+  @protected
+  void sse_encode_video_details(VideoDetails self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_box_autoadd_u_32(self.width, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.height, serializer);
+    sse_encode_opt_box_autoadd_u_64(self.durationMs, serializer);
+    sse_encode_opt_list_prim_u_8_strict(self.poster, serializer);
   }
 
   @protected
@@ -10753,6 +10919,7 @@ class RoomTimelineImpl extends RustOpaque implements RoomTimeline {
     String? caption,
     String? replyTo,
     required Map<String, String> emotes,
+    required UploadOptions options,
   }) => RustLib.instance.api.crateApiTimelineRoomTimelineSendBytes(
     that: this,
     data: data,
@@ -10760,6 +10927,7 @@ class RoomTimelineImpl extends RustOpaque implements RoomTimeline {
     caption: caption,
     replyTo: replyTo,
     emotes: emotes,
+    options: options,
   );
 
   /// Upload the file at `path` and send it, with an optional Markdown caption.
@@ -10768,12 +10936,14 @@ class RoomTimelineImpl extends RustOpaque implements RoomTimeline {
     String? caption,
     String? replyTo,
     required Map<String, String> emotes,
+    required UploadOptions options,
   }) => RustLib.instance.api.crateApiTimelineRoomTimelineSendFile(
     that: this,
     path: path,
     caption: caption,
     replyTo: replyTo,
     emotes: emotes,
+    options: options,
   );
 
   /// Send a pack image as a sticker.

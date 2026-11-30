@@ -389,3 +389,36 @@ pub struct RoomPacks {
     /// The ID to add to when the room has no pack yet.
     pub new_pack_id: String,
 }
+
+/// How to send a file.
+#[derive(Debug, Clone, Default)]
+pub struct UploadOptions {
+    /// Send a big picture as a smaller copy, without its metadata.
+    pub compress: bool,
+    /// What the app found out about a video.
+    pub video: Option<VideoDetails>,
+}
+
+/// A video's size and length, and a frame from it to show before it plays.
+#[derive(Debug, Clone, Default)]
+pub struct VideoDetails {
+    pub width: Option<u32>,
+    pub height: Option<u32>,
+    pub duration_ms: Option<u64>,
+    /// A picture of one frame (PNG or JPEG).
+    pub poster: Option<Vec<u8>>,
+}
+
+impl From<UploadOptions> for miscord_core::timeline::UploadOptions {
+    fn from(o: UploadOptions) -> Self {
+        Self {
+            compress: o.compress,
+            video: o.video.map(|v| miscord_core::timeline::VideoDetails {
+                width: v.width,
+                height: v.height,
+                duration_ms: v.duration_ms,
+                poster: v.poster,
+            }),
+        }
+    }
+}

@@ -43,10 +43,17 @@ abstract class RoomTimeline implements RustOpaqueInterface {
     String? caption,
     String? replyTo,
     required Map<String, String> emotes,
+    required UploadOptions options,
   });
 
   /// Upload the file at `path` and send it, with an optional Markdown caption.
-  Future<void> sendFile({required String path, String? caption, String? replyTo, required Map<String, String> emotes});
+  Future<void> sendFile({
+    required String path,
+    String? caption,
+    String? replyTo,
+    required Map<String, String> emotes,
+    required UploadOptions options,
+  });
 
   /// Send a pack image as a sticker.
   Future<void> sendSticker({required PackImage image});

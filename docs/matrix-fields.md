@@ -138,12 +138,15 @@ Miscord device agrees.
   as Element Call uses.
 - Room creators' power ([MSC4289]) is honoured when working out who's an
   owner.
+- Blurhashes of pictures and video posters we send:
+  `xyz.amorgan.blurhash` in `info` ([MSC2448]), as matrix-sdk writes it.
 - Link previews per room: `org.matrix.room.preview_urls` as Element uses
   it, `{"disable": true}`. As room state (`""`) it's the admins' choice for
   everyone; as room account data it's one person's, which comes first.
   Going back to the default writes `{}`, since account data can't be
   removed.
 
+[MSC2448]: https://github.com/matrix-org/matrix-spec-proposals/pull/2448
 [MSC2545]: https://github.com/matrix-org/matrix-spec-proposals/pull/2545
 [MSC3401]: https://github.com/matrix-org/matrix-spec-proposals/pull/3401
 [MSC4133]: https://github.com/matrix-org/matrix-spec-proposals/pull/4133

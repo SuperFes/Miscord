@@ -9,7 +9,7 @@ use miscord_core::threads::ThreadList as CoreThreadList;
 use miscord_core::timeline::{RoomTimeline as CoreTimeline, Upload};
 
 use crate::api::client::{on_runtime, MiscordClient, RUNTIME};
-use crate::api::timeline_types::{ImagePack, ItemId, PackImage, RoomPacks, ThreadItem, TimelineDiff, TimelineKind};
+use crate::api::timeline_types::{ImagePack, ItemId, PackImage, RoomPacks, ThreadItem, TimelineDiff, TimelineKind, UploadOptions};
 use crate::frb_generated::StreamSink;
 
 #[frb(opaque)]
@@ -241,8 +241,9 @@ impl RoomTimeline {
         caption: Option<String>,
         reply_to: Option<String>,
         emotes: HashMap<String, String>,
+        options: UploadOptions,
     ) -> anyhow::Result<()> {
-        self.send_upload(Upload::Path(path.into()), caption, reply_to, emotes).await
+        self.send_upload(Upload::Path(path.into()), caption, reply_to, emotes, options).await
     }
 
     /// Send in-memory data, such as a pasted image, as `filename`.
@@ -253,8 +254,9 @@ impl RoomTimeline {
         caption: Option<String>,
         reply_to: Option<String>,
         emotes: HashMap<String, String>,
+        options: UploadOptions,
     ) -> anyhow::Result<()> {
-        self.send_upload(Upload::Bytes { data, filename }, caption, reply_to, emotes).await
+        self.send_upload(Upload::Bytes { data, filename }, caption, reply_to, emotes, options).await
     }
 
     async fn send_upload(
@@ -263,11 +265,12 @@ impl RoomTimeline {
         caption: Option<String>,
         reply_to: Option<String>,
         emotes: HashMap<String, String>,
+        options: UploadOptions,
     ) -> anyhow::Result<()> {
         let inner = self.inner.clone();
         let emotes = emotes.into_iter().collect();
         Ok(on_runtime(async move {
-            inner.send_attachment(upload, caption.as_deref(), reply_to.as_deref(), &emotes).await
+            inner.send_attachment(upload, caption.as_deref(), reply_to.as_deref(), &emotes, options.into()).await
         })
         .await?)
     }

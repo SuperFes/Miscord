@@ -16,6 +16,7 @@ pub mod emotes;
 pub mod link_preview;
 pub mod mentions;
 pub mod notifications;
+pub mod pictures;
 pub mod pins;
 pub mod presence;
 pub mod privacy;
@@ -30,6 +31,7 @@ pub mod snapshot;
 pub mod super_reactions;
 pub mod threads;
 pub mod timeline;
+pub mod videos;
 
 pub use miscord_model as model;
 pub use session::{Error, Profile, Recovery, Security, Session, SessionEvent, SyncState};

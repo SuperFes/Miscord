@@ -20,6 +20,9 @@ tracing.workspace = true
 mime = "0.3"
 mime_guess = "2"
 imagesize = "0.14"
+# Thumbnails, blurhashes and smaller copies of pictures before they're sent.
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
+blurhash = "0.2"
 jiff = "1"
 
 # Desktop OAuth sign-in comes back to a server on localhost; Android uses

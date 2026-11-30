@@ -4,6 +4,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../upload_settings.dart';
 import '../appearance.dart';
 import '../dirs.dart';
 import '../themes.dart';
@@ -81,6 +82,8 @@ class SettingsScreen extends StatelessWidget {
                 NotificationSettings(client: client),
                 const SizedBox(height: 32),
                 PrivacySection(client: client),
+                const SizedBox(height: 32),
+                const UploadSection(),
               ],
             ),
           ),
@@ -1139,6 +1142,54 @@ class _PrivacySectionState extends State<PrivacySection> {
                   subtitle: detail(text),
                 ),
             ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// How files are sent.
+class UploadSection extends StatefulWidget {
+  const UploadSection({super.key});
+
+  @override
+  State<UploadSection> createState() => _UploadSectionState();
+}
+
+class _UploadSectionState extends State<UploadSection> {
+  bool _compress = false;
+
+  @override
+  void initState() {
+    super.initState();
+    compressPictures().then((on) {
+      if (mounted) setState(() => _compress = on);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _sectionHeading(context, 'Uploads'),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: _compress,
+          onChanged: (on) {
+            setState(() => _compress = on);
+            setCompressPictures(on);
+          },
+          title: Text(
+            'Send smaller pictures',
+            style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+          ),
+          subtitle: Text(
+            'Big photos go as a smaller copy, at most 2048 pixels across, and without what\'s stored in them, '
+            'such as where they were taken. Animated pictures stay as they are.',
+            style: TextStyle(color: c.textMuted, height: 1.3),
           ),
         ),
       ],

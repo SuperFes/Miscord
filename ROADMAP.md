@@ -29,9 +29,14 @@ What's missing before Miscord can replace another client for everyday chat.
 
 - [x] **Uploads**: files and images from a picker, paste and drag-and-drop,
       progress, captions, encrypted upload in encrypted rooms
-  - [ ] Client-side thumbnails and blurhash (other clients load encrypted
-        images in full until then), video dimensions and duration
-  - [ ] Optional image compression before sending
+  - [x] Client-side thumbnails (over 800×600) and blurhashes for pictures,
+        the right way up; a sender's thumbnail shows encrypted pictures
+        without downloading them whole; video size and length from MP4 and
+        QuickTime headers (portrait phone videos turned upright)
+  - [ ] Poster frames for videos, and the size and length of WebM and MKV
+        (libmpv's Lua thread crashed decoding without a video output)
+  - [x] Optional image compression before sending (Settings → Uploads: at
+        most 2048 pixels, metadata such as location left behind)
 - [x] **Media playback**: inline video and audio players (media_kit/libmpv),
       open files in the system app, save any attachment, animated GIFs,
       stickers, image viewer with save/open

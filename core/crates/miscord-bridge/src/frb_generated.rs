@@ -43,7 +43,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -722112944;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1181496087;
 
 // Section: executor
 
@@ -7474,6 +7474,8 @@ fn wire__crate__api__timeline__RoomTimeline_send_bytes_impl(
             let api_reply_to = <Option<String>>::sse_decode(&mut deserializer);
             let api_emotes =
                 <std::collections::HashMap<String, String>>::sse_decode(&mut deserializer);
+            let api_options =
+                <crate::api::timeline_types::UploadOptions>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| async move {
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
@@ -7502,6 +7504,7 @@ fn wire__crate__api__timeline__RoomTimeline_send_bytes_impl(
                             api_caption,
                             api_reply_to,
                             api_emotes,
+                            api_options,
                         )
                         .await?;
                         std::result::Result::Ok(output_ok)
@@ -7542,6 +7545,8 @@ fn wire__crate__api__timeline__RoomTimeline_send_file_impl(
             let api_reply_to = <Option<String>>::sse_decode(&mut deserializer);
             let api_emotes =
                 <std::collections::HashMap<String, String>>::sse_decode(&mut deserializer);
+            let api_options =
+                <crate::api::timeline_types::UploadOptions>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| async move {
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
@@ -7569,6 +7574,7 @@ fn wire__crate__api__timeline__RoomTimeline_send_file_impl(
                             api_caption,
                             api_reply_to,
                             api_emotes,
+                            api_options,
                         )
                         .await?;
                         std::result::Result::Ok(output_ok)
@@ -8495,6 +8501,72 @@ fn wire__crate__api__types__unread_default_impl(
             move |context| {
                 transform_result_sse::<_, ()>((move || {
                     let output_ok = Ok::<_, ()>(crate::api::types::Unread::default())?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__timeline_types__upload_options_default_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "upload_options_default",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok =
+                        Ok::<_, ()>(crate::api::timeline_types::UploadOptions::default())?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__timeline_types__video_details_default_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "video_details_default",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok =
+                        Ok::<_, ()>(crate::api::timeline_types::VideoDetails::default())?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -9862,6 +9934,19 @@ impl SseDecode for Option<crate::api::types::UserStatus> {
     }
 }
 
+impl SseDecode for Option<crate::api::timeline_types::VideoDetails> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::timeline_types::VideoDetails>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::api::types::WornTag> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -10747,6 +10832,19 @@ impl SseDecode for crate::api::types::Unread {
     }
 }
 
+impl SseDecode for crate::api::timeline_types::UploadOptions {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_compress = <bool>::sse_decode(deserializer);
+        let mut var_video =
+            <Option<crate::api::timeline_types::VideoDetails>>::sse_decode(deserializer);
+        return crate::api::timeline_types::UploadOptions {
+            compress: var_compress,
+            video: var_video,
+        };
+    }
+}
+
 impl SseDecode for crate::api::types::UserCard {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -10821,6 +10919,22 @@ impl SseDecode for usize {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         deserializer.cursor.read_u64::<NativeEndian>().unwrap() as _
+    }
+}
+
+impl SseDecode for crate::api::timeline_types::VideoDetails {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_width = <Option<u32>>::sse_decode(deserializer);
+        let mut var_height = <Option<u32>>::sse_decode(deserializer);
+        let mut var_durationMs = <Option<u64>>::sse_decode(deserializer);
+        let mut var_poster = <Option<Vec<u8>>>::sse_decode(deserializer);
+        return crate::api::timeline_types::VideoDetails {
+            width: var_width,
+            height: var_height,
+            duration_ms: var_durationMs,
+            poster: var_poster,
+        };
     }
 }
 
@@ -11507,6 +11621,18 @@ fn pde_ffi_dispatcher_primary_impl(
         }
         145 => wire__crate__api__auth__start_oauth_login_impl(port, ptr, rust_vec_len, data_len),
         146 => wire__crate__api__types__unread_default_impl(port, ptr, rust_vec_len, data_len),
+        147 => wire__crate__api__timeline_types__upload_options_default_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        148 => wire__crate__api__timeline_types__video_details_default_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
         _ => unreachable!(),
     }
 }
@@ -13327,6 +13453,27 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::Unread> for crate::api
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::UploadOptions {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.compress.into_into_dart().into_dart(),
+            self.video.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::timeline_types::UploadOptions
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::timeline_types::UploadOptions>
+    for crate::api::timeline_types::UploadOptions
+{
+    fn into_into_dart(self) -> crate::api::timeline_types::UploadOptions {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::types::UserCard {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -13397,6 +13544,29 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::UserStatus>
     for crate::api::types::UserStatus
 {
     fn into_into_dart(self) -> crate::api::types::UserStatus {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::VideoDetails {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.width.into_into_dart().into_dart(),
+            self.height.into_into_dart().into_dart(),
+            self.duration_ms.into_into_dart().into_dart(),
+            self.poster.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::timeline_types::VideoDetails
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::timeline_types::VideoDetails>
+    for crate::api::timeline_types::VideoDetails
+{
+    fn into_into_dart(self) -> crate::api::timeline_types::VideoDetails {
         self
     }
 }
@@ -14517,6 +14687,16 @@ impl SseEncode for Option<crate::api::types::UserStatus> {
     }
 }
 
+impl SseEncode for Option<crate::api::timeline_types::VideoDetails> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::timeline_types::VideoDetails>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::api::types::WornTag> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -15220,6 +15400,14 @@ impl SseEncode for crate::api::types::Unread {
     }
 }
 
+impl SseEncode for crate::api::timeline_types::UploadOptions {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.compress, serializer);
+        <Option<crate::api::timeline_types::VideoDetails>>::sse_encode(self.video, serializer);
+    }
+}
+
 impl SseEncode for crate::api::types::UserCard {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -15268,6 +15456,16 @@ impl SseEncode for usize {
             .cursor
             .write_u64::<NativeEndian>(self as _)
             .unwrap();
+    }
+}
+
+impl SseEncode for crate::api::timeline_types::VideoDetails {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<u32>>::sse_encode(self.width, serializer);
+        <Option<u32>>::sse_encode(self.height, serializer);
+        <Option<u64>>::sse_encode(self.duration_ms, serializer);
+        <Option<Vec<u8>>>::sse_encode(self.poster, serializer);
     }
 }
 

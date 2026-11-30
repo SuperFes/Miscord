@@ -2458,3 +2458,71 @@ async fn knocks_are_let_in_or_turned_away() {
     wait_for(&guest, "the invite", |list| list.invites.iter().any(|i| i.room_id == server_id)).await;
     assert!(session.join_requests(&server_id).await.unwrap().is_empty());
 }
+
+/// Pictures go out with a thumbnail when big and a blurhash, a smaller copy
+/// when asked; videos with the size, length and poster frame the app found.
+#[tokio::test(flavor = "multi_thread")]
+async fn uploads_carry_thumbnails_and_blurhashes() {
+    use matrix_sdk::room::MessagesOptions;
+    use miscord_core::timeline::{TimelineKind, Upload, UploadOptions, VideoDetails};
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "uploader").await;
+    let room = create_room(&owner, "pictures", false, &[]).await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), false).await;
+    wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == room.as_str())).await;
+    let timeline = session.timeline(room.as_str(), TimelineKind::Standalone, None).await.unwrap();
+
+    let png = |w: u32, h: u32| {
+        let picture = image::DynamicImage::ImageRgb8(image::RgbImage::from_fn(w, h, |x, y| {
+            // Noisy, as photos are, so a JPEG copy is smaller.
+            image::Rgb([(x.wrapping_mul(7919) ^ y.wrapping_mul(104_729)) as u8, (x * y % 251) as u8, 128])
+        }));
+        let mut data = Vec::new();
+        picture.write_to(&mut std::io::Cursor::new(&mut data), image::ImageFormat::Png).unwrap();
+        data
+    };
+    let emotes = Default::default();
+    let send = |data: Vec<u8>, filename: &str, options: UploadOptions| {
+        let upload = Upload::Bytes { data, filename: filename.to_owned() };
+        timeline.send_attachment(upload, None, None, &emotes, options)
+    };
+    send(png(1600, 900), "wide.png", UploadOptions::default()).await.unwrap();
+    send(png(2600, 1300), "huge.png", UploadOptions { compress: true, video: None }).await.unwrap();
+    let video = VideoDetails { width: Some(1280), height: Some(720), duration_ms: Some(84_000), poster: Some(png(1280, 720)) };
+    send(b"not really a video".to_vec(), "clip.mp4", UploadOptions { compress: false, video: Some(video) }).await.unwrap();
+
+    let room = owner.get_room(&room).unwrap();
+    let events = tokio::time::timeout(WAIT, async {
+        loop {
+            owner.sync_once(Default::default()).await.unwrap();
+            let page = room.messages(MessagesOptions::backward()).await.unwrap();
+            let found: std::collections::HashMap<String, serde_json::Value> = page
+                .chunk
+                .iter()
+                .filter_map(|e| e.raw().deserialize_as::<serde_json::Value>().ok())
+                .filter(|j| j["type"] == "m.room.message")
+                .map(|j| (j["content"]["body"].as_str().unwrap_or_default().to_owned(), j["content"].clone()))
+                .collect();
+            if found.len() == 3 {
+                return found;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("the three uploads");
+
+    let wide = &events["wide.png"]["info"];
+    assert_eq!((wide["w"].as_u64(), wide["h"].as_u64()), (Some(1600), Some(900)), "{wide}");
+    assert_eq!(wide["thumbnail_info"]["w"].as_u64(), Some(800), "{wide}");
+    assert!(wide["thumbnail_url"].as_str().is_some_and(|u| u.starts_with("mxc://")), "{wide}");
+    assert!(wide["xyz.amorgan.blurhash"].as_str().is_some_and(|b| !b.is_empty()), "{wide}");
+
+    let huge = &events["huge.jpg"];
+    assert_eq!(huge["info"]["mimetype"], "image/jpeg", "{huge}");
+    assert_eq!((huge["info"]["w"].as_u64(), huge["info"]["h"].as_u64()), (Some(2048), Some(1024)), "{huge}");
+
+    let clip = &events["clip.mp4"]["info"];
+    assert_eq!((clip["w"].as_u64(), clip["h"].as_u64(), clip["duration"].as_u64()), (Some(1280), Some(720), Some(84_000)), "{clip}");
+    assert_eq!(clip["thumbnail_info"]["w"].as_u64(), Some(800), "{clip}");
+}

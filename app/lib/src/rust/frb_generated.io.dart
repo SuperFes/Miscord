@@ -213,7 +213,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt dco_decode_box_autoadd_u_64(dynamic raw);
 
   @protected
+  UploadOptions dco_decode_box_autoadd_upload_options(dynamic raw);
+
+  @protected
   UserStatus dco_decode_box_autoadd_user_status(dynamic raw);
+
+  @protected
+  VideoDetails dco_decode_box_autoadd_video_details(dynamic raw);
 
   @protected
   WornTag dco_decode_box_autoadd_worn_tag(dynamic raw);
@@ -429,6 +435,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   UserStatus? dco_decode_opt_box_autoadd_user_status(dynamic raw);
 
   @protected
+  VideoDetails? dco_decode_opt_box_autoadd_video_details(dynamic raw);
+
+  @protected
   WornTag? dco_decode_opt_box_autoadd_worn_tag(dynamic raw);
 
   @protected
@@ -573,6 +582,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Unread dco_decode_unread(dynamic raw);
 
   @protected
+  UploadOptions dco_decode_upload_options(dynamic raw);
+
+  @protected
   UserCard dco_decode_user_card(dynamic raw);
 
   @protected
@@ -583,6 +595,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BigInt dco_decode_usize(dynamic raw);
+
+  @protected
+  VideoDetails dco_decode_video_details(dynamic raw);
 
   @protected
   WearableTag dco_decode_wearable_tag(dynamic raw);
@@ -774,7 +789,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer);
 
   @protected
+  UploadOptions sse_decode_box_autoadd_upload_options(SseDeserializer deserializer);
+
+  @protected
   UserStatus sse_decode_box_autoadd_user_status(SseDeserializer deserializer);
+
+  @protected
+  VideoDetails sse_decode_box_autoadd_video_details(SseDeserializer deserializer);
 
   @protected
   WornTag sse_decode_box_autoadd_worn_tag(SseDeserializer deserializer);
@@ -990,6 +1011,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   UserStatus? sse_decode_opt_box_autoadd_user_status(SseDeserializer deserializer);
 
   @protected
+  VideoDetails? sse_decode_opt_box_autoadd_video_details(SseDeserializer deserializer);
+
+  @protected
   WornTag? sse_decode_opt_box_autoadd_worn_tag(SseDeserializer deserializer);
 
   @protected
@@ -1134,6 +1158,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Unread sse_decode_unread(SseDeserializer deserializer);
 
   @protected
+  UploadOptions sse_decode_upload_options(SseDeserializer deserializer);
+
+  @protected
   UserCard sse_decode_user_card(SseDeserializer deserializer);
 
   @protected
@@ -1144,6 +1171,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BigInt sse_decode_usize(SseDeserializer deserializer);
+
+  @protected
+  VideoDetails sse_decode_video_details(SseDeserializer deserializer);
 
   @protected
   WearableTag sse_decode_wearable_tag(SseDeserializer deserializer);
@@ -1353,7 +1383,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_upload_options(UploadOptions self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_user_status(UserStatus self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_video_details(VideoDetails self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_worn_tag(WornTag self, SseSerializer serializer);
@@ -1569,6 +1605,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_user_status(UserStatus? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_video_details(VideoDetails? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_worn_tag(WornTag? self, SseSerializer serializer);
 
   @protected
@@ -1713,6 +1752,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_unread(Unread self, SseSerializer serializer);
 
   @protected
+  void sse_encode_upload_options(UploadOptions self, SseSerializer serializer);
+
+  @protected
   void sse_encode_user_card(UserCard self, SseSerializer serializer);
 
   @protected
@@ -1723,6 +1765,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_usize(BigInt self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_video_details(VideoDetails self, SseSerializer serializer);
 
   @protected
   void sse_encode_wearable_tag(WearableTag self, SseSerializer serializer);

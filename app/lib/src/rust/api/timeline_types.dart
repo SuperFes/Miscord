@@ -10,7 +10,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'timeline_types.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `all`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 @freezed
 sealed class EntryContent with _$EntryContent {
@@ -397,3 +397,51 @@ sealed class TimelineEntry with _$TimelineEntry {
 
 /// What a timeline is for; see `miscord_core::timeline::TimelineKind`.
 enum TimelineKind { standalone, serverChannel, serverActivity }
+
+/// How to send a file.
+class UploadOptions {
+  /// Send a big picture as a smaller copy, without its metadata.
+  final bool compress;
+
+  /// What the app found out about a video.
+  final VideoDetails? video;
+
+  const UploadOptions({required this.compress, this.video});
+
+  static Future<UploadOptions> default_() => RustLib.instance.api.crateApiTimelineTypesUploadOptionsDefault();
+
+  @override
+  int get hashCode => compress.hashCode ^ video.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is UploadOptions && runtimeType == other.runtimeType && compress == other.compress && video == other.video;
+}
+
+/// A video's size and length, and a frame from it to show before it plays.
+class VideoDetails {
+  final int? width;
+  final int? height;
+  final BigInt? durationMs;
+
+  /// A picture of one frame (PNG or JPEG).
+  final Uint8List? poster;
+
+  const VideoDetails({this.width, this.height, this.durationMs, this.poster});
+
+  static Future<VideoDetails> default_() => RustLib.instance.api.crateApiTimelineTypesVideoDetailsDefault();
+
+  @override
+  int get hashCode => width.hashCode ^ height.hashCode ^ durationMs.hashCode ^ poster.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VideoDetails &&
+          runtimeType == other.runtimeType &&
+          width == other.width &&
+          height == other.height &&
+          durationMs == other.durationMs &&
+          poster == other.poster;
+}

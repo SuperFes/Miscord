@@ -613,6 +613,35 @@ pub enum Upload {
     Bytes { data: Vec<u8>, filename: String },
 }
 
+/// How to send a file.
+#[derive(Debug, Clone, Default)]
+pub struct UploadOptions {
+    /// Send a big picture as a smaller copy; see [`crate::pictures::prepare`].
+    pub compress: bool,
+    /// What the app found out about a video, which we can't decode here.
+    pub video: Option<VideoDetails>,
+}
+
+/// A video's size and length, and a frame from it to show before it plays.
+#[derive(Debug, Clone, Default)]
+pub struct VideoDetails {
+    pub width: Option<u32>,
+    pub height: Option<u32>,
+    pub duration_ms: Option<u64>,
+    /// A picture of one frame (PNG or JPEG).
+    pub poster: Option<Vec<u8>>,
+}
+
+fn as_thumbnail(p: crate::pictures::Encoded) -> matrix_sdk::attachment::Thumbnail {
+    matrix_sdk::attachment::Thumbnail {
+        size: UInt::new(p.data.len() as u64).unwrap_or_default(),
+        width: p.width.into(),
+        height: p.height.into(),
+        content_type: p.mime,
+        data: p.data,
+    }
+}
+
 /// The MIME type and event metadata for a file, from its name and, for
 /// images, its header (pasted images often come without a useful name).
 fn describe(filename: &str, data: &[u8]) -> (mime::Mime, AttachmentInfo) {
@@ -796,6 +825,7 @@ impl RoomTimeline {
         caption: Option<&str>,
         reply_to: Option<&str>,
         emotes: &Emotes,
+        options: UploadOptions,
     ) -> Result<()> {
         let (data, filename) = match upload {
             Upload::Bytes { data, filename } => (data, filename),
@@ -811,6 +841,62 @@ impl RoomTimeline {
                 (data, filename)
             }
         };
+        let (mime, mut info) = describe(&filename, &data);
+        let mut thumbnail = None;
+        let (data, filename, mime) = match (mime.type_(), options.video) {
+            (mime::IMAGE, _) => {
+                let compress = options.compress;
+                let (data, filename, mime, prepared) = tokio::task::spawn_blocking(move || {
+                    match crate::pictures::prepare(data.clone(), filename.clone(), mime.clone(), compress) {
+                        Some(mut p) => {
+                            let thumbnail = p.thumbnail.take();
+                            let data = std::mem::take(&mut p.data);
+                            (data, p.filename.clone(), p.mime.clone(), Some((p, thumbnail)))
+                        }
+                        None => (data, filename, mime, None),
+                    }
+                })
+                .await
+                .map_err(|e| Error::Media(e.to_string()))?;
+                if let (Some((p, small)), AttachmentInfo::Image(image)) = (prepared, &mut info) {
+                    image.width = UInt::new(p.width.into());
+                    image.height = UInt::new(p.height.into());
+                    image.size = UInt::new(data.len() as u64);
+                    image.blurhash = p.blurhash;
+                    thumbnail = small.map(as_thumbnail);
+                }
+                (data, filename, mime)
+            }
+            (mime::VIDEO, video) => {
+                // What the app found, or what an MP4's headers say.
+                let video = video.unwrap_or_else(|| {
+                    let found = crate::videos::mp4_details(&data);
+                    VideoDetails {
+                        width: found.map(|f| f.0),
+                        height: found.map(|f| f.1),
+                        duration_ms: found.map(|f| f.2),
+                        poster: None,
+                    }
+                });
+                if let AttachmentInfo::Video(v) = &mut info {
+                    v.width = video.width.map(UInt::from);
+                    v.height = video.height.map(UInt::from);
+                    v.duration = video.duration_ms.map(std::time::Duration::from_millis);
+                    if let Some(poster) = video.poster {
+                        let made = tokio::task::spawn_blocking(move || crate::pictures::poster(&poster))
+                            .await
+                            .map_err(|e| Error::Media(e.to_string()))?;
+                        if let Some((frame, blurhash)) = made {
+                            v.blurhash = blurhash;
+                            thumbnail = Some(as_thumbnail(frame));
+                        }
+                    }
+                }
+                (data, filename, mime)
+            }
+            _ => (data, filename, mime),
+        };
+        // After making a smaller copy, which may fit where the original doesn't.
         let client = self.timeline.room().client();
         if let Ok(max) = client.load_or_fetch_max_upload_size().await
             && data.len() as u64 > u64::from(max)
@@ -821,10 +907,10 @@ impl RoomTimeline {
                 megabytes(max.into())
             )));
         }
-        let (mime, info) = describe(&filename, &data);
         let (caption, mentions) = caption.map(str::trim).filter(|c| !c.is_empty()).map(|c| compose(c, emotes)).unzip();
         let config = AttachmentConfig {
             info: Some(info),
+            thumbnail,
             caption,
             mentions,
             in_reply_to: reply_to.map(OwnedEventId::try_from).transpose()?,

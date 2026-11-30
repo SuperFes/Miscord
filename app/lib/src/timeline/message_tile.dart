@@ -719,10 +719,12 @@ class _Content extends StatelessWidget {
         :final width,
         :final height,
         :final animated,
+        :final thumbnailJson,
       ):
         final attachment = kind == MediaKind.image && sourceJson != null
             ? _ImageAttachment(
                 sourceJson: sourceJson,
+                thumbnailJson: thumbnailJson,
                 filename: filename,
                 width: width,
                 height: height,
@@ -1074,9 +1076,14 @@ class _ImageAttachment extends StatefulWidget {
     this.animated = false,
     this.sticker = false,
     this.sent = true,
+    this.thumbnailJson,
   });
 
   final String sourceJson;
+
+  /// The sender's own thumbnail, which encrypted pictures need: the
+  /// homeserver can't make one of what it can't read.
+  final String? thumbnailJson;
   final String filename;
   final int? width;
   final int? height;
@@ -1106,7 +1113,15 @@ class _ImageAttachmentState extends State<_ImageAttachment> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _image ??= MediaScope.maybeOf(context)?.attachment(widget.sourceJson, widget.whole ? null : 800);
+    final media = MediaScope.maybeOf(context);
+    if (media == null || _image != null) return;
+    final original = widget.whole ? null : 800;
+    _image = switch (widget.thumbnailJson) {
+      // A failure comes back as null: then the picture itself.
+      final thumbnail? when !widget.whole =>
+        media.attachment(thumbnail, null).then((t) => t ?? media.attachment(widget.sourceJson, original)),
+      _ => media.attachment(widget.sourceJson, original),
+    };
   }
 
   void _open() {
