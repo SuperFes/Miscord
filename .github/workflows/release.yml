@@ -46,6 +46,13 @@ jobs:
             libsecret-1-dev libjsoncpp-dev libmpv-dev \
             libpulse-dev
 
+      # LiveKit's WebRTC brings a libc++ that only clang 21 or later compiles.
+      - name: Clang 21
+        run: |
+          wget -qO- https://apt.llvm.org/llvm.sh | sudo bash -s 21
+          echo "CC=clang-21" >> "$GITHUB_ENV"
+          echo "CXX=clang++-21" >> "$GITHUB_ENV"
+
       # Flutter's release archives are x64 only, so both architectures use a
       # clone of the release tag; the tool fetches its own Dart and engine.
       - name: Flutter
