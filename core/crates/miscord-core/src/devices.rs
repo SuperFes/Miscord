@@ -6,6 +6,7 @@
 use matrix_sdk::Client;
 use matrix_sdk::authentication::AuthApi;
 use matrix_sdk::ruma::OwnedDeviceId;
+use matrix_sdk::ruma::api::error::ErrorKind;
 use matrix_sdk::ruma::api::client::discovery::get_authorization_server_metadata::v1::{
     AccountManagementActionData, DeviceDeleteData,
 };
@@ -96,6 +97,15 @@ pub async fn sign_out(client: &Client, device_ids: &[String], password: Option<&
         Ok(_) => return Ok(SignOut::Done),
         Err(e) => match e.as_uiaa_response() {
             Some(info) => info.clone(),
+            // A homeserver behind an authentication service, signed in to
+            // with a password through its compatibility layer: it doesn't
+            // take device deletion either, so it's the account page.
+            None if matches!(e.client_api_error_kind(), Some(ErrorKind::Unrecognized)) => {
+                return match account_page(client, Page::SignOut(device_ids)).await {
+                    Some(url) => Ok(SignOut::AccountPage(url)),
+                    None => Err(Error::Devices("the homeserver doesn't let apps sign sessions out".into())),
+                };
+            }
             None => return Err(e.into()),
         },
     };
