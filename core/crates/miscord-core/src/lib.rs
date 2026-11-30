@@ -7,6 +7,9 @@
 // matrix-sdk-ui timeline futures nest deeply enough to hit the default limit.
 #![recursion_limit = "256"]
 
+pub mod audio;
+#[cfg(target_os = "linux")]
+pub mod audio_devices;
 pub mod auth;
 pub mod calls;
 pub mod compose;

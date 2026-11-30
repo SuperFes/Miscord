@@ -2831,9 +2831,9 @@ async fn an_encrypted_call_carries_audio_between_members() {
     });
 
     // Bob hears it: loud frames only come through decrypted.
-    let mut events = call_b.events().unwrap();
+    let mut events = call_b.events();
     let heard = tokio::time::timeout(Duration::from_secs(30), async {
-        while let Some(event) = events.recv().await {
+        while let Ok(event) = events.recv().await {
             if let RoomEvent::TrackSubscribed { track: RemoteTrack::Audio(track), .. } = event {
                 let mut stream = NativeAudioStream::new(track.rtc_track(), 48_000, 1);
                 while let Some(frame) = stream.next().await {

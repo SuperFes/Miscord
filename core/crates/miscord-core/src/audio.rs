@@ -1,0 +1,422 @@
+//! What happens to sound between the microphone and the call, and between
+//! the call and the speakers. Calls carry 48 kHz mono in 10 ms frames,
+//! which is also what RNNoise works in.
+//!
+//! On the way out: a high-pass filter (rumble, desk knocks, breath pops),
+//! RNNoise against background noise, input volume, then a gate that only
+//! lets speech through, by voice detection or a threshold, opening and
+//! closing with short fades so it never clicks. On the way in: each
+//! person's own volume, the output volume, and a soft limiter so loud
+//! moments don't crackle.
+
+use std::collections::{HashMap, VecDeque};
+
+use nnnoiseless::DenoiseState;
+
+/// Samples a second.
+pub const RATE: u32 = 48_000;
+/// Samples in a 10 ms frame.
+pub const FRAME: usize = 480;
+
+/// When the microphone counts as speaking.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Sensitivity {
+    /// RNNoise's voice detection decides.
+    Auto,
+    /// Louder than this many dBFS (−100 to 0).
+    Threshold(f32),
+}
+
+/// How the microphone is treated.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct InputSettings {
+    /// Input volume: 1 is as it comes, up to 2.
+    pub gain: f32,
+    pub noise_suppression: bool,
+    pub high_pass: bool,
+    pub sensitivity: Sensitivity,
+    /// Muted: nothing goes out, though the meter still moves.
+    pub muted: bool,
+}
+
+impl Default for InputSettings {
+    fn default() -> Self {
+        Self {
+            gain: 1.0,
+            noise_suppression: true,
+            high_pass: true,
+            sensitivity: Sensitivity::Auto,
+            muted: false,
+        }
+    }
+}
+
+/// What a frame of microphone sounded like, for the meter.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Level {
+    /// Loudness after processing, in dBFS (−100 for silence).
+    pub dbfs: f32,
+    /// The gate let it through: it's speech, as far as we can tell.
+    pub speaking: bool,
+}
+
+/// A second-order high-pass filter (RBJ biquad).
+#[derive(Debug, Clone)]
+struct HighPass {
+    b: [f32; 3],
+    a: [f32; 2],
+    x: [f32; 2],
+    y: [f32; 2],
+}
+
+impl HighPass {
+    fn new(cutoff: f32) -> Self {
+        let w = std::f32::consts::TAU * cutoff / RATE as f32;
+        let alpha = w.sin() / (2.0 * std::f32::consts::FRAC_1_SQRT_2);
+        let cos = w.cos();
+        let a0 = 1.0 + alpha;
+        Self {
+            b: [(1.0 + cos) / 2.0 / a0, -(1.0 + cos) / a0, (1.0 + cos) / 2.0 / a0],
+            a: [-2.0 * cos / a0, (1.0 - alpha) / a0],
+            x: [0.0; 2],
+            y: [0.0; 2],
+        }
+    }
+
+    fn process(&mut self, samples: &mut [f32]) {
+        for s in samples {
+            let x = *s;
+            let y = self.b[0] * x + self.b[1] * self.x[0] + self.b[2] * self.x[1]
+                - self.a[0] * self.y[0]
+                - self.a[1] * self.y[1];
+            self.x = [x, self.x[0]];
+            self.y = [y, self.y[0]];
+            *s = y;
+        }
+    }
+}
+
+/// Loudness of `samples` (scaled to ±32768) in dBFS.
+pub fn dbfs(samples: &[f32]) -> f32 {
+    if samples.is_empty() {
+        return -100.0;
+    }
+    let mean = samples.iter().map(|s| (s / 32768.0).powi(2)).sum::<f32>() / samples.len() as f32;
+    if mean <= 1e-10 {
+        -100.0
+    } else {
+        (10.0 * mean.log10()).max(-100.0)
+    }
+}
+
+/// Keeps peaks under full scale smoothly instead of clipping them.
+fn soft_limit(sample: f32) -> f32 {
+    const KNEE: f32 = 0.8 * 32768.0;
+    let magnitude = sample.abs();
+    if magnitude <= KNEE {
+        return sample;
+    }
+    let room = 32767.0 - KNEE;
+    let over = (magnitude - KNEE) / room;
+    sample.signum() * (KNEE + room * over.tanh())
+}
+
+/// The microphone's processing, frame by frame.
+pub struct InputProcessor {
+    pub settings: InputSettings,
+    high_pass: HighPass,
+    denoise: Box<DenoiseState<'static>>,
+    /// The gate's gain now, eased towards open (1) or closed (0).
+    gate: f32,
+    /// Frames the gate stays open after speech stops, so word endings aren't cut.
+    hold: u32,
+}
+
+/// How many frames the gate stays open after the last speech: 300 ms.
+const HOLD_FRAMES: u32 = 30;
+/// RNNoise's voice probability that counts as speech.
+const VOICE: f32 = 0.6;
+
+impl InputProcessor {
+    pub fn new(settings: InputSettings) -> Self {
+        Self {
+            settings,
+            high_pass: HighPass::new(80.0),
+            denoise: DenoiseState::new(),
+            gate: 0.0,
+            hold: 0,
+        }
+    }
+
+    /// Processes one 10 ms frame in place (samples scaled to ±32768),
+    /// ready to send.
+    pub fn process(&mut self, frame: &mut [f32; FRAME]) -> Level {
+        if self.settings.high_pass {
+            self.high_pass.process(frame);
+        }
+        // RNNoise also judges whether it's speech, which Auto needs.
+        let mut voice = 0.0;
+        if self.settings.noise_suppression || self.settings.sensitivity == Sensitivity::Auto {
+            let mut out = [0f32; FRAME];
+            voice = self.denoise.process_frame(&mut out, frame);
+            if self.settings.noise_suppression {
+                *frame = out;
+            }
+        }
+        for s in frame.iter_mut() {
+            *s *= self.settings.gain;
+        }
+        let level = dbfs(frame);
+        let loud = match self.settings.sensitivity {
+            Sensitivity::Auto => voice >= VOICE,
+            Sensitivity::Threshold(threshold) => level >= threshold,
+        };
+        if loud {
+            self.hold = HOLD_FRAMES;
+        } else {
+            self.hold = self.hold.saturating_sub(1);
+        }
+        let open = self.hold > 0 && !self.settings.muted;
+        // A 5 ms fade either way: an instant change clicks.
+        let target = if open { 1.0 } else { 0.0 };
+        let step = 1.0 / (RATE as f32 * 0.005);
+        for s in frame.iter_mut() {
+            self.gate += (target - self.gate).clamp(-step, step);
+            *s = soft_limit(*s * self.gate);
+        }
+        Level {
+            dbfs: level,
+            speaking: open,
+        }
+    }
+}
+
+/// One person's sound waiting to be played, and how loud they're wanted.
+#[derive(Debug, Default)]
+struct Voice {
+    queue: VecDeque<i16>,
+    gain: f32,
+    muted: bool,
+}
+
+/// At most this much of anyone is buffered: 200 ms. Beyond it the oldest
+/// goes, so a hiccup doesn't leave them lagging behind.
+const MAX_QUEUED: usize = FRAME * 20;
+
+/// Mixes everyone in the call into what the speakers play.
+#[derive(Debug)]
+pub struct Mixer {
+    voices: HashMap<String, Voice>,
+    /// Output volume, 0 to 2.
+    pub volume: f32,
+    /// Deafened: nothing is played.
+    pub deafened: bool,
+}
+
+impl Default for Mixer {
+    fn default() -> Self {
+        Self {
+            voices: HashMap::new(),
+            volume: 1.0,
+            deafened: false,
+        }
+    }
+}
+
+impl Mixer {
+    /// Queues sound from `who` (their participant).
+    pub fn push(&mut self, who: &str, samples: &[i16]) {
+        let voice = self.voices.entry(who.to_owned()).or_insert_with(|| Voice {
+            gain: 1.0,
+            ..Default::default()
+        });
+        voice.queue.extend(samples);
+        let excess = voice.queue.len().saturating_sub(MAX_QUEUED);
+        voice.queue.drain(..excess);
+    }
+
+    /// How loud `who` plays, 0 to 2, kept for when they're back.
+    pub fn set_gain(&mut self, who: &str, gain: f32) {
+        self.voices.entry(who.to_owned()).or_default().gain = gain.clamp(0.0, 2.0);
+    }
+
+    /// Mutes `who` for us alone.
+    pub fn set_muted(&mut self, who: &str, muted: bool) {
+        let voice = self.voices.entry(who.to_owned()).or_insert_with(|| Voice {
+            gain: 1.0,
+            ..Default::default()
+        });
+        voice.muted = muted;
+    }
+
+    /// Someone left: forgets what they had queued, keeps their volume.
+    pub fn drain(&mut self, who: &str) {
+        if let Some(voice) = self.voices.get_mut(who) {
+            voice.queue.clear();
+        }
+    }
+
+    /// The next 10 ms to play.
+    pub fn mix(&mut self) -> [i16; FRAME] {
+        let mut sum = [0f32; FRAME];
+        for voice in self.voices.values_mut() {
+            let take = voice.queue.len().min(FRAME);
+            let gain = if voice.muted { 0.0 } else { voice.gain };
+            for (i, s) in voice.queue.drain(..take).enumerate() {
+                sum[i] += f32::from(s) * gain;
+            }
+        }
+        let volume = if self.deafened { 0.0 } else { self.volume };
+        let mut out = [0i16; FRAME];
+        for (o, s) in out.iter_mut().zip(sum) {
+            *o = soft_limit(s * volume) as i16;
+        }
+        out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tone(hz: f32, amplitude: f32, frames: usize) -> Vec<[f32; FRAME]> {
+        let mut phase = 0f32;
+        (0..frames)
+            .map(|_| {
+                std::array::from_fn(|_| {
+                    phase += hz * std::f32::consts::TAU / RATE as f32;
+                    phase.sin() * amplitude
+                })
+            })
+            .collect()
+    }
+
+    fn noise(amplitude: f32, frames: usize) -> Vec<[f32; FRAME]> {
+        // A tiny LCG: deterministic, good enough for hiss.
+        let mut state = 0x1234_5678u32;
+        (0..frames)
+            .map(|_| {
+                std::array::from_fn(|_| {
+                    state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                    ((state >> 16) as f32 / 32768.0 - 1.0) * amplitude
+                })
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_high_pass_takes_out_rumble_but_keeps_the_voice() {
+        let mut low = HighPass::new(80.0);
+        let mut voice = HighPass::new(80.0);
+        let mut rumble = tone(30.0, 10_000.0, 50);
+        let mut speech = tone(300.0, 10_000.0, 50);
+        rumble.iter_mut().for_each(|f| low.process(f));
+        speech.iter_mut().for_each(|f| voice.process(f));
+        assert!(
+            dbfs(&rumble[49]) < dbfs(&tone(30.0, 10_000.0, 1)[0]) - 12.0,
+            "rumble down by 12 dB or more"
+        );
+        assert!(
+            dbfs(&speech[49]) > dbfs(&tone(300.0, 10_000.0, 1)[0]) - 1.0,
+            "speech within a dB"
+        );
+    }
+
+    #[test]
+    fn noise_suppression_quiets_hiss() {
+        let mut processor = InputProcessor::new(InputSettings {
+            sensitivity: Sensitivity::Threshold(-100.0),
+            high_pass: false,
+            ..Default::default()
+        });
+        // About −35 dBFS: a fan or a busy room behind someone.
+        let frames = noise(1_000.0, 300);
+        let before = dbfs(&frames[299]);
+        let mut after = -100.0;
+        for mut frame in frames {
+            after = processor.process(&mut frame).dbfs;
+        }
+        assert!(after < before - 20.0, "hiss from {before:.1} to {after:.1} dBFS");
+    }
+
+    #[test]
+    fn the_gate_closes_on_quiet_and_never_jumps() {
+        let mut processor = InputProcessor::new(InputSettings {
+            noise_suppression: false,
+            high_pass: false,
+            sensitivity: Sensitivity::Threshold(-30.0),
+            ..Default::default()
+        });
+        let mut loud = tone(440.0, 10_000.0, 20);
+        let mut quiet = tone(440.0, 50.0, 60);
+        let mut previous = 0f32;
+        let mut biggest_jump = 0f32;
+        let mut levels = Vec::new();
+        for frame in loud.iter_mut().chain(quiet.iter_mut()) {
+            levels.push(processor.process(frame).speaking);
+            for &s in frame.iter() {
+                biggest_jump = biggest_jump.max((s - previous).abs());
+                previous = s;
+            }
+        }
+        assert!(levels[5], "open while loud");
+        assert!(levels[20 + HOLD_FRAMES as usize - 2], "held open after");
+        assert!(!levels[79], "closed in the quiet");
+        // A 440 Hz tone at 10000 moves at most ~575 a sample; a click would be thousands.
+        assert!(biggest_jump < 1_000.0, "no clicks, biggest step {biggest_jump}");
+    }
+
+    #[test]
+    fn muting_sends_silence_but_the_meter_still_moves() {
+        let mut processor = InputProcessor::new(InputSettings {
+            noise_suppression: false,
+            sensitivity: Sensitivity::Threshold(-60.0),
+            muted: true,
+            ..Default::default()
+        });
+        let mut frames = tone(440.0, 10_000.0, 10);
+        let mut level = Level {
+            dbfs: -100.0,
+            speaking: true,
+        };
+        for frame in &mut frames {
+            level = processor.process(frame);
+        }
+        assert!(!level.speaking && level.dbfs > -20.0);
+        assert!(frames[9].iter().all(|s| s.abs() < 1.0));
+    }
+
+    #[test]
+    fn the_mixer_sums_people_at_their_own_volumes() {
+        let mut mixer = Mixer::default();
+        mixer.push("@a:x:D", &[1_000; FRAME]);
+        mixer.push("@b:x:D", &[2_000; FRAME]);
+        mixer.set_gain("@b:x:D", 0.5);
+        assert_eq!(mixer.mix()[0], 2_000);
+        mixer.push("@a:x:D", &[1_000; FRAME]);
+        mixer.set_muted("@a:x:D", true);
+        assert_eq!(mixer.mix()[0], 0, "muted, and b had nothing more");
+        mixer.deafened = true;
+        mixer.push("@b:x:D", &[2_000; FRAME]);
+        assert_eq!(mixer.mix()[0], 0);
+    }
+
+    #[test]
+    fn loud_mixes_are_limited_not_wrapped() {
+        let mut mixer = Mixer::default();
+        for who in ["a", "b", "c"] {
+            mixer.push(who, &[30_000; FRAME]);
+        }
+        let out = mixer.mix();
+        assert!(out[0] > 26_000, "{}", out[0]);
+    }
+
+    #[test]
+    fn a_late_listener_doesnt_fall_behind() {
+        let mut mixer = Mixer::default();
+        for _ in 0..100 {
+            mixer.push("a", &[1; FRAME]);
+        }
+        assert_eq!(mixer.voices["a"].queue.len(), MAX_QUEUED);
+    }
+}

@@ -23,7 +23,7 @@ use matrix_sdk::ruma::serde::{Base64, Raw};
 use matrix_sdk::ruma::{OwnedDeviceId, OwnedUserId, UserId};
 use matrix_sdk::{Client, Room};
 use serde_json::{Value, json};
-use tokio::sync::mpsc::UnboundedReceiver;
+use tokio::sync::broadcast;
 use tokio::task::JoinHandle;
 use tracing::{debug, warn};
 
@@ -196,7 +196,7 @@ async fn delayed(
 pub struct Call {
     room: Room,
     livekit: livekit::Room,
-    events: Mutex<Option<UnboundedReceiver<RoomEvent>>>,
+    events: broadcast::Sender<RoomEvent>,
     keys: Option<KeyProvider>,
     state_key: String,
     delay_id: Option<String>,
@@ -264,6 +264,17 @@ impl Call {
             .map_err(|e| Error::Timeline(format!("LiveKit: {e}")))?;
 
         let mut tasks = Vec::new();
+        // Everyone interested (the app, the speakers) hears every event.
+        let (sender, _) = broadcast::channel(256);
+        {
+            let sender = sender.clone();
+            let mut events = events;
+            tasks.push(tokio::spawn(async move {
+                while let Some(event) = events.recv().await {
+                    let _ = sender.send(event);
+                }
+            }));
+        }
         if let Some(id) = delay_id.clone() {
             let client = client.clone();
             tasks.push(tokio::spawn(async move {
@@ -294,7 +305,7 @@ impl Call {
         Ok(Self {
             room: room.clone(),
             livekit,
-            events: Mutex::new(Some(events)),
+            events: sender,
             keys,
             state_key,
             delay_id,
@@ -308,9 +319,22 @@ impl Call {
         &self.livekit
     }
 
-    /// What happens in the call; only once.
-    pub fn events(&self) -> Option<UnboundedReceiver<RoomEvent>> {
-        self.events.lock().unwrap().take()
+    /// What happens in the call from now on.
+    pub fn events(&self) -> broadcast::Receiver<RoomEvent> {
+        self.events.subscribe()
+    }
+
+    /// Starts sound: the microphone (`input`, or the default) through
+    /// [`crate::audio::InputProcessor`] into the call, and everyone else
+    /// through the [`crate::audio::Mixer`] out of `output`.
+    #[cfg(target_os = "linux")]
+    pub async fn start_audio(
+        &self,
+        input: Option<&str>,
+        output: Option<&str>,
+        settings: crate::audio::InputSettings,
+    ) -> Result<CallAudio> {
+        CallAudio::start(self, input, output, settings).await
     }
 
     /// Whether media is end-to-end encrypted.
@@ -428,4 +452,151 @@ fn receive_keys(client: &Client, room_id: &str, keys: KeyProvider) -> matrix_sdk
             debug!(%sender, device, index, "got a call key");
         }
     })
+}
+
+/// Sound in a call: the microphone going out and everyone coming in.
+#[cfg(target_os = "linux")]
+pub struct CallAudio {
+    /// Who's heard how loud; deafening.
+    pub mixer: Arc<Mutex<crate::audio::Mixer>>,
+    /// How the microphone is treated: mute, sensitivity, noise suppression.
+    pub input: Arc<Mutex<crate::audio::InputSettings>>,
+    /// The microphone's latest level, for the meter.
+    pub level: tokio::sync::watch::Receiver<crate::audio::Level>,
+    _microphone: crate::audio_devices::Running,
+    _speakers: crate::audio_devices::Running,
+    tasks: Vec<JoinHandle<()>>,
+}
+
+#[cfg(target_os = "linux")]
+impl Drop for CallAudio {
+    fn drop(&mut self) {
+        for task in &self.tasks {
+            task.abort();
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+impl CallAudio {
+    async fn start(
+        call: &Call,
+        input: Option<&str>,
+        output: Option<&str>,
+        settings: crate::audio::InputSettings,
+    ) -> Result<Self> {
+        use futures_util::StreamExt;
+        use livekit::options::TrackPublishOptions;
+        use livekit::prelude::{LocalAudioTrack, LocalTrack, RemoteTrack, TrackSource};
+        use livekit::webrtc::audio_frame::AudioFrame;
+        use livekit::webrtc::audio_source::native::NativeAudioSource;
+        use livekit::webrtc::audio_source::{AudioSourceOptions, RtcAudioSource};
+        use livekit::webrtc::audio_stream::native::NativeAudioStream;
+
+        use crate::audio::{FRAME, InputProcessor, Level, Mixer, RATE};
+
+        let mixer = Arc::new(Mutex::new(Mixer::default()));
+        let input_settings = Arc::new(Mutex::new(settings));
+        let (level_tx, level) = tokio::sync::watch::channel(Level {
+            dbfs: -100.0,
+            speaking: false,
+        });
+        let mut tasks = Vec::new();
+
+        // Out: our own processing, so WebRTC's is off.
+        let source = NativeAudioSource::new(
+            AudioSourceOptions {
+                echo_cancellation: false,
+                noise_suppression: false,
+                auto_gain_control: false,
+            },
+            RATE,
+            1,
+            0,
+        );
+        let track = LocalAudioTrack::create_audio_track("microphone", RtcAudioSource::Native(source.clone()));
+        let options = TrackPublishOptions {
+            source: TrackSource::Microphone,
+            dtx: true,
+            ..Default::default()
+        };
+        call.livekit
+            .local_participant()
+            .publish_track(LocalTrack::Audio(track), options)
+            .await
+            .map_err(|e| Error::Media(format!("can't send the microphone: {e}")))?;
+        let (frames_tx, mut frames_rx) = tokio::sync::mpsc::unbounded_channel::<[i16; FRAME]>();
+        tasks.push(tokio::spawn(async move {
+            while let Some(samples) = frames_rx.recv().await {
+                let frame = AudioFrame {
+                    data: samples.to_vec().into(),
+                    sample_rate: RATE,
+                    num_channels: 1,
+                    samples_per_channel: FRAME as u32,
+                };
+                if source.capture_frame(&frame).await.is_err() {
+                    break;
+                }
+            }
+        }));
+        let processing = input_settings.clone();
+        let mut processor = InputProcessor::new(settings);
+        let microphone = crate::audio_devices::record(input, move |raw| {
+            processor.settings = *processing.lock().unwrap();
+            let mut frame: [f32; FRAME] = std::array::from_fn(|i| f32::from(raw[i]));
+            let level = processor.process(&mut frame);
+            let _ = level_tx.send(level);
+            let _ = frames_tx.send(std::array::from_fn(|i| frame[i] as i16));
+        })?;
+
+        // In: every audio track into the mixer, under its participant.
+        let mut events = call.events();
+        let incoming = mixer.clone();
+        let listen = |track: livekit::prelude::RemoteAudioTrack, who: String, mixer: Arc<Mutex<Mixer>>| {
+            tokio::spawn(async move {
+                let mut stream = NativeAudioStream::new(track.rtc_track(), RATE as i32, 1);
+                while let Some(frame) = stream.next().await {
+                    mixer.lock().unwrap().push(&who, &frame.data);
+                }
+                mixer.lock().unwrap().drain(&who);
+            })
+        };
+        // Tracks that arrived before we started listening.
+        for participant in call.livekit.remote_participants().values() {
+            for publication in participant.track_publications().values() {
+                if let Some(RemoteTrack::Audio(track)) = publication.track() {
+                    tasks.push(listen(track, participant.identity().0.clone(), mixer.clone()));
+                }
+            }
+        }
+        tasks.push(tokio::spawn(async move {
+            let mut listening: Vec<JoinHandle<()>> = Vec::new();
+            loop {
+                match events.recv().await {
+                    Ok(RoomEvent::TrackSubscribed {
+                        track: RemoteTrack::Audio(track),
+                        participant,
+                        ..
+                    }) => {
+                        listening.push(listen(track, participant.identity().0.clone(), incoming.clone()));
+                    }
+                    Ok(_) | Err(broadcast::error::RecvError::Lagged(_)) => {}
+                    Err(broadcast::error::RecvError::Closed) => break,
+                }
+            }
+            for task in listening {
+                task.abort();
+            }
+        }));
+        let playing = mixer.clone();
+        let speakers = crate::audio_devices::play(output, move || playing.lock().unwrap().mix())?;
+        Ok(Self {
+            mixer,
+            input: input_settings,
+            level,
+            _microphone: microphone,
+            _speakers: speakers,
+            tasks,
+        })
+    }
 }
