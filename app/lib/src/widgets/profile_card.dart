@@ -533,16 +533,29 @@ class ProfileCardView extends StatelessWidget {
                                 ),
                               ],
                             ),
-                          ] else if (verified == false && onVerify != null) ...[
-                            const SizedBox(height: 8),
-                            SizedBox(
-                              width: double.infinity,
-                              child: OutlinedButton.icon(
-                                onPressed: onVerify,
-                                icon: const Icon(Icons.gpp_maybe_rounded, size: 18),
-                                label: const Text('Verify by comparing emoji'),
-                              ),
+                          ] else if (verified == false) ...[
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                Icon(Icons.gpp_maybe_rounded, size: 16, color: c.textFaint),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Not verified',
+                                  style: TextStyle(color: c.textMuted, fontWeight: FontWeight.w600),
+                                ),
+                              ],
                             ),
+                            if (onVerify != null) ...[
+                              const SizedBox(height: 8),
+                              SizedBox(
+                                width: double.infinity,
+                                child: OutlinedButton.icon(
+                                  onPressed: onVerify,
+                                  icon: const Icon(Icons.verified_user_outlined, size: 18),
+                                  label: const Text('Verify by comparing emoji'),
+                                ),
+                              ),
+                            ],
                           ],
                         ],
                       ),

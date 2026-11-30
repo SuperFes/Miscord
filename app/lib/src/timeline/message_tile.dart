@@ -392,6 +392,16 @@ class _MessageTileState extends State<MessageTile> {
                   title: Text('Delete', style: TextStyle(color: context.colors.mention)),
                   onTap: () => run(() => a.onDelete(e)),
                 ),
+              // Shields too common to put on the message are explained here.
+              if (e.shield case final shield?)
+                ListTile(
+                  leading: Icon(
+                    shield.red ? Icons.gpp_bad_rounded : Icons.gpp_maybe_rounded,
+                    color: shield.red ? context.colors.mention : context.colors.textFaint,
+                  ),
+                  title: const Text('Encryption'),
+                  subtitle: Text(MessageShield.explain(shield.reason)),
+                ),
             ],
           ),
         );
@@ -480,7 +490,7 @@ class _MessageTileState extends State<MessageTile> {
           ),
         Opacity(
           opacity: e.sendState is SendState_Sending ? 0.55 : 1,
-          child: switch (e.shield) {
+          child: switch (MessageShield.shown(e.shield)) {
             null => _Content(event: e, name: name, actions: widget.actions),
             // Always at the end of what it's about: after a short message,
             // at the foot of a long one.
@@ -595,7 +605,7 @@ class _MessageTileState extends State<MessageTile> {
         ],
       );
     }
-    final danger = e.shield?.red ?? false;
+    final danger = MessageShield.shown(e.shield)?.red ?? false;
     // Compact groups sit closer together.
     final spacing = compact ? look.groupSpacing / 2 : look.groupSpacing;
 
@@ -1441,6 +1451,12 @@ class MessageShield extends StatelessWidget {
 
   final Shield shield;
   final double size;
+
+  /// [shield] if it goes on the message. Keys from a backup, or shared
+  /// later, are how a new sign-in reads its history, so most older messages
+  /// would carry that one: it's left to the message's details instead.
+  static Shield? shown(Shield? shield) =>
+      shield != null && !shield.red && shield.reason == ShieldReason.authenticityNotGuaranteed ? null : shield;
 
   static String explain(ShieldReason reason) => switch (reason) {
     ShieldReason.authenticityNotGuaranteed =>

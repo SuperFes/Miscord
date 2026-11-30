@@ -420,7 +420,7 @@ List<TimelineEntry> encryptedDmTimeline() => [
     '@mira:example.org',
     'Mira',
     12,
-    _text('Restored from backup, so this one has a grey shield'),
+    _text('Restored from backup: its details say why it can\'t be vouched for'),
     avatar: 0,
     shield: const Shield(red: false, reason: ShieldReason.authenticityNotGuaranteed),
   ),
