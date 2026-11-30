@@ -163,6 +163,8 @@ class AndroidEnvironment {
       '_CARGOKIT_NDK_LINK_TARGET': targetArg,
       '_CARGOKIT_NDK_LINK_CLANG': ccValue,
       'CARGOKIT_TOOL_TEMP_DIR': toolTempDir,
+      // Build scripts that find the NDK themselves (webrtc-sys) look here.
+      'ANDROID_NDK_HOME': ndkPath,
     };
   }
 

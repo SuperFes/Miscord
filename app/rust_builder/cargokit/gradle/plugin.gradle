@@ -144,9 +144,10 @@ class CargoKitPlugin implements Plugin<Project> {
                 platforms = plugin.getTargetPlatforms().collect()
             }
 
-            // Same thing addFlutterDependencies does in flutter.gradle
+            // Same thing addFlutterDependencies does in flutter.gradle, less
+            // 32-bit x86: LiveKit's WebRTC has no build for it, and only old
+            // emulators run it.
             if (buildType == "debug") {
-                platforms.add("android-x86")
                 platforms.add("android-x64")
             }
 
