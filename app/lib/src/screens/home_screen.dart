@@ -362,7 +362,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _editProfile() async {
-    await Navigator.of(context).push(mediaRoute<void>(context, (_) => ProfileEditor(client: widget.client)));
+    await Navigator.of(context)
+        .push(mediaRoute<void>(context, cache: _media, (_) => ProfileEditor(client: widget.client)));
     _loadProfile();
   }
 
@@ -373,16 +374,23 @@ class _HomeScreenState extends State<HomeScreen> {
   int _membersVersion = 0;
 
   Future<void> _manageEmoji(EmojiSource source) async {
-    await Navigator.of(context)
-        .push(mediaRoute<void>(context, (_) => EmojiManager(client: widget.client, source: source)));
+    await Navigator.of(context).push(
+      mediaRoute<void>(
+        context,
+        cache: _media,
+        (_) => EmojiManager(client: widget.client, source: source),
+      ),
+    );
     if (mounted) setState(() => _packsVersion++);
   }
 
-  void _showOwnProfile(Offset at) {
+  /// [from] is under the media cache and presence, which HomeScreen's own
+  /// context is above: the card takes its pictures from there.
+  void _showOwnProfile(BuildContext from, Offset at) {
     final me = widget.client.userId();
     if (me == null) return;
     showProfileCard(
-      context,
+      from,
       client: widget.client,
       user: (userId: me, name: _profile?.displayName, avatarUrl: _profile?.avatarUrl, role: null),
       at: at,
@@ -1136,6 +1144,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }) => Navigator.of(context).push(
     mediaRoute<void>(
       context,
+      cache: _media,
       (_) => RoomSettingsScreen(
         client: widget.client,
         roomId: roomId,
@@ -1153,8 +1162,13 @@ class _HomeScreenState extends State<HomeScreen> {
   /// A server's roles; the open channel's member list reloads after, for
   /// names in new colours.
   Future<void> _manageRoles(String serverId) async {
-    await Navigator.of(context)
-        .push(mediaRoute<void>(context, (_) => RolesScreen(client: widget.client, serverId: serverId)));
+    await Navigator.of(context).push(
+      mediaRoute<void>(
+        context,
+        cache: _media,
+        (_) => RolesScreen(client: widget.client, serverId: serverId),
+      ),
+    );
     if (mounted) setState(() => _membersVersion++);
   }
 
@@ -1162,6 +1176,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void _discover() => Navigator.of(context).push(
     mediaRoute<void>(
       context,
+      cache: _media,
       (_) => DiscoverScreen(
         client: widget.client,
         joined: {for (final s in _list?.servers ?? const <Server>[]) s.spaceId},
@@ -1408,6 +1423,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 onSettings: () => Navigator.of(context).push(
                                   mediaRoute<void>(
                                     context,
+                                    cache: _media,
                                     (_) => SettingsScreen(
                                       client: widget.client,
                                       onEditProfile: _editProfile,
@@ -1553,6 +1569,7 @@ class _HomeScreenState extends State<HomeScreen> {
     Navigator.of(context).push(
       mediaRoute<void>(
         context,
+        cache: _media,
         (page) => Scaffold(
           backgroundColor: context.colors.chat,
           body: SafeArea(

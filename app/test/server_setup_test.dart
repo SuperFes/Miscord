@@ -5,11 +5,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/media.dart';
 import 'package:miscord/src/rust/api/types.dart';
 import 'package:miscord/src/screens/home_screen.dart';
-import 'package:miscord/src/screens/profile_editor.dart' show UnsavedBar;
+import 'package:miscord/src/screens/profile_editor.dart' show ProfileEditor, UnsavedBar;
 import 'package:miscord/src/screens/roles_screen.dart';
 import 'package:miscord/src/screens/room_settings.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/widgets/channel_list.dart';
+import 'package:miscord/src/widgets/profile_card.dart' show ProfileCard;
 import 'package:miscord/src/widgets/server_setup.dart';
 
 import 'screenshots/fake_client.dart';
@@ -245,6 +246,21 @@ void main() {
     await tester.tap(find.text('Copy server link'));
     await _settle(tester);
     expect(copied, [client.inviteLink, client.inviteLink]);
+  });
+
+  testWidgets('our own card and the profile editor show our pictures', (tester) async {
+    await _open(tester, FakeClient());
+    bool loadsPictures(Finder page) {
+      final image = find.descendant(of: page, matching: find.byType(MxcImage)).evaluate();
+      return image.isNotEmpty && image.every((e) => MediaScope.maybeOf(e) != null);
+    }
+
+    await tester.tap(find.text('Sam').last);
+    await _settle(tester);
+    expect(loadsPictures(find.byType(ProfileCard)), isTrue);
+    await tester.tap(find.text('Edit profile').last);
+    await _settle(tester);
+    expect(loadsPictures(find.byType(ProfileEditor)), isTrue);
   });
 
   testWidgets('an invite-only server has no link to copy', (tester) async {

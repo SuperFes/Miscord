@@ -44,8 +44,9 @@ class UserPanel extends StatelessWidget {
   /// Our custom status, shown instead of "Online".
   final UserStatus? status;
 
-  /// Opens our own profile card, from the avatar and name.
-  final ValueChanged<Offset>? onShowProfile;
+  /// Opens our own profile card, from the avatar and name; given the
+  /// panel's context, which is under the app's pictures and presence.
+  final void Function(BuildContext context, Offset at)? onShowProfile;
   final VoidCallback? onEditProfile;
 
   /// Our status as chosen, and choosing another.
@@ -87,7 +88,7 @@ class UserPanel extends StatelessWidget {
               cursor: onShowProfile == null ? MouseCursor.defer : SystemMouseCursors.click,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTapUp: onShowProfile == null ? null : (d) => onShowProfile!(d.globalPosition),
+                onTapUp: onShowProfile == null ? null : (d) => onShowProfile!(context, d.globalPosition),
                 child: Row(
                   children: [
                     HoverPlay(
