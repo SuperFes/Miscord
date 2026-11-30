@@ -1,5 +1,6 @@
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:markdown/markdown.dart' as md;
+import 'package:flutter/gestures.dart' show TapGestureRecognizer;
 import 'package:material_ui/material_ui.dart';
 
 import '../links.dart';
@@ -36,10 +37,12 @@ List<Mention> htmlMentions(String? html) => [
 ];
 
 /// Links in the HTML body that show other text than where they go, as
-/// `[text](href)` makes, when the plain body only has the text.
+/// `[text](href)` makes, when the plain body only has the text. Links to
+/// people and rooms are mentions instead, but links to messages are kept.
 List<Anchor> maskedLinks(String? html, String body) => [
   for (final a in htmlAnchors(html))
-    if (MatrixLink.parse(a.href) == null && !body.contains(a.href) && body.contains(a.text)) a,
+    if (MatrixLink.parse(a.href)?.eventId != null || MatrixLink.parse(a.href) == null)
+      if (!body.contains(a.href) && body.contains(a.text)) a,
 ];
 
 String _unescape(String s) => s
@@ -96,13 +99,16 @@ class MaskedLinkSyntax extends md.InlineSyntax {
 }
 
 /// Draws `mention` elements as Discord's tinted `@name` / `#channel` pills,
-/// naming people and channels as we know them now.
+/// naming people and channels as we know them now; tapping one opens it.
 class MentionBuilder extends MarkdownElementBuilder {
-  MentionBuilder({required this.colors, this.userName, this.roomName});
+  MentionBuilder({required this.colors, this.userName, this.roomName, this.onTap});
 
   final MiscordColors colors;
   final String? Function(String userId)? userName;
   final String? Function(String roomId)? roomName;
+
+  /// Gets the user ID, room ID or alias a pill is for.
+  final ValueChanged<String>? onTap;
 
   /// What a mention of [target] shows, given the link [text].
   String label(String target, String text) {
@@ -121,9 +127,12 @@ class MentionBuilder extends MarkdownElementBuilder {
     TextStyle? parentStyle,
   ) {
     final target = element.attributes['target'] ?? '';
+    final onTap = this.onTap;
+    // A span, not a widget around one, so the pill stays in its line.
     return Text.rich(
       TextSpan(
         text: label(target, element.textContent),
+        recognizer: onTap == null || target.isEmpty ? null : (TapGestureRecognizer()..onTap = () => onTap(target)),
         style: (parentStyle ?? const TextStyle()).copyWith(
           color: Color.lerp(colors.accent, colors.text, 0.55),
           backgroundColor: colors.accent.withValues(alpha: 0.28),

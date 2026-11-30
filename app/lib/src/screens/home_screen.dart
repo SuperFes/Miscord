@@ -26,6 +26,7 @@ import '../themes.dart' show serverColor;
 import '../widgets/avatar.dart' show displayName, parseHexColor;
 import '../widgets/channel_list.dart';
 import '../widgets/home_list.dart';
+import '../widgets/linked_room_dialog.dart';
 import '../widgets/mentions_inbox.dart';
 import '../widgets/new_message_dialog.dart';
 import 'discover_screen.dart';
@@ -223,6 +224,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ]);
       _openInitialRoom();
       _openLaunchRoom();
+      _openJoined();
       _restorePlace();
       _clearReadNotifications();
     });
@@ -779,9 +781,95 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  /// Opens the server or channel a message links to, if it's one of ours.
-  /// Aliases and people aren't looked up yet, so they open in the browser.
-  bool _openMatrixLink(MatrixLink link) => link.kind == MatrixKind.room && _openServerRoom(link.id);
+  /// Opens what a Matrix link points at, in Miscord: a person's card, a
+  /// room or server we're in (at the linked message), or a preview of one
+  /// to join.
+  bool _openMatrixLink(MatrixLink link) {
+    switch (link.kind) {
+      case MatrixKind.user:
+        _showUser(link.id);
+      case MatrixKind.room when _knows(link.id):
+        _openAt(link.id, eventId: link.eventId);
+      case _:
+        unawaited(_openLinkedRoom(link));
+    }
+    return true;
+  }
+
+  /// A room or server in the list: joined, or invited to.
+  bool _knows(String roomId) {
+    final list = _list;
+    if (list == null) return false;
+    bool inServer(Server s) =>
+        s.spaceId == roomId ||
+        [...s.channels, ...s.categories.expand((c) => c.channels)].any((c) => c.roomId == roomId);
+    return list.servers.any(inServer) ||
+        [...list.directMessages, ...list.closedDirectMessages, ...list.orphans].any((r) => r.roomId == roomId) ||
+        list.invites.any((i) => i.roomId == roomId);
+  }
+
+  void _showUser(String userId) => showProfileCard(
+    context,
+    client: widget.client,
+    user: (userId: userId, name: null, avatarUrl: null, role: null),
+    onMessage: userId == widget.client.userId() ? null : () => _messageUser(userId),
+  );
+
+  Future<void> _messageUser(String userId) async {
+    try {
+      final roomId = await widget.client.startDm(userIds: [userId]);
+      if (mounted) _openDm(roomId, userId);
+    } catch (e) {
+      _toast('Couldn\'t message $userId: $e');
+    }
+  }
+
+  /// A room just joined from a link, and the message it pointed at, to
+  /// open once it's in the list.
+  ({String room, String? event})? _joining;
+
+  void _openJoined() {
+    final joining = _joining;
+    if (joining == null || !_knows(joining.room)) return;
+    _joining = null;
+    _openAt(joining.room, eventId: joining.event);
+  }
+
+  Future<void> _openLinkedRoom(MatrixLink link) async {
+    final LinkedRoom room;
+    try {
+      room = await widget.client.linkedRoom(room: link.id, via: link.via);
+    } catch (e) {
+      _toast('Couldn\'t find ${link.id}');
+      return;
+    }
+    if (!mounted) return;
+    if (_knows(room.roomId)) {
+      _openAt(room.roomId, eventId: link.eventId);
+      return;
+    }
+    final join = await showDialog<bool>(
+      context: context,
+      builder: (_) => LinkedRoomDialog(room: room, address: link.id),
+    );
+    if (join != true || !mounted) return;
+    try {
+      if (room.knock) {
+        await widget.client.knock(space: link.id, via: link.via);
+        _toast('Asked to join ${room.name ?? link.id}');
+        return;
+      }
+      if (room.space) {
+        await widget.client.joinServer(space: link.id, via: link.via);
+      } else {
+        await widget.client.joinRoom(room: link.id, via: link.via);
+      }
+      _joining = (room: room.roomId, event: link.eventId);
+      _openJoined();
+    } catch (e) {
+      _toast('Couldn\'t join ${room.name ?? link.id}: $e');
+    }
+  }
 
   /// Shows a server, or a server's channel, by room ID.
   bool _openServerRoom(String id) {

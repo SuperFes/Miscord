@@ -157,14 +157,14 @@ pub async fn set_server_level(client: &Client, space_id: &str, level: NotifyLeve
     Ok(())
 }
 
-/// Gives channels with no level of their own their server's, as they're
-/// joined; returns whether any changed.
+/// Gives channels with no level of their own their server's (`levels`),
+/// as they're joined; returns whether any changed.
 pub async fn follow_server_levels(
     client: &Client,
     settings: &NotificationSettings,
     list: &mut crate::snapshot::ServerList,
+    levels: &std::collections::BTreeMap<String, NotifyLevel>,
 ) -> bool {
-    let levels = server_levels(client).await;
     let mut changed = false;
     for server in &mut list.servers {
         let Some(&level) = levels.get(&server.space_id) else { continue };

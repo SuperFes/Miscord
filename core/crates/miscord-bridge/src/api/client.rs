@@ -14,7 +14,7 @@ use tokio::task::JoinHandle;
 use futures_util::StreamExt;
 
 use crate::api::types::{
-    AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, MutualServer, NameColor, NotifyDefaults, NotifyLevel, Permission,
+    AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, MutualServer, NameColor, LinkedRoom, NotifyDefaults, NotifyLevel, Permission,
     PresenceStatus, PrivacySettings, Profile, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerProfile, ServerRoles, ServerTag, ServerTagState, SessionEvent, SuperReaction, WearableTag, SignOut,
     SyncStatus, UserCard, UserPresence, to_flags,
 };
@@ -828,6 +828,12 @@ impl MiscordClient {
         let session = self.session.clone();
         let found = on_runtime(async move { session.search_users(&term).await }).await?;
         Ok(found.into_iter().map(Into::into).collect())
+    }
+
+    /// What a link to a room or alias leads to, joined or not.
+    pub async fn linked_room(&self, room: String, via: Vec<String>) -> anyhow::Result<LinkedRoom> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.linked_room(&room, &via).await }).await?.into())
     }
 
     /// Join a single room, such as an unjoined channel of a server.

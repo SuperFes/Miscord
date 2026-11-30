@@ -259,6 +259,8 @@ pub struct Session {
     /// When our status clears itself: 0 for never, [`STATUS_UNKNOWN`]
     /// until the profile has been looked at.
     status_expires: AtomicU64,
+    /// Server levels set here, until sync brings them back.
+    written_server_levels: Mutex<std::collections::BTreeMap<String, NotifyLevel>>,
     looks: Arc<crate::servers::LookCache>,
     roles: Arc<crate::roles::RolesCache>,
     super_reactions: broadcast::Sender<crate::super_reactions::SuperReaction>,
@@ -272,6 +274,21 @@ struct NotifyState {
     /// Kept when nothing listens (the UI is gone), for a background check.
     pending: Mutex<VecDeque<MessageNotification>>,
     mentions: crate::mentions::MentionStore,
+}
+
+/// A room a link leads to, as its homeserver describes it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LinkedRoom {
+    pub room_id: String,
+    pub name: Option<String>,
+    pub topic: Option<String>,
+    pub avatar_url: Option<String>,
+    pub members: u64,
+    /// A server rather than a single room.
+    pub space: bool,
+    pub joined: bool,
+    /// Joining takes a knock its admins accept.
+    pub knock: bool,
 }
 
 /// Clears [`Session::syncing`] however the sync loop ends.
@@ -439,6 +456,7 @@ impl Session {
             presence: Default::default(),
             presence_handler: AtomicBool::new(false),
             status_expires: AtomicU64::new(STATUS_UNKNOWN),
+            written_server_levels: Mutex::default(),
             roles: Default::default(),
             looks: Default::default(),
         }
@@ -678,7 +696,7 @@ impl Session {
         // In a server with a level of its own, the channel keeps a rule
         // either way, or the server's level would come back over it.
         let in_leveled_server = {
-            let levels = crate::notifications::server_levels(&self.client).await;
+            let levels = self.server_levels().await;
             self.servers.borrow().servers.iter().any(|s| {
                 levels.contains_key(&s.space_id) && s.all_channels().any(|c| c.room_id == room_id)
             })
@@ -689,10 +707,21 @@ impl Session {
         Ok(())
     }
 
+    /// Levels chosen for whole servers, counting ones set here that sync
+    /// hasn't brought back yet.
+    async fn server_levels(&self) -> std::collections::BTreeMap<String, NotifyLevel> {
+        let mut levels = crate::notifications::server_levels(&self.client).await;
+        let mut written = self.written_server_levels.lock().unwrap();
+        written.retain(|id, level| levels.get(id) != Some(level));
+        levels.extend(written.iter().map(|(id, level)| (id.clone(), *level)));
+        levels
+    }
+
     /// Set every joined channel of a server to `level`, Discord's server mute.
     pub async fn set_server_notify_level(&self, space_id: &str, level: NotifyLevel) -> Result<()> {
         let settings = self.notification_settings().await;
         crate::notifications::set_server_level(&self.client, space_id, level).await?;
+        self.written_server_levels.lock().unwrap().insert(space_id.to_owned(), level);
         for room in self.server_rooms(space_id) {
             crate::notifications::set_room_level(settings, &room, level, true).await?;
         }
@@ -872,7 +901,9 @@ impl Session {
             }
         }
 
-        crate::notifications::follow_server_levels(&self.client, self.notification_settings().await, &mut list).await;
+        let levels = self.server_levels().await;
+        crate::notifications::follow_server_levels(&self.client, self.notification_settings().await, &mut list, &levels)
+            .await;
 
         // Follow a status chosen on another device.
         if let Err(e) = self.presence.apply(&self.client).await {
@@ -1853,6 +1884,23 @@ impl Session {
         servers.extend(parse_via(via)?);
         self.client.knock(id, None, servers).await?;
         Ok(())
+    }
+
+    /// What a link to a room or alias leads to; see [`LinkedRoom`].
+    pub async fn linked_room(&self, room: &str, via: &[String]) -> Result<LinkedRoom> {
+        use matrix_sdk::ruma::room::JoinRuleSummary;
+        let id = OwnedRoomOrAliasId::try_from(room)?;
+        let preview = self.client.get_room_preview(&id, parse_via(via)?).await?;
+        Ok(LinkedRoom {
+            room_id: preview.room_id.to_string(),
+            name: preview.name,
+            topic: preview.topic,
+            avatar_url: preview.avatar_url.map(|u| u.to_string()),
+            members: preview.num_joined_members,
+            space: preview.room_type == Some(matrix_sdk::ruma::room::RoomType::Space),
+            joined: preview.state == Some(matrix_sdk::RoomState::Joined),
+            knock: matches!(preview.join_rule, Some(JoinRuleSummary::Knock | JoinRuleSummary::KnockRestricted(_))),
+        })
     }
 
     /// Join a single room, such as an unjoined channel of a server.

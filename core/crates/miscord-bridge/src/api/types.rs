@@ -761,6 +761,36 @@ pub struct PublicServer {
     pub via: Option<String>,
 }
 
+/// A room a link leads to, as its homeserver describes it.
+#[derive(Debug, Clone)]
+pub struct LinkedRoom {
+    pub room_id: String,
+    pub name: Option<String>,
+    pub topic: Option<String>,
+    pub avatar_url: Option<String>,
+    pub members: u64,
+    /// A server rather than a single room.
+    pub space: bool,
+    pub joined: bool,
+    /// Joining takes a knock its admins accept.
+    pub knock: bool,
+}
+
+impl From<miscord_core::session::LinkedRoom> for LinkedRoom {
+    fn from(r: miscord_core::session::LinkedRoom) -> Self {
+        Self {
+            room_id: r.room_id,
+            name: r.name,
+            topic: r.topic,
+            avatar_url: r.avatar_url,
+            members: r.members,
+            space: r.space,
+            joined: r.joined,
+            knock: r.knock,
+        }
+    }
+}
+
 /// A page of Discover, and where the next starts.
 #[derive(Debug, Clone)]
 pub struct DiscoverPage {

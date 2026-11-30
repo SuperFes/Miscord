@@ -1279,6 +1279,34 @@ async fn server_mute_covers_channels_joined_later() {
     assert_eq!(level(&list, &memes), Some(NotifyLevel::All));
 }
 
+/// A link to a room's address previews it before joining, and after.
+#[tokio::test(flavor = "multi_thread")]
+async fn linked_rooms_preview_by_address() {
+    use matrix_sdk::ruma::api::client::room::{Visibility, create_room::v3::Request as CreateRoom};
+    let hs = homeserver_or_skip!();
+    let me = register(&hs, "linker").await;
+    let host = register(&hs, "lounger").await;
+    let mut request = CreateRoom::new();
+    request.name = Some("The Lounge".into());
+    request.topic = Some("Kick back".into());
+    request.visibility = Visibility::Public;
+    request.preset = Some(matrix_sdk::ruma::api::client::room::create_room::v3::RoomPreset::PublicChat);
+    let alias_local = unique("lounge");
+    request.room_alias_name = Some(alias_local.clone());
+    let room = host.create_room(request).await.unwrap().room_id().to_owned();
+    let alias = format!("#{alias_local}:{}", host.user_id().unwrap().server_name());
+
+    let session = start(&hs, &localpart(&me), &scratch_dir(), true).await;
+    let linked = session.linked_room(&alias, &[]).await.unwrap();
+    assert_eq!(linked.room_id, room.as_str());
+    assert_eq!((linked.name.as_deref(), linked.topic.as_deref()), (Some("The Lounge"), Some("Kick back")));
+    assert_eq!((linked.members, linked.space, linked.joined, linked.knock), (1, false, false, false));
+
+    session.join_room(&alias, &[]).await.unwrap();
+    assert!(session.linked_room(&alias, &[]).await.unwrap().joined);
+    assert!(session.linked_room("#nowhere:localhost", &[]).await.is_err());
+}
+
 /// With read receipts turned off, reading still clears the unread count,
 /// but the receipt is private: others keep seeing the last public one.
 #[tokio::test(flavor = "multi_thread")]

@@ -685,6 +685,7 @@ class _Content extends StatelessWidget {
                   colors: c,
                   userName: (id) => actions.memberOf?.call(id)?.name,
                   roomName: actions.roomName,
+                  onTap: (target) => actions.openLink(context, matrixToUrl(target)),
                 ),
               },
               onTapLink: (text, href, _) {

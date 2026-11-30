@@ -263,6 +263,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LinkPreview dco_decode_link_preview(dynamic raw);
 
   @protected
+  LinkedRoom dco_decode_linked_room(dynamic raw);
+
+  @protected
   List<String> dco_decode_list_String(dynamic raw);
 
   @protected
@@ -810,6 +813,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   LinkPreview sse_decode_link_preview(SseDeserializer deserializer);
+
+  @protected
+  LinkedRoom sse_decode_linked_room(SseDeserializer deserializer);
 
   @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
@@ -1377,6 +1383,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_link_preview(LinkPreview self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_linked_room(LinkedRoom self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);

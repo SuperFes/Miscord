@@ -172,8 +172,10 @@ void main() {
         '<a href="matrix:u/mira:example.org">Mira</a>, read <a href=\'https://docs.example/x?a=1&amp;b=2\'>the docs</a> '
         'and <a href="https://matrix.to/#/!r:example.org/%24ev">this message</a>';
     expect(htmlMentions(html), [(text: 'Mira', target: '@mira:example.org')]);
+    // Links to messages stay links; to people and rooms, they're mentions.
     expect(maskedLinks(html, 'Mira, read the docs and this message'), [
       (text: 'the docs', href: 'https://docs.example/x?a=1&b=2'),
+      (text: 'this message', href: 'https://matrix.to/#/!r:example.org/%24ev'),
     ]);
     expect(
       maskedLinks(html, 'Mira, read [the docs](https://docs.example/x?a=1&b=2)'),

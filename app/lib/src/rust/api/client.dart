@@ -167,6 +167,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// `None` when there's nothing to show or for other kinds of link.
   Future<LinkPreview?> linkPreview({required String url});
 
+  /// What a link to a room or alias leads to, joined or not.
+  Future<LinkedRoom> linkedRoom({required String room, required List<String> via});
+
   /// Mark a room read up to its newest message.
   Future<void> markRead({required String roomId});
 

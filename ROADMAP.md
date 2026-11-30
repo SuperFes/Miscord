@@ -58,9 +58,9 @@ What's missing before Miscord can replace another client for everyday chat.
         `javascript:`/`file:`/`data:` are never opened
   - [x] Settings: previews off, in unencrypted rooms (default) or everywhere
   - [ ] Link previews per room
-  - [ ] Matrix links to people and aliases open in Miscord (they go to
-        matrix.to for now; joined rooms already open in place), jump to
-        linked message
+  - [x] Matrix links to people and aliases open in Miscord: a person's
+        card, a room or server we're in (at the linked message), or a
+        preview to join (or knock); mention pills open the same way
   - [ ] Show bundled `m.url_previews` (MSC4095) from the sender; let senders
         remove a preview from their message
 - [x] **Notifications** while Miscord is running: system notifications on
