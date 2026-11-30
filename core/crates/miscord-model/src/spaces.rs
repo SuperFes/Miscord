@@ -163,6 +163,8 @@ pub struct Server {
     /// We may add channels and categories, and remove them.
     pub can_manage: bool,
     pub can_invite: bool,
+    /// Its link lets anyone join, or ask to: worth sharing.
+    pub shareable: bool,
     /// People asking to join, counted when we may let them in.
     pub join_requests: u32,
     /// A wide picture above the channels, Armada-style.
@@ -337,6 +339,7 @@ impl<'a> Index<'a> {
             muted,
             can_manage: space.can_manage,
             can_invite: space.can_invite,
+            shareable: matches!(space.join_rule, JoinRule::Public | JoinRule::Knock | JoinRule::KnockRestricted { .. }),
             join_requests: space.join_requests,
             banner_url: space.banner_url.clone(),
             accent_color: space.accent_color.clone(),

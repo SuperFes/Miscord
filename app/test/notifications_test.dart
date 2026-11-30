@@ -95,6 +95,7 @@ void main() {
       muted: false,
       canManage: false,
       canInvite: false,
+      shareable: false,
       joinRequests: 0,
     );
     await tester.pumpWidget(

@@ -222,6 +222,38 @@ void main() {
     expect(copied, client.inviteLink);
   });
 
+  testWidgets('anyone in an open server can copy its link, from its menu or its icon', (tester) async {
+    final client = FakeClient()..inviteLink = 'https://matrix.to/#/!rust:example.org';
+    await _open(tester, client, server: '!rust');
+    final copied = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copied.add((call.arguments as Map)['text'] as String);
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await tester.tap(find.text('Rustaceans').first);
+    await _settle(tester);
+    await tester.tap(find.text('Copy server link'));
+    await _settle(tester);
+    expect(copied, [client.inviteLink]);
+    expect(find.text('Link to Rustaceans copied'), findsOneWidget);
+
+    // Right-clicking its icon on the rail.
+    await tester.tap(find.byTooltip('Rustaceans'), buttons: kSecondaryButton);
+    await _settle(tester);
+    expect(find.text('Invite people'), findsNothing);
+    await tester.tap(find.text('Copy server link'));
+    await _settle(tester);
+    expect(copied, [client.inviteLink, client.inviteLink]);
+  });
+
+  testWidgets('an invite-only server has no link to copy', (tester) async {
+    await _open(tester, FakeClient());
+    await tester.tap(find.byTooltip('Pixel Studio'), buttons: kSecondaryButton);
+    await _settle(tester);
+    expect(find.text('Copy server link'), findsNothing);
+  });
+
   testWidgets('an invite-only server says so instead of offering a link', (tester) async {
     final client = FakeClient();
     await _open(tester, client);

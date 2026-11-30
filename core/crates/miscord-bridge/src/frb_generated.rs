@@ -13924,6 +13924,7 @@ impl SseDecode for crate::api::types::Server {
         let mut var_muted = <bool>::sse_decode(deserializer);
         let mut var_canManage = <bool>::sse_decode(deserializer);
         let mut var_canInvite = <bool>::sse_decode(deserializer);
+        let mut var_shareable = <bool>::sse_decode(deserializer);
         let mut var_joinRequests = <u32>::sse_decode(deserializer);
         let mut var_bannerUrl = <Option<String>>::sse_decode(deserializer);
         let mut var_accentColor = <Option<String>>::sse_decode(deserializer);
@@ -13937,6 +13938,7 @@ impl SseDecode for crate::api::types::Server {
             muted: var_muted,
             can_manage: var_canManage,
             can_invite: var_canInvite,
+            shareable: var_shareable,
             join_requests: var_joinRequests,
             banner_url: var_bannerUrl,
             accent_color: var_accentColor,
@@ -17286,6 +17288,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::Server {
             self.muted.into_into_dart().into_dart(),
             self.can_manage.into_into_dart().into_dart(),
             self.can_invite.into_into_dart().into_dart(),
+            self.shareable.into_into_dart().into_dart(),
             self.join_requests.into_into_dart().into_dart(),
             self.banner_url.into_into_dart().into_dart(),
             self.accent_color.into_into_dart().into_dart(),
@@ -20077,6 +20080,7 @@ impl SseEncode for crate::api::types::Server {
         <bool>::sse_encode(self.muted, serializer);
         <bool>::sse_encode(self.can_manage, serializer);
         <bool>::sse_encode(self.can_invite, serializer);
+        <bool>::sse_encode(self.shareable, serializer);
         <u32>::sse_encode(self.join_requests, serializer);
         <Option<String>>::sse_encode(self.banner_url, serializer);
         <Option<String>>::sse_encode(self.accent_color, serializer);

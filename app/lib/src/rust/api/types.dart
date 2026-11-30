@@ -1155,6 +1155,9 @@ class Server {
   /// We may invite people.
   final bool canInvite;
 
+  /// Its link lets anyone join, or ask to: worth sharing.
+  final bool shareable;
+
   /// People asking to join, counted when we may let them in.
   final int joinRequests;
 
@@ -1174,6 +1177,7 @@ class Server {
     required this.muted,
     required this.canManage,
     required this.canInvite,
+    required this.shareable,
     required this.joinRequests,
     this.bannerUrl,
     this.accentColor,
@@ -1190,6 +1194,7 @@ class Server {
       muted.hashCode ^
       canManage.hashCode ^
       canInvite.hashCode ^
+      shareable.hashCode ^
       joinRequests.hashCode ^
       bannerUrl.hashCode ^
       accentColor.hashCode;
@@ -1208,6 +1213,7 @@ class Server {
           muted == other.muted &&
           canManage == other.canManage &&
           canInvite == other.canInvite &&
+          shareable == other.shareable &&
           joinRequests == other.joinRequests &&
           bannerUrl == other.bannerUrl &&
           accentColor == other.accentColor;

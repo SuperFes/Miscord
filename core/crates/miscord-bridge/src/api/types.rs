@@ -182,6 +182,8 @@ pub struct Server {
     pub can_manage: bool,
     /// We may invite people.
     pub can_invite: bool,
+    /// Its link lets anyone join, or ask to: worth sharing.
+    pub shareable: bool,
     /// People asking to join, counted when we may let them in.
     pub join_requests: u32,
     /// A wide picture above the channels, Armada-style.
@@ -354,6 +356,7 @@ impl From<spaces::Server> for Server {
             muted: s.muted,
             can_manage: s.can_manage,
             can_invite: s.can_invite,
+            shareable: s.shareable,
             join_requests: s.join_requests,
             banner_url: s.banner_url,
             accent_color: s.accent_color,

@@ -5,6 +5,7 @@ import '../rust/api/types.dart';
 import '../theme.dart';
 import 'avatar.dart' show userColor;
 import 'home_list.dart' show dmBadgeCount;
+import 'server_setup.dart' show ServerActions, sharesLinks;
 
 /// Most unread DMs shown under Home before the servers.
 const _maxRailDms = 5;
@@ -22,9 +23,13 @@ class ServerRail extends StatelessWidget {
     this.invites = 0,
     this.onOpenDm,
     this.onDiscover,
+    this.actions,
   });
 
   final List<Server> servers;
+
+  /// What a server icon's menu (right-click, or long press) offers.
+  final ServerActions? actions;
 
   /// DMs with unread messages show under Home, as on Discord.
   final List<RoomSummary> directMessages;
@@ -40,6 +45,41 @@ class ServerRail extends StatelessWidget {
 
   /// Opens Discover, for public servers; no compass without it.
   final VoidCallback? onDiscover;
+
+  void _menu(BuildContext context, Server server, Offset at) {
+    final actions = this.actions;
+    if (actions == null) return;
+    final share = actions.share;
+    final items = [
+      if (server.canInvite) ('Invite people', Icons.person_add_alt_1_rounded, () => actions.invite(server)),
+      if (share != null && server.shareable)
+        (
+          sharesLinks(context) ? 'Share server' : 'Copy server link',
+          sharesLinks(context) ? Icons.share_rounded : Icons.link_rounded,
+          () => share(server),
+        ),
+    ];
+    if (items.isEmpty) return;
+    final c = context.colors;
+    showMenu<void>(
+      context: context,
+      position: RelativeRect.fromLTRB(at.dx, at.dy, at.dx, at.dy),
+      color: c.elevated,
+      items: [
+        for (final (label, icon, onTap) in items)
+          PopupMenuItem(
+            onTap: onTap,
+            child: Row(
+              children: [
+                Icon(icon, size: 18, color: c.textMuted),
+                const SizedBox(width: 12),
+                Text(label, style: TextStyle(color: c.text)),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -95,6 +135,7 @@ class ServerRail extends StatelessWidget {
                     unread: s.unread.hasUnread || s.unread.notifications > BigInt.zero,
                     mentions: s.unread.highlights.toInt(),
                     onTap: () => onSelect(s.spaceId),
+                    onMenu: (at) => _menu(context, s, at),
                     child: SizedBox.expand(
                       child: HoverPlay(
                         child: MxcImage(
@@ -159,6 +200,7 @@ class RailIcon extends StatefulWidget {
     this.unread = false,
     this.mentions = 0,
     this.accentIdle = false,
+    this.onMenu,
   });
 
   final String tooltip;
@@ -169,6 +211,9 @@ class RailIcon extends StatefulWidget {
   /// Draw the icon in the accent colour while idle (the "+" button).
   final bool accentIdle;
   final VoidCallback onTap;
+
+  /// Opens a menu at the pointer: right-click, or long press.
+  final ValueChanged<Offset>? onMenu;
   final Widget child;
 
   @override
@@ -216,6 +261,8 @@ class _RailIconState extends State<RailIcon> {
                 onExit: (_) => setState(() => _hover = false),
                 child: GestureDetector(
                   onTap: widget.onTap,
+                  onSecondaryTapUp: widget.onMenu == null ? null : (d) => widget.onMenu!(d.globalPosition),
+                  onLongPressStart: widget.onMenu == null ? null : (d) => widget.onMenu!(d.globalPosition),
                   child: AnimatedContainer(
                     duration: duration,
                     curve: curve,

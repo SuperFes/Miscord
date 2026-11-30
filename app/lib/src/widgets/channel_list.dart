@@ -375,6 +375,7 @@ Server rearrange(Server s, String item, {String? into, String? before}) {
     muted: s.muted,
     canManage: s.canManage,
     canInvite: s.canInvite,
+    shareable: s.shareable,
     joinRequests: s.joinRequests,
     bannerUrl: s.bannerUrl,
     accentColor: s.accentColor,
@@ -664,6 +665,12 @@ class ServerHeader extends StatelessWidget {
               'Invite people',
               style: TextStyle(color: c.accent, fontWeight: FontWeight.w600),
             ),
+          ),
+        if (actions?.share case final share? when server.shareable)
+          item(
+            sharesLinks(context) ? Icons.share_rounded : Icons.link_rounded,
+            sharesLinks(context) ? 'Share server' : 'Copy server link',
+            () => share(server),
           ),
         if (actions?.joinRequests case final requests? when server.canInvite && server.joinRequests > 0)
           MenuItemButton(

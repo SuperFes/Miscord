@@ -98,6 +98,7 @@ final sampleServers = ServerList(
       muted: false,
       canManage: true,
       canInvite: true,
+      shareable: true,
       joinRequests: 0,
     ),
     Server(
@@ -110,6 +111,7 @@ final sampleServers = ServerList(
       muted: false,
       canManage: false,
       canInvite: false,
+      shareable: true,
       joinRequests: 0,
     ),
     Server(
@@ -122,6 +124,7 @@ final sampleServers = ServerList(
       muted: false,
       canManage: false,
       canInvite: false,
+      shareable: false,
       joinRequests: 0,
     ),
     Server(
@@ -134,6 +137,7 @@ final sampleServers = ServerList(
       muted: false,
       canManage: false,
       canInvite: false,
+      shareable: false,
       joinRequests: 0,
     ),
     Server(
@@ -145,6 +149,7 @@ final sampleServers = ServerList(
       muted: false,
       canManage: false,
       canInvite: false,
+      shareable: false,
       joinRequests: 0,
     ),
   ],

@@ -10782,8 +10782,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Server dco_decode_server(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 12)
-      throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
+    if (arr.length != 13)
+      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
     return Server(
       spaceId: dco_decode_String(arr[0]),
       name: dco_decode_opt_String(arr[1]),
@@ -10794,9 +10794,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       muted: dco_decode_bool(arr[6]),
       canManage: dco_decode_bool(arr[7]),
       canInvite: dco_decode_bool(arr[8]),
-      joinRequests: dco_decode_u_32(arr[9]),
-      bannerUrl: dco_decode_opt_String(arr[10]),
-      accentColor: dco_decode_opt_String(arr[11]),
+      shareable: dco_decode_bool(arr[9]),
+      joinRequests: dco_decode_u_32(arr[10]),
+      bannerUrl: dco_decode_opt_String(arr[11]),
+      accentColor: dco_decode_opt_String(arr[12]),
     );
   }
 
@@ -13843,6 +13844,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_muted = sse_decode_bool(deserializer);
     var var_canManage = sse_decode_bool(deserializer);
     var var_canInvite = sse_decode_bool(deserializer);
+    var var_shareable = sse_decode_bool(deserializer);
     var var_joinRequests = sse_decode_u_32(deserializer);
     var var_bannerUrl = sse_decode_opt_String(deserializer);
     var var_accentColor = sse_decode_opt_String(deserializer);
@@ -13856,6 +13858,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       muted: var_muted,
       canManage: var_canManage,
       canInvite: var_canInvite,
+      shareable: var_shareable,
       joinRequests: var_joinRequests,
       bannerUrl: var_bannerUrl,
       accentColor: var_accentColor,
@@ -16813,6 +16816,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.muted, serializer);
     sse_encode_bool(self.canManage, serializer);
     sse_encode_bool(self.canInvite, serializer);
+    sse_encode_bool(self.shareable, serializer);
     sse_encode_u_32(self.joinRequests, serializer);
     sse_encode_opt_String(self.bannerUrl, serializer);
     sse_encode_opt_String(self.accentColor, serializer);

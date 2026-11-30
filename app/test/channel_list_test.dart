@@ -51,6 +51,7 @@ Server _server({bool manage = false}) => Server(
   muted: false,
   canManage: manage,
   canInvite: false,
+  shareable: false,
   joinRequests: 0,
 );
 
@@ -106,6 +107,7 @@ void main() {
       muted: false,
       canManage: false,
       canInvite: false,
+      shareable: false,
       joinRequests: 0,
       accentColor: '#eb459e',
     );

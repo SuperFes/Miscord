@@ -1,6 +1,7 @@
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
@@ -24,9 +25,13 @@ class ServerActions {
     this.addMembers,
     this.serverProfile,
     this.joinRequests,
+    this.share,
   });
 
   final void Function(Server server) invite;
+
+  /// Hands on the link of a server anyone can join or ask to.
+  final void Function(Server server)? share;
 
   /// Lists the people asking to join, to let them in or turn them away.
   final void Function(Server server)? joinRequests;
@@ -537,6 +542,38 @@ class _CreateCategoryDialogState extends State<_CreateCategoryDialog> {
   );
 }
 
+/// Phones share links through the system's share sheet; desktops copy them.
+bool sharesLinks(BuildContext context) => switch (Theme.of(context).platform) {
+  TargetPlatform.android || TargetPlatform.iOS => true,
+  _ => false,
+};
+
+/// Hands [link] to another app on phones, or copies it, saying so.
+Future<void> shareLink(BuildContext context, String link, {required String name}) async {
+  if (sharesLinks(context)) {
+    await SharePlus.instance.share(ShareParams(text: 'Join $name on Matrix: $link', subject: name));
+    return;
+  }
+  await Clipboard.setData(ClipboardData(text: link));
+  if (context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Link to $name copied')));
+  }
+}
+
+/// Shares [server]'s link, for anyone in it, when its link lets people in.
+Future<void> shareServer(BuildContext context, MiscordClient client, Server server) async {
+  final name = server.name ?? 'the server';
+  void say(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  try {
+    final link = await client.serverInviteLink(serverId: server.spaceId);
+    if (!context.mounted) return;
+    if (link == null) return say('Only people who are invited can join $name.');
+    await shareLink(context, link, name: name);
+  } catch (e) {
+    if (context.mounted) say('Couldn\'t get its link: $e');
+  }
+}
+
 /// Invites people to a server one by one, and offers its link when anyone
 /// may join with it.
 Future<void> showInviteDialog(BuildContext context, MiscordClient client, Server server) => showDialog<void>(
@@ -700,6 +737,12 @@ class _InviteDialogState extends State<InviteDialog> with UserSearch {
                         Expanded(
                           child: SelectableText(link, maxLines: 1, style: TextStyle(color: c.text, fontSize: 14)),
                         ),
+                        if (sharesLinks(context))
+                          IconButton(
+                            tooltip: 'Share',
+                            onPressed: () => shareLink(context, link, name: name),
+                            icon: Icon(Icons.share_rounded, color: c.textMuted, size: 20),
+                          ),
                         Padding(
                           padding: const EdgeInsets.all(4),
                           child: FilledButton(

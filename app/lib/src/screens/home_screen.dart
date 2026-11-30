@@ -1235,6 +1235,7 @@ class _HomeScreenState extends State<HomeScreen> {
     arrange: (server, item, {into, before}) =>
         _try(() => widget.client.arrange(serverId: server.spaceId, itemId: item, category: into, before: before)),
     invite: (server) => showInviteDialog(context, widget.client, server),
+    share: (server) => shareServer(context, widget.client, server),
     addMembers: (server, roomId, name) =>
         showAddMembersDialog(context, widget.client, server, roomId: roomId, name: name),
     serverProfile: (server) async {
@@ -1355,6 +1356,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 onOpenDm: _openHomeRoom,
                                 onAddServer: _addServer,
                                 onDiscover: _discover,
+                                actions: _serverActions,
                               ),
                               Expanded(
                                 child: Container(

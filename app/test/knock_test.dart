@@ -30,6 +30,7 @@ class _AskedClient extends FakeClient {
             muted: haven.muted,
             canManage: haven.canManage,
             canInvite: true,
+            shareable: true,
             joinRequests: 2,
             bannerUrl: haven.bannerUrl,
             accentColor: haven.accentColor,

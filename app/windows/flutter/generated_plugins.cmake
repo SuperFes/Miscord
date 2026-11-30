@@ -9,6 +9,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   media_kit_libs_windows_video
   pasteboard
   url_launcher_windows
+  share_plus
   media_kit_video
 )
 
