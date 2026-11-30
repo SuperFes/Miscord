@@ -286,6 +286,17 @@ pub struct Participant {
     pub muted: bool,
 }
 
+/// Chooses rustls's crypto for LiveKit's connection. With more than one
+/// provider compiled in (ring, and aws-lc-rs through other crates) rustls
+/// won't pick by itself and panics on the first `wss://` connection.
+fn tls() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        // Someone else already chose: theirs is fine.
+        let _ = rustls::crypto::ring::default_provider().install_default();
+    });
+}
+
 /// Being in a call.
 pub struct Call {
     room: Room,
@@ -353,6 +364,7 @@ impl Call {
             encryption_type: EncryptionType::Gcm,
             key_provider,
         });
+        tls();
         let (livekit, events) = livekit::Room::connect(&url, &jwt, options)
             .await
             .map_err(|e| Error::Timeline(format!("LiveKit: {e}")))?;
@@ -807,5 +819,15 @@ impl MicTest {
             _microphone: microphone,
             _speakers: speakers,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn tls_has_a_crypto_provider() {
+        super::tls();
+        // What LiveKit's websocket does first, which panicked without one.
+        let _ = rustls::ClientConfig::builder();
     }
 }

@@ -26,6 +26,9 @@ blurhash = "0.2"
 # Calls: LiveKit's SDK over its WebRTC build, and RNNoise for the mic.
 nnnoiseless = "0.5"
 livekit = { version = "0.12", default-features = false, features = ["native", "rustls-tls-native-roots"] }
+# LiveKit's websocket asks rustls for its default crypto, which it can't
+# pick with both ring and aws-lc-rs compiled in; see calls::tls.
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
 getrandom = "0.3"
 # The code a new device shows for signing in from one already signed in.
 qrcode = { version = "0.14", default-features = false }

@@ -988,5 +988,14 @@ pub async fn logout(client: MiscordClient) -> anyhow::Result<()> {
 
 #[frb(init)]
 pub fn init_app() {
+    // Walking the stack for a panic's backtrace segfaults on Linux: the
+    // Flutter engine exports its own unwinder's `_Unwind_GetIP`, which
+    // libgcc's unwinder then calls. Without a backtrace a panic reaches
+    // Dart as an error instead of taking the app down. The bridge would
+    // turn them on; setting RUST_BACKTRACE yourself still wins.
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("RUST_BACKTRACE").is_none() {
+        std::env::set_var("RUST_BACKTRACE", "0");
+    }
     flutter_rust_bridge::setup_default_user_utils();
 }
