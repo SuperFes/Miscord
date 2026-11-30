@@ -82,7 +82,9 @@ What's missing before Miscord can replace another client for everyday chat.
         from the stored spaces (through categories)
   - [ ] Settings: quiet hours, keywords, default levels for DMs and group
         rooms
-  - [ ] Unread count in the window title and taskbar/dock badge
+  - [x] Unread count in the window title, "(3) Miscord", and on the
+        taskbar/dock icon where it shows one (Unity's launcher API: Plasma,
+        Dash to Dock, Plank): mentions, DM messages and invites
   - [ ] Server mute that also covers channels joined later (Matrix push
         rules are per room, so it's applied channel by channel for now)
   - [ ] Avatars in Linux notifications, reply and mark-read actions

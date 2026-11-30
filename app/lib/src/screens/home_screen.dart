@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../background.dart';
+import '../badge.dart';
 import '../clock.dart';
 import '../last_place.dart';
 import '../links.dart';
@@ -215,6 +216,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     _serversSub = widget.client.watchServers().listen((list) {
       setState(() => _list = list);
+      _badge.show(badgeCount(list));
       _presence.follow(#dms, [
         for (final dm in list.directMessages)
           if (dm.dmPartner case final partner? when !isGroupDm(dm)) partner,
@@ -267,6 +269,7 @@ class _HomeScreenState extends State<HomeScreen> {
       widget.client.setAway(away: _hidden || _idle.idle).catchError((Object e) => debugPrint('away: $e'));
   var _hidden = false;
   Timer? _statusEnds;
+  final _badge = UnreadBadge();
   late final InputIdle _idle;
 
   Future<void> _loadProfile() async {
@@ -681,6 +684,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _syncSub?.cancel();
     _reconnectingTimer?.cancel();
     _statusEnds?.cancel();
+    _badge.dispose();
     _securitySub?.cancel();
     _membersSwipe.dispose();
     _presence.dispose();
