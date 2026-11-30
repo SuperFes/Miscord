@@ -28,6 +28,7 @@ sealed class EntryContent with _$EntryContent {
     required MediaKind kind,
     required String filename,
     String? caption,
+    String? captionHtml,
     BigInt? size,
     String? sourceJson,
     int? width,

@@ -138,11 +138,11 @@ return unsupported(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String body,  String? html,  bool emote,  bool notice,  bool edited,  bool emojiOnly)?  text,TResult Function( MediaKind kind,  String filename,  String? caption,  BigInt? size,  String? sourceJson,  int? width,  int? height,  String? mimetype,  BigInt? durationMs,  String? thumbnailJson,  bool animated)?  media,TResult Function( String body,  String? sourceJson,  int? width,  int? height)?  sticker,TResult Function( String question)?  poll,TResult Function()?  redacted,TResult Function()?  unableToDecrypt,TResult Function( String text,  String? room)?  notice,TResult Function( String description)?  unsupported,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String body,  String? html,  bool emote,  bool notice,  bool edited,  bool emojiOnly)?  text,TResult Function( MediaKind kind,  String filename,  String? caption,  String? captionHtml,  BigInt? size,  String? sourceJson,  int? width,  int? height,  String? mimetype,  BigInt? durationMs,  String? thumbnailJson,  bool animated)?  media,TResult Function( String body,  String? sourceJson,  int? width,  int? height)?  sticker,TResult Function( String question)?  poll,TResult Function()?  redacted,TResult Function()?  unableToDecrypt,TResult Function( String text,  String? room)?  notice,TResult Function( String description)?  unsupported,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case EntryContent_Text() when text != null:
 return text(_that.body,_that.html,_that.emote,_that.notice,_that.edited,_that.emojiOnly);case EntryContent_Media() when media != null:
-return media(_that.kind,_that.filename,_that.caption,_that.size,_that.sourceJson,_that.width,_that.height,_that.mimetype,_that.durationMs,_that.thumbnailJson,_that.animated);case EntryContent_Sticker() when sticker != null:
+return media(_that.kind,_that.filename,_that.caption,_that.captionHtml,_that.size,_that.sourceJson,_that.width,_that.height,_that.mimetype,_that.durationMs,_that.thumbnailJson,_that.animated);case EntryContent_Sticker() when sticker != null:
 return sticker(_that.body,_that.sourceJson,_that.width,_that.height);case EntryContent_Poll() when poll != null:
 return poll(_that.question);case EntryContent_Redacted() when redacted != null:
 return redacted();case EntryContent_UnableToDecrypt() when unableToDecrypt != null:
@@ -166,11 +166,11 @@ return unsupported(_that.description);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String body,  String? html,  bool emote,  bool notice,  bool edited,  bool emojiOnly)  text,required TResult Function( MediaKind kind,  String filename,  String? caption,  BigInt? size,  String? sourceJson,  int? width,  int? height,  String? mimetype,  BigInt? durationMs,  String? thumbnailJson,  bool animated)  media,required TResult Function( String body,  String? sourceJson,  int? width,  int? height)  sticker,required TResult Function( String question)  poll,required TResult Function()  redacted,required TResult Function()  unableToDecrypt,required TResult Function( String text,  String? room)  notice,required TResult Function( String description)  unsupported,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String body,  String? html,  bool emote,  bool notice,  bool edited,  bool emojiOnly)  text,required TResult Function( MediaKind kind,  String filename,  String? caption,  String? captionHtml,  BigInt? size,  String? sourceJson,  int? width,  int? height,  String? mimetype,  BigInt? durationMs,  String? thumbnailJson,  bool animated)  media,required TResult Function( String body,  String? sourceJson,  int? width,  int? height)  sticker,required TResult Function( String question)  poll,required TResult Function()  redacted,required TResult Function()  unableToDecrypt,required TResult Function( String text,  String? room)  notice,required TResult Function( String description)  unsupported,}) {final _that = this;
 switch (_that) {
 case EntryContent_Text():
 return text(_that.body,_that.html,_that.emote,_that.notice,_that.edited,_that.emojiOnly);case EntryContent_Media():
-return media(_that.kind,_that.filename,_that.caption,_that.size,_that.sourceJson,_that.width,_that.height,_that.mimetype,_that.durationMs,_that.thumbnailJson,_that.animated);case EntryContent_Sticker():
+return media(_that.kind,_that.filename,_that.caption,_that.captionHtml,_that.size,_that.sourceJson,_that.width,_that.height,_that.mimetype,_that.durationMs,_that.thumbnailJson,_that.animated);case EntryContent_Sticker():
 return sticker(_that.body,_that.sourceJson,_that.width,_that.height);case EntryContent_Poll():
 return poll(_that.question);case EntryContent_Redacted():
 return redacted();case EntryContent_UnableToDecrypt():
@@ -190,11 +190,11 @@ return unsupported(_that.description);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String body,  String? html,  bool emote,  bool notice,  bool edited,  bool emojiOnly)?  text,TResult? Function( MediaKind kind,  String filename,  String? caption,  BigInt? size,  String? sourceJson,  int? width,  int? height,  String? mimetype,  BigInt? durationMs,  String? thumbnailJson,  bool animated)?  media,TResult? Function( String body,  String? sourceJson,  int? width,  int? height)?  sticker,TResult? Function( String question)?  poll,TResult? Function()?  redacted,TResult? Function()?  unableToDecrypt,TResult? Function( String text,  String? room)?  notice,TResult? Function( String description)?  unsupported,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String body,  String? html,  bool emote,  bool notice,  bool edited,  bool emojiOnly)?  text,TResult? Function( MediaKind kind,  String filename,  String? caption,  String? captionHtml,  BigInt? size,  String? sourceJson,  int? width,  int? height,  String? mimetype,  BigInt? durationMs,  String? thumbnailJson,  bool animated)?  media,TResult? Function( String body,  String? sourceJson,  int? width,  int? height)?  sticker,TResult? Function( String question)?  poll,TResult? Function()?  redacted,TResult? Function()?  unableToDecrypt,TResult? Function( String text,  String? room)?  notice,TResult? Function( String description)?  unsupported,}) {final _that = this;
 switch (_that) {
 case EntryContent_Text() when text != null:
 return text(_that.body,_that.html,_that.emote,_that.notice,_that.edited,_that.emojiOnly);case EntryContent_Media() when media != null:
-return media(_that.kind,_that.filename,_that.caption,_that.size,_that.sourceJson,_that.width,_that.height,_that.mimetype,_that.durationMs,_that.thumbnailJson,_that.animated);case EntryContent_Sticker() when sticker != null:
+return media(_that.kind,_that.filename,_that.caption,_that.captionHtml,_that.size,_that.sourceJson,_that.width,_that.height,_that.mimetype,_that.durationMs,_that.thumbnailJson,_that.animated);case EntryContent_Sticker() when sticker != null:
 return sticker(_that.body,_that.sourceJson,_that.width,_that.height);case EntryContent_Poll() when poll != null:
 return poll(_that.question);case EntryContent_Redacted() when redacted != null:
 return redacted();case EntryContent_UnableToDecrypt() when unableToDecrypt != null:
@@ -290,12 +290,13 @@ as bool,
 
 
 class EntryContent_Media extends EntryContent {
-  const EntryContent_Media({required this.kind, required this.filename, this.caption, this.size, this.sourceJson, this.width, this.height, this.mimetype, this.durationMs, this.thumbnailJson, required this.animated}): super._();
+  const EntryContent_Media({required this.kind, required this.filename, this.caption, this.captionHtml, this.size, this.sourceJson, this.width, this.height, this.mimetype, this.durationMs, this.thumbnailJson, required this.animated}): super._();
   
 
  final  MediaKind kind;
  final  String filename;
  final  String? caption;
+ final  String? captionHtml;
  final  BigInt? size;
  final  String? sourceJson;
  final  int? width;
@@ -315,18 +316,18 @@ $EntryContent_MediaCopyWith<EntryContent_Media> get copyWith => _$EntryContent_M
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is EntryContent_Media&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.filename, filename) || other.filename == filename)&&(identical(other.caption, caption) || other.caption == caption)&&(identical(other.size, size) || other.size == size)&&(identical(other.sourceJson, sourceJson) || other.sourceJson == sourceJson)&&(identical(other.width, width) || other.width == width)&&(identical(other.height, height) || other.height == height)&&(identical(other.mimetype, mimetype) || other.mimetype == mimetype)&&(identical(other.durationMs, durationMs) || other.durationMs == durationMs)&&(identical(other.thumbnailJson, thumbnailJson) || other.thumbnailJson == thumbnailJson)&&(identical(other.animated, animated) || other.animated == animated));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is EntryContent_Media&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.filename, filename) || other.filename == filename)&&(identical(other.caption, caption) || other.caption == caption)&&(identical(other.captionHtml, captionHtml) || other.captionHtml == captionHtml)&&(identical(other.size, size) || other.size == size)&&(identical(other.sourceJson, sourceJson) || other.sourceJson == sourceJson)&&(identical(other.width, width) || other.width == width)&&(identical(other.height, height) || other.height == height)&&(identical(other.mimetype, mimetype) || other.mimetype == mimetype)&&(identical(other.durationMs, durationMs) || other.durationMs == durationMs)&&(identical(other.thumbnailJson, thumbnailJson) || other.thumbnailJson == thumbnailJson)&&(identical(other.animated, animated) || other.animated == animated));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,kind,filename,caption,size,sourceJson,width,height,mimetype,durationMs,thumbnailJson,animated);
+    return Object.hash(runtimeType,kind,filename,caption,captionHtml,size,sourceJson,width,height,mimetype,durationMs,thumbnailJson,animated);
 }
 
 @override
 String toString() {
-    return 'EntryContent.media(kind: $kind, filename: $filename, caption: $caption, size: $size, sourceJson: $sourceJson, width: $width, height: $height, mimetype: $mimetype, durationMs: $durationMs, thumbnailJson: $thumbnailJson, animated: $animated)';
+    return 'EntryContent.media(kind: $kind, filename: $filename, caption: $caption, captionHtml: $captionHtml, size: $size, sourceJson: $sourceJson, width: $width, height: $height, mimetype: $mimetype, durationMs: $durationMs, thumbnailJson: $thumbnailJson, animated: $animated)';
 }
 
 
@@ -337,7 +338,7 @@ abstract mixin class $EntryContent_MediaCopyWith<$Res> implements $EntryContentC
   factory $EntryContent_MediaCopyWith(EntryContent_Media value, $Res Function(EntryContent_Media) _then) = _$EntryContent_MediaCopyWithImpl;
 @useResult
 $Res call({
- MediaKind kind, String filename, String? caption, BigInt? size, String? sourceJson, int? width, int? height, String? mimetype, BigInt? durationMs, String? thumbnailJson, bool animated
+ MediaKind kind, String filename, String? caption, String? captionHtml, BigInt? size, String? sourceJson, int? width, int? height, String? mimetype, BigInt? durationMs, String? thumbnailJson, bool animated
 });
 
 
@@ -354,11 +355,12 @@ class _$EntryContent_MediaCopyWithImpl<$Res>
 
 /// Create a copy of EntryContent
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? kind = null,Object? filename = null,Object? caption = freezed,Object? size = freezed,Object? sourceJson = freezed,Object? width = freezed,Object? height = freezed,Object? mimetype = freezed,Object? durationMs = freezed,Object? thumbnailJson = freezed,Object? animated = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? kind = null,Object? filename = null,Object? caption = freezed,Object? captionHtml = freezed,Object? size = freezed,Object? sourceJson = freezed,Object? width = freezed,Object? height = freezed,Object? mimetype = freezed,Object? durationMs = freezed,Object? thumbnailJson = freezed,Object? animated = null,}) {
   return _then(EntryContent_Media(
 kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
 as MediaKind,filename: null == filename ? _self.filename : filename // ignore: cast_nullable_to_non_nullable
 as String,caption: freezed == caption ? _self.caption : caption // ignore: cast_nullable_to_non_nullable
+as String?,captionHtml: freezed == captionHtml ? _self.captionHtml : captionHtml // ignore: cast_nullable_to_non_nullable
 as String?,size: freezed == size ? _self.size : size // ignore: cast_nullable_to_non_nullable
 as BigInt?,sourceJson: freezed == sourceJson ? _self.sourceJson : sourceJson // ignore: cast_nullable_to_non_nullable
 as String?,width: freezed == width ? _self.width : width // ignore: cast_nullable_to_non_nullable

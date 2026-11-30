@@ -91,6 +91,8 @@ pub enum EntryContent {
         filename: String,
         /// Text sent with the file, in Markdown-ish plain text.
         caption: Option<String>,
+        /// The caption's HTML, where its mentions' links are.
+        caption_html: Option<String>,
         /// Bytes, when the sender said.
         size: Option<u64>,
         /// Serialized [`MediaSource`], to download (and decrypt) the file later.
@@ -379,6 +381,7 @@ pub(crate) fn summary(content: &TimelineItemContent, who: &str) -> String {
 struct MediaParts<'a> {
     filename: &'a str,
     caption: Option<&'a str>,
+    caption_html: Option<&'a matrix_sdk::ruma::events::room::message::FormattedBody>,
     source: &'a MediaSource,
     bytes: Option<UInt>,
     dims: Option<(u32, u32)>,
@@ -393,6 +396,12 @@ fn media(kind: MediaKind, m: MediaParts<'_>) -> EntryContent {
         kind,
         filename: m.filename.to_owned(),
         caption: m.caption.map(str::to_owned),
+        // The formatted caption only counts with a caption to go with it.
+        caption_html: m
+            .caption
+            .and(m.caption_html)
+            .filter(|f| f.format == MessageFormat::Html)
+            .map(|f| f.body.clone()),
         size: m.bytes.map(u64::from),
         source_json: serde_json::to_string(m.source).ok(),
         width: m.dims.map(|s| s.0),
@@ -436,6 +445,7 @@ fn content(content: &TimelineItemContent, emoji_only: bool, who: &str) -> EntryC
                         MediaParts {
                             filename: i.filename(),
                             caption: i.caption(),
+                            caption_html: i.formatted_caption(),
                             source: &i.source,
                             bytes: i.info.as_ref().and_then(|i| i.size),
                             dims: i.info.as_ref().and_then(|i| dims(i.width, i.height)),
@@ -450,6 +460,7 @@ fn content(content: &TimelineItemContent, emoji_only: bool, who: &str) -> EntryC
                         MediaParts {
                             filename: v.filename(),
                             caption: v.caption(),
+                            caption_html: v.formatted_caption(),
                             source: &v.source,
                             bytes: v.info.as_ref().and_then(|i| i.size),
                             dims: v.info.as_ref().and_then(|i| dims(i.width, i.height)),
@@ -464,6 +475,7 @@ fn content(content: &TimelineItemContent, emoji_only: bool, who: &str) -> EntryC
                         MediaParts {
                             filename: a.filename(),
                             caption: a.caption(),
+                            caption_html: a.formatted_caption(),
                             source: &a.source,
                             bytes: a.info.as_ref().and_then(|i| i.size),
                             dims: None,
@@ -478,6 +490,7 @@ fn content(content: &TimelineItemContent, emoji_only: bool, who: &str) -> EntryC
                         MediaParts {
                             filename: f.filename(),
                             caption: f.caption(),
+                            caption_html: f.formatted_caption(),
                             source: &f.source,
                             bytes: f.info.as_ref().and_then(|i| i.size),
                             dims: None,

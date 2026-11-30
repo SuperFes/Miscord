@@ -50,7 +50,7 @@ What's missing before Miscord can replace another client for everyday chat.
         whose power level may notify the room, sent as `m.mentions.room`
         and drawn as a pill
   - [x] Keeping mentions when editing a message
-  - [ ] Mention pills in captions
+  - [x] Mention pills (and custom emoji) in captions
 - [x] **Link previews** via the homeserver's URL preview API: Discord-style
       cards (big image for wide pictures, thumbnail otherwise), up to three
       per message, `<url>` for none. Off in encrypted rooms (the homeserver

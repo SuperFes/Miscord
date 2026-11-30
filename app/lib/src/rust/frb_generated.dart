@@ -4939,14 +4939,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           kind: dco_decode_media_kind(raw[1]),
           filename: dco_decode_String(raw[2]),
           caption: dco_decode_opt_String(raw[3]),
-          size: dco_decode_opt_box_autoadd_u_64(raw[4]),
-          sourceJson: dco_decode_opt_String(raw[5]),
-          width: dco_decode_opt_box_autoadd_u_32(raw[6]),
-          height: dco_decode_opt_box_autoadd_u_32(raw[7]),
-          mimetype: dco_decode_opt_String(raw[8]),
-          durationMs: dco_decode_opt_box_autoadd_u_64(raw[9]),
-          thumbnailJson: dco_decode_opt_String(raw[10]),
-          animated: dco_decode_bool(raw[11]),
+          captionHtml: dco_decode_opt_String(raw[4]),
+          size: dco_decode_opt_box_autoadd_u_64(raw[5]),
+          sourceJson: dco_decode_opt_String(raw[6]),
+          width: dco_decode_opt_box_autoadd_u_32(raw[7]),
+          height: dco_decode_opt_box_autoadd_u_32(raw[8]),
+          mimetype: dco_decode_opt_String(raw[9]),
+          durationMs: dco_decode_opt_box_autoadd_u_64(raw[10]),
+          thumbnailJson: dco_decode_opt_String(raw[11]),
+          animated: dco_decode_bool(raw[12]),
         );
       case 2:
         return EntryContent_Sticker(
@@ -6569,6 +6570,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         var var_kind = sse_decode_media_kind(deserializer);
         var var_filename = sse_decode_String(deserializer);
         var var_caption = sse_decode_opt_String(deserializer);
+        var var_captionHtml = sse_decode_opt_String(deserializer);
         var var_size = sse_decode_opt_box_autoadd_u_64(deserializer);
         var var_sourceJson = sse_decode_opt_String(deserializer);
         var var_width = sse_decode_opt_box_autoadd_u_32(deserializer);
@@ -6581,6 +6583,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           kind: var_kind,
           filename: var_filename,
           caption: var_caption,
+          captionHtml: var_captionHtml,
           size: var_size,
           sourceJson: var_sourceJson,
           width: var_width,
@@ -8603,6 +8606,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         kind: final kind,
         filename: final filename,
         caption: final caption,
+        captionHtml: final captionHtml,
         size: final size,
         sourceJson: final sourceJson,
         width: final width,
@@ -8616,6 +8620,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_media_kind(kind, serializer);
         sse_encode_String(filename, serializer);
         sse_encode_opt_String(caption, serializer);
+        sse_encode_opt_String(captionHtml, serializer);
         sse_encode_opt_box_autoadd_u_64(size, serializer);
         sse_encode_opt_String(sourceJson, serializer);
         sse_encode_opt_box_autoadd_u_32(width, serializer);

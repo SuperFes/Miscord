@@ -65,6 +65,40 @@ class _LinkingClient extends FakeClient {
   Future<void> joinRoom({required String room, required List<String> via}) async => joined.add(room);
 }
 
+/// A channel whose one message is a file with a caption that mentions
+/// someone.
+class _CaptionClient extends _LinkingClient {
+  @override
+  Future<RoomTimeline> openTimeline({required String roomId, required TimelineKind kind, String? thread}) async =>
+      FakeTimeline([
+        TimelineEntry.event(
+          EventEntry(
+            id: const ItemId.event(r'$notes'),
+            sender: '@kai:example.org',
+            senderName: 'Kai',
+            timestampMs: BigInt.from(DateTime.now().millisecondsSinceEpoch),
+            isOwn: false,
+            editable: false,
+            canReply: true,
+            highlighted: false,
+            content: EntryContent.media(
+              kind: MediaKind.file,
+              filename: 'notes.pdf',
+              caption: 'Notes for Theo',
+              captionHtml: 'Notes for <a href="https://matrix.to/#/@theo:example.org">Theo</a>',
+              size: BigInt.from(2431000),
+              sourceJson: '"mxc://example.org/notes"',
+              mimetype: 'application/pdf',
+              animated: false,
+            ),
+            reactions: const [],
+            sendState: const SendState.sent(),
+            readBy: const [],
+          ),
+        ),
+      ]);
+}
+
 Future<void> _open(WidgetTester tester, FakeClient client) async {
   tester.view.physicalSize = const Size(1440, 900);
   tester.view.devicePixelRatio = 1;
@@ -108,6 +142,13 @@ Future<void> _settle(WidgetTester tester) async {
 void main() {
   testWidgets('a mention of someone opens their card in Miscord', (tester) async {
     await _open(tester, _LinkingClient());
+    await _tapText(tester, '@Theo');
+    await _settle(tester);
+    expect(find.byType(ProfileCardView), findsOneWidget);
+  });
+
+  testWidgets('a mention in a caption is a pill too', (tester) async {
+    await _open(tester, _CaptionClient());
     await _tapText(tester, '@Theo');
     await _settle(tester);
     expect(find.byType(ProfileCardView), findsOneWidget);

@@ -634,6 +634,44 @@ class _Content extends StatelessWidget {
   final String name;
   final MessageActions actions;
 
+  /// [data] as Markdown, with the custom emoji, mentions and masked links
+  /// that the [html] body has and the plain [body] only names.
+  Widget _markdown(BuildContext context, String data, {required String body, String? html, required TextStyle style}) {
+    final c = context.colors;
+    final emotes = htmlEmotes(html);
+    final mentions = [...htmlMentions(html), ...roomMentions(body)];
+    final masked = maskedLinks(html, body);
+    return MarkdownBody(
+      data: data,
+      // Touch screens long-press for the message menu (it has "Copy text").
+      selectable: !touchPlatform(context),
+      // The package's default menu comes from Flutter's material library,
+      // which finds no localizations under material_ui's MaterialApp.
+      contextMenuBuilder: (context, state) => AdaptiveTextSelectionToolbar.editableText(editableTextState: state),
+      softLineBreak: true,
+      extensionSet: messageMarkdown,
+      inlineSyntaxes: [
+        if (emotes.isNotEmpty) EmoteSyntax(emotes),
+        if (mentions.isNotEmpty) MentionSyntax(mentions),
+        if (masked.isNotEmpty) MaskedLinkSyntax(masked),
+      ],
+      builders: {
+        // Only custom emoji: big, like jumbo emoji.
+        'emote': EmoteBuilder(size: onlyEmotes(body, emotes) ? 48 : 22),
+        'mention': MentionBuilder(
+          colors: c,
+          userName: (id) => actions.memberOf?.call(id)?.name,
+          roomName: actions.roomName,
+          onTap: (target) => actions.openLink(context, matrixToUrl(target)),
+        ),
+      },
+      onTapLink: (text, href, _) {
+        if (href != null) actions.openLink(context, href, text: text);
+      },
+      styleSheet: _markdownStyle(context, style),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -654,44 +692,18 @@ class _Content extends StatelessWidget {
           );
         }
         final text = emote ? '_${name}_ $body' : body;
-        final emotes = htmlEmotes(html);
-        final mentions = [...htmlMentions(html), ...roomMentions(body)];
-        final masked = maskedLinks(html, body);
         final previews = actions.linkPreviews
             ? previewUrls(body, extra: [for (final a in htmlAnchors(html)) a.href])
             : const <String>[];
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            MarkdownBody(
-              data: text,
-              // Touch screens long-press for the message menu (it has "Copy text").
-              selectable: !touchPlatform(context),
-              // The package's default menu comes from Flutter's material library,
-              // which finds no localizations under material_ui's MaterialApp.
-              contextMenuBuilder: (context, state) =>
-                  AdaptiveTextSelectionToolbar.editableText(editableTextState: state),
-              softLineBreak: true,
-              extensionSet: messageMarkdown,
-              inlineSyntaxes: [
-                if (emotes.isNotEmpty) EmoteSyntax(emotes),
-                if (mentions.isNotEmpty) MentionSyntax(mentions),
-                if (masked.isNotEmpty) MaskedLinkSyntax(masked),
-              ],
-              builders: {
-                // Only custom emoji: big, like jumbo emoji.
-                'emote': EmoteBuilder(size: onlyEmotes(body, emotes) ? 48 : 22),
-                'mention': MentionBuilder(
-                  colors: c,
-                  userName: (id) => actions.memberOf?.call(id)?.name,
-                  roomName: actions.roomName,
-                  onTap: (target) => actions.openLink(context, matrixToUrl(target)),
-                ),
-              },
-              onTapLink: (text, href, _) {
-                if (href != null) actions.openLink(context, href, text: text);
-              },
-              styleSheet: _markdownStyle(context, notice ? base.copyWith(color: c.textMuted) : base),
+            _markdown(
+              context,
+              text,
+              body: body,
+              html: html,
+              style: notice ? base.copyWith(color: c.textMuted) : base,
             ),
             ?edit,
             if (previews.isNotEmpty) LinkPreviews(urls: previews, onOpen: (url) => actions.openLink(context, url)),
@@ -701,6 +713,7 @@ class _Content extends StatelessWidget {
         :final kind,
         :final filename,
         :final caption,
+        :final captionHtml,
         :final size,
         :final sourceJson,
         :final width,
@@ -723,21 +736,7 @@ class _Content extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            MarkdownBody(
-              data: caption,
-              // Touch screens long-press for the message menu (it has "Copy text").
-              selectable: !touchPlatform(context),
-              // The package's default menu comes from Flutter's material library,
-              // which finds no localizations under material_ui's MaterialApp.
-              contextMenuBuilder: (context, state) =>
-                  AdaptiveTextSelectionToolbar.editableText(editableTextState: state),
-              softLineBreak: true,
-              extensionSet: messageMarkdown,
-              onTapLink: (text, href, _) {
-                if (href != null) actions.openLink(context, href, text: text);
-              },
-              styleSheet: _markdownStyle(context, base),
-            ),
+            _markdown(context, caption, body: caption, html: captionHtml, style: base),
             attachment,
           ],
         );

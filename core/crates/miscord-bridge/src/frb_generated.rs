@@ -8601,6 +8601,7 @@ impl SseDecode for crate::api::timeline_types::EntryContent {
                     <crate::api::timeline_types::MediaKind>::sse_decode(deserializer);
                 let mut var_filename = <String>::sse_decode(deserializer);
                 let mut var_caption = <Option<String>>::sse_decode(deserializer);
+                let mut var_captionHtml = <Option<String>>::sse_decode(deserializer);
                 let mut var_size = <Option<u64>>::sse_decode(deserializer);
                 let mut var_sourceJson = <Option<String>>::sse_decode(deserializer);
                 let mut var_width = <Option<u32>>::sse_decode(deserializer);
@@ -8613,6 +8614,7 @@ impl SseDecode for crate::api::timeline_types::EntryContent {
                     kind: var_kind,
                     filename: var_filename,
                     caption: var_caption,
+                    caption_html: var_captionHtml,
                     size: var_size,
                     source_json: var_sourceJson,
                     width: var_width,
@@ -11433,6 +11435,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::EntryContent 
                 kind,
                 filename,
                 caption,
+                caption_html,
                 size,
                 source_json,
                 width,
@@ -11446,6 +11449,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::EntryContent 
                 kind.into_into_dart().into_dart(),
                 filename.into_into_dart().into_dart(),
                 caption.into_into_dart().into_dart(),
+                caption_html.into_into_dart().into_dart(),
                 size.into_into_dart().into_dart(),
                 source_json.into_into_dart().into_dart(),
                 width.into_into_dart().into_dart(),
@@ -13340,6 +13344,7 @@ impl SseEncode for crate::api::timeline_types::EntryContent {
                 kind,
                 filename,
                 caption,
+                caption_html,
                 size,
                 source_json,
                 width,
@@ -13353,6 +13358,7 @@ impl SseEncode for crate::api::timeline_types::EntryContent {
                 <crate::api::timeline_types::MediaKind>::sse_encode(kind, serializer);
                 <String>::sse_encode(filename, serializer);
                 <Option<String>>::sse_encode(caption, serializer);
+                <Option<String>>::sse_encode(caption_html, serializer);
                 <Option<u64>>::sse_encode(size, serializer);
                 <Option<String>>::sse_encode(source_json, serializer);
                 <Option<u32>>::sse_encode(width, serializer);
