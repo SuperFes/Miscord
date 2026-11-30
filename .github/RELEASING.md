@@ -4,6 +4,7 @@
 
 - `Miscord-<version>-x86_64.AppImage` and `Miscord-<version>-aarch64.AppImage`
 - `Miscord-<version>-android-{arm64-v8a,armeabi-v7a,x86_64,universal}.apk`
+- `Miscord-<version>-windows-x64.zip`: unzip anywhere and run `miscord.exe`
 - `SHA256SUMS`
 
 ## Cutting a release
@@ -68,3 +69,11 @@ bringing along libmpv, libsecret and the GTK stack. It is built on
 Ubuntu 22.04 so it runs on distros with glibc 2.35 or newer. The
 keychain needs a Secret Service (GNOME Keyring, KWallet 6, KeePassXC…)
 running on the host.
+
+## Windows
+
+`flutter build windows --release` on GitHub's Windows runner, zipped as
+it comes out of `build/windows/x64/runner/Release`. Voice calls have no
+sound there yet (`cfg(voice)` is Linux and Android), spell checking finds
+no Hunspell dictionaries unless `DICPATH` points at some, and the zip
+isn't code-signed, so SmartScreen warns on first run.

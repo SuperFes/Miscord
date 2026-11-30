@@ -164,10 +164,59 @@ jobs:
           path: app/build/apk/*.apk
           if-no-files-found: error
 
+  windows:
+    name: Windows (x64)
+    runs-on: windows-2025
+    defaults:
+      run:
+        working-directory: app
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Version
+        id: version
+        run: ../.github/version.sh >> "$GITHUB_OUTPUT"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Rust build cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            app/build/windows/x64/plugins/miscord_bridge/cargokit_build
+          key: rust-windows-${{ hashFiles('core/Cargo.lock') }}
+          restore-keys: rust-windows-
+
+      - run: flutter config --no-analytics --enable-windows-desktop
+      - run: flutter build windows --release --build-name "${{ steps.version.outputs.build_name }}" --build-number "${{ github.run_number }}"
+
+      # The folder Flutter builds, zipped: unzip anywhere and run
+      # miscord.exe. An installer comes later.
+      - name: Package
+        shell: pwsh
+        run: |
+          $version = "${{ steps.version.outputs.version }}"
+          New-Item -ItemType Directory -Force build/dist | Out-Null
+          Copy-Item -Recurse build/windows/x64/runner/Release "build/dist/Miscord-$version"
+          Compress-Archive -Path "build/dist/Miscord-$version" -DestinationPath "build/Miscord-$version-windows-x64.zip"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-x64
+          path: app/build/Miscord-*-windows-x64.zip
+          if-no-files-found: error
+
   release:
     name: Draft release
     if: github.ref_type == 'tag'
-    needs: [appimage, android]
+    needs: [appimage, android, windows]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
