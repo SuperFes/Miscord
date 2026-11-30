@@ -124,9 +124,9 @@ pub async fn defaults(settings: &NotificationSettings) -> NotifyDefaults {
 /// can't be mute (push rules have no such default), so mute means mentions
 /// only.
 pub async fn set_default_level(settings: &NotificationSettings, direct: bool, new: NotifyLevel) -> Result<()> {
-    use matrix_sdk::ruma::push::{Action, PredefinedUnderrideRuleId as Rule, Tweak};
+    use matrix_sdk::ruma::push::{Action, PredefinedUnderrideRuleId as Rule, SoundTweakValue, Tweak};
     let actions = match new {
-        NotifyLevel::All => vec![Action::Notify, Action::SetTweak(Tweak::Sound("default".into()))],
+        NotifyLevel::All => vec![Action::Notify, Action::SetTweak(Tweak::Sound(SoundTweakValue::Default))],
         NotifyLevel::Mentions | NotifyLevel::Mute => vec![],
     };
     let (rooms, poll) = match direct {
@@ -146,15 +146,27 @@ pub async fn set_default_level(settings: &NotificationSettings, direct: bool, ne
 }
 
 /// Makes these the words that notify like a mention, adding and removing
-/// keyword rules to match.
-pub async fn set_keywords(settings: &NotificationSettings, keywords: &[String]) -> Result<()> {
+/// keyword rules to match. matrix-sdk's rules only notify; ours highlight
+/// too, as Element's do, so they reach the mentions inbox.
+pub async fn set_keywords(client: &Client, settings: &NotificationSettings, keywords: &[String]) -> Result<()> {
+    use matrix_sdk::ruma::api::client::push::{RuleKind, set_pushrule_actions};
+    use matrix_sdk::ruma::push::{Action, HighlightTweakValue, SoundTweakValue, Tweak};
     let want: Vec<String> = keywords.iter().map(|k| k.trim().to_owned()).filter(|k| !k.is_empty()).collect();
     let have = settings.enabled_keywords().await;
     for gone in have.iter().filter(|k| !want.contains(k)) {
         settings.remove_keyword(gone).await.map_err(|e| Error::Notifications(e.to_string()))?;
     }
     for new in want.into_iter().filter(|k| !have.contains(k)) {
-        settings.add_keyword(new).await.map_err(|e| Error::Notifications(e.to_string()))?;
+        settings.add_keyword(new.clone()).await.map_err(|e| Error::Notifications(e.to_string()))?;
+        let actions = vec![
+            Action::Notify,
+            Action::SetTweak(Tweak::Sound(SoundTweakValue::Default)),
+            Action::SetTweak(Tweak::Highlight(HighlightTweakValue::Yes)),
+        ];
+        let request = set_pushrule_actions::v3::Request::new(RuleKind::Content, new.clone(), actions);
+        if let Err(e) = client.send(request).await {
+            debug!("keyword {new} notifies without highlighting: {e}");
+        }
     }
     Ok(())
 }

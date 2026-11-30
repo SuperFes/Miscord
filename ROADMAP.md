@@ -81,9 +81,8 @@ What's missing before Miscord can replace another client for everyday chat.
   - [x] Show server and channel names in background notifications, found
         from the stored spaces (through categories)
   - [x] Settings: quiet hours (per device), keywords, default levels for
-        DMs and group rooms (push rules, so other Matrix apps follow them)
-    - [ ] Keywords as highlights, so they reach the mentions inbox
-          (matrix-sdk's keyword rules only notify)
+        DMs and group rooms (push rules, so other Matrix apps follow them);
+        keywords highlight, so they reach the mentions inbox
   - [x] Unread count in the window title, "(3) Miscord", and on the
         taskbar/dock icon where it shows one (Unity's launcher API: Plasma,
         Dash to Dock, Plank): mentions, DM messages and invites

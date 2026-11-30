@@ -703,7 +703,7 @@ impl Session {
     }
 
     pub async fn set_notify_keywords(&self, keywords: &[String]) -> Result<()> {
-        crate::notifications::set_keywords(self.notification_settings().await, keywords).await
+        crate::notifications::set_keywords(&self.client, self.notification_settings().await, keywords).await
     }
 
     /// Mark a room read up to its newest message.

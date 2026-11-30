@@ -1204,7 +1204,7 @@ async fn background_notifications_name_the_server() {
 }
 
 /// Default levels and keywords are push rules: with DMs at mentions only,
-/// a keyword still notifies.
+/// a keyword still notifies, as a mention.
 #[tokio::test(flavor = "multi_thread")]
 async fn notify_defaults_and_keywords() {
     use miscord_model::spaces::NotifyLevel;
@@ -1233,7 +1233,7 @@ async fn notify_defaults_and_keywords() {
     chat.send(RoomMessageEventContent::text_plain("just chatting")).await.unwrap();
     chat.send(RoomMessageEventContent::text_plain("pineapple on pizza?")).await.unwrap();
     let found = session.background_check(Duration::from_secs(20)).await.unwrap();
-    assert_eq!(found.iter().map(|n| n.body.as_str()).collect::<Vec<_>>(), ["pineapple on pizza?"]);
+    assert_eq!(found.iter().map(|n| (n.body.as_str(), n.highlight)).collect::<Vec<_>>(), [("pineapple on pizza?", true)]);
 
     // And back.
     session.set_notify_keywords(&[]).await.unwrap();
