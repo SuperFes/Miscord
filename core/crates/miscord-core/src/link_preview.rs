@@ -35,6 +35,53 @@ pub struct LinkPreview {
 /// [MSC4095]: https://github.com/matrix-org/matrix-spec-proposals/pull/4095
 pub const BUNDLED: &str = "com.beeper.linkpreviews";
 
+/// The web links in a message to preview: up to three, each once, leaving
+/// out ones in angle brackets, which is how Discord says "no preview".
+pub fn urls_to_preview(markdown: &str) -> Vec<String> {
+    let mut found: Vec<String> = Vec::new();
+    let mut rest = markdown;
+    let mut offset = 0;
+    while let Some(at) = rest.find("http://").into_iter().chain(rest.find("https://")).min() {
+        let start = offset + at;
+        let link = &markdown[start..];
+        let end = link.find(|c: char| c.is_whitespace() || "<>()[]\"'`".contains(c)).unwrap_or(link.len());
+        let url = link[..end].trim_end_matches(['.', ',', '!', '?', ';', ':']);
+        let suppressed = markdown[..start].ends_with('<');
+        if !suppressed && is_web(url) && !found.iter().any(|f| f == url) {
+            found.push(url.to_owned());
+        }
+        if found.len() == 3 {
+            break;
+        }
+        offset = start + end.max(1);
+        rest = &markdown[offset..];
+    }
+    found
+}
+
+/// A preview as senders bundle it in their message ([`BUNDLED`]).
+pub fn to_bundle(preview: &LinkPreview) -> Value {
+    let mut fields = serde_json::Map::new();
+    fields.insert("matched_url".into(), preview.url.clone().into());
+    for (key, value) in [
+        ("og:title", &preview.title),
+        ("og:description", &preview.description),
+        ("og:site_name", &preview.site_name),
+        ("og:image", &preview.image),
+    ] {
+        if let Some(value) = value {
+            fields.insert(key.into(), value.clone().into());
+        }
+    }
+    if let Some(w) = preview.image_width {
+        fields.insert("og:image:width".into(), w.into());
+    }
+    if let Some(h) = preview.image_height {
+        fields.insert("og:image:height".into(), h.into());
+    }
+    Value::Object(fields)
+}
+
 /// The previews bundled in a message's `content`: `None` when there are
 /// none, `Some(empty)` when the sender removed them.
 pub fn bundled(content: &Value) -> Option<Vec<LinkPreview>> {
@@ -267,6 +314,27 @@ mod tests {
             parse("https://a.org", &json!({ "og:image": "https://cdn.a.org/i.png" })),
             None
         );
+    }
+
+    #[test]
+    fn links_to_preview_skip_angle_brackets_and_repeats() {
+        let text = "see https://a.example/x, and <https://b.example> or [docs](https://c.example/d). \
+                    again https://a.example/x and https://e.example and https://f.example";
+        assert_eq!(urls_to_preview(text), ["https://a.example/x", "https://c.example/d", "https://e.example"]);
+        assert!(urls_to_preview("no links, just http:// alone").is_empty());
+    }
+
+    #[test]
+    fn bundles_read_back_as_they_were() {
+        let preview = LinkPreview {
+            url: "https://a.example".into(),
+            title: Some("A".into()),
+            image: Some("mxc://hs/i".into()),
+            image_width: Some(640),
+            ..Default::default()
+        };
+        let content = serde_json::json!({ BUNDLED: [to_bundle(&preview)] });
+        assert_eq!(bundled(&content), Some(vec![preview]));
     }
 
     #[test]

@@ -78,7 +78,9 @@ What's missing before Miscord can replace another client for everyday chat.
         encrypted images too, without asking the homeserver about the link);
         senders remove the previews from their message (Discord's ✕ on an
         embed, "Remove embeds" on phones) with an edit carrying an empty list
-  - [ ] Bundle our own previews when sending
+  - [x] Bundle our own previews when sending, where previews are allowed
+        (up to two seconds' wait for the homeserver; not on replies or in
+        threads yet)
 - [x] **Notifications** while Miscord is running: system notifications on
       desktop and Android ("Mira (#general, Nerd Haven)"), conversation-style
       on Android with separate channels for DMs, mentions, messages and
@@ -107,8 +109,9 @@ What's missing before Miscord can replace another client for everyday chat.
         channels without a rule of their own)
   - [x] Avatars in Linux notifications, Reply (opens the room) and Mark as
         read actions
-  - [ ] Inline replies from notifications (KDE's `inline-reply`, Android's
-        RemoteInput) and the actions on Android
+  - [x] Reply (typed in the notification) and Mark as read on Android,
+        with the app open or closed (a closed app answers in the background)
+  - [ ] Inline replies in Linux notifications (KDE's `inline-reply`)
   - [ ] Move to flutter_local_notifications 23 (needs Android SDK 37)
 - [x] **Invites**: listed under Home with accept / decline, opened as a
       preview (who invited you, topic); accepting a server joins its

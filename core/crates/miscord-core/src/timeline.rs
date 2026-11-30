@@ -827,11 +827,42 @@ impl RoomTimeline {
     /// are `matrix.to` links; see [`compose`].
     pub async fn send(&self, markdown: &str, reply_to: Option<&str>, emotes: &Emotes) -> Result<()> {
         let content = message(markdown, emotes);
+        // Previews go along where they're allowed, so other clients needn't
+        // ask their homeservers about the links. Replies and threads need
+        // relations the raw send can't add.
+        if reply_to.is_none() && self.thread.is_none() {
+            let urls = crate::link_preview::urls_to_preview(markdown);
+            if !urls.is_empty() && self.previews_allowed().await {
+                return self.send_with_previews(content, &urls).await;
+            }
+        }
         let result = match reply_to {
             Some(event_id) => self.timeline.send_reply(content, OwnedEventId::try_from(event_id)?).await,
             None => self.timeline.send(content.with_relation(None).into()).await,
         };
         result.map(|_| ()).map_err(|e| Error::Timeline(e.to_string()))
+    }
+
+    /// Sends `content` with previews of `urls` bundled ([MSC4095]), asking
+    /// the homeserver for them for a moment at most: a slow page goes without.
+    ///
+    /// [MSC4095]: https://github.com/matrix-org/matrix-spec-proposals/pull/4095
+    async fn send_with_previews(&self, content: RoomMessageEventContentWithoutRelation, urls: &[String]) -> Result<()> {
+        let room = self.timeline.room();
+        let client = room.client();
+        let fetches = urls.iter().map(|url| crate::link_preview::fetch(&client, url));
+        let previews = tokio::time::timeout(std::time::Duration::from_secs(2), futures_util::future::join_all(fetches))
+            .await
+            .unwrap_or_default();
+        let bundle: Vec<serde_json::Value> =
+            previews.into_iter().flatten().flatten().map(|p| crate::link_preview::to_bundle(&p)).collect();
+        let mut json = serde_json::to_value(content.with_relation(None))?;
+        if !bundle.is_empty() {
+            json[crate::link_preview::BUNDLED] = serde_json::Value::Array(bundle);
+        }
+        let raw = matrix_sdk::ruma::serde::Raw::new(&json)?.cast_unchecked();
+        room.send_queue().send_raw(raw, "m.room.message".into()).await.map_err(|e| Error::Timeline(e.to_string()))?;
+        Ok(())
     }
 
     /// Upload a file and send it, with an optional Markdown caption. The

@@ -2722,3 +2722,30 @@ async fn qr_login_without_oauth_fails_at_once() {
     assert!(result.expect("it gave up rather than waiting").is_err());
     assert!(steps.lock().unwrap().is_empty(), "no code to show");
 }
+
+/// A message with a link goes out through the send queue with its previews
+/// bundled where they're allowed; the test homeserver has no previews, so
+/// it goes without, but it still shows straight away and arrives.
+#[tokio::test(flavor = "multi_thread")]
+async fn messages_with_links_still_send() {
+    use miscord_core::timeline::{EntryContent, SendState, TimelineEntry, TimelineKind};
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "linker2").await;
+    let room_id = create_room(&owner, "links out", false, &[]).await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), false).await;
+    wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == room_id.as_str())).await;
+    let timeline = session.timeline(room_id.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    assert!(timeline.previews_allowed().await);
+    timeline.send("read https://example.org/post", None, &Default::default()).await.unwrap();
+    wait_for_entries(&timeline, "the message sent", |entries| {
+        entries.iter().any(|e| match e {
+            TimelineEntry::Event(e) => {
+                matches!(&e.content, EntryContent::Text { body, .. } if body == "read https://example.org/post")
+                    && matches!(e.send_state, SendState::Sent)
+                    && e.bundled_previews.is_none()
+            }
+            _ => false,
+        })
+    })
+    .await;
+}

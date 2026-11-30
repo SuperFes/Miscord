@@ -142,7 +142,8 @@ Miscord device agrees.
   `xyz.amorgan.blurhash` in `info` ([MSC2448]), as matrix-sdk writes it.
 - Link previews in messages: `com.beeper.linkpreviews` ([MSC4095]), read
   from the message or its latest edit; `[]` means the sender took them off,
-  which Miscord's "Remove embeds" writes in an edit.
+  which Miscord's "Remove embeds" writes in an edit. Miscord bundles its own
+  (`matched_url` and the `og:` fields) where link previews are allowed.
 - Link previews per room: `org.matrix.room.preview_urls` as Element uses
   it, `{"disable": true}`. As room state (`""`) it's the admins' choice for
   everyone; as room account data it's one person's, which comes first.
