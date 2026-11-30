@@ -2421,6 +2421,11 @@ impl Session {
         crate::media::attachment(&self.client, source_json, max_size).await
     }
 
+    /// Where to stream an unencrypted attachment from; see [`crate::media::stream`].
+    pub async fn stream_attachment(&self, source_json: &str) -> Result<Option<(String, Option<String>)>> {
+        crate::media::stream(&self.client, source_json).await
+    }
+
     pub async fn save_attachment(&self, source_json: &str, path: &std::path::Path) -> Result<()> {
         crate::media::save(&self.client, source_json, path).await
     }

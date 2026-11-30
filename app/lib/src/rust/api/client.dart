@@ -402,6 +402,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Start the background sync loop. Calling it again while running does nothing.
   Stream<SyncStatus> startSync();
 
+  /// Where a player can stream an unencrypted attachment from, so a big
+  /// video starts at once; none for encrypted ones.
+  Future<StreamSource?> streamAttachment({required String sourceJson});
+
   /// Image bytes for an `mxc://` URI (an avatar or server icon), scaled
   /// by the server to about `size` pixels square. Cached locally. With
   /// `animated`, an animated picture's thumbnail moves too.

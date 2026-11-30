@@ -40,9 +40,11 @@ What's missing before Miscord can replace another client for everyday chat.
 - [x] **Media playback**: inline video and audio players (media_kit/libmpv),
       open files in the system app, save any attachment, animated GIFs,
       stickers, image viewer with save/open
-  - [ ] Stream large unencrypted videos instead of downloading them first,
-        and show download progress
-  - [ ] Keep playing while scrolled away (a mini player), playback speed
+  - [x] Stream unencrypted videos and audio from the homeserver instead of
+        downloading them first
+  - [ ] Download progress for encrypted attachments
+  - [x] Keep playing while scrolled away (a mini player in the corner,
+        with the video), playback speed on videos and audio
 - [x] **Typing indicators** ("Mira is typing…") under the message box, and
       sending our own while there's text in it
 - [x] **Read receipts**: small avatars at each member's last-read message,

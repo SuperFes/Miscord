@@ -200,6 +200,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ServerTag dco_decode_box_autoadd_server_tag(dynamic raw);
 
   @protected
+  StreamSource dco_decode_box_autoadd_stream_source(dynamic raw);
+
+  @protected
   ThreadEvent dco_decode_box_autoadd_thread_event(dynamic raw);
 
   @protected
@@ -422,6 +425,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ServerTag? dco_decode_opt_box_autoadd_server_tag(dynamic raw);
 
   @protected
+  StreamSource? dco_decode_opt_box_autoadd_stream_source(dynamic raw);
+
+  @protected
   ThreadEvent? dco_decode_opt_box_autoadd_thread_event(dynamic raw);
 
   @protected
@@ -540,6 +546,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SignOut dco_decode_sign_out(dynamic raw);
+
+  @protected
+  StreamSource dco_decode_stream_source(dynamic raw);
 
   @protected
   SuperReaction dco_decode_super_reaction(dynamic raw);
@@ -776,6 +785,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ServerTag sse_decode_box_autoadd_server_tag(SseDeserializer deserializer);
 
   @protected
+  StreamSource sse_decode_box_autoadd_stream_source(SseDeserializer deserializer);
+
+  @protected
   ThreadEvent sse_decode_box_autoadd_thread_event(SseDeserializer deserializer);
 
   @protected
@@ -998,6 +1010,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ServerTag? sse_decode_opt_box_autoadd_server_tag(SseDeserializer deserializer);
 
   @protected
+  StreamSource? sse_decode_opt_box_autoadd_stream_source(SseDeserializer deserializer);
+
+  @protected
   ThreadEvent? sse_decode_opt_box_autoadd_thread_event(SseDeserializer deserializer);
 
   @protected
@@ -1116,6 +1131,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SignOut sse_decode_sign_out(SseDeserializer deserializer);
+
+  @protected
+  StreamSource sse_decode_stream_source(SseDeserializer deserializer);
 
   @protected
   SuperReaction sse_decode_super_reaction(SseDeserializer deserializer);
@@ -1370,6 +1388,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_server_tag(ServerTag self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_stream_source(StreamSource self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_thread_event(ThreadEvent self, SseSerializer serializer);
 
   @protected
@@ -1592,6 +1613,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_server_tag(ServerTag? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_stream_source(StreamSource? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_thread_event(ThreadEvent? self, SseSerializer serializer);
 
   @protected
@@ -1710,6 +1734,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_sign_out(SignOut self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_stream_source(StreamSource self, SseSerializer serializer);
 
   @protected
   void sse_encode_super_reaction(SuperReaction self, SseSerializer serializer);

@@ -28,6 +28,7 @@ import '../widgets/channel_list.dart';
 import '../widgets/home_list.dart';
 import '../widgets/linked_room_dialog.dart';
 import '../knocks.dart';
+import '../timeline/now_playing.dart' show MiniPlayer;
 import '../widgets/join_requests.dart';
 import '../widgets/link_preview_choice.dart';
 import '../timeline/timeline_controller.dart' show privacyVersion;
@@ -1353,27 +1354,35 @@ class _HomeScreenState extends State<HomeScreen> {
                               when !security.verified && security.recovery != Recovery.unknown)
                             VerifyBanner(client: widget.client, security: security),
                           Expanded(
-                            child: mobile
-                                ? SwipePanes(
-                                    sidebar: sidebar,
-                                    chat: _room != null || invite != null ? chat : null,
-                                    showChat: _mobileChat,
-                                    onShowChat: (show) => setState(() => _mobileChat = show),
-                                    onSwipeLeft: room != null && !room.mentions ? _membersSwipe.fire : null,
-                                  )
-                                : Row(
-                                    children: [
-                                      SizedBox(width: _sidebarWidth, child: sidebar),
-                                      Expanded(
-                                        child: DecoratedBox(
-                                          decoration: BoxDecoration(
-                                            border: Border(top: BorderSide(color: c.border)),
-                                          ),
-                                          child: chat,
+                            child: Stack(
+                              children: [
+                                Positioned.fill(
+                                  child: mobile
+                                      ? SwipePanes(
+                                          sidebar: sidebar,
+                                          chat: _room != null || invite != null ? chat : null,
+                                          showChat: _mobileChat,
+                                          onShowChat: (show) => setState(() => _mobileChat = show),
+                                          onSwipeLeft: room != null && !room.mentions ? _membersSwipe.fire : null,
+                                        )
+                                      : Row(
+                                          children: [
+                                            SizedBox(width: _sidebarWidth, child: sidebar),
+                                            Expanded(
+                                              child: DecoratedBox(
+                                                decoration: BoxDecoration(
+                                                  border: Border(top: BorderSide(color: c.border)),
+                                                ),
+                                                child: chat,
+                                              ),
+                                            ),
+                                          ],
                                         ),
-                                      ),
-                                    ],
-                                  ),
+                                ),
+                                // What's still playing once its message is out of sight.
+                                const Positioned(right: 16, bottom: 84, child: MiniPlayer()),
+                              ],
+                            ),
                           ),
                         ],
                       ),

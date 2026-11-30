@@ -2526,3 +2526,35 @@ async fn uploads_carry_thumbnails_and_blurhashes() {
     assert_eq!((clip["w"].as_u64(), clip["h"].as_u64(), clip["duration"].as_u64()), (Some(1280), Some(720), Some(84_000)), "{clip}");
     assert_eq!(clip["thumbnail_info"]["w"].as_u64(), Some(800), "{clip}");
 }
+
+/// An unencrypted attachment can be streamed from the homeserver by a
+/// player, with the header it needs; an encrypted one can't.
+#[tokio::test(flavor = "multi_thread")]
+async fn unencrypted_attachments_stream() {
+    use matrix_sdk::ruma::events::room::MediaSource;
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "streamer").await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), false).await;
+    let data = b"pretend this is a long video".to_vec();
+    let mxc = session.client().media().upload(&mime::APPLICATION_OCTET_STREAM, data.clone(), None).await.unwrap().content_uri;
+    let source = serde_json::to_string(&MediaSource::Plain(mxc.clone())).unwrap();
+    let (url, authorization) = session.stream_attachment(&source).await.unwrap().expect("a stream");
+    // As a player would fetch it.
+    let mut curl = std::process::Command::new("curl");
+    curl.args(["--silent", "--fail", &url]);
+    if let Some(auth) = authorization {
+        curl.args(["--header", &format!("Authorization: {auth}")]);
+    }
+    let fetched = curl.output().expect("curl");
+    assert!(fetched.status.success(), "{url}");
+    assert_eq!(fetched.stdout, data);
+
+    let encrypted = serde_json::json!({"file": {
+        "url": mxc,
+        "key": {"kty": "oct", "key_ops": ["encrypt", "decrypt"], "alg": "A256CTR", "k": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "ext": true},
+        "iv": "AAAAAAAAAAAAAAAAAAAAAA",
+        "hashes": {},
+        "v": "v2",
+    }});
+    assert!(session.stream_attachment(&encrypted.to_string()).await.unwrap().is_none());
+}

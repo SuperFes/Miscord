@@ -1591,4 +1591,7 @@ class FixtureMedia implements MediaLoader {
 
   @override
   Future<LinkPreview?> linkPreview(String url) async => samplePreviews[url];
+
+  @override
+  Future<StreamSource?> stream(String sourceJson) async => null;
 }

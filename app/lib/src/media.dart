@@ -22,6 +22,10 @@ abstract class MediaLoader {
   /// Downloads a whole attachment, decrypted, to [path].
   Future<void> save(String sourceJson, String path);
 
+  /// Where a player can stream an unencrypted attachment from; null for
+  /// encrypted ones.
+  Future<StreamSource?> stream(String sourceJson);
+
   /// What the homeserver found at an `http(s)` [url], if anything.
   Future<LinkPreview?> linkPreview(String url);
 }
@@ -41,6 +45,9 @@ class ClientMediaLoader implements MediaLoader {
 
   @override
   Future<void> save(String sourceJson, String path) => client.saveAttachment(sourceJson: sourceJson, path: path);
+
+  @override
+  Future<StreamSource?> stream(String sourceJson) => client.streamAttachment(sourceJson: sourceJson);
 
   @override
   Future<LinkPreview?> linkPreview(String url) => client.linkPreview(url: url);

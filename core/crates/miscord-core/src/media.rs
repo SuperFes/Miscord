@@ -83,3 +83,27 @@ pub async fn save(client: &Client, source_json: &str, path: &Path) -> Result<()>
     tokio::fs::rename(&partial, path).await.map_err(|e| Error::Media(e.to_string()))?;
     Ok(())
 }
+
+/// Where a player can stream an unencrypted attachment from, with the
+/// `Authorization` header it needs, so a big video starts before it's all
+/// downloaded. `None` for encrypted ones: they have to be downloaded whole
+/// to be decrypted.
+pub async fn stream(client: &Client, source_json: &str) -> Result<Option<(String, Option<String>)>> {
+    use matrix_sdk::ruma::api::Metadata;
+    use matrix_sdk::ruma::api::client::authenticated_media::get_content;
+    let source: MediaSource = serde_json::from_str(source_json)?;
+    let MediaSource::Plain(uri) = source else {
+        return Ok(None);
+    };
+    let (server, id) = uri.parts().map_err(|e| Error::Media(e.to_string()))?;
+    let versions = client.supported_versions().await?;
+    let base = client.homeserver();
+    let base = base.as_str().trim_end_matches('/');
+    // The authenticated endpoint where the server has it, as the SDK chooses.
+    Ok(Some(if get_content::v1::Request::PATH_BUILDER.is_supported(&versions) {
+        let token = client.access_token().map(|t| format!("Bearer {t}"));
+        (format!("{base}/_matrix/client/v1/media/download/{server}/{id}"), token)
+    } else {
+        (format!("{base}/_matrix/media/v3/download/{server}/{id}"), None)
+    }))
+}

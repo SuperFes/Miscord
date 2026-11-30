@@ -14,7 +14,7 @@ use tokio::task::JoinHandle;
 use futures_util::StreamExt;
 
 use crate::api::types::{
-    JoinRequest, OwnLinkPreviews,
+    JoinRequest, StreamSource, OwnLinkPreviews,
     AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, MutualServer, NameColor, LinkedRoom, NotifyDefaults, NotifyLevel, Permission,
     PresenceStatus, PrivacySettings, Profile, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerProfile, ServerRoles, ServerTag, ServerTagState, SessionEvent, SuperReaction, WearableTag, SignOut,
     SyncStatus, UserCard, UserPresence, to_flags,
@@ -456,6 +456,14 @@ impl MiscordClient {
     pub async fn attachment(&self, source_json: String, max_size: Option<u32>) -> anyhow::Result<Vec<u8>> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.attachment(&source_json, max_size).await }).await?)
+    }
+
+    /// Where a player can stream an unencrypted attachment from, so a big
+    /// video starts at once; none for encrypted ones.
+    pub async fn stream_attachment(&self, source_json: String) -> anyhow::Result<Option<StreamSource>> {
+        let session = self.session.clone();
+        let found = on_runtime(async move { session.stream_attachment(&source_json).await }).await?;
+        Ok(found.map(|(url, authorization)| StreamSource { url, authorization }))
     }
 
     /// Downloads a whole attachment, decrypted, to `path`. Parent folders

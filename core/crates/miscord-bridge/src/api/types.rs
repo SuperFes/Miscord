@@ -1163,3 +1163,11 @@ impl From<miscord_core::servers::JoinRequest> for JoinRequest {
         Self { user_id: r.user_id, name: r.name, avatar_url: r.avatar_url, reason: r.reason }
     }
 }
+
+/// An attachment a player can stream: its address, and the
+/// `Authorization` header to send for it.
+#[derive(Debug, Clone)]
+pub struct StreamSource {
+    pub url: String,
+    pub authorization: Option<String>,
+}

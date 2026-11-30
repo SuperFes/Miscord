@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 import '../media.dart';
 import '../rust/api/timeline_types.dart';
 import '../theme.dart';
+import 'now_playing.dart';
 import 'uploads.dart';
 
 /// "0:07", "4:32", "1:02:09".
@@ -197,29 +198,35 @@ class FileAttachment extends StatelessWidget {
   );
 }
 
-/// Only one attachment plays at a time: starting one pauses the last.
-abstract final class _NowPlaying {
-  static Player? _current;
-
-  static StreamSubscription<bool> follow(Player player) => player.stream.playing.listen((playing) {
-    if (!playing) return;
-    if (_current != player) unawaited(_current?.pause());
-    _current = player;
-  });
-
-  static void forget(Player player) {
-    if (_current == player) _current = null;
-  }
-}
-
-/// Owns a [Player] for one attachment, created on first play.
+/// Plays one attachment through [NowPlaying], which keeps its player once
+/// the message scrolls away; showing the message again picks it back up.
 mixin _Playback<T extends StatefulWidget> on State<T> {
-  Player? player;
+  PlayingMedia? playing;
+  Player? get player => playing?.player;
   final _subscriptions = <StreamSubscription<Object?>>[];
   bool loading = false;
   String? error;
 
-  /// Downloads the attachment and starts playing it.
+  /// The attachment played; null while it's uploading.
+  String? get playbackSource;
+  bool get isVideo => false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (playbackSource case final source?) {
+      if (NowPlaying.instance.find(source) case final existing?) _adopt(existing);
+    }
+  }
+
+  void _adopt(PlayingMedia media) {
+    playing = media;
+    NowPlaying.instance.shown(media);
+    created(media.player);
+  }
+
+  /// Starts playing the attachment: unencrypted ones stream from the
+  /// homeserver, encrypted ones are downloaded and decrypted first.
   Future<bool> start(String sourceJson, String filename) async {
     final cache = MediaScope.maybeOf(context);
     if (cache == null || loading) return false;
@@ -228,13 +235,21 @@ mixin _Playback<T extends StatefulWidget> on State<T> {
       error = null;
     });
     try {
-      final path = await cache.file(sourceJson, filename);
+      final media = await NowPlaying.instance.open(
+        sourceJson: sourceJson,
+        filename: filename,
+        video: isVideo,
+        media: () async {
+          final stream = await cache.loader.stream(sourceJson).catchError((Object _) => null);
+          if (stream != null) {
+            return Media(stream.url, httpHeaders: {'Authorization': ?stream.authorization});
+          }
+          return Media(await cache.file(sourceJson, filename));
+        },
+      );
       if (!mounted) return false;
-      final player = Player();
-      _subscriptions.add(_NowPlaying.follow(player));
-      this.player = player;
-      created(player);
-      await player.open(Media(path));
+      setState(() => _adopt(media));
+      await media.player.play();
       return true;
     } catch (e) {
       if (mounted) setState(() => error = '$e');
@@ -244,7 +259,7 @@ mixin _Playback<T extends StatefulWidget> on State<T> {
     }
   }
 
-  /// Called once the player exists, before it opens the file.
+  /// Called once there's a player, new or picked back up.
   void created(Player player) {}
 
   /// Rebuilds whenever [stream] changes.
@@ -259,11 +274,7 @@ mixin _Playback<T extends StatefulWidget> on State<T> {
     for (final s in _subscriptions) {
       s.cancel();
     }
-    final player = this.player;
-    if (player != null) {
-      _NowPlaying.forget(player);
-      player.dispose();
-    }
+    if (playing case final media?) NowPlaying.instance.hidden(media);
     super.dispose();
   }
 }
@@ -297,9 +308,14 @@ class VideoAttachment extends StatefulWidget {
 }
 
 class _VideoAttachmentState extends State<VideoAttachment> with _Playback {
-  VideoController? _video;
   Future<ImageProvider?>? _poster;
   bool _hover = false;
+
+  @override
+  String? get playbackSource => widget.sourceJson;
+
+  @override
+  bool get isVideo => true;
 
   @override
   void didChangeDependencies() {
@@ -309,29 +325,36 @@ class _VideoAttachmentState extends State<VideoAttachment> with _Playback {
   }
 
   @override
-  void created(Player player) => _video = VideoController(player);
-
-  @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final source = widget.sourceJson;
-    final video = _video;
+    final video = playing?.video;
     final size = fitSize(widget.width, widget.height, VideoAttachment.max);
     final duration = widget.duration;
 
     final Widget body;
     if (video != null) {
+      final speed = SpeedButton(player: video.player, color: Colors.white);
       final controls = MaterialDesktopVideoControlsThemeData(
         seekBarPositionColor: c.accent,
         seekBarThumbColor: c.accent,
         seekBarColor: Colors.white24,
         seekBarBufferColor: Colors.white38,
+        bottomButtonBar: [
+          const MaterialDesktopPlayOrPauseButton(),
+          const MaterialDesktopVolumeButton(),
+          const MaterialDesktopPositionIndicator(),
+          const Spacer(),
+          speed,
+          const MaterialDesktopFullscreenButton(),
+        ],
       );
       final touch = MaterialVideoControlsThemeData(
         seekBarPositionColor: c.accent,
         seekBarThumbColor: c.accent,
         seekBarColor: Colors.white24,
         seekBarBufferColor: Colors.white38,
+        bottomButtonBar: [const MaterialPositionIndicator(), const Spacer(), speed, const MaterialFullscreenButton()],
       );
       body = MaterialDesktopVideoControlsTheme(
         normal: controls,
@@ -475,6 +498,9 @@ class _AudioAttachmentState extends State<AudioAttachment> with _Playback {
   double? _dragging;
 
   @override
+  String? get playbackSource => widget.sourceJson;
+
+  @override
   void created(Player player) {
     redrawOn(player.stream.position);
     redrawOn(player.stream.duration);
@@ -572,7 +598,7 @@ class _AudioAttachmentState extends State<AudioAttachment> with _Playback {
                       ),
                     ),
                   ),
-                  if (player != null) _VolumeButton(player: player),
+                  if (player != null) ...[SpeedButton(player: player), _VolumeButton(player: player)],
                 ],
               );
             },
