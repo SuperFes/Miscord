@@ -43,7 +43,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             clang cmake ninja-build pkg-config file \
             libgtk-3-dev liblzma-dev libstdc++-12-dev \
-            libsecret-1-dev libjsoncpp-dev libmpv-dev
+            libsecret-1-dev libjsoncpp-dev libmpv-dev \
+            libpulse-dev
 
       # Flutter's release archives are x64 only, so both architectures use a
       # clone of the release tag; the tool fetches its own Dart and engine.
