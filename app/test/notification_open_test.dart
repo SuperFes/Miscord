@@ -42,7 +42,20 @@ MessageNotification _n({String? event, String? thread}) => MessageNotification(
   threadRoot: thread,
 );
 
-Future<ValueChanged<NotificationTarget>> _home(WidgetTester tester, {NotificationTarget? launch}) async {
+/// Notes the rooms marked read.
+class _ReadingClient extends FakeClient {
+  final read = <String>[];
+
+  @override
+  Future<void> markRead({required String roomId}) async => read.add(roomId);
+}
+
+Future<ValueChanged<NotificationTarget>> _home(
+  WidgetTester tester, {
+  NotificationTarget? launch,
+  FakeClient? client,
+  void Function(ValueChanged<NotificationTarget>? markRead)? markRead,
+}) async {
   tester.view.physicalSize = const Size(1440, 900);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -51,12 +64,13 @@ Future<ValueChanged<NotificationTarget>> _home(WidgetTester tester, {Notificatio
     MaterialApp(
       theme: buildTheme(Brightness.dark).copyWith(platform: TargetPlatform.linux),
       home: HomeScreen(
-        client: FakeClient(),
+        client: client ?? FakeClient(),
         media: FixtureMedia(),
         onSessionChanged: () {},
         onLogout: () {},
-        notifications: ({required onOpen}) async {
+        notifications: ({required onOpen, onMarkRead}) async {
           open = onOpen;
+          markRead?.call(onMarkRead);
           return _Notifier(launch);
         },
       ),
@@ -98,6 +112,15 @@ void main() {
     }
     expect(tester.widget<RoomView>(find.byType(RoomView)).roomId, '!general');
     expect(find.byType(ThreadPanel), findsNothing);
+  });
+
+  testWidgets('a notification\'s Mark as read marks its room read', (tester) async {
+    final client = _ReadingClient();
+    ValueChanged<NotificationTarget>? markRead;
+    await _home(tester, client: client, markRead: (m) => markRead = m);
+    markRead!((room: '!miscord', event: r'$e', thread: null));
+    await tester.pump();
+    expect(client.read, ['!miscord']);
   });
 
   testWidgets('a thread reply that launched the app opens the thread', (tester) async {

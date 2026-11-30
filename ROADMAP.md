@@ -101,7 +101,10 @@ What's missing before Miscord can replace another client for everyday chat.
   - [x] Server mute that also covers channels joined later (the server's
         level is kept in `com.miscord.server_notify`, and given to new
         channels without a rule of their own)
-  - [ ] Avatars in Linux notifications, reply and mark-read actions
+  - [x] Avatars in Linux notifications, Reply (opens the room) and Mark as
+        read actions
+  - [ ] Inline replies from notifications (KDE's `inline-reply`, Android's
+        RemoteInput) and the actions on Android
   - [ ] Move to flutter_local_notifications 23 (needs Android SDK 37)
 - [x] **Invites**: listed under Home with accept / decline, opened as a
       preview (who invited you, topic); accepting a server joins its

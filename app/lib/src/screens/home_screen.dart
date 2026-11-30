@@ -127,7 +127,11 @@ class HomeScreen extends StatefulWidget {
 
   /// Sets up system notifications; it gets the handler for a tapped one.
   /// None without it.
-  final Future<Notifier?> Function({required ValueChanged<NotificationTarget> onOpen})? notifications;
+  final Future<Notifier?> Function({
+    required ValueChanged<NotificationTarget> onOpen,
+    ValueChanged<NotificationTarget>? onMarkRead,
+  })?
+  notifications;
 
   /// Remembers where the user was, to open there next time. Without it,
   /// the app opens on Home.
@@ -478,7 +482,10 @@ class _HomeScreenState extends State<HomeScreen> {
     final create = widget.notifications;
     if (create == null) return;
     unawaited(resumeDelivery(widget.client).catchError((Object e) => debugPrint('background delivery: $e')));
-    final notifier = await create(onOpen: _openTarget);
+    final notifier = await create(
+      onOpen: _openTarget,
+      onMarkRead: (t) => _try(() => widget.client.markRead(roomId: t.room)),
+    );
     if (notifier == null || !mounted) return;
     _notifier = notifier;
     _notificationSub = widget.client.watchNotifications().listen(_onNotification);
@@ -506,7 +513,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final notifier = _notifier;
     if (notifier == null) return;
     Uint8List? avatar;
-    if (n.senderAvatar case final mxc? when defaultTargetPlatform == TargetPlatform.android) {
+    // Android's conversations and Linux notifications show who wrote.
+    if (n.senderAvatar case final mxc?
+        when defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.linux) {
       try {
         avatar = await _media.loader.thumbnail(mxc, 96);
       } catch (_) {}

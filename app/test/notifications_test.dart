@@ -1,3 +1,8 @@
+import 'package:flutter_local_notifications/flutter_local_notifications.dart' show ByteDataLinuxIcon;
+
+import 'dart:typed_data';
+import 'dart:io';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -136,5 +141,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(calls, ['read !general', 'level !general mute', 'level !quiet mentions']);
+  });
+
+  testWidgets('a Linux notification shows the sender\'s avatar as pixels', (tester) async {
+    final avatar = File('test/fixtures/avatar0.png').readAsBytesSync();
+    final icon = await tester.runAsync(() => linuxIcon(avatar));
+    final data = (icon! as ByteDataLinuxIcon).iconData;
+    expect((data.width, data.height, data.channels), (96, 96, 4));
+    expect(data.data.length, 96 * 96 * 4);
+    expect(await tester.runAsync(() => linuxIcon(Uint8List.fromList([1, 2, 3]))), isNull);
   });
 }

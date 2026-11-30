@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -71,10 +72,13 @@ class SystemNotifier implements Notifier {
   static const _keep = 6;
 
   /// Null where notifications aren't set up (web, tests) or the system
-  /// refused. [onOpen] gets what a tapped notification was about. Background
-  /// tasks pass [askPermission] false: there's no screen to ask on.
+  /// refused. [onOpen] gets what a tapped notification was about, or one
+  /// whose Reply was pressed; [onMarkRead] one whose Mark as read was.
+  /// Background tasks pass [askPermission] false: there's no screen to ask
+  /// on.
   static Future<SystemNotifier?> create({
     required ValueChanged<NotificationTarget> onOpen,
+    ValueChanged<NotificationTarget>? onMarkRead,
     bool askPermission = true,
   }) async {
     if (kIsWeb || !(Platform.isLinux || Platform.isAndroid || Platform.isMacOS || Platform.isWindows)) return null;
@@ -92,7 +96,13 @@ class SystemNotifier implements Notifier {
           ),
         ),
         onDidReceiveNotificationResponse: (response) {
-          if (decodeTarget(response.payload) case final target?) onOpen(target);
+          final target = decodeTarget(response.payload);
+          if (target == null) return;
+          if (response.actionId == markReadAction && onMarkRead != null) {
+            onMarkRead(target);
+          } else {
+            onOpen(target);
+          }
         },
       );
       if (ok == false) return null;
@@ -148,7 +158,16 @@ class SystemNotifier implements Notifier {
                 messages: List.of(recent),
               ),
       ),
-      linux: const LinuxNotificationDetails(category: LinuxNotificationCategory.imReceived),
+      linux: LinuxNotificationDetails(
+        category: LinuxNotificationCategory.imReceived,
+        icon: avatar == null ? null : await linuxIcon(avatar),
+        actions: n.invite
+            ? const []
+            : const [
+                LinuxNotificationAction(key: replyAction, label: 'Reply'),
+                LinuxNotificationAction(key: markReadAction, label: 'Mark as read'),
+              ],
+      ),
     );
     await _plugin.show(
       id: notificationId(n.roomId),
@@ -185,6 +204,36 @@ class SystemNotifier implements Notifier {
   Future<void> clear(String roomId) async {
     _recent.remove(roomId);
     await _plugin.cancel(id: notificationId(roomId));
+  }
+}
+
+/// The notification action that marks its room read.
+const markReadAction = 'read';
+
+/// The one that opens its room to write back.
+const replyAction = 'reply';
+
+/// A Linux notification's picture from avatar bytes: the notification
+/// server takes raw pixels. Null when they don't decode.
+@visibleForTesting
+Future<LinuxNotificationIcon?> linuxIcon(Uint8List avatar) async {
+  try {
+    final codec = await ui.instantiateImageCodec(avatar, targetWidth: 96, targetHeight: 96);
+    final image = (await codec.getNextFrame()).image;
+    final pixels = await image.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
+    if (pixels == null) return null;
+    return ByteDataLinuxIcon(
+      LinuxRawIconData(
+        data: pixels.buffer.asUint8List(),
+        width: image.width,
+        height: image.height,
+        channels: 4,
+        hasAlpha: true,
+      ),
+    );
+  } catch (e) {
+    debugPrint('notification avatar: $e');
+    return null;
   }
 }
 
