@@ -105,4 +105,24 @@ void main() {
     await tester.pump();
     expect(playing, isFalse);
   });
+
+  testWidgets('a picture that has come in shows from the first frame, without its placeholder', (tester) async {
+    final cache = MediaCache(_GifMedia());
+    Widget avatar(Key key) => MediaScope(
+      cache: cache,
+      child: Center(
+        child: MxcImage(key: key, mxc: 'mxc://example.org/me', size: 40, placeholder: const Text('A')),
+      ),
+    );
+    // Shown already somewhere, such as the user panel.
+    await tester.runAsync(
+      () =>
+          cache.thumbnail('mxc://example.org/me', MediaCache.bucket(40, tester.view.devicePixelRatio), animated: true),
+    );
+
+    // A new message's avatar: a fresh widget for the same picture.
+    await tester.pumpWidget(Directionality(textDirection: TextDirection.ltr, child: avatar(const ValueKey(2))));
+    expect(find.text('A'), findsNothing);
+    expect(find.byType(Image), findsOneWidget);
+  });
 }

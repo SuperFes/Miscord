@@ -140,18 +140,32 @@ class MediaCache {
   final MediaLoader loader;
   final _images = <String, Future<ImageProvider?>>{}; // insertion-ordered, so LRU
 
+  /// Those of [_images] that have come in, to draw at once: a widget built
+  /// on the future alone shows its placeholder for a frame first.
+  final _loaded = <String, ImageProvider>{};
+
   Future<ImageProvider?> _get(String key, Future<Uint8List> Function() fetch) {
     final hit = _images.remove(key);
     if (hit != null) {
       _images[key] = hit;
       return hit;
     }
-    final future = fetch().then<ImageProvider?>((bytes) => MemoryImage(bytes)).catchError((Object e) {
-      debugPrint('media $key failed: $e');
-      return null;
-    });
+    final future = fetch()
+        .then<ImageProvider?>((bytes) {
+          final image = MemoryImage(bytes);
+          if (_images.containsKey(key)) _loaded[key] = image;
+          return image;
+        })
+        .catchError((Object e) {
+          debugPrint('media $key failed: $e');
+          return null;
+        });
     _images[key] = future;
-    if (_images.length > _capacity) _images.remove(_images.keys.first);
+    if (_images.length > _capacity) {
+      final oldest = _images.keys.first;
+      _images.remove(oldest);
+      _loaded.remove(oldest);
+    }
     return future;
   }
 
@@ -164,8 +178,14 @@ class MediaCache {
     return 800;
   }
 
+  static String _thumbnailKey(String mxc, int size, bool animated) => 't:$size:${animated ? 'a:' : ''}$mxc';
+
   Future<ImageProvider?> thumbnail(String mxc, int size, {bool animated = false}) =>
-      _get('t:$size:${animated ? 'a:' : ''}$mxc', () => loader.thumbnail(mxc, size, animated: animated));
+      _get(_thumbnailKey(mxc, size, animated), () => loader.thumbnail(mxc, size, animated: animated));
+
+  /// The thumbnail if it's already come in, else null.
+  ImageProvider? loadedThumbnail(String mxc, int size, {bool animated = false}) =>
+      _loaded[_thumbnailKey(mxc, size, animated)];
 
   Future<ImageProvider?> attachment(String sourceJson, int? maxSize) =>
       _get('a:$maxSize:$sourceJson', () => loader.attachment(sourceJson, maxSize));
@@ -287,6 +307,9 @@ class MxcImage extends StatefulWidget {
 
 class _MxcImageState extends State<MxcImage> {
   Future<ImageProvider?>? _image;
+
+  /// The picture when it was in the cache already, to draw on the first frame.
+  ImageProvider? _loaded;
   String? _key;
 
   @override
@@ -306,6 +329,7 @@ class _MxcImageState extends State<MxcImage> {
     final cache = MediaScope.maybeOf(context);
     if (mxc == null || cache == null) {
       _image = null;
+      _loaded = null;
       _key = null;
       return;
     }
@@ -314,6 +338,7 @@ class _MxcImageState extends State<MxcImage> {
     if (key == _key) return;
     _key = key;
     _image = cache.thumbnail(mxc, size, animated: true);
+    _loaded = cache.loadedThumbnail(mxc, size, animated: true);
   }
 
   @override
@@ -322,6 +347,7 @@ class _MxcImageState extends State<MxcImage> {
     if (image == null) return widget.placeholder;
     return FutureBuilder<ImageProvider?>(
       future: image,
+      initialData: _loaded,
       builder: (context, snap) {
         final provider = snap.data;
         if (provider == null) return widget.placeholder;
