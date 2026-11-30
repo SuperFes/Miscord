@@ -1,5 +1,7 @@
 #!/bin/sh
-# A throwaway Synapse on localhost:8008 for the integration tests.
+# A throwaway Synapse on localhost:8008 for the integration tests, with a
+# LiveKit SFU (localhost:7880) and Element's JWT service (localhost:8070)
+# for calls, advertised as its MatrixRTC focus.
 #
 #   scripts/test-homeserver.sh start   # then: MISCORD_TEST_HOMESERVER=http://localhost:8008 cargo test
 #   scripts/test-homeserver.sh stop    # removes the container and its data
@@ -11,6 +13,8 @@ set -eu
 NAME=miscord-test-synapse
 IMAGE=matrixdotorg/synapse:latest
 PORT=${MISCORD_TEST_PORT:-8008}
+LIVEKIT=miscord-test-livekit
+JWT=miscord-test-lk-jwt
 
 case "${1:-start}" in
 start)
@@ -22,6 +26,14 @@ start)
     docker volume rm "$NAME" >/dev/null 2>&1 || true
     docker volume create "$NAME" >/dev/null
     docker run --rm -v "$NAME:/data" -e SYNAPSE_SERVER_NAME=localhost -e SYNAPSE_REPORT_STATS=no "$IMAGE" generate >/dev/null
+    # Federation over TLS on 8448, self-signed: the JWT service checks the
+    # OpenID tokens calls are joined with through it.
+    tmp=$(mktemp -d)
+    openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj /CN=localhost \
+        -keyout "$tmp/tls.key" -out "$tmp/tls.crt" >/dev/null 2>&1
+    tar -C "$tmp" -cf - tls.key tls.crt | docker run --rm -i -v "$NAME:/data" --entrypoint sh "$IMAGE" \
+        -c 'tar -C /data -xf - && chown 991:991 /data/tls.key /data/tls.crt'
+    rm -rf "$tmp"
     # Settings for tests, appended to the generated config.
     docker run --rm -i -v "$NAME:/data" --entrypoint sh "$IMAGE" -c 'echo >> /data/homeserver.yaml; cat >> /data/homeserver.yaml' <<'YAML'
 enable_registration: true
@@ -50,8 +62,31 @@ room_list_publication_rules: [{action: allow}]
 # Login tokens from a signed-in session stand in for what single sign-on
 # hands back.
 login_via_existing_session: {enabled: true, require_ui_auth: false}
+# Calls: federation for the JWT service, LiveKit as the focus, and delayed
+# events so a crashed client's membership goes away.
+listeners:
+  - {port: 8008, type: http, tls: false, bind_addresses: ['0.0.0.0'], x_forwarded: true,
+     resources: [{names: [client, federation], compress: false}]}
+  - {port: 8448, type: http, tls: true, bind_addresses: ['0.0.0.0'], resources: [{names: [federation]}]}
+tls_certificate_path: /data/tls.crt
+tls_private_key_path: /data/tls.key
+public_baseurl: http://localhost:8008/
+serve_client_wellknown: true
+extra_well_known_client_content:
+  org.matrix.msc4143.rtc_foci: [{type: livekit, livekit_service_url: "http://localhost:8070"}]
+experimental_features: {msc4140_enabled: true}
+max_event_delay_duration: 24h
 YAML
-    docker run -d --name "$NAME" -v "$NAME:/data" -p "127.0.0.1:$PORT:8008" "$IMAGE" >/dev/null
+    docker run -d --name "$NAME" -v "$NAME:/data" -p "127.0.0.1:$PORT:8008" -p 127.0.0.1:8448:8448 "$IMAGE" >/dev/null
+    # Host networking: WebRTC's UDP is simplest that way, and both reach
+    # Synapse on localhost.
+    docker rm -f "$LIVEKIT" "$JWT" >/dev/null 2>&1 || true
+    docker run -d --name "$LIVEKIT" --network host livekit/livekit-server:latest --dev --bind 127.0.0.1 >/dev/null
+    docker run -d --name "$JWT" --network host \
+        -e LIVEKIT_URL=ws://localhost:7880 -e LIVEKIT_KEY=devkey -e LIVEKIT_SECRET=secret \
+        -e LIVEKIT_FULL_ACCESS_HOMESERVERS='*' -e LIVEKIT_JWT_BIND=127.0.0.1:8070 \
+        -e LIVEKIT_INSECURE_SKIP_VERIFY_TLS=YES_I_KNOW_WHAT_I_AM_DOING \
+        ghcr.io/element-hq/lk-jwt-service:latest >/dev/null
     printf 'waiting for synapse'
     for _ in $(seq 60); do
         if curl -fs "http://localhost:$PORT/_matrix/client/versions" >/dev/null 2>&1; then
@@ -64,7 +99,7 @@ YAML
     echo; docker logs --tail 30 "$NAME"; exit 1
     ;;
 stop)
-    docker rm -f "$NAME" >/dev/null 2>&1 || true
+    docker rm -f "$NAME" "$LIVEKIT" "$JWT" >/dev/null 2>&1 || true
     docker volume rm "$NAME" >/dev/null 2>&1 || true
     ;;
 *)
