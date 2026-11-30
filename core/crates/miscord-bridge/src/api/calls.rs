@@ -58,6 +58,9 @@ pub struct VoiceSettings {
     pub auto_sensitivity: bool,
     /// dBFS, −100 to 0.
     pub threshold: f32,
+    /// Heard only while a key is held ([set_push_to_talk]), instead of by
+    /// voice detection or the threshold.
+    pub push_to_talk: bool,
     /// Takes what the speakers play back out of the microphone.
     pub echo_cancellation: bool,
     /// Evens out a quiet or loud microphone.
@@ -72,7 +75,9 @@ impl VoiceSettings {
             gain: self.input_volume.clamp(0.0, 2.0),
             noise_suppression: self.noise_suppression,
             high_pass: self.high_pass,
-            sensitivity: if self.auto_sensitivity {
+            sensitivity: if self.push_to_talk {
+                Sensitivity::PushToTalk
+            } else if self.auto_sensitivity {
                 Sensitivity::Auto
             } else {
                 Sensitivity::Threshold(self.threshold)
@@ -561,6 +566,12 @@ impl MiscordClient {
         #[cfg(not(voice))]
         let _ = restart;
     }
+}
+
+/// The push-to-talk key went down or up, in a call or the mic test.
+#[frb(sync)]
+pub fn set_push_to_talk(talking: bool) {
+    miscord_core::audio::set_talking(talking);
 }
 
 /// The microphones and speakers there are.

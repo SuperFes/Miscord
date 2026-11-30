@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../background.dart';
 import '../badge.dart';
 import '../call_platform.dart';
+import '../global_shortcut.dart';
 import '../clock.dart';
 import '../last_place.dart';
 import '../links.dart';
@@ -207,6 +208,7 @@ class _HomeScreenState extends State<HomeScreen> {
     RustVoiceBackend(widget.client),
     ownId: widget.client.userId() ?? '',
     platform: Platform.isAndroid ? AndroidCallPlatform() : null,
+    shortcut: Platform.isLinux ? PortalGlobalShortcut() : null,
   );
   late final SuperReactions _supers = SuperReactions(widget.client.userId() ?? '');
   StreamSubscription<SuperReaction>? _superSub;

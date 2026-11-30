@@ -1,7 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:miscord/src/call_platform.dart';
+import 'package:miscord/src/global_shortcut.dart';
 import 'package:miscord/src/rust/api/calls.dart';
 import 'package:miscord/src/voice.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -40,6 +43,9 @@ class _FakeBackend implements VoiceBackend {
 
   @override
   Future<void> setSettings(VoiceSettings settings) async => log.add('settings ${settings.inputVolume}');
+
+  @override
+  void setTalking(bool talking) => log.add('talking $talking');
 }
 
 class _FakePlatform implements CallPlatform {
@@ -57,6 +63,35 @@ class _FakePlatform implements CallPlatform {
 
   @override
   void ended() => log.add('ended');
+}
+
+class _FakeShortcut extends ChangeNotifier implements GlobalShortcut {
+  final log = <String>[];
+  ValueChanged<bool>? onTalk;
+
+  @override
+  String? get trigger => onTalk == null ? null : 'Ctrl+`';
+
+  @override
+  String? get error => null;
+
+  @override
+  bool get configurable => true;
+
+  @override
+  Future<void> bind(ValueChanged<bool> onTalk) async {
+    log.add('bind');
+    this.onTalk = onTalk;
+  }
+
+  @override
+  Future<void> unbind() async {
+    log.add('unbind');
+    onTalk = null;
+  }
+
+  @override
+  Future<void> configure() async => log.add('configure');
 }
 
 CallState _connected(String roomId, {List<CallParticipant> participants = const [], bool speaking = false}) =>
@@ -253,5 +288,46 @@ void main() {
     );
     await pumpEventQueue();
     expect(platform.log, ['ask', 'started ', 'ended']);
+  });
+
+  testWidgets('push-to-talk: the key in the window, and the desktop\'s shortcut anywhere', (tester) async {
+    final backend = _FakeBackend();
+    final shortcut = _FakeShortcut();
+    final voice = Voice(backend, ownId: '@me:x', shortcut: shortcut);
+    addTearDown(voice.dispose);
+    await tester.runAsync(pumpEventQueue);
+
+    // Off: the key types as ever, and nothing is bound.
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.backquote);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.backquote);
+    expect(backend.log.where((l) => l.startsWith('talking')), isEmpty);
+    expect(shortcut.log, isEmpty);
+
+    await tester.runAsync(
+      () => voice.setPrefs(voice.prefs.copyWith(pushToTalk: true, talkKey: () => LogicalKeyboardKey.backquote.keyId)),
+    );
+    expect(voice.prefs.settings.pushToTalk, isTrue);
+    expect(shortcut.log, ['bind']);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.backquote);
+    expect(voice.talking, isTrue);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.backquote);
+    expect(voice.talking, isFalse);
+
+    shortcut.onTalk!(true);
+    expect(voice.talking, isTrue);
+    shortcut.onTalk!(false);
+    expect(backend.log.where((l) => l.startsWith('talking')), [
+      'talking true',
+      'talking false',
+      'talking true',
+      'talking false',
+    ]);
+
+    // Turned off while held: let go, and the shortcut too.
+    voice.talk(true);
+    await tester.runAsync(() => voice.setPrefs(voice.prefs.copyWith(pushToTalk: false)));
+    expect(voice.talking, isFalse);
+    expect(shortcut.log, ['bind', 'unbind']);
   });
 }

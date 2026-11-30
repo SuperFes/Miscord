@@ -44,7 +44,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1698159556;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -508895157;
 
 // Section: executor
 
@@ -9708,6 +9708,38 @@ fn wire__crate__api__client__set_cache_dir_impl(
         },
     )
 }
+fn wire__crate__api__calls__set_push_to_talk_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "set_push_to_talk",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_talking = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>({
+                    crate::api::calls::set_push_to_talk(api_talking);
+                })?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__auth__start_oauth_login_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -12788,6 +12820,7 @@ impl SseDecode for crate::api::calls::VoiceSettings {
         let mut var_highPass = <bool>::sse_decode(deserializer);
         let mut var_autoSensitivity = <bool>::sse_decode(deserializer);
         let mut var_threshold = <f32>::sse_decode(deserializer);
+        let mut var_pushToTalk = <bool>::sse_decode(deserializer);
         let mut var_echoCancellation = <bool>::sse_decode(deserializer);
         let mut var_autoGain = <bool>::sse_decode(deserializer);
         let mut var_sounds = <bool>::sse_decode(deserializer);
@@ -12800,6 +12833,7 @@ impl SseDecode for crate::api::calls::VoiceSettings {
             high_pass: var_highPass,
             auto_sensitivity: var_autoSensitivity,
             threshold: var_threshold,
+            push_to_talk: var_pushToTalk,
             echo_cancellation: var_echoCancellation,
             auto_gain: var_autoGain,
             sounds: var_sounds,
@@ -13536,17 +13570,17 @@ fn pde_ffi_dispatcher_primary_impl(
         168 => {
             wire__crate__api__types__server_profile_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        170 => wire__crate__api__auth__start_oauth_login_impl(port, ptr, rust_vec_len, data_len),
-        171 => wire__crate__api__auth__start_qr_login_impl(port, ptr, rust_vec_len, data_len),
-        172 => wire__crate__api__auth__start_sso_login_impl(port, ptr, rust_vec_len, data_len),
-        173 => wire__crate__api__types__unread_default_impl(port, ptr, rust_vec_len, data_len),
-        174 => wire__crate__api__timeline_types__upload_options_default_impl(
+        171 => wire__crate__api__auth__start_oauth_login_impl(port, ptr, rust_vec_len, data_len),
+        172 => wire__crate__api__auth__start_qr_login_impl(port, ptr, rust_vec_len, data_len),
+        173 => wire__crate__api__auth__start_sso_login_impl(port, ptr, rust_vec_len, data_len),
+        174 => wire__crate__api__types__unread_default_impl(port, ptr, rust_vec_len, data_len),
+        175 => wire__crate__api__timeline_types__upload_options_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        175 => wire__crate__api__timeline_types__video_details_default_impl(
+        176 => wire__crate__api__timeline_types__video_details_default_impl(
             port,
             ptr,
             rust_vec_len,
@@ -13643,6 +13677,7 @@ fn pde_ffi_dispatcher_sync_impl(
         }
         154 => wire__crate__api__timeline__ThreadList_watch_impl(ptr, rust_vec_len, data_len),
         169 => wire__crate__api__client__set_cache_dir_impl(ptr, rust_vec_len, data_len),
+        170 => wire__crate__api__calls__set_push_to_talk_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -15869,6 +15904,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::calls::VoiceSettings {
             self.high_pass.into_into_dart().into_dart(),
             self.auto_sensitivity.into_into_dart().into_dart(),
             self.threshold.into_into_dart().into_dart(),
+            self.push_to_talk.into_into_dart().into_dart(),
             self.echo_cancellation.into_into_dart().into_dart(),
             self.auto_gain.into_into_dart().into_dart(),
             self.sounds.into_into_dart().into_dart(),
@@ -18163,6 +18199,7 @@ impl SseEncode for crate::api::calls::VoiceSettings {
         <bool>::sse_encode(self.high_pass, serializer);
         <bool>::sse_encode(self.auto_sensitivity, serializer);
         <f32>::sse_encode(self.threshold, serializer);
+        <bool>::sse_encode(self.push_to_talk, serializer);
         <bool>::sse_encode(self.echo_cancellation, serializer);
         <bool>::sse_encode(self.auto_gain, serializer);
         <bool>::sse_encode(self.sounds, serializer);

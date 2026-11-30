@@ -11,13 +11,14 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/gestures.dart' show PointerDeviceKind, kSecondaryButton;
-import 'package:flutter/services.dart' show FontLoader;
+import 'package:flutter/services.dart' show FontLoader, LogicalKeyboardKey;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/app_icon.dart';
 import 'package:miscord/src/appearance.dart';
 import 'package:miscord/src/clock.dart';
+import 'package:miscord/src/global_shortcut.dart';
 import 'package:miscord/src/media.dart';
 import 'package:miscord/src/session_store.dart';
 import 'package:miscord/src/background.dart' show Delivery;
@@ -794,6 +795,33 @@ void main() {
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/settings_voice.png'));
   });
 
+  testWidgets('settings: push to talk, with the desktop\'s shortcut and a key in the window', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'voice.settings': '{"push_to_talk": true, "talk_key": ${LogicalKeyboardKey.backquote.keyId}}',
+    });
+    addTearDown(() => SharedPreferences.setMockInitialValues({}));
+    tester.view.physicalSize = const Size(720, 680);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final voice = Voice(_NoVoice(), ownId: me, shortcut: _BoundShortcut());
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: _theme(ShapeStyle.rounded),
+        home: VoiceSettingsScreen(
+          voice: voice,
+          supported: true,
+          devices: () async => const AudioDevices(inputs: [], outputs: []),
+          listen: (settings, {required loopback}) => _SteadyMic(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/settings_push_to_talk.png'));
+  });
+
   testWidgets('narrow desktop: member list collapses', (tester) async {
     await _render(tester, const Size(860, 760), 'home_narrow.png');
   });
@@ -1096,6 +1124,26 @@ class _FixedIcon implements AppIconSetter {
 }
 
 /// Calls that never connect, for the voice settings.
+class _BoundShortcut extends ChangeNotifier implements GlobalShortcut {
+  @override
+  String? get trigger => 'Ctrl+Space';
+
+  @override
+  String? get error => null;
+
+  @override
+  bool get configurable => true;
+
+  @override
+  Future<void> bind(ValueChanged<bool> onTalk) async {}
+
+  @override
+  Future<void> unbind() async {}
+
+  @override
+  Future<void> configure() async {}
+}
+
 class _NoVoice implements VoiceBackend {
   @override
   Stream<List<RoomCall>> watchCalls() => const Stream.empty();
@@ -1123,6 +1171,9 @@ class _NoVoice implements VoiceBackend {
 
   @override
   Future<void> setSettings(VoiceSettings settings) async {}
+
+  @override
+  void setTalking(bool talking) {}
 }
 
 /// A microphone hearing someone talk at a steady level.

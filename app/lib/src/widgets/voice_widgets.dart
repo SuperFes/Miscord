@@ -319,6 +319,45 @@ class VoicePanel extends StatelessWidget {
   }
 }
 
+/// Push-to-talk's button: heard while it's held.
+class TalkButton extends StatelessWidget {
+  const TalkButton({super.key, required this.voice});
+
+  final Voice voice;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final held = voice.talking;
+    return Semantics(
+      button: true,
+      label: 'Hold to talk',
+      child: Listener(
+        onPointerDown: (_) => voice.talk(true),
+        onPointerUp: (_) => voice.talk(false),
+        onPointerCancel: (_) => voice.talk(false),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 100),
+          margin: const EdgeInsets.symmetric(horizontal: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: ShapeDecoration(color: held ? c.online : c.hover, shape: const StadiumBorder()),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.mic_rounded, size: 18, color: held ? Colors.white : c.text),
+              const SizedBox(width: 4),
+              Text(
+                'Talk',
+                style: TextStyle(color: held ? Colors.white : c.text, fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Mute and deafen, for the user panel.
 class VoiceButtons extends StatelessWidget {
   const VoiceButtons({super.key, required this.voice});
@@ -399,7 +438,10 @@ class CallBar extends StatelessWidget {
               channelName: place(state.roomId),
               onOpen: onOpen == null ? null : () => onOpen!(state.roomId),
               framed: false,
-              actions: [if (voice.roomId != null) VoiceButtons(voice: voice)],
+              actions: [
+                if (voice.roomId != null && voice.prefs.pushToTalk) TalkButton(voice: voice),
+                if (voice.roomId != null) VoiceButtons(voice: voice),
+              ],
             ),
           ),
         );

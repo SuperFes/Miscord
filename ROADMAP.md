@@ -503,8 +503,10 @@ Element Call's in the same rooms, encryption included.
         volume, mic test with a meter and hearing yourself
   - [x] Input sensitivity: automatic (voice detection) or a threshold over
         the live meter
-  - [ ] Push-to-talk, with a global shortcut through the desktop portal
-        where it offers one (KDE)
+  - [x] Push-to-talk: a global shortcut through the desktop portal (KDE,
+        GNOME 48+), a key while Miscord is focused, and a hold-to-talk
+        button in the phone's call bar; a 200 ms release so last words
+        aren't cut
   - [x] Noise suppression (RNNoise), a high-pass filter against rumble and
         pops, a soft limiter and fades on the gate against crackle
   - [x] Echo cancellation and automatic gain (WebRTC's audio processing,

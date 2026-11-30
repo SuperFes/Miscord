@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'call_platform.dart';
+import 'global_shortcut.dart';
 import 'rust/api/calls.dart';
 import 'rust/api/client.dart';
 
@@ -28,6 +30,8 @@ class VoicePrefs {
     this.echoCancellation = true,
     this.autoGain = false,
     this.sounds = true,
+    this.pushToTalk = false,
+    this.talkKey,
   });
 
   /// Null for the system's default, which follows a headset plugged in.
@@ -51,6 +55,13 @@ class VoicePrefs {
   /// Chimes for joining, leaving, muting and deafening.
   final bool sounds;
 
+  /// Heard only while a key is held.
+  final bool pushToTalk;
+
+  /// The key for it while Miscord is focused ([LogicalKeyboardKey.keyId]);
+  /// the desktop's global shortcut works anywhere.
+  final int? talkKey;
+
   VoiceSettings get settings => VoiceSettings(
     inputDevice: inputDevice,
     outputDevice: outputDevice,
@@ -63,6 +74,7 @@ class VoicePrefs {
     echoCancellation: echoCancellation,
     autoGain: autoGain,
     sounds: sounds,
+    pushToTalk: pushToTalk,
   );
 
   VoicePrefs copyWith({
@@ -77,6 +89,8 @@ class VoicePrefs {
     bool? echoCancellation,
     bool? autoGain,
     bool? sounds,
+    bool? pushToTalk,
+    int? Function()? talkKey,
   }) => VoicePrefs(
     inputDevice: inputDevice == null ? this.inputDevice : inputDevice(),
     outputDevice: outputDevice == null ? this.outputDevice : outputDevice(),
@@ -89,6 +103,8 @@ class VoicePrefs {
     echoCancellation: echoCancellation ?? this.echoCancellation,
     autoGain: autoGain ?? this.autoGain,
     sounds: sounds ?? this.sounds,
+    pushToTalk: pushToTalk ?? this.pushToTalk,
+    talkKey: talkKey == null ? this.talkKey : talkKey(),
   );
 
   Map<String, Object?> toJson() => {
@@ -103,6 +119,8 @@ class VoicePrefs {
     'echo_cancellation': echoCancellation,
     'auto_gain': autoGain,
     'sounds': sounds,
+    'push_to_talk': pushToTalk,
+    'talk_key': talkKey,
   };
 
   factory VoicePrefs.fromJson(Map<String, Object?> json) {
@@ -120,6 +138,8 @@ class VoicePrefs {
       echoCancellation: json['echo_cancellation'] as bool? ?? d.echoCancellation,
       autoGain: json['auto_gain'] as bool? ?? d.autoGain,
       sounds: json['sounds'] as bool? ?? d.sounds,
+      pushToTalk: json['push_to_talk'] as bool? ?? d.pushToTalk,
+      talkKey: (json['talk_key'] as num?)?.toInt(),
     );
   }
 
@@ -145,6 +165,9 @@ abstract interface class VoiceBackend {
   void setDeafened(bool deafened);
   void setPerson(PersonVolume person);
   Future<void> setSettings(VoiceSettings settings);
+
+  /// The push-to-talk key went down or up.
+  void setTalking(bool talking);
 }
 
 class RustVoiceBackend implements VoiceBackend {
@@ -178,13 +201,17 @@ class RustVoiceBackend implements VoiceBackend {
 
   @override
   Future<void> setSettings(VoiceSettings settings) => client.setCallVoiceSettings(settings: settings);
+
+  @override
+  void setTalking(bool talking) => setPushToTalk(talking: talking);
 }
 
 /// Voice: who's in each room's call, the call we're in, mute and deafen,
 /// everyone's volume and the sound settings. Mute, deafen and volumes are
 /// remembered between calls, as in Discord.
 class Voice extends ChangeNotifier {
-  Voice(this._backend, {required this.ownId, this.platform}) {
+  Voice(this._backend, {required this.ownId, this.platform, this.shortcut}) {
+    HardwareKeyboard.instance.addHandler(_onKey);
     try {
       _callsSub = _backend.watchCalls().listen((calls) {
         _calls = {for (final call in calls) call.roomId: call.userIds};
@@ -201,6 +228,12 @@ class Voice extends ChangeNotifier {
 
   /// The phone's side of a call; null on desktops.
   final CallPlatform? platform;
+
+  /// Push-to-talk's shortcut anywhere on the desktop; null where there's
+  /// none.
+  final GlobalShortcut? shortcut;
+  bool _talking = false;
+  bool _shortcutBound = false;
 
   /// Bumped by every join and leave, so a join still asking for the
   /// microphone knows it was overtaken.
@@ -252,6 +285,7 @@ class Voice extends ChangeNotifier {
       }
       _muted = prefs.getBool(_mutedKey) ?? false;
       _deafened = prefs.getBool(_deafenedKey) ?? false;
+      _pushToTalkChanged();
       notifyListeners();
     } catch (e) {
       debugPrint('voice settings: $e');
@@ -393,9 +427,40 @@ class Voice extends ChangeNotifier {
   Future<void> setPrefs(VoicePrefs prefs) async {
     if (prefs == _prefs) return;
     _prefs = prefs;
+    _pushToTalkChanged();
     notifyListeners();
     _save((p) => p.setString(_prefsKey, jsonEncode(prefs.toJson())));
     if (roomId != null) await _backend.setSettings(prefs.settings);
+  }
+
+  /// The push-to-talk key is held, or the phone's talk button.
+  bool get talking => _talking;
+
+  /// Push-to-talk's key went down or up.
+  void talk(bool down) {
+    if (down == _talking) return;
+    _talking = down;
+    _backend.setTalking(down);
+    notifyListeners();
+  }
+
+  /// The in-window key, while Miscord is focused. It isn't swallowed:
+  /// typing it still types.
+  bool _onKey(KeyEvent event) {
+    final key = _prefs.talkKey;
+    if (!_prefs.pushToTalk || key == null || event.logicalKey.keyId != key) return false;
+    if (event is KeyDownEvent) talk(true);
+    if (event is KeyUpEvent) talk(false);
+    return false;
+  }
+
+  /// Binds the global shortcut while push-to-talk is on.
+  void _pushToTalkChanged() {
+    final shortcut = this.shortcut;
+    if (!_prefs.pushToTalk) talk(false);
+    if (shortcut == null || _prefs.pushToTalk == _shortcutBound) return;
+    _shortcutBound = _prefs.pushToTalk;
+    unawaited(_shortcutBound ? shortcut.bind(talk) : shortcut.unbind());
   }
 
   /// Whether [userId] is speaking in the call we're in.
@@ -417,6 +482,8 @@ class Voice extends ChangeNotifier {
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_onKey);
+    shortcut?.dispose();
     _callsSub?.cancel();
     _stateSub?.cancel();
     if (roomId != null) {

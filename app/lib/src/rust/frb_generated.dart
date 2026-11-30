@@ -71,7 +71,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -1698159556;
+  int get rustContentHash => -508895157;
 
   static const kDefaultExternalLibraryLoaderConfig = ExternalLibraryLoaderConfig(
     stem: 'miscord_bridge',
@@ -742,6 +742,8 @@ abstract class RustLibApi extends BaseApi {
   Future<ServerProfile> crateApiTypesServerProfileDefault();
 
   void crateApiClientSetCacheDir({required String dir});
+
+  void crateApiCallsSetPushToTalk({required bool talking});
 
   Future<PendingLogin> crateApiAuthStartOauthLogin({
     required String dataDir,
@@ -5353,6 +5355,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "set_cache_dir", argNames: ["dir"]);
 
   @override
+  void crateApiCallsSetPushToTalk({required bool talking}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_bool(talking, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 170)!;
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
+        constMeta: kCrateApiCallsSetPushToTalkConstMeta,
+        argValues: [talking],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCallsSetPushToTalkConstMeta =>
+      const TaskConstMeta(debugName: "set_push_to_talk", argNames: ["talking"]);
+
+  @override
   Future<PendingLogin> crateApiAuthStartOauthLogin({
     required String dataDir,
     required String homeserver,
@@ -5367,7 +5389,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(homeserver, serializer);
           sse_encode_bool(create, serializer);
           sse_encode_opt_String(storePassphrase, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 170, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 171, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -5399,7 +5421,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(dataDir, serializer);
           sse_encode_String(homeserver, serializer);
           sse_encode_opt_String(storePassphrase, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 171, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 172, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -5431,7 +5453,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(homeserver, serializer);
           sse_encode_opt_String(provider, serializer);
           sse_encode_opt_String(storePassphrase, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 172, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 173, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -5456,7 +5478,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 173, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 174, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_unread, decodeErrorData: null),
         constMeta: kCrateApiTypesUnreadDefaultConstMeta,
@@ -5475,7 +5497,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 174, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 175, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_upload_options, decodeErrorData: null),
         constMeta: kCrateApiTimelineTypesUploadOptionsDefaultConstMeta,
@@ -5494,7 +5516,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 175, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 176, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_video_details, decodeErrorData: null),
         constMeta: kCrateApiTimelineTypesVideoDetailsDefaultConstMeta,
@@ -7531,7 +7553,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   VoiceSettings dco_decode_voice_settings(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 11) throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
+    if (arr.length != 12) throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
     return VoiceSettings(
       inputDevice: dco_decode_opt_String(arr[0]),
       outputDevice: dco_decode_opt_String(arr[1]),
@@ -7541,9 +7563,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       highPass: dco_decode_bool(arr[5]),
       autoSensitivity: dco_decode_bool(arr[6]),
       threshold: dco_decode_f_32(arr[7]),
-      echoCancellation: dco_decode_bool(arr[8]),
-      autoGain: dco_decode_bool(arr[9]),
-      sounds: dco_decode_bool(arr[10]),
+      pushToTalk: dco_decode_bool(arr[8]),
+      echoCancellation: dco_decode_bool(arr[9]),
+      autoGain: dco_decode_bool(arr[10]),
+      sounds: dco_decode_bool(arr[11]),
     );
   }
 
@@ -10061,6 +10084,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_highPass = sse_decode_bool(deserializer);
     var var_autoSensitivity = sse_decode_bool(deserializer);
     var var_threshold = sse_decode_f_32(deserializer);
+    var var_pushToTalk = sse_decode_bool(deserializer);
     var var_echoCancellation = sse_decode_bool(deserializer);
     var var_autoGain = sse_decode_bool(deserializer);
     var var_sounds = sse_decode_bool(deserializer);
@@ -10073,6 +10097,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       highPass: var_highPass,
       autoSensitivity: var_autoSensitivity,
       threshold: var_threshold,
+      pushToTalk: var_pushToTalk,
       echoCancellation: var_echoCancellation,
       autoGain: var_autoGain,
       sounds: var_sounds,
@@ -12224,6 +12249,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.highPass, serializer);
     sse_encode_bool(self.autoSensitivity, serializer);
     sse_encode_f_32(self.threshold, serializer);
+    sse_encode_bool(self.pushToTalk, serializer);
     sse_encode_bool(self.echoCancellation, serializer);
     sse_encode_bool(self.autoGain, serializer);
     sse_encode_bool(self.sounds, serializer);

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../rust/api/calls.dart';
@@ -233,35 +234,50 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                       ],
                     ),
                     const SizedBox(height: 24),
-                    _heading(context, 'Input sensitivity', small: true),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text('Decide automatically', style: TextStyle(color: c.text)),
-                      subtitle: Text(
-                        'Voice detection tells your speech from everything else.',
-                        style: TextStyle(color: c.textMuted),
-                      ),
-                      value: prefs.autoSensitivity,
-                      onChanged: (on) => _set(prefs.copyWith(autoSensitivity: on)),
+                    _heading(context, 'Input mode', small: true),
+                    SegmentedButton<bool>(
+                      showSelectedIcon: false,
+                      segments: const [
+                        ButtonSegment(value: false, label: Text('Voice activity')),
+                        ButtonSegment(value: true, label: Text('Push to talk')),
+                      ],
+                      selected: {prefs.pushToTalk},
+                      onSelectionChanged: (picked) => _set(prefs.copyWith(pushToTalk: picked.single)),
                     ),
-                    if (!prefs.autoSensitivity) ...[
-                      Text(
-                        'You\'re heard when the meter passes the line.',
-                        style: TextStyle(color: c.textMuted, height: 1.4),
+                    const SizedBox(height: 16),
+                    if (prefs.pushToTalk)
+                      _PushToTalkSettings(voice: widget.voice, phone: !_pickDevices)
+                    else ...[
+                      _heading(context, 'Input sensitivity', small: true),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text('Decide automatically', style: TextStyle(color: c.text)),
+                        subtitle: Text(
+                          'Voice detection tells your speech from everything else.',
+                          style: TextStyle(color: c.textMuted),
+                        ),
+                        value: prefs.autoSensitivity,
+                        onChanged: (on) => _set(prefs.copyWith(autoSensitivity: on)),
                       ),
-                      const SizedBox(height: 12),
-                      MicMeter(level: _level, threshold: prefs.threshold),
-                      // Lined up with the meter, so the line follows the thumb.
-                      Slider(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        value: prefs.threshold.clamp(_floor, 0),
-                        min: _floor,
-                        max: 0,
-                        divisions: 80,
-                        label: '${prefs.threshold.round()} dB',
-                        semanticFormatterCallback: (v) => '${v.round()} decibels',
-                        onChanged: (v) => _set(prefs.copyWith(threshold: v)),
-                      ),
+                      if (!prefs.autoSensitivity) ...[
+                        Text(
+                          'You\'re heard when the meter passes the line.',
+                          style: TextStyle(color: c.textMuted, height: 1.4),
+                        ),
+                        const SizedBox(height: 12),
+                        MicMeter(level: _level, threshold: prefs.threshold),
+                        // Lined up with the meter, so the line follows the thumb.
+                        Slider(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          value: prefs.threshold.clamp(_floor, 0),
+                          min: _floor,
+                          max: 0,
+                          divisions: 80,
+                          label: '${prefs.threshold.round()} dB',
+                          semanticFormatterCallback: (v) => '${v.round()} decibels',
+                          onChanged: (v) => _set(prefs.copyWith(threshold: v)),
+                        ),
+                      ],
                     ],
                     const SizedBox(height: 24),
                     _heading(context, 'Voice processing', small: true),
@@ -336,6 +352,114 @@ Widget _heading(BuildContext context, String text, {bool small = false}) => Padd
         : TextStyle(color: context.colors.text, fontSize: 20, fontWeight: FontWeight.w700),
   ),
 );
+
+/// Push-to-talk's keys: the desktop's shortcut, which works anywhere, and
+/// one for while Miscord is focused; on a phone, the call bar's button.
+class _PushToTalkSettings extends StatefulWidget {
+  const _PushToTalkSettings({required this.voice, required this.phone});
+
+  final Voice voice;
+  final bool phone;
+
+  @override
+  State<_PushToTalkSettings> createState() => _PushToTalkSettingsState();
+}
+
+class _PushToTalkSettingsState extends State<_PushToTalkSettings> {
+  /// Waiting for the key to use.
+  bool _recording = false;
+  final _focus = FocusNode(debugLabel: 'push-to-talk key');
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _record() {
+    setState(() => _recording = true);
+    _focus.requestFocus();
+  }
+
+  KeyEventResult _picked(FocusNode _, KeyEvent event) {
+    if (!_recording || event is! KeyDownEvent) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    setState(() => _recording = false);
+    _focus.unfocus();
+    if (key != LogicalKeyboardKey.escape) {
+      final voice = widget.voice;
+      unawaited(voice.setPrefs(voice.prefs.copyWith(talkKey: () => key.keyId)));
+    }
+    return KeyEventResult.handled;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final voice = widget.voice;
+    if (widget.phone) {
+      return Text('Hold Talk in the call bar to be heard.', style: TextStyle(color: c.textMuted, height: 1.4));
+    }
+    final key = switch (voice.prefs.talkKey) {
+      final id? => LogicalKeyboardKey.findKeyByKeyId(id),
+      null => null,
+    };
+    final keyName = key == null ? null : (key.keyLabel.trim().isEmpty ? key.debugName : key.keyLabel);
+    Widget row(String title, String subtitle, List<Widget> actions) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: TextStyle(color: c.text, fontSize: 16)),
+                const SizedBox(height: 2),
+                Text(subtitle, style: TextStyle(color: c.textMuted)),
+              ],
+            ),
+          ),
+          ...actions,
+        ],
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (voice.shortcut case final shortcut?)
+          ListenableBuilder(
+            listenable: shortcut,
+            builder: (context, _) => row(
+              'Shortcut anywhere',
+              shortcut.trigger ??
+                  shortcut.error ??
+                  'Not set: your desktop asks for the keys, or set them in its shortcut settings.',
+              [
+                if (shortcut.configurable)
+                  TextButton(onPressed: shortcut.configure, child: Text(shortcut.trigger == null ? 'Set' : 'Change')),
+              ],
+            ),
+          ),
+        Focus(
+          focusNode: _focus,
+          onKeyEvent: _picked,
+          onFocusChange: (focused) {
+            if (!focused && _recording) setState(() => _recording = false);
+          },
+          child: row('Key while Miscord is focused', _recording ? 'Press a key… (Esc to cancel)' : keyName ?? 'None', [
+            if (keyName != null && !_recording)
+              IconButton(
+                tooltip: 'Clear',
+                onPressed: () => voice.setPrefs(voice.prefs.copyWith(talkKey: () => null)),
+                icon: Icon(Icons.close_rounded, size: 18, color: c.textMuted),
+              ),
+            TextButton(onPressed: _recording ? null : _record, child: Text(keyName == null ? 'Set' : 'Change')),
+          ]),
+        ),
+      ],
+    );
+  }
+}
 
 class _DevicePicker extends StatelessWidget {
   const _DevicePicker({

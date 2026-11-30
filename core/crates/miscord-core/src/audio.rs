@@ -13,6 +13,7 @@
 //! deafening are mixed in over the call.
 
 use std::collections::{HashMap, VecDeque};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use livekit::webrtc::native::apm::AudioProcessingModule;
 use nnnoiseless::DenoiseState;
@@ -29,6 +30,8 @@ pub enum Sensitivity {
     Auto,
     /// Louder than this many dBFS (−100 to 0).
     Threshold(f32),
+    /// While the push-to-talk key is held: [`set_talking`].
+    PushToTalk,
 }
 
 /// How the microphone is treated.
@@ -46,6 +49,14 @@ pub struct InputSettings {
     pub auto_gain: bool,
     /// Muted: nothing goes out, though the meter still moves.
     pub muted: bool,
+}
+
+/// The push-to-talk key is held: one keyboard, whichever microphone is on.
+static TALKING: AtomicBool = AtomicBool::new(false);
+
+/// The push-to-talk key went down or up.
+pub fn set_talking(talking: bool) {
+    TALKING.store(talking, Ordering::SeqCst);
 }
 
 impl Default for InputSettings {
@@ -187,6 +198,9 @@ pub struct InputProcessor {
 
 /// How many frames the gate stays open after the last speech: 300 ms.
 const HOLD_FRAMES: u32 = 30;
+/// And after the push-to-talk key is let go: 200 ms, as in Discord, so
+/// the last word isn't cut off.
+const RELEASE_FRAMES: u32 = 20;
 /// RNNoise's voice probability that counts as speech.
 const VOICE: f32 = 0.6;
 
@@ -220,12 +234,13 @@ impl InputProcessor {
             *s *= self.settings.gain;
         }
         let level = dbfs(frame);
-        let loud = match self.settings.sensitivity {
-            Sensitivity::Auto => voice >= VOICE,
-            Sensitivity::Threshold(threshold) => level >= threshold,
+        let (loud, hold) = match self.settings.sensitivity {
+            Sensitivity::Auto => (voice >= VOICE, HOLD_FRAMES),
+            Sensitivity::Threshold(threshold) => (level >= threshold, HOLD_FRAMES),
+            Sensitivity::PushToTalk => (TALKING.load(Ordering::SeqCst), RELEASE_FRAMES),
         };
         if loud {
-            self.hold = HOLD_FRAMES;
+            self.hold = hold;
         } else {
             self.hold = self.hold.saturating_sub(1);
         }
@@ -515,6 +530,24 @@ mod tests {
         assert!(!levels[79], "closed in the quiet");
         // A 440 Hz tone at 10000 moves at most ~575 a sample; a click would be thousands.
         assert!(biggest_jump < 1_000.0, "no clicks, biggest step {biggest_jump}");
+    }
+
+    #[test]
+    fn push_to_talk_opens_only_while_held() {
+        let mut processor = InputProcessor::new(InputSettings {
+            noise_suppression: false,
+            sensitivity: Sensitivity::PushToTalk,
+            ..Default::default()
+        });
+        let mut speaking = Vec::new();
+        for (n, mut frame) in tone(440.0, 10_000.0, 60).into_iter().enumerate() {
+            set_talking((10..30).contains(&n));
+            speaking.push(processor.process(&mut frame).speaking);
+        }
+        assert!(!speaking[5], "loud, but the key isn't held");
+        assert!(speaking[15]);
+        assert!(speaking[30 + RELEASE_FRAMES as usize - 2], "the last word isn't cut");
+        assert!(!speaking[59]);
     }
 
     #[test]

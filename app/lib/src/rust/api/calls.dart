@@ -11,6 +11,9 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Active`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
+/// The push-to-talk key went down or up, in a call or the mic test.
+void setPushToTalk({required bool talking}) => RustLib.instance.api.crateApiCallsSetPushToTalk(talking: talking);
+
 /// The microphones and speakers there are.
 Future<AudioDevices> audioDevices() => RustLib.instance.api.crateApiCallsAudioDevices();
 
@@ -254,6 +257,10 @@ class VoiceSettings {
   /// dBFS, −100 to 0.
   final double threshold;
 
+  /// Heard only while a key is held ([set_push_to_talk]), instead of by
+  /// voice detection or the threshold.
+  final bool pushToTalk;
+
   /// Takes what the speakers play back out of the microphone.
   final bool echoCancellation;
 
@@ -272,6 +279,7 @@ class VoiceSettings {
     required this.highPass,
     required this.autoSensitivity,
     required this.threshold,
+    required this.pushToTalk,
     required this.echoCancellation,
     required this.autoGain,
     required this.sounds,
@@ -287,6 +295,7 @@ class VoiceSettings {
       highPass.hashCode ^
       autoSensitivity.hashCode ^
       threshold.hashCode ^
+      pushToTalk.hashCode ^
       echoCancellation.hashCode ^
       autoGain.hashCode ^
       sounds.hashCode;
@@ -304,6 +313,7 @@ class VoiceSettings {
           highPass == other.highPass &&
           autoSensitivity == other.autoSensitivity &&
           threshold == other.threshold &&
+          pushToTalk == other.pushToTalk &&
           echoCancellation == other.echoCancellation &&
           autoGain == other.autoGain &&
           sounds == other.sounds;
