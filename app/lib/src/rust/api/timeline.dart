@@ -18,11 +18,7 @@ abstract class RoomTimeline implements RustOpaqueInterface {
   /// unless previews are off, here or everywhere.
   Future<bool> bundledPreviewsAllowed();
 
-  Future<void> edit({
-    required ItemId item,
-    required String markdown,
-    required Map<String, String> emotes,
-  });
+  Future<void> edit({required ItemId item, required Draft draft});
 
   Future<void> fetchReply({required String eventId});
 
@@ -44,32 +40,20 @@ abstract class RoomTimeline implements RustOpaqueInterface {
   /// Takes the link previews off one of our messages.
   Future<void> removePreviews({required ItemId item});
 
-  /// Send Markdown, optionally replying to `reply_to` (an event ID).
-  /// `emotes` maps the custom emoji's shortcodes to their `mxc://` URIs.
-  Future<void> send({
-    required String markdown,
-    String? replyTo,
-    required Map<String, String> emotes,
-  });
+  /// Send what was written, optionally replying to `reply_to` (an event ID).
+  Future<void> send({required Draft draft, String? replyTo});
 
   /// Send in-memory data, such as a pasted image, as `filename`.
   Future<void> sendBytes({
     required List<int> data,
     required String filename,
-    String? caption,
+    Draft? caption,
     String? replyTo,
-    required Map<String, String> emotes,
     required UploadOptions options,
   });
 
   /// Upload the file at `path` and send it, with an optional Markdown caption.
-  Future<void> sendFile({
-    required String path,
-    String? caption,
-    String? replyTo,
-    required Map<String, String> emotes,
-    required UploadOptions options,
-  });
+  Future<void> sendFile({required String path, Draft? caption, String? replyTo, required UploadOptions options});
 
   /// Send a pack image as a sticker.
   Future<void> sendSticker({required PackImage image});

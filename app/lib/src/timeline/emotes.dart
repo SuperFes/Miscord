@@ -141,15 +141,8 @@ List<(ImagePack, List<PackImage>)> stickersOf(List<ImagePack> packs) => [
     if (p.images.where((i) => i.sticker).toList() case final stickers when stickers.isNotEmpty) (p, stickers),
 ];
 
-/// The custom emoji [text] uses, shortcode → `mxc://` URI, for sending.
-Map<String, String> emotesIn(String text, List<ImagePack> packs) {
-  if (!text.contains(':') || packs.isEmpty) return const {};
-  final byCode = {for (final i in emoticonsOf(packs)) i.shortcode: i.url};
-  return {
-    for (final m in RegExp(r':([^\s:]+):').allMatches(text))
-      if (byCode.containsKey(m[1]!)) m[1]!: byCode[m[1]!]!,
-  };
-}
+/// Shortcode → URL of every custom emoji in [packs], for a message to use.
+Map<String, String> emoticonUrls(List<ImagePack> packs) => {for (final i in emoticonsOf(packs)) i.shortcode: i.url};
 
 /// Finds which custom emoji a reaction key (an `mxc://` URI) is.
 PackImage? emoteByUrl(List<ImagePack> packs, String url) {

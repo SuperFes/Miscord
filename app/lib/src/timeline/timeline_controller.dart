@@ -242,26 +242,27 @@ class TimelineController extends ChangeNotifier {
     return null;
   }
 
-  Future<void> submit(String markdown) async {
+  /// Sends [text], the Markdown as typed, with the [mentions] picked in it
+  /// (what was typed for each → its `matrix.to` link).
+  Future<void> submit(String text, {Map<String, String> mentions = const {}}) async {
     final edit = editing != null;
-    await _submit(markdown);
+    await _submit(text.trim(), mentions);
     if (focused && !edit) onSent?.call();
   }
 
-  Future<void> _submit(String markdown) async {
-    final text = markdown.trim();
+  Future<void> _submit(String text, Map<String, String> mentions) async {
     composing(false);
     final editing = this.editing;
     final replyingTo = this.replyingTo;
     this.editing = null;
     this.replyingTo = null;
     notifyListeners();
-    final emotes = emotesIn(text, packs);
+    final draft = Draft(text: text, mentions: mentions, emotes: text.contains(':') ? emoticonUrls(packs) : const {});
     if (editing != null) {
       if (text.isEmpty) {
         await timeline.redact(item: editing.id);
       } else {
-        await timeline.edit(item: editing.id, markdown: text, emotes: emotes);
+        await timeline.edit(item: editing.id, draft: draft);
       }
       return;
     }
@@ -271,7 +272,7 @@ class TimelineController extends ChangeNotifier {
     };
     final files = List.of(attachments);
     if (files.isEmpty) {
-      if (text.isNotEmpty) await timeline.send(markdown: text, replyTo: replyId, emotes: emotes);
+      if (text.isNotEmpty) await timeline.send(draft: draft, replyTo: replyId);
       return;
     }
     attachments.clear();
@@ -279,10 +280,10 @@ class TimelineController extends ChangeNotifier {
 
     // One file carries the text as its caption, which every client shows
     // with the file. With several, the text goes first as its own message.
-    String? caption = files.length == 1 && text.isNotEmpty ? text : null;
+    final caption = files.length == 1 && text.isNotEmpty ? draft : null;
     if (files.length > 1 && text.isNotEmpty) {
       try {
-        await timeline.send(markdown: text, replyTo: replyId, emotes: emotes);
+        await timeline.send(draft: draft, replyTo: replyId);
       } catch (_) {
         attach(files);
         rethrow;
@@ -296,14 +297,13 @@ class TimelineController extends ChangeNotifier {
       try {
         final path = file.path;
         if (path != null) {
-          await timeline.sendFile(path: path, caption: caption, replyTo: replyId, emotes: emotes, options: options);
+          await timeline.sendFile(path: path, caption: caption, replyTo: replyId, options: options);
         } else {
           await timeline.sendBytes(
             data: file.bytes!,
             filename: file.name,
             caption: caption,
             replyTo: replyId,
-            emotes: emotes,
             options: options,
           );
         }

@@ -64,8 +64,7 @@ class _Sending extends FakeTimeline {
   final String where;
 
   @override
-  Future<void> send({required String markdown, String? replyTo, required Map<String, String> emotes}) async =>
-      sent.add('$where: $markdown');
+  Future<void> send({required Draft draft, String? replyTo}) async => sent.add('$where: ${draft.text}');
 }
 
 Future<ValueChanged<NotificationTarget>> _home(

@@ -38,8 +38,8 @@ final _channels = [_channel('!dev:example.org', 'miscord-dev'), _channel('!gen:e
 
 /// Records what the composer sends.
 class _Recorder implements RoomTimeline {
-  final sent = <String>[];
-  final emotes = <Map<String, String>>[];
+  final drafts = <Draft>[];
+  List<String> get sent => [for (final d in drafts) d.text];
 
   @override
   Stream<List<TimelineDiff>> watch() => const Stream.empty();
@@ -57,16 +57,12 @@ class _Recorder implements RoomTimeline {
   Future<bool> bundledPreviewsAllowed() async => false;
 
   @override
-  Future<void> send({required String markdown, String? replyTo, required Map<String, String> emotes}) async {
-    sent.add(markdown);
-    this.emotes.add(emotes);
-  }
+  Future<void> send({required Draft draft, String? replyTo}) async => drafts.add(draft);
 
-  final edited = <String>[];
+  final edited = <Draft>[];
 
   @override
-  Future<void> edit({required ItemId item, required String markdown, required Map<String, String> emotes}) async =>
-      edited.add(markdown);
+  Future<void> edit({required ItemId item, required Draft draft}) async => edited.add(draft);
 
   @override
   void dispose() {}
@@ -135,22 +131,11 @@ void main() {
     expect(searchEmoji('zzzzqq'), isEmpty);
   });
 
-  test('picked mentions become matrix.to links, except in code', () {
-    final mentions = [
-      PickedMention.user(_members[2]),
-      PickedMention.user(_member('@sam2:example.org', 'Sam')),
-      PickedMention.channel(_channels[0]),
-    ];
-    expect(
-      linkMentions('@Sam Smith and @Sam, see #miscord-dev but not `@Sam`', mentions),
-      '[Sam Smith](https://matrix.to/#/@sam:example.org) and [Sam](https://matrix.to/#/@sam2:example.org), '
-      'see [#miscord-dev](https://matrix.to/#/!dev:example.org?via=example.org) but not `@Sam`',
-    );
-    expect(linkMentions('@Samuel', mentions), '@Samuel', reason: 'only whole names');
-    expect(
-      linkMentions('@Odd [name]', [PickedMention.user(_member('@o:x', 'Odd [name]'))]),
-      r'[Odd \[name\]](https://matrix.to/#/@o:x)',
-    );
+  test('picked mentions say where they go', () {
+    expect(PickedMention.user(_members[0]).href, 'https://matrix.to/#/@mira:example.org');
+    final channel = PickedMention.channel(_channels[0]);
+    expect(channel.text, '#miscord-dev');
+    expect(channel.href, 'https://matrix.to/#/!dev:example.org?via=example.org');
   });
 
   test('mentions are read from HTML bodies', () {
@@ -212,7 +197,8 @@ void main() {
       await tester.enterText(find.byType(TextField), '${field.text}look');
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pump();
-      expect(timeline.sent, ['hey [Mira](https://matrix.to/#/@mira:example.org) look']);
+      expect(timeline.sent, ['hey @Mira look']);
+      expect(timeline.drafts.single.mentions, {'@Mira': 'https://matrix.to/#/@mira:example.org'});
     });
 
     testWidgets('Ctrl+B bolds what\'s selected, sent as Markdown', (tester) async {
@@ -266,9 +252,11 @@ void main() {
       await tester.enterText(find.byType(TextField), '${field.text} today');
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pump();
-      expect(timeline.edited, [
-        'ask [Mira](https://matrix.to/#/@mira:example.org) in [#general](https://matrix.to/#/!general:example.org) today',
-      ]);
+      expect(timeline.edited.single.text, 'ask @Mira in #general today');
+      expect(timeline.edited.single.mentions, {
+        '@Mira': 'https://matrix.to/#/@mira:example.org',
+        '#general': 'https://matrix.to/#/!general:example.org',
+      });
     });
 
     testWidgets('escape closes the list for that word', (tester) async {
@@ -334,9 +322,7 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pump();
       expect(timeline.sent, ['so :tada_cat: and :fire:']);
-      expect(timeline.emotes, [
-        {'tada_cat': 'mxc://x/cat', 'fire': 'mxc://x/fire'},
-      ]);
+      expect(timeline.drafts.single.emotes, {'tada_cat': 'mxc://x/cat', 'fire': 'mxc://x/fire'});
     });
   });
 }

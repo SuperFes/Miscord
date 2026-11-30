@@ -20,7 +20,7 @@ void main() {
     expect(onlyEmotes('🎉', []), isFalse, reason: 'plain emoji are the SDK\'s call');
   });
 
-  test('only the shortcodes of known custom emoji are sent', () {
+  test('a message can use every custom emoji, not stickers', () {
     const packs = [
       ImagePack(
         id: 'p',
@@ -32,6 +32,6 @@ void main() {
         ],
       ),
     ];
-    expect(emotesIn('a :cat: b :dog: c :sticker: 10:30:00', packs), {'cat': 'mxc://x/cat'});
+    expect(emoticonUrls(packs), {'cat': 'mxc://x/cat'});
   });
 }

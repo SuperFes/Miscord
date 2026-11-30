@@ -11,7 +11,7 @@ import 'clock.dart';
 import 'dirs.dart';
 import 'quiet_hours.dart';
 import 'rust/api/client.dart' as rust;
-import 'rust/api/timeline_types.dart' show TimelineKind;
+import 'rust/api/timeline_types.dart' show Draft, TimelineKind;
 import 'rust/api/types.dart';
 import 'rust/frb_generated.dart' show RustLib;
 import 'session_store.dart';
@@ -255,7 +255,9 @@ Future<void> answerNotification(
       thread: target.thread,
     );
     try {
-      await timeline.send(markdown: reply, emotes: const {});
+      await timeline.send(
+        draft: Draft(text: reply, mentions: const {}, emotes: const {}),
+      );
     } finally {
       timeline.dispose();
     }

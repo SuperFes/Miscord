@@ -45,7 +45,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -470057846;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 497850298;
 
 // Section: executor
 
@@ -8932,9 +8932,7 @@ fn wire__crate__api__timeline__RoomTimeline_edit_impl(
                 flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RoomTimeline>,
             >>::sse_decode(&mut deserializer);
             let api_item = <crate::api::timeline_types::ItemId>::sse_decode(&mut deserializer);
-            let api_markdown = <String>::sse_decode(&mut deserializer);
-            let api_emotes =
-                <std::collections::HashMap<String, String>>::sse_decode(&mut deserializer);
+            let api_draft = <crate::api::timeline_types::Draft>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| async move {
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
@@ -8959,8 +8957,7 @@ fn wire__crate__api__timeline__RoomTimeline_edit_impl(
                         let output_ok = crate::api::timeline::RoomTimeline::edit(
                             &*api_that_guard,
                             api_item,
-                            api_markdown,
-                            api_emotes,
+                            api_draft,
                         )
                         .await?;
                         std::result::Result::Ok(output_ok)
@@ -9412,10 +9409,8 @@ fn wire__crate__api__timeline__RoomTimeline_send_impl(
             let api_that = <RustOpaqueMoi<
                 flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RoomTimeline>,
             >>::sse_decode(&mut deserializer);
-            let api_markdown = <String>::sse_decode(&mut deserializer);
+            let api_draft = <crate::api::timeline_types::Draft>::sse_decode(&mut deserializer);
             let api_reply_to = <Option<String>>::sse_decode(&mut deserializer);
-            let api_emotes =
-                <std::collections::HashMap<String, String>>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| async move {
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
@@ -9439,9 +9434,8 @@ fn wire__crate__api__timeline__RoomTimeline_send_impl(
                         let api_that_guard = api_that_guard.unwrap();
                         let output_ok = crate::api::timeline::RoomTimeline::send(
                             &*api_that_guard,
-                            api_markdown,
+                            api_draft,
                             api_reply_to,
-                            api_emotes,
                         )
                         .await?;
                         std::result::Result::Ok(output_ok)
@@ -9479,10 +9473,9 @@ fn wire__crate__api__timeline__RoomTimeline_send_bytes_impl(
             >>::sse_decode(&mut deserializer);
             let api_data = <Vec<u8>>::sse_decode(&mut deserializer);
             let api_filename = <String>::sse_decode(&mut deserializer);
-            let api_caption = <Option<String>>::sse_decode(&mut deserializer);
+            let api_caption =
+                <Option<crate::api::timeline_types::Draft>>::sse_decode(&mut deserializer);
             let api_reply_to = <Option<String>>::sse_decode(&mut deserializer);
-            let api_emotes =
-                <std::collections::HashMap<String, String>>::sse_decode(&mut deserializer);
             let api_options =
                 <crate::api::timeline_types::UploadOptions>::sse_decode(&mut deserializer);
             deserializer.end();
@@ -9512,7 +9505,6 @@ fn wire__crate__api__timeline__RoomTimeline_send_bytes_impl(
                             api_filename,
                             api_caption,
                             api_reply_to,
-                            api_emotes,
                             api_options,
                         )
                         .await?;
@@ -9550,10 +9542,9 @@ fn wire__crate__api__timeline__RoomTimeline_send_file_impl(
                 flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RoomTimeline>,
             >>::sse_decode(&mut deserializer);
             let api_path = <String>::sse_decode(&mut deserializer);
-            let api_caption = <Option<String>>::sse_decode(&mut deserializer);
+            let api_caption =
+                <Option<crate::api::timeline_types::Draft>>::sse_decode(&mut deserializer);
             let api_reply_to = <Option<String>>::sse_decode(&mut deserializer);
-            let api_emotes =
-                <std::collections::HashMap<String, String>>::sse_decode(&mut deserializer);
             let api_options =
                 <crate::api::timeline_types::UploadOptions>::sse_decode(&mut deserializer);
             deserializer.end();
@@ -9582,7 +9573,6 @@ fn wire__crate__api__timeline__RoomTimeline_send_file_impl(
                             api_path,
                             api_caption,
                             api_reply_to,
-                            api_emotes,
                             api_options,
                         )
                         .await?;
@@ -10606,6 +10596,38 @@ fn wire__crate__api__spelling__check_text_impl(
                     })()
                     .await,
                 )
+            }
+        },
+    )
+}
+fn wire__crate__api__timeline_types__draft_default_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "draft_default",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok = Ok::<_, ()>(crate::api::timeline_types::Draft::default())?;
+                    std::result::Result::Ok(output_ok)
+                })())
             }
         },
     )
@@ -12139,6 +12161,21 @@ impl SseDecode for crate::api::types::DownloadProgress {
     }
 }
 
+impl SseDecode for crate::api::timeline_types::Draft {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_text = <String>::sse_decode(deserializer);
+        let mut var_mentions =
+            <std::collections::HashMap<String, String>>::sse_decode(deserializer);
+        let mut var_emotes = <std::collections::HashMap<String, String>>::sse_decode(deserializer);
+        return crate::api::timeline_types::Draft {
+            text: var_text,
+            mentions: var_mentions,
+            emotes: var_emotes,
+        };
+    }
+}
+
 impl SseDecode for crate::api::timeline_types::EntryContent {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -13211,6 +13248,19 @@ impl SseDecode for Option<bool> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<bool>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::timeline_types::Draft> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::timeline_types::Draft>::sse_decode(
+                deserializer,
+            ));
         } else {
             return None;
         }
@@ -15461,41 +15511,44 @@ fn pde_ffi_dispatcher_primary_impl(
             data_len,
         ),
         181 => wire__crate__api__spelling__check_text_impl(port, ptr, rust_vec_len, data_len),
-        182 => wire__crate__api__client__forget_local_data_impl(port, ptr, rust_vec_len, data_len),
-        183 => {
+        182 => {
+            wire__crate__api__timeline_types__draft_default_impl(port, ptr, rust_vec_len, data_len)
+        }
+        183 => wire__crate__api__client__forget_local_data_impl(port, ptr, rust_vec_len, data_len),
+        184 => {
             wire__crate__api__spelling__grammar_available_impl(port, ptr, rust_vec_len, data_len)
         }
-        184 => wire__crate__api__client__init_app_impl(port, ptr, rust_vec_len, data_len),
-        186 => wire__crate__api__client__login_impl(port, ptr, rust_vec_len, data_len),
-        187 => wire__crate__api__auth__login_options_impl(port, ptr, rust_vec_len, data_len),
-        188 => wire__crate__api__client__logout_impl(port, ptr, rust_vec_len, data_len),
-        189 => {
+        185 => wire__crate__api__client__init_app_impl(port, ptr, rust_vec_len, data_len),
+        187 => wire__crate__api__client__login_impl(port, ptr, rust_vec_len, data_len),
+        188 => wire__crate__api__auth__login_options_impl(port, ptr, rust_vec_len, data_len),
+        189 => wire__crate__api__client__logout_impl(port, ptr, rust_vec_len, data_len),
+        190 => {
             wire__crate__api__types__notify_level_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        191 => wire__crate__api__auth__register_impl(port, ptr, rust_vec_len, data_len),
-        192 => wire__crate__api__auth__registration_impl(port, ptr, rust_vec_len, data_len),
-        193 => wire__crate__api__client__restore_impl(port, ptr, rust_vec_len, data_len),
-        194 => {
+        192 => wire__crate__api__auth__register_impl(port, ptr, rust_vec_len, data_len),
+        193 => wire__crate__api__auth__registration_impl(port, ptr, rust_vec_len, data_len),
+        194 => wire__crate__api__client__restore_impl(port, ptr, rust_vec_len, data_len),
+        195 => {
             wire__crate__api__search__search_filters_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        195 => wire__crate__api__types__server_list_default_impl(port, ptr, rust_vec_len, data_len),
-        196 => {
+        196 => wire__crate__api__types__server_list_default_impl(port, ptr, rust_vec_len, data_len),
+        197 => {
             wire__crate__api__types__server_profile_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        199 => {
+        200 => {
             wire__crate__api__spelling__spelling_languages_impl(port, ptr, rust_vec_len, data_len)
         }
-        200 => wire__crate__api__auth__start_oauth_login_impl(port, ptr, rust_vec_len, data_len),
-        201 => wire__crate__api__auth__start_qr_login_impl(port, ptr, rust_vec_len, data_len),
-        202 => wire__crate__api__auth__start_sso_login_impl(port, ptr, rust_vec_len, data_len),
-        203 => wire__crate__api__types__unread_default_impl(port, ptr, rust_vec_len, data_len),
-        204 => wire__crate__api__timeline_types__upload_options_default_impl(
+        201 => wire__crate__api__auth__start_oauth_login_impl(port, ptr, rust_vec_len, data_len),
+        202 => wire__crate__api__auth__start_qr_login_impl(port, ptr, rust_vec_len, data_len),
+        203 => wire__crate__api__auth__start_sso_login_impl(port, ptr, rust_vec_len, data_len),
+        204 => wire__crate__api__types__unread_default_impl(port, ptr, rust_vec_len, data_len),
+        205 => wire__crate__api__timeline_types__upload_options_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        205 => wire__crate__api__timeline_types__video_details_default_impl(
+        206 => wire__crate__api__timeline_types__video_details_default_impl(
             port,
             ptr,
             rust_vec_len,
@@ -15624,10 +15677,10 @@ fn pde_ffi_dispatcher_sync_impl(
             data_len,
         ),
         176 => wire__crate__api__timeline__ThreadList_watch_impl(ptr, rust_vec_len, data_len),
-        185 => wire__crate__api__client__log_file_path_impl(ptr, rust_vec_len, data_len),
-        190 => wire__crate__api__calls__play_ringtone_impl(ptr, rust_vec_len, data_len),
-        197 => wire__crate__api__client__set_cache_dir_impl(ptr, rust_vec_len, data_len),
-        198 => wire__crate__api__calls__set_push_to_talk_impl(ptr, rust_vec_len, data_len),
+        186 => wire__crate__api__client__log_file_path_impl(ptr, rust_vec_len, data_len),
+        191 => wire__crate__api__calls__play_ringtone_impl(ptr, rust_vec_len, data_len),
+        198 => wire__crate__api__client__set_cache_dir_impl(ptr, rust_vec_len, data_len),
+        199 => wire__crate__api__calls__set_push_to_talk_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -16060,6 +16113,28 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::DownloadProgress>
     for crate::api::types::DownloadProgress
 {
     fn into_into_dart(self) -> crate::api::types::DownloadProgress {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::Draft {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.text.into_into_dart().into_dart(),
+            self.mentions.into_into_dart().into_dart(),
+            self.emotes.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::timeline_types::Draft
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::timeline_types::Draft>
+    for crate::api::timeline_types::Draft
+{
+    fn into_into_dart(self) -> crate::api::timeline_types::Draft {
         self
     }
 }
@@ -18687,6 +18762,15 @@ impl SseEncode for crate::api::types::DownloadProgress {
     }
 }
 
+impl SseEncode for crate::api::timeline_types::Draft {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.text, serializer);
+        <std::collections::HashMap<String, String>>::sse_encode(self.mentions, serializer);
+        <std::collections::HashMap<String, String>>::sse_encode(self.emotes, serializer);
+    }
+}
+
 impl SseEncode for crate::api::timeline_types::EntryContent {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -19507,6 +19591,16 @@ impl SseEncode for Option<bool> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <bool>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::timeline_types::Draft> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::timeline_types::Draft>::sse_encode(value, serializer);
         }
     }
 }

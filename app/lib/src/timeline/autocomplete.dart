@@ -159,28 +159,6 @@ class PickedMention {
     final via = ch.via.take(3).map((s) => 'via=${Uri.encodeQueryComponent(s)}').join('&');
     return PickedMention('#${ch.name ?? ch.roomId}', 'https://matrix.to/#/${ch.roomId}${via.isEmpty ? '' : '?$via'}');
   }
-
-  /// Link text: a person's plain name, as other clients expect; a channel
-  /// keeps its `#`.
-  String get label => text.startsWith('@') ? text.substring(1) : text;
-}
-
-String _escapeLinkText(String s) => s.replaceAllMapped(RegExp(r'[\[\]\\]'), (m) => '\\${m[0]}');
-
-/// [text] with each picked mention still in it turned into a Markdown link.
-/// Mentions inside code are left as typed.
-String linkMentions(String text, List<PickedMention> mentions) {
-  if (mentions.isEmpty) return text;
-  // Longest first, so "@Sam Smith" wins over "@Sam".
-  final sorted = [...mentions]..sort((a, b) => b.text.length - a.text.length);
-  final pattern = RegExp('(`+[^`]*`+)|(?<![\\w])(${sorted.map((m) => RegExp.escape(m.text)).join('|')})(?![\\w])');
-  final byText = {for (final m in sorted) m.text: m};
-  return text.replaceAllMapped(pattern, (match) {
-    final code = match[1];
-    if (code != null) return code;
-    final m = byText[match[2]]!;
-    return '[${_escapeLinkText(m.label)}](${m.href})';
-  });
 }
 
 /// The popup list over the message box.

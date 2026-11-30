@@ -1,70 +1,81 @@
-//! Turns what the composer sends into message content.
+//! Turns what the composer sends into message content, in one pass over
+//! the Markdown as it was typed.
 //!
-//! The composer writes Markdown, with mentions as `matrix.to` links:
-//! `[Mira](https://matrix.to/#/@mira:example.org)` for a person and
-//! `[#general](https://matrix.to/#/!room:example.org)` for a channel. The
-//! HTML body keeps them as links, which other clients show as pills; the
-//! plain body gets just the link text, and mentioned people go into
-//! `m.mentions` so their clients notify them.
+//! Besides Markdown:
+//! - Mentions the composer picked arrive as what was typed (`@Mira`,
+//!   `#general`) with where each goes. They become `matrix.to` links in the
+//!   HTML body, which other clients show as pills, plain names in the plain
+//!   body, and mentioned people go into `m.mentions` so their clients
+//!   notify them. A `matrix.to` link written out by hand counts the same.
+//! - `@room` as a word notifies everyone (where the sender may).
+//! - `:shortcode:`s of the custom emoji passed in become inline images.
+//! - As on Discord, `||text||` is a spoiler, and `__text__` is underlined
+//!   rather than bold. A spoiler's text stays out of the plain body, which
+//!   notifications show.
 //!
-//! On top of Markdown, as on Discord: `||text||` is a spoiler, and
-//! `__text__` is underlined rather than bold. A spoiler's text stays out of
-//! the plain body, which notifications show.
+//! None of it happens in code.
+
+use std::collections::BTreeMap;
+use std::ops::Range;
 
 use matrix_sdk::ruma::events::Mentions;
 use matrix_sdk::ruma::events::room::message::{FormattedBody, TextMessageEventContent};
 use matrix_sdk::ruma::{OwnedUserId, UserId};
 use pulldown_cmark::{CowStr, Event, Options, Parser, Tag, TagEnd};
 
-use crate::emotes::{Emotes, emotes_to_html};
+use crate::emotes::Emotes;
 
 const MATRIX_TO: &str = "https://matrix.to/#/";
-
-/// Message content for `markdown`, plus who it mentions. `:shortcode:`s
-/// found in `emotes` become custom emoji in the HTML body.
-pub fn compose(markdown: &str, emotes: &Emotes) -> (TextMessageEventContent, Mentions) {
-    let (html, spoilers) = markdown_html(markdown);
-    let (body, users) = strip_links(&hide_spoilers(markdown, &spoilers));
-    let mut content = TextMessageEventContent::plain(body);
-    content.formatted = html.map(FormattedBody::html);
-    if !emotes.is_empty() {
-        let html = match &content.formatted {
-            Some(f) => f.body.clone(),
-            None => escape_html(markdown).replace('\n', "<br />"),
-        };
-        let with_emotes = emotes_to_html(&html, emotes);
-        if with_emotes != html {
-            content.formatted = Some(FormattedBody::html(with_emotes));
-        }
-    }
-    let mut mentions = Mentions::with_user_ids(users);
-    mentions.room = mentions_room(markdown);
-    (content, mentions)
-}
-
-/// Whether `@room` is in the text as a word, outside code: it notifies
-/// everyone in the room (where the sender's power level allows).
-fn mentions_room(markdown: &str) -> bool {
-    markdown.split('`').step_by(2).any(|outside| {
-        outside.match_indices("@room").any(|(i, _)| {
-            let before = outside[..i].chars().next_back();
-            let after = outside[i + 5..].chars().next();
-            !before.is_some_and(|c| c.is_alphanumeric() || c == '_')
-                && !after.is_some_and(|c| c.is_alphanumeric() || c == '_' || c == ':')
-        })
-    })
-}
 
 /// What a spoiler is in the plain body (the spec's fallback, without the
 /// link to its text).
 const SPOILER_FALLBACK: &str = "[Spoiler]";
 
-/// The HTML body for `text`, when it has any formatting, and where its
-/// spoilers are in `text` (each from its opening `||` to past its closing
-/// one). Otherwise as ruma's own `TextMessageEventContent::markdown`: line
-/// breaks are kept, and text that's all on its own isn't wrapped in a
-/// paragraph.
-fn markdown_html(text: &str) -> (Option<String>, Vec<std::ops::Range<usize>>) {
+/// Mentions picked in the composer: what was typed for each (`@Mira`,
+/// `#general`) → its `matrix.to` link.
+pub type Picked = BTreeMap<String, String>;
+
+/// What the composer sends: Markdown as it was typed, the mentions picked
+/// in it, and the custom emoji it may use.
+#[derive(Debug, Clone, Default)]
+pub struct Draft {
+    pub text: String,
+    pub mentions: Picked,
+    pub emotes: Emotes,
+}
+
+impl From<&str> for Draft {
+    fn from(text: &str) -> Self {
+        Self { text: text.to_owned(), ..Self::default() }
+    }
+}
+
+impl Draft {
+    /// Message content for the draft, plus who it mentions.
+    pub fn content(&self) -> (TextMessageEventContent, Mentions) {
+        compose(&self.text, &self.mentions, &self.emotes)
+    }
+
+    /// Nothing but blanks.
+    pub fn is_blank(&self) -> bool {
+        self.text.trim().is_empty()
+    }
+}
+
+fn compose(text: &str, picked: &Picked, emotes: &Emotes) -> (TextMessageEventContent, Mentions) {
+    let parsed = parse(text);
+    let found = find(text, &parsed, picked, emotes);
+    let mut content = TextMessageEventContent::plain(found.body(text));
+    content.formatted = html(text, &found.apply(text, parsed)).map(FormattedBody::html);
+    let mut mentions = Mentions::with_user_ids(found.users);
+    mentions.room = found.room;
+    (content, mentions)
+}
+
+/// The Markdown's events, each with where it is in `text`. Line breaks are
+/// kept, as ruma's `TextMessageEventContent::markdown` keeps them, and
+/// strong text written with underscores is underlined.
+fn parse(text: &str) -> Vec<(Event<'_>, Range<usize>)> {
     const OPTIONS: Options = Options::ENABLE_TABLES.union(Options::ENABLE_STRIKETHROUGH);
 
     let mut underlined = Vec::new();
@@ -87,18 +98,203 @@ fn markdown_html(text: &str) -> (Option<String>, Vec<std::ops::Range<usize>>) {
         };
         parsed.push((event, range));
     }
-    let (events, spoilers) = spoil(text, parsed);
+    parsed
+}
 
+/// Something found in the text: the HTML to put in place of `range`.
+struct Cut {
+    range: Range<usize>,
+    html: String,
+}
+
+/// What [find] found.
+#[derive(Default)]
+struct Found {
+    /// In order, not overlapping.
+    cuts: Vec<Cut>,
+    /// Ranges of the text that the plain body says otherwise, and what it
+    /// says instead.
+    plain: Vec<(Range<usize>, String)>,
+    users: Vec<OwnedUserId>,
+    room: bool,
+}
+
+/// Finds mentions, emoji, spoilers and `@room` in the text that's written as
+/// it is (not escaped, nor in code), a block (paragraph, heading, table
+/// cell…) at a time, and `matrix.to` links written out by hand.
+fn find(text: &str, events: &[(Event, Range<usize>)], picked: &Picked, emotes: &Emotes) -> Found {
+    let mut found = Found::default();
+    let mut blocks: Vec<Vec<Range<usize>>> = vec![Vec::new()];
+    let mut in_code = false;
+    let mut link: Option<(Range<usize>, String)> = None;
+    for (event, range) in events {
+        match event {
+            Event::Start(Tag::CodeBlock(_)) => in_code = true,
+            Event::End(TagEnd::CodeBlock) => in_code = false,
+            Event::Start(Tag::Link { dest_url, .. }) if dest_url.starts_with(MATRIX_TO) => {
+                found.add_user(dest_url);
+                link = Some((range.clone(), String::new()));
+            }
+            Event::End(TagEnd::Link) => found.plain.extend(link.take()),
+            Event::Text(s) | Event::Code(s) if link.is_some() => {
+                link.as_mut().expect("in a link").1.push_str(s);
+            }
+            _ => {}
+        }
+        match event {
+            Event::Text(s) if !in_code && text.get(range.clone()) == Some(s.as_ref()) => {
+                blocks.last_mut().expect("a block").push(range.clone());
+            }
+            Event::Start(tag) if is_block(tag) => blocks.push(Vec::new()),
+            Event::End(tag) if ends_block(*tag) => blocks.push(Vec::new()),
+            _ => {}
+        }
+    }
+
+    // Longest first, so "@Sam Smith" wins over "@Sam".
+    let mut picked: Vec<_> = picked.iter().collect();
+    picked.sort_by_key(|(typed, _)| std::cmp::Reverse(typed.len()));
+    let word_edge = |i: usize, before: bool| {
+        let c = if before { text[..i].chars().next_back() } else { text[i..].chars().next() };
+        !c.is_some_and(|c| c.is_alphanumeric() || c == '_')
+    };
+
+    for literal in blocks.iter().filter(|b| !b.is_empty()) {
+        let is_literal = |r: Range<usize>| r.clone().all(|i| literal.iter().any(|l| l.contains(&i)));
+        let mut markers = Vec::new();
+        let (mut i, end) = (literal[0].start, literal[literal.len() - 1].end);
+        while i < end {
+            let rest = &text[i..end];
+            if rest.starts_with("||") && is_literal(i..i + 2) {
+                markers.push(i);
+                i += 2;
+                continue;
+            }
+            if let Some((typed, href)) = picked.iter().find(|(typed, _)| {
+                rest.starts_with(typed.as_str())
+                    && is_literal(i..i + typed.len())
+                    && word_edge(i, true)
+                    && word_edge(i + typed.len(), false)
+            }) {
+                // A person by their plain name, as other clients expect; a
+                // channel keeps its `#`.
+                let label = typed.strip_prefix('@').unwrap_or(typed);
+                let range = i..i + typed.len();
+                found.cuts.push(Cut { range: range.clone(), html: link_html(href, label) });
+                found.plain.push((range, label.to_owned()));
+                found.add_user(href);
+                i += typed.len();
+                continue;
+            }
+            if rest.starts_with(':')
+                && let Some(len) = rest[1..].find(':')
+                && let Some(url) = emotes.get(&rest[1..1 + len])
+                && is_literal(i..i + len + 2)
+            {
+                found.cuts.push(Cut { range: i..i + len + 2, html: emote_html(&rest[..len + 2], url) });
+                i += len + 2;
+                continue;
+            }
+            if rest.starts_with("@room")
+                && is_literal(i..i + 5)
+                && word_edge(i, true)
+                && !rest[5..].starts_with(|c: char| c.is_alphanumeric() || c == '_' || c == ':')
+            {
+                found.room = true;
+            }
+            i += rest.chars().next().map_or(1, char::len_utf8);
+        }
+        for [open, close] in markers.as_chunks::<2>().0 {
+            if *close > open + 2 {
+                found.cuts.push(Cut { range: *open..open + 2, html: "<span data-mx-spoiler>".into() });
+                found.cuts.push(Cut { range: *close..close + 2, html: "</span>".into() });
+                found.plain.push((*open..close + 2, SPOILER_FALLBACK.into()));
+            }
+        }
+    }
+    found.cuts.sort_by_key(|c| c.range.start);
+    found.plain.sort_by_key(|(r, _)| r.start);
+    found
+}
+
+impl Found {
+    fn add_user(&mut self, href: &str) {
+        let target = href.strip_prefix(MATRIX_TO).unwrap_or_default();
+        let target = percent_decode(target.split('?').next().unwrap_or_default());
+        if let Ok(user) = UserId::parse(target.as_str())
+            && !self.users.contains(&user)
+        {
+            self.users.push(user);
+        }
+    }
+
+    /// The plain body: the text as typed, but with names for mentions and
+    /// links, and spoilers hidden. What's in a spoiler stays hidden.
+    fn body(&self, text: &str) -> String {
+        let mut out = String::with_capacity(text.len());
+        let mut from = 0;
+        for (range, instead) in &self.plain {
+            if range.start < from {
+                continue;
+            }
+            out.push_str(&text[from..range.start]);
+            out.push_str(instead);
+            from = range.end;
+        }
+        out.push_str(&text[from..]);
+        out
+    }
+
+    /// `events` with the cuts made: the text each covers gives way to its
+    /// HTML. A cut can run over several text events.
+    fn apply<'a>(&self, text: &str, events: Vec<(Event<'a>, Range<usize>)>) -> Vec<Event<'a>> {
+        if self.cuts.is_empty() {
+            return events.into_iter().map(|(e, _)| e).collect();
+        }
+        let mut out = Vec::with_capacity(events.len() + self.cuts.len());
+        for (event, range) in events {
+            let literal = matches!(&event, Event::Text(s) if text.get(range.clone()) == Some(s.as_ref()));
+            let cuts: Vec<_> = self
+                .cuts
+                .iter()
+                .filter(|c| c.range.start < range.end && c.range.end > range.start)
+                .collect();
+            if !literal || cuts.is_empty() {
+                out.push(event);
+                continue;
+            }
+            let mut from = range.start;
+            for cut in cuts {
+                if cut.range.start >= from {
+                    if cut.range.start > from {
+                        out.push(Event::Text(CowStr::from(text[from..cut.range.start].to_owned())));
+                    }
+                    out.push(Event::InlineHtml(cut.html.clone().into()));
+                }
+                from = cut.range.end.min(range.end).max(from);
+            }
+            if from < range.end {
+                out.push(Event::Text(CowStr::from(text[from..range.end].to_owned())));
+            }
+        }
+        out
+    }
+}
+
+/// The HTML body for `events`, when there's more to it than the text itself.
+/// As ruma's `TextMessageEventContent::markdown`: text that's all on its own
+/// isn't wrapped in a paragraph.
+fn html(text: &str, events: &[Event]) -> Option<String> {
     let inline = matches!(events.first(), Some(Event::Start(Tag::Paragraph)))
         && matches!(events.last(), Some(Event::End(TagEnd::Paragraph)))
         && !events[1..events.len() - 1].iter().any(|e| matches!(e, Event::Start(tag) if is_block(tag)));
     if inline && !has_markdown(text, &events[1..]) {
-        return (None, spoilers);
+        return None;
     }
-    let events = if inline { &events[1..events.len() - 1] } else { &events[..] };
+    let events = if inline { &events[1..events.len() - 1] } else { events };
     let mut html = String::new();
     pulldown_cmark::html::push_html(&mut html, events.iter().cloned());
-    (Some(html), spoilers)
+    Some(html)
 }
 
 /// Whether a paragraph's `events` say more than `text` does: anything but
@@ -143,150 +339,18 @@ fn ends_block(tag: TagEnd) -> bool {
     )
 }
 
-/// Turns `||text||` in `events` into spoilers. Pairs of `||` are matched
-/// within a paragraph (or heading, or table cell), only in text written as
-/// it is (not escaped, nor in code). Returns the events and where each
-/// spoiler is in `text`.
-fn spoil<'a>(
-    text: &str,
-    events: Vec<(Event<'a>, std::ops::Range<usize>)>,
-) -> (Vec<Event<'a>>, Vec<std::ops::Range<usize>>) {
-    // Where literal text is, a block at a time.
-    let mut blocks: Vec<Vec<std::ops::Range<usize>>> = vec![Vec::new()];
-    let mut in_code = false;
-    for (event, range) in &events {
-        match event {
-            Event::Start(Tag::CodeBlock(_)) => in_code = true,
-            Event::End(TagEnd::CodeBlock) => in_code = false,
-            Event::Text(s) if !in_code && text.get(range.clone()) == Some(s.as_ref()) => {
-                blocks.last_mut().expect("a block").push(range.clone());
-            }
-            Event::Start(tag) if is_block(tag) => blocks.push(Vec::new()),
-            Event::End(tag) if ends_block(*tag) => blocks.push(Vec::new()),
-            _ => {}
-        }
-    }
-    let mut spoilers = Vec::new();
-    for literal in blocks {
-        let is_literal = |i: usize| literal.iter().any(|r| r.contains(&i));
-        let mut markers = Vec::new();
-        let mut i = literal.first().map_or(0, |r| r.start);
-        let end = literal.last().map_or(0, |r| r.end);
-        while i + 1 < end {
-            if text.as_bytes()[i] == b'|' && text.as_bytes()[i + 1] == b'|' && is_literal(i) && is_literal(i + 1) {
-                markers.push(i);
-                i += 2;
-            } else {
-                i += 1;
-            }
-        }
-        for [open, close] in markers.as_chunks::<2>().0 {
-            if *close > open + 2 {
-                spoilers.push(*open..close + 2);
-            }
-        }
-    }
-    if spoilers.is_empty() {
-        return (events.into_iter().map(|(e, _)| e).collect(), spoilers);
-    }
-
-    let mut out = Vec::with_capacity(events.len() + spoilers.len() * 2);
-    for (event, range) in events {
-        let Event::Text(s) = &event else {
-            out.push(event);
-            continue;
-        };
-        let cuts: Vec<_> = spoilers
-            .iter()
-            .flat_map(|r| [(r.start, true), (r.end - 2, false)])
-            .filter(|&(at, _)| range.contains(&at) || range.contains(&(at + 1)))
-            .collect();
-        if cuts.is_empty() || text.get(range.clone()) != Some(s.as_ref()) {
-            out.push(event);
-            continue;
-        }
-        let mut from = range.start;
-        for (at, open) in cuts {
-            if at >= from {
-                if at > from {
-                    out.push(Event::Text(CowStr::from(text[from..at].to_owned())));
-                }
-                let tag = if open { "<span data-mx-spoiler>" } else { "</span>" };
-                out.push(Event::InlineHtml(tag.into()));
-            }
-            from = (at + 2).min(range.end).max(from);
-        }
-        if from < range.end {
-            out.push(Event::Text(CowStr::from(text[from..range.end].to_owned())));
-        }
-    }
-    (out, spoilers)
-}
-
-/// `text` with each of `spoilers` (ranges in it) replaced by the fallback.
-fn hide_spoilers(text: &str, spoilers: &[std::ops::Range<usize>]) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut from = 0;
-    for spoiler in spoilers {
-        out.push_str(&text[from..spoiler.start]);
-        out.push_str(SPOILER_FALLBACK);
-        from = spoiler.end;
-    }
-    out.push_str(&text[from..]);
-    out
-}
-
 fn escape_html(s: &str) -> String {
-    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
 
-/// The plain body, with `matrix.to` links replaced by their text, and the
-/// users those links point at.
-fn strip_links(markdown: &str) -> (String, Vec<OwnedUserId>) {
-    let mut body = String::with_capacity(markdown.len());
-    let mut users = Vec::new();
-    let mut rest = markdown;
-    while let Some(start) = rest.find('[') {
-        body.push_str(&rest[..start]);
-        match parse_link(&rest[start..]) {
-            Some((text, target, len)) => {
-                body.push_str(&text);
-                if let Ok(user) = UserId::parse(target.as_str())
-                    && !users.contains(&user)
-                {
-                    users.push(user);
-                }
-                rest = &rest[start + len..];
-            }
-            None => {
-                body.push('[');
-                rest = &rest[start + 1..];
-            }
-        }
-    }
-    body.push_str(rest);
-    (body, users)
+fn link_html(href: &str, label: &str) -> String {
+    format!("<a href=\"{}\">{}</a>", escape_html(href), escape_html(label))
 }
 
-/// Parses `[text](https://matrix.to/#/target)` at the start of `s`: the
-/// unescaped text, the decoded target without its query, and the length.
-fn parse_link(s: &str) -> Option<(String, String, usize)> {
-    let mut text = String::new();
-    let mut chars = s.char_indices().skip(1);
-    let close = loop {
-        let (i, c) = chars.next()?;
-        match c {
-            '\\' => text.push(chars.next()?.1),
-            ']' => break i,
-            '\n' => return None,
-            c => text.push(c),
-        }
-    };
-    let after = s[close + 1..].strip_prefix('(')?.strip_prefix(MATRIX_TO)?;
-    let end = after.find(')')?;
-    let target = after[..end].split('?').next().unwrap_or_default();
-    let len = close + 2 + MATRIX_TO.len() + end + 1;
-    Some((text, percent_decode(target), len))
+/// A custom emoji, `:shortcode:` as its `alt`.
+fn emote_html(alt: &str, url: &str) -> String {
+    let alt = escape_html(alt);
+    format!("<img data-mx-emoticon height=\"32\" src=\"{}\" alt=\"{alt}\" title=\"{alt}\" />", escape_html(url))
 }
 
 fn percent_decode(s: &str) -> String {
@@ -311,27 +375,62 @@ fn percent_decode(s: &str) -> String {
 mod tests {
     use super::*;
 
+    fn plain(text: &str) -> (TextMessageEventContent, Mentions) {
+        compose(text, &Picked::new(), &Emotes::new())
+    }
+
+    fn html_of(content: TextMessageEventContent) -> String {
+        content.formatted.expect("html").body
+    }
+
     #[test]
-    fn mentions_become_names_and_m_mentions() {
-        let (content, mentions) = compose(
-            "hey [Mira](https://matrix.to/#/@mira:example.org), see [#general](https://matrix.to/#/!abc:x?via=x)",
-            &Emotes::new(),
-        );
-        assert_eq!(content.body, "hey Mira, see #general");
-        let html = content.formatted.expect("html").body;
-        assert!(
-            html.contains(r#"<a href="https://matrix.to/#/@mira:example.org">Mira</a>"#),
-            "{html}"
+    fn picked_mentions_become_links_names_and_m_mentions() {
+        let picked = Picked::from([
+            ("@Mira".to_owned(), "https://matrix.to/#/@mira:example.org".to_owned()),
+            ("@Sam".to_owned(), "https://matrix.to/#/@sam:example.org".to_owned()),
+            ("@Sam Smith".to_owned(), "https://matrix.to/#/@smith:example.org".to_owned()),
+            ("#general".to_owned(), "https://matrix.to/#/!abc:x?via=x".to_owned()),
+        ]);
+        let (content, mentions) = compose("hey @Mira and @Sam Smith, see #general", &picked, &Emotes::new());
+        assert_eq!(content.body, "hey Mira and Sam Smith, see #general");
+        assert_eq!(
+            html_of(content),
+            "hey <a href=\"https://matrix.to/#/@mira:example.org\">Mira</a> and \
+             <a href=\"https://matrix.to/#/@smith:example.org\">Sam Smith</a>, see \
+             <a href=\"https://matrix.to/#/!abc:x?via=x\">#general</a>"
         );
         assert_eq!(
             mentions.user_ids.iter().map(|u| u.as_str()).collect::<Vec<_>>(),
-            ["@mira:example.org"]
+            ["@mira:example.org", "@smith:example.org"]
         );
     }
 
     #[test]
+    fn picked_mentions_in_code_or_words_stay_as_typed() {
+        let picked = Picked::from([("@Mira".to_owned(), "https://matrix.to/#/@mira:example.org".to_owned())]);
+        let (content, mentions) = compose("`@Mira` and x@Mirage", &picked, &Emotes::new());
+        assert_eq!(content.body, "`@Mira` and x@Mirage");
+        assert!(!html_of(content).contains("<a "));
+        assert!(mentions.user_ids.is_empty());
+        // Names with Markdown in them are found all the same.
+        let picked = Picked::from([("@[Bot] Kai".to_owned(), "https://matrix.to/#/@kai:x".to_owned())]);
+        let (content, _) = compose("ask @[Bot] Kai", &picked, &Emotes::new());
+        assert_eq!(content.body, "ask [Bot] Kai");
+        assert_eq!(html_of(content), "ask <a href=\"https://matrix.to/#/@kai:x\">[Bot] Kai</a>");
+    }
+
+    #[test]
+    fn links_written_out_count_as_mentions() {
+        let (content, mentions) = plain(
+            r"hey [Sam \[away\]](https://matrix.to/#/%40sam%3Ax), [Sam](https://matrix.to/#/@sam:x) and [docs](https://example.org)",
+        );
+        assert_eq!(content.body, "hey Sam [away], Sam and [docs](https://example.org)");
+        assert_eq!(mentions.user_ids.len(), 1, "a person mentioned twice is listed once");
+    }
+
+    #[test]
     fn at_room_notifies_the_room() {
-        let room = |text: &str| compose(text, &Emotes::new()).1.room;
+        let room = |text: &str| plain(text).1.room;
         assert!(room("@room standup in five"));
         assert!(room("ok (@room)"));
         assert!(!room("`@room` is how you ping everyone"));
@@ -341,54 +440,54 @@ mod tests {
     }
 
     #[test]
-    fn escaped_and_encoded_links() {
-        let (body, users) = strip_links(
-            r"[Sam \[away\]](https://matrix.to/#/%40sam%3Ax) and [Sam \[away\]](https://matrix.to/#/@sam:x)",
-        );
-        assert_eq!(body, "Sam [away] and Sam [away]");
-        assert_eq!(users.len(), 1, "a person mentioned twice is listed once");
+    fn plain_text_stays_plain() {
+        let (content, mentions) = plain("a [b] c and [x](https://matrix.to/#/");
+        assert_eq!(content.body, "a [b] c and [x](https://matrix.to/#/");
+        assert!(mentions.user_ids.is_empty());
+        assert!(plain("just text").0.formatted.is_none());
     }
 
     #[test]
-    fn plain_text_and_other_links_are_left_alone() {
-        let (content, mentions) = compose("a [b] c [docs](https://example.org) and [x](https://matrix.to/#/", &Emotes::new());
+    fn custom_emoji_go_into_the_html_body() {
+        let emotes = Emotes::from([("blobcat".to_owned(), "mxc://x/cat".to_owned())]);
+        let (content, _) = compose("hi :blobcat: <3 `:blobcat:` :nope: 10:30:00", &Picked::new(), &emotes);
+        assert_eq!(content.body, "hi :blobcat: <3 `:blobcat:` :nope: 10:30:00");
         assert_eq!(
-            content.body,
-            "a [b] c [docs](https://example.org) and [x](https://matrix.to/#/"
+            html_of(content),
+            "hi <img data-mx-emoticon height=\"32\" src=\"mxc://x/cat\" alt=\":blobcat:\" title=\":blobcat:\" /> \
+             &lt;3 <code>:blobcat:</code> :nope: 10:30:00"
         );
-        assert!(mentions.user_ids.is_empty());
-        let (content, _) = compose("just text", &Emotes::new());
-        assert!(content.formatted.is_none());
+        let (content, _) = compose("no emoji here", &Picked::new(), &emotes);
+        assert!(content.formatted.is_none(), "unused emotes leave plain messages plain");
     }
 
     #[test]
     fn spoilers_are_hidden_in_the_body() {
-        let (content, _) = compose("Alice ||lived happily|| in the movie, ||**the end**||", &Emotes::new());
+        let picked = Picked::from([("@Mira".to_owned(), "https://matrix.to/#/@mira:x".to_owned())]);
+        let (content, _) = compose("Alice ||lived happily|| in the movie, ||**the end** for @Mira||", &picked, &Emotes::new());
         assert_eq!(content.body, "Alice [Spoiler] in the movie, [Spoiler]");
         assert_eq!(
-            content.formatted.expect("html").body,
+            html_of(content),
             "Alice <span data-mx-spoiler>lived happily</span> in the movie, \
-             <span data-mx-spoiler><strong>the end</strong></span>"
+             <span data-mx-spoiler><strong>the end</strong> for <a href=\"https://matrix.to/#/@mira:x\">Mira</a></span>"
         );
     }
 
     #[test]
     fn pipes_that_are_not_spoilers_stay() {
         for text in ["a || b", "`||code||`", r"\|\|escaped\|\|", "||||", "||one\n\ntwo||"] {
-            let (content, _) = compose(text, &Emotes::new());
+            let (content, _) = plain(text);
             assert!(!content.body.contains(SPOILER_FALLBACK), "{text}: {}", content.body);
             let html = content.formatted.map(|f| f.body).unwrap_or_default();
             assert!(!html.contains("data-mx-spoiler"), "{text}: {html}");
         }
-        let (content, _) = compose("```\n||x||\n```", &Emotes::new());
-        assert!(content.formatted.expect("html").body.contains("||x||"));
+        assert!(html_of(plain("```\n||x||\n```").0).contains("||x||"));
     }
 
     #[test]
     fn double_underscores_underline() {
-        let (content, _) = compose("__under__ and **bold** and _it_", &Emotes::new());
         assert_eq!(
-            content.formatted.expect("html").body,
+            html_of(plain("__under__ and **bold** and _it_").0),
             "<u>under</u> and <strong>bold</strong> and <em>it</em>"
         );
     }
@@ -396,21 +495,9 @@ mod tests {
     #[test]
     fn markdown_as_ruma_makes_it() {
         for text in ["plain", "two\nlines", "# Head\n\ntext", "a *b* `c`", "| a | b |\n|---|---|\n| 1 | 2 |"] {
-            let ours = compose(text, &Emotes::new()).0.formatted.map(|f| f.body);
+            let ours = plain(text).0.formatted.map(|f| f.body);
             let ruma = TextMessageEventContent::markdown(text).formatted.map(|f| f.body);
             assert_eq!(ours, ruma, "{text}");
         }
-    }
-
-    #[test]
-    fn custom_emoji_go_into_the_html_body() {
-        let emotes = Emotes::from([("blobcat".to_owned(), "mxc://x/cat".to_owned())]);
-        let (content, _) = compose("hi :blobcat: <3", &emotes);
-        assert_eq!(content.body, "hi :blobcat: <3");
-        let html = content.formatted.expect("html").body;
-        assert!(html.starts_with("hi <img data-mx-emoticon"), "{html}");
-        assert!(html.ends_with(" &lt;3"), "{html}");
-        let (content, _) = compose("no emoji here", &emotes);
-        assert!(content.formatted.is_none(), "unused emotes leave plain messages plain");
     }
 }

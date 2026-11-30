@@ -21,6 +21,7 @@ use matrix_sdk::ruma::room::RoomType;
 use matrix_sdk::ruma::serde::Raw;
 use matrix_sdk::ruma::{OwnedRoomId, OwnedServerName, OwnedUserId};
 use miscord_core::Session;
+use miscord_core::compose::Draft;
 use miscord_core::snapshot::ServerList;
 
 const PASSWORD: &str = "correct horse battery staple";
@@ -461,7 +462,7 @@ async fn threads_have_their_own_timeline() {
     })
     .await;
 
-    thread.send("my reply", None, &Default::default()).await.unwrap();
+    thread.send(&"my reply".into(), None).await.unwrap();
     wait_for_entries(&thread, "my reply in the thread", |e| texts(e).contains(&"my reply")).await;
     wait_for_entries(&channel, "the count to go up", |e| thread_replies(e, "thread root") == 2).await;
     let (entries, _) = channel.subscribe().await;
@@ -680,8 +681,8 @@ async fn packs_reach_channels(sliding: bool) {
     assert_eq!(codes, [("Personal", "mine"), ("general", "chan"), ("Server emoji", "haven")]);
 
     let timeline = session.timeline(channel.as_str(), TimelineKind::ServerChannel, None).await.unwrap();
-    let emotes = [("haven".to_owned(), "mxc://example.org/haven".to_owned())].into();
-    timeline.send("gg :haven:", None, &emotes).await.unwrap();
+    let emotes: miscord_core::emotes::Emotes = [("haven".to_owned(), "mxc://example.org/haven".to_owned())].into();
+    timeline.send(&Draft { text: "gg :haven:".into(), emotes: emotes.clone(), ..Draft::default() }, None).await.unwrap();
     wait_for_entries(&timeline, "the custom emoji", |entries| {
         entries.iter().any(|e| match e {
             TimelineEntry::Event(e) => matches!(
@@ -1326,7 +1327,7 @@ async fn at_room_mentions_the_room() {
     assert!(!guest.can_mention_room(shared.as_str()).await.unwrap(), "an ordinary member may not");
 
     let timeline = session.timeline(shared.as_str(), TimelineKind::Standalone, None).await.unwrap();
-    timeline.send("@room standup in five", None, &Default::default()).await.unwrap();
+    timeline.send(&"@room standup in five".into(), None).await.unwrap();
     let mentions = tokio::time::timeout(WAIT, async {
         loop {
             friend.sync_once(Default::default()).await.unwrap();
@@ -2481,10 +2482,9 @@ async fn uploads_carry_thumbnails_and_blurhashes() {
         picture.write_to(&mut std::io::Cursor::new(&mut data), image::ImageFormat::Png).unwrap();
         data
     };
-    let emotes = Default::default();
     let send = |data: Vec<u8>, filename: &str, options: UploadOptions| {
         let upload = Upload::Bytes { data, filename: filename.to_owned() };
-        timeline.send_attachment(upload, None, None, &emotes, options)
+        timeline.send_attachment(upload, None, None, options)
     };
     send(png(1600, 900), "wide.png", UploadOptions::default()).await.unwrap();
     send(png(2600, 1300), "huge.png", UploadOptions { compress: true, video: None }).await.unwrap();
@@ -2736,7 +2736,7 @@ async fn messages_with_links_still_send() {
     wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == room_id.as_str())).await;
     let timeline = session.timeline(room_id.as_str(), TimelineKind::Standalone, None).await.unwrap();
     assert!(timeline.previews_allowed().await);
-    timeline.send("read https://example.org/post", None, &Default::default()).await.unwrap();
+    timeline.send(&"read https://example.org/post".into(), None).await.unwrap();
     wait_for_entries(&timeline, "the message sent", |entries| {
         entries.iter().any(|e| match e {
             TimelineEntry::Event(e) => {

@@ -737,11 +737,8 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
             trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
             onTap: () => showDialog<void>(
               context: context,
-              builder: (_) => BansDialog(
-                client: widget.client,
-                serverId: widget.roomId,
-                serverName: _saved?.name ?? 'the server',
-              ),
+              builder: (_) =>
+                  BansDialog(client: widget.client, serverId: widget.roomId, serverName: _saved?.name ?? 'the server'),
             ),
           ),
         ],

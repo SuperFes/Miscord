@@ -1,6 +1,5 @@
 //! A room timeline handle for Dart.
 
-use std::collections::HashMap;
 use std::sync::Arc;
 
 use flutter_rust_bridge::frb;
@@ -9,7 +8,7 @@ use miscord_core::threads::ThreadList as CoreThreadList;
 use miscord_core::timeline::{RoomTimeline as CoreTimeline, Upload};
 
 use crate::api::client::{on_runtime, MiscordClient, RUNTIME};
-use crate::api::timeline_types::{ImagePack, ItemId, PackImage, RoomPacks, ThreadItem, TimelineDiff, TimelineKind, UploadOptions};
+use crate::api::timeline_types::{Draft, ImagePack, ItemId, PackImage, RoomPacks, ThreadItem, TimelineDiff, TimelineKind, UploadOptions};
 use crate::frb_generated::StreamSink;
 
 #[frb(opaque)]
@@ -215,17 +214,11 @@ impl RoomTimeline {
         Ok(on_runtime(async move { inner.paginate_forward(count).await }).await?)
     }
 
-    /// Send Markdown, optionally replying to `reply_to` (an event ID).
-    /// `emotes` maps the custom emoji's shortcodes to their `mxc://` URIs.
-    pub async fn send(
-        &self,
-        markdown: String,
-        reply_to: Option<String>,
-        emotes: HashMap<String, String>,
-    ) -> anyhow::Result<()> {
+    /// Send what was written, optionally replying to `reply_to` (an event ID).
+    pub async fn send(&self, draft: Draft, reply_to: Option<String>) -> anyhow::Result<()> {
         let inner = self.inner.clone();
-        let emotes = emotes.into_iter().collect();
-        Ok(on_runtime(async move { inner.send(&markdown, reply_to.as_deref(), &emotes).await }).await?)
+        let draft = draft.into();
+        Ok(on_runtime(async move { inner.send(&draft, reply_to.as_deref()).await }).await?)
     }
 
     /// Send a pack image as a sticker.
@@ -238,12 +231,11 @@ impl RoomTimeline {
     pub async fn send_file(
         &self,
         path: String,
-        caption: Option<String>,
+        caption: Option<Draft>,
         reply_to: Option<String>,
-        emotes: HashMap<String, String>,
         options: UploadOptions,
     ) -> anyhow::Result<()> {
-        self.send_upload(Upload::Path(path.into()), caption, reply_to, emotes, options).await
+        self.send_upload(Upload::Path(path.into()), caption, reply_to, options).await
     }
 
     /// Send in-memory data, such as a pasted image, as `filename`.
@@ -251,34 +243,32 @@ impl RoomTimeline {
         &self,
         data: Vec<u8>,
         filename: String,
-        caption: Option<String>,
+        caption: Option<Draft>,
         reply_to: Option<String>,
-        emotes: HashMap<String, String>,
         options: UploadOptions,
     ) -> anyhow::Result<()> {
-        self.send_upload(Upload::Bytes { data, filename }, caption, reply_to, emotes, options).await
+        self.send_upload(Upload::Bytes { data, filename }, caption, reply_to, options).await
     }
 
     async fn send_upload(
         &self,
         upload: Upload,
-        caption: Option<String>,
+        caption: Option<Draft>,
         reply_to: Option<String>,
-        emotes: HashMap<String, String>,
         options: UploadOptions,
     ) -> anyhow::Result<()> {
         let inner = self.inner.clone();
-        let emotes = emotes.into_iter().collect();
+        let caption = caption.map(Into::into);
         Ok(on_runtime(async move {
-            inner.send_attachment(upload, caption.as_deref(), reply_to.as_deref(), &emotes, options.into()).await
+            inner.send_attachment(upload, caption.as_ref(), reply_to.as_deref(), options.into()).await
         })
         .await?)
     }
 
-    pub async fn edit(&self, item: ItemId, markdown: String, emotes: HashMap<String, String>) -> anyhow::Result<()> {
+    pub async fn edit(&self, item: ItemId, draft: Draft) -> anyhow::Result<()> {
         let inner = self.inner.clone();
-        let emotes = emotes.into_iter().collect();
-        Ok(on_runtime(async move { inner.edit(&item.into(), &markdown, &emotes).await }).await?)
+        let draft = draft.into();
+        Ok(on_runtime(async move { inner.edit(&item.into(), &draft).await }).await?)
     }
 
     /// Takes the link previews off one of our messages.

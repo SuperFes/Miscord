@@ -34,8 +34,8 @@ use matrix_sdk_ui::timeline::{
 use serde::Serialize;
 use tokio::sync::broadcast::error::RecvError;
 
-use crate::compose::compose;
-use crate::emotes::{Emotes, PackImage};
+use crate::compose::Draft;
+use crate::emotes::PackImage;
 use crate::session::{Error, Result};
 
 /// How the UI refers to an event when acting on it.
@@ -916,15 +916,15 @@ impl RoomTimeline {
         self.timeline.paginate_forwards(count).await.map_err(|e| Error::Timeline(e.to_string()))
     }
 
-    /// Send a message written in Markdown, optionally as a reply. Mentions
-    /// are `matrix.to` links; see [`compose`].
-    pub async fn send(&self, markdown: &str, reply_to: Option<&str>, emotes: &Emotes) -> Result<()> {
-        let content = message(markdown, emotes);
+    /// Send a message from the composer, optionally as a reply; see
+    /// [`crate::compose`].
+    pub async fn send(&self, draft: &Draft, reply_to: Option<&str>) -> Result<()> {
+        let content = message(draft);
         // Previews go along where they're allowed, so other clients needn't
         // ask their homeservers about the links. Replies and threads need
         // relations the raw send can't add.
         if reply_to.is_none() && self.thread.is_none() {
-            let urls = crate::link_preview::urls_to_preview(markdown);
+            let urls = crate::link_preview::urls_to_preview(&draft.text);
             if !urls.is_empty() && self.previews_allowed().await {
                 return self.send_with_previews(content, &urls).await;
             }
@@ -964,9 +964,8 @@ impl RoomTimeline {
     pub async fn send_attachment(
         &self,
         upload: Upload,
-        caption: Option<&str>,
+        caption: Option<&Draft>,
         reply_to: Option<&str>,
-        emotes: &Emotes,
         options: UploadOptions,
     ) -> Result<()> {
         let (data, filename) = match upload {
@@ -1049,7 +1048,7 @@ impl RoomTimeline {
                 megabytes(max.into())
             )));
         }
-        let (caption, mentions) = caption.map(str::trim).filter(|c| !c.is_empty()).map(|c| compose(c, emotes)).unzip();
+        let (caption, mentions) = caption.filter(|c| !c.is_blank()).map(Draft::content).unzip();
         let config = AttachmentConfig {
             info: Some(info),
             thumbnail,
@@ -1096,8 +1095,8 @@ impl RoomTimeline {
         Ok(())
     }
 
-    pub async fn edit(&self, item: &ItemId, markdown: &str, emotes: &Emotes) -> Result<()> {
-        let content = EditedContent::RoomMessage(message(markdown, emotes));
+    pub async fn edit(&self, item: &ItemId, draft: &Draft) -> Result<()> {
+        let content = EditedContent::RoomMessage(message(draft));
         self.timeline.edit(&item.try_into()?, content).await.map_err(|e| Error::Timeline(e.to_string()))
     }
 
@@ -1236,9 +1235,9 @@ impl RoomTimeline {
     }
 }
 
-/// A text message from the composer's Markdown, with its mentions.
-fn message(markdown: &str, emotes: &Emotes) -> RoomMessageEventContentWithoutRelation {
-    let (text, mentions) = compose(markdown, emotes);
+/// A text message from the composer, with its mentions.
+fn message(draft: &Draft) -> RoomMessageEventContentWithoutRelation {
+    let (text, mentions) = draft.content();
     RoomMessageEventContentWithoutRelation::new(MessageType::Text(text)).add_mentions(mentions)
 }
 

@@ -1,5 +1,7 @@
 //! Dart-facing mirrors of `miscord_core::timeline`.
 
+use std::collections::HashMap;
+
 use miscord_core::timeline as core;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -456,6 +458,22 @@ pub struct RoomPacks {
     pub can_edit: bool,
     /// The ID to add to when the room has no pack yet.
     pub new_pack_id: String,
+}
+
+/// What the composer sends: Markdown as it was typed, the mentions picked
+/// in it (what was typed for each → its `matrix.to` link), and the custom
+/// emoji it may use (shortcode → `mxc://` URI).
+#[derive(Debug, Clone, Default)]
+pub struct Draft {
+    pub text: String,
+    pub mentions: HashMap<String, String>,
+    pub emotes: HashMap<String, String>,
+}
+
+impl From<Draft> for miscord_core::compose::Draft {
+    fn from(d: Draft) -> Self {
+        Self { text: d.text, mentions: d.mentions.into_iter().collect(), emotes: d.emotes.into_iter().collect() }
+    }
 }
 
 /// How to send a file.

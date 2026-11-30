@@ -267,11 +267,10 @@ class _ComposerState extends State<Composer> {
   Future<void> _send() async {
     final text = _text.text;
     if (!_canSend) return;
-    final markdown = linkMentions(text, _mentions);
     _text.clear();
     _lastEditing = null;
     try {
-      await _c.submit(markdown);
+      await _c.submit(text, mentions: {for (final m in _mentions) m.text: m.href});
       _mentions.clear();
     } on UploadFailed catch (e) {
       if (e.captionLost && _text.text.isEmpty) _text.text = text;

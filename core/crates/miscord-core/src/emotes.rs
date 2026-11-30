@@ -470,84 +470,6 @@ pub async fn remove_image(client: &Client, cache: &PackCache, pack_id: &str, sho
 /// Shortcode → URL for the custom emoji a message uses.
 pub type Emotes = BTreeMap<String, String>;
 
-fn escape_attr(s: &str) -> String {
-    s.replace('&', "&amp;")
-        .replace('"', "&quot;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-}
-
-/// Replaces `:shortcode:` with inline images in HTML text, leaving tags,
-/// attributes and code alone.
-pub fn emotes_to_html(html: &str, emotes: &Emotes) -> String {
-    if emotes.is_empty() {
-        return html.to_owned();
-    }
-    let mut out = String::with_capacity(html.len());
-    let mut code_depth = 0usize;
-    let mut rest = html;
-    while !rest.is_empty() {
-        if rest.starts_with('<') {
-            let end = rest.find('>').map_or(rest.len(), |i| i + 1);
-            let tag = &rest[..end];
-            let name = tag
-                .trim_start_matches(['<', '/'])
-                .split(|c: char| !c.is_ascii_alphanumeric())
-                .next()
-                .unwrap_or("");
-            if name.eq_ignore_ascii_case("code") || name.eq_ignore_ascii_case("pre") {
-                if tag.starts_with("</") {
-                    code_depth = code_depth.saturating_sub(1);
-                } else {
-                    code_depth += 1;
-                }
-            }
-            out.push_str(tag);
-            rest = &rest[end..];
-            continue;
-        }
-        let end = rest.find('<').unwrap_or(rest.len());
-        let text = &rest[..end];
-        if code_depth > 0 {
-            out.push_str(text);
-        } else {
-            out.push_str(&replace_shortcodes(text, emotes));
-        }
-        rest = &rest[end..];
-    }
-    out
-}
-
-fn replace_shortcodes(text: &str, emotes: &Emotes) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some(start) = rest.find(':') {
-        out.push_str(&rest[..start]);
-        let after = &rest[start + 1..];
-        let found = after
-            .find(':')
-            .map(|end| &after[..end])
-            .filter(|code| emotes.contains_key(*code));
-        match found {
-            Some(code) => {
-                let url = &emotes[code];
-                let alt = escape_attr(&format!(":{code}:"));
-                out.push_str(&format!(
-                    "<img data-mx-emoticon height=\"32\" src=\"{}\" alt=\"{alt}\" title=\"{alt}\" />",
-                    escape_attr(url)
-                ));
-                rest = &after[code.len() + 1..];
-            }
-            None => {
-                out.push(':');
-                rest = after;
-            }
-        }
-    }
-    out.push_str(rest);
-    out
-}
-
 #[cfg(test)]
 mod tests {
     use serde_json::json;
@@ -602,20 +524,5 @@ mod tests {
         assert!(!valid_shortcode(""));
         assert!(!valid_shortcode("two words"));
         assert!(!valid_shortcode("a:b"));
-    }
-
-    #[test]
-    fn shortcodes_become_images_outside_code() {
-        let emotes = Emotes::from([("blobcat".to_owned(), "mxc://x/cat".to_owned())]);
-        let html = emotes_to_html(
-            "hi :blobcat: <code>:blobcat:</code> :nope: <a href=\"x:blobcat:\">l</a>",
-            &emotes,
-        );
-        assert_eq!(
-            html,
-            "hi <img data-mx-emoticon height=\"32\" src=\"mxc://x/cat\" alt=\":blobcat:\" title=\":blobcat:\" /> \
-             <code>:blobcat:</code> :nope: <a href=\"x:blobcat:\">l</a>"
-        );
-        assert_eq!(emotes_to_html("time 10:30:00", &emotes), "time 10:30:00");
     }
 }

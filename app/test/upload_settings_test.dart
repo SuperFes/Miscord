@@ -30,9 +30,8 @@ class _Recorder implements RoomTimeline {
   Future<void> sendBytes({
     required List<int> data,
     required String filename,
-    String? caption,
+    Draft? caption,
     String? replyTo,
-    required Map<String, String> emotes,
     required UploadOptions options,
   }) async => sent.add((filename, options.compress));
 
