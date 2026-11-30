@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
@@ -14,6 +15,7 @@ import 'src/rust/api/client.dart';
 import 'src/rust/api/types.dart';
 import 'src/rust/frb_generated.dart';
 import 'src/screens/home_screen.dart';
+import 'src/app_icon.dart';
 import 'src/taskbar_icon.dart';
 import 'src/screens/reauth_screen.dart';
 import 'src/screens/login_screen.dart';
@@ -32,7 +34,7 @@ Future<void> main(List<String> args) async {
   final desktop = DesktopTheme();
   unawaited(desktop.start());
   runApp(MiscordApp(appearance: await Appearance.load(desktop: desktop)));
-  TaskbarIcon().start();
+  if (Platform.isLinux) unawaited(LinuxAppIcon().current().then(TaskbarIcon.show));
 }
 
 class MiscordApp extends StatelessWidget {

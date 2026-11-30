@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'taskbar_icon.dart';
 import 'theme.dart';
 
 /// The icons Miscord can wear in the launcher and app menu.
@@ -99,6 +101,8 @@ class LinuxAppIcon implements AppIconSetter {
 
   @override
   Future<void> set(AppIcon icon) async {
+    // The taskbar shows the window's icon, which changes at once.
+    unawaited(TaskbarIcon.show(icon));
     final local = await _local.exists() ? await _local.readAsString() : null;
     if (icon == AppIcon.standard) {
       switch (local == null ? null : withoutIcon(local)) {

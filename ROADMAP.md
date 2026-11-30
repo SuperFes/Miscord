@@ -569,9 +569,9 @@ Element Call's in the same rooms, encryption included.
       Linux a `.desktop` file in `~/.local/share/applications` overrides the
       installed one (a file of the person's own keeps everything but its
       icon, which comes back); on Android one launcher alias per icon
-- [x] A taskbar icon that follows the desktop's light or dark scheme
-      (black on light panels, white on dark): xdg-toplevel-icon-v1 on
-      Wayland (KDE Plasma), the window icon on X11
+- [x] The taskbar shows the picked app icon too: xdg-toplevel-icon-v1 on
+      Wayland (KDE Plasma), the window icon on X11. The black and white
+      icons (`assets/desktop/task-*`) wait for the system tray
 - [ ] App icons elsewhere: iOS alternate icons (`setAlternateIconName`, the
       system says it changed); macOS the Dock icon while running, and a
       Dock tile plug-in for when it isn't; Windows the window icon and the

@@ -118,11 +118,12 @@ set(FLUTTER_ASSET_DIR_NAME "flutter_assets")
 install(CODE "
   file(REMOVE_RECURSE \"${INSTALL_BUNDLE_DATA_DIR}/${FLUTTER_ASSET_DIR_NAME}\")
   " COMPONENT Runtime)
-# Taskbar icons for light and dark panels (runner/taskbar_icon.cc).
+# Black and white icons for the system tray, on light and dark panels.
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../../assets/desktop/task-light.png"
   "${CMAKE_CURRENT_SOURCE_DIR}/../../assets/desktop/task-dark.png"
   DESTINATION "${INSTALL_BUNDLE_DATA_DIR}/icons" COMPONENT Runtime)
-# The app icons to pick from, for the launcher (lib/src/app_icon.dart).
+# The app icons to pick from, for the launcher and the window
+# (lib/src/app_icon.dart, runner/taskbar_icon.cc).
 file(GLOB APP_ICONS "${CMAKE_CURRENT_SOURCE_DIR}/../../assets/app-icon*.png")
 install(FILES ${APP_ICONS} DESTINATION "${INSTALL_BUNDLE_DATA_DIR}/icons" COMPONENT Runtime)
 

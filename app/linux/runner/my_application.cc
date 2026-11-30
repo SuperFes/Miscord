@@ -23,18 +23,22 @@ static void first_frame_cb(MyApplication* self, FlView* view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
 }
 
-// The taskbar icon for a light or dark desktop, installed beside the
-// executable in data/icons.
-static std::string taskbar_icon_path(const char* variant) {
+// An icon installed beside the executable in data/icons.
+static std::string icon_path(const char* name) {
   g_autofree gchar* exe = g_file_read_link("/proc/self/exe", nullptr);
   g_autofree gchar* dir = g_path_get_dirname(exe != nullptr ? exe : ".");
-  g_autofree gchar* name = g_strdup_printf("task-%s.png", variant);
   g_autofree gchar* path = g_build_filename(dir, "data", "icons", name, nullptr);
   return path;
 }
 
+// Only Miscord's app icons, by file name: app-icon.png, app-icon-ink.png.
+static bool is_app_icon(const char* name) {
+  return g_str_has_prefix(name, "app-icon") && g_str_has_suffix(name, ".png") &&
+         strchr(name, '/') == nullptr;
+}
+
 // "miscord/window": setTitle, for the unread count in the title;
-// setTaskbarIcon ("light" or "dark"), following the desktop's colour scheme.
+// setWindowIcon, the app icon picked in the settings (a file in data/icons).
 static void window_method_cb(FlMethodChannel* channel, FlMethodCall* call,
                              gpointer user_data) {
   GtkWindow* window = GTK_WINDOW(user_data);
@@ -44,10 +48,10 @@ static void window_method_cb(FlMethodChannel* channel, FlMethodCall* call,
       fl_value_get_type(args) == FL_VALUE_TYPE_STRING) {
     gtk_window_set_title(window, fl_value_get_string(args));
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
-  } else if (strcmp(fl_method_call_get_name(call), "setTaskbarIcon") == 0 &&
-             fl_value_get_type(args) == FL_VALUE_TYPE_STRING) {
-    const char* variant = strcmp(fl_value_get_string(args), "dark") == 0 ? "dark" : "light";
-    taskbar_icon_set(window, taskbar_icon_path(variant).c_str());
+  } else if (strcmp(fl_method_call_get_name(call), "setWindowIcon") == 0 &&
+             fl_value_get_type(args) == FL_VALUE_TYPE_STRING &&
+             is_app_icon(fl_value_get_string(args))) {
+    taskbar_icon_set(window, icon_path(fl_value_get_string(args)).c_str());
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
   } else {
     response = FL_METHOD_RESPONSE(fl_method_not_implemented_response_new());
@@ -73,6 +77,8 @@ static void my_application_activate(GApplication* application) {
   // gtk_window_set_titlebar(window, GTK_WIDGET(header_bar));
 
   gtk_window_set_title(window, "Miscord");
+  // The default icon until the app says which was picked.
+  taskbar_icon_set(window, icon_path("app-icon.png").c_str());
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(
