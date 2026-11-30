@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' hide Category;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -278,8 +278,8 @@ class _HomeScreenState extends State<HomeScreen> {
         );
       });
     } catch (e) {
-      // Clients without them, such as in tests, just never burst.
-      debugPrint('super reactions: $e');
+      // Clients without them, such as in tests, just never say.
+      debugPrint('super reactions, verification and new sign-ins: $e');
     }
     _serversSub = widget.client.watchServers().listen((list) {
       setState(() => _list = list);
@@ -1132,6 +1132,7 @@ class _HomeScreenState extends State<HomeScreen> {
     VoidCallback? onDelete,
     VoidCallback? onAddMembers,
     VoidCallback? onRoles,
+    ChannelPlaces? places,
   }) => Navigator.of(context).push(
     mediaRoute<void>(
       context,
@@ -1144,6 +1145,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onDelete: onDelete,
         onAddMembers: onAddMembers,
         onRoles: onRoles,
+        places: places,
       ),
     ),
   );
@@ -1177,6 +1179,24 @@ class _HomeScreenState extends State<HomeScreen> {
     if (text != null) _openChannel(text);
   }
 
+  /// Where [channel] can be moved to from its settings: the categories we
+  /// may add to, and the top of the server, as dragging allows.
+  ChannelPlaces? _places(Server server, Category? category, Channel channel) {
+    // Taking it out of where it is needs the same as putting it there.
+    if (!(category?.canManage ?? server.canManage)) return null;
+    final categories = [
+      for (final c in server.categories)
+        if (c.canManage || c.spaceId == category?.spaceId) (c.spaceId, c.name ?? 'Unnamed category'),
+    ];
+    if (categories.isEmpty) return null;
+    return ChannelPlaces(
+      current: category?.spaceId,
+      categories: categories,
+      top: server.canManage,
+      move: (into) => widget.client.arrange(serverId: server.spaceId, itemId: channel.roomId, category: into),
+    );
+  }
+
   late final ServerActions _serverActions = ServerActions(
     joinRequests: (server) => showJoinRequestsDialog(context, widget.client, server),
     settings: (server) => _settingsPage(
@@ -1197,6 +1217,7 @@ class _HomeScreenState extends State<HomeScreen> {
         roomId: channel.roomId,
         name: channel.kind == ChannelKind.text ? '#${channel.name ?? 'channel'}' : channel.name ?? 'the channel',
       ),
+      places: _places(server, category, channel),
     ),
     editCategory: (server, category) => _settingsPage(
       category.spaceId,

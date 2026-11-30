@@ -557,6 +557,12 @@ Future<void> _renderPrivateChannel(WidgetTester tester) async {
           serverId: '!haven',
           onAddMembers: () {},
           onDelete: () {},
+          places: ChannelPlaces(
+            current: '!staff',
+            categories: const [('!general', 'Text Channels'), ('!staff', 'Staff Only')],
+            top: true,
+            move: (_) async {},
+          ),
         ),
       ),
     ),

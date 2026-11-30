@@ -299,6 +299,7 @@ Future<void> _settingsPage(
   VoidCallback? onDelete,
   String? serverId,
   VoidCallback? onAddMembers,
+  ChannelPlaces? places,
 }) async {
   tester.view.physicalSize = const Size(900, 1500);
   tester.view.devicePixelRatio = 1;
@@ -315,6 +316,7 @@ Future<void> _settingsPage(
           serverId: serverId,
           onDelete: onDelete,
           onAddMembers: onAddMembers,
+          places: places,
           pickImage: () async => (_png, 'new.png'),
         ),
       ),
@@ -324,6 +326,45 @@ Future<void> _settingsPage(
 }
 
 void settingsTests() {
+  testWidgets('a channel moves to the category picked in its settings', (tester) async {
+    final moves = <String?>[];
+    await _settingsPage(
+      tester,
+      FakeClient(),
+      SettingsKind.textChannel,
+      places: ChannelPlaces(
+        current: '!general',
+        categories: const [('!general', 'General'), ('!games', 'Games')],
+        top: true,
+        move: (into) async => moves.add(into),
+      ),
+    );
+    expect(find.text('General'), findsOneWidget);
+    await tester.tap(find.text('General'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Games').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save changes'));
+    await tester.pumpAndSettle();
+    expect(moves, ['!games']);
+    // Where it is now, with nothing left to save.
+    expect(find.text('Games'), findsOneWidget);
+    expect(tester.getTopLeft(find.byType(UnsavedBar)).dy, greaterThan(1500));
+
+    await tester.tap(find.text('Games'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('No category').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save changes'));
+    await tester.pumpAndSettle();
+    expect(moves, ['!games', null]);
+  });
+
+  testWidgets('a channel without categories to move to has no picker', (tester) async {
+    await _settingsPage(tester, FakeClient(), SettingsKind.textChannel);
+    expect(find.text('Category'), findsNothing);
+  });
+
   testWidgets('server settings save only what changed', (tester) async {
     final client = FakeClient();
     await _settingsPage(tester, client, SettingsKind.server);

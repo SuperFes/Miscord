@@ -25,6 +25,24 @@ class _NewIcon extends _Icon {
 
 class _NoIcon extends _Icon {}
 
+/// Where in its server a channel can go: a category, or loose at the top.
+/// Picking one is moving it without dragging, which is fiddly on a phone.
+class ChannelPlaces {
+  const ChannelPlaces({required this.current, required this.categories, required this.top, required this.move});
+
+  /// The category it's in; none at the top of the server.
+  final String? current;
+
+  /// The categories it can go in, as (id, name).
+  final List<(String, String)> categories;
+
+  /// It may go loose at the top of the server.
+  final bool top;
+
+  /// Moves it into a category, or to the top when none; last there.
+  final Future<void> Function(String? category) move;
+}
+
 /// A server's, channel's or category's settings: name, and as fits its
 /// kind a description or topic, an icon, and who can join.
 class RoomSettingsScreen extends StatefulWidget {
@@ -38,6 +56,7 @@ class RoomSettingsScreen extends StatefulWidget {
     this.onDelete,
     this.onAddMembers,
     this.onRoles,
+    this.places,
     this.pickImage = pickPicture,
   });
 
@@ -60,6 +79,9 @@ class RoomSettingsScreen extends StatefulWidget {
 
   /// Opens the server's roles.
   final VoidCallback? onRoles;
+
+  /// The categories a channel can move to; none when it can't move.
+  final ChannelPlaces? places;
   final PickImage pickImage;
 
   @override
@@ -87,6 +109,9 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   bool _listed = false;
   bool _private = false;
   bool _previews = true;
+
+  /// The category picked for a channel; none for the top of the server.
+  String? _category;
 
   /// The roles whose members may join a private channel or category.
   Set<String> _roles = {};
@@ -149,6 +174,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     _private = saved?.private ?? false;
     _roles = {...?saved?.roles};
     _previews = saved?.linkPreviews ?? true;
+    _category = _placed;
   }
 
   String get _nameValue => _name.text.trim();
@@ -176,6 +202,12 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   bool get _textChannel => widget.kind == SettingsKind.textChannel;
   bool get _previewsChanged => _textChannel && _previews != _saved?.linkPreviews;
   bool get _privateChanged => !_server && widget.serverId != null && _private != _saved?.private;
+
+  /// Where it's been moved to from this page, since [ChannelPlaces.current]
+  /// is where it was when the page opened.
+  (String?,)? _moved;
+  String? get _placed => _moved != null ? _moved!.$1 : widget.places?.current;
+  bool get _categoryChanged => widget.places != null && _category != _placed;
   bool get _rolesChanged {
     final saved = _saved?.roles ?? const [];
     return _private && (_roles.length != saved.length || !_roles.containsAll(saved));
@@ -193,7 +225,8 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           _tagChanged ||
           _privateChanged ||
           _rolesChanged ||
-          _previewsChanged);
+          _previewsChanged ||
+          _categoryChanged);
 
   Future<void> _save() async {
     final saved = _saved;
@@ -290,6 +323,11 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     if (_previewsChanged &&
         await attempt('Link previews', () => client.setRoomLinkPreviews(roomId: id, enabled: _previews))) {
       previews = _previews;
+    }
+    final places = widget.places;
+    final category = _category;
+    if (places != null && _categoryChanged && await attempt('Category', () => places.move(category))) {
+      _moved = (category,);
     }
     if (!mounted) return;
     setState(() {
@@ -441,6 +479,40 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           ),
         ),
         why(saved.canChangeTopic),
+      ],
+      if (widget.places case final places?) ...[
+        gap(),
+        FieldLabel('Category'),
+        DropdownButtonFormField<String?>(
+          initialValue: _category,
+          key: ValueKey(_category),
+          dropdownColor: c.panel,
+          isExpanded: true,
+          items: [
+            if (places.top || places.current == null)
+              DropdownMenuItem(
+                value: null,
+                child: Text('No category', style: TextStyle(color: c.text)),
+              ),
+            for (final (id, name) in places.categories)
+              DropdownMenuItem(
+                value: id,
+                child: Text(
+                  name,
+                  style: TextStyle(color: c.text),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+          ],
+          onChanged: _saving ? null : (id) => setState(() => _category = id),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+            'It goes at the bottom of the category. Drag it in the channel list to put it somewhere else.',
+            style: TextStyle(color: c.textFaint, fontSize: 12),
+          ),
+        ),
       ],
       if (!_server && widget.serverId != null) ...[
         gap(),

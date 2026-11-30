@@ -58,6 +58,13 @@ class PortalGlobalShortcut extends ChangeNotifier implements GlobalShortcut {
   /// Binding or unbinding, one at a time.
   Future<void> _busy = Future.value();
 
+  /// Unbinding goes on after dispose, with nobody left to tell.
+  bool _disposed = false;
+
+  void _changed() {
+    if (!_disposed) notifyListeners();
+  }
+
   @override
   String? trigger;
 
@@ -73,7 +80,7 @@ class PortalGlobalShortcut extends ChangeNotifier implements GlobalShortcut {
     return _busy = _busy.then((_) => _bind()).catchError((Object e) {
       error = 'Your desktop doesn\'t offer global shortcuts';
       debugPrint('global shortcut: $e');
-      notifyListeners();
+      _changed();
     });
   }
 
@@ -134,7 +141,7 @@ class PortalGlobalShortcut extends ChangeNotifier implements GlobalShortcut {
       DBusSignalStream(bus, sender: _desktop, interface: _shortcuts, name: 'ShortcutsChanged').listen((signal) {
         if (signal.values[0] != session) return;
         _read(signal.values[1]);
-        notifyListeners();
+        _changed();
       }),
     );
 
@@ -154,7 +161,7 @@ class PortalGlobalShortcut extends ChangeNotifier implements GlobalShortcut {
     );
     if (bound['shortcuts'] case final shortcuts?) _read(shortcuts);
     error = null;
-    notifyListeners();
+    _changed();
   }
 
   /// Takes the trigger out of a list of shortcuts, `a(sa{sv})`.
@@ -182,7 +189,7 @@ class PortalGlobalShortcut extends ChangeNotifier implements GlobalShortcut {
         path: session,
       ).callMethod('org.freedesktop.portal.Session', 'Close', [], replySignature: DBusSignature(''));
     }
-    notifyListeners();
+    _changed();
   }
 
   @override
@@ -223,6 +230,7 @@ class PortalGlobalShortcut extends ChangeNotifier implements GlobalShortcut {
 
   @override
   void dispose() {
+    _disposed = true;
     unawaited(
       unbind().whenComplete(() async {
         await _responsesSub?.cancel();
