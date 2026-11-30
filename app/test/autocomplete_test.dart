@@ -59,6 +59,12 @@ class _Recorder implements RoomTimeline {
     this.emotes.add(emotes);
   }
 
+  final edited = <String>[];
+
+  @override
+  Future<void> edit({required ItemId item, required String markdown, required Map<String, String> emotes}) async =>
+      edited.add(markdown);
+
   @override
   void dispose() {}
 
@@ -204,6 +210,43 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pump();
       expect(timeline.sent, ['hey [Mira](https://matrix.to/#/@mira:example.org) look']);
+    });
+
+    testWidgets('editing a message keeps its mentions', (tester) async {
+      await pump(tester);
+      controller.edit(
+        EventEntry(
+          id: const ItemId.event(r'$mine'),
+          sender: '@sam:example.org',
+          timestampMs: BigInt.zero,
+          isOwn: true,
+          editable: true,
+          canReply: true,
+          highlighted: false,
+          content: const EntryContent.text(
+            body: 'ask Mira in #general',
+            html:
+                'ask <a href="https://matrix.to/#/@mira:example.org">Mira</a> in '
+                '<a href="https://matrix.to/#/!general:example.org">#general</a>',
+            emote: false,
+            notice: false,
+            edited: false,
+            emojiOnly: false,
+          ),
+          reactions: const [],
+          sendState: const SendState.sent(),
+          readBy: const [],
+        ),
+      );
+      await tester.pump();
+      final field = tester.widget<TextField>(find.byType(TextField)).controller!;
+      expect(field.text, 'ask @Mira in #general');
+      await tester.enterText(find.byType(TextField), '${field.text} today');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(timeline.edited, [
+        'ask [Mira](https://matrix.to/#/@mira:example.org) in [#general](https://matrix.to/#/!general:example.org) today',
+      ]);
     });
 
     testWidgets('escape closes the list for that word', (tester) async {
