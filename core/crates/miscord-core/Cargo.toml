@@ -23,6 +23,9 @@ imagesize = "0.14"
 # Thumbnails, blurhashes and smaller copies of pictures before they're sent.
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
 blurhash = "0.2"
+# Calls: LiveKit's SDK over its WebRTC build.
+livekit = { version = "0.12", default-features = false, features = ["native", "rustls-tls-native-roots"] }
+getrandom = "0.3"
 # The code a new device shows for signing in from one already signed in.
 qrcode = { version = "0.14", default-features = false }
 jiff = "1"

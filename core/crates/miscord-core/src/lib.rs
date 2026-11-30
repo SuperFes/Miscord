@@ -8,6 +8,7 @@
 #![recursion_limit = "256"]
 
 pub mod auth;
+pub mod calls;
 pub mod compose;
 pub mod devices;
 pub mod discover;
