@@ -122,6 +122,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required bool starter,
   });
 
+  /// Says no to the call ringing in `room_id`; the caller is told.
+  Future<void> declineCall({required String roomId});
+
   /// Decline an invite; `block` also ignores whoever sent it.
   Future<void> declineInvite({required String roomId, required bool block});
 
@@ -479,6 +482,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Presence heard so far, then batches of changes as they come.
   Stream<List<UserPresence>> watchPresence();
+
+  /// Stream the calls ringing us: now, then every change.
+  Stream<List<IncomingCall>> watchRings();
 
   /// Stream this session's encryption status: current value first, then changes.
   Stream<Security> watchSecurity();

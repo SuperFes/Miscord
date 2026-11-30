@@ -12,6 +12,9 @@ abstract interface class CallPlatform {
   void started(String place);
 
   void ended();
+
+  /// Plays the phone's ringtone, or stops it, while a call rings us.
+  void ring(bool on);
 }
 
 class AndroidCallPlatform implements CallPlatform {
@@ -32,6 +35,9 @@ class AndroidCallPlatform implements CallPlatform {
 
   @override
   void ended() => _invoke('ended');
+
+  @override
+  void ring(bool on) => _invoke('ring', on);
 
   void _invoke(String method, [Object? argument]) =>
       _call.invokeMethod<void>(method, argument).catchError((Object e) => debugPrint('call service: $e'));

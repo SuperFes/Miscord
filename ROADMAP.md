@@ -124,7 +124,7 @@ What's missing before Miscord can replace another client for everyday chat.
       a DM or group DM by searching the user directory or a full Matrix ID
       (reuses an existing DM); "Message" from the member list
   - [x] Profile panel beside one-to-one DMs (Discord's), with mutual servers
-  - [ ] DM call buttons (see section 4)
+  - [x] DM call buttons (see section 4)
   - [x] Close a DM (it comes back with a new message or when opened, kept
         in the account as `com.miscord.closed_dms`), leave a group DM, rename
         a group DM
@@ -523,8 +523,14 @@ Element Call's in the same rooms, encryption included.
   - [ ] Screen sharing on Wayland (desktop portal + PipeWire) and Android
         (screen capture with a foreground service)
   - [ ] An app's sound along with its screen (PipeWire)
-- [ ] **Calls in DMs**: 1:1 and group calls, ringing (MatrixRTC call
+- [x] **Calls in DMs**: 1:1 and group calls, ringing (MatrixRTC call
       notifications), call buttons in the DM header
+  - [x] Ringing: MSC4075 out and in, an incoming-call card over every
+        screen with Accept and Decline (MSC4310), a ringtone (the phone's
+        own on Android, ringing or vibrating as it's set)
+  - [ ] Ringing while Miscord is closed: a full-screen call notification
+        on Android, from a push
+  - [ ] Video calls
 
 ## 5. Accounts and security
 

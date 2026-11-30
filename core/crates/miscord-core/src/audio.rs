@@ -322,30 +322,70 @@ impl Cue {
     /// The chime's samples: soft bell-like notes that start and end at
     /// silence, so they never click.
     pub fn samples(self) -> Vec<i16> {
-        const ATTACK: f32 = 0.004;
         const LENGTH: f32 = 0.22;
-        const LOUDNESS: f32 = 6_000.0;
-        let rate = RATE as f32;
         let notes = self.notes();
         let end = notes.iter().map(|&(_, ms)| ms).max().unwrap_or(0) as f32 / 1000.0 + LENGTH;
-        let mut out = vec![0f32; (end * rate) as usize];
+        let mut out = vec![0i16; (end * RATE as f32) as usize];
         for &(hz, ms) in notes {
-            let start = (ms as f32 / 1000.0 * rate) as usize;
-            for (i, sample) in out[start..].iter_mut().enumerate() {
+            let start = (ms as f32 / 1000.0 * RATE as f32) as usize;
+            for (o, n) in out[start..].iter_mut().zip(Self::note(hz, LENGTH)) {
+                *o = o.saturating_add(n);
+            }
+        }
+        out
+    }
+
+    /// One bell-like note `length` seconds long, fading to silence.
+    fn note(hz: f32, length: f32) -> Vec<i16> {
+        const ATTACK: f32 = 0.004;
+        const LOUDNESS: f32 = 6_000.0;
+        let rate = RATE as f32;
+        (0..(length * rate) as usize)
+            .map(|i| {
                 let t = i as f32 / rate;
-                if t >= LENGTH {
-                    break;
-                }
                 let attack = (t / ATTACK).min(1.0);
                 // Dies away, then fades to nothing by the note's end.
-                let decay = (-t * 18.0).exp() * (1.0 - t / LENGTH);
+                let decay = (-t * 18.0 * 0.22 / length).exp() * (1.0 - t / length);
                 let phase = std::f32::consts::TAU * hz * t;
                 // A touch of the octave makes it a chime, not a beep.
                 let tone = phase.sin() + 0.25 * (2.0 * phase).sin();
-                *sample += tone * attack * decay * LOUDNESS;
+                (tone * attack * decay * LOUDNESS) as i16
+            })
+            .collect()
+    }
+}
+
+/// A call ringing: a rising three-note chime, twice, then a pause, over
+/// and over, frame by frame.
+pub struct Ringtone {
+    pattern: Vec<i16>,
+    at: usize,
+}
+
+impl Default for Ringtone {
+    fn default() -> Self {
+        let rate = RATE as usize;
+        let mut pattern = vec![0i16; rate * 3];
+        // Two goes of the chime in the first second and a half.
+        for start in [0, rate * 3 / 4] {
+            for (i, cue) in [(659.3, 0u32), (830.6, 110), (987.8, 220)].into_iter().enumerate() {
+                let note = Cue::note(cue.0, 0.35);
+                let offset = start + (cue.1 as usize * rate / 1000);
+                for (p, n) in pattern[offset..].iter_mut().zip(&note) {
+                    *p = p.saturating_add((f32::from(*n) * if i == 2 { 1.0 } else { 0.8 }) as i16);
+                }
             }
         }
-        out.into_iter().map(|s| s as i16).collect()
+        Self { pattern, at: 0 }
+    }
+}
+
+impl Ringtone {
+    /// The next 10 ms.
+    pub fn next_frame(&mut self) -> [i16; FRAME] {
+        let frame = std::array::from_fn(|i| self.pattern[(self.at + i) % self.pattern.len()]);
+        self.at = (self.at + FRAME) % self.pattern.len();
+        frame
     }
 }
 
@@ -676,6 +716,16 @@ mod tests {
         }
         let kept = dbfs(&spoken);
         assert!(kept > -30.0, "our voice went down to {kept} dBFS");
+    }
+
+    #[test]
+    fn the_ringtone_rings_then_pauses_and_repeats() {
+        let mut ringtone = Ringtone::default();
+        let frames: Vec<[i16; FRAME]> = (0..600).map(|_| ringtone.next_frame()).collect();
+        let loud = |f: &[i16; FRAME]| f.iter().any(|s| s.unsigned_abs() > 1_000);
+        assert!(loud(&frames[2]), "rings straight away");
+        assert!(frames[200..300].iter().all(|f| !loud(f)), "a pause");
+        assert_eq!(frames[0], frames[300], "and again");
     }
 
     #[test]

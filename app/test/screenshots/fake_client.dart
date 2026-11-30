@@ -1219,6 +1219,15 @@ class FakeClient implements MiscordClient {
   @override
   Stream<List<RoomCall>> watchCalls() => Stream.value(calls);
 
+  /// Calls ringing us.
+  List<IncomingCall> rings = const [];
+
+  @override
+  Stream<List<IncomingCall>> watchRings() => Stream.value(rings);
+
+  @override
+  Future<void> declineCall({required String roomId}) async {}
+
   @override
   Future<void> leaveCall() async {}
 

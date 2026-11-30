@@ -46,6 +46,17 @@ class _FakeBackend implements VoiceBackend {
 
   @override
   void setTalking(bool talking) => log.add('talking $talking');
+
+  final rings = StreamController<List<IncomingCall>>();
+
+  @override
+  Stream<List<IncomingCall>> watchRings() => rings.stream;
+
+  @override
+  Future<void> decline(String roomId) async => log.add('decline $roomId');
+
+  @override
+  void setRinging(bool ringing) => log.add('ringing $ringing');
 }
 
 class _FakePlatform implements CallPlatform {
@@ -63,6 +74,9 @@ class _FakePlatform implements CallPlatform {
 
   @override
   void ended() => log.add('ended');
+
+  @override
+  void ring(bool on) => log.add('ring $on');
 }
 
 class _FakeShortcut extends ChangeNotifier implements GlobalShortcut {
@@ -329,5 +343,49 @@ void main() {
     await tester.runAsync(() => voice.setPrefs(voice.prefs.copyWith(pushToTalk: false)));
     expect(voice.talking, isFalse);
     expect(shortcut.log, ['bind', 'unbind']);
+  });
+
+  test('a call ringing us rings until declined, answered, or over, but not over a call', () async {
+    final backend = _FakeBackend();
+    final voice = Voice(backend, ownId: '@me:x');
+    const ring = IncomingCall(roomId: '!dm', caller: '@kai:x');
+    backend.rings.add(const [ring]);
+    await pumpEventQueue();
+    expect(voice.rings, [ring]);
+    expect(backend.log.last, 'ringing true');
+
+    await voice.decline('!dm');
+    expect(voice.rings, isEmpty);
+    expect(backend.log.sublist(backend.log.length - 2), ['ringing false', 'decline !dm']);
+
+    // Answered: joining stops it.
+    backend.rings.add(const [ring]);
+    await pumpEventQueue();
+    voice.join('!dm');
+    expect(voice.rings, isEmpty, reason: 'not the call we\'re in');
+    expect(backend.log.where((l) => l.startsWith('ringing')).last, 'ringing false');
+
+    // In a call, another rings quietly: the card, no ringtone.
+    backend.rings.add(const [ring, IncomingCall(roomId: '!other', caller: '@lena:x')]);
+    await pumpEventQueue();
+    expect(voice.rings.map((r) => r.roomId), ['!other']);
+    expect(backend.log.where((l) => l.startsWith('ringing')).last, 'ringing false');
+    await voice.leave();
+    expect(backend.log.where((l) => l.startsWith('ringing')).last, 'ringing true');
+    backend.rings.add(const []);
+    await pumpEventQueue();
+    expect(backend.log.last, 'ringing false');
+  });
+
+  test('a phone rings with its own ringtone', () async {
+    final backend = _FakeBackend();
+    final platform = _FakePlatform();
+    final voice = Voice(backend, ownId: '@me:x', platform: platform);
+    backend.rings.add(const [IncomingCall(roomId: '!dm', caller: '@kai:x')]);
+    await pumpEventQueue();
+    expect(platform.log, ['ring true']);
+    voice.dispose();
+    expect(platform.log, ['ring true', 'ring false']);
+    expect(backend.log.where((l) => l.startsWith('ringing')), isEmpty);
   });
 }

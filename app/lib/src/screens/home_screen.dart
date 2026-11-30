@@ -785,10 +785,13 @@ class _HomeScreenState extends State<HomeScreen> {
         if (ch.roomId == roomId) return '${ch.name ?? 'Voice'} / ${s.name ?? 'Server'}';
       }
     }
+    for (final r in [...?_list?.directMessages, ...?_list?.closedDirectMessages, ...?_list?.orphans]) {
+      if (r.roomId == roomId) return r.name ?? 'Call';
+    }
     return _roomName(roomId) ?? 'Call';
   }
 
-  /// The voice panel's channel, opened.
+  /// The voice panel's channel, or DM, opened.
   void _openCall(String roomId) {
     for (final s in _list?.servers ?? const <Server>[]) {
       for (final ch in [...s.channels, ...s.categories.expand((c) => c.channels)]) {
@@ -800,6 +803,13 @@ class _HomeScreenState extends State<HomeScreen> {
         }
       }
     }
+    _openRoomById(roomId);
+  }
+
+  /// Answers the call ringing in [roomId], and opens its DM.
+  void _answer(String roomId) {
+    _voice.join(roomId, place: _callPlace(roomId));
+    _openCall(roomId);
   }
 
   /// Every channel of a server, for `#` suggestions.
@@ -1417,6 +1427,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 when !security.verified && security.recovery != Recovery.unknown)
                               VerifyBanner(client: widget.client, security: security),
                             // The sidebar's voice panel is out of sight in a conversation.
+                            IncomingCallCard(voice: _voice, place: _callPlace, onAnswer: _answer),
                             if (inChat) CallBar(voice: _voice, place: _callPlace, onOpen: _openCall),
                             Expanded(
                               child: Stack(

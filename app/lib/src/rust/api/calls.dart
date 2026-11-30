@@ -9,7 +9,11 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `ended`, `hang_up`, `input`, `no_microphone`, `pump`, `start_audio`, `state_of`, `tracing_warn`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Active`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+
+/// Plays the ringtone through the default speakers, or stops it. Phones
+/// play their own.
+void playRingtone({required bool ringing}) => RustLib.instance.api.crateApiCallsPlayRingtone(ringing: ringing);
 
 /// The push-to-talk key went down or up, in a call or the mic test.
 void setPushToTalk({required bool talking}) => RustLib.instance.api.crateApiCallsSetPushToTalk(talking: talking);
@@ -176,6 +180,24 @@ class CallState {
           speaking == other.speaking &&
           level == other.level &&
           participants == other.participants;
+}
+
+/// Someone calling us, in a DM.
+class IncomingCall {
+  final String roomId;
+
+  /// Who started the call.
+  final String caller;
+
+  const IncomingCall({required this.roomId, required this.caller});
+
+  @override
+  int get hashCode => roomId.hashCode ^ caller.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is IncomingCall && runtimeType == other.runtimeType && roomId == other.roomId && caller == other.caller;
 }
 
 /// What the microphone sounds like, for a meter.

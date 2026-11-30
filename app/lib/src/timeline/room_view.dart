@@ -14,7 +14,7 @@ import '../widgets/avatar.dart';
 import '../widgets/dm_profile.dart';
 import '../widgets/profile_card.dart';
 import '../widgets/roles.dart';
-import '../widgets/voice_widgets.dart' show VoiceChannelCard;
+import '../widgets/voice_widgets.dart' show DmCallButton, VoiceChannelCard;
 import 'composer.dart';
 import 'message_list.dart';
 import 'pins.dart';
@@ -733,7 +733,10 @@ class _RoomViewState extends State<RoomView> {
                   onToggleThreads: widget._activity ? null : _toggleThreads,
                   pinsOpen: pinsOpen,
                   onTogglePins: widget._activity ? null : _togglePins,
-                  actions: [if (!widget._activity) SearchButton(onPressed: _openSearch, wide: column)],
+                  actions: [
+                    if (widget.direct || widget.group) DmCallButton(roomId: widget.roomId, name: widget.name),
+                    if (!widget._activity) SearchButton(onPressed: _openSearch, wide: column),
+                  ],
                   onBack: widget.onBack,
                 ),
                 Expanded(
@@ -748,7 +751,10 @@ class _RoomViewState extends State<RoomView> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              if (widget.voice) VoiceChannelCard(roomId: widget.roomId, name: widget.name),
+                              if (widget.voice)
+                                VoiceChannelCard(roomId: widget.roomId, name: widget.name)
+                              else if (widget.direct || widget.group)
+                                VoiceChannelCard(roomId: widget.roomId, name: widget.name, dm: true),
                               Expanded(
                                 child: switch ((controller, _error)) {
                                   (_, final Object error) => Center(

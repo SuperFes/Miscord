@@ -453,9 +453,12 @@ class CallBar extends StatelessWidget {
 /// At the top of a voice channel's chat: who's in its call, speaking ones
 /// ringed, and joining, moving here or leaving.
 class VoiceChannelCard extends StatelessWidget {
-  const VoiceChannelCard({super.key, required this.roomId, required this.name});
+  const VoiceChannelCard({super.key, required this.roomId, required this.name, this.dm = false});
 
   final String roomId;
+
+  /// A DM's call: shown only while there is one, and called a call.
+  final bool dm;
 
   /// The channel's name, for the phone's notification.
   final String name;
@@ -473,9 +476,12 @@ class VoiceChannelCard extends StatelessWidget {
     final connecting = ours && voice.state?.phase != CallPhase.connected;
     final elsewhere = voice.roomId != null && !ours;
     final profiles = ProfileScope.maybeOf(context);
+    if (dm && people.isEmpty && !ours) return const SizedBox.shrink();
     final title = switch (people.length) {
       _ when connecting => 'Connecting…',
+      _ when ours && dm => 'You\'re in the call',
       _ when ours => 'You\'re in voice',
+      _ when dm => 'In a call',
       0 => 'No one\'s in voice',
       1 => '1 person in voice',
       final n => '$n people in voice',
@@ -556,10 +562,123 @@ class VoiceChannelCard extends StatelessWidget {
             FilledButton(
               style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
               onPressed: () => voice.join(roomId, place: name),
-              child: Text(elsewhere ? 'Switch here' : 'Join voice'),
+              child: Text(
+                elsewhere
+                    ? 'Switch here'
+                    : dm
+                    ? 'Join call'
+                    : 'Join voice',
+              ),
             ),
         ],
       ),
+    );
+  }
+}
+
+/// A DM's call button, in its header: starts the call, ringing the others,
+/// or joins the one going.
+class DmCallButton extends StatelessWidget {
+  const DmCallButton({super.key, required this.roomId, required this.name});
+
+  final String roomId;
+
+  /// The DM's name, for the phone's notification.
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final voice = VoiceScope.maybeOf(context);
+    if (voice == null) return const SizedBox.shrink();
+    final c = context.colors;
+    final ours = voice.roomId == roomId;
+    final going = voice.calls[roomId]?.isNotEmpty ?? false;
+    return IconButton(
+      tooltip: ours
+          ? 'In this call'
+          : going
+          ? 'Join the call'
+          : 'Start a call',
+      onPressed: ours ? null : () => voice.join(roomId, place: name),
+      icon: Icon(Icons.call_rounded, size: 22, color: ours || going ? c.online : c.textMuted),
+    );
+  }
+}
+
+/// Someone calling us: who, and answering or declining. Over every screen
+/// while it rings.
+class IncomingCallCard extends StatelessWidget {
+  const IncomingCallCard({super.key, required this.voice, required this.place, required this.onAnswer});
+
+  final Voice voice;
+
+  /// A call's DM, by name.
+  final String Function(String roomId) place;
+
+  /// Answered: joins and opens the call's DM.
+  final ValueChanged<String> onAnswer;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: voice,
+      builder: (context, _) {
+        final ring = voice.rings.firstOrNull;
+        if (ring == null) return const SizedBox.shrink();
+        final c = context.colors;
+        final profile = ProfileScope.maybeOf(context)?.of(ring.caller);
+        final name = displayName(ring.caller, profile?.displayName);
+        final where = place(ring.roomId);
+        return Material(
+          color: c.panel,
+          child: Container(
+            decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: c.border)),
+            ),
+            padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+            child: Row(
+              children: [
+                Avatar(userId: ring.caller, name: name, mxc: profile?.avatarUrl, size: 36),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: c.text, fontWeight: FontWeight.w700),
+                      ),
+                      Text(
+                        where == name ? 'Incoming call…' : 'Incoming call in $where…',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: c.textMuted, fontSize: 13),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton.filled(
+                  tooltip: 'Decline',
+                  style: IconButton.styleFrom(backgroundColor: c.mention, foregroundColor: Colors.white),
+                  onPressed: () => voice.decline(ring.roomId),
+                  icon: const Icon(Icons.call_end_rounded),
+                ),
+                const SizedBox(width: 8),
+                IconButton.filled(
+                  tooltip: 'Accept',
+                  style: IconButton.styleFrom(backgroundColor: c.online, foregroundColor: Colors.white),
+                  onPressed: () => onAnswer(ring.roomId),
+                  icon: const Icon(Icons.call_rounded),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

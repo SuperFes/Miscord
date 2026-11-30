@@ -26,6 +26,14 @@ pub struct RoomCall {
     pub user_ids: Vec<String>,
 }
 
+/// Someone calling us, in a DM.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IncomingCall {
+    pub room_id: String,
+    /// Who started the call.
+    pub caller: String,
+}
+
 /// A microphone or a speaker.
 #[derive(Debug, Clone)]
 pub struct AudioDevice {
@@ -386,6 +394,34 @@ impl MiscordClient {
         });
     }
 
+    /// Stream the calls ringing us: now, then every change.
+    #[frb(sync)]
+    pub fn watch_rings(&self, sink: StreamSink<Vec<IncomingCall>>) {
+        let mut rx = self.session().rings();
+        RUNTIME.spawn(async move {
+            loop {
+                let rings: Vec<IncomingCall> = rx
+                    .borrow_and_update()
+                    .values()
+                    .map(|r| IncomingCall {
+                        room_id: r.room_id.clone(),
+                        caller: r.caller.clone(),
+                    })
+                    .collect();
+                if sink.add(rings).is_err() || rx.changed().await.is_err() {
+                    break;
+                }
+            }
+        });
+    }
+
+    /// Says no to the call ringing in `room_id`; the caller is told.
+    pub async fn decline_call(&self, room_id: String) -> anyhow::Result<()> {
+        let session = self.session();
+        on_runtime(async move { session.decline_call(&room_id).await }).await?;
+        Ok(())
+    }
+
     /// Joins the call in `room_id`, leaving any other first, and streams
     /// its state until it ends.
     #[frb(sync)]
@@ -566,6 +602,29 @@ impl MiscordClient {
         #[cfg(not(voice))]
         let _ = restart;
     }
+}
+
+/// The ringtone playing, while a call rings us.
+#[cfg(voice)]
+static RINGTONE: Mutex<Option<miscord_core::audio_devices::Running>> = Mutex::new(None);
+
+/// Plays the ringtone through the default speakers, or stops it. Phones
+/// play their own.
+#[frb(sync)]
+pub fn play_ringtone(ringing: bool) -> anyhow::Result<()> {
+    #[cfg(voice)]
+    {
+        let mut playing = RINGTONE.lock().unwrap();
+        if !ringing {
+            playing.take();
+        } else if playing.is_none() {
+            let mut ringtone = miscord_core::audio::Ringtone::default();
+            *playing = Some(miscord_core::audio_devices::play(None, move || ringtone.next_frame())?);
+        }
+    }
+    #[cfg(not(voice))]
+    let _ = ringing;
+    Ok(())
 }
 
 /// The push-to-talk key went down or up, in a call or the mic test.

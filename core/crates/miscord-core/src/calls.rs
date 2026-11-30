@@ -10,6 +10,10 @@
 //! an encrypted to-device `io.element.call.encryption_keys`, and theirs
 //! come back, for LiveKit's frame encryption. When someone leaves, we make
 //! a new key, as Element Call does, so they can't follow the call after.
+//!
+//! Starting a call in a DM rings the others (MSC4075's call notification,
+//! in both its forms, as Element Call sends them), and their ring reaches
+//! us the same way: [`Rings`].
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::atomic::{AtomicI32, Ordering};
@@ -35,6 +39,14 @@ use crate::session::{Error, Result};
 pub const MEMBER_EVENT: &str = "org.matrix.msc3401.call.member";
 /// The to-device event members send their media keys in.
 pub const KEYS_EVENT: &str = "io.element.call.encryption_keys";
+/// Ringing the room for a call: MSC4075's newer form.
+pub const RING_EVENT: &str = "org.matrix.msc4075.rtc.notification";
+/// And its older one, which clients from before it still listen for.
+pub const OLD_RING_EVENT: &str = "org.matrix.msc4075.call.notify";
+/// Saying no to a ring (MSC4310), so the caller knows.
+pub const DECLINE_EVENT: &str = "org.matrix.msc4310.rtc.decline";
+/// How long a ring rings, as Element Call has it.
+const RING_LIFETIME_MS: u64 = 30_000;
 
 /// How long after we vanish the homeserver takes our membership back.
 const LEAVE_DELAY_MS: u64 = 8_000;
@@ -267,10 +279,15 @@ async fn clear_leftovers(client: &Client, rooms: &[Room]) {
     }
 }
 
-/// Brings `room`'s entry in `calls` up to date.
-pub fn refresh(calls: &watch::Sender<ActiveCalls>, room: &Room) {
+/// Brings `room`'s entry in `calls` up to date, and stops its ring once
+/// the call's over or we're in it (on any device).
+pub fn refresh(calls: &watch::Sender<ActiveCalls>, rings: &Rings, room: &Room) {
     let people = participants(room);
     let id = room.room_id().as_str();
+    let me = room.client().user_id().map(|u| u.to_string());
+    if people.is_empty() || me.is_some_and(|me| people.contains(&me)) {
+        rings.stop(id);
+    }
     calls.send_if_modified(|calls| {
         if people.is_empty() {
             calls.remove(id).is_some()
@@ -285,14 +302,26 @@ pub fn refresh(calls: &watch::Sender<ActiveCalls>, room: &Room) {
 
 /// Keeps `calls` current: on every membership sync brings, and every so
 /// often for the ones that ran out.
-pub async fn follow(client: Client, calls: watch::Sender<ActiveCalls>) {
+pub async fn follow(client: Client, calls: watch::Sender<ActiveCalls>, rings: Arc<Rings>) {
     let handler = {
-        let calls = calls.clone();
+        let (calls, rings) = (calls.clone(), rings.clone());
         client.add_event_handler(move |event: Raw<matrix_sdk::ruma::events::AnySyncStateEvent>, room: Room| {
-            let calls = calls.clone();
+            let (calls, rings) = (calls.clone(), rings.clone());
             async move {
                 if event.get_field::<String>("type").ok().flatten().as_deref() == Some(MEMBER_EVENT) {
-                    refresh(&calls, &room);
+                    refresh(&calls, &rings, &room);
+                }
+            }
+        })
+    };
+    let ring_handler = {
+        let rings = rings.clone();
+        client.add_event_handler(move |event: Raw<matrix_sdk::ruma::events::AnySyncTimelineEvent>, room: Room| {
+            let rings = rings.clone();
+            async move {
+                let Ok(json) = event.deserialize_as::<Value>() else { return };
+                if let Some(ring) = ring_in(&json, &room) {
+                    rings.ring(ring);
                 }
             }
         })
@@ -307,11 +336,12 @@ pub async fn follow(client: Client, calls: watch::Sender<ActiveCalls>) {
         }
     }
     let _remove = Remove(client.clone(), Some(handler));
+    let _remove_rings = Remove(client.clone(), Some(ring_handler));
     loop {
         let joined = client.joined_rooms();
         let ids: HashSet<String> = joined.iter().map(|r| r.room_id().to_string()).collect();
         for room in &joined {
-            refresh(&calls, room);
+            refresh(&calls, &rings, room);
         }
         clear_leftovers(&client, &joined).await;
         // Rooms we left.
@@ -322,6 +352,141 @@ pub async fn follow(client: Client, calls: watch::Sender<ActiveCalls>) {
         });
         tokio::time::sleep(CALLS_SWEEP).await;
     }
+}
+
+/// Rings everyone in `room` for the call our membership `membership`
+/// started: both forms of MSC4075, as Element Call sends them.
+async fn send_ring(room: Room, membership: String) {
+    let mentions = json!({ "user_ids": [], "room": true });
+    let ring = json!({
+        "m.mentions": mentions,
+        "notification_type": "ring",
+        "m.relates_to": { "rel_type": "m.reference", "event_id": membership },
+        "sender_ts": now_ms(),
+        "lifetime": RING_LIFETIME_MS,
+    });
+    let old = json!({
+        "application": "m.call",
+        "m.mentions": mentions,
+        "notify_type": "ring",
+        "call_id": "",
+    });
+    for (kind, content) in [(RING_EVENT, ring), (OLD_RING_EVENT, old)] {
+        if let Err(e) = room.send_raw(kind, content).await {
+            warn!("couldn't ring the call: {e}");
+        }
+    }
+}
+
+/// Someone ringing us for their call.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Ring {
+    pub room_id: String,
+    /// Who started the call.
+    pub caller: String,
+    /// The ring's event, for declining; none for the older form.
+    pub event_id: Option<String>,
+    /// When it stops ringing, in ms since the epoch.
+    pub until_ms: u64,
+}
+
+/// The calls ringing us now, by room.
+#[derive(Debug, Default)]
+pub struct Rings {
+    feed: watch::Sender<BTreeMap<String, Ring>>,
+    /// Rooms whose ring was answered or declined, until that ring's end,
+    /// so its other form doesn't ring again.
+    quiet: Mutex<HashMap<String, u64>>,
+}
+
+impl Rings {
+    /// The rings now, then every change.
+    pub fn subscribe(&self) -> watch::Receiver<BTreeMap<String, Ring>> {
+        self.feed.subscribe()
+    }
+
+    /// Starts ringing for `ring`, unless it's over or was answered.
+    fn ring(self: &Arc<Self>, ring: Ring) {
+        let now = now_ms();
+        if ring.until_ms <= now || self.quiet.lock().unwrap().get(&ring.room_id).is_some_and(|&until| until > now) {
+            return;
+        }
+        let rings = self.clone();
+        let (room_id, until) = (ring.room_id.clone(), ring.until_ms);
+        self.feed.send_modify(|feed| {
+            // The newer form's event, for declining, wins over the older's.
+            let event_id = ring.event_id.clone().or_else(|| feed.get(&ring.room_id).and_then(|r| r.event_id.clone()));
+            feed.insert(ring.room_id.clone(), Ring { event_id, ..ring });
+        });
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_millis(until.saturating_sub(now_ms()))).await;
+            rings.feed.send_if_modified(|feed| {
+                if feed.get(&room_id).is_some_and(|r| r.until_ms == until) {
+                    feed.remove(&room_id);
+                    true
+                } else {
+                    false
+                }
+            });
+        });
+    }
+
+    /// Stops `room_id`'s ring: answered, declined, or the call's over.
+    pub fn stop(&self, room_id: &str) -> Option<Ring> {
+        let mut stopped = None;
+        self.feed.send_if_modified(|feed| {
+            stopped = feed.remove(room_id);
+            stopped.is_some()
+        });
+        if let Some(ring) = &stopped {
+            self.quiet.lock().unwrap().insert(room_id.to_owned(), ring.until_ms);
+        }
+        stopped
+    }
+}
+
+/// Declines the call ringing us in `room`, telling the caller (MSC4310).
+pub async fn decline(room: &Room, rings: &Rings) -> Result<()> {
+    let Some(ring) = rings.stop(room.room_id().as_str()) else { return Ok(()) };
+    let Some(event_id) = ring.event_id else { return Ok(()) };
+    room.send_raw(
+        DECLINE_EVENT,
+        json!({ "m.relates_to": { "rel_type": "m.reference", "event_id": event_id } }),
+    )
+    .await?;
+    Ok(())
+}
+
+/// A ring in `event`, sent to `room`, if it's for us and still ringing.
+fn ring_in(event: &Value, room: &Room) -> Option<Ring> {
+    let me = room.client().user_id()?.to_owned();
+    let sender = event["sender"].as_str()?;
+    // Ours, or we're in the call already, on this device or another.
+    if sender == me.as_str() || room.active_room_call_participants().contains(&me) {
+        return None;
+    }
+    let content = &event["content"];
+    let sent = event["origin_server_ts"].as_u64()?;
+    let (until, event_id) = match event["type"].as_str()? {
+        RING_EVENT if content["notification_type"] == "ring" => {
+            // The sender's clock may be off: never later than the server's.
+            let start = content["sender_ts"].as_u64().unwrap_or(sent).min(sent);
+            let lifetime = content["lifetime"].as_u64().unwrap_or(RING_LIFETIME_MS).min(120_000);
+            (start + lifetime, event["event_id"].as_str().map(str::to_owned))
+        }
+        OLD_RING_EVENT if content["notify_type"] == "ring" => (sent + RING_LIFETIME_MS, None),
+        _ => return None,
+    };
+    // Rung for everyone, or us by name.
+    let mentions = &content["m.mentions"];
+    let for_us = mentions["room"] == true
+        || mentions["user_ids"].as_array().is_some_and(|ids| ids.iter().any(|id| id == me.as_str()));
+    for_us.then(|| Ring {
+        room_id: room.room_id().to_string(),
+        caller: sender.to_owned(),
+        event_id,
+        until_ms: until,
+    })
 }
 
 /// A homeserver request outside matrix-sdk's API: delayed events.
@@ -439,8 +604,14 @@ impl Call {
         let created_ts = now_ms();
         let expires = if delay_id.is_some() { EXPIRES_WITH_DELAY } else { EXPIRES };
         let content = Raw::new(&membership(&user, &device, &service_url, created_ts, expires))?.cast_unchecked();
-        room.send_state_event_raw(MEMBER_EVENT, &state_key, content).await?;
+        // A DM's call rings the others when we start it, as Discord does.
+        let ring = room.is_direct().await.unwrap_or(false)
+            && room.active_room_call_participants().iter().all(|u| *u == user);
+        let sent = room.send_state_event_raw(MEMBER_EVENT, &state_key, content).await?;
         IN_CALL.lock().unwrap().push(room_id.to_string());
+        if ring {
+            tokio::spawn(send_ring(room.clone(), sent.event_id.to_string()));
+        }
         // From here on, a failure takes the membership back: nobody would
         // otherwise, and the others would see us in a call we never reached.
         let joined: Result<Self> = async {

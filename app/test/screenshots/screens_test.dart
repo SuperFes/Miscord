@@ -1002,6 +1002,19 @@ void main() {
     await _render(tester, const Size(400, 860), 'home_phone_dms.png', server: null, room: null);
   });
 
+  testWidgets('phone: someone calling, over the DMs', (tester) async {
+    final client = FakeClient()..rings = const [IncomingCall(roomId: '!dm2', caller: '@jonas:example.org')];
+    await _render(tester, const Size(400, 860), 'call_incoming_phone.png', server: null, room: null, client: client);
+  });
+
+  testWidgets('desktop: a DM with a call going, and its call button', (tester) async {
+    final client = FakeClient()
+      ..calls = const [
+        RoomCall(roomId: '!dm2', userIds: ['@jonas:example.org']),
+      ];
+    await _render(tester, const Size(1100, 640), 'call_dm_desktop.png', server: null, room: '!dm2', client: client);
+  });
+
   testWidgets('invite to a server', (tester) async {
     await _render(tester, const Size(1100, 700), 'invite_server.png', server: null, room: '!cafe');
   });
@@ -1174,6 +1187,15 @@ class _NoVoice implements VoiceBackend {
 
   @override
   void setTalking(bool talking) {}
+
+  @override
+  Stream<List<IncomingCall>> watchRings() => const Stream.empty();
+
+  @override
+  Future<void> decline(String roomId) async {}
+
+  @override
+  void setRinging(bool ringing) {}
 }
 
 /// A microphone hearing someone talk at a steady level.

@@ -79,6 +79,10 @@ class MainActivity : FlutterActivity() {
                     CallService.stop(this)
                     result.success(null)
                 }
+                "ring" -> {
+                    if (call.arguments == true) Ringer.start(this) else Ringer.stop()
+                    result.success(null)
+                }
                 else -> result.notImplemented()
             }
         }

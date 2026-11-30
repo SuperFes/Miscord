@@ -168,6 +168,13 @@ abstract interface class VoiceBackend {
 
   /// The push-to-talk key went down or up.
   void setTalking(bool talking);
+
+  /// The calls ringing us, now and on every change.
+  Stream<List<IncomingCall>> watchRings();
+  Future<void> decline(String roomId);
+
+  /// The desktop's ringtone on or off.
+  void setRinging(bool ringing);
 }
 
 class RustVoiceBackend implements VoiceBackend {
@@ -204,6 +211,21 @@ class RustVoiceBackend implements VoiceBackend {
 
   @override
   void setTalking(bool talking) => setPushToTalk(talking: talking);
+
+  @override
+  Stream<List<IncomingCall>> watchRings() => client.watchRings();
+
+  @override
+  Future<void> decline(String roomId) => client.declineCall(roomId: roomId);
+
+  @override
+  void setRinging(bool ringing) {
+    try {
+      playRingtone(ringing: ringing);
+    } catch (e) {
+      debugPrint('ringtone: $e');
+    }
+  }
 }
 
 /// Voice: who's in each room's call, the call we're in, mute and deafen,
@@ -217,6 +239,11 @@ class Voice extends ChangeNotifier {
         _calls = {for (final call in calls) call.roomId: call.userIds};
         notifyListeners();
       }, onError: (Object e) => debugPrint('calls: $e'));
+      _ringsSub = _backend.watchRings().listen((rings) {
+        _rings = rings;
+        _ringtone();
+        notifyListeners();
+      }, onError: (Object e) => debugPrint('rings: $e'));
     } catch (e) {
       // Clients without calls, as in tests.
       debugPrint('calls: $e');
@@ -242,6 +269,9 @@ class Voice extends ChangeNotifier {
   /// Us.
   final String ownId;
   StreamSubscription<List<RoomCall>>? _callsSub;
+  StreamSubscription<List<IncomingCall>>? _ringsSub;
+  List<IncomingCall> _rings = const [];
+  bool _ringing = false;
   StreamSubscription<CallState>? _stateSub;
 
   Map<String, List<String>> _calls = const {};
@@ -317,6 +347,7 @@ class Voice extends ChangeNotifier {
       level: -100,
       participants: const [],
     );
+    _ringtone();
     notifyListeners();
     unawaited(_connect(roomId, place, ++_joins));
   }
@@ -337,6 +368,7 @@ class Voice extends ChangeNotifier {
             if (state.roomId != roomId) return;
             _state = state;
             if (state.phase == CallPhase.ended || state.phase == CallPhase.failed) platform?.ended();
+            _ringtone();
             notifyListeners();
           },
           onError: (Object e) {
@@ -373,6 +405,7 @@ class Voice extends ChangeNotifier {
     _stateSub = null;
     _state = null;
     platform?.ended();
+    _ringtone();
     notifyListeners();
     await _backend.leave();
   }
@@ -463,6 +496,40 @@ class Voice extends ChangeNotifier {
     unawaited(_shortcutBound ? shortcut.bind(talk) : shortcut.unbind());
   }
 
+  /// The calls ringing us, other than the one we're in.
+  List<IncomingCall> get rings => [
+    for (final ring in _rings)
+      if (ring.roomId != roomId) ring,
+  ];
+
+  /// Rings while a call rings us and we're in none: ringing over a call
+  /// would drown it out.
+  void _ringtone() {
+    final on = rings.isNotEmpty && roomId == null;
+    if (on == _ringing) return;
+    _ringing = on;
+    if (platform case final platform?) {
+      platform.ring(on);
+    } else {
+      _backend.setRinging(on);
+    }
+  }
+
+  /// Says no to the call ringing in [roomId]; the caller is told.
+  Future<void> decline(String roomId) async {
+    _rings = [
+      for (final ring in _rings)
+        if (ring.roomId != roomId) ring,
+    ];
+    _ringtone();
+    notifyListeners();
+    try {
+      await _backend.decline(roomId);
+    } catch (e) {
+      debugPrint('declining: $e');
+    }
+  }
+
   /// Whether [userId] is speaking in the call we're in.
   bool speaking(String userId) {
     final state = _state;
@@ -483,6 +550,11 @@ class Voice extends ChangeNotifier {
   @override
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_onKey);
+    _ringsSub?.cancel();
+    if (_ringing) {
+      _ringing = false;
+      platform != null ? platform!.ring(false) : _backend.setRinging(false);
+    }
     shortcut?.dispose();
     _callsSub?.cancel();
     _stateSub?.cancel();

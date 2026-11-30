@@ -143,6 +143,13 @@ Miscord device agrees.
   `io.element.call.encryption_keys` (`keys` and the newer `media_key`, both
   `{index, key}`), and a new one, at the next index of 256, whenever
   someone leaves, used 5 seconds after it's sent, as Element Call does.
+- Ringing in DMs: starting a call where nobody's in it sends
+  `org.matrix.msc4075.rtc.notification` ([MSC4075]) with
+  `notification_type: "ring"`, a reference to our membership event,
+  `sender_ts` and a 30-second `lifetime`, and the older
+  `org.matrix.msc4075.call.notify` (`notify_type: "ring"`), as Element
+  Call sends both; both ring us. Declining sends
+  `org.matrix.msc4310.rtc.decline` ([MSC4310]) referencing the ring.
 - Room creators' power ([MSC4289]) is honoured when working out who's an
   owner.
 - Blurhashes of pictures and video posters we send:
@@ -161,6 +168,8 @@ Miscord device agrees.
 [MSC2545]: https://github.com/matrix-org/matrix-spec-proposals/pull/2545
 [MSC3401]: https://github.com/matrix-org/matrix-spec-proposals/pull/3401
 [MSC4140]: https://github.com/matrix-org/matrix-spec-proposals/pull/4140
+[MSC4075]: https://github.com/matrix-org/matrix-spec-proposals/pull/4075
+[MSC4310]: https://github.com/matrix-org/matrix-spec-proposals/pull/4310
 [MSC4095]: https://github.com/matrix-org/matrix-spec-proposals/pull/4095
 [MSC4133]: https://github.com/matrix-org/matrix-spec-proposals/pull/4133
 [MSC4221]: https://github.com/matrix-org/matrix-spec-proposals/pull/4221

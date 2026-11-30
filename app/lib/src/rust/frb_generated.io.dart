@@ -149,6 +149,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustStreamSink<List<String>> dco_decode_StreamSink_list_String_Sse(dynamic raw);
 
   @protected
+  RustStreamSink<List<IncomingCall>> dco_decode_StreamSink_list_incoming_call_Sse(dynamic raw);
+
+  @protected
   RustStreamSink<List<RoomCall>> dco_decode_StreamSink_list_room_call_Sse(dynamic raw);
 
   @protected
@@ -335,6 +338,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ImagePack dco_decode_image_pack(dynamic raw);
 
   @protected
+  IncomingCall dco_decode_incoming_call(dynamic raw);
+
+  @protected
   Invite dco_decode_invite(dynamic raw);
 
   @protected
@@ -375,6 +381,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ImagePack> dco_decode_list_image_pack(dynamic raw);
+
+  @protected
+  List<IncomingCall> dco_decode_list_incoming_call(dynamic raw);
 
   @protected
   List<Invite> dco_decode_list_invite(dynamic raw);
@@ -869,6 +878,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustStreamSink<List<String>> sse_decode_StreamSink_list_String_Sse(SseDeserializer deserializer);
 
   @protected
+  RustStreamSink<List<IncomingCall>> sse_decode_StreamSink_list_incoming_call_Sse(SseDeserializer deserializer);
+
+  @protected
   RustStreamSink<List<RoomCall>> sse_decode_StreamSink_list_room_call_Sse(SseDeserializer deserializer);
 
   @protected
@@ -1055,6 +1067,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ImagePack sse_decode_image_pack(SseDeserializer deserializer);
 
   @protected
+  IncomingCall sse_decode_incoming_call(SseDeserializer deserializer);
+
+  @protected
   Invite sse_decode_invite(SseDeserializer deserializer);
 
   @protected
@@ -1095,6 +1110,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ImagePack> sse_decode_list_image_pack(SseDeserializer deserializer);
+
+  @protected
+  List<IncomingCall> sse_decode_list_incoming_call(SseDeserializer deserializer);
 
   @protected
   List<Invite> sse_decode_list_invite(SseDeserializer deserializer);
@@ -1610,6 +1628,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_StreamSink_list_String_Sse(RustStreamSink<List<String>> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_StreamSink_list_incoming_call_Sse(RustStreamSink<List<IncomingCall>> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_StreamSink_list_room_call_Sse(RustStreamSink<List<RoomCall>> self, SseSerializer serializer);
 
   @protected
@@ -1799,6 +1820,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_image_pack(ImagePack self, SseSerializer serializer);
 
   @protected
+  void sse_encode_incoming_call(IncomingCall self, SseSerializer serializer);
+
+  @protected
   void sse_encode_invite(Invite self, SseSerializer serializer);
 
   @protected
@@ -1839,6 +1863,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_image_pack(List<ImagePack> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_incoming_call(List<IncomingCall> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_invite(List<Invite> self, SseSerializer serializer);

@@ -3036,3 +3036,61 @@ async fn leaving_an_encrypted_call_changes_the_key() {
     call_a.leave().await.unwrap();
     call_b.leave().await.unwrap();
 }
+
+/// Starting a call in a DM rings the other person until they answer,
+/// decline, or the caller gives up; a declined call doesn't ring again.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_dm_call_rings_the_other_person() {
+    use miscord_core::calls::Ring;
+    use std::collections::BTreeMap;
+
+    let hs = homeserver_or_skip!();
+    let alice = register(&hs, "ringer").await;
+    let bob = register(&hs, "ringee").await;
+    let bob_id = bob.user_id().unwrap().to_string();
+    let a = start(&hs, &localpart(&alice), &scratch_dir(), false).await;
+    let b = start(&hs, &localpart(&bob), &scratch_dir(), false).await;
+    let dm = a.start_dm(std::slice::from_ref(&bob_id)).await.unwrap();
+    wait_for(&b, "the invite", |list| list.invites.iter().any(|r| r.room_id == dm)).await;
+    b.accept_invite(&dm).await.unwrap();
+    wait_for(&a, "bob in the DM", |list| list.direct_messages.iter().any(|r| r.room_id == dm)).await;
+    wait_for(&b, "the DM", |list| list.direct_messages.iter().any(|r| r.room_id == dm)).await;
+    let room_id = <&matrix_sdk::ruma::RoomId>::try_from(dm.as_str()).unwrap();
+    tokio::time::timeout(WAIT, async {
+        while !a.client().get_room(room_id).unwrap().is_direct().await.unwrap_or(false) {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("alice sees a DM");
+
+    let mut rings = b.rings();
+    let ringing = |rings: &BTreeMap<String, Ring>| rings.get(&dm).is_some_and(|r| r.caller == alice.user_id().unwrap().as_str());
+
+    // Declined: it stops, and its other form doesn't bring it back.
+    let call = a.join_call(&dm).await.unwrap();
+    tokio::time::timeout(WAIT, rings.wait_for(ringing)).await.expect("bob's phone rings").unwrap();
+    assert!(rings.borrow()[&dm].event_id.is_some(), "the newer form, which can be declined");
+    b.decline_call(&dm).await.unwrap();
+    assert!(!rings.borrow().contains_key(&dm));
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    assert!(!rings.borrow().contains_key(&dm), "still quiet");
+    call.leave().await.unwrap();
+
+    // Called again later and answered: answering stops it.
+    tokio::time::timeout(WAIT, async {
+        while !miscord_core::calls::members(&a.client().get_room(room_id).unwrap()).await.is_empty() {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("the first call's over");
+    // The declined ring's quiet runs out with its lifetime.
+    tokio::time::sleep(Duration::from_secs(30)).await;
+    let call = a.join_call(&dm).await.unwrap();
+    tokio::time::timeout(WAIT, rings.wait_for(ringing)).await.expect("rings again").unwrap();
+    let answered = b.join_call(&dm).await.unwrap();
+    assert!(!rings.borrow().contains_key(&dm));
+    answered.leave().await.unwrap();
+    call.leave().await.unwrap();
+}

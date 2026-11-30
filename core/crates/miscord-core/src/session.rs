@@ -4,7 +4,7 @@
 //! the session as JSON for the caller to keep in the platform keychain, and
 //! the caller supplies the passphrase that encrypts the local sqlite store.
 
-use std::collections::{BTreeSet, HashMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -265,6 +265,7 @@ pub struct Session {
     roles: Arc<crate::roles::RolesCache>,
     super_reactions: broadcast::Sender<crate::super_reactions::SuperReaction>,
     calls: watch::Sender<crate::calls::ActiveCalls>,
+    rings: Arc<crate::calls::Rings>,
 }
 
 /// Shared with the notification handler, which outlives a borrow of the session.
@@ -446,6 +447,7 @@ impl Session {
             }),
             super_reactions: broadcast::Sender::new(64),
             calls: watch::Sender::default(),
+            rings: Arc::default(),
             notification_handler: AtomicBool::new(false),
             syncing: AtomicBool::new(false),
             retry: tokio::sync::Notify::new(),
@@ -603,7 +605,19 @@ impl Session {
 
     /// Joins the call in `room_id`: a voice channel's, or a DM's.
     pub async fn join_call(&self, room_id: &str) -> Result<crate::calls::Call> {
+        // Answering, if it was ringing.
+        self.rings.stop(room_id);
         crate::calls::Call::join(&self.joined_room(room_id)?).await
+    }
+
+    /// The calls ringing us, by room: now, then every change.
+    pub fn rings(&self) -> watch::Receiver<BTreeMap<String, crate::calls::Ring>> {
+        self.rings.subscribe()
+    }
+
+    /// Says no to the call ringing in `room_id`.
+    pub async fn decline_call(&self, room_id: &str) -> Result<()> {
+        crate::calls::decline(&self.joined_room(room_id)?, &self.rings).await
     }
 
     pub fn super_reactions(&self) -> broadcast::Receiver<crate::super_reactions::SuperReaction> {
@@ -987,7 +1001,7 @@ impl Session {
         tokio::select! {
             result = self.sync_inner(&backoff, &on_state) => result,
             () = self.follow_presence() => Ok(()),
-            () = crate::calls::follow(self.client.clone(), self.calls.clone()) => Ok(()),
+            () = crate::calls::follow(self.client.clone(), self.calls.clone(), self.rings.clone()) => Ok(()),
         }
     }
 
