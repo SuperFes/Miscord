@@ -124,7 +124,7 @@ What's missing before Miscord can replace another client for everyday chat.
       a DM or group DM by searching the user directory or a full Matrix ID
       (reuses an existing DM); "Message" from the member list
   - [x] Profile panel beside one-to-one DMs (Discord's), with mutual servers
-  - [ ] DM call buttons
+  - [ ] DM call buttons (see section 4)
   - [x] Close a DM (it comes back with a new message or when opened, kept
         in the account as `com.miscord.closed_dms`), leave a group DM, rename
         a group DM
@@ -467,12 +467,39 @@ gets as close as it can and says what's different.
 
 ## 4. Voice and video
 
-- [ ] Voice channels on MatrixRTC (Element Call / LiveKit), compatible with
-      Element's calls
-- [ ] Who's-in-the-channel list under voice channels in the sidebar
-- [ ] Mute, deafen and device controls in the user panel
-- [ ] Video and screen sharing
-- [ ] 1:1 and group calls in DMs
+Native, not an embedded Element Call: LiveKit's Rust SDK in the core owns
+the audio path (capture, processing, our own mixer), so every person has a
+volume and every filter is ours to add. Calls are MatrixRTC, so they meet
+Element Call's in the same rooms, encryption included.
+
+- [ ] **Spike**: join an encrypted Element Call call from the Rust core
+      through LiveKit's Rust SDK, play it through a chosen output device,
+      send the mic through RNNoise; Synapse + LiveKit + lk-jwt-service in
+      Docker for the tests
+- [ ] **Voice channels** on MatrixRTC: joining (`m.call.member`, the
+      server's LiveKit focus, a token from its JWT service, a delayed leave
+      for crashes), Element Call's per-member encryption keys
+  - [ ] Who's in each voice channel under it in the sidebar, speaking rings
+  - [ ] Mute and deafen in the user panel; join, leave and mute sounds
+  - [ ] Settings → Voice & Audio: input and output device (PipeWire /
+        PulseAudio, following plugged-in headsets), input and output volume,
+        mic test with a meter
+  - [ ] Input sensitivity: automatic (voice detection) or a threshold over
+        the live meter; push-to-talk, with a global shortcut through the
+        desktop portal where it offers one (KDE)
+  - [ ] Noise suppression (RNNoise), echo cancellation and automatic gain
+        (WebRTC's audio processing), a high-pass filter, a soft limiter and
+        fades on mute against pops and crackle
+  - [ ] Per-person volume (0–200%) and mute just for you, remembered
+  - [ ] Lowering others while someone speaks; priority speaker
+- [ ] **Video and screen sharing**
+  - [ ] Remote video drawn from Rust into Flutter textures
+  - [ ] Camera, with a device picker
+  - [ ] Screen sharing on Wayland (desktop portal + PipeWire) and Android
+        (screen capture with a foreground service)
+  - [ ] An app's sound along with its screen (PipeWire)
+- [ ] **Calls in DMs**: 1:1 and group calls, ringing (MatrixRTC call
+      notifications), call buttons in the DM header
 
 ## 5. Accounts and security
 
