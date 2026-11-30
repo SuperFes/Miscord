@@ -42,7 +42,8 @@ What's missing before Miscord can replace another client for everyday chat.
       stickers, image viewer with save/open
   - [x] Stream unencrypted videos and audio from the homeserver instead of
         downloading them first
-  - [ ] Download progress for encrypted attachments
+  - [x] Download progress for attachments being opened, saved or played
+        (encrypted ones are downloaded whole, then decrypted)
   - [x] Keep playing while scrolled away (a mini player in the corner,
         with the video), playback speed on videos and audio
 - [x] **Typing indicators** ("Mira is typing…") under the message box, and

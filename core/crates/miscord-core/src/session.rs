@@ -2464,6 +2464,17 @@ impl Session {
         crate::media::stream(&self.client, source_json).await
     }
 
+    /// [`Session::save_attachment`], telling `progress` the bytes so far
+    /// and the total.
+    pub async fn download_attachment(
+        &self,
+        source_json: &str,
+        path: &std::path::Path,
+        progress: impl Fn(u64, Option<u64>) + Send,
+    ) -> Result<()> {
+        crate::media::save_with_progress(&self.client, source_json, path, progress).await
+    }
+
     pub async fn save_attachment(&self, source_json: &str, path: &std::path::Path) -> Result<()> {
         crate::media::save(&self.client, source_json, path).await
     }

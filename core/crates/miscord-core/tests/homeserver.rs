@@ -2668,3 +2668,44 @@ async fn signing_up_makes_an_account_and_signs_in() {
     assert_eq!(me.localpart(), name);
     assert!(miscord_core::auth::register(&scratch_dir(), &hs, &name, PASSWORD, None).await.is_err(), "taken");
 }
+
+/// Attachments download with their progress told as they go, and encrypted
+/// ones come out decrypted.
+#[tokio::test(flavor = "multi_thread")]
+async fn downloads_report_progress_and_decrypt() {
+    use std::io::Read;
+    use std::sync::Mutex;
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "downloader").await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), false).await;
+    let plain: Vec<u8> = (0..300_000u32).map(|i| (i % 251) as u8).collect();
+    let media = session.client().media();
+
+    // Encrypted as clients do before uploading.
+    let mut reader = std::io::Cursor::new(plain.clone());
+    let mut encryptor = matrix_sdk_base::crypto::AttachmentEncryptor::new(&mut reader);
+    let mut ciphertext = Vec::new();
+    encryptor.read_to_end(&mut ciphertext).unwrap();
+    let info = encryptor.finish();
+    let encrypted_mxc = media.upload(&mime::APPLICATION_OCTET_STREAM, ciphertext, None).await.unwrap().content_uri;
+    let mut file = serde_json::to_value(&info).unwrap();
+    file["url"] = serde_json::json!(encrypted_mxc);
+    let encrypted = serde_json::json!({ "file": file }).to_string();
+
+    let plain_mxc = media.upload(&mime::APPLICATION_OCTET_STREAM, plain.clone(), None).await.unwrap().content_uri;
+    let unencrypted = serde_json::to_string(&matrix_sdk::ruma::events::room::MediaSource::Plain(plain_mxc)).unwrap();
+
+    for (what, source) in [("unencrypted", unencrypted), ("encrypted", encrypted)] {
+        let path = scratch_dir().join("download.bin");
+        let reports = Mutex::new(Vec::new());
+        session
+            .download_attachment(&source, &path, |received, total| reports.lock().unwrap().push((received, total)))
+            .await
+            .unwrap();
+        assert_eq!(std::fs::read(&path).unwrap(), plain, "{what}");
+        let reports = reports.into_inner().unwrap();
+        let (last, total) = *reports.last().expect("some progress");
+        assert_eq!(Some(last), total, "{what}: ends at the whole size");
+        assert!(reports.windows(2).all(|w| w[0].0 <= w[1].0), "{what}: only goes up");
+    }
+}

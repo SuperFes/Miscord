@@ -1590,7 +1590,8 @@ class FixtureMedia implements MediaLoader {
   Future<Uint8List> attachment(String sourceJson, int? maxSize) => _file(sourceJson);
 
   @override
-  Future<void> save(String sourceJson, String path) async => File(path).writeAsBytesSync(await _file(sourceJson));
+  Future<void> save(String sourceJson, String path, {void Function(int, int?)? onProgress}) async =>
+      File(path).writeAsBytesSync(await _file(sourceJson));
 
   @override
   Future<LinkPreview?> linkPreview(String url) async => samplePreviews[url];

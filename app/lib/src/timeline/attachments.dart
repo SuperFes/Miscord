@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
@@ -35,8 +36,8 @@ Size fitSize(int? width, int? height, Size max, {Size fallback = const Size(400,
 /// Asks where to save an attachment (on Android, uses the downloads folder)
 /// and downloads it there.
 Future<void> saveAttachment(BuildContext context, String sourceJson, String filename) async {
-  final loader = MediaScope.maybeOf(context)?.loader;
-  if (loader == null) return;
+  final cache = MediaScope.maybeOf(context);
+  if (cache == null) return;
   final messenger = ScaffoldMessenger.of(context);
   try {
     String? path;
@@ -47,7 +48,7 @@ Future<void> saveAttachment(BuildContext context, String sourceJson, String file
       final dir = await getDownloadsDirectory() ?? await getApplicationDocumentsDirectory();
       path = '${dir.path}${Platform.pathSeparator}${safeFilename(filename)}';
     }
-    await loader.save(sourceJson, path);
+    await cache.saveTo(sourceJson, path);
     messenger.showSnackBar(SnackBar(content: Text('Saved $filename')));
   } catch (e) {
     messenger.showSnackBar(SnackBar(content: Text('Couldn\'t save $filename: $e')));
@@ -71,12 +72,15 @@ Future<void> openAttachment(BuildContext context, String sourceJson, String file
 
 /// A small icon button that shows a spinner while its action runs.
 class _BusyButton extends StatefulWidget {
-  const _BusyButton({required this.icon, required this.tooltip, required this.onPressed, this.color});
+  const _BusyButton({required this.icon, required this.tooltip, required this.onPressed, this.color, this.progress});
 
   final IconData icon;
   final String tooltip;
   final Future<void> Function() onPressed;
   final Color? color;
+
+  /// The download the action waits on, to show how far it's got.
+  final ValueListenable<Download?>? progress;
 
   @override
   State<_BusyButton> createState() => _BusyButtonState();
@@ -101,27 +105,53 @@ class _BusyButtonState extends State<_BusyButton> {
       visualDensity: VisualDensity.compact,
       onPressed: _busy ? null : _run,
       icon: _busy
-          ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+          ? SizedBox.square(dimension: 18, child: DownloadSpinner(progress: widget.progress, strokeWidth: 2))
           : Icon(widget.icon, color: widget.color ?? context.colors.textMuted, size: 20),
     );
   }
 }
 
 /// Download and open-in-app buttons for an attachment.
-List<Widget> _fileButtons(BuildContext context, String sourceJson, String filename, {Color? color}) => [
-  _BusyButton(
-    icon: Icons.open_in_new_rounded,
-    tooltip: 'Open',
-    color: color,
-    onPressed: () => openAttachment(context, sourceJson, filename),
-  ),
-  _BusyButton(
-    icon: Icons.download_rounded,
-    tooltip: 'Download',
-    color: color,
-    onPressed: () => saveAttachment(context, sourceJson, filename),
-  ),
-];
+List<Widget> _fileButtons(BuildContext context, String sourceJson, String filename, {Color? color}) {
+  final progress = MediaScope.maybeOf(context)?.download(sourceJson);
+  return [
+    _BusyButton(
+      icon: Icons.open_in_new_rounded,
+      tooltip: 'Open',
+      color: color,
+      progress: progress,
+      onPressed: () => openAttachment(context, sourceJson, filename),
+    ),
+    _BusyButton(
+      icon: Icons.download_rounded,
+      tooltip: 'Download',
+      color: color,
+      progress: progress,
+      onPressed: () => saveAttachment(context, sourceJson, filename),
+    ),
+  ];
+}
+
+/// A spinner that fills as [progress] does, and spins while the size is
+/// unknown.
+class DownloadSpinner extends StatelessWidget {
+  const DownloadSpinner({super.key, this.progress, this.strokeWidth = 2.5, this.color});
+
+  final ValueListenable<Download?>? progress;
+  final double strokeWidth;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = this.progress;
+    if (progress == null) return CircularProgressIndicator(strokeWidth: strokeWidth, color: color);
+    return ValueListenableBuilder<Download?>(
+      valueListenable: progress,
+      builder: (context, download, _) =>
+          CircularProgressIndicator(strokeWidth: strokeWidth, color: color, value: download?.fraction),
+    );
+  }
+}
 
 /// The card's frame, shared by files and audio.
 class _Card extends StatelessWidget {
@@ -398,9 +428,12 @@ class _VideoAttachmentState extends State<VideoAttachment> with _Playback {
                     height: 56,
                     decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
                     child: loading
-                        ? const Padding(
-                            padding: EdgeInsets.all(16),
-                            child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                        ? Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: DownloadSpinner(
+                              progress: MediaScope.maybeOf(context)?.download(source),
+                              color: Colors.white,
+                            ),
                           )
                         : Icon(
                             error == null ? Icons.play_arrow_rounded : Icons.error_outline_rounded,
@@ -553,9 +586,16 @@ class _AudioAttachmentState extends State<AudioAttachment> with _Playback {
                       tooltip: playing ? 'Pause' : 'Play',
                       onPressed: widget.sourceJson == null || loading ? null : _toggle,
                       icon: loading
-                          ? const SizedBox.square(
+                          ? SizedBox.square(
                               dimension: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              child: DownloadSpinner(
+                                progress: switch (widget.sourceJson) {
+                                  final source? => MediaScope.maybeOf(context)?.download(source),
+                                  null => null,
+                                },
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
                             )
                           : Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 22),
                     ),

@@ -1174,3 +1174,13 @@ pub struct StreamSource {
     pub url: String,
     pub authorization: Option<String>,
 }
+
+/// How far a download has got.
+#[derive(Debug, Clone)]
+pub struct DownloadProgress {
+    pub received: u64,
+    /// The whole size, when the server says.
+    pub total: Option<u64>,
+    /// Written to its file: the last report.
+    pub done: bool,
+}

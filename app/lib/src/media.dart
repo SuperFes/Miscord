@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'dirs.dart';
@@ -19,8 +19,9 @@ abstract class MediaLoader {
   /// A message attachment from its `sourceJson`; [maxSize] asks for a thumbnail.
   Future<Uint8List> attachment(String sourceJson, int? maxSize);
 
-  /// Downloads a whole attachment, decrypted, to [path].
-  Future<void> save(String sourceJson, String path);
+  /// Downloads a whole attachment, decrypted, to [path], telling
+  /// [onProgress] the bytes so far and the total, when the server says.
+  Future<void> save(String sourceJson, String path, {void Function(int received, int? total)? onProgress});
 
   /// Where a player can stream an unencrypted attachment from; null for
   /// encrypted ones.
@@ -44,7 +45,13 @@ class ClientMediaLoader implements MediaLoader {
       Uint8List.fromList(await client.attachment(sourceJson: sourceJson, maxSize: maxSize));
 
   @override
-  Future<void> save(String sourceJson, String path) => client.saveAttachment(sourceJson: sourceJson, path: path);
+  Future<void> save(String sourceJson, String path, {void Function(int received, int? total)? onProgress}) async {
+    if (onProgress == null) return client.saveAttachment(sourceJson: sourceJson, path: path);
+    await for (final p in client.downloadAttachment(sourceJson: sourceJson, path: path)) {
+      if (p.done) return;
+      onProgress(p.received.toInt(), p.total?.toInt());
+    }
+  }
 
   @override
   Future<StreamSource?> stream(String sourceJson) => client.streamAttachment(sourceJson: sourceJson);
@@ -113,6 +120,15 @@ class MediaScope extends InheritedWidget {
   bool updateShouldNotify(MediaScope oldWidget) => oldWidget.cache != cache;
 }
 
+/// A download under way: how much of it is done (0–1), or null while the
+/// size isn't known.
+@immutable
+class Download {
+  const Download(this.fraction);
+
+  final double? fraction;
+}
+
 /// Decoded-image cache keyed by request. Holds [MemoryImage]s, so Flutter's
 /// own image cache recognises repeats too. Failed requests are remembered
 /// for the session, so a broken avatar isn't retried on every rebuild.
@@ -172,6 +188,26 @@ class MediaCache {
 
   final _files = <String, Future<String>>{};
 
+  final _downloads = <String, ValueNotifier<Download?>>{};
+
+  /// How [sourceJson]'s download is going: null while none is.
+  ValueListenable<Download?> download(String sourceJson) =>
+      _downloads.putIfAbsent(sourceJson, () => ValueNotifier(null));
+
+  /// Downloads an attachment to [path], for [download] to report on.
+  Future<void> saveTo(String sourceJson, String path) async {
+    final state = _downloads.putIfAbsent(sourceJson, () => ValueNotifier(null))..value = const Download(null);
+    try {
+      await loader.save(
+        sourceJson,
+        path,
+        onProgress: (received, total) => state.value = Download(total == null || total <= 0 ? null : received / total),
+      );
+    } finally {
+      state.value = null;
+    }
+  }
+
   /// A local copy of an attachment, named [filename], for playing or opening
   /// in another app. Downloaded once per run; failures aren't remembered.
   Future<String> file(String sourceJson, String filename) {
@@ -181,7 +217,7 @@ class MediaCache {
           final dir = await _mediaDir();
           final sep = Platform.pathSeparator;
           final path = '${dir.path}$sep${_fingerprint(sourceJson)}$sep${safeFilename(filename)}';
-          if (!await File(path).exists()) await loader.save(sourceJson, path);
+          if (!await File(path).exists()) await saveTo(sourceJson, path);
           return path;
         }().catchError((Object e) {
           _files.remove(sourceJson);

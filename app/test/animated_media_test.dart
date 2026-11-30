@@ -21,7 +21,8 @@ class _GifMedia implements MediaLoader {
   Future<Uint8List> attachment(String sourceJson, int? maxSize) => throw UnimplementedError();
 
   @override
-  Future<void> save(String sourceJson, String path) => throw UnimplementedError();
+  Future<void> save(String sourceJson, String path, {void Function(int, int?)? onProgress}) =>
+      throw UnimplementedError();
 
   @override
   Future<LinkPreview?> linkPreview(String url) async => null;

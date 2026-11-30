@@ -146,6 +146,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Take every mention in `room_ids` out of the inbox, or all of them when empty.
   Future<void> dismissMentions({required List<String> roomIds});
 
+  /// Downloads a whole attachment, decrypted, to `path`, reporting how far
+  /// it's got; the stream ends once it's written, or with the error.
+  Stream<DownloadProgress> downloadAttachment({required String sourceJson, required String path});
+
   Future<void> editProfile({required ProfileEdit edit});
 
   /// The custom emoji and sticker packs usable in a room.

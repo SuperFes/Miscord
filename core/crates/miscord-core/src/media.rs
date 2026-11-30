@@ -74,14 +74,25 @@ pub async fn attachment(client: &Client, source_json: &str, max_size: Option<u32
 /// opening or keeping. Writes to a temporary name first, so a half-written
 /// file is never mistaken for a finished one.
 pub async fn save(client: &Client, source_json: &str, path: &Path) -> Result<()> {
-    let data = attachment(client, source_json, None).await?;
-    if let Some(dir) = path.parent() {
-        tokio::fs::create_dir_all(dir).await.map_err(|e| Error::Media(e.to_string()))?;
-    }
-    let partial = path.with_extension("part");
-    tokio::fs::write(&partial, data).await.map_err(|e| Error::Media(e.to_string()))?;
-    tokio::fs::rename(&partial, path).await.map_err(|e| Error::Media(e.to_string()))?;
-    Ok(())
+    write_whole(path, attachment(client, source_json, None).await?).await
+}
+
+/// The address to download `uri` from, with the `Authorization` header it
+/// needs: the authenticated endpoint where the server has it, as the SDK
+/// chooses.
+async fn download_url(client: &Client, uri: &OwnedMxcUri) -> Result<(String, Option<String>)> {
+    use matrix_sdk::ruma::api::Metadata;
+    use matrix_sdk::ruma::api::client::authenticated_media::get_content;
+    let (server, id) = uri.parts().map_err(|e| Error::Media(e.to_string()))?;
+    let versions = client.supported_versions().await?;
+    let base = client.homeserver();
+    let base = base.as_str().trim_end_matches('/');
+    Ok(if get_content::v1::Request::PATH_BUILDER.is_supported(&versions) {
+        let token = client.access_token().map(|t| format!("Bearer {t}"));
+        (format!("{base}/_matrix/client/v1/media/download/{server}/{id}"), token)
+    } else {
+        (format!("{base}/_matrix/media/v3/download/{server}/{id}"), None)
+    })
 }
 
 /// Where a player can stream an unencrypted attachment from, with the
@@ -89,21 +100,63 @@ pub async fn save(client: &Client, source_json: &str, path: &Path) -> Result<()>
 /// downloaded. `None` for encrypted ones: they have to be downloaded whole
 /// to be decrypted.
 pub async fn stream(client: &Client, source_json: &str) -> Result<Option<(String, Option<String>)>> {
-    use matrix_sdk::ruma::api::Metadata;
-    use matrix_sdk::ruma::api::client::authenticated_media::get_content;
     let source: MediaSource = serde_json::from_str(source_json)?;
     let MediaSource::Plain(uri) = source else {
         return Ok(None);
     };
-    let (server, id) = uri.parts().map_err(|e| Error::Media(e.to_string()))?;
-    let versions = client.supported_versions().await?;
-    let base = client.homeserver();
-    let base = base.as_str().trim_end_matches('/');
-    // The authenticated endpoint where the server has it, as the SDK chooses.
-    Ok(Some(if get_content::v1::Request::PATH_BUILDER.is_supported(&versions) {
-        let token = client.access_token().map(|t| format!("Bearer {t}"));
-        (format!("{base}/_matrix/client/v1/media/download/{server}/{id}"), token)
-    } else {
-        (format!("{base}/_matrix/media/v3/download/{server}/{id}"), None)
-    }))
+    Ok(Some(download_url(client, &uri).await?))
+}
+
+/// Downloads (and decrypts) a whole attachment to `path` as [`save`] does,
+/// telling `progress` the bytes so far and the total, when the server says.
+pub async fn save_with_progress(
+    client: &Client,
+    source_json: &str,
+    path: &Path,
+    progress: impl Fn(u64, Option<u64>) + Send,
+) -> Result<()> {
+    let source: MediaSource = serde_json::from_str(source_json)?;
+    let (uri, file) = match source {
+        MediaSource::Plain(uri) => (uri, None),
+        MediaSource::Encrypted(file) => (file.url.clone(), Some(file)),
+    };
+    let (url, authorization) = download_url(client, &uri).await?;
+    let failed = |e: matrix_sdk::reqwest::Error| Error::Media(e.to_string());
+    let mut request = matrix_sdk::reqwest::Client::new().get(&url);
+    if let Some(authorization) = authorization {
+        request = request.header("Authorization", authorization);
+    }
+    let mut response = request.send().await.map_err(failed)?.error_for_status().map_err(failed)?;
+    let total = response.content_length();
+    let mut data = Vec::with_capacity(total.and_then(|t| usize::try_from(t).ok()).unwrap_or(0));
+    while let Some(chunk) = response.chunk().await.map_err(failed)? {
+        data.extend_from_slice(&chunk);
+        progress(data.len() as u64, total);
+    }
+    if let Some(file) = file {
+        data = tokio::task::spawn_blocking(move || {
+            use std::io::Read;
+            let mut cursor = std::io::Cursor::new(data);
+            let mut decryptor = matrix_sdk_base::crypto::AttachmentDecryptor::new(&mut cursor, (*file).into())
+                .map_err(|e| Error::Media(e.to_string()))?;
+            let mut plain = Vec::new();
+            decryptor.read_to_end(&mut plain).map_err(|e| Error::Media(e.to_string()))?;
+            Ok::<_, Error>(plain)
+        })
+        .await
+        .map_err(|e| Error::Media(e.to_string()))??;
+    }
+    write_whole(path, data).await
+}
+
+/// Writes to a temporary name first, so a half-written file is never
+/// mistaken for a finished one.
+async fn write_whole(path: &Path, data: Vec<u8>) -> Result<()> {
+    if let Some(dir) = path.parent() {
+        tokio::fs::create_dir_all(dir).await.map_err(|e| Error::Media(e.to_string()))?;
+    }
+    let partial = path.with_extension("part");
+    tokio::fs::write(&partial, data).await.map_err(|e| Error::Media(e.to_string()))?;
+    tokio::fs::rename(&partial, path).await.map_err(|e| Error::Media(e.to_string()))?;
+    Ok(())
 }

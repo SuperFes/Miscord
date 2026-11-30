@@ -14,7 +14,7 @@ use tokio::task::JoinHandle;
 use futures_util::StreamExt;
 
 use crate::api::types::{
-    JoinRequest, StreamSource, OwnLinkPreviews,
+    DownloadProgress, JoinRequest, StreamSource, OwnLinkPreviews,
     AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, MutualServer, NameColor, LinkedRoom, NotifyDefaults, NotifyLevel, Permission,
     PresenceStatus, PrivacySettings, Profile, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerProfile, ServerRoles, ServerTag, ServerTagState, SessionEvent, SuperReaction, WearableTag, SignOut,
     SyncStatus, UserCard, UserPresence, to_flags,
@@ -487,6 +487,26 @@ impl MiscordClient {
         let session = self.session.clone();
         let found = on_runtime(async move { session.stream_attachment(&source_json).await }).await?;
         Ok(found.map(|(url, authorization)| StreamSource { url, authorization }))
+    }
+
+    /// Downloads a whole attachment, decrypted, to `path`, reporting how far
+    /// it's got; the stream ends once it's written, or with the error.
+    #[frb(sync)]
+    pub fn download_attachment(&self, source_json: String, path: String, sink: StreamSink<DownloadProgress>) {
+        let session = self.session.clone();
+        RUNTIME.spawn(async move {
+            let report = |received, total| {
+                let _ = sink.add(DownloadProgress { received, total, done: false });
+            };
+            match session.download_attachment(&source_json, Path::new(&path), report).await {
+                Ok(()) => {
+                    let _ = sink.add(DownloadProgress { received: 0, total: None, done: true });
+                }
+                Err(e) => {
+                    let _ = sink.add_error(anyhow::anyhow!(e));
+                }
+            }
+        });
     }
 
     /// Downloads a whole attachment, decrypted, to `path`. Parent folders
