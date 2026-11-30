@@ -7,9 +7,9 @@ import '../voice.dart';
 import 'avatar.dart';
 import 'notify_menu.dart' show showContextMenu;
 
-/// Height the [VoicePanel] adds above the user panel, gap included, for
-/// lists to leave room for.
-const voicePanelSpace = 64.0;
+/// Height the [VoicePanel] adds to the user panel's card, divider
+/// included, for lists to leave room for.
+const voicePanelSpace = 57.0;
 
 /// Who's in a voice channel's call, under it in the sidebar: speaking
 /// ones ringed, muted ones marked. Right-click (long-press) someone for
@@ -208,7 +208,7 @@ class PersonVolumeMenu extends StatelessWidget {
 /// Above the user panel while in a call: how the connection is, which
 /// channel, and hanging up.
 class VoicePanel extends StatelessWidget {
-  const VoicePanel({super.key, required this.voice, required this.channelName, this.onOpen});
+  const VoicePanel({super.key, required this.voice, required this.channelName, this.onOpen, this.framed = true});
 
   final Voice voice;
 
@@ -217,6 +217,9 @@ class VoicePanel extends StatelessWidget {
 
   /// Opens the call's channel.
   final VoidCallback? onOpen;
+
+  /// In a card of its own; false inside the user panel's.
+  final bool framed;
 
   @override
   Widget build(BuildContext context) {
@@ -235,11 +238,13 @@ class VoicePanel extends StatelessWidget {
     return Container(
       height: 56,
       padding: const EdgeInsets.only(left: 12, right: 4),
-      decoration: ShapeDecoration(
-        color: c.panel,
-        shape: context.shapes.surface(12).copyWith(side: BorderSide(color: c.border)),
-        shadows: const [BoxShadow(color: Color(0x40000000), blurRadius: 16, offset: Offset(0, 4))],
-      ),
+      decoration: framed
+          ? ShapeDecoration(
+              color: c.panel,
+              shape: context.shapes.surface(12).copyWith(side: BorderSide(color: c.border)),
+              shadows: const [BoxShadow(color: Color(0x40000000), blurRadius: 16, offset: Offset(0, 4))],
+            )
+          : null,
       child: Row(
         children: [
           Expanded(

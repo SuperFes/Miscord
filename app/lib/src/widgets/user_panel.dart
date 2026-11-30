@@ -29,6 +29,7 @@ class UserPanel extends StatelessWidget {
     this.onPresence,
     this.serverFlair,
     this.flair,
+    this.above,
   });
 
   final String userId;
@@ -56,6 +57,9 @@ class UserPanel extends StatelessWidget {
   final Color? serverFlair;
   final Color? flair;
 
+  /// Shown in the same card, over a divider: the voice panel while in a call.
+  final Widget? above;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -72,16 +76,10 @@ class UserPanel extends StatelessWidget {
     );
 
     const shadows = [BoxShadow(color: Color(0x40000000), blurRadius: 16, offset: Offset(0, 4))];
-    final panel = Container(
-      height: 56,
+    // 56 with the card's border, which the flair frame replaces.
+    final row = Container(
+      height: serverFlair == null ? 54 : 56,
       padding: const EdgeInsets.only(left: 8, right: 4),
-      decoration: ShapeDecoration(
-        color: c.panel,
-        shape: serverFlair == null
-            ? context.shapes.surface(12).copyWith(side: BorderSide(color: c.border))
-            : context.shapes.surface(10.5),
-        shadows: serverFlair == null ? shadows : null,
-      ),
       child: Row(
         children: [
           Expanded(
@@ -192,6 +190,27 @@ class UserPanel extends StatelessWidget {
           ),
         ],
       ),
+    );
+    final top = above;
+    final panel = Container(
+      decoration: ShapeDecoration(
+        color: c.panel,
+        shape: serverFlair == null
+            ? context.shapes.surface(12).copyWith(side: BorderSide(color: c.border))
+            : context.shapes.surface(10.5),
+        shadows: serverFlair == null ? shadows : null,
+      ),
+      child: top == null
+          ? row
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                top,
+                Divider(height: 1, thickness: 1, color: c.border),
+                row,
+              ],
+            ),
     );
     final server = serverFlair;
     if (server == null) return panel;

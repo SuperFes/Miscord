@@ -1311,52 +1311,44 @@ class _HomeScreenState extends State<HomeScreen> {
                             left: 8,
                             right: 8,
                             bottom: 8,
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                ListenableBuilder(
-                                  listenable: _voice,
-                                  builder: (context, _) => switch (_voice.state) {
-                                    null => const SizedBox.shrink(),
-                                    final state => Padding(
-                                      padding: const EdgeInsets.only(bottom: voicePanelSpace - 56),
-                                      child: VoicePanel(
-                                        voice: _voice,
-                                        channelName: _callPlace(state.roomId),
-                                        onOpen: () => _openCall(state.roomId),
-                                      ),
-                                    ),
-                                  },
-                                ),
-                                UserPanel(
-                                  userId: widget.client.userId() ?? '',
-                                  profile: _profile,
-                                  verified: _security?.verified ?? true,
-                                  onVerify: _verify,
-                                  onLogout: widget.onLogout,
-                                  status: _card?.status,
-                                  presence: _presence.status,
-                                  onPresence: _presence.setStatus,
-                                  serverFlair: switch (parseHexColor(_server?.accentColor)) {
-                                    final accent? => serverColor(accent, c),
-                                    null => null,
-                                  },
-                                  flair: parseHexColor(_card?.accentColor),
-                                  onShowProfile: _showOwnProfile,
-                                  onEditProfile: _editProfile,
-                                  onSettings: () => Navigator.of(context).push(
-                                    mediaRoute<void>(
-                                      context,
-                                      (_) => SettingsScreen(
-                                        client: widget.client,
-                                        onEditProfile: _editProfile,
-                                        onVerify: _verify,
-                                      ),
+                            child: ListenableBuilder(
+                              listenable: _voice,
+                              builder: (context, _) => UserPanel(
+                                above: switch (_voice.state) {
+                                  null => null,
+                                  final state => VoicePanel(
+                                    voice: _voice,
+                                    channelName: _callPlace(state.roomId),
+                                    onOpen: () => _openCall(state.roomId),
+                                    framed: false,
+                                  ),
+                                },
+                                userId: widget.client.userId() ?? '',
+                                profile: _profile,
+                                verified: _security?.verified ?? true,
+                                onVerify: _verify,
+                                onLogout: widget.onLogout,
+                                status: _card?.status,
+                                presence: _presence.status,
+                                onPresence: _presence.setStatus,
+                                serverFlair: switch (parseHexColor(_server?.accentColor)) {
+                                  final accent? => serverColor(accent, c),
+                                  null => null,
+                                },
+                                flair: parseHexColor(_card?.accentColor),
+                                onShowProfile: _showOwnProfile,
+                                onEditProfile: _editProfile,
+                                onSettings: () => Navigator.of(context).push(
+                                  mediaRoute<void>(
+                                    context,
+                                    (_) => SettingsScreen(
+                                      client: widget.client,
+                                      onEditProfile: _editProfile,
+                                      onVerify: _verify,
                                     ),
                                   ),
                                 ),
-                              ],
+                              ),
                             ),
                           ),
                         ],
