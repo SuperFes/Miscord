@@ -1,0 +1,179 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../rust/api/client.dart';
+import '../rust/api/types.dart';
+import '../theme.dart';
+import 'avatar.dart';
+import 'new_message_dialog.dart' show PersonRow;
+import 'server_setup.dart' show SetupDialog;
+
+/// Asks before kicking or banning [name] from [server], with a reason to
+/// give. The reason ('' for none), or null when they think better of it.
+Future<String?> confirmRemoval(
+  BuildContext context, {
+  required String name,
+  required String server,
+  required bool ban,
+}) => showDialog<String>(
+  context: context,
+  builder: (_) => _RemovalDialog(name: name, server: server, ban: ban),
+);
+
+class _RemovalDialog extends StatefulWidget {
+  const _RemovalDialog({required this.name, required this.server, required this.ban});
+
+  final String name;
+  final String server;
+  final bool ban;
+
+  @override
+  State<_RemovalDialog> createState() => _RemovalDialogState();
+}
+
+class _RemovalDialogState extends State<_RemovalDialog> {
+  final _reason = TextEditingController();
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final ban = widget.ban;
+    return SetupDialog(
+      title: '${ban ? 'Ban' : 'Kick'} ${widget.name}?',
+      subtitle: ban
+          ? 'They\'re taken out of ${widget.server} and every channel in it, and can\'t come back until the ban '
+                'is lifted.'
+          : 'They\'re taken out of ${widget.server} and every channel in it. They can come back if invited, or by '
+                'its link.',
+      body: TextField(
+        controller: _reason,
+        autofocus: true,
+        maxLength: 200,
+        decoration: const InputDecoration(labelText: 'Reason (optional)', helperText: 'They and the server see it'),
+        onSubmitted: (_) => Navigator.pop(context, _reason.text),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: c.mention, minimumSize: const Size(88, 40)),
+          onPressed: () => Navigator.pop(context, _reason.text),
+          child: Text(ban ? 'Ban' : 'Kick'),
+        ),
+      ],
+    );
+  }
+}
+
+/// The people banned from a server, each ban to lift.
+class BansDialog extends StatefulWidget {
+  const BansDialog({super.key, required this.client, required this.serverId, required this.serverName});
+
+  final MiscordClient client;
+  final String serverId;
+  final String serverName;
+
+  @override
+  State<BansDialog> createState() => _BansDialogState();
+}
+
+class _BansDialogState extends State<BansDialog> {
+  List<Ban>? _bans;
+  Object? _error;
+  final _lifting = <String>{};
+  final _failed = <String, String>{};
+
+  @override
+  void initState() {
+    super.initState();
+    widget.client
+        .bans(serverId: widget.serverId)
+        .then(
+          (b) {
+            if (mounted) setState(() => _bans = b);
+          },
+          onError: (Object e) {
+            if (mounted) setState(() => _error = e);
+          },
+        );
+  }
+
+  Future<void> _unban(Ban b) async {
+    setState(() {
+      _lifting.add(b.userId);
+      _failed.remove(b.userId);
+    });
+    try {
+      await widget.client.unbanMember(serverId: widget.serverId, userId: b.userId);
+      if (mounted) setState(() => _bans?.remove(b));
+    } catch (e) {
+      if (mounted) setState(() => _failed[b.userId] = '$e');
+    } finally {
+      if (mounted) setState(() => _lifting.remove(b.userId));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final bans = _bans;
+    final Widget body;
+    if (_error != null) {
+      body = Text('Couldn\'t load the bans: $_error', style: TextStyle(color: c.textMuted));
+    } else if (bans == null) {
+      body = const Padding(
+        padding: EdgeInsets.all(24),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    } else if (bans.isEmpty) {
+      body = Padding(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        child: Text(
+          'Nobody is banned.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: c.textFaint, fontSize: 13),
+        ),
+      );
+    } else {
+      body = ListView(shrinkWrap: true, children: [for (final b in bans) _row(c, b)]);
+    }
+    return SetupDialog(
+      title: 'Bans',
+      subtitle: 'People banned from ${widget.serverName}. Lifting a ban lets them back in by an invite or the link.',
+      body: body,
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Done'))],
+    );
+  }
+
+  Widget _row(MiscordColors c, Ban b) {
+    final failed = _failed[b.userId];
+    final Widget button = _lifting.contains(b.userId)
+        ? const SizedBox(
+            width: 72,
+            child: Center(child: SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))),
+          )
+        : TextButton(onPressed: () => _unban(b), child: const Text('Unban'));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PersonRow(
+          profile: Profile(userId: b.userId, displayName: b.name, avatarUrl: b.avatarUrl),
+          name: displayName(b.userId, b.name),
+          trailing: failed == null ? button : Tooltip(message: failed, child: button),
+        ),
+        if (b.reason case final reason? when reason.trim().isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(50, 0, 8, 8),
+            child: Text(
+              '“${reason.trim()}”',
+              style: TextStyle(color: c.textMuted, fontStyle: FontStyle.italic),
+            ),
+          ),
+      ],
+    );
+  }
+}

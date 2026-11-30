@@ -1112,6 +1112,27 @@ class FakeClient implements MiscordClient {
   Future<void> answerJoinRequest({required String serverId, required String userId, required bool accept}) async =>
       answered.add('${accept ? 'let in' : 'turned away'} $userId');
 
+  /// Who's banned, and the kicks, bans and unbans asked for.
+  var bansNow = <Ban>[];
+  final moderated = <String>[];
+
+  @override
+  Future<List<Ban>> bans({required String serverId}) async => [...bansNow];
+
+  @override
+  Future<void> kickMember({required String serverId, required String userId, String? reason}) async =>
+      moderated.add('kick $userId${reason == null || reason.isEmpty ? '' : ': $reason'}');
+
+  @override
+  Future<void> banMember({required String serverId, required String userId, String? reason}) async =>
+      moderated.add('ban $userId${reason == null || reason.isEmpty ? '' : ': $reason'}');
+
+  @override
+  Future<void> unbanMember({required String serverId, required String userId}) async {
+    moderated.add('unban $userId');
+    bansNow = [...bansNow.where((b) => b.userId != userId)];
+  }
+
   /// Sync status updates; just "running" when left out.
   final Stream<SyncStatus>? sync;
 

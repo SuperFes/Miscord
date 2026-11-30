@@ -18,7 +18,11 @@ abstract class RoomTimeline implements RustOpaqueInterface {
   /// unless previews are off, here or everywhere.
   Future<bool> bundledPreviewsAllowed();
 
-  Future<void> edit({required ItemId item, required String markdown, required Map<String, String> emotes});
+  Future<void> edit({
+    required ItemId item,
+    required String markdown,
+    required Map<String, String> emotes,
+  });
 
   Future<void> fetchReply({required String eventId});
 
@@ -42,7 +46,11 @@ abstract class RoomTimeline implements RustOpaqueInterface {
 
   /// Send Markdown, optionally replying to `reply_to` (an event ID).
   /// `emotes` maps the custom emoji's shortcodes to their `mxc://` URIs.
-  Future<void> send({required String markdown, String? replyTo, required Map<String, String> emotes});
+  Future<void> send({
+    required String markdown,
+    String? replyTo,
+    required Map<String, String> emotes,
+  });
 
   /// Send in-memory data, such as a pasted image, as `filename`.
   Future<void> sendBytes({

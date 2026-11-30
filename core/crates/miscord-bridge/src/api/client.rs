@@ -14,7 +14,7 @@ use tokio::task::JoinHandle;
 use futures_util::StreamExt;
 
 use crate::api::types::{
-    DownloadProgress, JoinRequest, StreamSource, OwnLinkPreviews,
+    Ban, DownloadProgress, JoinRequest, StreamSource, OwnLinkPreviews,
     AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, MutualServer, NameColor, LinkedRoom, NotifyDefaults, NotifyLevel, Permission,
     PresenceStatus, PrivacySettings, Profile, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerProfile, ServerRoles, ServerTag, ServerTagState, SessionEvent, SuperReaction, WearableTag, SignOut,
     SyncStatus, UserCard, UserPresence, to_flags,
@@ -755,6 +755,32 @@ impl MiscordClient {
     pub async fn answer_join_request(&self, server_id: String, user_id: String, accept: bool) -> anyhow::Result<()> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.answer_join_request(&server_id, &user_id, accept).await }).await?)
+    }
+
+    /// Takes someone out of a server and its channels; they can come back
+    /// if invited.
+    pub async fn kick_member(&self, server_id: String, user_id: String, reason: Option<String>) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.kick_member(&server_id, &user_id, reason.as_deref()).await }).await?)
+    }
+
+    /// Bans someone from a server and its channels.
+    pub async fn ban_member(&self, server_id: String, user_id: String, reason: Option<String>) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.ban_member(&server_id, &user_id, reason.as_deref()).await }).await?)
+    }
+
+    /// Lifts someone's ban from a server and its channels.
+    pub async fn unban_member(&self, server_id: String, user_id: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.unban_member(&server_id, &user_id).await }).await?)
+    }
+
+    /// Who's banned from a server.
+    pub async fn bans(&self, server_id: String) -> anyhow::Result<Vec<Ban>> {
+        let session = self.session.clone();
+        let bans = on_runtime(async move { session.bans(&server_id).await }).await?;
+        Ok(bans.into_iter().map(Into::into).collect())
     }
 
     /// Turns link previews on or off for everyone in a room.

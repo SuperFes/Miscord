@@ -35,6 +35,15 @@ pub async fn member_groups(
         _ => HashMap::new(),
     };
     colors.extend(name_colors(&room).await);
+    // Kicks and bans go through the server, by its power levels.
+    let me = room.own_user_id().to_owned();
+    let levels = match server_id
+        .and_then(|id| matrix_sdk::ruma::OwnedRoomId::try_from(id).ok())
+        .and_then(|id| client.get_room(&id))
+    {
+        Some(space) => space.power_levels().await.ok(),
+        None => None,
+    };
     let members = joined
         .into_iter()
         .map(|m| {
@@ -53,6 +62,8 @@ pub async fn member_groups(
                 avatar_url: m.avatar_url().map(|u| u.to_string()),
                 role: member_role(roles, m.user_id().as_str(), power, creator),
                 name_color: colors.get(m.user_id().as_str()).cloned(),
+                can_kick: levels.as_ref().is_some_and(|l| m.user_id() != me && l.user_can_kick_user(&me, m.user_id())),
+                can_ban: levels.as_ref().is_some_and(|l| m.user_id() != me && l.user_can_ban_user(&me, m.user_id())),
             }
         })
         .collect();

@@ -34,6 +34,7 @@ pub mod search;
 pub mod servers;
 pub mod media;
 pub mod members;
+pub mod moderation;
 pub mod session;
 pub mod snapshot;
 pub mod super_reactions;

@@ -6,6 +6,7 @@ import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import '../widgets/avatar.dart';
+import '../widgets/moderation.dart';
 import '../widgets/server_setup.dart';
 import '../widgets/server_tags.dart';
 import '../media.dart';
@@ -720,6 +721,28 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
             ),
             trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
             onTap: onRoles,
+          ),
+        ],
+        if (_saved?.canBan ?? false) ...[
+          gap(),
+          ListTile(
+            tileColor: c.sidebar,
+            shape: context.shapes.surface(8),
+            leading: Icon(Icons.block_rounded, color: c.textMuted),
+            title: Text('Bans', style: TextStyle(color: c.text)),
+            subtitle: Text(
+              'People banned from the server, and lifting a ban',
+              style: TextStyle(color: c.textMuted, fontSize: 12),
+            ),
+            trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
+            onTap: () => showDialog<void>(
+              context: context,
+              builder: (_) => BansDialog(
+                client: widget.client,
+                serverId: widget.roomId,
+                serverName: _saved?.name ?? 'the server',
+              ),
+            ),
           ),
         ],
         if (widget.onEmoji case final onEmoji?) ...[

@@ -3,6 +3,7 @@
 //! Kept separate from `miscord-model` so the model stays free of bridge
 //! concerns and the Dart API only changes when we mean it to.
 
+use flutter_rust_bridge::frb;
 use miscord_core::model::{members, roles, spaces};
 use miscord_core::snapshot;
 
@@ -611,6 +612,8 @@ impl From<ProfileEdit> for miscord_core::profiles::ProfileEdit {
 }
 
 /// What a server's or channel's settings page shows, and what we may change.
+// Lets its fields take defaults in Dart.
+#[frb(non_opaque)]
 #[derive(Debug, Clone)]
 pub struct RoomSettings {
     /// The name it was given; none when it has none of its own.
@@ -632,6 +635,9 @@ pub struct RoomSettings {
     pub private: bool,
     /// We may add people to it.
     pub can_invite: bool,
+    /// We may ban people (from a server, its bans to lift).
+    #[frb(default = false)]
+    pub can_ban: bool,
     /// Private channels and categories: the roles whose members may join.
     pub roles: Vec<String>,
     /// Servers only: Miscord's banner, accent colour and tag.
@@ -660,6 +666,7 @@ impl From<miscord_core::servers::RoomSettings> for RoomSettings {
             can_change_access: s.can_change_access,
             private: s.private,
             can_invite: s.can_invite,
+            can_ban: s.can_ban,
             roles: s.roles,
             banner_url: s.banner_url,
             accent_color: s.accent_color,
@@ -918,6 +925,8 @@ pub struct MemberRole {
     pub rank: i64,
 }
 
+// Lets its fields take defaults in Dart.
+#[frb(non_opaque)]
 #[derive(Debug, Clone)]
 pub struct Member {
     pub user_id: String,
@@ -926,6 +935,11 @@ pub struct Member {
     pub role: Option<MemberRole>,
     /// The name colour they picked for this server.
     pub name_color: Option<NameColor>,
+    /// We may kick them from the server, or ban them.
+    #[frb(default = false)]
+    pub can_kick: bool,
+    #[frb(default = false)]
+    pub can_ban: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -949,6 +963,8 @@ impl From<members::MemberGroup> for MemberGroup {
                     avatar_url: m.avatar_url,
                     role: m.role.map(|r| MemberRole { name: r.name, color: r.color, rank: r.rank }),
                     name_color: m.name_color.map(Into::into),
+                    can_kick: m.can_kick,
+                    can_ban: m.can_ban,
                 })
                 .collect(),
         }
@@ -1164,6 +1180,22 @@ pub struct JoinRequest {
 impl From<miscord_core::servers::JoinRequest> for JoinRequest {
     fn from(r: miscord_core::servers::JoinRequest) -> Self {
         Self { user_id: r.user_id, name: r.name, avatar_url: r.avatar_url, reason: r.reason }
+    }
+}
+
+/// Someone banned from a server.
+#[derive(Debug, Clone)]
+pub struct Ban {
+    pub user_id: String,
+    pub name: Option<String>,
+    pub avatar_url: Option<String>,
+    /// Why, as the one banning them said.
+    pub reason: Option<String>,
+}
+
+impl From<miscord_core::moderation::Ban> for Ban {
+    fn from(b: miscord_core::moderation::Ban) -> Self {
+        Self { user_id: b.user_id, name: b.name, avatar_url: b.avatar_url, reason: b.reason }
     }
 }
 

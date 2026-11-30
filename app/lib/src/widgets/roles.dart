@@ -232,6 +232,7 @@ class MemberList extends StatelessWidget {
     this.me,
     this.roles,
     this.onSetRole,
+    this.onRemove,
   });
 
   /// Null while loading.
@@ -252,6 +253,10 @@ class MemberList extends StatelessWidget {
   /// may manage them.
   final ServerRoles? roles;
   final void Function(Member member, ServerRole role, bool has)? onSetRole;
+
+  /// Kicks a member from the server, or bans them, from their menu when
+  /// we may.
+  final void Function(Member member, {required bool ban})? onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -299,6 +304,8 @@ class MemberList extends StatelessWidget {
                       onShowProfile: onShowProfile == null ? null : (at) => onShowProfile!(m, at),
                       roles: managing ? roles : null,
                       onSetRole: managing ? (role, has) => onSetRole(m, role, has) : null,
+                      onKick: m.canKick && onRemove != null ? () => onRemove!(m, ban: false) : null,
+                      onBan: m.canBan && onRemove != null ? () => onRemove!(m, ban: true) : null,
                     ),
                 ],
               ],
@@ -315,6 +322,8 @@ class _MemberRow extends StatefulWidget {
     this.onShowProfile,
     this.roles,
     this.onSetRole,
+    this.onKick,
+    this.onBan,
   });
 
   final Member member;
@@ -325,6 +334,8 @@ class _MemberRow extends StatefulWidget {
   final ValueChanged<Offset>? onShowProfile;
   final ServerRoles? roles;
   final void Function(ServerRole role, bool has)? onSetRole;
+  final VoidCallback? onKick;
+  final VoidCallback? onBan;
 
   @override
   State<_MemberRow> createState() => _MemberRowState();
@@ -346,7 +357,18 @@ class _MemberRowState extends State<_MemberRow> {
     final onMessage = widget.onMessage;
     final roles = widget.roles;
     final onSetRole = widget.onSetRole;
-    final hasMenu = onMessage != null || (roles != null && onSetRole != null);
+    final onKick = widget.onKick;
+    final onBan = widget.onBan;
+    final hasMenu = onMessage != null || (roles != null && onSetRole != null) || onKick != null || onBan != null;
+    Widget danger(String label, IconData icon, VoidCallback onPressed) => MenuItemButton(
+      onPressed: onPressed,
+      leadingIcon: Icon(icon, size: 18, color: c.mention),
+      style: MenuItemButton.styleFrom(minimumSize: const Size(200, 36)),
+      child: Text(
+        label,
+        style: TextStyle(color: c.mention, fontWeight: FontWeight.w500),
+      ),
+    );
     void menu(Offset position) => showContextMenu(context, position, [
       if (onMessage != null)
         MenuItemButton(
@@ -359,6 +381,9 @@ class _MemberRowState extends State<_MemberRow> {
           ),
         ),
       if (roles != null && onSetRole != null) rolesSubmenu(context, roles, m.userId, onSetRole),
+      if (onKick != null || onBan != null) Divider(height: 9, color: c.border),
+      if (onKick != null) danger('Kick ${m.name}', Icons.person_remove_outlined, onKick),
+      if (onBan != null) danger('Ban ${m.name}', Icons.block_rounded, onBan),
     ]);
     final onShowProfile = widget.onShowProfile;
     return MouseRegion(

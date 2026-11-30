@@ -13,6 +13,7 @@ import '../theme.dart';
 import '../widgets/avatar.dart';
 import '../widgets/dm_profile.dart';
 import '../widgets/profile_card.dart';
+import '../widgets/moderation.dart';
 import '../widgets/roles.dart';
 import '../widgets/voice_widgets.dart' show DmCallButton, VoiceChannelCard;
 import 'composer.dart';
@@ -504,6 +505,23 @@ class _RoomViewState extends State<RoomView> {
     if (mounted) _loadMembers(widget.roomId);
   }
 
+  /// Kicks [member] from the server, or bans them, once we're sure.
+  Future<void> _remove(Member member, {required bool ban}) async {
+    final server = widget.serverId;
+    if (server == null) return;
+    final reason = await confirmRemoval(context, name: member.name, server: 'the server', ban: ban);
+    if (reason == null) return;
+    try {
+      ban
+          ? await widget.client.banMember(serverId: server, userId: member.userId, reason: reason)
+          : await widget.client.kickMember(serverId: server, userId: member.userId, reason: reason);
+      _toast(ban ? 'Banned ${member.name}.' : 'Kicked ${member.name}.');
+    } catch (e) {
+      _toast(ban ? 'Couldn\'t ban ${member.name}: $e' : 'Couldn\'t kick ${member.name}: $e');
+    }
+    if (mounted) _loadMembers(widget.roomId);
+  }
+
   Member? _memberOf(String userId) => _memberById[userId];
 
   void _showProfile(String userId, Offset? at) {
@@ -669,6 +687,7 @@ class _RoomViewState extends State<RoomView> {
                   onShowProfile: (m, at) => _showProfile(m.userId, at),
                   roles: _roles,
                   onSetRole: _setRole,
+                  onRemove: _remove,
                   onMessage: widget.onMessage == null
                       ? null
                       : (m) {
@@ -870,6 +889,7 @@ class _RoomViewState extends State<RoomView> {
                           onShowProfile: (m, at) => _showProfile(m.userId, at),
                           roles: _roles,
                           onSetRole: _setRole,
+                          onRemove: _remove,
                         ),
                     ],
                   ),

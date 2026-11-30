@@ -47,6 +47,11 @@ pub struct Member {
     pub role: Option<MemberRole>,
     /// The name colour they picked for this server, from their membership.
     pub name_color: Option<NameColor>,
+    /// We may kick them from the server, or ban them.
+    #[serde(default)]
+    pub can_kick: bool,
+    #[serde(default)]
+    pub can_ban: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -114,7 +119,15 @@ mod tests {
     use crate::roles::{Permissions, Role};
 
     fn member(id: &str, name: &str, role: Option<MemberRole>) -> Member {
-        Member { user_id: id.into(), name: name.into(), avatar_url: None, role, name_color: None }
+        Member {
+            user_id: id.into(),
+            name: name.into(),
+            avatar_url: None,
+            role,
+            name_color: None,
+            can_kick: false,
+            can_ban: false,
+        }
     }
 
     #[test]

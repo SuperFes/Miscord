@@ -672,6 +672,8 @@ pub struct RoomSettings {
     pub private: bool,
     /// We may add people to it.
     pub can_invite: bool,
+    /// We may ban people (from a server, its bans to lift).
+    pub can_ban: bool,
     /// Private channels and categories: the roles whose members may join.
     pub roles: Vec<String>,
     /// Servers only: Miscord's banner, accent colour and tag.
@@ -704,6 +706,7 @@ pub async fn settings(room: &Room) -> Result<RoomSettings> {
         can_change_access: can(StateEventType::RoomJoinRules),
         private: false,
         can_invite: levels.as_ref().is_some_and(|l| l.user_can_invite(me)),
+        can_ban: levels.as_ref().is_some_and(|l| l.user_can_ban(me)),
         roles: Vec::new(),
         banner_url: look.banner_url,
         accent_color: look.accent_color,

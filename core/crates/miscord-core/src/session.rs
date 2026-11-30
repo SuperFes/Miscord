@@ -1783,6 +1783,18 @@ impl Session {
 
     /// Leaves a server: its channels and categories, then the server.
     pub async fn leave_server(&self, server_id: &str) -> Result<()> {
+        for room in self.server_tree(server_id) {
+            if let Err(e) = room.leave().await {
+                warn!(room_id = %room.room_id(), "couldn't leave: {e}");
+            }
+        }
+        self.joined_room(server_id)?.leave().await?;
+        self.refresh_servers().await;
+        Ok(())
+    }
+
+    /// A server's joined categories and channels.
+    fn server_tree(&self, server_id: &str) -> Vec<matrix_sdk::Room> {
         let categories: Vec<String> = self
             .servers
             .borrow()
@@ -1792,17 +1804,37 @@ impl Session {
             .flat_map(|s| s.categories.iter().map(|c| c.space_id.clone()))
             .collect();
         let categories = categories.iter().filter_map(|id| self.joined_room(id).ok());
-        let rooms = self.server_rooms(server_id).into_iter().chain(categories);
-        for room in rooms {
-            if room.state() == matrix_sdk::RoomState::Joined
-                && let Err(e) = room.leave().await
-            {
-                warn!(room_id = %room.room_id(), "couldn't leave: {e}");
-            }
-        }
-        self.joined_room(server_id)?.leave().await?;
-        self.refresh_servers().await;
-        Ok(())
+        self.server_rooms(server_id)
+            .into_iter()
+            .chain(categories)
+            .filter(|r| r.state() == matrix_sdk::RoomState::Joined)
+            .collect()
+    }
+
+    /// Takes someone out of a server and its channels.
+    pub async fn kick_member(&self, server_id: &str, user_id: &str, reason: Option<&str>) -> Result<()> {
+        let server = self.joined_room(server_id)?;
+        let user = OwnedUserId::try_from(user_id)?;
+        crate::moderation::kick(&server, &self.server_tree(server_id), &user, reason).await
+    }
+
+    /// Bans someone from a server and its channels.
+    pub async fn ban_member(&self, server_id: &str, user_id: &str, reason: Option<&str>) -> Result<()> {
+        let server = self.joined_room(server_id)?;
+        let user = OwnedUserId::try_from(user_id)?;
+        crate::moderation::ban(&server, &self.server_tree(server_id), &user, reason).await
+    }
+
+    /// Lifts someone's ban from a server and its channels.
+    pub async fn unban_member(&self, server_id: &str, user_id: &str) -> Result<()> {
+        let server = self.joined_room(server_id)?;
+        let user = OwnedUserId::try_from(user_id)?;
+        crate::moderation::unban(&server, &self.server_tree(server_id), &user).await
+    }
+
+    /// Who's banned from a server.
+    pub async fn bans(&self, server_id: &str) -> Result<Vec<crate::moderation::Ban>> {
+        crate::moderation::bans(&self.joined_room(server_id)?).await
     }
 
     /// Invites people to a server. Its channels let members in, so the

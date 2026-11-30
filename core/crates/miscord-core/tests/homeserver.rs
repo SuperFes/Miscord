@@ -3333,3 +3333,73 @@ async fn a_new_sign_in_is_announced() {
     ours.dismiss_new_session(&id);
     assert!(feed.borrow().is_empty());
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn kicks_and_bans_reach_every_channel() {
+    use matrix_sdk::ruma::events::room::member::MembershipState;
+    use miscord_core::servers::{Access, ChannelKind};
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "warden").await;
+    let rowdy = register(&hs, "rowdy").await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let guest = start(&hs, &localpart(&rowdy), &scratch_dir(), true).await;
+    let guest_id = rowdy.user_id().unwrap().to_owned();
+    let server_id = session.create_server("Saloon", None, Access::Invite, false).await.unwrap();
+    let general = session.create_channel(&server_id, None, "general", ChannelKind::Text, false).await.unwrap();
+    let invite = |session: &Arc<Session>| {
+        let (session, guest_id, server_id) = (session.clone(), guest_id.to_string(), server_id.clone());
+        async move { session.invite_to_server(&server_id, std::slice::from_ref(&guest_id)).await.unwrap() }
+    };
+    let join = || async {
+        wait_for(&guest, "the invite", |list| list.invites.iter().any(|i| i.room_id == server_id)).await;
+        guest.accept_invite(&server_id).await.unwrap();
+        guest.join_room(&general, &[]).await.unwrap();
+    };
+    // Our view of their membership follows sync.
+    let expect = |room: &str, want: MembershipState| {
+        let room = owner_room(&session, room);
+        let user = guest_id.clone();
+        async move {
+            for _ in 0..100 {
+                if room.get_member_no_sync(&user).await.unwrap().is_some_and(|m| *m.membership() == want) {
+                    return;
+                }
+                tokio::time::sleep(Duration::from_millis(100)).await;
+            }
+            panic!("not {want} in {}", room.room_id());
+        }
+    };
+    invite(&session).await;
+    join().await;
+
+    // We outrank them, so their menu has Kick and Ban.
+    let groups = session.member_groups(&general, Some(&server_id)).await.unwrap();
+    let them = groups.iter().flat_map(|g| &g.members).find(|m| m.user_id == guest_id.as_str()).unwrap();
+    assert!(them.can_kick && them.can_ban);
+    let me = groups.iter().flat_map(|g| &g.members).find(|m| m.user_id != guest_id.as_str()).unwrap();
+    assert!(!me.can_kick && !me.can_ban);
+
+    // A kick takes them out of the server and its channels; an invite brings them back.
+    session.kick_member(&server_id, guest_id.as_str(), Some("cool off")).await.unwrap();
+    for room in [&server_id, &general] {
+        expect(room, MembershipState::Leave).await;
+    }
+    invite(&session).await;
+    join().await;
+
+    // A ban keeps them out of everything until it's lifted.
+    session.ban_member(&server_id, guest_id.as_str(), Some("again")).await.unwrap();
+    for room in [&server_id, &general] {
+        expect(room, MembershipState::Ban).await;
+    }
+    let bans = session.bans(&server_id).await.unwrap();
+    assert_eq!((bans.len(), bans[0].user_id.as_str(), bans[0].reason.as_deref()), (1, guest_id.as_str(), Some("again")));
+    assert!(session.room_settings(&server_id).await.unwrap().can_ban);
+    assert!(guest.join_room(&server_id, &[]).await.is_err());
+
+    session.unban_member(&server_id, guest_id.as_str()).await.unwrap();
+    for room in [&server_id, &general] {
+        expect(room, MembershipState::Leave).await;
+    }
+    assert!(session.bans(&server_id).await.unwrap().is_empty());
+}

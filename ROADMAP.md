@@ -451,6 +451,10 @@ gets as close as it can and says what's different.
         who don't hold the role are taken out
 - [ ] **Members**: per-server nicknames and avatars, kick, ban and unban
       (across the server's channels), timeouts, a member search
+  - [x] Kick and ban from the member list (right-click or long press), with
+        an optional reason, for those we outrank; out of the server and
+        every category and channel we're in. Bans listed in server settings,
+        to lift
 - [ ] **Invites**
   - [x] Invite people directly from the server menu; a matrix.to link to
         copy for servers anyone can join; join by a link or an address
