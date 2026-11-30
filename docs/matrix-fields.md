@@ -163,6 +163,9 @@ Miscord device agrees.
   spec's tags are all shown, with `data-mx-color` / `data-mx-bg-color`
   (and `<font color>`) as colours and `data-mx-spoiler` as a spoiler
   hidden until tapped; messages we send are Markdown turned into that HTML.
+  As on Discord, `||text||` is sent as a `data-mx-spoiler` span, its plain
+  body saying `[Spoiler]` (the spec's fallback, without uploading the text
+  for the link), and `__text__` as `<u>`.
 - Link previews per room: `org.matrix.room.preview_urls` as Element uses
   it, `{"disable": true}`. As room state (`""`) it's the admins' choice for
   everyone; as room account data it's one person's, which comes first.

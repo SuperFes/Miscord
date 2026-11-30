@@ -35,6 +35,9 @@ qrcode = { version = "0.14", default-features = false }
 jiff = "1"
 # Spelling against the Hunspell dictionaries that are installed.
 spellbook = "0.4"
+# Markdown into HTML for what's sent, as ruma does it, with Discord's
+# spoilers and underline on top.
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
 
 # Picking microphones and speakers: PulseAudio's API, which PipeWire serves.
 [target.'cfg(target_os = "linux")'.dependencies]

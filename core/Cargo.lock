@@ -3682,6 +3682,7 @@ dependencies = [
  "miscord-model",
  "ndk-sys",
  "nnnoiseless",
+ "pulldown-cmark",
  "qrcode",
  "rustls",
  "serde",

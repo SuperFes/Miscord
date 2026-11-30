@@ -141,11 +141,14 @@ What's missing before Miscord can replace another client for everyday chat.
         they meant it: headings, colours (`data-mx-color`, `<font>`),
         underline, superscript and subscript, nested lists, tables; their
         spoilers hidden until tapped
-  - [ ] Sending spoilers: `||like this||` as `data-mx-spoiler`
+  - [x] Sending spoilers: `||like this||` as `data-mx-spoiler`, with
+        "[Spoiler]" in the plain body (as the spec asks: it's what
+        notifications show); editing brings them back as typed
   - [ ] Syntax highlighting in code blocks (```` ```rust ````)
-  - [ ] `__underline__` as on Discord, not bold
-  - [ ] Ctrl+B / Ctrl+I / Ctrl+E (code) / Ctrl+Shift+X (strikethrough) on
-        desktop; a formatting bar over selected text on phones
+  - [x] `__underline__` as on Discord, not bold
+  - [x] Ctrl+B / Ctrl+I / Ctrl+U / Ctrl+E (code) / Ctrl+Shift+X
+        (strikethrough) / Ctrl+Shift+S (spoiler), each again to take it off;
+        the same in the menu over selected text, on phones and desktop
 - [x] **Spelling and grammar** in the message box: on desktop, misspellings
       underlined from the Hunspell dictionaries installed (language picked in
       Settings, the system's by default), grammar from Harper (`harper-ls`)

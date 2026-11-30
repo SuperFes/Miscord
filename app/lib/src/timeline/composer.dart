@@ -14,6 +14,7 @@ import '../widgets/emoji_picker.dart';
 import '../links.dart' show matrixToUrl;
 import 'autocomplete.dart';
 import 'emotes.dart';
+import 'formatting.dart';
 import 'mentions.dart' show htmlMentions;
 import 'timeline_controller.dart';
 import 'uploads.dart';
@@ -245,7 +246,7 @@ class _ComposerState extends State<Composer> {
       // Entering edit mode loads the message; leaving it clears the box.
       if (editing != null) {
         final body = switch (editing.content) {
-          EntryContent_Text(:final body, :final html) => _withMentions(body, html),
+          EntryContent_Text(:final body, :final html) => _withMentions(spoilersBack(body, html), html),
           _ => '',
         };
         _text.value = TextEditingValue(
@@ -353,6 +354,10 @@ class _ComposerState extends State<Composer> {
       _paste();
       return KeyEventResult.handled;
     }
+    if (Format.of(event) case final format?) {
+      _text.value = toggleFormat(_text.value, format);
+      return KeyEventResult.handled;
+    }
     if (key == LogicalKeyboardKey.escape && (_c.editing != null || _c.replyingTo != null)) {
       _c.editing != null ? _c.edit(null) : _c.replyTo(null);
       return KeyEventResult.handled;
@@ -452,7 +457,11 @@ class _ComposerState extends State<Composer> {
                           : const SpellCheckConfiguration(),
                       contextMenuBuilder: (context, state) => AdaptiveTextSelectionToolbar.buttonItems(
                         anchors: state.contextMenuAnchors,
-                        buttonItems: [...spellingMenuItems(_text), ...state.contextMenuButtonItems],
+                        buttonItems: [
+                          ...spellingMenuItems(_text),
+                          ...state.contextMenuButtonItems,
+                          ...formatMenuItems(_text),
+                        ],
                       ),
                       contentInsertionConfiguration: ContentInsertionConfiguration(
                         onContentInserted: _onContentInserted,

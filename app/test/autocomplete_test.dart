@@ -215,6 +215,21 @@ void main() {
       expect(timeline.sent, ['hey [Mira](https://matrix.to/#/@mira:example.org) look']);
     });
 
+    testWidgets('Ctrl+B bolds what\'s selected, sent as Markdown', (tester) async {
+      await pump(tester);
+      await tester.enterText(find.byType(TextField), 'very important');
+      final field = tester.widget<TextField>(find.byType(TextField)).controller!;
+      field.selection = const TextSelection(baseOffset: 5, extentOffset: 14);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pump();
+      expect(field.text, 'very **important**');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(timeline.sent, ['very **important**']);
+    });
+
     testWidgets('editing a message keeps its mentions', (tester) async {
       await pump(tester);
       controller.edit(
