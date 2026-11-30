@@ -77,9 +77,13 @@ class EmojiPickerAnchor extends StatelessWidget {
     this.closeOnPick = true,
     this.packs = const [],
     this.onPickImage,
+    this.onOpenChanged,
   });
 
   final ValueChanged<String> onPick;
+
+  /// Told when the picker opens and closes.
+  final ValueChanged<bool>? onOpenChanged;
 
   /// Custom emoji packs, shown first; picking one calls [onPickImage].
   final List<ImagePack> packs;
@@ -92,6 +96,8 @@ class EmojiPickerAnchor extends StatelessWidget {
     return MenuAnchor(
       alignmentOffset: const Offset(0, 6),
       style: const MenuStyle(padding: WidgetStatePropertyAll(EdgeInsets.zero)),
+      onOpen: onOpenChanged == null ? null : () => onOpenChanged!(true),
+      onClose: onOpenChanged == null ? null : () => onOpenChanged!(false),
       menuChildren: [
         Builder(
           builder: (context) => EmojiGrid(

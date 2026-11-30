@@ -198,6 +198,22 @@ class MessageTile extends StatefulWidget {
 
 class _MessageTileState extends State<MessageTile> {
   bool _hover = false;
+
+  /// A reaction picker from the hover bar is open: the bar stays while the
+  /// pointer goes over to it.
+  bool _picking = false;
+
+  void _setPicking(bool open) {
+    if (open) {
+      if (mounted) setState(() => _picking = true);
+      return;
+    }
+    // Closing can come while the tree is being built or torn down.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _picking) setState(() => _picking = false);
+    });
+  }
+
   bool _requestedReply = false;
   StreamSubscription<SuperReaction>? _bursts;
   SuperReactions? _supers;
@@ -617,11 +633,11 @@ class _MessageTileState extends State<MessageTile> {
               ),
             ),
             if (receipts != null) Positioned(right: 6, bottom: 3, child: receipts),
-            if (_hover && _hasActions)
+            if ((_hover || _picking) && _hasActions)
               Positioned(
                 right: 16,
                 top: widget.grouped || compact ? -14 : 0,
-                child: _HoverBar(event: e, actions: widget.actions),
+                child: _HoverBar(event: e, actions: widget.actions, onPicking: _setPicking),
               ),
           ],
         ),
@@ -1011,10 +1027,11 @@ class _ReactionChip extends StatelessWidget {
 
 /// Floating action bar shown on hover, top-right of the message.
 class _HoverBar extends StatelessWidget {
-  const _HoverBar({required this.event, required this.actions});
+  const _HoverBar({required this.event, required this.actions, this.onPicking});
 
   final EventEntry event;
   final MessageActions actions;
+  final ValueChanged<bool>? onPicking;
 
   @override
   Widget build(BuildContext context) {
@@ -1050,9 +1067,14 @@ class _HoverBar extends StatelessWidget {
                   child: Text(r, style: const TextStyle(fontSize: 17)),
                 ),
               ),
-            _ReactionMenu(packs: actions.packs, onPick: (r) => actions.onReact(event, r)),
+            _ReactionMenu(packs: actions.packs, onOpenChanged: onPicking, onPick: (r) => actions.onReact(event, r)),
             if (actions.onSuperReact != null && event.id is ItemId_Event)
-              _ReactionMenu(packs: actions.packs, superReaction: true, onPick: (r) => actions.onSuperReact!(event, r)),
+              _ReactionMenu(
+                packs: actions.packs,
+                superReaction: true,
+                onOpenChanged: onPicking,
+                onPick: (r) => actions.onSuperReact!(event, r),
+              ),
             if (event.canReply) button(Icons.reply_rounded, 'Reply', () => actions.onReply(event)),
             if (actions.canThread(event))
               button(
@@ -1074,10 +1096,11 @@ class _HoverBar extends StatelessWidget {
 }
 
 class _ReactionMenu extends StatelessWidget {
-  const _ReactionMenu({required this.onPick, this.packs = const [], this.superReaction = false});
+  const _ReactionMenu({required this.onPick, this.packs = const [], this.superReaction = false, this.onOpenChanged});
 
   /// Called with an emoji, or a custom emoji's `mxc://` URI.
   final ValueChanged<String> onPick;
+  final ValueChanged<bool>? onOpenChanged;
   final List<ImagePack> packs;
   final bool superReaction;
 
@@ -1088,6 +1111,7 @@ class _ReactionMenu extends StatelessWidget {
       onPick: onPick,
       packs: packs,
       onPickImage: (image) => onPick(image.url),
+      onOpenChanged: onOpenChanged,
       builder: (context, toggle, _) => Tooltip(
         message: superReaction ? 'Super reaction' : 'Add reaction',
         child: InkWell(

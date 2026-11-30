@@ -1,10 +1,12 @@
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/rust/api/types.dart' show SuperReaction;
 import 'package:miscord/src/screens/home_screen.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/timeline/super_reactions.dart';
+import 'package:miscord/src/widgets/emoji_picker.dart' show EmojiGrid;
 
 import 'screenshots/fake_client.dart';
 
@@ -81,6 +83,30 @@ void main() {
     await tester.pump();
     expect(find.byTooltip('Super reaction'), findsOneWidget);
     expect(find.byTooltip('Add reaction'), findsWidgets);
+  });
+
+  testWidgets('the super reaction picker stays open as the pointer goes over to it', (tester) async {
+    await open(tester);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: tester.getCenter(find.textContaining('ship it', findRichText: true)));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Super reaction'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(EmojiGrid), findsOneWidget);
+
+    // Off the message, on the way to the picker.
+    await mouse.moveTo(tester.getCenter(find.byType(EmojiGrid)));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(EmojiGrid), findsOneWidget);
+    expect(find.byTooltip('Super reaction'), findsOneWidget);
+
+    // Closed, with the pointer away, the bar goes.
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump(const Duration(milliseconds: 400));
+    await mouse.moveTo(const Offset(700, 2));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(EmojiGrid), findsNothing);
+    expect(find.byTooltip('Super reaction'), findsNothing);
   });
 
   testWidgets('with less motion, super reactions sparkle without bursting', (tester) async {
