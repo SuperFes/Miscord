@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'verification.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `eq`, `eq`, `fmt`, `fmt`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `from`
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<SessionVerification>>
 abstract class SessionVerification implements RustOpaqueInterface {
@@ -32,6 +32,24 @@ abstract class SessionVerification implements RustOpaqueInterface {
 
   /// Stream its steps: now, then every change, until it's over.
   Stream<VerificationStep> steps();
+}
+
+/// A session that signed in to our account since we last looked.
+class NewSession {
+  final String deviceId;
+
+  /// What it calls itself, such as "Element on Android".
+  final String? name;
+
+  const NewSession({required this.deviceId, this.name});
+
+  @override
+  int get hashCode => deviceId.hashCode ^ name.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is NewSession && runtimeType == other.runtimeType && deviceId == other.deviceId && name == other.name;
 }
 
 /// One of the seven emoji to compare.

@@ -12,6 +12,7 @@ import 'package:miscord/src/rust/api/client.dart';
 import 'package:miscord/src/rust/api/search.dart';
 import 'package:miscord/src/rust/api/timeline.dart';
 import 'package:miscord/src/rust/api/timeline_types.dart';
+import 'package:miscord/src/rust/api/verification.dart';
 import 'package:miscord/src/rust/api/types.dart';
 
 const me = '@sam:example.org';
@@ -1261,6 +1262,15 @@ class FakeClient implements MiscordClient {
   @override
   Future<String> enableRecovery({String? passphrase}) async =>
       'EsTj 3yST y93F SLpB jJsz eAXc 2XzA ygD3 w69H fGaN TKBj jXEd';
+
+  /// Sessions that signed in since we last looked.
+  List<NewSession> newSessions = const [];
+
+  @override
+  Stream<List<NewSession>> watchNewSessions() => Stream.value(newSessions);
+
+  @override
+  void dismissNewSession({required String deviceId}) {}
 
   /// Nobody's verified yet, so cards offer it.
   @override

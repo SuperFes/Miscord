@@ -1076,6 +1076,11 @@ void main() {
     await _render(tester, const Size(1000, 600), 'encryption_shields.png', server: null, room: '!dm1', client: client);
   });
 
+  testWidgets('phone: someone signed in to the account', (tester) async {
+    final client = FakeClient()..newSessions = const [NewSession(deviceId: 'QWERTYUIOP', name: 'Element on Windows')];
+    await _render(tester, const Size(400, 860), 'new_sign_in_phone.png', server: null, room: null, client: client);
+  });
+
   testWidgets('invite to a server', (tester) async {
     await _render(tester, const Size(1100, 700), 'invite_server.png', server: null, room: '!cafe');
   });

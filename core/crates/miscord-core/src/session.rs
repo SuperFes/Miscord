@@ -269,6 +269,8 @@ pub struct Session {
     rings: Arc<crate::calls::Rings>,
     /// The latest verification another session of ours asked for.
     verifications: watch::Sender<Option<crate::verification::Verification>>,
+    /// Sessions that signed in to our account since we last looked.
+    new_sessions: watch::Sender<Vec<crate::new_sessions::NewSession>>,
 }
 
 /// Shared with the notification handler, which outlives a borrow of the session.
@@ -452,6 +454,7 @@ impl Session {
             calls: watch::Sender::default(),
             rings: Arc::default(),
             verifications: watch::Sender::new(None),
+            new_sessions: watch::Sender::new(Vec::new()),
             notification_handler: AtomicBool::new(false),
             syncing: AtomicBool::new(false),
             retry: tokio::sync::Notify::new(),
@@ -1010,6 +1013,11 @@ impl Session {
             result = self.sync_inner(&backoff, &on_state) => result,
             () = self.follow_presence() => Ok(()),
             () = crate::calls::follow(self.client.clone(), self.calls.clone(), self.rings.clone()) => Ok(()),
+            // Finishing would end sync, so it never does.
+            () = async {
+                crate::new_sessions::watch(self.client.clone(), self.data_dir.clone(), self.new_sessions.clone()).await;
+                std::future::pending::<()>().await
+            } => Ok(()),
         }
     }
 
@@ -2430,6 +2438,21 @@ impl Session {
             None => reset,
         };
         reset.await.map_err(|e| Error::Recovery(e.to_string()))
+    }
+
+    /// Sessions that signed in to our account since we last looked, not
+    /// yet verified: now, then every change.
+    pub fn new_sessions(&self) -> watch::Receiver<Vec<crate::new_sessions::NewSession>> {
+        self.new_sessions.subscribe()
+    }
+
+    /// Stops telling us about `device_id`: it was us, or it's dealt with.
+    pub fn dismiss_new_session(&self, device_id: &str) {
+        self.new_sessions.send_if_modified(|sessions| {
+            let before = sessions.len();
+            sessions.retain(|s| s.device_id != device_id);
+            sessions.len() != before
+        });
     }
 
     /// Verify this session with the account's recovery key or passphrase.

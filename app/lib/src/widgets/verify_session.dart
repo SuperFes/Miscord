@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
+import '../rust/api/verification.dart';
 import '../theme.dart';
 import 'emoji_verification.dart';
 
@@ -306,6 +307,93 @@ class _RecoveryDialogState extends State<RecoveryDialog> {
                     : Text(widget.replacing ? 'Make new key' : 'Set up'),
               ),
             ],
+    );
+  }
+}
+
+/// Someone signed in to the account: was it us? Verify it if so, or go
+/// sign it out.
+class NewSessionBanner extends StatelessWidget {
+  const NewSessionBanner({
+    super.key,
+    required this.client,
+    required this.session,
+    required this.canVerify,
+    required this.onReview,
+  });
+
+  final MiscordClient client;
+  final NewSession session;
+
+  /// This session is verified, so it can vouch for the new one.
+  final bool canVerify;
+
+  /// Opens the sessions list, to sign it out.
+  final VoidCallback onReview;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final name = session.name ?? session.deviceId;
+    const ink = Color(0xFF1A1300);
+    return Container(
+      width: double.infinity,
+      color: c.warning,
+      padding: const EdgeInsets.fromLTRB(16, 6, 4, 6),
+      child: Row(
+        children: [
+          const Icon(Icons.security_rounded, color: ink, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              runSpacing: 4,
+              children: [
+                Text(
+                  'New sign-in to your account: $name. Was this you?',
+                  style: const TextStyle(color: ink, fontWeight: FontWeight.w600),
+                ),
+                if (canVerify)
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: ink,
+                      foregroundColor: c.warning,
+                      visualDensity: VisualDensity.compact,
+                      minimumSize: const Size(0, 36),
+                    ),
+                    onPressed: () {
+                      client.dismissNewSession(deviceId: session.deviceId);
+                      showDialog<void>(
+                        context: context,
+                        barrierDismissible: false,
+                        builder: (_) => EmojiVerificationDialog(
+                          flow: client.verifySession(deviceId: session.deviceId).then(RustVerificationFlow.new),
+                          other: name,
+                        ),
+                      );
+                    },
+                    child: const Text('Yes, verify it'),
+                  ),
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: ink,
+                    side: const BorderSide(color: ink),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  onPressed: onReview,
+                  child: const Text('Review sessions'),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'It was me',
+            onPressed: () => client.dismissNewSession(deviceId: session.deviceId),
+            icon: const Icon(Icons.close_rounded, color: ink, size: 20),
+          ),
+        ],
+      ),
     );
   }
 }

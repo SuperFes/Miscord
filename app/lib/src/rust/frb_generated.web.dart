@@ -177,6 +177,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustStreamSink<List<IncomingCall>> dco_decode_StreamSink_list_incoming_call_Sse(dynamic raw);
 
   @protected
+  RustStreamSink<List<NewSession>> dco_decode_StreamSink_list_new_session_Sse(dynamic raw);
+
+  @protected
   RustStreamSink<List<RoomCall>> dco_decode_StreamSink_list_room_call_Sse(dynamic raw);
 
   @protected
@@ -441,6 +444,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<MutualServer> dco_decode_list_mutual_server(dynamic raw);
 
   @protected
+  List<NewSession> dco_decode_list_new_session(dynamic raw);
+
+  @protected
   List<PackImage> dco_decode_list_pack_image(dynamic raw);
 
   @protected
@@ -535,6 +541,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   NameColor dco_decode_name_color(dynamic raw);
+
+  @protected
+  NewSession dco_decode_new_session(dynamic raw);
 
   @protected
   NotifyDefaults dco_decode_notify_defaults(dynamic raw);
@@ -956,6 +965,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustStreamSink<List<IncomingCall>> sse_decode_StreamSink_list_incoming_call_Sse(SseDeserializer deserializer);
 
   @protected
+  RustStreamSink<List<NewSession>> sse_decode_StreamSink_list_new_session_Sse(SseDeserializer deserializer);
+
+  @protected
   RustStreamSink<List<RoomCall>> sse_decode_StreamSink_list_room_call_Sse(SseDeserializer deserializer);
 
   @protected
@@ -1220,6 +1232,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<MutualServer> sse_decode_list_mutual_server(SseDeserializer deserializer);
 
   @protected
+  List<NewSession> sse_decode_list_new_session(SseDeserializer deserializer);
+
+  @protected
   List<PackImage> sse_decode_list_pack_image(SseDeserializer deserializer);
 
   @protected
@@ -1314,6 +1329,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   NameColor sse_decode_name_color(SseDeserializer deserializer);
+
+  @protected
+  NewSession sse_decode_new_session(SseDeserializer deserializer);
 
   @protected
   NotifyDefaults sse_decode_notify_defaults(SseDeserializer deserializer);
@@ -1758,6 +1776,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_StreamSink_list_incoming_call_Sse(RustStreamSink<List<IncomingCall>> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_StreamSink_list_new_session_Sse(RustStreamSink<List<NewSession>> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_StreamSink_list_room_call_Sse(RustStreamSink<List<RoomCall>> self, SseSerializer serializer);
 
   @protected
@@ -2025,6 +2046,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_mutual_server(List<MutualServer> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_new_session(List<NewSession> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_pack_image(List<PackImage> self, SseSerializer serializer);
 
   @protected
@@ -2119,6 +2143,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_name_color(NameColor self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_new_session(NewSession self, SseSerializer serializer);
 
   @protected
   void sse_encode_notify_defaults(NotifyDefaults self, SseSerializer serializer);

@@ -51,6 +51,14 @@ impl From<Step> for VerificationStep {
     }
 }
 
+/// A session that signed in to our account since we last looked.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NewSession {
+    pub device_id: String,
+    /// What it calls itself, such as "Element on Android".
+    pub name: Option<String>,
+}
+
 /// A verification under way.
 #[frb(opaque)]
 pub struct SessionVerification {
@@ -139,6 +147,31 @@ impl MiscordClient {
         let session = self.session();
         let inner = on_runtime(async move { session.verify_session(&device_id).await }).await?;
         Ok(SessionVerification { inner })
+    }
+
+    /// Stream the sessions that signed in to our account and aren't
+    /// verified yet: now, then every change.
+    #[frb(sync)]
+    pub fn watch_new_sessions(&self, sink: StreamSink<Vec<NewSession>>) {
+        let mut feed = self.session().new_sessions();
+        RUNTIME.spawn(async move {
+            loop {
+                let sessions: Vec<NewSession> = feed
+                    .borrow_and_update()
+                    .iter()
+                    .map(|s| NewSession { device_id: s.device_id.clone(), name: s.name.clone() })
+                    .collect();
+                if sink.add(sessions).is_err() || feed.changed().await.is_err() {
+                    break;
+                }
+            }
+        });
+    }
+
+    /// Stops telling us about `device_id`.
+    #[frb(sync)]
+    pub fn dismiss_new_session(&self, device_id: String) {
+        self.session().dismiss_new_session(&device_id);
     }
 
     /// Stream the verifications our other sessions ask for, as they come.

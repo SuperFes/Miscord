@@ -151,6 +151,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Take every mention in `room_ids` out of the inbox, or all of them when empty.
   Future<void> dismissMentions({required List<String> roomIds});
 
+  /// Stops telling us about `device_id`.
+  void dismissNewSession({required String deviceId});
+
   /// Downloads a whole attachment, decrypted, to `path`, reporting how far
   /// it's got; the stream ends once it's written, or with the error.
   Stream<DownloadProgress> downloadAttachment({required String sourceJson, required String path});
@@ -493,6 +496,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Stream who's in each room's call: everything now, then every change.
   Stream<List<RoomCall>> watchCalls();
+
+  /// Stream the sessions that signed in to our account and aren't
+  /// verified yet: now, then every change.
+  Stream<List<NewSession>> watchNewSessions();
 
   /// Stream messages that should notify, as they arrive while syncing.
   /// Catching up after startup doesn't notify; the unread counts show it.

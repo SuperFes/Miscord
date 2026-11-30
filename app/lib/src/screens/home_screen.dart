@@ -46,6 +46,7 @@ import 'room_settings.dart';
 import 'roles_screen.dart';
 import '../widgets/profile_card.dart';
 import '../widgets/quick_switcher.dart';
+import 'sessions_screen.dart';
 import 'settings_screen.dart';
 import '../widgets/notify_menu.dart';
 import '../widgets/server_rail.dart';
@@ -215,6 +216,8 @@ class _HomeScreenState extends State<HomeScreen> {
   late final SuperReactions _supers = SuperReactions(widget.client.userId() ?? '');
   StreamSubscription<SuperReaction>? _superSub;
   StreamSubscription<SessionVerification>? _verificationSub;
+  StreamSubscription<List<NewSession>>? _newSessionsSub;
+  List<NewSession> _newSessions = const [];
   ServerList? _list;
   late final _media = MediaCache(widget.media ?? ClientMediaLoader(widget.client));
   SyncStatus _sync = const SyncStatus.running();
@@ -256,6 +259,9 @@ class _HomeScreenState extends State<HomeScreen> {
     _serverId = widget.initialServer;
     try {
       _superSub = widget.client.watchSuperReactions().listen(_supers.add);
+      _newSessionsSub = widget.client.watchNewSessions().listen((sessions) {
+        if (mounted) setState(() => _newSessions = sessions);
+      });
       // Another of our sessions asking to be verified.
       _verificationSub = widget.client.watchVerificationRequests().listen((request) {
         if (!mounted) return;
@@ -766,6 +772,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _notificationSub?.cancel();
     _superSub?.cancel();
     _verificationSub?.cancel();
+    _newSessionsSub?.cancel();
     _supers.dispose();
     _lifecycle.dispose();
     _idle.dispose();
@@ -1446,6 +1453,17 @@ class _HomeScreenState extends State<HomeScreen> {
                             if (_security case final security?
                                 when !security.verified && security.recovery != Recovery.unknown)
                               VerifyBanner(client: widget.client, security: security),
+                            if (_newSessions.firstOrNull case final session?)
+                              NewSessionBanner(
+                                client: widget.client,
+                                session: session,
+                                canVerify: _security?.verified ?? false,
+                                onReview: () => Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => SessionsScreen(client: widget.client, onVerify: _verify),
+                                  ),
+                                ),
+                              ),
                             // The sidebar's voice panel is out of sight in a conversation.
                             IncomingCallCard(voice: _voice, place: _callPlace, onAnswer: _answer),
                             if (inChat) CallBar(voice: _voice, place: _callPlace, onOpen: _openCall),

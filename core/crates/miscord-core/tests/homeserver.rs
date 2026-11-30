@@ -3309,3 +3309,27 @@ async fn setting_up_recovery_lets_a_new_session_in() {
     third.recover("correct horse battery staple").await.unwrap();
     until(third, |s| s.verified, "the passphrase lets it in").await;
 }
+
+/// A sign-in to our account is announced, until dismissed; sessions from
+/// before Miscord first looked aren't.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_new_sign_in_is_announced() {
+    let hs = homeserver_or_skip!();
+    // Registering signed in a session already: older than us, not new.
+    let user = register(&hs, "watched").await;
+    let name = localpart(&user);
+    let ours = start(&hs, &name, &scratch_dir(), false).await;
+    let mut feed = ours.new_sessions();
+    tokio::time::sleep(Duration::from_secs(3)).await;
+    assert!(feed.borrow().is_empty(), "nothing new yet: {:?}", *feed.borrow());
+
+    let intruder = start(&hs, &name, &scratch_dir(), false).await;
+    let id = intruder.client().device_id().unwrap().to_string();
+    tokio::time::timeout(WAIT, feed.wait_for(|s| s.iter().any(|s| s.device_id == id)))
+        .await
+        .expect("the sign-in is announced")
+        .unwrap();
+    assert_eq!(feed.borrow().len(), 1, "only the new one");
+    ours.dismiss_new_session(&id);
+    assert!(feed.borrow().is_empty());
+}

@@ -551,7 +551,7 @@ Element Call's in the same rooms, encryption included.
       on Linux" / "on Android"
   - [x] Verify another session from the list (needs interactive
         verification, below)
-  - [ ] Alert when a new session signs in to your account, from the
+  - [x] Alert when a new session signs in to your account, from the
         device-list updates sync brings
   - [ ] Show which app and OS each session is (MSC3852 client info) and
         whether it gets notifications (pushers per device, MSC3881), with
