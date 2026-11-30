@@ -281,6 +281,12 @@ impl RoomTimeline {
         Ok(on_runtime(async move { inner.edit(&item.into(), &markdown, &emotes).await }).await?)
     }
 
+    /// Takes the link previews off one of our messages.
+    pub async fn remove_previews(&self, item: ItemId) -> anyhow::Result<()> {
+        let inner = self.inner.clone();
+        Ok(on_runtime(async move { inner.remove_previews(&item.into()).await }).await?)
+    }
+
     pub async fn toggle_reaction(&self, item: ItemId, key: String) -> anyhow::Result<()> {
         let inner = self.inner.clone();
         Ok(on_runtime(async move { inner.toggle_reaction(&item.into(), &key).await }).await?)
@@ -307,6 +313,13 @@ impl RoomTimeline {
     pub async fn previews_allowed(&self) -> bool {
         let inner = self.inner.clone();
         on_runtime(async move { inner.previews_allowed().await }).await
+    }
+
+    /// Whether to show link previews the sender bundled in their message:
+    /// unless previews are off, here or everywhere.
+    pub async fn bundled_previews_allowed(&self) -> bool {
+        let inner = self.inner.clone();
+        on_runtime(async move { inner.bundled_previews_allowed().await }).await
     }
 
     pub async fn mark_read(&self) -> anyhow::Result<()> {

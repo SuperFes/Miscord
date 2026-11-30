@@ -140,6 +140,9 @@ Miscord device agrees.
   owner.
 - Blurhashes of pictures and video posters we send:
   `xyz.amorgan.blurhash` in `info` ([MSC2448]), as matrix-sdk writes it.
+- Link previews in messages: `com.beeper.linkpreviews` ([MSC4095]), read
+  from the message or its latest edit; `[]` means the sender took them off,
+  which Miscord's "Remove embeds" writes in an edit.
 - Link previews per room: `org.matrix.room.preview_urls` as Element uses
   it, `{"disable": true}`. As room state (`""`) it's the admins' choice for
   everyone; as room account data it's one person's, which comes first.
@@ -149,6 +152,7 @@ Miscord device agrees.
 [MSC2448]: https://github.com/matrix-org/matrix-spec-proposals/pull/2448
 [MSC2545]: https://github.com/matrix-org/matrix-spec-proposals/pull/2545
 [MSC3401]: https://github.com/matrix-org/matrix-spec-proposals/pull/3401
+[MSC4095]: https://github.com/matrix-org/matrix-spec-proposals/pull/4095
 [MSC4133]: https://github.com/matrix-org/matrix-spec-proposals/pull/4133
 [MSC4221]: https://github.com/matrix-org/matrix-spec-proposals/pull/4221
 [MSC4247]: https://github.com/matrix-org/matrix-spec-proposals/pull/4247

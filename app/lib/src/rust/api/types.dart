@@ -317,6 +317,9 @@ class LinkPreview {
   final int? imageWidth;
   final int? imageHeight;
 
+  /// An encrypted image the sender bundled, as a media source.
+  final String? imageSource;
+
   const LinkPreview({
     required this.url,
     this.title,
@@ -325,6 +328,7 @@ class LinkPreview {
     this.image,
     this.imageWidth,
     this.imageHeight,
+    this.imageSource,
   });
 
   @override
@@ -335,7 +339,8 @@ class LinkPreview {
       siteName.hashCode ^
       image.hashCode ^
       imageWidth.hashCode ^
-      imageHeight.hashCode;
+      imageHeight.hashCode ^
+      imageSource.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -348,7 +353,8 @@ class LinkPreview {
           siteName == other.siteName &&
           image == other.image &&
           imageWidth == other.imageWidth &&
-          imageHeight == other.imageHeight;
+          imageHeight == other.imageHeight &&
+          imageSource == other.imageSource;
 }
 
 /// A room a link leads to, as its homeserver describes it.

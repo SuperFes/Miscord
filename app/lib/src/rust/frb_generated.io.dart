@@ -297,6 +297,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<JoinRequest> dco_decode_list_join_request(dynamic raw);
 
   @protected
+  List<LinkPreview> dco_decode_list_link_preview(dynamic raw);
+
+  @protected
   List<Member> dco_decode_list_member(dynamic raw);
 
   @protected
@@ -445,6 +448,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   WornTag? dco_decode_opt_box_autoadd_worn_tag(dynamic raw);
+
+  @protected
+  List<LinkPreview>? dco_decode_opt_list_link_preview(dynamic raw);
 
   @protected
   Uint8List? dco_decode_opt_list_prim_u_8_strict(dynamic raw);
@@ -882,6 +888,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<JoinRequest> sse_decode_list_join_request(SseDeserializer deserializer);
 
   @protected
+  List<LinkPreview> sse_decode_list_link_preview(SseDeserializer deserializer);
+
+  @protected
   List<Member> sse_decode_list_member(SseDeserializer deserializer);
 
   @protected
@@ -1030,6 +1039,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   WornTag? sse_decode_opt_box_autoadd_worn_tag(SseDeserializer deserializer);
+
+  @protected
+  List<LinkPreview>? sse_decode_opt_list_link_preview(SseDeserializer deserializer);
 
   @protected
   Uint8List? sse_decode_opt_list_prim_u_8_strict(SseDeserializer deserializer);
@@ -1485,6 +1497,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_join_request(List<JoinRequest> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_link_preview(List<LinkPreview> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_member(List<Member> self, SseSerializer serializer);
 
   @protected
@@ -1633,6 +1648,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_worn_tag(WornTag? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_list_link_preview(List<LinkPreview>? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_list_prim_u_8_strict(Uint8List? self, SseSerializer serializer);

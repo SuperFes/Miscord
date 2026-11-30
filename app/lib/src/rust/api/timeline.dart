@@ -8,11 +8,16 @@ import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import 'timeline_types.dart';
+import 'types.dart';
 
 // These functions are ignored because they are not marked as `pub`: `send_upload`
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RoomTimeline>>
 abstract class RoomTimeline implements RustOpaqueInterface {
+  /// Whether to show link previews the sender bundled in their message:
+  /// unless previews are off, here or everywhere.
+  Future<bool> bundledPreviewsAllowed();
+
   Future<void> edit({required ItemId item, required String markdown, required Map<String, String> emotes});
 
   Future<void> fetchReply({required String eventId});
@@ -31,6 +36,9 @@ abstract class RoomTimeline implements RustOpaqueInterface {
   Future<bool> previewsAllowed();
 
   Future<void> redact({required ItemId item, String? reason});
+
+  /// Takes the link previews off one of our messages.
+  Future<void> removePreviews({required ItemId item});
 
   /// Send Markdown, optionally replying to `reply_to` (an event ID).
   /// `emotes` maps the custom emoji's shortcodes to their `mxc://` URIs.

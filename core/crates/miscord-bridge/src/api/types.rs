@@ -889,6 +889,8 @@ pub struct LinkPreview {
     pub image: Option<String>,
     pub image_width: Option<u32>,
     pub image_height: Option<u32>,
+    /// An encrypted image the sender bundled, as a media source.
+    pub image_source: Option<String>,
 }
 
 impl From<miscord_core::link_preview::LinkPreview> for LinkPreview {
@@ -901,6 +903,7 @@ impl From<miscord_core::link_preview::LinkPreview> for LinkPreview {
             image: p.image,
             image_width: p.image_width,
             image_height: p.image_height,
+            image_source: p.image_source,
         }
     }
 }

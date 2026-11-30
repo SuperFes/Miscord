@@ -146,6 +146,8 @@ pub struct EventEntry {
     pub thread: Option<ThreadSummary>,
     pub send_state: SendState,
     pub read_by: Vec<String>,
+    /// Link previews the sender bundled; empty when they removed them.
+    pub bundled_previews: Option<Vec<crate::api::types::LinkPreview>>,
 }
 
 // Boxing `Event` would leak a wrapper into the generated Dart type.
@@ -278,6 +280,7 @@ impl From<core::EventEntry> for EventEntry {
                 core::SendState::Failed { message, recoverable } => SendState::Failed { message, recoverable },
             },
             read_by: e.read_by,
+            bundled_previews: e.bundled_previews.map(|ps| ps.into_iter().map(Into::into).collect()),
         }
     }
 }

@@ -417,6 +417,8 @@ class _MessageListState extends State<MessageList> {
     onOpenThread: widget.onOpenThread,
     onShowProfile: widget.onShowProfile,
     linkPreviews: _c.previewsAllowed,
+    bundledPreviews: _c.bundledPreviewsAllowed,
+    onRemovePreviews: (e) => _guard(() => _c.timeline.removePreviews(item: e.id)),
     packs: _c.packs,
     pins: widget.pins,
   );

@@ -23,6 +23,11 @@ class _Recorder implements RoomTimeline {
   @override
   Future<bool> previewsAllowed() async => false;
 
+
+  @override
+
+  Future<bool> bundledPreviewsAllowed() async => false;
+
   @override
   Future<void> sendBytes({
     required List<int> data,

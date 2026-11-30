@@ -49,6 +49,8 @@ class MessageActions {
     this.onOpenThread,
     this.onShowProfile,
     this.linkPreviews = false,
+    this.bundledPreviews = false,
+    this.onRemovePreviews,
     this.packs = const [],
     this.pins,
   });
@@ -86,6 +88,34 @@ class MessageActions {
 
   /// Preview linked pages; off in encrypted rooms.
   final bool linkPreviews;
+
+  /// Show the previews senders bundle in their messages; on unless
+  /// previews are off.
+  final bool bundledPreviews;
+
+  /// Takes the previews off one of our messages, for everyone.
+  final ValueChanged<EventEntry>? onRemovePreviews;
+
+  /// The previews [event] shows: the ones its sender bundled, or else the
+  /// pages it links to, fetched by the homeserver.
+  ({List<LinkPreview> bundled, List<String> urls}) previewsOf(EventEntry event) {
+    const none = (bundled: <LinkPreview>[], urls: <String>[]);
+    if (event.content case EntryContent_Text(:final body, :final html)) {
+      if (event.bundledPreviews case final bundled?) {
+        return bundledPreviews ? (bundled: bundled, urls: const []) : none;
+      }
+      if (!linkPreviews) return none;
+      return (bundled: const [], urls: previewUrls(body, extra: [for (final a in htmlAnchors(html)) a.href]));
+    }
+    return none;
+  }
+
+  /// Whether [event] is ours and shows previews we could take off.
+  bool canRemovePreviews(EventEntry event) {
+    if (onRemovePreviews == null || !event.isOwn || !event.editable || event.id is! ItemId_Event) return false;
+    final shown = previewsOf(event);
+    return shown.bundled.isNotEmpty || shown.urls.isNotEmpty;
+  }
 
   /// Custom emoji packs, for reacting with them and naming custom reactions.
   final List<ImagePack> packs;
@@ -327,6 +357,12 @@ class _MessageTileState extends State<MessageTile> {
                   leading: Icon(a.isPinned(e) ? unpinIcon : pinIcon),
                   title: Text(a.isPinned(e) ? 'Unpin message' : 'Pin message'),
                   onTap: () => run(() => a.togglePin(e)),
+                ),
+              if (a.canRemovePreviews(e))
+                ListTile(
+                  leading: const Icon(Icons.link_off_rounded),
+                  title: const Text('Remove embeds'),
+                  onTap: () => run(() => a.onRemovePreviews!(e)),
                 ),
               if (body != null)
                 ListTile(
@@ -692,9 +728,7 @@ class _Content extends StatelessWidget {
           );
         }
         final text = emote ? '_${name}_ $body' : body;
-        final previews = actions.linkPreviews
-            ? previewUrls(body, extra: [for (final a in htmlAnchors(html)) a.href])
-            : const <String>[];
+        final previews = actions.previewsOf(event);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -706,7 +740,13 @@ class _Content extends StatelessWidget {
               style: notice ? base.copyWith(color: c.textMuted) : base,
             ),
             ?edit,
-            if (previews.isNotEmpty) LinkPreviews(urls: previews, onOpen: (url) => actions.openLink(context, url)),
+            if (previews.bundled.isNotEmpty || previews.urls.isNotEmpty)
+              LinkPreviews(
+                urls: previews.urls,
+                bundled: previews.bundled,
+                onOpen: (url) => actions.openLink(context, url),
+                onRemove: actions.canRemovePreviews(event) ? () => actions.onRemovePreviews!(event) : null,
+              ),
           ],
         );
       case EntryContent_Media(

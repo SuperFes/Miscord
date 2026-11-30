@@ -7,6 +7,8 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
+
+import 'types.dart';
 part 'timeline_types.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `all`
@@ -64,6 +66,9 @@ class EventEntry {
   final SendState sendState;
   final List<String> readBy;
 
+  /// Link previews the sender bundled; empty when they removed them.
+  final List<LinkPreview>? bundledPreviews;
+
   const EventEntry({
     required this.id,
     required this.sender,
@@ -80,6 +85,7 @@ class EventEntry {
     this.thread,
     required this.sendState,
     required this.readBy,
+    this.bundledPreviews,
   });
 
   @override
@@ -98,7 +104,8 @@ class EventEntry {
       replyTo.hashCode ^
       thread.hashCode ^
       sendState.hashCode ^
-      readBy.hashCode;
+      readBy.hashCode ^
+      bundledPreviews.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -119,7 +126,8 @@ class EventEntry {
           replyTo == other.replyTo &&
           thread == other.thread &&
           sendState == other.sendState &&
-          readBy == other.readBy;
+          readBy == other.readBy &&
+          bundledPreviews == other.bundledPreviews;
 }
 
 /// An image pack usable in a room; see `miscord_core::emotes`.

@@ -190,6 +190,8 @@ pub struct EventEntry {
     /// Who has read up to this message and no further, most recent first.
     /// Leaves out us and the sender.
     pub read_by: Vec<String>,
+    /// Link previews the sender bundled; see [`crate::link_preview::bundled`].
+    pub bundled_previews: Option<Vec<crate::link_preview::LinkPreview>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -274,6 +276,21 @@ pub(crate) fn profile(profile: &TimelineDetails<Profile>) -> (Option<String>, Op
     }
 }
 
+/// The link previews bundled in a message, or in its latest edit.
+fn bundled_previews(event: &EventTimelineItem) -> Option<Vec<crate::link_preview::LinkPreview>> {
+    let (raw, edit) = match event.latest_edit_json() {
+        Some(raw) => (raw, true),
+        None => (event.original_json()?, false),
+    };
+    // Most messages have none: skip parsing them again on every change.
+    if !raw.json().get().contains(crate::link_preview::BUNDLED) {
+        return None;
+    }
+    let json: serde_json::Value = raw.deserialize_as().ok()?;
+    let content = if edit { &json["content"]["m.new_content"] } else { &json["content"] };
+    crate::link_preview::bundled(content)
+}
+
 fn event_entry(event: &EventTimelineItem, me: &UserId) -> EventEntry {
     let (sender_name, sender_avatar) = profile(event.sender_profile());
     let msg_like = event.content().as_msglike();
@@ -345,6 +362,7 @@ fn event_entry(event: &EventTimelineItem, me: &UserId) -> EventEntry {
             }
         },
         read_by: read_by(event, me),
+        bundled_previews: bundled_previews(event),
     }
 }
 
@@ -923,6 +941,37 @@ impl RoomTimeline {
             .map_err(|e| Error::Timeline(e.to_string()))
     }
 
+    /// Takes the link previews off one of our messages, as Discord's
+    /// "Remove embeds" does: an edit with the same text and an empty list of
+    /// bundled previews, which tells every client to show none.
+    pub async fn remove_previews(&self, item: &ItemId) -> Result<()> {
+        let ItemId::Event(id) = item else {
+            return Err(Error::Timeline("the message hasn't been sent yet".into()));
+        };
+        let event_id = OwnedEventId::try_from(id.as_str())?;
+        let event = self
+            .timeline
+            .item_by_event_id(&event_id)
+            .await
+            .ok_or_else(|| Error::Timeline("message not found".into()))?;
+        let (raw, edit) = match event.latest_edit_json() {
+            Some(raw) => (raw, true),
+            None => (event.original_json().ok_or_else(|| Error::Timeline("message not found".into()))?, false),
+        };
+        let json: serde_json::Value = raw.deserialize_as()?;
+        let mut content = if edit { json["content"]["m.new_content"].clone() } else { json["content"].clone() };
+        let serde_json::Value::Object(fields) = &mut content else {
+            return Err(Error::Timeline("not a message".into()));
+        };
+        fields.remove("m.relates_to");
+        fields.insert(crate::link_preview::BUNDLED.into(), serde_json::json!([]));
+        let mut replacement = content.clone();
+        replacement["m.new_content"] = content;
+        replacement["m.relates_to"] = serde_json::json!({ "rel_type": "m.replace", "event_id": event_id });
+        self.timeline.room().send_raw("m.room.message", replacement).await?;
+        Ok(())
+    }
+
     pub async fn edit(&self, item: &ItemId, markdown: &str, emotes: &Emotes) -> Result<()> {
         let content = EditedContent::RoomMessage(message(markdown, emotes));
         self.timeline.edit(&item.try_into()?, content).await.map_err(|e| Error::Timeline(e.to_string()))
@@ -998,6 +1047,11 @@ impl RoomTimeline {
     /// Whether to show link previews here; see [`crate::link_preview::previews_allowed`].
     pub async fn previews_allowed(&self) -> bool {
         crate::link_preview::previews_allowed(self.timeline.room(), self.privacy.get().link_previews).await
+    }
+
+    /// Whether to show previews senders bundled; see [`crate::link_preview::bundled_allowed`].
+    pub async fn bundled_previews_allowed(&self) -> bool {
+        crate::link_preview::bundled_allowed(self.timeline.room(), self.privacy.get().link_previews).await
     }
 
     pub async fn mark_read(&self) -> Result<()> {

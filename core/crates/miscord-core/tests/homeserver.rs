@@ -2558,3 +2558,45 @@ async fn unencrypted_attachments_stream() {
     }});
     assert!(session.stream_attachment(&encrypted.to_string()).await.unwrap().is_none());
 }
+
+/// Previews a sender bundles (MSC4095) come with the message, and taking
+/// them off our own leaves an empty bundle, so no client shows any.
+#[tokio::test(flavor = "multi_thread")]
+async fn bundled_previews_arrive_and_can_be_removed() {
+    use miscord_core::timeline::{TimelineEntry, TimelineKind};
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "embedder").await;
+    let room_id = create_room(&owner, "embeds", false, &[]).await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), false).await;
+    wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == room_id.as_str())).await;
+    let timeline = session.timeline(room_id.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    let room = session.client().get_room(&room_id).unwrap();
+    room.send_raw(
+        "m.room.message",
+        serde_json::json!({
+            "msgtype": "m.text",
+            "body": "look https://example.org/post",
+            "com.beeper.linkpreviews": [{"matched_url": "https://example.org/post", "og:title": "A post"}],
+        }),
+    )
+    .await
+    .unwrap();
+    let previews = |entries: &[TimelineEntry]| {
+        entries.iter().find_map(|e| match e {
+            TimelineEntry::Event(e) if matches!(&e.content, miscord_core::timeline::EntryContent::Text { body, .. } if body.contains("example.org/post")) => {
+                Some((e.id.clone(), e.bundled_previews.clone()))
+            }
+            _ => None,
+        })
+    };
+    wait_for_entries(&timeline, "the bundled preview", |entries| {
+        previews(entries).is_some_and(|(_, p)| p.is_some_and(|p| p.len() == 1 && p[0].title.as_deref() == Some("A post")))
+    })
+    .await;
+    let (id, _) = previews(&timeline.subscribe().await.0).unwrap();
+    timeline.remove_previews(&id).await.unwrap();
+    wait_for_entries(&timeline, "the previews removed", |entries| {
+        previews(entries).is_some_and(|(_, p)| p.is_some_and(|p| p.is_empty()))
+    })
+    .await;
+}

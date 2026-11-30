@@ -104,6 +104,11 @@ class TimelineController extends ChangeNotifier {
       previewsAllowed = allowed;
       notifyListeners();
     });
+    timeline.bundledPreviewsAllowed().then((allowed) {
+      if (_disposed || allowed == bundledPreviewsAllowed) return;
+      bundledPreviewsAllowed = allowed;
+      notifyListeners();
+    });
   }
 
   bool _disposed = false;
@@ -111,6 +116,10 @@ class TimelineController extends ChangeNotifier {
   /// Whether to preview linked pages: by default not in encrypted rooms;
   /// see the privacy settings.
   bool previewsAllowed = false;
+
+  /// Whether to show previews senders bundled in their messages: unless
+  /// previews are off.
+  bool bundledPreviewsAllowed = false;
 
   final RoomTimeline timeline;
   final List<TimelineEntry> entries = [];

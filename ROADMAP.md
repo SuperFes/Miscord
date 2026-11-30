@@ -73,8 +73,11 @@ What's missing before Miscord can replace another client for everyday chat.
   - [x] Matrix links to people and aliases open in Miscord: a person's
         card, a room or server we're in (at the linked message), or a
         preview to join (or knock); mention pills open the same way
-  - [ ] Show bundled `m.url_previews` (MSC4095) from the sender; let senders
-        remove a preview from their message
+  - [x] Show previews senders bundle (MSC4095's `com.beeper.linkpreviews`,
+        encrypted images too, without asking the homeserver about the link);
+        senders remove the previews from their message (Discord's ✕ on an
+        embed, "Remove embeds" on phones) with an edit carrying an empty list
+  - [ ] Bundle our own previews when sending
 - [x] **Notifications** while Miscord is running: system notifications on
       desktop and Android ("Mira (#general, Nerd Haven)"), conversation-style
       on Android with separate channels for DMs, mentions, messages and

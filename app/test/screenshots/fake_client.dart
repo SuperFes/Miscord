@@ -832,6 +832,11 @@ class FakeTimeline implements RoomTimeline {
   @override
   Future<bool> previewsAllowed() async => true;
 
+
+  @override
+
+  Future<bool> bundledPreviewsAllowed() async => true;
+
   /// Who the sample room shows as typing.
   List<String> typing = const ['@lena:example.org', '@kai:example.org'];
 

@@ -14,7 +14,7 @@ use crate::session::Result;
 const MAX_DESCRIPTION: usize = 350;
 
 /// What a page says about itself.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize)]
 pub struct LinkPreview {
     /// The previewed URL as it appeared in the message.
     pub url: String,
@@ -25,6 +25,33 @@ pub struct LinkPreview {
     pub image: Option<String>,
     pub image_width: Option<u32>,
     pub image_height: Option<u32>,
+    /// An encrypted image the sender bundled, as a media source to download
+    /// and decrypt; [`Self::image`] is then empty.
+    pub image_source: Option<String>,
+}
+
+/// Where senders bundle their previews in a message ([MSC4095]).
+///
+/// [MSC4095]: https://github.com/matrix-org/matrix-spec-proposals/pull/4095
+pub const BUNDLED: &str = "com.beeper.linkpreviews";
+
+/// The previews bundled in a message's `content`: `None` when there are
+/// none, `Some(empty)` when the sender removed them.
+pub fn bundled(content: &Value) -> Option<Vec<LinkPreview>> {
+    let list = content.get(BUNDLED)?.as_array()?;
+    Some(
+        list.iter()
+            .filter_map(|p| {
+                let url = p.get("matched_url").and_then(Value::as_str)?;
+                let mut preview = parse(url, p)?;
+                if let Some(file) = p.get("beeper:image:encryption").filter(|e| e.is_object()) {
+                    preview.image_source = Some(serde_json::json!({ "file": file }).to_string());
+                    preview.image = None;
+                }
+                Some(preview)
+            })
+            .collect(),
+    )
 }
 
 /// The preview of `url`, or `None` when the server has nothing useful for
@@ -52,6 +79,16 @@ pub async fn previews_allowed(room: &Room, wanted: LinkPreviews) -> bool {
     match own_choice(room).await {
         Some(mine) => mine,
         None => default_allowed(room, wanted).await,
+    }
+}
+
+/// Whether to show previews the sender bundled in `room`: they don't ask
+/// the homeserver about the link, so encryption doesn't matter, only
+/// whether the user wants previews at all here.
+pub async fn bundled_allowed(room: &Room, wanted: LinkPreviews) -> bool {
+    match own_choice(room).await {
+        Some(mine) => mine,
+        None => wanted != LinkPreviews::Off,
     }
 }
 
@@ -158,17 +195,20 @@ fn parse(url: &str, json: &Value) -> Option<LinkPreview> {
     // Servers only hand out images they've copied; anything else would be
     // fetched by us, from the site.
     let image = text("og:image").filter(|i| i.starts_with("mxc://"));
+    // A sender's bundled preview may carry its image encrypted instead.
+    let any_image = image.is_some() || json.get("beeper:image:encryption").is_some_and(Value::is_object);
     let preview = LinkPreview {
         url: url.to_owned(),
         // A page titled with its own address says nothing.
         title: text("og:title").filter(|t| t != url),
         description: text("og:description").map(|d| truncate(&d, MAX_DESCRIPTION)),
         site_name: text("og:site_name"),
-        image_width: image.as_ref().and_then(|_| number("og:image:width")),
-        image_height: image.as_ref().and_then(|_| number("og:image:height")),
+        image_width: any_image.then(|| number("og:image:width")).flatten(),
+        image_height: any_image.then(|| number("og:image:height")).flatten(),
         image,
+        image_source: None,
     };
-    (preview.title.is_some() || preview.description.is_some() || preview.image.is_some()).then_some(preview)
+    (preview.title.is_some() || preview.description.is_some() || any_image).then_some(preview)
 }
 
 fn truncate(s: &str, max: usize) -> String {
@@ -228,4 +268,27 @@ mod tests {
             None
         );
     }
+
+    #[test]
+    fn bundled_previews_are_read_and_an_empty_list_means_removed() {
+        let content = serde_json::json!({
+            "body": "look https://example.org",
+            BUNDLED: [
+                {"matched_url": "https://example.org", "og:title": "Example", "og:image": "mxc://hs/img", "og:image:width": 640},
+                {"matched_url": "https://secret.example", "og:description": "Hush", "og:image:height": 90,
+                 "beeper:image:encryption": {"url": "mxc://hs/enc", "v": "v2"}},
+                {"og:title": "no address"},
+            ],
+        });
+        let previews = bundled(&content).unwrap();
+        assert_eq!(previews.len(), 2);
+        assert_eq!((previews[0].title.as_deref(), previews[0].image.as_deref()), (Some("Example"), Some("mxc://hs/img")));
+        assert_eq!(previews[0].image_width, Some(640));
+        assert!(previews[1].image.is_none());
+        assert!(previews[1].image_source.as_deref().is_some_and(|s| s.contains("mxc://hs/enc")));
+        assert_eq!(previews[1].image_height, Some(90));
+        assert_eq!(bundled(&serde_json::json!({BUNDLED: []})), Some(vec![]));
+        assert_eq!(bundled(&serde_json::json!({"body": "plain"})), None);
+    }
 }
+

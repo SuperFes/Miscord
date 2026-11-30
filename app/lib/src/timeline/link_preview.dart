@@ -7,25 +7,36 @@ import 'attachments.dart';
 
 /// Discord's link embeds: a card per previewed page under the message.
 class LinkPreviews extends StatelessWidget {
-  const LinkPreviews({super.key, required this.urls, required this.onOpen});
+  const LinkPreviews({super.key, this.urls = const [], this.bundled = const [], required this.onOpen, this.onRemove});
 
+  /// Pages to ask the homeserver about.
   final List<String> urls;
+
+  /// Previews the sender bundled in the message.
+  final List<LinkPreview> bundled;
   final ValueChanged<String> onOpen;
+
+  /// Takes the previews off the message; only for its sender.
+  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [for (final url in urls) _PreviewLoader(key: ValueKey(url), url: url, onOpen: onOpen)],
+      children: [
+        for (final p in bundled) LinkPreviewCard(key: ValueKey(p.url), preview: p, onOpen: onOpen, onRemove: onRemove),
+        for (final url in urls) _PreviewLoader(key: ValueKey(url), url: url, onOpen: onOpen, onRemove: onRemove),
+      ],
     );
   }
 }
 
 class _PreviewLoader extends StatefulWidget {
-  const _PreviewLoader({super.key, required this.url, required this.onOpen});
+  const _PreviewLoader({super.key, required this.url, required this.onOpen, this.onRemove});
 
   final String url;
   final ValueChanged<String> onOpen;
+  final VoidCallback? onRemove;
 
   @override
   State<_PreviewLoader> createState() => _PreviewLoaderState();
@@ -49,7 +60,7 @@ class _PreviewLoaderState extends State<_PreviewLoader> {
         // Nothing until it's here: a placeholder for a page with no preview
         // would only flash.
         if (preview == null) return const SizedBox.shrink();
-        return LinkPreviewCard(preview: preview, onOpen: widget.onOpen);
+        return LinkPreviewCard(preview: preview, onOpen: widget.onOpen, onRemove: widget.onRemove);
       },
     );
   }
@@ -57,10 +68,15 @@ class _PreviewLoaderState extends State<_PreviewLoader> {
 
 /// One page's card: site, title, description and image.
 class LinkPreviewCard extends StatelessWidget {
-  const LinkPreviewCard({super.key, required this.preview, required this.onOpen});
+  const LinkPreviewCard({super.key, required this.preview, required this.onOpen, this.onRemove});
 
   final LinkPreview preview;
   final ValueChanged<String> onOpen;
+
+  /// Discord's ✕ on its sender's embeds: takes them off the message.
+  final VoidCallback? onRemove;
+
+  bool get _hasImage => preview.image != null || preview.imageSource != null;
 
   static const maxWidth = 432.0;
 
@@ -68,7 +84,7 @@ class LinkPreviewCard extends StatelessWidget {
   /// anything else is a thumbnail beside it.
   bool get _largeImage {
     final w = preview.imageWidth, h = preview.imageHeight;
-    return preview.image != null && w != null && h != null && w >= 400 && w >= h * 1.3;
+    return _hasImage && w != null && h != null && w >= 400 && w >= h * 1.3;
   }
 
   @override
@@ -128,11 +144,20 @@ class LinkPreviewCard extends StatelessWidget {
           shape: context.shapes.surface(4),
           child: SizedBox.fromSize(
             size: size,
-            child: MxcImage(
-              mxc: image,
-              size: size.longestSide,
-              placeholder: ColoredBox(color: c.panel),
-            ),
+            child: switch (preview.imageSource) {
+              // Encrypted, bundled by the sender: downloaded and decrypted.
+              final source? => FutureBuilder<ImageProvider?>(
+                future: MediaScope.maybeOf(context)?.attachment(source, null),
+                builder: (context, snap) => snap.data == null
+                    ? ColoredBox(color: c.panel)
+                    : Image(image: snap.data!, fit: BoxFit.cover, gaplessPlayback: true),
+              ),
+              null => MxcImage(
+                mxc: image,
+                size: size.longestSide,
+                placeholder: ColoredBox(color: c.panel),
+              ),
+            },
           ),
         ),
       ),
@@ -158,10 +183,21 @@ class LinkPreviewCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(child: text),
-                if (image != null && !_largeImage) ...[const SizedBox(width: 12), picture(const Size(80, 80))],
+                if (_hasImage && !_largeImage) ...[const SizedBox(width: 12), picture(const Size(80, 80))],
+                if (onRemove case final remove?)
+                  SizedBox.square(
+                    dimension: 24,
+                    child: IconButton(
+                      padding: EdgeInsets.zero,
+                      iconSize: 16,
+                      tooltip: 'Remove embeds',
+                      onPressed: remove,
+                      icon: Icon(Icons.close_rounded, color: c.textFaint),
+                    ),
+                  ),
               ],
             ),
-            if (image != null && _largeImage)
+            if (_hasImage && _largeImage)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
                 child: LayoutBuilder(
