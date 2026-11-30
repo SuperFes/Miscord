@@ -410,6 +410,8 @@ impl From<miscord_core::Profile> for Profile {
 pub struct UserStatus {
     pub emoji: String,
     pub text: String,
+    /// When it clears itself, in ms since the epoch.
+    pub expires_ts: Option<u64>,
 }
 
 /// The colour someone wants their name in (MSC4522), `#rrggbb`: light for
@@ -516,7 +518,7 @@ impl From<miscord_core::profiles::UserCard> for UserCard {
             nameplate: c.nameplate,
             server_tag: c.server_tag.map(|w| WornTag { server_id: w.server_id, tag: w.tag.into() }),
             name_color: c.name_color.map(Into::into),
-            status: c.status.map(|s| UserStatus { emoji: s.emoji, text: s.text }),
+            status: c.status.map(|s| UserStatus { emoji: s.emoji, text: s.text, expires_ts: s.expires_ts }),
             time_zone: c.time_zone,
             utc_offset_minutes: c.utc_offset_minutes,
         }
@@ -583,7 +585,9 @@ impl From<ProfileEdit> for miscord_core::profiles::ProfileEdit {
             ProfileEdit::AvatarDecoration(v) => Self::AvatarDecoration(v),
             ProfileEdit::Nameplate(v) => Self::Nameplate(v),
             ProfileEdit::NameColor(v) => Self::NameColor(v.map(Into::into)),
-            ProfileEdit::Status(v) => Self::Status(v.map(|s| Status { emoji: s.emoji, text: s.text })),
+            ProfileEdit::Status(v) => {
+                Self::Status(v.map(|s| Status { emoji: s.emoji, text: s.text, expires_ts: s.expires_ts }))
+            }
         }
     }
 }

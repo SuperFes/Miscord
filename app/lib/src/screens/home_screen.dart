@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../background.dart';
+import '../clock.dart';
 import '../last_place.dart';
 import '../links.dart';
 import '../media.dart';
@@ -265,6 +266,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void _setAway() =>
       widget.client.setAway(away: _hidden || _idle.idle).catchError((Object e) => debugPrint('away: $e'));
   var _hidden = false;
+  Timer? _statusEnds;
   late final InputIdle _idle;
 
   Future<void> _loadProfile() async {
@@ -275,6 +277,12 @@ class _HomeScreenState extends State<HomeScreen> {
       if (me == null) return;
       final card = await widget.client.userCard(userId: me);
       if (mounted) setState(() => _card = card);
+      _statusEnds?.cancel();
+      if (card.status?.expiresTs case final ends?) {
+        // Gone once its time is up; the core clears it on the server.
+        final left = DateTime.fromMillisecondsSinceEpoch(ends.toInt()).difference(clock());
+        _statusEnds = Timer(left + const Duration(seconds: 1), _loadProfile);
+      }
       _profiles.put(card);
     } catch (e) {
       debugPrint('profile: $e');
@@ -672,6 +680,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _serversSub?.cancel();
     _syncSub?.cancel();
     _reconnectingTimer?.cancel();
+    _statusEnds?.cancel();
     _securitySub?.cancel();
     _membersSwipe.dispose();
     _presence.dispose();

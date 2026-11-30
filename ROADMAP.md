@@ -194,7 +194,9 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
         MSC3026 busy where the homeserver accepts it, online elsewhere
   - [x] Idle after ten minutes without input, not just when hidden
   - [ ] Online count in the server header and invite splash
-  - [ ] Clear the custom status after a chosen time, as Discord does
+  - [x] Clear the custom status after a chosen time, as Discord does
+        (`com.miscord.expires_ts` beside MSC4426's fields; hidden once past,
+        and deleted from the profile by our own client)
 - [x] **Custom emoji and stickers** from image packs, in both the spec's
       `m.room.image_pack` and MSC2545's `im.ponies.*` (what Cinny, FluffyChat
       and Nheko packs use): a channel gets your personal pack, packs you

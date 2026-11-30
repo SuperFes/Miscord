@@ -6,7 +6,7 @@
 
 use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -44,6 +44,9 @@ const RETRY_MIN: Duration = Duration::from_secs(1);
 const RETRY_MAX: Duration = Duration::from_secs(30);
 /// Notifications kept for a background check while nothing is listening.
 const MAX_PENDING: usize = 50;
+
+/// Our status's expiry before the profile has been looked at.
+const STATUS_UNKNOWN: u64 = u64::MAX;
 
 /// How long after our membership of a server's room changes to check it
 /// still has our server profile and name colour.
@@ -253,6 +256,9 @@ pub struct Session {
     closed_dms: crate::dms::ClosedDms,
     presence: Arc<crate::presence::Presences>,
     presence_handler: AtomicBool,
+    /// When our status clears itself: 0 for never, [`STATUS_UNKNOWN`]
+    /// until the profile has been looked at.
+    status_expires: AtomicU64,
     looks: Arc<crate::servers::LookCache>,
     roles: Arc<crate::roles::RolesCache>,
     super_reactions: broadcast::Sender<crate::super_reactions::SuperReaction>,
@@ -432,6 +438,7 @@ impl Session {
             closed_dms: Default::default(),
             presence: Default::default(),
             presence_handler: AtomicBool::new(false),
+            status_expires: AtomicU64::new(STATUS_UNKNOWN),
             roles: Default::default(),
             looks: Default::default(),
         }
@@ -895,6 +902,7 @@ impl Session {
     /// every so often.
     async fn follow_presence(&self) {
         loop {
+            self.clear_expired_status().await;
             if let Err(e) = self.presence.apply(&self.client).await {
                 debug!("couldn't set presence: {e}");
             }
@@ -2251,9 +2259,31 @@ impl Session {
     }
 
     pub async fn edit_profile(&self, edit: crate::profiles::ProfileEdit) -> Result<()> {
+        let expires = match &edit {
+            crate::profiles::ProfileEdit::Status(s) => Some(s.as_ref().and_then(|s| s.expires_ts)),
+            _ => None,
+        };
         // A rename's rewritten memberships get our server profiles back as
         // they sync in (keep_server_look).
-        crate::profiles::edit(&self.client, edit).await
+        crate::profiles::edit(&self.client, edit).await?;
+        if let Some(expires) = expires {
+            self.status_expires.store(expires.unwrap_or(0), Ordering::SeqCst);
+        }
+        Ok(())
+    }
+
+    /// Clears our status once its time is up; see
+    /// [`crate::profiles::clear_expired_status`].
+    async fn clear_expired_status(&self) {
+        let expires = self.status_expires.load(Ordering::SeqCst);
+        let now: u64 = matrix_sdk::ruma::MilliSecondsSinceUnixEpoch::now().get().into();
+        if expires == 0 || (expires != STATUS_UNKNOWN && expires > now) {
+            return;
+        }
+        match crate::profiles::clear_expired_status(&self.client).await {
+            Ok(next) => self.status_expires.store(next.unwrap_or(0), Ordering::SeqCst),
+            Err(e) => debug!("couldn't clear our status: {e}"),
+        }
     }
 
     /// A new avatar or banner from image bytes, or `None` to remove it.

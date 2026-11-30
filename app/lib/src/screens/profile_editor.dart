@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
+import '../clock.dart';
 import '../profiles.dart' show nameColorOn;
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
@@ -67,6 +68,39 @@ class _NewPicture extends _Picture {
 class _Removed extends _Picture {}
 
 /// Edit your own profile card, with a live preview.
+/// How long a status can last, as Discord offers; [Duration.zero] keeps it
+/// until it's cleared, and a day or a week run to the end of today or of
+/// the week.
+const statusLasts = [
+  (Duration.zero, 'Don\'t clear'),
+  (Duration(minutes: 30), '30 minutes'),
+  (Duration(hours: 1), '1 hour'),
+  (Duration(hours: 4), '4 hours'),
+  (Duration(days: 1), 'Today'),
+  (Duration(days: 7), 'This week'),
+];
+
+/// When a status set now for [lasts] clears.
+DateTime statusClears(Duration lasts) {
+  final now = clock();
+  final midnight = DateTime(now.year, now.month, now.day + 1);
+  return switch (lasts.inDays) {
+    1 => midnight,
+    7 => midnight.add(Duration(days: DateTime.sunday - now.weekday)),
+    _ => now.add(lasts),
+  };
+}
+
+/// "Until 17:30", or "Until Tue 17:30" past today.
+String statusExpiry(DateTime at, BuildContext context) {
+  final now = clock();
+  final time = MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(at));
+  final today = at.year == now.year && at.month == now.month && at.day == now.day;
+  if (today) return 'Until $time';
+  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  return 'Until ${days[at.weekday - 1]} $time';
+}
+
 class ProfileEditor extends StatefulWidget {
   const ProfileEditor({super.key, required this.client, this.pickImage});
 
@@ -91,6 +125,9 @@ class _ProfileEditorState extends State<ProfileEditor> {
   final _statusText = TextEditingController();
   final _accentText = TextEditingController();
   String _statusEmoji = '';
+
+  /// When the status clears itself, in ms since the epoch.
+  BigInt? _statusExpires;
   String? _accent;
   List<String> _theme = const [];
   String? _decoration;
@@ -146,6 +183,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
     _bio.text = card?.bio ?? '';
     _statusText.text = card?.status?.text ?? '';
     _statusEmoji = card?.status?.emoji ?? '';
+    _statusExpires = card?.status?.expiresTs;
     _accent = card?.accentColor;
     _accentText.text = _accent ?? '';
     _theme = card?.themeColors ?? const [];
@@ -161,7 +199,9 @@ class _ProfileEditorState extends State<ProfileEditor> {
 
   UserStatus? get _status {
     final text = _statusText.text.trim();
-    return text.isEmpty && _statusEmoji.isEmpty ? null : UserStatus(emoji: _statusEmoji, text: text);
+    return text.isEmpty && _statusEmoji.isEmpty
+        ? null
+        : UserStatus(emoji: _statusEmoji, text: text, expiresTs: _statusExpires);
   }
 
   /// The edits that differ from what's saved.
@@ -179,7 +219,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
         if (_decoration != saved.avatarDecoration) ProfileEdit.avatarDecoration(_decoration),
         if (_nameplate != saved.nameplate) ProfileEdit.nameplate(_nameplate),
         if (_nameColor != saved.nameColor) ProfileEdit.nameColor(_nameColor),
-        if (status?.emoji != saved.status?.emoji || status?.text != saved.status?.text) ProfileEdit.status(status),
+        if (status != saved.status) ProfileEdit.status(status),
       ],
     ];
   }
@@ -518,11 +558,42 @@ class _ProfileEditorState extends State<ProfileEditor> {
                 onPressed: () => setState(() {
                   _statusEmoji = '';
                   _statusText.clear();
+                  _statusExpires = null;
                 }),
                 icon: Icon(Icons.close_rounded, color: c.textMuted),
               ),
           ],
         ),
+        if (_status != null)
+          Row(
+            children: [
+              Text('Clear after', style: TextStyle(color: c.textMuted)),
+              const SizedBox(width: 12),
+              DropdownButton<Duration?>(
+                value: _statusExpires == null ? Duration.zero : null,
+                hint: Text(
+                  statusExpiry(DateTime.fromMillisecondsSinceEpoch(_statusExpires?.toInt() ?? 0), context),
+                  style: TextStyle(color: c.text),
+                ),
+                dropdownColor: c.panel,
+                items: [
+                  for (final (lasts, label) in statusLasts)
+                    DropdownMenuItem(
+                      value: lasts,
+                      child: Text(label, style: TextStyle(color: c.text)),
+                    ),
+                ],
+                onChanged: extras
+                    ? (lasts) => setState(() {
+                        _statusExpires = switch (lasts) {
+                          null || Duration.zero => null,
+                          final d => BigInt.from(statusClears(d).millisecondsSinceEpoch),
+                        };
+                      })
+                    : null,
+              ),
+            ],
+          ),
         label('ABOUT ME'),
         TextField(
           controller: _bio,

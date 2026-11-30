@@ -1326,15 +1326,22 @@ class UserStatus {
   final String emoji;
   final String text;
 
-  const UserStatus({required this.emoji, required this.text});
+  /// When it clears itself, in ms since the epoch.
+  final BigInt? expiresTs;
+
+  const UserStatus({required this.emoji, required this.text, this.expiresTs});
 
   @override
-  int get hashCode => emoji.hashCode ^ text.hashCode;
+  int get hashCode => emoji.hashCode ^ text.hashCode ^ expiresTs.hashCode;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is UserStatus && runtimeType == other.runtimeType && emoji == other.emoji && text == other.text;
+      other is UserStatus &&
+          runtimeType == other.runtimeType &&
+          emoji == other.emoji &&
+          text == other.text &&
+          expiresTs == other.expiresTs;
 }
 
 /// A server's tag we could wear, with the server's name.

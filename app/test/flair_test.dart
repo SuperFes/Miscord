@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/clock.dart';
 import 'package:miscord/src/media.dart';
 import 'package:miscord/src/profiles.dart';
 import 'package:miscord/src/rust/api/types.dart';
@@ -260,6 +261,36 @@ void main() {
     expect(client.edits, hasLength(2));
     expect(client.edits, contains(const ProfileEdit.themeColors(['#ff7a59', '#8e2de2'])));
     expect(client.edits, contains(const ProfileEdit.avatarDecoration('halo')));
+  });
+
+  testWidgets('a status can clear itself after a while', (tester) async {
+    tester.view.physicalSize = const Size(1100, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final now = DateTime(2026, 11, 26, 15, 20); // a Thursday
+    clock = () => now;
+    addTearDown(() => clock = DateTime.now);
+    final client = _EditingClient();
+    await tester.pumpWidget(_app(ProfileEditor(client: client)));
+    await tester.pump();
+    await tester.pump();
+
+    await tester.enterText(find.widgetWithText(TextField, 'What\'s up?'), 'lunch');
+    await tester.pump();
+    await tester.tap(find.text('Don\'t clear'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('1 hour').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Until 4:20 PM'), findsOneWidget);
+    await tester.tap(find.text('Save changes'));
+    await tester.pumpAndSettle();
+
+    final status = (client.edits.single as ProfileEdit_Status).field0!;
+    expect(status.text, 'lunch');
+    expect(status.expiresTs, BigInt.from(now.add(const Duration(hours: 1)).millisecondsSinceEpoch));
+    // Today and this week run to midnight, and to the end of Sunday.
+    expect(statusClears(const Duration(days: 1)), DateTime(2026, 11, 27));
+    expect(statusClears(const Duration(days: 7)), DateTime(2026, 11, 30));
   });
 
   testWidgets('the editor saves a nameplate', (tester) async {

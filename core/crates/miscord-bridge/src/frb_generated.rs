@@ -10108,9 +10108,11 @@ impl SseDecode for crate::api::types::UserStatus {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_emoji = <String>::sse_decode(deserializer);
         let mut var_text = <String>::sse_decode(deserializer);
+        let mut var_expiresTs = <Option<u64>>::sse_decode(deserializer);
         return crate::api::types::UserStatus {
             emoji: var_emoji,
             text: var_text,
+            expires_ts: var_expiresTs,
         };
     }
 }
@@ -12528,6 +12530,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::UserStatus {
         [
             self.emoji.into_into_dart().into_dart(),
             self.text.into_into_dart().into_dart(),
+            self.expires_ts.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -14339,6 +14342,7 @@ impl SseEncode for crate::api::types::UserStatus {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <String>::sse_encode(self.emoji, serializer);
         <String>::sse_encode(self.text, serializer);
+        <Option<u64>>::sse_encode(self.expires_ts, serializer);
     }
 }
 

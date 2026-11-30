@@ -5894,8 +5894,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   UserStatus dco_decode_user_status(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return UserStatus(emoji: dco_decode_String(arr[0]), text: dco_decode_String(arr[1]));
+    if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return UserStatus(
+      emoji: dco_decode_String(arr[0]),
+      text: dco_decode_String(arr[1]),
+      expiresTs: dco_decode_opt_box_autoadd_u_64(arr[2]),
+    );
   }
 
   @protected
@@ -7865,7 +7869,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_emoji = sse_decode_String(deserializer);
     var var_text = sse_decode_String(deserializer);
-    return UserStatus(emoji: var_emoji, text: var_text);
+    var var_expiresTs = sse_decode_opt_box_autoadd_u_64(deserializer);
+    return UserStatus(emoji: var_emoji, text: var_text, expiresTs: var_expiresTs);
   }
 
   @protected
@@ -9528,6 +9533,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.emoji, serializer);
     sse_encode_String(self.text, serializer);
+    sse_encode_opt_box_autoadd_u_64(self.expiresTs, serializer);
   }
 
   @protected

@@ -540,7 +540,7 @@ async fn profile_card_fields_round_trip() {
     session.edit_profile(ProfileEdit::Pronouns(Some("they/them".into()))).await.unwrap();
     session.edit_profile(ProfileEdit::Bio(Some("Builds chat apps.".into()))).await.unwrap();
     session.edit_profile(ProfileEdit::AccentColor(Some("#FF8800".into()))).await.unwrap();
-    session.edit_profile(ProfileEdit::Status(Some(Status { emoji: "🎮".into(), text: "raiding".into() }))).await.unwrap();
+    session.edit_profile(ProfileEdit::Status(Some(Status { emoji: "🎮".into(), text: "raiding".into(), expires_ts: None }))).await.unwrap();
     let gold = NameColor { on_dark: Some("#FFD866".into()), on_light: Some("#8a6100".into()) };
     session.edit_profile(ProfileEdit::NameColor(Some(gold))).await.unwrap();
     session.edit_profile(ProfileEdit::Nameplate(Some("tide".into()))).await.unwrap();
@@ -558,7 +558,7 @@ async fn profile_card_fields_round_trip() {
     assert_eq!(card.pronouns.as_deref(), Some("they/them"));
     assert_eq!(card.bio.as_deref(), Some("Builds chat apps."));
     assert_eq!(card.accent_color.as_deref(), Some("#ff8800"));
-    assert_eq!(card.status, Some(Status { emoji: "🎮".into(), text: "raiding".into() }));
+    assert_eq!(card.status, Some(Status { emoji: "🎮".into(), text: "raiding".into(), expires_ts: None }));
     assert!(card.banner_url.as_deref().is_some_and(|u| u.starts_with("mxc://")));
     assert!(card.avatar_url.is_some());
     assert_eq!(card.name_color.and_then(|n| n.on_dark).as_deref(), Some("#ffd866"));
@@ -583,6 +583,18 @@ async fn profile_card_fields_round_trip() {
     let card = viewer.user_card(me.user_id().unwrap().as_str()).await.unwrap();
     assert_eq!((card.bio, card.status, card.banner_url, card.pronouns), (None, None, None, None));
     assert_eq!((card.name_color, card.nameplate), (None, None));
+
+    // A status with a time limit is gone once it's up, and cleared off the
+    // server for clients that don't know the limit.
+    let now: u64 = matrix_sdk::ruma::MilliSecondsSinceUnixEpoch::now().get().into();
+    let brb = Status { emoji: "☕".into(), text: "brb".into(), expires_ts: Some(now + 2_000) };
+    session.edit_profile(ProfileEdit::Status(Some(brb.clone()))).await.unwrap();
+    assert_eq!(viewer.user_card(me.user_id().unwrap().as_str()).await.unwrap().status, Some(brb));
+    assert_eq!(miscord_core::profiles::clear_expired_status(&me).await.unwrap(), Some(now + 2_000));
+    tokio::time::sleep(Duration::from_millis(2_500)).await;
+    assert_eq!(viewer.user_card(me.user_id().unwrap().as_str()).await.unwrap().status, None);
+    assert_eq!(miscord_core::profiles::clear_expired_status(&me).await.unwrap(), None);
+    assert!(me.account().fetch_user_profile().await.unwrap().get("org.matrix.msc4426.status").is_none());
 }
 
 /// Profiles older Miscords saved under `com.miscord.*` names move to the

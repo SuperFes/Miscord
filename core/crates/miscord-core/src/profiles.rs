@@ -84,6 +84,14 @@ pub const BIO_MAX: usize = 400;
 pub struct Status {
     pub emoji: String,
     pub text: String,
+    /// When it clears itself (ms since the epoch), as Discord's can; MSC4426
+    /// has no such field, so it's ours, beside the proposal's.
+    #[serde(rename = "com.miscord.expires_ts", default, skip_serializing_if = "Option::is_none")]
+    pub expires_ts: Option<u64>,
+}
+
+fn now_ms() -> u64 {
+    matrix_sdk::ruma::MilliSecondsSinceUnixEpoch::now().get().into()
 }
 
 pub use miscord_model::members::NameColor;
@@ -514,8 +522,10 @@ pub fn card(user_id: &str, get: impl Fn(&str) -> Option<Value>) -> UserCard {
         .map(|s| Status {
             emoji: s.emoji.trim().to_owned(),
             text: s.text.trim().to_owned(),
+            expires_ts: s.expires_ts,
         })
-        .filter(|s| !s.emoji.is_empty() || !s.text.is_empty());
+        .filter(|s| !s.emoji.is_empty() || !s.text.is_empty())
+        .filter(|s| s.expires_ts.is_none_or(|t| t > now_ms()));
     let time_zone = text(get(TIME_ZONE).as_ref());
     UserCard {
         user_id: user_id.to_owned(),
@@ -540,6 +550,24 @@ pub fn card(user_id: &str, get: impl Fn(&str) -> Option<Value>) -> UserCard {
 pub async fn fetch(client: &Client, user_id: &UserId) -> Result<UserCard> {
     let profile = client.account().fetch_user_profile_of(user_id).await?;
     Ok(card(user_id.as_str(), |field| profile.get(field).cloned()))
+}
+
+/// Clears our status if its time is up, so clients that don't know the
+/// expiry stop showing it too. Returns when the status there now clears.
+pub async fn clear_expired_status(client: &Client) -> Result<Option<u64>> {
+    let Some(me) = client.user_id().map(|u| u.to_owned()) else { return Ok(None) };
+    let profile = client.account().fetch_user_profile_of(&me).await?;
+    let expires = STATUS
+        .read(&|field| profile.get(field).cloned())
+        .and_then(|v| serde_json::from_value::<Status>(v).ok())
+        .and_then(|s| s.expires_ts);
+    match expires {
+        Some(t) if t <= now_ms() => {
+            set_field(client, &STATUS, None).await?;
+            Ok(None)
+        }
+        other => Ok(other),
+    }
 }
 
 /// Whether the server lets us set our own extended fields.
@@ -651,6 +679,7 @@ pub async fn edit(client: &Client, edit: ProfileEdit) -> Result<()> {
                 .map(|s| Status {
                     emoji: s.emoji.trim().to_owned(),
                     text: s.text.trim().to_owned(),
+                    expires_ts: s.expires_ts,
                 })
                 .filter(|s| !s.emoji.is_empty() || !s.text.is_empty());
             let value = status
@@ -818,7 +847,8 @@ mod tests {
             c.status,
             Some(Status {
                 emoji: "🎮".into(),
-                text: "raiding".into()
+                text: "raiding".into(),
+                expires_ts: None
             })
         );
         let offset = c.utc_offset_minutes.unwrap();
@@ -864,6 +894,16 @@ mod tests {
             "gay.fomx.biography": { "m.text": [{ "body": "hello<br/>a &amp; b<ul><li>cats</li></ul>", "mimetype": "text/html" }] },
         }));
         assert_eq!(c.bio.as_deref(), Some("hello\na & b\ncats"));
+    }
+
+    #[test]
+    fn a_status_past_its_time_is_gone() {
+        let status = |expires: u64| {
+            from(json!({ "m.status": { "emoji": "🌴", "text": "away", "com.miscord.expires_ts": expires } })).status
+        };
+        let now = now_ms();
+        assert_eq!(status(now - 1000), None);
+        assert_eq!(status(now + 60_000).and_then(|s| s.expires_ts), Some(now + 60_000));
     }
 
     #[test]
