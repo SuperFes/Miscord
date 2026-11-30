@@ -22,6 +22,7 @@ import 'package:miscord/src/media.dart';
 import 'package:miscord/src/session_store.dart';
 import 'package:miscord/src/background.dart' show Delivery;
 import 'package:miscord/src/rust/api/auth.dart' show LoginOptions;
+import 'package:miscord/src/rust/api/calls.dart';
 import 'package:miscord/src/screens/discover_screen.dart';
 import 'package:miscord/src/screens/emoji_manager.dart';
 import 'package:miscord/src/screens/home_screen.dart';
@@ -31,6 +32,8 @@ import 'package:miscord/src/screens/roles_screen.dart';
 import 'package:miscord/src/screens/room_settings.dart';
 import 'package:miscord/src/screens/sessions_screen.dart';
 import 'package:miscord/src/screens/settings_screen.dart';
+import 'package:miscord/src/screens/voice_settings.dart';
+import 'package:miscord/src/voice.dart';
 import 'package:miscord/src/timeline/composer.dart';
 import 'package:miscord/src/profiles.dart';
 import 'package:miscord/src/widgets/server_profile.dart';
@@ -656,6 +659,23 @@ void main() {
     await _render(tester, const Size(1440, 900), 'home_desktop.png');
   });
 
+  testWidgets('desktop: in a voice channel, someone speaking', (tester) async {
+    final client = FakeClient()
+      ..calls = const [
+        RoomCall(roomId: '!hangout', userIds: ['@kai:example.org', '@lena:example.org', me]),
+      ];
+    await _render(
+      tester,
+      const Size(1440, 900),
+      'voice_desktop.png',
+      client: client,
+      then: (tester) async {
+        await tester.tap(find.text('Hacking Hangout'));
+      },
+    );
+    expect(client.joinedCalls, ['!hangout']);
+  });
+
   for (final shape in [ShapeStyle.round, ShapeStyle.squircle, ShapeStyle.clipped, ShapeStyle.sharp]) {
     testWidgets('desktop in ${shape.name} shapes', (tester) async {
       await _render(tester, const Size(1440, 900), 'shapes_${shape.name}.png', shape: shape);
@@ -734,6 +754,43 @@ void main() {
     });
     await tester.pump();
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/settings_appearance.png'));
+  });
+
+  testWidgets('settings: voice and audio, manual sensitivity', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'voice.settings': '{"auto_sensitivity": false, "threshold": -45, "input_volume": 1.1}',
+    });
+    tester.view.physicalSize = const Size(720, 1100);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final voice = Voice(_NoVoice(), ownId: me);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: _theme(ShapeStyle.rounded),
+        home: VoiceSettingsScreen(
+          voice: voice,
+          supported: true,
+          devices: () async => const AudioDevices(
+            inputs: [
+              AudioDevice(id: 'alsa_input.usb-blue', name: 'Blue Yeti'),
+              AudioDevice(id: 'alsa_input.pci-analog', name: 'Built-in Audio Analog Stereo'),
+            ],
+            outputs: [
+              AudioDevice(id: 'alsa_output.usb-headset', name: 'HyperX Cloud II'),
+              AudioDevice(id: 'alsa_output.pci-analog', name: 'Built-in Audio Analog Stereo'),
+            ],
+            defaultInput: 'alsa_input.usb-blue',
+            defaultOutput: 'alsa_output.usb-headset',
+          ),
+          listen: (settings, {required loopback}) => _SteadyMic(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/settings_voice.png'));
   });
 
   testWidgets('narrow desktop: member list collapses', (tester) async {
@@ -1014,4 +1071,46 @@ class _FixedIcon implements AppIconSetter {
 
   @override
   String? get caveat => null;
+}
+
+/// Calls that never connect, for the voice settings.
+class _NoVoice implements VoiceBackend {
+  @override
+  Stream<List<RoomCall>> watchCalls() => const Stream.empty();
+
+  @override
+  Stream<CallState> join(
+    String roomId,
+    VoiceSettings settings, {
+    required bool muted,
+    required bool deafened,
+    required List<PersonVolume> people,
+  }) => const Stream.empty();
+
+  @override
+  Future<void> leave() async {}
+
+  @override
+  void setMuted(bool muted) {}
+
+  @override
+  void setDeafened(bool deafened) {}
+
+  @override
+  void setPerson(PersonVolume person) {}
+
+  @override
+  Future<void> setSettings(VoiceSettings settings) async {}
+}
+
+/// A microphone hearing someone talk at a steady level.
+class _SteadyMic implements MicListener {
+  @override
+  Stream<MicLevel> get levels => Stream.value(const MicLevel(dbfs: -28, speaking: true));
+
+  @override
+  void update(VoiceSettings settings) {}
+
+  @override
+  void stop() {}
 }

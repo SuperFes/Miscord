@@ -1,0 +1,600 @@
+//! Voice for Dart: who's in each call, being in one, and the sound settings.
+//!
+//! One call at a time, as in Discord: joining another leaves the first.
+
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, LazyLock, Mutex};
+use std::time::Duration;
+
+use flutter_rust_bridge::frb;
+use miscord_core::audio::{InputSettings, Level, Sensitivity};
+use miscord_core::calls::Call;
+#[cfg(target_os = "linux")]
+use miscord_core::calls::CallAudio;
+
+use crate::api::client::{on_runtime, MiscordClient, RUNTIME};
+use crate::frb_generated::StreamSink;
+
+/// The people in one room's call.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RoomCall {
+    pub room_id: String,
+    /// The earliest to join first.
+    pub user_ids: Vec<String>,
+}
+
+/// A microphone or a speaker.
+#[derive(Debug, Clone)]
+pub struct AudioDevice {
+    pub id: String,
+    pub name: String,
+}
+
+/// What there is to pick from, and what the system picks by default.
+#[derive(Debug, Clone, Default)]
+pub struct AudioDevices {
+    pub inputs: Vec<AudioDevice>,
+    pub outputs: Vec<AudioDevice>,
+    pub default_input: Option<String>,
+    pub default_output: Option<String>,
+}
+
+/// Settings → Voice & Audio.
+#[derive(Debug, Clone)]
+pub struct VoiceSettings {
+    /// None for the system's default.
+    pub input_device: Option<String>,
+    pub output_device: Option<String>,
+    /// 0 to 2; 1 is as it comes.
+    pub input_volume: f32,
+    pub output_volume: f32,
+    pub noise_suppression: bool,
+    /// Takes out rumble and breath pops below the voice.
+    pub high_pass: bool,
+    /// Voice detection decides when we're speaking; otherwise [threshold].
+    pub auto_sensitivity: bool,
+    /// dBFS, −100 to 0.
+    pub threshold: f32,
+}
+
+impl VoiceSettings {
+    fn input(&self, muted: bool) -> InputSettings {
+        InputSettings {
+            gain: self.input_volume.clamp(0.0, 2.0),
+            noise_suppression: self.noise_suppression,
+            high_pass: self.high_pass,
+            sensitivity: if self.auto_sensitivity {
+                Sensitivity::Auto
+            } else {
+                Sensitivity::Threshold(self.threshold)
+            },
+            muted,
+        }
+    }
+}
+
+/// How loud someone is for us.
+#[derive(Debug, Clone)]
+pub struct PersonVolume {
+    pub user_id: String,
+    /// 0 to 2.
+    pub volume: f32,
+    /// Muted for us alone.
+    pub muted: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CallPhase {
+    Connecting,
+    Connected,
+    /// The connection dropped; LiveKit is getting it back.
+    Reconnecting,
+    Ended,
+    Failed,
+}
+
+/// Someone else in the call.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CallParticipant {
+    pub user_id: String,
+    /// Their device's place in the call; someone can be in twice.
+    pub participant: String,
+    pub speaking: bool,
+    /// Their microphone is off.
+    pub muted: bool,
+}
+
+/// The call we're in, as it is now.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CallState {
+    pub room_id: String,
+    pub phase: CallPhase,
+    /// Why it failed, or what's wrong with the sound.
+    pub message: Option<String>,
+    /// Media is end-to-end encrypted.
+    pub encrypted: bool,
+    /// Our microphone and speakers are running.
+    pub audio: bool,
+    pub muted: bool,
+    pub deafened: bool,
+    /// We're speaking, as far as the gate is concerned.
+    pub speaking: bool,
+    /// Our microphone's level after processing, dBFS.
+    pub level: f32,
+    pub participants: Vec<CallParticipant>,
+}
+
+/// What the microphone sounds like, for a meter.
+#[derive(Debug, Clone, Copy)]
+pub struct MicLevel {
+    pub dbfs: f32,
+    pub speaking: bool,
+}
+
+impl From<Level> for MicLevel {
+    fn from(l: Level) -> Self {
+        Self {
+            dbfs: l.dbfs,
+            speaking: l.speaking,
+        }
+    }
+}
+
+/// How often the call's state is looked at for the UI.
+const STATE_EVERY: Duration = Duration::from_millis(100);
+
+/// The call we're in.
+struct Active {
+    call: Arc<Call>,
+    #[cfg(target_os = "linux")]
+    audio: Option<CallAudio>,
+    settings: VoiceSettings,
+    people: HashMap<String, PersonVolume>,
+    muted: bool,
+    deafened: bool,
+    audio_error: Option<String>,
+    sink: StreamSink<CallState>,
+    pump: tokio::task::JoinHandle<()>,
+}
+
+static ACTIVE: LazyLock<Mutex<Option<Active>>> = LazyLock::new(Default::default);
+
+/// Bumped by every join and leave, so a join that finishes after it was
+/// overtaken leaves again.
+static GENERATION: AtomicU64 = AtomicU64::new(0);
+
+fn ended(sink: &StreamSink<CallState>, room_id: &str, phase: CallPhase, message: Option<String>) {
+    let _ = sink.add(CallState {
+        room_id: room_id.to_owned(),
+        phase,
+        message,
+        encrypted: false,
+        audio: false,
+        muted: false,
+        deafened: false,
+        speaking: false,
+        level: -100.0,
+        participants: Vec::new(),
+    });
+}
+
+/// Hangs up `active`.
+async fn hang_up(active: Active) {
+    active.pump.abort();
+    #[cfg(target_os = "linux")]
+    if let Some(audio) = active.audio {
+        audio.stop(&active.call).await;
+    }
+    let room_id = active.call.room_id();
+    match Arc::try_unwrap(active.call) {
+        Ok(call) => {
+            if let Err(e) = call.leave().await {
+                tracing_warn(&format!("couldn't leave the call cleanly: {e}"));
+            }
+        }
+        Err(_) => tracing_warn("the call was still in use when leaving"),
+    }
+    ended(&active.sink, &room_id, CallPhase::Ended, None);
+}
+
+fn tracing_warn(message: &str) {
+    eprintln!("miscord calls: {message}");
+}
+
+/// Starts sound for `active`'s call with its settings.
+#[cfg(target_os = "linux")]
+async fn start_audio(
+    call: &Call,
+    settings: &VoiceSettings,
+    muted: bool,
+    deafened: bool,
+    people: &HashMap<String, PersonVolume>,
+) -> Result<CallAudio, String> {
+    let audio = call
+        .start_audio(
+            settings.input_device.as_deref(),
+            settings.output_device.as_deref(),
+            settings.input(muted || deafened),
+        )
+        .await
+        .map_err(|e| e.to_string())?;
+    audio.set_muted(muted || deafened);
+    {
+        let mut mixer = audio.mixer.lock().unwrap();
+        mixer.volume = settings.output_volume.clamp(0.0, 2.0);
+        mixer.deafened = deafened;
+        for person in people.values() {
+            mixer.set_gain(&person.user_id, person.volume);
+            mixer.set_muted(&person.user_id, person.muted);
+        }
+    }
+    Ok(audio)
+}
+
+/// The call's state, from LiveKit and our microphone.
+fn state_of(active: &Active) -> CallState {
+    use miscord_core::audio::user_of;
+    use miscord_core::calls::Connection;
+    let phase = match active.call.connection() {
+        Connection::Connected => CallPhase::Connected,
+        Connection::Reconnecting => CallPhase::Reconnecting,
+        Connection::Disconnected => CallPhase::Ended,
+    };
+    let participants = active
+        .call
+        .participants()
+        .into_iter()
+        .map(|p| CallParticipant {
+            user_id: user_of(&p.identity).to_owned(),
+            participant: p.identity,
+            speaking: p.speaking,
+            muted: p.muted,
+        })
+        .collect();
+    #[cfg(target_os = "linux")]
+    let (audio, level) = match &active.audio {
+        Some(audio) => (true, *audio.level.borrow()),
+        None => (
+            false,
+            Level {
+                dbfs: -100.0,
+                speaking: false,
+            },
+        ),
+    };
+    #[cfg(not(target_os = "linux"))]
+    let (audio, level) = (
+        false,
+        Level {
+            dbfs: -100.0,
+            speaking: false,
+        },
+    );
+    let muted = active.muted || active.deafened;
+    CallState {
+        room_id: active.call.room_id(),
+        phase,
+        message: active.audio_error.clone(),
+        encrypted: active.call.encrypted(),
+        audio,
+        muted: active.muted,
+        deafened: active.deafened,
+        speaking: !muted && level.speaking,
+        // Whole decibels: the meter doesn't need more, and the UI hears less.
+        level: level.dbfs.round(),
+        participants,
+    }
+}
+
+/// Sends the call's state whenever it changes, until the call ends.
+fn pump() -> tokio::task::JoinHandle<()> {
+    RUNTIME.spawn(async move {
+        let mut last: Option<CallState> = None;
+        loop {
+            tokio::time::sleep(STATE_EVERY).await;
+            let (state, sink) = {
+                let guard = ACTIVE.lock().unwrap();
+                let Some(active) = guard.as_ref() else { break };
+                (state_of(active), active.sink.clone())
+            };
+            if last.as_ref() != Some(&state) {
+                let gone = state.phase == CallPhase::Ended;
+                if sink.add(state.clone()).is_err() {
+                    break;
+                }
+                last = Some(state);
+                // LiveKit hung up on us: leave properly too.
+                if gone {
+                    let active = ACTIVE.lock().unwrap().take();
+                    if let Some(active) = active {
+                        GENERATION.fetch_add(1, Ordering::SeqCst);
+                        hang_up(active).await;
+                    }
+                    break;
+                }
+            }
+        }
+    })
+}
+
+impl MiscordClient {
+    /// Stream who's in each room's call: everything now, then every change.
+    #[frb(sync)]
+    pub fn watch_calls(&self, sink: StreamSink<Vec<RoomCall>>) {
+        let mut rx = self.session().calls();
+        RUNTIME.spawn(async move {
+            loop {
+                let calls: Vec<RoomCall> = rx
+                    .borrow_and_update()
+                    .iter()
+                    .map(|(room_id, user_ids)| RoomCall {
+                        room_id: room_id.clone(),
+                        user_ids: user_ids.clone(),
+                    })
+                    .collect();
+                if sink.add(calls).is_err() || rx.changed().await.is_err() {
+                    break;
+                }
+            }
+        });
+    }
+
+    /// Joins the call in `room_id`, leaving any other first, and streams
+    /// its state until it ends.
+    #[frb(sync)]
+    pub fn join_call(
+        &self,
+        room_id: String,
+        settings: VoiceSettings,
+        muted: bool,
+        deafened: bool,
+        people: Vec<PersonVolume>,
+        sink: StreamSink<CallState>,
+    ) {
+        let session = self.session();
+        let generation = GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
+        let previous = ACTIVE.lock().unwrap().take();
+        RUNTIME.spawn(async move {
+            if let Some(previous) = previous {
+                hang_up(previous).await;
+            }
+            let _ = sink.add(CallState {
+                room_id: room_id.clone(),
+                phase: CallPhase::Connecting,
+                message: None,
+                encrypted: false,
+                audio: false,
+                muted,
+                deafened,
+                speaking: false,
+                level: -100.0,
+                participants: Vec::new(),
+            });
+            let call = match session.join_call(&room_id).await {
+                Ok(call) => Arc::new(call),
+                Err(e) => return ended(&sink, &room_id, CallPhase::Failed, Some(e.to_string())),
+            };
+            let people: HashMap<String, PersonVolume> = people.into_iter().map(|p| (p.user_id.clone(), p)).collect();
+            #[cfg(target_os = "linux")]
+            let (audio, audio_error) = match start_audio(&call, &settings, muted, deafened, &people).await {
+                Ok(audio) => (Some(audio), None),
+                Err(e) => (None, Some(format!("No sound: {e}"))),
+            };
+            #[cfg(not(target_os = "linux"))]
+            let audio_error = Some("Voice isn't available on this device yet".to_owned());
+            let active = Active {
+                call,
+                #[cfg(target_os = "linux")]
+                audio,
+                settings,
+                people,
+                muted,
+                deafened,
+                audio_error,
+                sink,
+                pump: pump(),
+            };
+            // Left, or joined elsewhere, while this was connecting.
+            if GENERATION.load(Ordering::SeqCst) != generation {
+                return hang_up(active).await;
+            }
+            *ACTIVE.lock().unwrap() = Some(active);
+        });
+    }
+
+    /// Leaves the call we're in.
+    pub async fn leave_call(&self) {
+        GENERATION.fetch_add(1, Ordering::SeqCst);
+        let active = ACTIVE.lock().unwrap().take();
+        if let Some(active) = active {
+            on_runtime(hang_up(active)).await;
+        }
+    }
+
+    /// Mutes our microphone in the call.
+    #[frb(sync)]
+    pub fn set_call_muted(&self, muted: bool) {
+        if let Some(active) = ACTIVE.lock().unwrap().as_mut() {
+            active.muted = muted;
+            #[cfg(target_os = "linux")]
+            if let Some(audio) = &active.audio {
+                audio.set_muted(muted || active.deafened);
+            }
+        }
+    }
+
+    /// Deafens: nobody is heard, and our microphone is off too.
+    #[frb(sync)]
+    pub fn set_call_deafened(&self, deafened: bool) {
+        if let Some(active) = ACTIVE.lock().unwrap().as_mut() {
+            active.deafened = deafened;
+            #[cfg(target_os = "linux")]
+            if let Some(audio) = &active.audio {
+                audio.mixer.lock().unwrap().deafened = deafened;
+                audio.set_muted(active.muted || deafened);
+            }
+        }
+    }
+
+    /// How loud `person` is for us, in the call now and when they come back.
+    #[frb(sync)]
+    pub fn set_person_volume(&self, person: PersonVolume) {
+        if let Some(active) = ACTIVE.lock().unwrap().as_mut() {
+            #[cfg(target_os = "linux")]
+            if let Some(audio) = &active.audio {
+                let mut mixer = audio.mixer.lock().unwrap();
+                mixer.set_gain(&person.user_id, person.volume);
+                mixer.set_muted(&person.user_id, person.muted);
+            }
+            active.people.insert(person.user_id.clone(), person);
+        }
+    }
+
+    /// Changes the sound settings in the call; a new device restarts the sound.
+    pub async fn set_call_voice_settings(&self, settings: VoiceSettings) {
+        let restart = {
+            let mut guard = ACTIVE.lock().unwrap();
+            let Some(active) = guard.as_mut() else { return };
+            let devices_changed = active.settings.input_device != settings.input_device
+                || active.settings.output_device != settings.output_device;
+            #[cfg(target_os = "linux")]
+            if let Some(audio) = &active.audio {
+                let muted = active.muted || active.deafened;
+                *audio.input.lock().unwrap() = settings.input(muted);
+                audio.mixer.lock().unwrap().volume = settings.output_volume.clamp(0.0, 2.0);
+            }
+            active.settings = settings.clone();
+            devices_changed
+        };
+        #[cfg(target_os = "linux")]
+        if restart {
+            on_runtime(async move {
+                let (call, old, muted, deafened, people) = {
+                    let mut guard = ACTIVE.lock().unwrap();
+                    let Some(active) = guard.as_mut() else { return };
+                    (
+                        active.call.clone(),
+                        active.audio.take(),
+                        active.muted,
+                        active.deafened,
+                        active.people.clone(),
+                    )
+                };
+                if let Some(old) = old {
+                    old.stop(&call).await;
+                }
+                let started = start_audio(&call, &settings, muted, deafened, &people).await;
+                let mut guard = ACTIVE.lock().unwrap();
+                let Some(active) = guard.as_mut() else { return };
+                // Still the same call.
+                if !Arc::ptr_eq(&active.call, &call) {
+                    return;
+                }
+                match started {
+                    Ok(audio) => {
+                        active.audio = Some(audio);
+                        active.audio_error = None;
+                    }
+                    Err(e) => active.audio_error = Some(format!("No sound: {e}")),
+                }
+            })
+            .await;
+        }
+        #[cfg(not(target_os = "linux"))]
+        let _ = restart;
+    }
+}
+
+/// The microphones and speakers there are.
+pub async fn audio_devices() -> anyhow::Result<AudioDevices> {
+    #[cfg(target_os = "linux")]
+    {
+        let found = tokio::task::spawn_blocking(miscord_core::audio_devices::devices).await??;
+        let convert = |d: Vec<miscord_core::audio_devices::Device>| {
+            d.into_iter().map(|d| AudioDevice { id: d.id, name: d.name }).collect()
+        };
+        Ok(AudioDevices {
+            inputs: convert(found.inputs),
+            outputs: convert(found.outputs),
+            default_input: found.default_input,
+            default_output: found.default_output,
+        })
+    }
+    #[cfg(not(target_os = "linux"))]
+    Ok(AudioDevices::default())
+}
+
+/// Trying the microphone in the settings.
+#[frb(opaque)]
+pub struct MicTest {
+    #[cfg(target_os = "linux")]
+    inner: Mutex<Option<miscord_core::calls::MicTest>>,
+}
+
+impl MicTest {
+    /// Starts listening with `settings`; with `loopback`, you hear
+    /// yourself as the others would.
+    #[frb(sync)]
+    pub fn start(settings: VoiceSettings, loopback: bool) -> anyhow::Result<MicTest> {
+        #[cfg(target_os = "linux")]
+        {
+            let test = miscord_core::calls::MicTest::start(
+                settings.input_device.as_deref(),
+                settings.output_device.as_deref(),
+                loopback,
+                settings.input(false),
+            )?;
+            Ok(MicTest {
+                inner: Mutex::new(Some(test)),
+            })
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            let _ = (settings, loopback);
+            anyhow::bail!("Voice isn't available on this device yet")
+        }
+    }
+
+    /// Stream the microphone's level, twenty times a second, until it stops.
+    #[frb(sync)]
+    pub fn levels(&self, sink: StreamSink<MicLevel>) {
+        #[cfg(target_os = "linux")]
+        if let Some(test) = self.inner.lock().unwrap().as_ref() {
+            let mut level = test.level.clone();
+            RUNTIME.spawn(async move {
+                let mut tick = tokio::time::interval(Duration::from_millis(50));
+                loop {
+                    tick.tick().await;
+                    if level.has_changed().is_err() {
+                        break;
+                    }
+                    let now: MicLevel = (*level.borrow_and_update()).into();
+                    if sink.add(now).is_err() {
+                        break;
+                    }
+                }
+            });
+        }
+        #[cfg(not(target_os = "linux"))]
+        let _ = sink;
+    }
+
+    /// Hear the difference as settings change.
+    #[frb(sync)]
+    pub fn set_settings(&self, settings: VoiceSettings) {
+        #[cfg(target_os = "linux")]
+        if let Some(test) = self.inner.lock().unwrap().as_ref() {
+            *test.input.lock().unwrap() = settings.input(false);
+        }
+        #[cfg(not(target_os = "linux"))]
+        let _ = settings;
+    }
+
+    /// Stops listening.
+    #[frb(sync)]
+    pub fn stop(&self) {
+        #[cfg(target_os = "linux")]
+        self.inner.lock().unwrap().take();
+    }
+}

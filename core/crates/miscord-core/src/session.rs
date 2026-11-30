@@ -264,6 +264,7 @@ pub struct Session {
     looks: Arc<crate::servers::LookCache>,
     roles: Arc<crate::roles::RolesCache>,
     super_reactions: broadcast::Sender<crate::super_reactions::SuperReaction>,
+    calls: watch::Sender<crate::calls::ActiveCalls>,
 }
 
 /// Shared with the notification handler, which outlives a borrow of the session.
@@ -444,6 +445,7 @@ impl Session {
                 mentions: Default::default(),
             }),
             super_reactions: broadcast::Sender::new(64),
+            calls: watch::Sender::default(),
             notification_handler: AtomicBool::new(false),
             syncing: AtomicBool::new(false),
             retry: tokio::sync::Notify::new(),
@@ -594,6 +596,16 @@ impl Session {
     }
 
     /// Super reactions as they arrive, ours included.
+    /// Who's in each room's call, kept current while sync runs.
+    pub fn calls(&self) -> watch::Receiver<crate::calls::ActiveCalls> {
+        self.calls.subscribe()
+    }
+
+    /// Joins the call in `room_id`: a voice channel's, or a DM's.
+    pub async fn join_call(&self, room_id: &str) -> Result<crate::calls::Call> {
+        crate::calls::Call::join(&self.joined_room(room_id)?).await
+    }
+
     pub fn super_reactions(&self) -> broadcast::Receiver<crate::super_reactions::SuperReaction> {
         self.super_reactions.subscribe()
     }
@@ -975,6 +987,7 @@ impl Session {
         tokio::select! {
             result = self.sync_inner(&backoff, &on_state) => result,
             () = self.follow_presence() => Ok(()),
+            () = crate::calls::follow(self.client.clone(), self.calls.clone()) => Ok(()),
         }
     }
 

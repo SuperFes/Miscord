@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../voice.dart';
+import 'voice_widgets.dart' show voicePanelSpace;
 import '../media.dart';
 import '../presence.dart';
 import '../rust/api/types.dart';
@@ -69,7 +71,12 @@ class HomeList extends StatelessWidget {
         _FindBar(onTap: onFind ?? onNewMessage),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(8, 0, 8, 88),
+            padding: EdgeInsets.fromLTRB(
+              8,
+              0,
+              8,
+              88 + (VoiceScope.maybeOf(context)?.state == null ? 0 : voicePanelSpace),
+            ),
             children: [
               if (onMentions case final onMentions?)
                 Padding(

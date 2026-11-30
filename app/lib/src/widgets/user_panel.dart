@@ -9,6 +9,8 @@ import '../theme.dart';
 import 'avatar.dart';
 import 'decorations.dart';
 import 'profile_card.dart';
+import 'voice_widgets.dart';
+import '../voice.dart';
 
 /// The card at the bottom left: who you're signed in as, and account actions.
 class UserPanel extends StatelessWidget {
@@ -139,6 +141,7 @@ class UserPanel extends StatelessWidget {
               ),
             ),
           ),
+          if (VoiceScope.maybeOf(context) case final voice?) VoiceButtons(voice: voice),
           MenuAnchor(
             alignmentOffset: const Offset(-160, 8),
             menuChildren: [

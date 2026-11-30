@@ -4,6 +4,7 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
+import 'calls.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
@@ -157,6 +158,16 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   Future<void> inviteToServer({required String serverId, required List<String> userIds});
 
+  /// Joins the call in `room_id`, leaving any other first, and streams
+  /// its state until it ends.
+  Stream<CallState> joinCall({
+    required String roomId,
+    required VoiceSettings settings,
+    required bool muted,
+    required bool deafened,
+    required List<PersonVolume> people,
+  });
+
   /// Who's asking to join a server.
   Future<List<JoinRequest>> joinRequests({required String serverId});
 
@@ -169,6 +180,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Asks to join a server that takes knocks.
   Future<void> knock({required String space, required List<String> via});
+
+  /// Leaves the call we're in.
+  Future<void> leaveCall();
 
   /// Leave a room, such as a group DM.
   Future<void> leaveRoom({required String roomId});
@@ -317,6 +331,15 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// while it's away.
   Future<void> setAway({required bool away});
 
+  /// Deafens: nobody is heard, and our microphone is off too.
+  void setCallDeafened({required bool deafened});
+
+  /// Mutes our microphone in the call.
+  void setCallMuted({required bool muted});
+
+  /// Changes the sound settings in the call; a new device restarts the sound.
+  Future<void> setCallVoiceSettings({required VoiceSettings settings});
+
   /// The default for DMs (`direct`) or group rooms and channels; mute
   /// means mentions only.
   Future<void> setDefaultNotifyLevel({required bool direct, required NotifyLevel level});
@@ -330,6 +353,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Link previews on or off in a room just for this user, or none to go
   /// by their settings and the room's.
   Future<void> setOwnLinkPreviews({required String roomId, bool? enabled});
+
+  /// How loud `person` is for us, in the call now and when they come back.
+  void setPersonVolume({required PersonVolume person});
 
   /// Pin a message, or with `pinned` false unpin it.
   Future<void> setPinned({required String roomId, required String eventId, required bool pinned});
@@ -440,6 +466,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   Future<UserCard> userCardIn({required String userId, required String serverId});
 
   String? userId();
+
+  /// Stream who's in each room's call: everything now, then every change.
+  Stream<List<RoomCall>> watchCalls();
 
   /// Stream messages that should notify, as they arrive while syncing.
   /// Catching up after startup doesn't notify; the unread counts show it.

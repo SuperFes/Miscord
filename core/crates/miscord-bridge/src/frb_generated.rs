@@ -28,6 +28,7 @@
 // Section: imports
 
 use crate::api::auth::*;
+use crate::api::calls::*;
 use crate::api::client::*;
 use crate::api::search::*;
 use crate::api::timeline::*;
@@ -43,7 +44,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1142737345;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1698159556;
 
 // Section: executor
 
@@ -104,6 +105,188 @@ fn wire__crate__api__search__MessageSearch_next_page_impl(
                     .await,
                 )
             }
+        },
+    )
+}
+fn wire__crate__api__calls__MicTest_levels_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "MicTest_levels",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MicTest>,
+            >>::sse_decode(&mut deserializer);
+            let api_sink = <StreamSink<
+                crate::api::calls::MicLevel,
+                flutter_rust_bridge::for_generated::SseCodec,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Ok::<_, ()>({
+                    crate::api::calls::MicTest::levels(&*api_that_guard, api_sink);
+                })?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__calls__MicTest_set_settings_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "MicTest_set_settings",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MicTest>,
+            >>::sse_decode(&mut deserializer);
+            let api_settings = <crate::api::calls::VoiceSettings>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Ok::<_, ()>({
+                    crate::api::calls::MicTest::set_settings(&*api_that_guard, api_settings);
+                })?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__calls__MicTest_start_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "MicTest_start",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_settings = <crate::api::calls::VoiceSettings>::sse_decode(&mut deserializer);
+            let api_loopback = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let output_ok = crate::api::calls::MicTest::start(api_settings, api_loopback)?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
+        },
+    )
+}
+fn wire__crate__api__calls__MicTest_stop_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "MicTest_stop",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MicTest>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Ok::<_, ()>({
+                    crate::api::calls::MicTest::stop(&*api_that_guard);
+                })?;
+                std::result::Result::Ok(output_ok)
+            })())
         },
     )
 }
@@ -1783,6 +1966,71 @@ fn wire__crate__api__client__MiscordClient_invite_to_server_impl(
         },
     )
 }
+fn wire__crate__api__client__MiscordClient_join_call_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "MiscordClient_join_call",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MiscordClient>,
+            >>::sse_decode(&mut deserializer);
+            let api_room_id = <String>::sse_decode(&mut deserializer);
+            let api_settings = <crate::api::calls::VoiceSettings>::sse_decode(&mut deserializer);
+            let api_muted = <bool>::sse_decode(&mut deserializer);
+            let api_deafened = <bool>::sse_decode(&mut deserializer);
+            let api_people = <Vec<crate::api::calls::PersonVolume>>::sse_decode(&mut deserializer);
+            let api_sink = <StreamSink<
+                crate::api::calls::CallState,
+                flutter_rust_bridge::for_generated::SseCodec,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Ok::<_, ()>({
+                    crate::api::client::MiscordClient::join_call(
+                        &*api_that_guard,
+                        api_room_id,
+                        api_settings,
+                        api_muted,
+                        api_deafened,
+                        api_people,
+                        api_sink,
+                    );
+                })?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__client__MiscordClient_join_requests_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -2021,6 +2269,63 @@ fn wire__crate__api__client__MiscordClient_knock_impl(
                             api_via,
                         )
                         .await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__client__MiscordClient_leave_call_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "MiscordClient_leave_call",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MiscordClient>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, ()>(
+                    (move || async move {
+                        let mut api_that_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_that, 0, false,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => {
+                                    api_that_guard =
+                                        Some(api_that.lockable_decode_async_ref().await)
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        let api_that_guard = api_that_guard.unwrap();
+                        let output_ok = Ok::<_, ()>({
+                            crate::api::client::MiscordClient::leave_call(&*api_that_guard).await;
+                        })?;
                         std::result::Result::Ok(output_ok)
                     })()
                     .await,
@@ -4522,6 +4827,169 @@ fn wire__crate__api__client__MiscordClient_set_away_impl(
         },
     )
 }
+fn wire__crate__api__client__MiscordClient_set_call_deafened_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "MiscordClient_set_call_deafened",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MiscordClient>,
+            >>::sse_decode(&mut deserializer);
+            let api_deafened = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Ok::<_, ()>({
+                    crate::api::client::MiscordClient::set_call_deafened(
+                        &*api_that_guard,
+                        api_deafened,
+                    );
+                })?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__client__MiscordClient_set_call_muted_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "MiscordClient_set_call_muted",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MiscordClient>,
+            >>::sse_decode(&mut deserializer);
+            let api_muted = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Ok::<_, ()>({
+                    crate::api::client::MiscordClient::set_call_muted(&*api_that_guard, api_muted);
+                })?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__client__MiscordClient_set_call_voice_settings_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "MiscordClient_set_call_voice_settings",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MiscordClient>,
+            >>::sse_decode(&mut deserializer);
+            let api_settings = <crate::api::calls::VoiceSettings>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, ()>(
+                    (move || async move {
+                        let mut api_that_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_that, 0, false,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => {
+                                    api_that_guard =
+                                        Some(api_that.lockable_decode_async_ref().await)
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        let api_that_guard = api_that_guard.unwrap();
+                        let output_ok = Ok::<_, ()>({
+                            crate::api::client::MiscordClient::set_call_voice_settings(
+                                &*api_that_guard,
+                                api_settings,
+                            )
+                            .await;
+                        })?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__client__MiscordClient_set_default_notify_level_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -4766,6 +5234,58 @@ fn wire__crate__api__client__MiscordClient_set_own_link_previews_impl(
                     .await,
                 )
             }
+        },
+    )
+}
+fn wire__crate__api__client__MiscordClient_set_person_volume_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "MiscordClient_set_person_volume",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MiscordClient>,
+            >>::sse_decode(&mut deserializer);
+            let api_person = <crate::api::calls::PersonVolume>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Ok::<_, ()>({
+                    crate::api::client::MiscordClient::set_person_volume(
+                        &*api_that_guard,
+                        api_person,
+                    );
+                })?;
+                std::result::Result::Ok(output_ok)
+            })())
         },
     )
 }
@@ -6525,6 +7045,58 @@ fn wire__crate__api__client__MiscordClient_user_id_impl(
                 let api_that_guard = api_that_guard.unwrap();
                 let output_ok =
                     Ok::<_, ()>(crate::api::client::MiscordClient::user_id(&*api_that_guard))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__client__MiscordClient_watch_calls_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "MiscordClient_watch_calls",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MiscordClient>,
+            >>::sse_decode(&mut deserializer);
+            let api_sink = <StreamSink<
+                Vec<crate::api::calls::RoomCall>,
+                flutter_rust_bridge::for_generated::SseCodec,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Ok::<_, ()>({
+                    crate::api::client::MiscordClient::watch_calls(&*api_that_guard, api_sink);
+                })?;
                 std::result::Result::Ok(output_ok)
             })())
         },
@@ -8595,6 +9167,73 @@ fn wire__crate__api__timeline__ThreadList_watch_impl(
         },
     )
 }
+fn wire__crate__api__calls__audio_devices_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "audio_devices",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::calls::audio_devices().await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__calls__audio_devices_default_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "audio_devices_default",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok = Ok::<_, ()>(crate::api::calls::AudioDevices::default())?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__client__forget_local_data_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -9307,6 +9946,9 @@ flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
     flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MessageSearch>
 );
 flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
+    flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MicTest>
+);
+flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
     flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MiscordClient>
 );
 flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
@@ -9337,6 +9979,16 @@ impl SseDecode for MessageSearch {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut inner = <RustOpaqueMoi<
             flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MessageSearch>,
+        >>::sse_decode(deserializer);
+        return flutter_rust_bridge::for_generated::rust_auto_opaque_decode_owned(inner);
+    }
+}
+
+impl SseDecode for MicTest {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <RustOpaqueMoi<
+            flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MicTest>,
         >>::sse_decode(deserializer);
         return flutter_rust_bridge::for_generated::rust_auto_opaque_decode_owned(inner);
     }
@@ -9410,6 +10062,14 @@ impl SseDecode
     }
 }
 
+impl SseDecode for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MicTest>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <usize>::sse_decode(deserializer);
+        return decode_rust_opaque_moi(inner);
+    }
+}
+
 impl SseDecode
     for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MiscordClient>>
 {
@@ -9461,6 +10121,16 @@ impl SseDecode
 }
 
 impl SseDecode
+    for StreamSink<crate::api::calls::CallState, flutter_rust_bridge::for_generated::SseCodec>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <String>::sse_decode(deserializer);
+        return StreamSink::deserialize(inner);
+    }
+}
+
+impl SseDecode
     for StreamSink<
         crate::api::types::DownloadProgress,
         flutter_rust_bridge::for_generated::SseCodec,
@@ -9474,6 +10144,16 @@ impl SseDecode
 }
 
 impl SseDecode for StreamSink<Vec<String>, flutter_rust_bridge::for_generated::SseCodec> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <String>::sse_decode(deserializer);
+        return StreamSink::deserialize(inner);
+    }
+}
+
+impl SseDecode
+    for StreamSink<Vec<crate::api::calls::RoomCall>, flutter_rust_bridge::for_generated::SseCodec>
+{
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut inner = <String>::sse_decode(deserializer);
@@ -9525,6 +10205,16 @@ impl SseDecode
         crate::api::types::MessageNotification,
         flutter_rust_bridge::for_generated::SseCodec,
     >
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <String>::sse_decode(deserializer);
+        return StreamSink::deserialize(inner);
+    }
+}
+
+impl SseDecode
+    for StreamSink<crate::api::calls::MicLevel, flutter_rust_bridge::for_generated::SseCodec>
 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -9627,10 +10317,98 @@ impl SseDecode for crate::api::types::Activity {
     }
 }
 
+impl SseDecode for crate::api::calls::AudioDevice {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <String>::sse_decode(deserializer);
+        let mut var_name = <String>::sse_decode(deserializer);
+        return crate::api::calls::AudioDevice {
+            id: var_id,
+            name: var_name,
+        };
+    }
+}
+
+impl SseDecode for crate::api::calls::AudioDevices {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_inputs = <Vec<crate::api::calls::AudioDevice>>::sse_decode(deserializer);
+        let mut var_outputs = <Vec<crate::api::calls::AudioDevice>>::sse_decode(deserializer);
+        let mut var_defaultInput = <Option<String>>::sse_decode(deserializer);
+        let mut var_defaultOutput = <Option<String>>::sse_decode(deserializer);
+        return crate::api::calls::AudioDevices {
+            inputs: var_inputs,
+            outputs: var_outputs,
+            default_input: var_defaultInput,
+            default_output: var_defaultOutput,
+        };
+    }
+}
+
 impl SseDecode for bool {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         deserializer.cursor.read_u8().unwrap() != 0
+    }
+}
+
+impl SseDecode for crate::api::calls::CallParticipant {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_userId = <String>::sse_decode(deserializer);
+        let mut var_participant = <String>::sse_decode(deserializer);
+        let mut var_speaking = <bool>::sse_decode(deserializer);
+        let mut var_muted = <bool>::sse_decode(deserializer);
+        return crate::api::calls::CallParticipant {
+            user_id: var_userId,
+            participant: var_participant,
+            speaking: var_speaking,
+            muted: var_muted,
+        };
+    }
+}
+
+impl SseDecode for crate::api::calls::CallPhase {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::calls::CallPhase::Connecting,
+            1 => crate::api::calls::CallPhase::Connected,
+            2 => crate::api::calls::CallPhase::Reconnecting,
+            3 => crate::api::calls::CallPhase::Ended,
+            4 => crate::api::calls::CallPhase::Failed,
+            _ => unreachable!("Invalid variant for CallPhase: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::calls::CallState {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_roomId = <String>::sse_decode(deserializer);
+        let mut var_phase = <crate::api::calls::CallPhase>::sse_decode(deserializer);
+        let mut var_message = <Option<String>>::sse_decode(deserializer);
+        let mut var_encrypted = <bool>::sse_decode(deserializer);
+        let mut var_audio = <bool>::sse_decode(deserializer);
+        let mut var_muted = <bool>::sse_decode(deserializer);
+        let mut var_deafened = <bool>::sse_decode(deserializer);
+        let mut var_speaking = <bool>::sse_decode(deserializer);
+        let mut var_level = <f32>::sse_decode(deserializer);
+        let mut var_participants =
+            <Vec<crate::api::calls::CallParticipant>>::sse_decode(deserializer);
+        return crate::api::calls::CallState {
+            room_id: var_roomId,
+            phase: var_phase,
+            message: var_message,
+            encrypted: var_encrypted,
+            audio: var_audio,
+            muted: var_muted,
+            deafened: var_deafened,
+            speaking: var_speaking,
+            level: var_level,
+            participants: var_participants,
+        };
     }
 }
 
@@ -9881,6 +10659,13 @@ impl SseDecode for crate::api::timeline_types::EventEntry {
     }
 }
 
+impl SseDecode for f32 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_f32::<NativeEndian>().unwrap()
+    }
+}
+
 impl SseDecode for i32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -10055,6 +10840,18 @@ impl SseDecode for Vec<String> {
     }
 }
 
+impl SseDecode for Vec<crate::api::calls::AudioDevice> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::calls::AudioDevice>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<bool> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -10062,6 +10859,20 @@ impl SseDecode for Vec<bool> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<bool>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::calls::CallParticipant> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::calls::CallParticipant>::sse_decode(
+                deserializer,
+            ));
         }
         return ans_;
     }
@@ -10241,6 +11052,18 @@ impl SseDecode for Vec<crate::api::types::Permission> {
     }
 }
 
+impl SseDecode for Vec<crate::api::calls::PersonVolume> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::calls::PersonVolume>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::auth::Policy> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -10310,6 +11133,18 @@ impl SseDecode for Vec<(String, String)> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<(String, String)>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::calls::RoomCall> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::calls::RoomCall>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -10563,6 +11398,18 @@ impl SseDecode for crate::api::types::MessageNotification {
             timestamp: var_timestamp,
             thread_root: var_threadRoot,
             server_name: var_serverName,
+        };
+    }
+}
+
+impl SseDecode for crate::api::calls::MicLevel {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_dbfs = <f32>::sse_decode(deserializer);
+        let mut var_speaking = <bool>::sse_decode(deserializer);
+        return crate::api::calls::MicLevel {
+            dbfs: var_dbfs,
+            speaking: var_speaking,
         };
     }
 }
@@ -10905,6 +11752,20 @@ impl SseDecode for crate::api::types::Permission {
     }
 }
 
+impl SseDecode for crate::api::calls::PersonVolume {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_userId = <String>::sse_decode(deserializer);
+        let mut var_volume = <f32>::sse_decode(deserializer);
+        let mut var_muted = <bool>::sse_decode(deserializer);
+        return crate::api::calls::PersonVolume {
+            user_id: var_userId,
+            volume: var_volume,
+            muted: var_muted,
+        };
+    }
+}
+
 impl SseDecode for crate::api::auth::Policy {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -11158,6 +12019,18 @@ impl SseDecode for crate::api::timeline_types::ReplyPreview {
             sender: var_sender,
             sender_name: var_senderName,
             body: var_body,
+        };
+    }
+}
+
+impl SseDecode for crate::api::calls::RoomCall {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_roomId = <String>::sse_decode(deserializer);
+        let mut var_userIds = <Vec<String>>::sse_decode(deserializer);
+        return crate::api::calls::RoomCall {
+            room_id: var_roomId,
+            user_ids: var_userIds,
         };
     }
 }
@@ -11904,6 +12777,30 @@ impl SseDecode for crate::api::timeline_types::VideoDetails {
     }
 }
 
+impl SseDecode for crate::api::calls::VoiceSettings {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_inputDevice = <Option<String>>::sse_decode(deserializer);
+        let mut var_outputDevice = <Option<String>>::sse_decode(deserializer);
+        let mut var_inputVolume = <f32>::sse_decode(deserializer);
+        let mut var_outputVolume = <f32>::sse_decode(deserializer);
+        let mut var_noiseSuppression = <bool>::sse_decode(deserializer);
+        let mut var_highPass = <bool>::sse_decode(deserializer);
+        let mut var_autoSensitivity = <bool>::sse_decode(deserializer);
+        let mut var_threshold = <f32>::sse_decode(deserializer);
+        return crate::api::calls::VoiceSettings {
+            input_device: var_inputDevice,
+            output_device: var_outputDevice,
+            input_volume: var_inputVolume,
+            output_volume: var_outputVolume,
+            noise_suppression: var_noiseSuppression,
+            high_pass: var_highPass,
+            auto_sensitivity: var_autoSensitivity,
+            threshold: var_threshold,
+        };
+    }
+}
+
 impl SseDecode for crate::api::types::WearableTag {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -11945,689 +12842,705 @@ fn pde_ffi_dispatcher_primary_impl(
             rust_vec_len,
             data_len,
         ),
-        2 => wire__crate__api__client__MiscordClient_accept_invite_impl(
+        6 => wire__crate__api__client__MiscordClient_accept_invite_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        3 => wire__crate__api__client__MiscordClient_account_page_impl(
+        7 => wire__crate__api__client__MiscordClient_account_page_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        4 => wire__crate__api__client__MiscordClient_add_members_impl(
+        8 => wire__crate__api__client__MiscordClient_add_members_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        5 => wire__crate__api__client__MiscordClient_add_pack_image_impl(
+        9 => wire__crate__api__client__MiscordClient_add_pack_image_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        6 => wire__crate__api__client__MiscordClient_answer_join_request_impl(
+        10 => wire__crate__api__client__MiscordClient_answer_join_request_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        7 => {
+        11 => {
             wire__crate__api__client__MiscordClient_arrange_impl(port, ptr, rust_vec_len, data_len)
         }
-        8 => wire__crate__api__client__MiscordClient_attachment_impl(
+        12 => wire__crate__api__client__MiscordClient_attachment_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        9 => wire__crate__api__client__MiscordClient_background_check_impl(
+        13 => wire__crate__api__client__MiscordClient_background_check_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        10 => wire__crate__api__client__MiscordClient_can_edit_profile_extras_impl(
+        14 => wire__crate__api__client__MiscordClient_can_edit_profile_extras_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        11 => wire__crate__api__client__MiscordClient_can_mention_room_impl(
+        15 => wire__crate__api__client__MiscordClient_can_mention_room_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        12 => {
+        16 => {
             wire__crate__api__client__MiscordClient_can_pin_impl(port, ptr, rust_vec_len, data_len)
         }
-        13 => {
+        17 => {
             wire__crate__api__client__MiscordClient_close_dm_impl(port, ptr, rust_vec_len, data_len)
         }
-        14 => wire__crate__api__client__MiscordClient_create_category_impl(
+        18 => wire__crate__api__client__MiscordClient_create_category_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        15 => wire__crate__api__client__MiscordClient_create_channel_impl(
+        19 => wire__crate__api__client__MiscordClient_create_channel_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        16 => wire__crate__api__client__MiscordClient_create_server_impl(
+        20 => wire__crate__api__client__MiscordClient_create_server_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        17 => wire__crate__api__client__MiscordClient_decline_invite_impl(
+        21 => wire__crate__api__client__MiscordClient_decline_invite_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        18 => wire__crate__api__client__MiscordClient_delete_category_impl(
+        22 => wire__crate__api__client__MiscordClient_delete_category_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        19 => wire__crate__api__client__MiscordClient_delete_channel_impl(
+        23 => wire__crate__api__client__MiscordClient_delete_channel_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        20 => wire__crate__api__client__MiscordClient_delete_role_impl(
+        24 => wire__crate__api__client__MiscordClient_delete_role_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        21 => {
+        25 => {
             wire__crate__api__client__MiscordClient_devices_impl(port, ptr, rust_vec_len, data_len)
         }
-        22 => {
+        26 => {
             wire__crate__api__client__MiscordClient_discover_impl(port, ptr, rust_vec_len, data_len)
         }
-        23 => wire__crate__api__client__MiscordClient_dismiss_mention_impl(
+        27 => wire__crate__api__client__MiscordClient_dismiss_mention_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        24 => wire__crate__api__client__MiscordClient_dismiss_mentions_impl(
+        28 => wire__crate__api__client__MiscordClient_dismiss_mentions_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        26 => wire__crate__api__client__MiscordClient_edit_profile_impl(
+        30 => wire__crate__api__client__MiscordClient_edit_profile_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        27 => wire__crate__api__client__MiscordClient_image_packs_impl(
+        31 => wire__crate__api__client__MiscordClient_image_packs_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        28 => wire__crate__api__client__MiscordClient_invite_to_server_impl(
+        32 => wire__crate__api__client__MiscordClient_invite_to_server_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        29 => wire__crate__api__client__MiscordClient_join_requests_impl(
+        34 => wire__crate__api__client__MiscordClient_join_requests_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        30 => wire__crate__api__client__MiscordClient_join_room_impl(
+        35 => wire__crate__api__client__MiscordClient_join_room_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        31 => wire__crate__api__client__MiscordClient_join_server_impl(
+        36 => wire__crate__api__client__MiscordClient_join_server_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        32 => wire__crate__api__client__MiscordClient_knock_impl(port, ptr, rust_vec_len, data_len),
-        33 => wire__crate__api__client__MiscordClient_leave_room_impl(
+        37 => wire__crate__api__client__MiscordClient_knock_impl(port, ptr, rust_vec_len, data_len),
+        38 => wire__crate__api__client__MiscordClient_leave_call_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        34 => wire__crate__api__client__MiscordClient_leave_server_impl(
+        39 => wire__crate__api__client__MiscordClient_leave_room_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        35 => wire__crate__api__client__MiscordClient_link_preview_impl(
+        40 => wire__crate__api__client__MiscordClient_leave_server_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        36 => wire__crate__api__client__MiscordClient_linked_room_impl(
+        41 => wire__crate__api__client__MiscordClient_link_preview_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        37 => wire__crate__api__client__MiscordClient_mark_read_impl(
+        42 => wire__crate__api__client__MiscordClient_linked_room_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        38 => wire__crate__api__client__MiscordClient_mark_server_read_impl(
+        43 => wire__crate__api__client__MiscordClient_mark_read_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        39 => {
+        44 => wire__crate__api__client__MiscordClient_mark_server_read_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        45 => {
             wire__crate__api__client__MiscordClient_members_impl(port, ptr, rust_vec_len, data_len)
         }
-        40 => {
+        46 => {
             wire__crate__api__client__MiscordClient_mentions_impl(port, ptr, rust_vec_len, data_len)
         }
-        41 => wire__crate__api__client__MiscordClient_mutual_servers_impl(
+        47 => wire__crate__api__client__MiscordClient_mutual_servers_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        42 => wire__crate__api__client__MiscordClient_notify_defaults_impl(
+        48 => wire__crate__api__client__MiscordClient_notify_defaults_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        43 => wire__crate__api__client__MiscordClient_older_mentions_impl(
+        49 => wire__crate__api__client__MiscordClient_older_mentions_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        44 => wire__crate__api__client__MiscordClient_open_pinned_timeline_impl(
+        50 => wire__crate__api__client__MiscordClient_open_pinned_timeline_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        45 => wire__crate__api__client__MiscordClient_open_threads_impl(
+        51 => wire__crate__api__client__MiscordClient_open_threads_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        46 => wire__crate__api__client__MiscordClient_open_timeline_impl(
+        52 => wire__crate__api__client__MiscordClient_open_timeline_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        47 => wire__crate__api__client__MiscordClient_open_timeline_around_impl(
+        53 => wire__crate__api__client__MiscordClient_open_timeline_around_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        48 => wire__crate__api__client__MiscordClient_own_link_previews_impl(
+        54 => wire__crate__api__client__MiscordClient_own_link_previews_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        49 => wire__crate__api__client__MiscordClient_personal_pack_impl(
+        55 => wire__crate__api__client__MiscordClient_personal_pack_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        50 => wire__crate__api__client__MiscordClient_presence_status_impl(
+        56 => wire__crate__api__client__MiscordClient_presence_status_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        52 => {
+        58 => {
             wire__crate__api__client__MiscordClient_profile_impl(port, ptr, rust_vec_len, data_len)
         }
-        53 => wire__crate__api__client__MiscordClient_reauthenticate_impl(
+        59 => wire__crate__api__client__MiscordClient_reauthenticate_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        54 => {
+        60 => {
             wire__crate__api__client__MiscordClient_recover_impl(port, ptr, rust_vec_len, data_len)
         }
-        55 => wire__crate__api__client__MiscordClient_remove_pack_image_impl(
+        61 => wire__crate__api__client__MiscordClient_remove_pack_image_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        56 => wire__crate__api__client__MiscordClient_remove_pusher_impl(
+        62 => wire__crate__api__client__MiscordClient_remove_pusher_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        57 => wire__crate__api__client__MiscordClient_rename_device_impl(
+        63 => wire__crate__api__client__MiscordClient_rename_device_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        58 => wire__crate__api__client__MiscordClient_rename_room_impl(
+        64 => wire__crate__api__client__MiscordClient_rename_room_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        59 => wire__crate__api__client__MiscordClient_reopen_dm_impl(
+        65 => wire__crate__api__client__MiscordClient_reopen_dm_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        60 => wire__crate__api__client__MiscordClient_reorder_roles_impl(
+        66 => wire__crate__api__client__MiscordClient_reorder_roles_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        62 => wire__crate__api__client__MiscordClient_room_packs_impl(
+        68 => wire__crate__api__client__MiscordClient_room_packs_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        63 => wire__crate__api__client__MiscordClient_room_settings_impl(
+        69 => wire__crate__api__client__MiscordClient_room_settings_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        64 => wire__crate__api__client__MiscordClient_save_attachment_impl(
+        70 => wire__crate__api__client__MiscordClient_save_attachment_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        65 => wire__crate__api__client__MiscordClient_save_role_impl(
+        71 => wire__crate__api__client__MiscordClient_save_role_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        67 => wire__crate__api__client__MiscordClient_search_users_impl(
+        73 => wire__crate__api__client__MiscordClient_search_users_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        68 => wire__crate__api__client__MiscordClient_server_invite_link_impl(
+        74 => wire__crate__api__client__MiscordClient_server_invite_link_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        69 => wire__crate__api__client__MiscordClient_server_name_color_impl(
+        75 => wire__crate__api__client__MiscordClient_server_name_color_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        70 => wire__crate__api__client__MiscordClient_server_profile_impl(
+        76 => wire__crate__api__client__MiscordClient_server_profile_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        71 => wire__crate__api__client__MiscordClient_server_roles_impl(
+        77 => wire__crate__api__client__MiscordClient_server_roles_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        72 => wire__crate__api__client__MiscordClient_server_tag_impl(
+        78 => wire__crate__api__client__MiscordClient_server_tag_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        74 => {
+        80 => {
             wire__crate__api__client__MiscordClient_set_away_impl(port, ptr, rust_vec_len, data_len)
         }
-        75 => wire__crate__api__client__MiscordClient_set_default_notify_level_impl(
+        83 => wire__crate__api__client__MiscordClient_set_call_voice_settings_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        76 => wire__crate__api__client__MiscordClient_set_notify_keywords_impl(
+        84 => wire__crate__api__client__MiscordClient_set_default_notify_level_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        77 => wire__crate__api__client__MiscordClient_set_notify_level_impl(
+        85 => wire__crate__api__client__MiscordClient_set_notify_keywords_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        78 => wire__crate__api__client__MiscordClient_set_own_link_previews_impl(
+        86 => wire__crate__api__client__MiscordClient_set_notify_level_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        79 => wire__crate__api__client__MiscordClient_set_pinned_impl(
+        87 => wire__crate__api__client__MiscordClient_set_own_link_previews_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        80 => wire__crate__api__client__MiscordClient_set_presence_status_impl(
+        89 => wire__crate__api__client__MiscordClient_set_pinned_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        82 => wire__crate__api__client__MiscordClient_set_private_impl(
+        90 => wire__crate__api__client__MiscordClient_set_presence_status_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        83 => wire__crate__api__client__MiscordClient_set_profile_image_impl(
+        92 => wire__crate__api__client__MiscordClient_set_private_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        84 => wire__crate__api__client__MiscordClient_set_pusher_impl(
+        93 => wire__crate__api__client__MiscordClient_set_profile_image_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        85 => wire__crate__api__client__MiscordClient_set_role_members_impl(
+        94 => wire__crate__api__client__MiscordClient_set_pusher_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        86 => wire__crate__api__client__MiscordClient_set_room_icon_impl(
+        95 => wire__crate__api__client__MiscordClient_set_role_members_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        87 => wire__crate__api__client__MiscordClient_set_room_link_previews_impl(
+        96 => wire__crate__api__client__MiscordClient_set_room_icon_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        88 => wire__crate__api__client__MiscordClient_set_server_accent_impl(
+        97 => wire__crate__api__client__MiscordClient_set_room_link_previews_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        89 => wire__crate__api__client__MiscordClient_set_server_access_impl(
+        98 => wire__crate__api__client__MiscordClient_set_server_accent_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        90 => wire__crate__api__client__MiscordClient_set_server_banner_impl(
+        99 => wire__crate__api__client__MiscordClient_set_server_access_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        91 => wire__crate__api__client__MiscordClient_set_server_listed_impl(
+        100 => wire__crate__api__client__MiscordClient_set_server_banner_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        92 => wire__crate__api__client__MiscordClient_set_server_name_color_impl(
+        101 => wire__crate__api__client__MiscordClient_set_server_listed_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        93 => wire__crate__api__client__MiscordClient_set_server_notify_level_impl(
+        102 => wire__crate__api__client__MiscordClient_set_server_name_color_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        94 => wire__crate__api__client__MiscordClient_set_server_profile_impl(
+        103 => wire__crate__api__client__MiscordClient_set_server_notify_level_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        95 => wire__crate__api__client__MiscordClient_set_server_tag_impl(
+        104 => wire__crate__api__client__MiscordClient_set_server_profile_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        96 => wire__crate__api__client__MiscordClient_set_topic_impl(
+        105 => wire__crate__api__client__MiscordClient_set_server_tag_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        97 => wire__crate__api__client__MiscordClient_sign_out_devices_impl(
+        106 => wire__crate__api__client__MiscordClient_set_topic_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        99 => {
+        107 => wire__crate__api__client__MiscordClient_sign_out_devices_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        109 => {
             wire__crate__api__client__MiscordClient_start_dm_impl(port, ptr, rust_vec_len, data_len)
         }
-        101 => wire__crate__api__client__MiscordClient_stream_attachment_impl(
+        111 => wire__crate__api__client__MiscordClient_stream_attachment_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        102 => wire__crate__api__client__MiscordClient_thumbnail_impl(
+        112 => wire__crate__api__client__MiscordClient_thumbnail_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        103 => wire__crate__api__client__MiscordClient_track_presence_impl(
+        113 => wire__crate__api__client__MiscordClient_track_presence_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        104 => wire__crate__api__client__MiscordClient_upload_picture_impl(
+        114 => wire__crate__api__client__MiscordClient_upload_picture_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        105 => wire__crate__api__client__MiscordClient_user_card_impl(
+        115 => wire__crate__api__client__MiscordClient_user_card_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        106 => wire__crate__api__client__MiscordClient_user_card_in_impl(
+        116 => wire__crate__api__client__MiscordClient_user_card_in_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        115 => wire__crate__api__client__MiscordClient_wear_server_tag_impl(
+        126 => wire__crate__api__client__MiscordClient_wear_server_tag_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        116 => wire__crate__api__client__MiscordClient_wearable_tags_impl(
+        127 => wire__crate__api__client__MiscordClient_wearable_tags_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        117 => wire__crate__api__auth__PendingLogin_cancel_impl(port, ptr, rust_vec_len, data_len),
-        118 => wire__crate__api__auth__PendingLogin_finish_impl(port, ptr, rust_vec_len, data_len),
-        123 => wire__crate__api__auth__PendingQrLogin_send_check_code_impl(
+        128 => wire__crate__api__auth__PendingLogin_cancel_impl(port, ptr, rust_vec_len, data_len),
+        129 => wire__crate__api__auth__PendingLogin_finish_impl(port, ptr, rust_vec_len, data_len),
+        134 => wire__crate__api__auth__PendingQrLogin_send_check_code_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        124 => wire__crate__api__timeline__RoomTimeline_bundled_previews_allowed_impl(
+        135 => wire__crate__api__timeline__RoomTimeline_bundled_previews_allowed_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        125 => {
+        136 => {
             wire__crate__api__timeline__RoomTimeline_edit_impl(port, ptr, rust_vec_len, data_len)
         }
-        126 => wire__crate__api__timeline__RoomTimeline_fetch_reply_impl(
+        137 => wire__crate__api__timeline__RoomTimeline_fetch_reply_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        127 => wire__crate__api__timeline__RoomTimeline_mark_read_impl(
+        138 => wire__crate__api__timeline__RoomTimeline_mark_read_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        128 => wire__crate__api__timeline__RoomTimeline_paginate_back_impl(
+        139 => wire__crate__api__timeline__RoomTimeline_paginate_back_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        129 => wire__crate__api__timeline__RoomTimeline_paginate_forward_impl(
+        140 => wire__crate__api__timeline__RoomTimeline_paginate_forward_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        130 => wire__crate__api__timeline__RoomTimeline_previews_allowed_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        131 => {
-            wire__crate__api__timeline__RoomTimeline_redact_impl(port, ptr, rust_vec_len, data_len)
-        }
-        132 => wire__crate__api__timeline__RoomTimeline_remove_previews_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        133 => {
-            wire__crate__api__timeline__RoomTimeline_send_impl(port, ptr, rust_vec_len, data_len)
-        }
-        134 => wire__crate__api__timeline__RoomTimeline_send_bytes_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        135 => wire__crate__api__timeline__RoomTimeline_send_file_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        136 => wire__crate__api__timeline__RoomTimeline_send_sticker_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        137 => wire__crate__api__timeline__RoomTimeline_send_super_reaction_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        138 => wire__crate__api__timeline__RoomTimeline_set_typing_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        139 => wire__crate__api__timeline__RoomTimeline_toggle_reaction_impl(
+        141 => wire__crate__api__timeline__RoomTimeline_previews_allowed_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
         142 => {
-            wire__crate__api__timeline__ThreadList_paginate_impl(port, ptr, rust_vec_len, data_len)
+            wire__crate__api__timeline__RoomTimeline_redact_impl(port, ptr, rust_vec_len, data_len)
         }
-        144 => wire__crate__api__client__forget_local_data_impl(port, ptr, rust_vec_len, data_len),
-        145 => wire__crate__api__client__init_app_impl(port, ptr, rust_vec_len, data_len),
-        146 => wire__crate__api__client__login_impl(port, ptr, rust_vec_len, data_len),
-        147 => wire__crate__api__auth__login_options_impl(port, ptr, rust_vec_len, data_len),
-        148 => wire__crate__api__client__logout_impl(port, ptr, rust_vec_len, data_len),
-        149 => {
-            wire__crate__api__types__notify_level_default_impl(port, ptr, rust_vec_len, data_len)
-        }
-        150 => wire__crate__api__auth__register_impl(port, ptr, rust_vec_len, data_len),
-        151 => wire__crate__api__auth__registration_impl(port, ptr, rust_vec_len, data_len),
-        152 => wire__crate__api__client__restore_impl(port, ptr, rust_vec_len, data_len),
-        153 => {
-            wire__crate__api__search__search_filters_default_impl(port, ptr, rust_vec_len, data_len)
-        }
-        154 => wire__crate__api__types__server_list_default_impl(port, ptr, rust_vec_len, data_len),
-        155 => {
-            wire__crate__api__types__server_profile_default_impl(port, ptr, rust_vec_len, data_len)
-        }
-        157 => wire__crate__api__auth__start_oauth_login_impl(port, ptr, rust_vec_len, data_len),
-        158 => wire__crate__api__auth__start_qr_login_impl(port, ptr, rust_vec_len, data_len),
-        159 => wire__crate__api__auth__start_sso_login_impl(port, ptr, rust_vec_len, data_len),
-        160 => wire__crate__api__types__unread_default_impl(port, ptr, rust_vec_len, data_len),
-        161 => wire__crate__api__timeline_types__upload_options_default_impl(
+        143 => wire__crate__api__timeline__RoomTimeline_remove_previews_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        162 => wire__crate__api__timeline_types__video_details_default_impl(
+        144 => {
+            wire__crate__api__timeline__RoomTimeline_send_impl(port, ptr, rust_vec_len, data_len)
+        }
+        145 => wire__crate__api__timeline__RoomTimeline_send_bytes_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        146 => wire__crate__api__timeline__RoomTimeline_send_file_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        147 => wire__crate__api__timeline__RoomTimeline_send_sticker_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        148 => wire__crate__api__timeline__RoomTimeline_send_super_reaction_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        149 => wire__crate__api__timeline__RoomTimeline_set_typing_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        150 => wire__crate__api__timeline__RoomTimeline_toggle_reaction_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        153 => {
+            wire__crate__api__timeline__ThreadList_paginate_impl(port, ptr, rust_vec_len, data_len)
+        }
+        155 => wire__crate__api__calls__audio_devices_impl(port, ptr, rust_vec_len, data_len),
+        156 => {
+            wire__crate__api__calls__audio_devices_default_impl(port, ptr, rust_vec_len, data_len)
+        }
+        157 => wire__crate__api__client__forget_local_data_impl(port, ptr, rust_vec_len, data_len),
+        158 => wire__crate__api__client__init_app_impl(port, ptr, rust_vec_len, data_len),
+        159 => wire__crate__api__client__login_impl(port, ptr, rust_vec_len, data_len),
+        160 => wire__crate__api__auth__login_options_impl(port, ptr, rust_vec_len, data_len),
+        161 => wire__crate__api__client__logout_impl(port, ptr, rust_vec_len, data_len),
+        162 => {
+            wire__crate__api__types__notify_level_default_impl(port, ptr, rust_vec_len, data_len)
+        }
+        163 => wire__crate__api__auth__register_impl(port, ptr, rust_vec_len, data_len),
+        164 => wire__crate__api__auth__registration_impl(port, ptr, rust_vec_len, data_len),
+        165 => wire__crate__api__client__restore_impl(port, ptr, rust_vec_len, data_len),
+        166 => {
+            wire__crate__api__search__search_filters_default_impl(port, ptr, rust_vec_len, data_len)
+        }
+        167 => wire__crate__api__types__server_list_default_impl(port, ptr, rust_vec_len, data_len),
+        168 => {
+            wire__crate__api__types__server_profile_default_impl(port, ptr, rust_vec_len, data_len)
+        }
+        170 => wire__crate__api__auth__start_oauth_login_impl(port, ptr, rust_vec_len, data_len),
+        171 => wire__crate__api__auth__start_qr_login_impl(port, ptr, rust_vec_len, data_len),
+        172 => wire__crate__api__auth__start_sso_login_impl(port, ptr, rust_vec_len, data_len),
+        173 => wire__crate__api__types__unread_default_impl(port, ptr, rust_vec_len, data_len),
+        174 => wire__crate__api__timeline_types__upload_options_default_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        175 => wire__crate__api__timeline_types__video_details_default_impl(
             port,
             ptr,
             rust_vec_len,
@@ -12645,64 +13558,85 @@ fn pde_ffi_dispatcher_sync_impl(
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
-        25 => wire__crate__api__client__MiscordClient_download_attachment_impl(
+        2 => wire__crate__api__calls__MicTest_levels_impl(ptr, rust_vec_len, data_len),
+        3 => wire__crate__api__calls__MicTest_set_settings_impl(ptr, rust_vec_len, data_len),
+        4 => wire__crate__api__calls__MicTest_start_impl(ptr, rust_vec_len, data_len),
+        5 => wire__crate__api__calls__MicTest_stop_impl(ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__client__MiscordClient_download_attachment_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        51 => wire__crate__api__client__MiscordClient_privacy_impl(ptr, rust_vec_len, data_len),
-        61 => {
+        33 => wire__crate__api__client__MiscordClient_join_call_impl(ptr, rust_vec_len, data_len),
+        57 => wire__crate__api__client__MiscordClient_privacy_impl(ptr, rust_vec_len, data_len),
+        67 => {
             wire__crate__api__client__MiscordClient_retry_sync_now_impl(ptr, rust_vec_len, data_len)
         }
-        66 => wire__crate__api__client__MiscordClient_search_messages_impl(
+        72 => wire__crate__api__client__MiscordClient_search_messages_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        73 => {
+        79 => {
             wire__crate__api__client__MiscordClient_session_json_impl(ptr, rust_vec_len, data_len)
         }
-        81 => wire__crate__api__client__MiscordClient_set_privacy_impl(ptr, rust_vec_len, data_len),
-        98 => wire__crate__api__client__MiscordClient_signed_in_with_password_impl(
+        81 => wire__crate__api__client__MiscordClient_set_call_deafened_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        100 => wire__crate__api__client__MiscordClient_start_sync_impl(ptr, rust_vec_len, data_len),
-        107 => wire__crate__api__client__MiscordClient_user_id_impl(ptr, rust_vec_len, data_len),
-        108 => wire__crate__api__client__MiscordClient_watch_notifications_impl(
+        82 => {
+            wire__crate__api__client__MiscordClient_set_call_muted_impl(ptr, rust_vec_len, data_len)
+        }
+        88 => wire__crate__api__client__MiscordClient_set_person_volume_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        109 => wire__crate__api__client__MiscordClient_watch_pins_impl(ptr, rust_vec_len, data_len),
-        110 => {
+        91 => wire__crate__api__client__MiscordClient_set_privacy_impl(ptr, rust_vec_len, data_len),
+        108 => wire__crate__api__client__MiscordClient_signed_in_with_password_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        110 => wire__crate__api__client__MiscordClient_start_sync_impl(ptr, rust_vec_len, data_len),
+        117 => wire__crate__api__client__MiscordClient_user_id_impl(ptr, rust_vec_len, data_len),
+        118 => {
+            wire__crate__api__client__MiscordClient_watch_calls_impl(ptr, rust_vec_len, data_len)
+        }
+        119 => wire__crate__api__client__MiscordClient_watch_notifications_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        120 => wire__crate__api__client__MiscordClient_watch_pins_impl(ptr, rust_vec_len, data_len),
+        121 => {
             wire__crate__api__client__MiscordClient_watch_presence_impl(ptr, rust_vec_len, data_len)
         }
-        111 => {
+        122 => {
             wire__crate__api__client__MiscordClient_watch_security_impl(ptr, rust_vec_len, data_len)
         }
-        112 => {
+        123 => {
             wire__crate__api__client__MiscordClient_watch_servers_impl(ptr, rust_vec_len, data_len)
         }
-        113 => {
+        124 => {
             wire__crate__api__client__MiscordClient_watch_session_impl(ptr, rust_vec_len, data_len)
         }
-        114 => wire__crate__api__client__MiscordClient_watch_super_reactions_impl(
+        125 => wire__crate__api__client__MiscordClient_watch_super_reactions_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        119 => wire__crate__api__auth__PendingLogin_url_impl(ptr, rust_vec_len, data_len),
-        120 => wire__crate__api__auth__PendingQrLogin_cancel_impl(ptr, rust_vec_len, data_len),
-        121 => wire__crate__api__auth__PendingQrLogin_client_impl(ptr, rust_vec_len, data_len),
-        122 => wire__crate__api__auth__PendingQrLogin_run_impl(ptr, rust_vec_len, data_len),
-        140 => wire__crate__api__timeline__RoomTimeline_watch_impl(ptr, rust_vec_len, data_len),
-        141 => {
+        130 => wire__crate__api__auth__PendingLogin_url_impl(ptr, rust_vec_len, data_len),
+        131 => wire__crate__api__auth__PendingQrLogin_cancel_impl(ptr, rust_vec_len, data_len),
+        132 => wire__crate__api__auth__PendingQrLogin_client_impl(ptr, rust_vec_len, data_len),
+        133 => wire__crate__api__auth__PendingQrLogin_run_impl(ptr, rust_vec_len, data_len),
+        151 => wire__crate__api__timeline__RoomTimeline_watch_impl(ptr, rust_vec_len, data_len),
+        152 => {
             wire__crate__api__timeline__RoomTimeline_watch_typing_impl(ptr, rust_vec_len, data_len)
         }
-        143 => wire__crate__api__timeline__ThreadList_watch_impl(ptr, rust_vec_len, data_len),
-        156 => wire__crate__api__client__set_cache_dir_impl(ptr, rust_vec_len, data_len),
+        154 => wire__crate__api__timeline__ThreadList_watch_impl(ptr, rust_vec_len, data_len),
+        169 => wire__crate__api__client__set_cache_dir_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -12720,6 +13654,21 @@ impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for FrbWrapper<
 
 impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<MessageSearch>> for MessageSearch {
     fn into_into_dart(self) -> FrbWrapper<MessageSearch> {
+        self.into()
+    }
+}
+
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<MicTest> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        flutter_rust_bridge::for_generated::rust_auto_opaque_encode::<_, MoiArc<_>>(self.0)
+            .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for FrbWrapper<MicTest> {}
+
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<MicTest>> for MicTest {
+    fn into_into_dart(self) -> FrbWrapper<MicTest> {
         self.into()
     }
 }
@@ -12837,6 +13786,120 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::Activity>
     for crate::api::types::Activity
 {
     fn into_into_dart(self) -> crate::api::types::Activity {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::calls::AudioDevice {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.name.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::calls::AudioDevice
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::calls::AudioDevice>
+    for crate::api::calls::AudioDevice
+{
+    fn into_into_dart(self) -> crate::api::calls::AudioDevice {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::calls::AudioDevices {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.inputs.into_into_dart().into_dart(),
+            self.outputs.into_into_dart().into_dart(),
+            self.default_input.into_into_dart().into_dart(),
+            self.default_output.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::calls::AudioDevices
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::calls::AudioDevices>
+    for crate::api::calls::AudioDevices
+{
+    fn into_into_dart(self) -> crate::api::calls::AudioDevices {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::calls::CallParticipant {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.user_id.into_into_dart().into_dart(),
+            self.participant.into_into_dart().into_dart(),
+            self.speaking.into_into_dart().into_dart(),
+            self.muted.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::calls::CallParticipant
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::calls::CallParticipant>
+    for crate::api::calls::CallParticipant
+{
+    fn into_into_dart(self) -> crate::api::calls::CallParticipant {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::calls::CallPhase {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Connecting => 0.into_dart(),
+            Self::Connected => 1.into_dart(),
+            Self::Reconnecting => 2.into_dart(),
+            Self::Ended => 3.into_dart(),
+            Self::Failed => 4.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::calls::CallPhase {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::calls::CallPhase>
+    for crate::api::calls::CallPhase
+{
+    fn into_into_dart(self) -> crate::api::calls::CallPhase {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::calls::CallState {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.room_id.into_into_dart().into_dart(),
+            self.phase.into_into_dart().into_dart(),
+            self.message.into_into_dart().into_dart(),
+            self.encrypted.into_into_dart().into_dart(),
+            self.audio.into_into_dart().into_dart(),
+            self.muted.into_into_dart().into_dart(),
+            self.deafened.into_into_dart().into_dart(),
+            self.speaking.into_into_dart().into_dart(),
+            self.level.into_into_dart().into_dart(),
+            self.participants.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::calls::CallState {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::calls::CallState>
+    for crate::api::calls::CallState
+{
+    fn into_into_dart(self) -> crate::api::calls::CallState {
         self
     }
 }
@@ -13434,6 +14497,24 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::MessageNotification>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::calls::MicLevel {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.dbfs.into_into_dart().into_dart(),
+            self.speaking.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::calls::MicLevel {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::calls::MicLevel>
+    for crate::api::calls::MicLevel
+{
+    fn into_into_dart(self) -> crate::api::calls::MicLevel {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::types::MutualServer {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -13588,6 +14669,28 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::Permission>
     for crate::api::types::Permission
 {
     fn into_into_dart(self) -> crate::api::types::Permission {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::calls::PersonVolume {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.user_id.into_into_dart().into_dart(),
+            self.volume.into_into_dart().into_dart(),
+            self.muted.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::calls::PersonVolume
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::calls::PersonVolume>
+    for crate::api::calls::PersonVolume
+{
+    fn into_into_dart(self) -> crate::api::calls::PersonVolume {
         self
     }
 }
@@ -13900,6 +15003,24 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::timeline_types::ReplyPreview>
     for crate::api::timeline_types::ReplyPreview
 {
     fn into_into_dart(self) -> crate::api::timeline_types::ReplyPreview {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::calls::RoomCall {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.room_id.into_into_dart().into_dart(),
+            self.user_ids.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::calls::RoomCall {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::calls::RoomCall>
+    for crate::api::calls::RoomCall
+{
+    fn into_into_dart(self) -> crate::api::calls::RoomCall {
         self
     }
 }
@@ -14731,6 +15852,33 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::timeline_types::VideoDetails>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::calls::VoiceSettings {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.input_device.into_into_dart().into_dart(),
+            self.output_device.into_into_dart().into_dart(),
+            self.input_volume.into_into_dart().into_dart(),
+            self.output_volume.into_into_dart().into_dart(),
+            self.noise_suppression.into_into_dart().into_dart(),
+            self.high_pass.into_into_dart().into_dart(),
+            self.auto_sensitivity.into_into_dart().into_dart(),
+            self.threshold.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::calls::VoiceSettings
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::calls::VoiceSettings>
+    for crate::api::calls::VoiceSettings
+{
+    fn into_into_dart(self) -> crate::api::calls::VoiceSettings {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::types::WearableTag {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -14783,6 +15931,13 @@ impl SseEncode for MessageSearch {
     }
 }
 
+impl SseEncode for MicTest {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MicTest>>>::sse_encode(flutter_rust_bridge::for_generated::rust_auto_opaque_encode::<_, MoiArc<_>>(self), serializer);
+    }
+}
+
 impl SseEncode for MiscordClient {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -14828,6 +15983,15 @@ impl SseEncode for std::collections::HashMap<String, String> {
 impl SseEncode
     for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MessageSearch>>
 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        let (ptr, size) = self.sse_encode_raw();
+        <usize>::sse_encode(ptr, serializer);
+        <i32>::sse_encode(size, serializer);
+    }
+}
+
+impl SseEncode for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MicTest>> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         let (ptr, size) = self.sse_encode_raw();
@@ -14892,6 +16056,15 @@ impl SseEncode
 }
 
 impl SseEncode
+    for StreamSink<crate::api::calls::CallState, flutter_rust_bridge::for_generated::SseCodec>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        unimplemented!("")
+    }
+}
+
+impl SseEncode
     for StreamSink<
         crate::api::types::DownloadProgress,
         flutter_rust_bridge::for_generated::SseCodec,
@@ -14904,6 +16077,15 @@ impl SseEncode
 }
 
 impl SseEncode for StreamSink<Vec<String>, flutter_rust_bridge::for_generated::SseCodec> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        unimplemented!("")
+    }
+}
+
+impl SseEncode
+    for StreamSink<Vec<crate::api::calls::RoomCall>, flutter_rust_bridge::for_generated::SseCodec>
+{
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         unimplemented!("")
@@ -14951,6 +16133,15 @@ impl SseEncode
         crate::api::types::MessageNotification,
         flutter_rust_bridge::for_generated::SseCodec,
     >
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        unimplemented!("")
+    }
+}
+
+impl SseEncode
+    for StreamSink<crate::api::calls::MicLevel, flutter_rust_bridge::for_generated::SseCodec>
 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -15053,10 +16244,73 @@ impl SseEncode for crate::api::types::Activity {
     }
 }
 
+impl SseEncode for crate::api::calls::AudioDevice {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.id, serializer);
+        <String>::sse_encode(self.name, serializer);
+    }
+}
+
+impl SseEncode for crate::api::calls::AudioDevices {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<crate::api::calls::AudioDevice>>::sse_encode(self.inputs, serializer);
+        <Vec<crate::api::calls::AudioDevice>>::sse_encode(self.outputs, serializer);
+        <Option<String>>::sse_encode(self.default_input, serializer);
+        <Option<String>>::sse_encode(self.default_output, serializer);
+    }
+}
+
 impl SseEncode for bool {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         serializer.cursor.write_u8(self as _).unwrap();
+    }
+}
+
+impl SseEncode for crate::api::calls::CallParticipant {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.user_id, serializer);
+        <String>::sse_encode(self.participant, serializer);
+        <bool>::sse_encode(self.speaking, serializer);
+        <bool>::sse_encode(self.muted, serializer);
+    }
+}
+
+impl SseEncode for crate::api::calls::CallPhase {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::calls::CallPhase::Connecting => 0,
+                crate::api::calls::CallPhase::Connected => 1,
+                crate::api::calls::CallPhase::Reconnecting => 2,
+                crate::api::calls::CallPhase::Ended => 3,
+                crate::api::calls::CallPhase::Failed => 4,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::calls::CallState {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.room_id, serializer);
+        <crate::api::calls::CallPhase>::sse_encode(self.phase, serializer);
+        <Option<String>>::sse_encode(self.message, serializer);
+        <bool>::sse_encode(self.encrypted, serializer);
+        <bool>::sse_encode(self.audio, serializer);
+        <bool>::sse_encode(self.muted, serializer);
+        <bool>::sse_encode(self.deafened, serializer);
+        <bool>::sse_encode(self.speaking, serializer);
+        <f32>::sse_encode(self.level, serializer);
+        <Vec<crate::api::calls::CallParticipant>>::sse_encode(self.participants, serializer);
     }
 }
 
@@ -15245,6 +16499,13 @@ impl SseEncode for crate::api::timeline_types::EventEntry {
     }
 }
 
+impl SseEncode for f32 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_f32::<NativeEndian>(self).unwrap();
+    }
+}
+
 impl SseEncode for i32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -15364,12 +16625,32 @@ impl SseEncode for Vec<String> {
     }
 }
 
+impl SseEncode for Vec<crate::api::calls::AudioDevice> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::calls::AudioDevice>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<bool> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <bool>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::calls::CallParticipant> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::calls::CallParticipant>::sse_encode(item, serializer);
         }
     }
 }
@@ -15514,6 +16795,16 @@ impl SseEncode for Vec<crate::api::types::Permission> {
     }
 }
 
+impl SseEncode for Vec<crate::api::calls::PersonVolume> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::calls::PersonVolume>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::auth::Policy> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -15570,6 +16861,16 @@ impl SseEncode for Vec<(String, String)> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <(String, String)>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::calls::RoomCall> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::calls::RoomCall>::sse_encode(item, serializer);
         }
     }
 }
@@ -15757,6 +17058,14 @@ impl SseEncode for crate::api::types::MessageNotification {
         <u64>::sse_encode(self.timestamp, serializer);
         <Option<String>>::sse_encode(self.thread_root, serializer);
         <Option<String>>::sse_encode(self.server_name, serializer);
+    }
+}
+
+impl SseEncode for crate::api::calls::MicLevel {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f32>::sse_encode(self.dbfs, serializer);
+        <bool>::sse_encode(self.speaking, serializer);
     }
 }
 
@@ -16049,6 +17358,15 @@ impl SseEncode for crate::api::types::Permission {
     }
 }
 
+impl SseEncode for crate::api::calls::PersonVolume {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.user_id, serializer);
+        <f32>::sse_encode(self.volume, serializer);
+        <bool>::sse_encode(self.muted, serializer);
+    }
+}
+
 impl SseEncode for crate::api::auth::Policy {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -16268,6 +17586,14 @@ impl SseEncode for crate::api::timeline_types::ReplyPreview {
         <Option<String>>::sse_encode(self.sender, serializer);
         <Option<String>>::sse_encode(self.sender_name, serializer);
         <Option<String>>::sse_encode(self.body, serializer);
+    }
+}
+
+impl SseEncode for crate::api::calls::RoomCall {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.room_id, serializer);
+        <Vec<String>>::sse_encode(self.user_ids, serializer);
     }
 }
 
@@ -16817,6 +18143,20 @@ impl SseEncode for crate::api::timeline_types::VideoDetails {
     }
 }
 
+impl SseEncode for crate::api::calls::VoiceSettings {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<String>>::sse_encode(self.input_device, serializer);
+        <Option<String>>::sse_encode(self.output_device, serializer);
+        <f32>::sse_encode(self.input_volume, serializer);
+        <f32>::sse_encode(self.output_volume, serializer);
+        <bool>::sse_encode(self.noise_suppression, serializer);
+        <bool>::sse_encode(self.high_pass, serializer);
+        <bool>::sse_encode(self.auto_sensitivity, serializer);
+        <f32>::sse_encode(self.threshold, serializer);
+    }
+}
+
 impl SseEncode for crate::api::types::WearableTag {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -16843,6 +18183,7 @@ mod io {
 
     use super::*;
     use crate::api::auth::*;
+    use crate::api::calls::*;
     use crate::api::client::*;
     use crate::api::search::*;
     use crate::api::timeline::*;
@@ -16868,6 +18209,20 @@ mod io {
         ptr: *const std::ffi::c_void,
     ) {
         MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MessageSearch>>::decrement_strong_count(ptr as _);
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_miscord_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(
+        ptr: *const std::ffi::c_void,
+    ) {
+        MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MicTest>>::increment_strong_count(ptr as _);
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_miscord_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(
+        ptr: *const std::ffi::c_void,
+    ) {
+        MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MicTest>>::decrement_strong_count(ptr as _);
     }
 
     #[unsafe(no_mangle)]
@@ -16953,6 +18308,7 @@ mod web {
 
     use super::*;
     use crate::api::auth::*;
+    use crate::api::calls::*;
     use crate::api::client::*;
     use crate::api::search::*;
     use crate::api::timeline::*;
@@ -16980,6 +18336,20 @@ mod web {
         ptr: *const std::ffi::c_void,
     ) {
         MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MessageSearch>>::decrement_strong_count(ptr as _);
+    }
+
+    #[wasm_bindgen]
+    pub fn rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(
+        ptr: *const std::ffi::c_void,
+    ) {
+        MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MicTest>>::increment_strong_count(ptr as _);
+    }
+
+    #[wasm_bindgen]
+    pub fn rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(
+        ptr: *const std::ffi::c_void,
+    ) {
+        MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MicTest>>::decrement_strong_count(ptr as _);
     }
 
     #[wasm_bindgen]

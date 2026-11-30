@@ -1,0 +1,181 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:miscord/src/rust/api/calls.dart';
+import 'package:miscord/src/voice.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _FakeBackend implements VoiceBackend {
+  final calls = StreamController<List<RoomCall>>();
+  final states = <String, StreamController<CallState>>{};
+  final log = <String>[];
+
+  @override
+  Stream<List<RoomCall>> watchCalls() => calls.stream;
+
+  @override
+  Stream<CallState> join(
+    String roomId,
+    VoiceSettings settings, {
+    required bool muted,
+    required bool deafened,
+    required List<PersonVolume> people,
+  }) {
+    log.add('join $roomId muted=$muted deafened=$deafened people=${people.map((p) => p.userId).join(',')}');
+    return (states[roomId] = StreamController<CallState>()).stream;
+  }
+
+  @override
+  Future<void> leave() async => log.add('leave');
+
+  @override
+  void setMuted(bool muted) => log.add('muted $muted');
+
+  @override
+  void setDeafened(bool deafened) => log.add('deafened $deafened');
+
+  @override
+  void setPerson(PersonVolume person) => log.add('person ${person.userId} ${person.volume} ${person.muted}');
+
+  @override
+  Future<void> setSettings(VoiceSettings settings) async => log.add('settings ${settings.inputVolume}');
+}
+
+CallState _connected(String roomId, {List<CallParticipant> participants = const [], bool speaking = false}) =>
+    CallState(
+      roomId: roomId,
+      phase: CallPhase.connected,
+      encrypted: true,
+      audio: true,
+      muted: false,
+      deafened: false,
+      speaking: speaking,
+      level: -40,
+      participants: participants,
+    );
+
+void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  test('who is in each call comes from the core', () async {
+    final backend = _FakeBackend();
+    final voice = Voice(backend, ownId: '@me:x');
+    backend.calls.add(const [
+      RoomCall(roomId: '!a', userIds: ['@kai:x']),
+    ]);
+    await pumpEventQueue();
+    expect(voice.calls, {
+      '!a': ['@kai:x'],
+    });
+  });
+
+  test('joining, speaking and leaving', () async {
+    final backend = _FakeBackend();
+    final voice = Voice(backend, ownId: '@me:x');
+    await pumpEventQueue();
+    voice.join('!a');
+    expect(voice.roomId, '!a');
+    expect(voice.state!.phase, CallPhase.connecting);
+    backend.states['!a']!.add(
+      _connected(
+        '!a',
+        speaking: true,
+        participants: const [CallParticipant(userId: '@kai:x', participant: '@kai:x:D', speaking: true, muted: true)],
+      ),
+    );
+    await pumpEventQueue();
+    expect(voice.speaking('@kai:x'), isTrue);
+    expect(voice.speaking('@me:x'), isTrue);
+    expect(voice.micOff('@kai:x'), isTrue);
+    expect(voice.speaking('@lena:x'), isFalse);
+
+    // Joining again where we are does nothing; elsewhere moves us.
+    voice.join('!a');
+    voice.join('!b');
+    expect(backend.log.where((l) => l.startsWith('join')), hasLength(2));
+    expect(voice.roomId, '!b');
+
+    await voice.leave();
+    expect(voice.roomId, isNull);
+    expect(voice.state, isNull);
+    expect(backend.log.last, 'leave');
+  });
+
+  test('a failed join says why, and can be dismissed', () async {
+    final backend = _FakeBackend();
+    final voice = Voice(backend, ownId: '@me:x');
+    voice.join('!a');
+    backend.states['!a']!.add(
+      const CallState(
+        roomId: '!a',
+        phase: CallPhase.failed,
+        message: 'this homeserver has no LiveKit server for calls',
+        encrypted: false,
+        audio: false,
+        muted: false,
+        deafened: false,
+        speaking: false,
+        level: -100,
+        participants: [],
+      ),
+    );
+    await pumpEventQueue();
+    expect(voice.roomId, isNull);
+    expect(voice.state!.message, contains('LiveKit'));
+    voice.dismiss();
+    expect(voice.state, isNull);
+  });
+
+  test('unmuting while deafened undeafens, and both are remembered', () async {
+    final backend = _FakeBackend();
+    final voice = Voice(backend, ownId: '@me:x');
+    await pumpEventQueue();
+    voice.setDeafened(true);
+    voice.setMuted(false);
+    expect(voice.deafened, isFalse);
+    expect(backend.log, ['deafened true', 'deafened false', 'muted false']);
+    voice.setMuted(true);
+    await pumpEventQueue();
+
+    final again = Voice(_FakeBackend(), ownId: '@me:x');
+    await pumpEventQueue();
+    expect(again.muted, isTrue);
+    expect(again.deafened, isFalse);
+  });
+
+  test('someone\'s volume is remembered and goes into the next call', () async {
+    final backend = _FakeBackend();
+    final voice = Voice(backend, ownId: '@me:x');
+    await pumpEventQueue();
+    voice.setPerson('@kai:x', volume: 1.5);
+    voice.setPerson('@kai:x', muted: true);
+    expect(backend.log, ['person @kai:x 1.5 false', 'person @kai:x 1.5 true']);
+    await pumpEventQueue();
+
+    final next = _FakeBackend();
+    final again = Voice(next, ownId: '@me:x');
+    await pumpEventQueue();
+    expect(again.person('@kai:x').volume, 1.5);
+    expect(again.person('@kai:x').muted, isTrue);
+    expect(again.person('@lena:x').volume, 1);
+    again.join('!a');
+    expect(next.log.single, 'join !a muted=false deafened=false people=@kai:x');
+  });
+
+  test('settings are kept and reach a call in progress', () async {
+    final backend = _FakeBackend();
+    final voice = Voice(backend, ownId: '@me:x');
+    await pumpEventQueue();
+    await voice.setPrefs(voice.prefs.copyWith(inputVolume: 1.2));
+    expect(backend.log, isEmpty, reason: 'no call to tell');
+    voice.join('!a');
+    await voice.setPrefs(voice.prefs.copyWith(inputVolume: 0.8, inputDevice: () => 'usb-mic'));
+    expect(backend.log.last, 'settings 0.8');
+    await pumpEventQueue();
+
+    final again = Voice(_FakeBackend(), ownId: '@me:x');
+    await pumpEventQueue();
+    expect(again.prefs.inputVolume, 0.8);
+    expect(again.prefs.inputDevice, 'usb-mic');
+  });
+}

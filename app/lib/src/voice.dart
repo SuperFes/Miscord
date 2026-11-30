@@ -1,0 +1,380 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'rust/api/calls.dart';
+import 'rust/api/client.dart';
+
+const _prefsKey = 'voice.settings';
+const _peopleKey = 'voice.people';
+const _mutedKey = 'voice.muted';
+const _deafenedKey = 'voice.deafened';
+
+/// Settings → Voice & Audio, as kept on this device.
+@immutable
+class VoicePrefs {
+  const VoicePrefs({
+    this.inputDevice,
+    this.outputDevice,
+    this.inputVolume = 1,
+    this.outputVolume = 1,
+    this.noiseSuppression = true,
+    this.highPass = true,
+    this.autoSensitivity = true,
+    this.threshold = -50,
+  });
+
+  /// Null for the system's default, which follows a headset plugged in.
+  final String? inputDevice;
+  final String? outputDevice;
+  final double inputVolume;
+  final double outputVolume;
+  final bool noiseSuppression;
+  final bool highPass;
+  final bool autoSensitivity;
+
+  /// dBFS the microphone has to pass to count as speaking.
+  final double threshold;
+
+  VoiceSettings get settings => VoiceSettings(
+    inputDevice: inputDevice,
+    outputDevice: outputDevice,
+    inputVolume: inputVolume,
+    outputVolume: outputVolume,
+    noiseSuppression: noiseSuppression,
+    highPass: highPass,
+    autoSensitivity: autoSensitivity,
+    threshold: threshold,
+  );
+
+  VoicePrefs copyWith({
+    String? Function()? inputDevice,
+    String? Function()? outputDevice,
+    double? inputVolume,
+    double? outputVolume,
+    bool? noiseSuppression,
+    bool? highPass,
+    bool? autoSensitivity,
+    double? threshold,
+  }) => VoicePrefs(
+    inputDevice: inputDevice == null ? this.inputDevice : inputDevice(),
+    outputDevice: outputDevice == null ? this.outputDevice : outputDevice(),
+    inputVolume: inputVolume ?? this.inputVolume,
+    outputVolume: outputVolume ?? this.outputVolume,
+    noiseSuppression: noiseSuppression ?? this.noiseSuppression,
+    highPass: highPass ?? this.highPass,
+    autoSensitivity: autoSensitivity ?? this.autoSensitivity,
+    threshold: threshold ?? this.threshold,
+  );
+
+  Map<String, Object?> toJson() => {
+    'input_device': inputDevice,
+    'output_device': outputDevice,
+    'input_volume': inputVolume,
+    'output_volume': outputVolume,
+    'noise_suppression': noiseSuppression,
+    'high_pass': highPass,
+    'auto_sensitivity': autoSensitivity,
+    'threshold': threshold,
+  };
+
+  factory VoicePrefs.fromJson(Map<String, Object?> json) {
+    double number(String key, double fallback) => (json[key] as num?)?.toDouble() ?? fallback;
+    const d = VoicePrefs();
+    return VoicePrefs(
+      inputDevice: json['input_device'] as String?,
+      outputDevice: json['output_device'] as String?,
+      inputVolume: number('input_volume', d.inputVolume),
+      outputVolume: number('output_volume', d.outputVolume),
+      noiseSuppression: json['noise_suppression'] as bool? ?? d.noiseSuppression,
+      highPass: json['high_pass'] as bool? ?? d.highPass,
+      autoSensitivity: json['auto_sensitivity'] as bool? ?? d.autoSensitivity,
+      threshold: number('threshold', d.threshold),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) => other is VoicePrefs && jsonEncode(other.toJson()) == jsonEncode(toJson());
+
+  @override
+  int get hashCode => jsonEncode(toJson()).hashCode;
+}
+
+/// What [Voice] asks of the core; a fake in tests.
+abstract interface class VoiceBackend {
+  Stream<List<RoomCall>> watchCalls();
+  Stream<CallState> join(
+    String roomId,
+    VoiceSettings settings, {
+    required bool muted,
+    required bool deafened,
+    required List<PersonVolume> people,
+  });
+  Future<void> leave();
+  void setMuted(bool muted);
+  void setDeafened(bool deafened);
+  void setPerson(PersonVolume person);
+  Future<void> setSettings(VoiceSettings settings);
+}
+
+class RustVoiceBackend implements VoiceBackend {
+  RustVoiceBackend(this.client);
+
+  final MiscordClient client;
+
+  @override
+  Stream<List<RoomCall>> watchCalls() => client.watchCalls();
+
+  @override
+  Stream<CallState> join(
+    String roomId,
+    VoiceSettings settings, {
+    required bool muted,
+    required bool deafened,
+    required List<PersonVolume> people,
+  }) => client.joinCall(roomId: roomId, settings: settings, muted: muted, deafened: deafened, people: people);
+
+  @override
+  Future<void> leave() => client.leaveCall();
+
+  @override
+  void setMuted(bool muted) => client.setCallMuted(muted: muted);
+
+  @override
+  void setDeafened(bool deafened) => client.setCallDeafened(deafened: deafened);
+
+  @override
+  void setPerson(PersonVolume person) => client.setPersonVolume(person: person);
+
+  @override
+  Future<void> setSettings(VoiceSettings settings) => client.setCallVoiceSettings(settings: settings);
+}
+
+/// Voice: who's in each room's call, the call we're in, mute and deafen,
+/// everyone's volume and the sound settings. Mute, deafen and volumes are
+/// remembered between calls, as in Discord.
+class Voice extends ChangeNotifier {
+  Voice(this._backend, {required this.ownId}) {
+    try {
+      _callsSub = _backend.watchCalls().listen((calls) {
+        _calls = {for (final call in calls) call.roomId: call.userIds};
+        notifyListeners();
+      }, onError: (Object e) => debugPrint('calls: $e'));
+    } catch (e) {
+      // Clients without calls, as in tests.
+      debugPrint('calls: $e');
+    }
+    unawaited(_load());
+  }
+
+  final VoiceBackend _backend;
+
+  /// Us.
+  final String ownId;
+  StreamSubscription<List<RoomCall>>? _callsSub;
+  StreamSubscription<CallState>? _stateSub;
+
+  Map<String, List<String>> _calls = const {};
+  CallState? _state;
+  VoicePrefs _prefs = const VoicePrefs();
+  Map<String, PersonVolume> _people = {};
+  bool _muted = false;
+  bool _deafened = false;
+
+  /// Who's in each room's call, the earliest first.
+  Map<String, List<String>> get calls => _calls;
+
+  /// The call we're in, or joining; null when in none.
+  CallState? get state => _state;
+
+  /// The room of the call we're in or joining.
+  String? get roomId => switch (_state?.phase) {
+    CallPhase.connecting || CallPhase.connected || CallPhase.reconnecting => _state!.roomId,
+    _ => null,
+  };
+
+  VoicePrefs get prefs => _prefs;
+  bool get muted => _muted;
+  bool get deafened => _deafened;
+
+  Future<void> _load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getString(_prefsKey) case final json?) {
+        _prefs = VoicePrefs.fromJson(jsonDecode(json) as Map<String, Object?>);
+      }
+      if (prefs.getString(_peopleKey) case final json?) {
+        _people = {
+          for (final MapEntry(:key, :value) in (jsonDecode(json) as Map<String, Object?>).entries)
+            key: PersonVolume(
+              userId: key,
+              volume: ((value as Map<String, Object?>)['volume'] as num?)?.toDouble() ?? 1,
+              muted: value['muted'] as bool? ?? false,
+            ),
+        };
+      }
+      _muted = prefs.getBool(_mutedKey) ?? false;
+      _deafened = prefs.getBool(_deafenedKey) ?? false;
+      notifyListeners();
+    } catch (e) {
+      debugPrint('voice settings: $e');
+    }
+  }
+
+  Future<void> _save(void Function(SharedPreferences prefs) write) async {
+    try {
+      write(await SharedPreferences.getInstance());
+    } catch (e) {
+      debugPrint('voice settings: $e');
+    }
+  }
+
+  /// Joins the call in [roomId], leaving any other.
+  void join(String roomId) {
+    if (this.roomId == roomId) return;
+    _stateSub?.cancel();
+    _state = CallState(
+      roomId: roomId,
+      phase: CallPhase.connecting,
+      encrypted: false,
+      audio: false,
+      muted: _muted,
+      deafened: _deafened,
+      speaking: false,
+      level: -100,
+      participants: const [],
+    );
+    notifyListeners();
+    _stateSub = _backend
+        .join(roomId, _prefs.settings, muted: _muted, deafened: _deafened, people: _people.values.toList())
+        .listen(
+          (state) {
+            // A previous call's goodbye.
+            if (state.roomId != roomId) return;
+            _state = state;
+            notifyListeners();
+          },
+          onError: (Object e) {
+            _state = _ended(roomId, CallPhase.failed, '$e');
+            notifyListeners();
+          },
+        );
+  }
+
+  CallState _ended(String roomId, CallPhase phase, [String? message]) => CallState(
+    roomId: roomId,
+    phase: phase,
+    message: message,
+    encrypted: false,
+    audio: false,
+    muted: false,
+    deafened: false,
+    speaking: false,
+    level: -100,
+    participants: const [],
+  );
+
+  /// Leaves the call.
+  Future<void> leave() async {
+    final roomId = this.roomId;
+    if (roomId == null) return;
+    _stateSub?.cancel();
+    _stateSub = null;
+    _state = null;
+    notifyListeners();
+    await _backend.leave();
+  }
+
+  /// Forgets a failed call's message.
+  void dismiss() {
+    if (roomId != null) return;
+    _state = null;
+    notifyListeners();
+  }
+
+  void setMuted(bool muted) {
+    _muted = muted;
+    // Unmuting while deafened undeafens, as in Discord.
+    if (!muted && _deafened) {
+      _deafened = false;
+      _backend.setDeafened(false);
+      _save((p) => p.setBool(_deafenedKey, false));
+    }
+    _backend.setMuted(muted);
+    _save((p) => p.setBool(_mutedKey, muted));
+    notifyListeners();
+  }
+
+  void setDeafened(bool deafened) {
+    _deafened = deafened;
+    _backend.setDeafened(deafened);
+    _save((p) => p.setBool(_deafenedKey, deafened));
+    notifyListeners();
+  }
+
+  /// [userId]'s volume for us, and whether we muted them.
+  PersonVolume person(String userId) => _people[userId] ?? PersonVolume(userId: userId, volume: 1, muted: false);
+
+  void setPerson(String userId, {double? volume, bool? muted}) {
+    final now = person(userId);
+    final next = PersonVolume(userId: userId, volume: volume ?? now.volume, muted: muted ?? now.muted);
+    _people[userId] = next;
+    _backend.setPerson(next);
+    _save(
+      (p) => p.setString(
+        _peopleKey,
+        jsonEncode({
+          for (final person in _people.values)
+            if (person.volume != 1 || person.muted) person.userId: {'volume': person.volume, 'muted': person.muted},
+        }),
+      ),
+    );
+    notifyListeners();
+  }
+
+  Future<void> setPrefs(VoicePrefs prefs) async {
+    if (prefs == _prefs) return;
+    _prefs = prefs;
+    notifyListeners();
+    _save((p) => p.setString(_prefsKey, jsonEncode(prefs.toJson())));
+    if (roomId != null) await _backend.setSettings(prefs.settings);
+  }
+
+  /// Whether [userId] is speaking in the call we're in.
+  bool speaking(String userId) {
+    final state = _state;
+    if (state == null || state.phase != CallPhase.connected) return false;
+    if (userId == ownId) return state.speaking;
+    return state.participants.any((p) => p.userId == userId && p.speaking);
+  }
+
+  /// Whether [userId]'s microphone is off, as far as our call knows.
+  bool micOff(String userId) {
+    final state = _state;
+    if (state == null || state.phase != CallPhase.connected) return false;
+    if (userId == ownId) return _muted || _deafened;
+    final theirs = state.participants.where((p) => p.userId == userId);
+    return theirs.isNotEmpty && theirs.every((p) => p.muted);
+  }
+
+  @override
+  void dispose() {
+    _callsSub?.cancel();
+    _stateSub?.cancel();
+    if (roomId != null) unawaited(_backend.leave());
+    super.dispose();
+  }
+}
+
+/// Hands [Voice] down the tree.
+class VoiceScope extends InheritedNotifier<Voice> {
+  const VoiceScope({super.key, required Voice voice, required super.child}) : super(notifier: voice);
+
+  /// The voice controller, rebuilding the caller as it changes; null outside one.
+  static Voice? maybeOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<VoiceScope>()?.notifier;
+
+  /// Without rebuilding the caller.
+  static Voice? read(BuildContext context) => context.getInheritedWidgetOfExactType<VoiceScope>()?.notifier;
+}

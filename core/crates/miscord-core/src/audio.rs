@@ -191,22 +191,43 @@ impl InputProcessor {
     }
 }
 
-/// One person's sound waiting to be played, and how loud they're wanted.
-#[derive(Debug, Default)]
-struct Voice {
-    queue: VecDeque<i16>,
+/// One participant's sound waiting to be played.
+type Queue = VecDeque<i16>;
+
+/// How loud one person is wanted, whichever of their devices they're on.
+#[derive(Debug, Clone, Copy)]
+struct Person {
     gain: f32,
     muted: bool,
+}
+
+impl Default for Person {
+    fn default() -> Self {
+        Self {
+            gain: 1.0,
+            muted: false,
+        }
+    }
 }
 
 /// At most this much of anyone is buffered: 200 ms. Beyond it the oldest
 /// goes, so a hiccup doesn't leave them lagging behind.
 const MAX_QUEUED: usize = FRAME * 20;
 
+/// The person behind a participant: `@user:server:DEVICE` is `@user:server`.
+/// Anything else is its own person.
+pub fn user_of(participant: &str) -> &str {
+    match participant.rfind(':') {
+        Some(i) if participant.starts_with('@') && participant[..i].contains(':') => &participant[..i],
+        _ => participant,
+    }
+}
+
 /// Mixes everyone in the call into what the speakers play.
 #[derive(Debug)]
 pub struct Mixer {
-    voices: HashMap<String, Voice>,
+    queues: HashMap<String, Queue>,
+    people: HashMap<String, Person>,
     /// Output volume, 0 to 2.
     pub volume: f32,
     /// Deafened: nothing is played.
@@ -216,7 +237,8 @@ pub struct Mixer {
 impl Default for Mixer {
     fn default() -> Self {
         Self {
-            voices: HashMap::new(),
+            queues: HashMap::new(),
+            people: HashMap::new(),
             volume: 1.0,
             deafened: false,
         }
@@ -226,43 +248,35 @@ impl Default for Mixer {
 impl Mixer {
     /// Queues sound from `who` (their participant).
     pub fn push(&mut self, who: &str, samples: &[i16]) {
-        let voice = self.voices.entry(who.to_owned()).or_insert_with(|| Voice {
-            gain: 1.0,
-            ..Default::default()
-        });
-        voice.queue.extend(samples);
-        let excess = voice.queue.len().saturating_sub(MAX_QUEUED);
-        voice.queue.drain(..excess);
+        let queue = self.queues.entry(who.to_owned()).or_default();
+        queue.extend(samples);
+        let excess = queue.len().saturating_sub(MAX_QUEUED);
+        queue.drain(..excess);
     }
 
-    /// How loud `who` plays, 0 to 2, kept for when they're back.
-    pub fn set_gain(&mut self, who: &str, gain: f32) {
-        self.voices.entry(who.to_owned()).or_default().gain = gain.clamp(0.0, 2.0);
+    /// How loud `user` plays, 0 to 2, on every device of theirs.
+    pub fn set_gain(&mut self, user: &str, gain: f32) {
+        self.people.entry(user.to_owned()).or_default().gain = gain.clamp(0.0, 2.0);
     }
 
-    /// Mutes `who` for us alone.
-    pub fn set_muted(&mut self, who: &str, muted: bool) {
-        let voice = self.voices.entry(who.to_owned()).or_insert_with(|| Voice {
-            gain: 1.0,
-            ..Default::default()
-        });
-        voice.muted = muted;
+    /// Mutes `user` for us alone.
+    pub fn set_muted(&mut self, user: &str, muted: bool) {
+        self.people.entry(user.to_owned()).or_default().muted = muted;
     }
 
-    /// Someone left: forgets what they had queued, keeps their volume.
+    /// A participant left: forgets what they had queued.
     pub fn drain(&mut self, who: &str) {
-        if let Some(voice) = self.voices.get_mut(who) {
-            voice.queue.clear();
-        }
+        self.queues.remove(who);
     }
 
     /// The next 10 ms to play.
     pub fn mix(&mut self) -> [i16; FRAME] {
         let mut sum = [0f32; FRAME];
-        for voice in self.voices.values_mut() {
-            let take = voice.queue.len().min(FRAME);
-            let gain = if voice.muted { 0.0 } else { voice.gain };
-            for (i, s) in voice.queue.drain(..take).enumerate() {
+        for (who, queue) in &mut self.queues {
+            let person = self.people.get(user_of(who)).copied().unwrap_or_default();
+            let take = queue.len().min(FRAME);
+            let gain = if person.muted { 0.0 } else { person.gain };
+            for (i, s) in queue.drain(..take).enumerate() {
                 sum[i] += f32::from(s) * gain;
             }
         }
@@ -391,10 +405,10 @@ mod tests {
         let mut mixer = Mixer::default();
         mixer.push("@a:x:D", &[1_000; FRAME]);
         mixer.push("@b:x:D", &[2_000; FRAME]);
-        mixer.set_gain("@b:x:D", 0.5);
+        mixer.set_gain("@b:x", 0.5);
         assert_eq!(mixer.mix()[0], 2_000);
         mixer.push("@a:x:D", &[1_000; FRAME]);
-        mixer.set_muted("@a:x:D", true);
+        mixer.set_muted("@a:x", true);
         assert_eq!(mixer.mix()[0], 0, "muted, and b had nothing more");
         mixer.deafened = true;
         mixer.push("@b:x:D", &[2_000; FRAME]);
@@ -417,6 +431,14 @@ mod tests {
         for _ in 0..100 {
             mixer.push("a", &[1; FRAME]);
         }
-        assert_eq!(mixer.voices["a"].queue.len(), MAX_QUEUED);
+        assert_eq!(mixer.queues["a"].len(), MAX_QUEUED);
+    }
+
+    #[test]
+    fn a_participant_is_its_person() {
+        assert_eq!(user_of("@a:example.org:DEVICE"), "@a:example.org");
+        assert_eq!(user_of("@a:example.org:8448:DEVICE"), "@a:example.org:8448");
+        assert_eq!(user_of("@a:example.org"), "@a:example.org");
+        assert_eq!(user_of("someone"), "someone");
     }
 }

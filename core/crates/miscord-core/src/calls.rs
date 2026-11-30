@@ -10,7 +10,7 @@
 //! an encrypted to-device `io.element.call.encryption_keys`, and theirs
 //! come back, for LiveKit's frame encryption.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -23,7 +23,7 @@ use matrix_sdk::ruma::serde::{Base64, Raw};
 use matrix_sdk::ruma::{OwnedDeviceId, OwnedUserId, UserId};
 use matrix_sdk::{Client, Room};
 use serde_json::{Value, json};
-use tokio::sync::broadcast;
+use tokio::sync::{broadcast, watch};
 use tokio::task::JoinHandle;
 use tracing::{debug, warn};
 
@@ -160,6 +160,81 @@ pub async fn members(room: &Room) -> Vec<(OwnedUserId, OwnedDeviceId)> {
         .collect()
 }
 
+/// Who's in the call in each room that has one: room id to users, the
+/// earliest to join first.
+pub type ActiveCalls = BTreeMap<String, Vec<String>>;
+
+/// How often memberships are looked at again, for ones that expired
+/// without anyone saying so.
+const CALLS_SWEEP: Duration = Duration::from_secs(30);
+
+/// The people in `room`'s call, each once, from memberships that haven't
+/// expired.
+pub fn participants(room: &Room) -> Vec<String> {
+    let mut seen = HashSet::new();
+    room.active_room_call_participants()
+        .into_iter()
+        .filter(|u| seen.insert(u.clone()))
+        .map(|u| u.to_string())
+        .collect()
+}
+
+/// Brings `room`'s entry in `calls` up to date.
+pub fn refresh(calls: &watch::Sender<ActiveCalls>, room: &Room) {
+    let people = participants(room);
+    let id = room.room_id().as_str();
+    calls.send_if_modified(|calls| {
+        if people.is_empty() {
+            calls.remove(id).is_some()
+        } else if calls.get(id) != Some(&people) {
+            calls.insert(id.to_owned(), people);
+            true
+        } else {
+            false
+        }
+    });
+}
+
+/// Keeps `calls` current: on every membership sync brings, and every so
+/// often for the ones that ran out.
+pub async fn follow(client: Client, calls: watch::Sender<ActiveCalls>) {
+    let handler = {
+        let calls = calls.clone();
+        client.add_event_handler(move |event: Raw<matrix_sdk::ruma::events::AnySyncStateEvent>, room: Room| {
+            let calls = calls.clone();
+            async move {
+                if event.get_field::<String>("type").ok().flatten().as_deref() == Some(MEMBER_EVENT) {
+                    refresh(&calls, &room);
+                }
+            }
+        })
+    };
+    // The handler goes when this does.
+    struct Remove(Client, Option<matrix_sdk::event_handler::EventHandlerHandle>);
+    impl Drop for Remove {
+        fn drop(&mut self) {
+            if let Some(handle) = self.1.take() {
+                self.0.remove_event_handler(handle);
+            }
+        }
+    }
+    let _remove = Remove(client.clone(), Some(handler));
+    loop {
+        let joined = client.joined_rooms();
+        let ids: HashSet<String> = joined.iter().map(|r| r.room_id().to_string()).collect();
+        for room in &joined {
+            refresh(&calls, room);
+        }
+        // Rooms we left.
+        calls.send_if_modified(|calls| {
+            let before = calls.len();
+            calls.retain(|id, _| ids.contains(id));
+            calls.len() != before
+        });
+        tokio::time::sleep(CALLS_SWEEP).await;
+    }
+}
+
 /// A homeserver request outside matrix-sdk's API: delayed events.
 async fn delayed(
     client: &Client,
@@ -190,6 +265,25 @@ async fn delayed(
     let response = response.error_for_status().map_err(failed("delayed event"))?;
     let bytes = response.bytes().await.map_err(failed("delayed event"))?;
     Ok(serde_json::from_slice(&bytes).unwrap_or(Value::Null))
+}
+
+/// Our connection to a call's media.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Connection {
+    Connected,
+    /// It dropped; LiveKit is getting it back.
+    Reconnecting,
+    Disconnected,
+}
+
+/// Someone else connected to the call.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Participant {
+    /// `@user:server:DEVICE`, see [`identity`].
+    pub identity: String,
+    pub speaking: bool,
+    /// Their microphone is off.
+    pub muted: bool,
 }
 
 /// Being in a call.
@@ -317,6 +411,42 @@ impl Call {
     /// The LiveKit room: participants, tracks, publishing.
     pub fn livekit(&self) -> &livekit::Room {
         &self.livekit
+    }
+
+    /// The room the call is in.
+    pub fn room_id(&self) -> String {
+        self.room.room_id().to_string()
+    }
+
+    /// Whether we're connected to the call's media.
+    pub fn connection(&self) -> Connection {
+        match self.livekit.connection_state() {
+            livekit::ConnectionState::Connected => Connection::Connected,
+            livekit::ConnectionState::Reconnecting => Connection::Reconnecting,
+            livekit::ConnectionState::Disconnected => Connection::Disconnected,
+        }
+    }
+
+    /// Everyone else connected, by participant.
+    pub fn participants(&self) -> Vec<Participant> {
+        use livekit::prelude::TrackKind;
+        let mut all: Vec<Participant> = self
+            .livekit
+            .remote_participants()
+            .values()
+            .map(|p| Participant {
+                identity: p.identity().0,
+                speaking: p.is_speaking(),
+                // No microphone at all counts as muted.
+                muted: p
+                    .track_publications()
+                    .values()
+                    .find(|t| t.kind() == TrackKind::Audio)
+                    .is_none_or(|t| t.is_muted()),
+            })
+            .collect();
+        all.sort_by(|a, b| a.identity.cmp(&b.identity));
+        all
     }
 
     /// What happens in the call from now on.
@@ -463,6 +593,7 @@ pub struct CallAudio {
     pub input: Arc<Mutex<crate::audio::InputSettings>>,
     /// The microphone's latest level, for the meter.
     pub level: tokio::sync::watch::Receiver<crate::audio::Level>,
+    track: livekit::prelude::LocalAudioTrack,
     _microphone: crate::audio_devices::Running,
     _speakers: crate::audio_devices::Running,
     tasks: Vec<JoinHandle<()>>,
@@ -479,6 +610,24 @@ impl Drop for CallAudio {
 
 #[cfg(target_os = "linux")]
 impl CallAudio {
+    /// Mutes the microphone: silence goes out, and the others see it muted.
+    pub fn set_muted(&self, muted: bool) {
+        self.input.lock().unwrap().muted = muted;
+        if muted {
+            self.track.mute();
+        } else {
+            self.track.unmute();
+        }
+    }
+
+    /// Stops sound, taking the microphone out of the call.
+    pub async fn stop(self, call: &Call) {
+        let sid = self.track.sid();
+        if let Err(e) = call.livekit.local_participant().unpublish_track(&sid).await {
+            debug!("couldn't take the microphone out of the call: {e}");
+        }
+    }
+
     async fn start(
         call: &Call,
         input: Option<&str>,
@@ -515,6 +664,9 @@ impl CallAudio {
             0,
         );
         let track = LocalAudioTrack::create_audio_track("microphone", RtcAudioSource::Native(source.clone()));
+        if settings.muted {
+            track.mute();
+        }
         let options = TrackPublishOptions {
             source: TrackSource::Microphone,
             dtx: true,
@@ -522,7 +674,7 @@ impl CallAudio {
         };
         call.livekit
             .local_participant()
-            .publish_track(LocalTrack::Audio(track), options)
+            .publish_track(LocalTrack::Audio(track.clone()), options)
             .await
             .map_err(|e| Error::Media(format!("can't send the microphone: {e}")))?;
         let (frames_tx, mut frames_rx) = tokio::sync::mpsc::unbounded_channel::<[i16; FRAME]>();
@@ -594,9 +746,66 @@ impl CallAudio {
             mixer,
             input: input_settings,
             level,
+            track,
             _microphone: microphone,
             _speakers: speakers,
             tasks,
+        })
+    }
+}
+
+/// Trying the microphone outside a call: the meter, and optionally hearing
+/// yourself through `output` as the others would.
+#[cfg(target_os = "linux")]
+pub struct MicTest {
+    /// Changed as the settings are, to hear the difference.
+    pub input: Arc<Mutex<crate::audio::InputSettings>>,
+    pub level: watch::Receiver<crate::audio::Level>,
+    _microphone: crate::audio_devices::Running,
+    _speakers: Option<crate::audio_devices::Running>,
+}
+
+#[cfg(target_os = "linux")]
+impl MicTest {
+    /// Starts listening to `input`; with `loopback`, plays it back out of
+    /// `output`.
+    pub fn start(
+        input: Option<&str>,
+        output: Option<&str>,
+        loopback: bool,
+        settings: crate::audio::InputSettings,
+    ) -> Result<Self> {
+        use crate::audio::{FRAME, InputProcessor, Level, Mixer};
+        let shared = Arc::new(Mutex::new(settings));
+        let (level_tx, level) = watch::channel(Level {
+            dbfs: -100.0,
+            speaking: false,
+        });
+        let mixer = Arc::new(Mutex::new(Mixer::default()));
+        let processing = shared.clone();
+        let heard = mixer.clone();
+        let mut processor = InputProcessor::new(settings);
+        let microphone = crate::audio_devices::record(input, move |raw| {
+            processor.settings = *processing.lock().unwrap();
+            let mut frame: [f32; FRAME] = std::array::from_fn(|i| f32::from(raw[i]));
+            let level = processor.process(&mut frame);
+            let _ = level_tx.send(level);
+            if loopback {
+                let samples: [i16; FRAME] = std::array::from_fn(|i| frame[i] as i16);
+                heard.lock().unwrap().push("me", &samples);
+            }
+        })?;
+        let speakers = if loopback {
+            let playing = mixer.clone();
+            Some(crate::audio_devices::play(output, move || playing.lock().unwrap().mix())?)
+        } else {
+            None
+        };
+        Ok(Self {
+            input: shared,
+            level,
+            _microphone: microphone,
+            _speakers: speakers,
         })
     }
 }

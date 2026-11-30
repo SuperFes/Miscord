@@ -1,0 +1,350 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../profiles.dart';
+import '../rust/api/calls.dart';
+import '../theme.dart';
+import '../voice.dart';
+import 'avatar.dart';
+import 'notify_menu.dart' show showContextMenu;
+
+/// Height the [VoicePanel] adds above the user panel, gap included, for
+/// lists to leave room for.
+const voicePanelSpace = 64.0;
+
+/// Who's in a voice channel's call, under it in the sidebar: speaking
+/// ones ringed, muted ones marked. Right-click (long-press) someone for
+/// their volume.
+class VoiceChannelMembers extends StatelessWidget {
+  const VoiceChannelMembers({super.key, required this.roomId});
+
+  final String roomId;
+
+  @override
+  Widget build(BuildContext context) {
+    final voice = VoiceScope.maybeOf(context);
+    final people = voice?.calls[roomId] ?? const [];
+    if (voice == null || people.isEmpty) return const SizedBox.shrink();
+    final ours = voice.roomId == roomId;
+    final ownId = voice.ownId;
+    return Padding(
+      padding: const EdgeInsets.only(left: 28, bottom: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final userId in people)
+            VoiceMemberRow(
+              userId: userId,
+              speaking: ours && voice.speaking(userId),
+              micOff: ours && voice.micOff(userId),
+              deafened: userId == ownId && ours && voice.deafened,
+              mutedForUs: userId != ownId && voice.person(userId).muted,
+              onMenu: userId == ownId ? null : (position) => showPersonVolume(context, voice, userId, position),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One person in a voice channel.
+class VoiceMemberRow extends StatelessWidget {
+  const VoiceMemberRow({
+    super.key,
+    required this.userId,
+    this.speaking = false,
+    this.micOff = false,
+    this.deafened = false,
+    this.mutedForUs = false,
+    this.onMenu,
+  });
+
+  final String userId;
+  final bool speaking;
+  final bool micOff;
+  final bool deafened;
+
+  /// We muted them for ourselves.
+  final bool mutedForUs;
+  final ValueChanged<Offset>? onMenu;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final card = ProfileScope.maybeOf(context)?.of(userId);
+    final name = displayName(userId, card?.displayName);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onSecondaryTapUp: onMenu == null ? null : (d) => onMenu!(d.globalPosition),
+      onLongPressStart: onMenu == null ? null : (d) => onMenu!(d.globalPosition),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        child: Row(
+          children: [
+            Semantics(
+              label: speaking ? 'speaking' : null,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 120),
+                padding: const EdgeInsets.all(2),
+                decoration: ShapeDecoration(
+                  shape: context.shapes
+                      .avatar(28)
+                      .copyWith(side: BorderSide(color: speaking ? c.online : Colors.transparent, width: 2)),
+                ),
+                child: Avatar(userId: userId, name: name, mxc: card?.avatarUrl, size: 22),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: speaking ? c.text : c.textMuted, fontSize: 14, fontWeight: FontWeight.w500),
+              ),
+            ),
+            if (mutedForUs)
+              Tooltip(
+                message: 'Muted for you',
+                child: Icon(Icons.volume_off_rounded, size: 16, color: c.mention),
+              )
+            else if (deafened)
+              Tooltip(
+                message: 'Deafened',
+                child: Icon(Icons.headset_off_rounded, size: 16, color: c.mention),
+              )
+            else if (micOff)
+              Tooltip(
+                message: 'Muted',
+                child: Icon(Icons.mic_off_rounded, size: 16, color: c.textFaint),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Someone's volume for us, 0–200%, and muting them, at [position].
+void showPersonVolume(BuildContext context, Voice voice, String userId, Offset position) =>
+    showContextMenu(context, position, [PersonVolumeMenu(voice: voice, userId: userId)]);
+
+/// The volume slider and mute, as a menu's contents.
+class PersonVolumeMenu extends StatelessWidget {
+  const PersonVolumeMenu({super.key, required this.voice, required this.userId});
+
+  final Voice voice;
+  final String userId;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return ListenableBuilder(
+      listenable: voice,
+      builder: (context, _) {
+        final person = voice.person(userId);
+        return SizedBox(
+          width: 240,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'User volume',
+                        style: TextStyle(color: c.textMuted, fontSize: 12, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    Text(
+                      '${(person.volume * 100).round()}%',
+                      style: TextStyle(color: c.text, fontSize: 12, fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+              ),
+              Slider(
+                value: person.volume,
+                max: 2,
+                divisions: 40,
+                label: '${(person.volume * 100).round()}%',
+                semanticFormatterCallback: (v) => '${(v * 100).round()}%',
+                onChanged: (v) => voice.setPerson(userId, volume: v),
+              ),
+              MenuItemButton(
+                closeOnActivate: false,
+                onPressed: () => voice.setPerson(userId, muted: !person.muted),
+                trailingIcon: Icon(
+                  person.muted ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                  size: 18,
+                  color: person.muted ? c.accent : c.textMuted,
+                ),
+                style: MenuItemButton.styleFrom(minimumSize: const Size(200, 36)),
+                child: Text(
+                  'Mute',
+                  style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+                ),
+              ),
+              if (person.volume != 1)
+                MenuItemButton(
+                  closeOnActivate: false,
+                  onPressed: () => voice.setPerson(userId, volume: 1),
+                  style: MenuItemButton.styleFrom(minimumSize: const Size(200, 36)),
+                  child: Text(
+                    'Reset volume',
+                    style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Above the user panel while in a call: how the connection is, which
+/// channel, and hanging up.
+class VoicePanel extends StatelessWidget {
+  const VoicePanel({super.key, required this.voice, required this.channelName, this.onOpen});
+
+  final Voice voice;
+
+  /// The call's channel and server, e.g. "General / My Server".
+  final String channelName;
+
+  /// Opens the call's channel.
+  final VoidCallback? onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final state = voice.state;
+    if (state == null) return const SizedBox.shrink();
+    final (label, color) = switch (state.phase) {
+      CallPhase.connecting => ('Connecting…', c.warning),
+      CallPhase.connected when state.message != null => ('Connected, no sound', c.warning),
+      CallPhase.connected => ('Voice connected', c.online),
+      CallPhase.reconnecting => ('Reconnecting…', c.warning),
+      CallPhase.failed => ('Couldn\'t connect', c.mention),
+      CallPhase.ended => ('Disconnected', c.textMuted),
+    };
+    final live = voice.roomId != null;
+    return Container(
+      height: 56,
+      padding: const EdgeInsets.only(left: 12, right: 4),
+      decoration: ShapeDecoration(
+        color: c.panel,
+        shape: context.shapes.surface(12).copyWith(side: BorderSide(color: c.border)),
+        shadows: const [BoxShadow(color: Color(0x40000000), blurRadius: 16, offset: Offset(0, 4))],
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Tooltip(
+              message: state.message ?? '',
+              child: InkWell(
+                onTap: onOpen,
+                customBorder: context.shapes.control(),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.graphic_eq_rounded, size: 16, color: color),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 13.5),
+                          ),
+                        ),
+                        if (state.encrypted) ...[
+                          const SizedBox(width: 4),
+                          Tooltip(
+                            message: 'End-to-end encrypted',
+                            child: Icon(Icons.lock_rounded, size: 12, color: c.textMuted),
+                          ),
+                        ],
+                      ],
+                    ),
+                    Text(
+                      channelName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: c.textMuted, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (live)
+            IconButton(
+              tooltip: 'Disconnect',
+              onPressed: voice.leave,
+              icon: Icon(Icons.call_end_rounded, size: 20, color: c.mention),
+            )
+          else
+            IconButton(
+              tooltip: 'Dismiss',
+              onPressed: voice.dismiss,
+              icon: Icon(Icons.close_rounded, size: 20, color: c.textMuted),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Mute and deafen, for the user panel.
+class VoiceButtons extends StatelessWidget {
+  const VoiceButtons({super.key, required this.voice});
+
+  final Voice voice;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    Widget button({
+      required bool on,
+      required String tooltip,
+      required IconData icon,
+      required IconData off,
+      required VoidCallback onPressed,
+    }) => IconButton(
+      tooltip: tooltip,
+      visualDensity: VisualDensity.compact,
+      isSelected: on,
+      onPressed: onPressed,
+      icon: Icon(on ? off : icon, size: 20, color: on ? c.mention : c.textMuted),
+    );
+    return ListenableBuilder(
+      listenable: voice,
+      builder: (context, _) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          button(
+            on: voice.muted || voice.deafened,
+            tooltip: voice.muted || voice.deafened ? 'Unmute' : 'Mute',
+            icon: Icons.mic_rounded,
+            off: Icons.mic_off_rounded,
+            onPressed: () => voice.setMuted(!(voice.muted || voice.deafened)),
+          ),
+          button(
+            on: voice.deafened,
+            tooltip: voice.deafened ? 'Undeafen' : 'Deafen',
+            icon: Icons.headset_rounded,
+            off: Icons.headset_off_rounded,
+            onPressed: () => voice.setDeafened(!voice.deafened),
+          ),
+        ],
+      ),
+    );
+  }
+}

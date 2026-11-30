@@ -1,0 +1,430 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../rust/api/calls.dart';
+import '../theme.dart';
+import '../voice.dart';
+
+/// Listening to the microphone for the meter; a fake in tests.
+abstract interface class MicListener {
+  Stream<MicLevel> get levels;
+  void update(VoiceSettings settings);
+  void stop();
+}
+
+class _RustMicListener implements MicListener {
+  _RustMicListener(VoiceSettings settings, {required bool loopback})
+    : _test = MicTest.start(settings: settings, loopback: loopback);
+
+  final MicTest _test;
+
+  @override
+  late final Stream<MicLevel> levels = _test.levels().asBroadcastStream();
+
+  @override
+  void update(VoiceSettings settings) => _test.setSettings(settings: settings);
+
+  @override
+  void stop() => _test.stop();
+}
+
+MicListener _listen(VoiceSettings settings, {required bool loopback}) => _RustMicListener(settings, loopback: loopback);
+
+/// The quietest the meter and the threshold go, in dBFS.
+const _floor = -80.0;
+
+/// Settings → Voice & Audio: devices, volumes, a mic test with a meter,
+/// when the microphone counts as speaking, and the filters.
+class VoiceSettingsScreen extends StatefulWidget {
+  const VoiceSettingsScreen({
+    super.key,
+    required this.voice,
+    this.devices = audioDevices,
+    this.listen = _listen,
+    this.supported,
+  });
+
+  final Voice voice;
+
+  /// For tests: the devices there are, the microphone, and whether this
+  /// device has voice at all.
+  final Future<AudioDevices> Function() devices;
+  final MicListener Function(VoiceSettings settings, {required bool loopback}) listen;
+  final bool? supported;
+
+  @override
+  State<VoiceSettingsScreen> createState() => _VoiceSettingsScreenState();
+}
+
+class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
+  AudioDevices? _devices;
+  String? _devicesError;
+
+  /// The meter, always on while the page is open; [_loopback] plays it back.
+  MicListener? _mic;
+  StreamSubscription<MicLevel>? _levelSub;
+  MicLevel _level = const MicLevel(dbfs: -100, speaking: false);
+  bool _loopback = false;
+
+  bool get _supported => widget.supported ?? Platform.isLinux;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.voice.addListener(_changed);
+    if (_supported) {
+      _loadDevices();
+      _startMic();
+    }
+  }
+
+  void _changed() => setState(() {});
+
+  Future<void> _loadDevices() async {
+    try {
+      final devices = await widget.devices();
+      if (mounted) setState(() => _devices = devices);
+    } catch (e) {
+      if (mounted) setState(() => _devicesError = '$e');
+    }
+  }
+
+  void _startMic() {
+    _stopMic();
+    try {
+      final mic = widget.listen(widget.voice.prefs.settings, loopback: _loopback);
+      _mic = mic;
+      _levelSub = mic.levels.listen((level) {
+        if (mounted) setState(() => _level = level);
+      }, onError: (Object e) => debugPrint('mic test: $e'));
+    } catch (e) {
+      debugPrint('mic test: $e');
+    }
+  }
+
+  void _stopMic() {
+    _levelSub?.cancel();
+    _levelSub = null;
+    _mic?.stop();
+    _mic = null;
+    _level = const MicLevel(dbfs: -100, speaking: false);
+  }
+
+  Future<void> _set(VoicePrefs prefs, {bool restartMic = false}) async {
+    await widget.voice.setPrefs(prefs);
+    if (restartMic) {
+      _startMic();
+    } else {
+      _mic?.update(prefs.settings);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.voice.removeListener(_changed);
+    _stopMic();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final prefs = widget.voice.prefs;
+    return Scaffold(
+      backgroundColor: c.chat,
+      appBar: AppBar(backgroundColor: c.sidebar, foregroundColor: c.text, title: const Text('Voice & Audio')),
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
+            children: !_supported
+                ? [
+                    Text(
+                      'Voice on this device is still to come: you can see who\'s in voice channels, but not join yet.',
+                      style: TextStyle(color: c.textMuted, height: 1.4),
+                    ),
+                  ]
+                : [
+                    _heading(context, 'Devices', small: true),
+                    if (_devicesError case final error?)
+                      Text('Couldn\'t list devices: $error', style: TextStyle(color: c.mention))
+                    else
+                      Wrap(
+                        spacing: 16,
+                        runSpacing: 16,
+                        children: [
+                          _DevicePicker(
+                            label: 'Input device',
+                            devices: _devices?.inputs,
+                            systemDefault: _devices?.defaultInput,
+                            value: prefs.inputDevice,
+                            onChanged: (id) => _set(prefs.copyWith(inputDevice: () => id), restartMic: true),
+                          ),
+                          _DevicePicker(
+                            label: 'Output device',
+                            devices: _devices?.outputs,
+                            systemDefault: _devices?.defaultOutput,
+                            value: prefs.outputDevice,
+                            onChanged: (id) => _set(prefs.copyWith(outputDevice: () => id), restartMic: true),
+                          ),
+                        ],
+                      ),
+                    const SizedBox(height: 20),
+                    _VolumeSlider(
+                      label: 'Input volume',
+                      value: prefs.inputVolume,
+                      onChanged: (v) => _set(prefs.copyWith(inputVolume: v)),
+                    ),
+                    _VolumeSlider(
+                      label: 'Output volume',
+                      value: prefs.outputVolume,
+                      onChanged: (v) => _set(prefs.copyWith(outputVolume: v)),
+                    ),
+                    const SizedBox(height: 24),
+                    _heading(context, 'Mic test', small: true),
+                    Text(
+                      _loopback
+                          ? 'You\'re hearing yourself as others will, filters and all.'
+                          : 'Say something: the bar lights up when you\'d be heard.',
+                      style: TextStyle(color: c.textMuted, height: 1.4),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        FilledButton.tonal(
+                          // The theme's buttons fill the width; this sits beside the meter.
+                          style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+                          onPressed: () {
+                            setState(() => _loopback = !_loopback);
+                            _startMic();
+                          },
+                          child: Text(_loopback ? 'Stop hearing myself' : 'Hear myself'),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(child: MicMeter(level: _level)),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                    _heading(context, 'Input sensitivity', small: true),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text('Decide automatically', style: TextStyle(color: c.text)),
+                      subtitle: Text(
+                        'Voice detection tells your speech from everything else.',
+                        style: TextStyle(color: c.textMuted),
+                      ),
+                      value: prefs.autoSensitivity,
+                      onChanged: (on) => _set(prefs.copyWith(autoSensitivity: on)),
+                    ),
+                    if (!prefs.autoSensitivity) ...[
+                      Text(
+                        'You\'re heard when the meter passes the line.',
+                        style: TextStyle(color: c.textMuted, height: 1.4),
+                      ),
+                      const SizedBox(height: 12),
+                      MicMeter(level: _level, threshold: prefs.threshold),
+                      // Lined up with the meter, so the line follows the thumb.
+                      Slider(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        value: prefs.threshold.clamp(_floor, 0),
+                        min: _floor,
+                        max: 0,
+                        divisions: 80,
+                        label: '${prefs.threshold.round()} dB',
+                        semanticFormatterCallback: (v) => '${v.round()} decibels',
+                        onChanged: (v) => _set(prefs.copyWith(threshold: v)),
+                      ),
+                    ],
+                    const SizedBox(height: 24),
+                    _heading(context, 'Voice processing', small: true),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text('Noise suppression', style: TextStyle(color: c.text)),
+                      subtitle: Text(
+                        'Takes out fans, keyboards and background hum.',
+                        style: TextStyle(color: c.textMuted),
+                      ),
+                      value: prefs.noiseSuppression,
+                      onChanged: (on) => _set(prefs.copyWith(noiseSuppression: on)),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text('Reduce rumble and pops', style: TextStyle(color: c.text)),
+                      subtitle: Text(
+                        'Filters out the low thumps of desk knocks and breathing on the mic.',
+                        style: TextStyle(color: c.textMuted),
+                      ),
+                      value: prefs.highPass,
+                      onChanged: (on) => _set(prefs.copyWith(highPass: on)),
+                    ),
+                  ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+Widget _heading(BuildContext context, String text, {bool small = false}) => Padding(
+  padding: const EdgeInsets.only(bottom: 8),
+  child: Text(
+    small ? text.toUpperCase() : text,
+    style: small
+        ? TextStyle(color: context.colors.textFaint, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.4)
+        : TextStyle(color: context.colors.text, fontSize: 20, fontWeight: FontWeight.w700),
+  ),
+);
+
+class _DevicePicker extends StatelessWidget {
+  const _DevicePicker({
+    required this.label,
+    required this.devices,
+    required this.systemDefault,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String label;
+  final List<AudioDevice>? devices;
+  final String? systemDefault;
+  final String? value;
+  final ValueChanged<String?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final list = devices ?? const [];
+    final defaultName = list.where((d) => d.id == systemDefault).firstOrNull?.name;
+    // A device that's gone (unplugged) is still the choice, shown as such.
+    final known = value == null || list.any((d) => d.id == value);
+    return SizedBox(
+      width: 312,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: TextStyle(color: c.textMuted, fontSize: 13, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 4),
+          DropdownButton<String?>(
+            isExpanded: true,
+            value: value,
+            onChanged: devices == null ? null : onChanged,
+            items: [
+              DropdownMenuItem(
+                value: null,
+                child: Text(
+                  defaultName == null ? 'Default' : 'Default ($defaultName)',
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              for (final d in list)
+                DropdownMenuItem(
+                  value: d.id,
+                  child: Text(d.name, overflow: TextOverflow.ellipsis),
+                ),
+              if (!known)
+                DropdownMenuItem(
+                  value: value,
+                  child: Text('Not connected', overflow: TextOverflow.ellipsis),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _VolumeSlider extends StatelessWidget {
+  const _VolumeSlider({required this.label, required this.value, required this.onChanged});
+
+  final String label;
+  final double value;
+  final ValueChanged<double> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Row(
+      children: [
+        SizedBox(
+          width: 120,
+          child: Text(label, style: TextStyle(color: c.text)),
+        ),
+        Expanded(
+          child: Slider(
+            value: value.clamp(0, 2),
+            max: 2,
+            divisions: 40,
+            label: '${(value * 100).round()}%',
+            semanticFormatterCallback: (v) => '${(v * 100).round()}%',
+            onChanged: onChanged,
+          ),
+        ),
+        SizedBox(
+          width: 48,
+          child: Text(
+            '${(value * 100).round()}%',
+            textAlign: TextAlign.end,
+            style: TextStyle(color: c.textMuted),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The microphone's level as a bar, green while it would be heard, with
+/// the sensitivity threshold drawn on it when there is one.
+class MicMeter extends StatelessWidget {
+  const MicMeter({super.key, required this.level, this.threshold});
+
+  final MicLevel level;
+  final double? threshold;
+
+  static double _at(double dbfs) => ((dbfs - _floor) / -_floor).clamp(0.0, 1.0);
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Semantics(
+      label: level.speaking ? 'Microphone: speaking' : 'Microphone: quiet',
+      child: SizedBox(
+        height: 12,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth;
+            return Stack(
+              children: [
+                Container(
+                  decoration: ShapeDecoration(color: c.hover, shape: context.shapes.control(6)),
+                ),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 60),
+                  width: width * _at(level.dbfs),
+                  decoration: ShapeDecoration(
+                    color: level.speaking ? c.online : c.textFaint,
+                    shape: context.shapes.control(6),
+                  ),
+                ),
+                if (threshold case final t?)
+                  Positioned(
+                    left: (width * _at(t) - 1).clamp(0, width - 2),
+                    top: 0,
+                    bottom: 0,
+                    child: Container(width: 2, color: c.text),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}

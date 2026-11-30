@@ -9,6 +9,8 @@ import 'avatar.dart' show parseHexColor;
 import 'notify_menu.dart';
 import 'server_setup.dart';
 import 'server_rail.dart' show MentionBadge;
+import 'voice_widgets.dart';
+import '../voice.dart';
 
 /// The second column for a server: name header, the Activity shortcut,
 /// loose channels, then collapsible categories.
@@ -135,7 +137,12 @@ class _ChannelListState extends State<ChannelList> {
         ),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(8, 8, 8, 88),
+            padding: EdgeInsets.fromLTRB(
+              8,
+              8,
+              8,
+              88 + (VoiceScope.maybeOf(context)?.state == null ? 0 : voicePanelSpace),
+            ),
             children: [
               if (s.bannerUrl case final banner?) ServerBanner(mxc: banner),
               ShortcutRow(
@@ -306,6 +313,15 @@ class _ChannelListState extends State<ChannelList> {
       onMenu: items.isEmpty ? null : (position) => showContextMenu(context, position, items),
       onSettings: deletable && ch.joined ? () => actions.editChannel(s, category, ch) : null,
     );
+    final shown = ch.kind == ChannelKind.voice
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              row,
+              VoiceChannelMembers(roomId: ch.roomId),
+            ],
+          )
+        : row;
     return _draggable(
       drag && manageable,
       _Dragged(ch.roomId),
@@ -320,7 +336,7 @@ class _ChannelListState extends State<ChannelList> {
           final before = above ? ch.roomId : siblings.elementAtOrNull(at + 1)?.roomId;
           _drop(item.id, into: category?.spaceId, before: before);
         },
-        child: row,
+        child: shown,
       ),
     );
   }

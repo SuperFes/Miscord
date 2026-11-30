@@ -49,6 +49,8 @@ import '../widgets/server_profile.dart';
 import '../widgets/server_setup.dart';
 import '../widgets/swipe_panes.dart';
 import '../widgets/user_panel.dart';
+import '../widgets/voice_widgets.dart';
+import '../voice.dart';
 import '../widgets/verify_session.dart';
 import '../timeline/super_reactions.dart';
 
@@ -199,6 +201,7 @@ class _HomeScreenState extends State<HomeScreen> {
   UserCard? _card;
   late final PresenceStore _presence = PresenceStore(widget.client);
   late final ProfileStore _profiles = ProfileStore(widget.client);
+  late final Voice _voice = Voice(RustVoiceBackend(widget.client), ownId: widget.client.userId() ?? '');
   late final SuperReactions _supers = SuperReactions(widget.client.userId() ?? '');
   StreamSubscription<SuperReaction>? _superSub;
   ServerList? _list;
@@ -748,6 +751,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _membersSwipe.dispose();
     _presence.dispose();
     _profiles.dispose();
+    _voice.dispose();
     HardwareKeyboard.instance.removeHandler(_shortcut);
     super.dispose();
   }
@@ -764,6 +768,30 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     }
     return null;
+  }
+
+  /// Where the call in [roomId] is, for the voice panel: "Lounge / My Server".
+  String _callPlace(String roomId) {
+    for (final s in _list?.servers ?? const <Server>[]) {
+      for (final ch in [...s.channels, ...s.categories.expand((c) => c.channels)]) {
+        if (ch.roomId == roomId) return '${ch.name ?? 'Voice'} / ${s.name ?? 'Server'}';
+      }
+    }
+    return _roomName(roomId) ?? 'Call';
+  }
+
+  /// The voice panel's channel, opened.
+  void _openCall(String roomId) {
+    for (final s in _list?.servers ?? const <Server>[]) {
+      for (final ch in [...s.channels, ...s.categories.expand((c) => c.channels)]) {
+        if (ch.roomId == roomId) {
+          _settlePlace();
+          setState(() => _serverId = s.spaceId);
+          _openChannel(ch);
+          return;
+        }
+      }
+    }
   }
 
   /// Every channel of a server, for `#` suggestions.
@@ -1029,6 +1057,8 @@ class _HomeScreenState extends State<HomeScreen> {
         return;
       }
     }
+    // A voice channel connects as well as opening its chat, as in Discord.
+    if (ch.kind == ChannelKind.voice) _voice.join(ch.roomId);
     _openRoom(
       _OpenRoom(
         roomId: ch.roomId,
@@ -1234,171 +1264,194 @@ class _HomeScreenState extends State<HomeScreen> {
         store: _presence,
         child: ProfileScope(
           store: _profiles,
-          child: SuperReactionScope(
-            reactions: _supers,
-            child: Scaffold(
-              backgroundColor: c.rail,
-              body: SafeArea(
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final mobile = constraints.maxWidth < _mobileBreakpoint;
-                    final sidebar = Stack(
-                      children: [
-                        Row(
-                          children: [
-                            ServerRail(
-                              servers: _list?.servers ?? const [],
-                              directMessages: _list?.directMessages ?? const [],
-                              invites: _list?.invites.length ?? 0,
-                              selected: _serverId,
-                              onSelect: (id) {
-                                _settlePlace();
-                                setState(() => _serverId = id);
-                              },
-                              onOpenDm: _openHomeRoom,
-                              onAddServer: _addServer,
-                              onDiscover: _discover,
-                            ),
-                            Expanded(
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: c.sidebar,
-                                  borderRadius: mobile ? null : const BorderRadius.only(topLeft: Radius.circular(12)),
-                                  border: Border(
-                                    left: BorderSide(color: c.border),
-                                    top: BorderSide(color: c.border),
+          child: VoiceScope(
+            voice: _voice,
+            child: SuperReactionScope(
+              reactions: _supers,
+              child: Scaffold(
+                backgroundColor: c.rail,
+                body: SafeArea(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final mobile = constraints.maxWidth < _mobileBreakpoint;
+                      final sidebar = Stack(
+                        children: [
+                          Row(
+                            children: [
+                              ServerRail(
+                                servers: _list?.servers ?? const [],
+                                directMessages: _list?.directMessages ?? const [],
+                                invites: _list?.invites.length ?? 0,
+                                selected: _serverId,
+                                onSelect: (id) {
+                                  _settlePlace();
+                                  setState(() => _serverId = id);
+                                },
+                                onOpenDm: _openHomeRoom,
+                                onAddServer: _addServer,
+                                onDiscover: _discover,
+                              ),
+                              Expanded(
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: c.sidebar,
+                                    borderRadius: mobile ? null : const BorderRadius.only(topLeft: Radius.circular(12)),
+                                    border: Border(
+                                      left: BorderSide(color: c.border),
+                                      top: BorderSide(color: c.border),
+                                    ),
+                                  ),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: _sidebarContent(mobile: mobile),
+                                ),
+                              ),
+                            ],
+                          ),
+                          Positioned(
+                            left: 8,
+                            right: 8,
+                            bottom: 8,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                ListenableBuilder(
+                                  listenable: _voice,
+                                  builder: (context, _) => switch (_voice.state) {
+                                    null => const SizedBox.shrink(),
+                                    final state => Padding(
+                                      padding: const EdgeInsets.only(bottom: voicePanelSpace - 56),
+                                      child: VoicePanel(
+                                        voice: _voice,
+                                        channelName: _callPlace(state.roomId),
+                                        onOpen: () => _openCall(state.roomId),
+                                      ),
+                                    ),
+                                  },
+                                ),
+                                UserPanel(
+                                  userId: widget.client.userId() ?? '',
+                                  profile: _profile,
+                                  verified: _security?.verified ?? true,
+                                  onVerify: _verify,
+                                  onLogout: widget.onLogout,
+                                  status: _card?.status,
+                                  presence: _presence.status,
+                                  onPresence: _presence.setStatus,
+                                  serverFlair: switch (parseHexColor(_server?.accentColor)) {
+                                    final accent? => serverColor(accent, c),
+                                    null => null,
+                                  },
+                                  flair: parseHexColor(_card?.accentColor),
+                                  onShowProfile: _showOwnProfile,
+                                  onEditProfile: _editProfile,
+                                  onSettings: () => Navigator.of(context).push(
+                                    mediaRoute<void>(
+                                      context,
+                                      (_) => SettingsScreen(
+                                        client: widget.client,
+                                        onEditProfile: _editProfile,
+                                        onVerify: _verify,
+                                      ),
+                                    ),
                                   ),
                                 ),
-                                clipBehavior: Clip.antiAlias,
-                                child: _sidebarContent(mobile: mobile),
-                              ),
-                            ),
-                          ],
-                        ),
-                        Positioned(
-                          left: 8,
-                          right: 8,
-                          bottom: 8,
-                          child: UserPanel(
-                            userId: widget.client.userId() ?? '',
-                            profile: _profile,
-                            verified: _security?.verified ?? true,
-                            onVerify: _verify,
-                            onLogout: widget.onLogout,
-                            status: _card?.status,
-                            presence: _presence.status,
-                            onPresence: _presence.setStatus,
-                            serverFlair: switch (parseHexColor(_server?.accentColor)) {
-                              final accent? => serverColor(accent, c),
-                              null => null,
-                            },
-                            flair: parseHexColor(_card?.accentColor),
-                            onShowProfile: _showOwnProfile,
-                            onEditProfile: _editProfile,
-                            onSettings: () => Navigator.of(context).push(
-                              mediaRoute<void>(
-                                context,
-                                (_) => SettingsScreen(
-                                  client: widget.client,
-                                  onEditProfile: _editProfile,
-                                  onVerify: _verify,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    );
-                    final invite = _invite;
-                    final room = _room;
-                    final back = mobile ? () => setState(() => _mobileChat = false) : null;
-                    final chat = invite != null
-                        ? InviteView(
-                            key: ValueKey(invite.roomId),
-                            invite: invite,
-                            onAccept: () => _acceptInvite(invite),
-                            onDecline: ({required block}) => _declineInvite(invite, block: block),
-                            onBack: back,
-                          )
-                        : room != null && room.mentions
-                        ? MentionsInbox(
-                            key: ValueKey('mentions:${room.roomId}'),
-                            client: widget.client,
-                            rooms: room.roomId == _allMentions
-                                ? null
-                                : {..._channelsOf(room.roomId).map((c) => c.roomId)},
-                            scope: room.roomId == _allMentions ? null : _roomName(room.roomId),
-                            place: _mentionPlace,
-                            refreshKey: _unreadMentions,
-                            onOpen: _openMention,
-                            onBack: back,
-                          )
-                        : _Conversation(
-                            client: widget.client,
-                            room: _room,
-                            onMessage: _messageMember,
-                            onEditProfile: _editProfile,
-                            packsVersion: _packsVersion,
-                            membersVersion: _membersVersion,
-                            channels: _channelsOf(_room?.serverId),
-                            resolveRoom: _roomName,
-                            onMatrixLink: _openMatrixLink,
-                            onOpenMessage: _openMessage,
-                            membersSwipe: _membersSwipe,
-                            onOpenServer: _openServer,
-                            onBack: back,
-                          );
-
-                    final inChat = mobile && _mobileChat && (room != null || invite != null);
-                    // Back on a phone goes from a conversation to the list first.
-                    return PopScope(
-                      canPop: !inChat,
-                      onPopInvokedWithResult: (didPop, _) {
-                        if (!didPop) setState(() => _mobileChat = false);
-                      },
-                      child: Column(
-                        children: [
-                          if (_sync case SyncStatus_Failed(:final message)) _SyncBanner(message: message),
-                          if (_sync case SyncStatus_Reconnecting(:final message) when _showReconnecting)
-                            _ReconnectingBanner(error: message),
-                          if (_security case final security?
-                              when !security.verified && security.recovery != Recovery.unknown)
-                            VerifyBanner(client: widget.client, security: security),
-                          Expanded(
-                            child: Stack(
-                              children: [
-                                Positioned.fill(
-                                  child: mobile
-                                      ? SwipePanes(
-                                          sidebar: sidebar,
-                                          chat: _room != null || invite != null ? chat : null,
-                                          showChat: _mobileChat,
-                                          onShowChat: (show) => setState(() => _mobileChat = show),
-                                          onSwipeLeft: room != null && !room.mentions ? _membersSwipe.fire : null,
-                                        )
-                                      : Row(
-                                          children: [
-                                            SizedBox(width: _sidebarWidth, child: sidebar),
-                                            Expanded(
-                                              child: DecoratedBox(
-                                                decoration: BoxDecoration(
-                                                  border: Border(top: BorderSide(color: c.border)),
-                                                ),
-                                                child: chat,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                ),
-                                // What's still playing once its message is out of sight.
-                                const Positioned(right: 16, bottom: 84, child: MiniPlayer()),
                               ],
                             ),
                           ),
                         ],
-                      ),
-                    );
-                  },
+                      );
+                      final invite = _invite;
+                      final room = _room;
+                      final back = mobile ? () => setState(() => _mobileChat = false) : null;
+                      final chat = invite != null
+                          ? InviteView(
+                              key: ValueKey(invite.roomId),
+                              invite: invite,
+                              onAccept: () => _acceptInvite(invite),
+                              onDecline: ({required block}) => _declineInvite(invite, block: block),
+                              onBack: back,
+                            )
+                          : room != null && room.mentions
+                          ? MentionsInbox(
+                              key: ValueKey('mentions:${room.roomId}'),
+                              client: widget.client,
+                              rooms: room.roomId == _allMentions
+                                  ? null
+                                  : {..._channelsOf(room.roomId).map((c) => c.roomId)},
+                              scope: room.roomId == _allMentions ? null : _roomName(room.roomId),
+                              place: _mentionPlace,
+                              refreshKey: _unreadMentions,
+                              onOpen: _openMention,
+                              onBack: back,
+                            )
+                          : _Conversation(
+                              client: widget.client,
+                              room: _room,
+                              onMessage: _messageMember,
+                              onEditProfile: _editProfile,
+                              packsVersion: _packsVersion,
+                              membersVersion: _membersVersion,
+                              channels: _channelsOf(_room?.serverId),
+                              resolveRoom: _roomName,
+                              onMatrixLink: _openMatrixLink,
+                              onOpenMessage: _openMessage,
+                              membersSwipe: _membersSwipe,
+                              onOpenServer: _openServer,
+                              onBack: back,
+                            );
+
+                      final inChat = mobile && _mobileChat && (room != null || invite != null);
+                      // Back on a phone goes from a conversation to the list first.
+                      return PopScope(
+                        canPop: !inChat,
+                        onPopInvokedWithResult: (didPop, _) {
+                          if (!didPop) setState(() => _mobileChat = false);
+                        },
+                        child: Column(
+                          children: [
+                            if (_sync case SyncStatus_Failed(:final message)) _SyncBanner(message: message),
+                            if (_sync case SyncStatus_Reconnecting(:final message) when _showReconnecting)
+                              _ReconnectingBanner(error: message),
+                            if (_security case final security?
+                                when !security.verified && security.recovery != Recovery.unknown)
+                              VerifyBanner(client: widget.client, security: security),
+                            Expanded(
+                              child: Stack(
+                                children: [
+                                  Positioned.fill(
+                                    child: mobile
+                                        ? SwipePanes(
+                                            sidebar: sidebar,
+                                            chat: _room != null || invite != null ? chat : null,
+                                            showChat: _mobileChat,
+                                            onShowChat: (show) => setState(() => _mobileChat = show),
+                                            onSwipeLeft: room != null && !room.mentions ? _membersSwipe.fire : null,
+                                          )
+                                        : Row(
+                                            children: [
+                                              SizedBox(width: _sidebarWidth, child: sidebar),
+                                              Expanded(
+                                                child: DecoratedBox(
+                                                  decoration: BoxDecoration(
+                                                    border: Border(top: BorderSide(color: c.border)),
+                                                  ),
+                                                  child: chat,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                  ),
+                                  // What's still playing once its message is out of sight.
+                                  const Positioned(right: 16, bottom: 84, child: MiniPlayer()),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
                 ),
               ),
             ),

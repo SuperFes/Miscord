@@ -479,22 +479,31 @@ Element Call's in the same rooms, encryption included.
       `examples/voice.rs` to try it from a terminal
   - [ ] Try it against a real Element Call
   - [ ] Microphone and speakers on Android
-- [ ] **Voice channels** on MatrixRTC: joining (`m.call.member`, the
+- [x] **Voice channels** on MatrixRTC: joining (`m.call.member`, the
       server's LiveKit focus, a token from its JWT service, a delayed leave
-      for crashes), Element Call's per-member encryption keys
-  - [ ] Who's in each voice channel under it in the sidebar, speaking rings
-  - [ ] Mute and deafen in the user panel; join, leave and mute sounds
-  - [ ] Settings → Voice & Audio: input and output device (PipeWire /
-        PulseAudio, following plugged-in headsets), input and output volume,
-        mic test with a meter
-  - [ ] Input sensitivity: automatic (voice detection) or a threshold over
-        the live meter; push-to-talk, with a global shortcut through the
-        desktop portal where it offers one (KDE)
-  - [ ] Noise suppression (RNNoise), echo cancellation and automatic gain
-        (WebRTC's audio processing), a high-pass filter, a soft limiter and
-        fades on mute against pops and crackle
-  - [ ] Per-person volume (0–200%) and mute just for you, remembered
+      for crashes), Element Call's per-member encryption keys. Clicking a
+      voice channel connects and opens its chat; one call at a time
+  - [x] Who's in each voice channel under it in the sidebar (from sync, so
+        calls you're not in show too); in yours, speaking rings and muted
+        mics
+  - [x] Mute and deafen in the user panel, remembered; "Voice connected"
+        above it with the channel, encryption and hanging up
+  - [ ] Join, leave and mute sounds
+  - [x] Settings → Voice & Audio: input and output device (PipeWire /
+        PulseAudio; Default follows plugged-in headsets), input and output
+        volume, mic test with a meter and hearing yourself
+  - [x] Input sensitivity: automatic (voice detection) or a threshold over
+        the live meter
+  - [ ] Push-to-talk, with a global shortcut through the desktop portal
+        where it offers one (KDE)
+  - [x] Noise suppression (RNNoise), a high-pass filter against rumble and
+        pops, a soft limiter and fades on the gate against crackle
+  - [ ] Echo cancellation and automatic gain (WebRTC's audio processing)
+  - [x] Per-person volume (0–200%) and mute just for you, remembered
   - [ ] Lowering others while someone speaks; priority speaker
+  - [ ] Speaking rings in calls you're not in, as Discord shows them
+        (would mean listening in on LiveKit without joining)
+  - [ ] Rotating the key when someone leaves, as Element Call does
 - [ ] **Video and screen sharing**
   - [ ] Remote video drawn from Rust into Flutter textures
   - [ ] Camera, with a device picker

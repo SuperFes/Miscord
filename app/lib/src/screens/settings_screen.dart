@@ -19,13 +19,25 @@ import '../rust/api/types.dart';
 import '../quiet_hours.dart';
 import '../theme.dart';
 import 'sessions_screen.dart';
+import 'voice_settings.dart';
+import '../voice.dart';
 import '../timeline/timeline_controller.dart' show privacyVersion;
 
 /// User settings: profile, emoji, sessions, notifications and privacy.
 class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({super.key, required this.client, this.onEditProfile, this.onManageEmoji, this.onVerify});
+  const SettingsScreen({
+    super.key,
+    required this.client,
+    this.onEditProfile,
+    this.onManageEmoji,
+    this.onVerify,
+    this.voice,
+  });
 
   final MiscordClient client;
+
+  /// Voice & Audio's settings live here; no entry without it.
+  final Voice? voice;
   final VoidCallback? onEditProfile;
   final VoidCallback? onManageEmoji;
 
@@ -75,6 +87,15 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ),
                 _AccountPageTile(client: client),
+                if (voice case final voice?)
+                  _LinkTile(
+                    icon: Icons.headset_mic_outlined,
+                    title: 'Voice & Audio',
+                    subtitle: 'Microphone and speakers, volumes, mic test and noise suppression',
+                    onTap: () =>
+                        Navigator.of(context)
+                            .push(MaterialPageRoute<void>(builder: (_) => VoiceSettingsScreen(voice: voice))),
+                  ),
                 if (AppearanceScope.maybeOf(context) case final appearance?) ...[
                   const SizedBox(height: 8),
                   AppearanceSection(appearance: appearance),

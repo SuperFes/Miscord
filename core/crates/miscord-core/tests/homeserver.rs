@@ -2808,6 +2808,42 @@ async fn an_encrypted_call_carries_audio_between_members() {
     })
     .await
     .expect("both see two members");
+    // The sidebar's feed: both of them in the room's call, for both.
+    let both = {
+        let mut people = vec![alice.user_id().unwrap().to_string(), bob.user_id().unwrap().to_string()];
+        people.sort();
+        people
+    };
+    for s in [&a, &b] {
+        let mut feed = s.calls();
+        tokio::time::timeout(
+            WAIT,
+            feed.wait_for(|calls| {
+                calls.get(room_id.as_str()).is_some_and(|people| {
+                    let mut people = people.clone();
+                    people.sort();
+                    people == both
+                })
+            }),
+        )
+        .await
+        .expect("the calls feed shows both")
+        .unwrap();
+    }
+    // And each sees the other connected to the media.
+    tokio::time::timeout(WAIT, async {
+        while call_b.participants().is_empty() || call_a.participants().is_empty() {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("each sees the other's participant");
+    assert_eq!(
+        call_b.participants()[0].identity,
+        calls::identity(alice.user_id().unwrap().as_str(), a.client().device_id().unwrap().as_str())
+    );
+    assert_eq!(call_a.connection(), calls::Connection::Connected);
+    assert_eq!(call_a.room_id(), room_id.as_str());
 
     // Alice publishes a 440 Hz tone.
     let source = NativeAudioSource::new(AudioSourceOptions::default(), 48_000, 1, 100);
@@ -2860,4 +2896,9 @@ async fn an_encrypted_call_carries_audio_between_members() {
     })
     .await
     .expect("memberships taken back");
+    let mut feed = b.calls();
+    tokio::time::timeout(WAIT, feed.wait_for(|calls| !calls.contains_key(room_id.as_str())))
+        .await
+        .expect("the calls feed empties")
+        .unwrap();
 }

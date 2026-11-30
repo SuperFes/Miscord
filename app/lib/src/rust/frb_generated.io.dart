@@ -4,6 +4,7 @@
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
 import 'api/auth.dart';
+import 'api/calls.dart';
 import 'api/client.dart';
 import 'api/search.dart';
 import 'api/timeline.dart';
@@ -29,6 +30,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_MessageSearchPtr => wire
       ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearchPtr;
 
+  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_MicTestPtr =>
+      wire._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTestPtr;
+
   CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_MiscordClientPtr => wire
       ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClientPtr;
 
@@ -51,6 +55,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MessageSearch dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
     dynamic raw,
   );
+
+  @protected
+  MicTest dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(dynamic raw);
 
   @protected
   MiscordClient dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
@@ -83,6 +90,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  MicTest dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(dynamic raw);
+
+  @protected
   MiscordClient dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
     dynamic raw,
   );
@@ -112,6 +122,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MessageSearch dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(dynamic raw);
 
   @protected
+  MicTest dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(dynamic raw);
+
+  @protected
   MiscordClient dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(dynamic raw);
 
   @protected
@@ -127,10 +140,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ThreadList dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(dynamic raw);
 
   @protected
+  RustStreamSink<CallState> dco_decode_StreamSink_call_state_Sse(dynamic raw);
+
+  @protected
   RustStreamSink<DownloadProgress> dco_decode_StreamSink_download_progress_Sse(dynamic raw);
 
   @protected
   RustStreamSink<List<String>> dco_decode_StreamSink_list_String_Sse(dynamic raw);
+
+  @protected
+  RustStreamSink<List<RoomCall>> dco_decode_StreamSink_list_room_call_Sse(dynamic raw);
 
   @protected
   RustStreamSink<List<ThreadItem>> dco_decode_StreamSink_list_thread_item_Sse(dynamic raw);
@@ -143,6 +162,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<MessageNotification> dco_decode_StreamSink_message_notification_Sse(dynamic raw);
+
+  @protected
+  RustStreamSink<MicLevel> dco_decode_StreamSink_mic_level_Sse(dynamic raw);
 
   @protected
   RustStreamSink<QrStep> dco_decode_StreamSink_qr_step_Sse(dynamic raw);
@@ -170,6 +192,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Activity dco_decode_activity(dynamic raw);
+
+  @protected
+  AudioDevice dco_decode_audio_device(dynamic raw);
+
+  @protected
+  AudioDevices dco_decode_audio_devices(dynamic raw);
 
   @protected
   bool dco_decode_bool(dynamic raw);
@@ -206,6 +234,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PackImage dco_decode_box_autoadd_pack_image(dynamic raw);
+
+  @protected
+  PersonVolume dco_decode_box_autoadd_person_volume(dynamic raw);
 
   @protected
   PrivacySettings dco_decode_box_autoadd_privacy_settings(dynamic raw);
@@ -253,7 +284,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   VideoDetails dco_decode_box_autoadd_video_details(dynamic raw);
 
   @protected
+  VoiceSettings dco_decode_box_autoadd_voice_settings(dynamic raw);
+
+  @protected
   WornTag dco_decode_box_autoadd_worn_tag(dynamic raw);
+
+  @protected
+  CallParticipant dco_decode_call_participant(dynamic raw);
+
+  @protected
+  CallPhase dco_decode_call_phase(dynamic raw);
+
+  @protected
+  CallState dco_decode_call_state(dynamic raw);
 
   @protected
   Category dco_decode_category(dynamic raw);
@@ -278,6 +321,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   EventEntry dco_decode_event_entry(dynamic raw);
+
+  @protected
+  double dco_decode_f_32(dynamic raw);
 
   @protected
   int dco_decode_i_32(dynamic raw);
@@ -310,7 +356,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<String> dco_decode_list_String(dynamic raw);
 
   @protected
+  List<AudioDevice> dco_decode_list_audio_device(dynamic raw);
+
+  @protected
   List<bool> dco_decode_list_bool(dynamic raw);
+
+  @protected
+  List<CallParticipant> dco_decode_list_call_participant(dynamic raw);
 
   @protected
   List<Category> dco_decode_list_category(dynamic raw);
@@ -355,6 +407,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Permission> dco_decode_list_permission(dynamic raw);
 
   @protected
+  List<PersonVolume> dco_decode_list_person_volume(dynamic raw);
+
+  @protected
   List<Policy> dco_decode_list_policy(dynamic raw);
 
   @protected
@@ -374,6 +429,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<(String, String)> dco_decode_list_record_string_string(dynamic raw);
+
+  @protected
+  List<RoomCall> dco_decode_list_room_call(dynamic raw);
 
   @protected
   List<RoomSummary> dco_decode_list_room_summary(dynamic raw);
@@ -425,6 +483,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MessageNotification dco_decode_message_notification(dynamic raw);
+
+  @protected
+  MicLevel dco_decode_mic_level(dynamic raw);
 
   @protected
   MutualServer dco_decode_mutual_server(dynamic raw);
@@ -511,6 +572,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Permission dco_decode_permission(dynamic raw);
 
   @protected
+  PersonVolume dco_decode_person_volume(dynamic raw);
+
+  @protected
   Policy dco_decode_policy(dynamic raw);
 
   @protected
@@ -551,6 +615,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ReplyPreview dco_decode_reply_preview(dynamic raw);
+
+  @protected
+  RoomCall dco_decode_room_call(dynamic raw);
 
   @protected
   RoomPacks dco_decode_room_packs(dynamic raw);
@@ -673,6 +740,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   VideoDetails dco_decode_video_details(dynamic raw);
 
   @protected
+  VoiceSettings dco_decode_voice_settings(dynamic raw);
+
+  @protected
   WearableTag dco_decode_wearable_tag(dynamic raw);
 
   @protected
@@ -683,6 +753,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MessageSearch sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MicTest sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(
     SseDeserializer deserializer,
   );
 
@@ -713,6 +788,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MessageSearch sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MicTest sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(
     SseDeserializer deserializer,
   );
 
@@ -750,6 +830,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  MicTest sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   MiscordClient sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
     SseDeserializer deserializer,
   );
@@ -775,10 +860,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<CallState> sse_decode_StreamSink_call_state_Sse(SseDeserializer deserializer);
+
+  @protected
   RustStreamSink<DownloadProgress> sse_decode_StreamSink_download_progress_Sse(SseDeserializer deserializer);
 
   @protected
   RustStreamSink<List<String>> sse_decode_StreamSink_list_String_Sse(SseDeserializer deserializer);
+
+  @protected
+  RustStreamSink<List<RoomCall>> sse_decode_StreamSink_list_room_call_Sse(SseDeserializer deserializer);
 
   @protected
   RustStreamSink<List<ThreadItem>> sse_decode_StreamSink_list_thread_item_Sse(SseDeserializer deserializer);
@@ -791,6 +882,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<MessageNotification> sse_decode_StreamSink_message_notification_Sse(SseDeserializer deserializer);
+
+  @protected
+  RustStreamSink<MicLevel> sse_decode_StreamSink_mic_level_Sse(SseDeserializer deserializer);
 
   @protected
   RustStreamSink<QrStep> sse_decode_StreamSink_qr_step_Sse(SseDeserializer deserializer);
@@ -818,6 +912,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Activity sse_decode_activity(SseDeserializer deserializer);
+
+  @protected
+  AudioDevice sse_decode_audio_device(SseDeserializer deserializer);
+
+  @protected
+  AudioDevices sse_decode_audio_devices(SseDeserializer deserializer);
 
   @protected
   bool sse_decode_bool(SseDeserializer deserializer);
@@ -854,6 +954,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PackImage sse_decode_box_autoadd_pack_image(SseDeserializer deserializer);
+
+  @protected
+  PersonVolume sse_decode_box_autoadd_person_volume(SseDeserializer deserializer);
 
   @protected
   PrivacySettings sse_decode_box_autoadd_privacy_settings(SseDeserializer deserializer);
@@ -901,7 +1004,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   VideoDetails sse_decode_box_autoadd_video_details(SseDeserializer deserializer);
 
   @protected
+  VoiceSettings sse_decode_box_autoadd_voice_settings(SseDeserializer deserializer);
+
+  @protected
   WornTag sse_decode_box_autoadd_worn_tag(SseDeserializer deserializer);
+
+  @protected
+  CallParticipant sse_decode_call_participant(SseDeserializer deserializer);
+
+  @protected
+  CallPhase sse_decode_call_phase(SseDeserializer deserializer);
+
+  @protected
+  CallState sse_decode_call_state(SseDeserializer deserializer);
 
   @protected
   Category sse_decode_category(SseDeserializer deserializer);
@@ -926,6 +1041,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   EventEntry sse_decode_event_entry(SseDeserializer deserializer);
+
+  @protected
+  double sse_decode_f_32(SseDeserializer deserializer);
 
   @protected
   int sse_decode_i_32(SseDeserializer deserializer);
@@ -958,7 +1076,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<String> sse_decode_list_String(SseDeserializer deserializer);
 
   @protected
+  List<AudioDevice> sse_decode_list_audio_device(SseDeserializer deserializer);
+
+  @protected
   List<bool> sse_decode_list_bool(SseDeserializer deserializer);
+
+  @protected
+  List<CallParticipant> sse_decode_list_call_participant(SseDeserializer deserializer);
 
   @protected
   List<Category> sse_decode_list_category(SseDeserializer deserializer);
@@ -1003,6 +1127,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Permission> sse_decode_list_permission(SseDeserializer deserializer);
 
   @protected
+  List<PersonVolume> sse_decode_list_person_volume(SseDeserializer deserializer);
+
+  @protected
   List<Policy> sse_decode_list_policy(SseDeserializer deserializer);
 
   @protected
@@ -1022,6 +1149,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<(String, String)> sse_decode_list_record_string_string(SseDeserializer deserializer);
+
+  @protected
+  List<RoomCall> sse_decode_list_room_call(SseDeserializer deserializer);
 
   @protected
   List<RoomSummary> sse_decode_list_room_summary(SseDeserializer deserializer);
@@ -1073,6 +1203,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MessageNotification sse_decode_message_notification(SseDeserializer deserializer);
+
+  @protected
+  MicLevel sse_decode_mic_level(SseDeserializer deserializer);
 
   @protected
   MutualServer sse_decode_mutual_server(SseDeserializer deserializer);
@@ -1159,6 +1292,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Permission sse_decode_permission(SseDeserializer deserializer);
 
   @protected
+  PersonVolume sse_decode_person_volume(SseDeserializer deserializer);
+
+  @protected
   Policy sse_decode_policy(SseDeserializer deserializer);
 
   @protected
@@ -1199,6 +1335,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ReplyPreview sse_decode_reply_preview(SseDeserializer deserializer);
+
+  @protected
+  RoomCall sse_decode_room_call(SseDeserializer deserializer);
 
   @protected
   RoomPacks sse_decode_room_packs(SseDeserializer deserializer);
@@ -1321,6 +1460,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   VideoDetails sse_decode_video_details(SseDeserializer deserializer);
 
   @protected
+  VoiceSettings sse_decode_voice_settings(SseDeserializer deserializer);
+
+  @protected
   WearableTag sse_decode_wearable_tag(SseDeserializer deserializer);
 
   @protected
@@ -1332,6 +1474,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
     MessageSearch self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(
+    MicTest self,
     SseSerializer serializer,
   );
 
@@ -1368,6 +1516,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
     MessageSearch self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(
+    MicTest self,
     SseSerializer serializer,
   );
 
@@ -1411,6 +1565,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(
+    MicTest self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
     MiscordClient self,
     SseSerializer serializer,
@@ -1441,10 +1601,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_StreamSink_call_state_Sse(RustStreamSink<CallState> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_StreamSink_download_progress_Sse(RustStreamSink<DownloadProgress> self, SseSerializer serializer);
 
   @protected
   void sse_encode_StreamSink_list_String_Sse(RustStreamSink<List<String>> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_StreamSink_list_room_call_Sse(RustStreamSink<List<RoomCall>> self, SseSerializer serializer);
 
   @protected
   void sse_encode_StreamSink_list_thread_item_Sse(RustStreamSink<List<ThreadItem>> self, SseSerializer serializer);
@@ -1460,6 +1626,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     RustStreamSink<MessageNotification> self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_StreamSink_mic_level_Sse(RustStreamSink<MicLevel> self, SseSerializer serializer);
 
   @protected
   void sse_encode_StreamSink_qr_step_Sse(RustStreamSink<QrStep> self, SseSerializer serializer);
@@ -1487,6 +1656,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_activity(Activity self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_audio_device(AudioDevice self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_audio_devices(AudioDevices self, SseSerializer serializer);
 
   @protected
   void sse_encode_bool(bool self, SseSerializer serializer);
@@ -1523,6 +1698,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_pack_image(PackImage self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_person_volume(PersonVolume self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_privacy_settings(PrivacySettings self, SseSerializer serializer);
@@ -1570,7 +1748,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_video_details(VideoDetails self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_voice_settings(VoiceSettings self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_worn_tag(WornTag self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_call_participant(CallParticipant self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_call_phase(CallPhase self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_call_state(CallState self, SseSerializer serializer);
 
   @protected
   void sse_encode_category(Category self, SseSerializer serializer);
@@ -1595,6 +1785,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_event_entry(EventEntry self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_f_32(double self, SseSerializer serializer);
 
   @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
@@ -1627,7 +1820,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_audio_device(List<AudioDevice> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_bool(List<bool> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_call_participant(List<CallParticipant> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_category(List<Category> self, SseSerializer serializer);
@@ -1672,6 +1871,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_permission(List<Permission> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_person_volume(List<PersonVolume> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_policy(List<Policy> self, SseSerializer serializer);
 
   @protected
@@ -1691,6 +1893,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_record_string_string(List<(String, String)> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_room_call(List<RoomCall> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_room_summary(List<RoomSummary> self, SseSerializer serializer);
@@ -1742,6 +1947,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_message_notification(MessageNotification self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_mic_level(MicLevel self, SseSerializer serializer);
 
   @protected
   void sse_encode_mutual_server(MutualServer self, SseSerializer serializer);
@@ -1829,6 +2037,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_permission(Permission self, SseSerializer serializer);
 
   @protected
+  void sse_encode_person_volume(PersonVolume self, SseSerializer serializer);
+
+  @protected
   void sse_encode_policy(Policy self, SseSerializer serializer);
 
   @protected
@@ -1869,6 +2080,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_reply_preview(ReplyPreview self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_room_call(RoomCall self, SseSerializer serializer);
 
   @protected
   void sse_encode_room_packs(RoomPacks self, SseSerializer serializer);
@@ -1991,6 +2205,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_video_details(VideoDetails self, SseSerializer serializer);
 
   @protected
+  void sse_encode_voice_settings(VoiceSettings self, SseSerializer serializer);
+
+  @protected
   void sse_encode_wearable_tag(WearableTag self, SseSerializer serializer);
 
   @protected
@@ -2038,6 +2255,34 @@ class RustLibWire implements BaseWire {
       );
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch =
       _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearchPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(ptr);
+  }
+
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTestPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+        'frbgen_miscord_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest',
+      );
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest =
+      _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTestPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(ptr);
+  }
+
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTestPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+        'frbgen_miscord_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest',
+      );
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest =
+      _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTestPtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 
   void rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(

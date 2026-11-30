@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import 'package:miscord/src/media.dart';
 import 'package:miscord/src/clock.dart';
+import 'package:miscord/src/rust/api/calls.dart';
 import 'package:miscord/src/rust/api/client.dart';
 import 'package:miscord/src/rust/api/search.dart';
 import 'package:miscord/src/rust/api/timeline.dart';
@@ -546,6 +547,18 @@ UserCard sampleCard(String userId) => switch (userId) {
     avatarUrl: 'mxc://example.org/avatar4',
     themeColors: [],
     nameColor: NameColor(onDark: '#ffd866', onLight: '#8a6100'),
+  ),
+  '@kai:example.org' => const UserCard(
+    userId: '@kai:example.org',
+    displayName: 'Kai',
+    avatarUrl: 'mxc://example.org/avatar2',
+    themeColors: [],
+  ),
+  '@lena:example.org' => const UserCard(
+    userId: '@lena:example.org',
+    displayName: 'Lena',
+    avatarUrl: 'mxc://example.org/avatar3',
+    themeColors: [],
   ),
   _ => UserCard(userId: userId, themeColors: const []),
 };
@@ -1197,6 +1210,69 @@ class FakeClient implements MiscordClient {
 
   @override
   Stream<ServerList> watchServers() => Stream.value(sampleServers);
+
+  /// Who's in each room's call.
+  List<RoomCall> calls = const [
+    RoomCall(roomId: '!hangout', userIds: ['@kai:example.org', '@lena:example.org']),
+  ];
+
+  @override
+  Stream<List<RoomCall>> watchCalls() => Stream.value(calls);
+
+  @override
+  Future<void> leaveCall() async {}
+
+  @override
+  void setCallMuted({required bool muted}) {}
+
+  @override
+  void setCallDeafened({required bool deafened}) {}
+
+  @override
+  void setPersonVolume({required PersonVolume person}) {}
+
+  @override
+  Future<void> setCallVoiceSettings({required VoiceSettings settings}) async {}
+
+  /// Rooms whose call we joined.
+  final joinedCalls = <String>[];
+
+  @override
+  Stream<CallState> joinCall({
+    required String roomId,
+    required VoiceSettings settings,
+    required bool muted,
+    required bool deafened,
+    required List<PersonVolume> people,
+  }) {
+    joinedCalls.add(roomId);
+    return Stream.value(
+      CallState(
+        roomId: roomId,
+        phase: CallPhase.connected,
+        encrypted: true,
+        audio: true,
+        muted: muted,
+        deafened: deafened,
+        speaking: false,
+        level: -60,
+        participants: const [
+          CallParticipant(
+            userId: '@kai:example.org',
+            participant: '@kai:example.org:KAI',
+            speaking: true,
+            muted: false,
+          ),
+          CallParticipant(
+            userId: '@lena:example.org',
+            participant: '@lena:example.org:LENA',
+            speaking: false,
+            muted: true,
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Stream<MessageNotification> watchNotifications() => const Stream.empty();
