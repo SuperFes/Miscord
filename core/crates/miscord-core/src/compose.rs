@@ -31,7 +31,22 @@ pub fn compose(markdown: &str, emotes: &Emotes) -> (TextMessageEventContent, Men
             content.formatted = Some(FormattedBody::html(with_emotes));
         }
     }
-    (content, Mentions::with_user_ids(users))
+    let mut mentions = Mentions::with_user_ids(users);
+    mentions.room = mentions_room(markdown);
+    (content, mentions)
+}
+
+/// Whether `@room` is in the text as a word, outside code: it notifies
+/// everyone in the room (where the sender's power level allows).
+fn mentions_room(markdown: &str) -> bool {
+    markdown.split('`').step_by(2).any(|outside| {
+        outside.match_indices("@room").any(|(i, _)| {
+            let before = outside[..i].chars().next_back();
+            let after = outside[i + 5..].chars().next();
+            !before.is_some_and(|c| c.is_alphanumeric() || c == '_')
+                && !after.is_some_and(|c| c.is_alphanumeric() || c == '_' || c == ':')
+        })
+    })
 }
 
 fn escape_html(s: &str) -> String {
@@ -125,6 +140,17 @@ mod tests {
             mentions.user_ids.iter().map(|u| u.as_str()).collect::<Vec<_>>(),
             ["@mira:example.org"]
         );
+    }
+
+    #[test]
+    fn at_room_notifies_the_room() {
+        let room = |text: &str| compose(text, &Emotes::new()).1.room;
+        assert!(room("@room standup in five"));
+        assert!(room("ok (@room)"));
+        assert!(!room("`@room` is how you ping everyone"));
+        assert!(!room("mail me@roomservice.example"));
+        assert!(!room("@roomba is vacuuming"));
+        assert!(!room("#@room:example.org"));
     }
 
     #[test]

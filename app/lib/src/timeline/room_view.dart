@@ -149,6 +149,7 @@ class _RoomViewState extends State<RoomView> {
   /// whether we may change them.
   List<String> _pins = const [];
   bool _canPin = false;
+  bool _canMentionRoom = false;
   StreamSubscription<List<String>>? _pinsSub;
   bool _pinsOpen = false;
 
@@ -292,6 +293,7 @@ class _RoomViewState extends State<RoomView> {
     setState(() {
       _pins = const [];
       _canPin = false;
+      _canMentionRoom = false;
     });
     if (widget._activity) return;
     try {
@@ -302,6 +304,12 @@ class _RoomViewState extends State<RoomView> {
       if (mounted && widget.roomId == roomId) setState(() => _canPin = can);
     } catch (e) {
       debugPrint('pins of $roomId: $e');
+    }
+    try {
+      final everyone = await widget.client.canMentionRoom(roomId: roomId);
+      if (mounted && widget.roomId == roomId) setState(() => _canMentionRoom = everyone);
+    } catch (e) {
+      debugPrint('@room in $roomId: $e');
     }
   }
 
@@ -780,6 +788,7 @@ class _RoomViewState extends State<RoomView> {
                                   onError: _toast,
                                   members: _memberById.values.toList(),
                                   channels: widget.channels,
+                                  canMentionRoom: _canMentionRoom,
                                 ),
                                 TypingIndicator(controller: controller, memberOf: (userId) => _memberById[userId]),
                               ],

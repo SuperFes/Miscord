@@ -86,6 +86,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Whether the server lets us set pronouns, bio, banner and status.
   Future<bool> canEditProfileExtras();
 
+  /// Whether we may notify everyone in a room with `@room`.
+  Future<bool> canMentionRoom({required String roomId});
+
   /// Whether we may pin and unpin messages in a room.
   Future<bool> canPin({required String roomId});
 

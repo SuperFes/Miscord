@@ -836,6 +836,12 @@ impl MiscordClient {
         Ok(on_runtime(async move { session.linked_room(&room, &via).await }).await?.into())
     }
 
+    /// Whether we may notify everyone in a room with `@room`.
+    pub async fn can_mention_room(&self, room_id: String) -> anyhow::Result<bool> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.can_mention_room(&room_id).await }).await?)
+    }
+
     /// Join a single room, such as an unjoined channel of a server.
     pub async fn join_room(&self, room: String, via: Vec<String>) -> anyhow::Result<()> {
         let session = self.session.clone();

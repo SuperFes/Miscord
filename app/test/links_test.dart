@@ -184,6 +184,12 @@ void main() {
     );
   });
 
+  test('@room is a mention, as a word', () {
+    expect(roomMentions('@room standup'), [(text: '@room', target: '@room')]);
+    expect(roomMentions('me@room.example and @roomba'), isEmpty);
+    expect(roomMentions('#@room:example.org'), isEmpty);
+  });
+
   group('opening links', () {
     late BuildContext context;
 

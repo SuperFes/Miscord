@@ -46,8 +46,10 @@ What's missing before Miscord can replace another client for everyday chat.
         receipts, `m.read.private`, still clear unreads on your devices)
 - [x] **Autocomplete** in the composer: `@user`, `#channel`, `:emoji:`;
       mentions go out as `m.mentions` with matrix.to links and show as pills
-  - [ ] `@room` / `@everyone`, mention pills in captions, keeping mentions
-        when editing a message
+  - [x] `@room` (found by typing `@everyone` or `@here` too) for those
+        whose power level may notify the room, sent as `m.mentions.room`
+        and drawn as a pill
+  - [ ] Mention pills in captions, keeping mentions when editing a message
 - [x] **Link previews** via the homeserver's URL preview API: Discord-style
       cards (big image for wide pictures, thumbnail otherwise), up to three
       per message, `<url>` for none. Off in encrypted rooms (the homeserver

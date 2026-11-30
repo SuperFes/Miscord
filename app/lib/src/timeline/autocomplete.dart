@@ -67,6 +67,14 @@ class EmojiSuggestion extends Suggestion {
   final Emoji emoji;
 }
 
+/// `@room`, which notifies everyone in the room: Discord's `@everyone`.
+class RoomMentionSuggestion extends Suggestion {
+  const RoomMentionSuggestion();
+}
+
+/// The words that bring up [RoomMentionSuggestion]: Matrix's and Discord's.
+const _roomMentionWords = ['room', 'everyone', 'here'];
+
 /// A custom emoji from one of the room's packs.
 class CustomEmojiSuggestion extends Suggestion {
   const CustomEmojiSuggestion(this.image);
@@ -90,6 +98,7 @@ List<Suggestion> suggestionsFor(
   List<Member> members = const [],
   List<Channel> channels = const [],
   List<PackImage> emoticons = const [],
+  bool canMentionRoom = false,
 }) {
   final q = trigger.query.toLowerCase();
   switch (trigger.kind) {
@@ -112,7 +121,11 @@ List<Suggestion> suggestionsFor(
         ].nonNulls.fold<int?>(null, (a, b) => a == null || b < a ? b : a);
         if (rank != null) ranked.add((rank, m));
       }
-      return [for (final m in _best(ranked)) UserSuggestion(m)];
+      final room = canMentionRoom && _roomMentionWords.any((w) => w.startsWith(q));
+      return [
+        if (room) const RoomMentionSuggestion(),
+        for (final m in _best(ranked).take(room ? maxSuggestions - 1 : maxSuggestions)) UserSuggestion(m),
+      ];
     case TriggerKind.channel:
       final ranked = <(int, Channel)>[];
       for (final ch in channels) {
@@ -283,6 +296,11 @@ class _SuggestionRow extends StatelessWidget {
         SizedBox(width: 24, child: Center(child: EmojiGlyph(emoji.emoji, size: 20))),
         Text(':${emoji.shortcodes.first}:', maxLines: 1, overflow: TextOverflow.ellipsis, style: main),
         emoji.name,
+      ),
+      RoomMentionSuggestion() => (
+        Icon(Icons.campaign_rounded, size: 20, color: c.textFaint),
+        Text('@room', style: main),
+        'Notify everyone in this room',
       ),
       CustomEmojiSuggestion(:final image) => (
         EmoteImage(url: image.url, alt: ':${image.shortcode}:', size: 22),

@@ -1307,6 +1307,44 @@ async fn linked_rooms_preview_by_address() {
     assert!(session.linked_room("#nowhere:localhost", &[]).await.is_err());
 }
 
+/// `@room` goes out as `m.mentions.room`, and only moderators are offered it.
+#[tokio::test(flavor = "multi_thread")]
+async fn at_room_mentions_the_room() {
+    use matrix_sdk::room::MessagesOptions;
+    use miscord_core::timeline::TimelineKind;
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "announcer").await;
+    let friend = register(&hs, "listener").await;
+    let shared = create_room(&owner, "announcements", false, &[friend.user_id().unwrap().to_owned()]).await;
+    friend.join_room_by_id(&shared).await.unwrap();
+
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), false).await;
+    let guest = start(&hs, &localpart(&friend), &scratch_dir(), false).await;
+    wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
+    wait_for(&guest, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
+    assert!(session.can_mention_room(shared.as_str()).await.unwrap(), "the room's creator may");
+    assert!(!guest.can_mention_room(shared.as_str()).await.unwrap(), "an ordinary member may not");
+
+    let timeline = session.timeline(shared.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    timeline.send("@room standup in five", None, &Default::default()).await.unwrap();
+    let mentions = tokio::time::timeout(WAIT, async {
+        loop {
+            friend.sync_once(Default::default()).await.unwrap();
+            let room = friend.get_room(&shared).unwrap();
+            let page = room.messages(MessagesOptions::backward()).await.unwrap();
+            for event in page.chunk {
+                let json: serde_json::Value = event.raw().deserialize_as().unwrap();
+                if json["content"]["body"] == "@room standup in five" {
+                    return json["content"]["m.mentions"].clone();
+                }
+            }
+        }
+    })
+    .await
+    .expect("the message");
+    assert_eq!(mentions["room"], true);
+}
+
 /// With read receipts turned off, reading still clears the unread count,
 /// but the receipt is private: others keep seeing the last public one.
 #[tokio::test(flavor = "multi_thread")]

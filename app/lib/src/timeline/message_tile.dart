@@ -655,7 +655,7 @@ class _Content extends StatelessWidget {
         }
         final text = emote ? '_${name}_ $body' : body;
         final emotes = htmlEmotes(html);
-        final mentions = htmlMentions(html);
+        final mentions = [...htmlMentions(html), ...roomMentions(body)];
         final masked = maskedLinks(html, body);
         final previews = actions.linkPreviews
             ? previewUrls(body, extra: [for (final a in htmlAnchors(html)) a.href])

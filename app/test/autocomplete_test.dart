@@ -101,6 +101,16 @@ void main() {
     expect(suggestionsFor(const Trigger(TriggerKind.user, 0, ''), members: _members), hasLength(4));
   });
 
+  test('@room comes first, for those who may notify the room', () {
+    List<Suggestion> users(String q, {bool may = true}) =>
+        suggestionsFor(Trigger(TriggerKind.user, 0, q), members: _members, canMentionRoom: may);
+    expect(users('').first, isA<RoomMentionSuggestion>());
+    expect(users('every').single, isA<RoomMentionSuggestion>(), reason: 'Discord\'s @everyone finds it');
+    expect(users('ro').first, isA<RoomMentionSuggestion>());
+    expect(users('mi').whereType<RoomMentionSuggestion>(), isEmpty);
+    expect(users('', may: false).whereType<RoomMentionSuggestion>(), isEmpty);
+  });
+
   test('channels match by name', () {
     final found = suggestionsFor(const Trigger(TriggerKind.channel, 0, 'dev'), channels: _channels);
     expect((found.single as ChannelSuggestion).channel.name, 'miscord-dev');

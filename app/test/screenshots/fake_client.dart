@@ -1497,6 +1497,9 @@ class FakeClient implements MiscordClient {
   Future<bool> canPin({required String roomId}) async => mayPin;
 
   @override
+  Future<bool> canMentionRoom({required String roomId}) async => mayPin;
+
+  @override
   Future<void> setPinned({required String roomId, required String eventId, required bool pinned}) async {
     pins = [...pins.where((p) => p != eventId), if (pinned) eventId];
     _pinChanges.add(pins);

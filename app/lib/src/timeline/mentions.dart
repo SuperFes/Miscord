@@ -36,6 +36,12 @@ List<Mention> htmlMentions(String? html) => [
     if (MatrixLink.parse(a.href) case final link? when link.eventId == null) (text: a.text, target: link.id),
 ];
 
+final _atRoom = RegExp(r'(?<![\w@#])@room(?![\w:])');
+
+/// `@room` as a mention, when the body has it: drawn as a pill like a
+/// person's.
+List<Mention> roomMentions(String body) => [if (_atRoom.hasMatch(body)) (text: '@room', target: '@room')];
+
 /// Links in the HTML body that show other text than where they go, as
 /// `[text](href)` makes, when the plain body only has the text. Links to
 /// people and rooms are mentions instead, but links to messages are kept.
@@ -132,7 +138,9 @@ class MentionBuilder extends MarkdownElementBuilder {
     return Text.rich(
       TextSpan(
         text: label(target, element.textContent),
-        recognizer: onTap == null || target.isEmpty ? null : (TapGestureRecognizer()..onTap = () => onTap(target)),
+        recognizer: onTap == null || target.isEmpty || target == '@room'
+            ? null
+            : (TapGestureRecognizer()..onTap = () => onTap(target)),
         style: (parentStyle ?? const TextStyle()).copyWith(
           color: Color.lerp(colors.accent, colors.text, 0.55),
           backgroundColor: colors.accent.withValues(alpha: 0.28),
