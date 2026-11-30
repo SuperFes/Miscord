@@ -1026,6 +1026,12 @@ pub async fn logout(client: MiscordClient) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Where this device's log is kept, to point a tester to; none on phones.
+#[frb(sync)]
+pub fn log_file_path() -> Option<String> {
+    crate::logging::log_path().map(|p| p.display().to_string())
+}
+
 #[frb(init)]
 pub fn init_app() {
     // Walking the stack for a panic's backtrace segfaults on Linux: the
@@ -1038,4 +1044,5 @@ pub fn init_app() {
         std::env::set_var("RUST_BACKTRACE", "0");
     }
     flutter_rust_bridge::setup_default_user_utils();
+    crate::logging::start();
 }

@@ -31,7 +31,7 @@ use matrix_sdk::{Client, Room};
 use serde_json::{Value, json};
 use tokio::sync::{broadcast, watch};
 use tokio::task::JoinHandle;
-use tracing::{debug, warn};
+use tracing::{debug, info, warn};
 
 use crate::session::{Error, Result};
 
@@ -572,8 +572,15 @@ impl Call {
         let user = client.user_id().ok_or(Error::NotLoggedIn)?.to_owned();
         let device = client.device_id().ok_or(Error::NotLoggedIn)?.to_string();
         let room_id = room.room_id().to_string();
-        let service_url = livekit_service_url(&client).await?;
-        let (url, jwt) = sfu_token(&client, &service_url, &room_id).await?;
+        info!(%room_id, "joining the call");
+        let service_url = livekit_service_url(&client)
+            .await
+            .inspect_err(|e| warn!(%room_id, "no LiveKit service for the call: {e}"))?;
+        info!(%room_id, service_url, "asking for the call's token");
+        let (url, jwt) = sfu_token(&client, &service_url, &room_id)
+            .await
+            .inspect_err(|e| warn!(%room_id, service_url, "no token for the call: {e}"))?;
+        info!(%room_id, url, "got the call's token");
         let state_key = state_key(&user, &device);
 
         // The delayed leave first, so the membership never outlives us.
@@ -607,7 +614,11 @@ impl Call {
         // A DM's call rings the others when we start it, as Discord does.
         let ring = room.is_direct().await.unwrap_or(false)
             && room.active_room_call_participants().iter().all(|u| *u == user);
-        let sent = room.send_state_event_raw(MEMBER_EVENT, &state_key, content).await?;
+        let sent = room
+            .send_state_event_raw(MEMBER_EVENT, &state_key, content)
+            .await
+            .inspect_err(|e| warn!(%room_id, "couldn't send our call membership: {e}"))?;
+        debug!(%room_id, delayed_leave = delay_id.is_some(), "call membership sent");
         IN_CALL.lock().unwrap().push(room_id.to_string());
         if ring {
             tokio::spawn(send_ring(room.clone(), sent.event_id.to_string()));
@@ -633,9 +644,11 @@ impl Call {
                 key_provider,
             });
             tls();
+            info!(%room_id, url, encrypted, "connecting to LiveKit");
             let (livekit, events) = livekit::Room::connect(&url, &jwt, options)
                 .await
                 .map_err(|e| Error::Timeline(format!("LiveKit: {e}")))?;
+            info!(%room_id, "connected to LiveKit");
 
             let mut tasks = Vec::new();
             // Everyone interested (the app, the speakers) hears every event.
@@ -720,7 +733,8 @@ impl Call {
             })
         }
         .await;
-        if joined.is_err() {
+        if let Err(e) = &joined {
+            warn!(%room_id, "couldn't join the call: {e}");
             left(room_id.as_str());
             if let Ok(empty) = Raw::new(&json!({})).map(Raw::cast_unchecked)
                 && let Err(e) = room.send_state_event_raw(MEMBER_EVENT, &state_key, empty).await
@@ -1088,8 +1102,14 @@ impl CallAudio {
             let _ = level_tx.send(level);
             let _ = frames_tx.send(std::array::from_fn(|i| frame[i] as i16));
         }) {
-            Ok(microphone) => (Some(microphone), None),
-            Err(e) => (None, Some(e.to_string())),
+            Ok(microphone) => {
+                info!(?input, "microphone open");
+                (Some(microphone), None)
+            }
+            Err(e) => {
+                warn!(?input, "couldn't open the microphone: {e}");
+                (None, Some(e.to_string()))
+            }
         };
         // Our own processing, so WebRTC's is off.
         let track = if microphone.is_some() {
@@ -1181,7 +1201,9 @@ impl CallAudio {
             let frame = playing.lock().unwrap().mix();
             webrtc.lock().unwrap().render(&frame);
             frame
-        })?;
+        })
+        .inspect_err(|e| warn!(?output, "couldn't open the speakers: {e}"))?;
+        info!(?output, "speakers open");
         Ok(Self {
             mixer,
             input: input_settings,

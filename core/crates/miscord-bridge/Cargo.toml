@@ -15,6 +15,9 @@ flutter_rust_bridge = "=2.13.0"
 miscord-core = { path = "../miscord-core" }
 tokio.workspace = true
 futures-util.workspace = true
+tracing.workspace = true
+# Logs to stderr when RUST_LOG is set, for finding out why something fails.
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 
 # Started from MiscordApplication, see src/android.rs.
 [target.'cfg(target_os = "android")'.dependencies]

@@ -55,6 +55,9 @@ Future<void> forgetLocalData({required String dataDir}) =>
 Future<void> logout({required MiscordClient client}) =>
     RustLib.instance.api.crateApiClientLogout(client: client);
 
+/// Where this device's log is kept, to point a tester to; none on phones.
+String? logFilePath() => RustLib.instance.api.crateApiClientLogFilePath();
+
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MiscordClient>>
 abstract class MiscordClient implements RustOpaqueInterface {
   /// Accept an invite. A server invite also joins its suggested channels.

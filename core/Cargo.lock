@@ -3713,6 +3713,8 @@ dependencies = [
  "miscord-core",
  "rustls-platform-verifier",
  "tokio",
+ "tracing",
+ "tracing-subscriber",
  "webrtc-sys-build",
 ]
 

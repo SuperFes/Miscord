@@ -206,9 +206,14 @@ class SystemNotifier implements Notifier {
 
   @override
   Future<NotificationTarget?> launchTarget() async {
-    final details = await _plugin.getNotificationAppLaunchDetails();
-    if (details == null || !details.didNotificationLaunchApp) return null;
-    return decodeTarget(details.notificationResponse?.payload);
+    try {
+      final details = await _plugin.getNotificationAppLaunchDetails();
+      if (details == null || !details.didNotificationLaunchApp) return null;
+      return decodeTarget(details.notificationResponse?.payload);
+    } on UnimplementedError {
+      // Linux's plugin doesn't say; a notification there opens a running app.
+      return null;
+    }
   }
 
   @override

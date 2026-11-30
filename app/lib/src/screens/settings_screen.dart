@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -129,6 +130,8 @@ class SettingsScreen extends StatelessWidget {
                 const UploadSection(),
                 const SizedBox(height: 32),
                 const SpellingSection(),
+                const SizedBox(height: 32),
+                const LogSection(),
               ],
             ),
           ),
@@ -1345,6 +1348,60 @@ class _SpellingSectionState extends State<SpellingSection> {
           ],
         );
       },
+    );
+  }
+}
+
+/// Where the log is, for sending along with a problem.
+class LogSection extends StatelessWidget {
+  const LogSection({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    String? path;
+    try {
+      path = logFilePath();
+    } catch (e) {
+      debugPrint('log: $e');
+    }
+    if (path == null) return const SizedBox.shrink();
+    final log = path;
+    final c = context.colors;
+    final folder = File(log).parent.path;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _sectionHeading(context, 'Troubleshooting'),
+        Text(
+          'Miscord keeps a log of what it does, without your messages. If something goes wrong, sending it along '
+          'helps find out why.',
+          style: TextStyle(color: c.textMuted, height: 1.3),
+        ),
+        const SizedBox(height: 8),
+        SelectableText(
+          log,
+          style: TextStyle(color: c.text, fontFamily: 'monospace', fontSize: 13),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          children: [
+            OutlinedButton.icon(
+              onPressed: () => launchUrl(Uri.file(folder)),
+              icon: const Icon(Icons.folder_open_rounded, size: 18),
+              label: const Text('Open folder'),
+            ),
+            OutlinedButton.icon(
+              onPressed: () {
+                Clipboard.setData(ClipboardData(text: log));
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Path copied')));
+              },
+              icon: const Icon(Icons.copy_rounded, size: 18),
+              label: const Text('Copy path'),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
