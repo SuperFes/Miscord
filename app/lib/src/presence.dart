@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/gestures.dart' show GestureBinding;
+import 'package:flutter/services.dart' show HardwareKeyboard, KeyEvent;
 import 'package:material_ui/material_ui.dart';
 
 import 'clock.dart';
@@ -99,6 +101,58 @@ class PresenceStore extends ChangeNotifier {
   }
 }
 
+/// Notices when nobody has touched the mouse, keyboard or screen for
+/// [after], calling [onChange] with `true`, and with `false` at the next
+/// touch; Discord's idle.
+class InputIdle {
+  InputIdle({required this.onChange, this.after = const Duration(minutes: 10)}) {
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_onPointer);
+    HardwareKeyboard.instance.addHandler(_onKey);
+    _ticks = Timer.periodic(_tick, (_) {
+      if (_touched) {
+        _touched = false;
+        _quiet = Duration.zero;
+      } else if (!idle && (_quiet += _tick) >= after) {
+        idle = true;
+        onChange(true);
+      }
+    });
+  }
+
+  final ValueChanged<bool> onChange;
+  final Duration after;
+
+  // Counted in ticks, not by the clock, so a mouse move costs only a flag.
+  static const _tick = Duration(seconds: 30);
+  late final Timer _ticks;
+  var _touched = false;
+  var _quiet = Duration.zero;
+
+  /// Nobody has touched anything for [after].
+  bool idle = false;
+
+  void _onPointer(PointerEvent event) => _touch();
+
+  bool _onKey(KeyEvent event) {
+    _touch();
+    return false;
+  }
+
+  void _touch() {
+    _touched = true;
+    if (!idle) return;
+    idle = false;
+    _quiet = Duration.zero;
+    onChange(false);
+  }
+
+  void dispose() {
+    _ticks.cancel();
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(_onPointer);
+    HardwareKeyboard.instance.removeHandler(_onKey);
+  }
+}
+
 /// Hands a [PresenceStore] down to the widgets that show presence.
 class PresenceScope extends InheritedNotifier<PresenceStore> {
   const PresenceScope({super.key, required PresenceStore store, required super.child}) : super(notifier: store);
@@ -123,12 +177,14 @@ Color activityColor(MiscordColors c, Activity activity) => switch (activity) {
 Color statusColor(MiscordColors c, PresenceStatus status) => switch (status) {
   PresenceStatus.online => c.online,
   PresenceStatus.idle => c.warning,
+  PresenceStatus.busy => c.mention,
   PresenceStatus.invisible => c.textFaint,
 };
 
 String statusLabel(PresenceStatus status) => switch (status) {
   PresenceStatus.online => 'Online',
   PresenceStatus.idle => 'Idle',
+  PresenceStatus.busy => 'Do Not Disturb',
   PresenceStatus.invisible => 'Invisible',
 };
 

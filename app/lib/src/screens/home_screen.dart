@@ -230,14 +230,19 @@ class _HomeScreenState extends State<HomeScreen> {
       // Phones may stop the app any time once it's out of sight.
       onHide: () {
         _savePositionsNow();
-        _setAway(true);
+        _hidden = true;
+        _setAway();
       },
-      onShow: () => _setAway(false),
+      onShow: () {
+        _hidden = false;
+        _setAway();
+      },
       // The connection usually dropped while away; don't sit out the wait.
       onResume: () {
         if (_sync is SyncStatus_Reconnecting) widget.client.retrySyncNow();
       },
     );
+    _idle = InputIdle(onChange: (_) => _setAway());
     _startNotifications();
     _securitySub = widget.client.watchSecurity().listen((s) => setState(() => _security = s));
     _syncSub = widget.client.startSync().listen((status) {
@@ -255,8 +260,12 @@ class _HomeScreenState extends State<HomeScreen> {
     _loadProfile();
   }
 
-  /// Online shows as idle while the app is out of sight.
-  void _setAway(bool away) => widget.client.setAway(away: away).catchError((Object e) => debugPrint('away: $e'));
+  /// Online shows as idle while the app is out of sight, or after a while
+  /// without anyone using it.
+  void _setAway() =>
+      widget.client.setAway(away: _hidden || _idle.idle).catchError((Object e) => debugPrint('away: $e'));
+  var _hidden = false;
+  late final InputIdle _idle;
 
   Future<void> _loadProfile() async {
     try {
@@ -659,6 +668,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _superSub?.cancel();
     _supers.dispose();
     _lifecycle.dispose();
+    _idle.dispose();
     _serversSub?.cancel();
     _syncSub?.cancel();
     _reconnectingTimer?.cancel();

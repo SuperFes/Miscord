@@ -726,7 +726,7 @@ impl Session {
                     if n.highlight && !n.invite {
                         state.mentions.record(&client, n.clone()).await;
                     }
-                    if !live {
+                    if !live || crate::presence::do_not_disturb(&client).await {
                         return;
                     }
                     if state.sender.receiver_count() > 0 {

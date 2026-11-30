@@ -1183,6 +1183,12 @@ async fn background_notifications_name_the_server() {
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].room_name.as_deref(), Some("general"));
     assert_eq!(found[0].server_name.as_deref(), Some("Nerd Haven"));
+
+    // Do not disturb, chosen on any device, keeps them quiet.
+    session.set_presence_status(miscord_core::presence::Status::Busy).await.unwrap();
+    session.background_check(Duration::from_secs(20)).await.unwrap();
+    friend.get_room(&channel).unwrap().send(RoomMessageEventContent::text_plain("psst")).await.unwrap();
+    assert!(session.background_check(Duration::from_secs(20)).await.unwrap().is_empty());
 }
 
 /// With read receipts turned off, reading still clears the unread count,
@@ -1379,6 +1385,10 @@ async fn presence_is_followed_and_chosen() {
     assert_eq!(seen_by_friend().await, Activity::Idle);
     session.set_away(false).await.unwrap();
     assert_eq!(seen_by_friend().await, Activity::Online);
+    // Busy where the homeserver has it (Synapse only with MSC3026 on).
+    session.set_presence_status(Status::Busy).await.unwrap();
+    assert_eq!(session.presence_status().await, Status::Busy);
+    assert!(matches!(seen_by_friend().await, Activity::Busy | Activity::Online));
 }
 
 #[tokio::test(flavor = "multi_thread")]

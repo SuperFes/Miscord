@@ -117,7 +117,7 @@ Miscord device agrees.
 
 | Type | Format |
 |---|---|
-| `com.miscord.presence` | `{"status": "online" \| "idle" \| "invisible"}`: the status chosen in the user menu |
+| `com.miscord.presence` | `{"status": "online" \| "idle" \| "busy" \| "invisible"}`: the status chosen in the user menu; `busy` (Do Not Disturb) silences notifications on every device and is sent as MSC3026's `org.matrix.msc3026.busy` presence where the homeserver accepts it |
 | `com.miscord.server_name_colors` | `{"servers": {"!space:example.org": {"on_dark": "#ffd866", "on_light": "#8a6100"}}}`: the name colour picked for each server, to put back in the user's memberships when the homeserver drops it |
 | `com.miscord.server_profiles` | `{"servers": {"!space:example.org": {"name": "Captain", "avatar_url": "mxc://…", "bio": "…", "banner_url": "mxc://…"}}}`: the profile set for each server, any part optional, to put back in the user's memberships when the homeserver rewrites them |
 | `com.miscord.closed_dms` | `{"rooms": {"!room:example.org": 1764400000000}}`: closed DMs, each with the newest message's timestamp (ms) when it was closed; a newer message reopens it |

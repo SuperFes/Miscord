@@ -9255,7 +9255,8 @@ impl SseDecode for crate::api::types::PresenceStatus {
         return match inner {
             0 => crate::api::types::PresenceStatus::Online,
             1 => crate::api::types::PresenceStatus::Idle,
-            2 => crate::api::types::PresenceStatus::Invisible,
+            2 => crate::api::types::PresenceStatus::Busy,
+            3 => crate::api::types::PresenceStatus::Invisible,
             _ => unreachable!("Invalid variant for PresenceStatus: {}", inner),
         };
     }
@@ -11561,7 +11562,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::PresenceStatus {
         match self {
             Self::Online => 0.into_dart(),
             Self::Idle => 1.into_dart(),
-            Self::Invisible => 2.into_dart(),
+            Self::Busy => 2.into_dart(),
+            Self::Invisible => 3.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -13675,7 +13677,8 @@ impl SseEncode for crate::api::types::PresenceStatus {
             match self {
                 crate::api::types::PresenceStatus::Online => 0,
                 crate::api::types::PresenceStatus::Idle => 1,
-                crate::api::types::PresenceStatus::Invisible => 2,
+                crate::api::types::PresenceStatus::Busy => 2,
+                crate::api::types::PresenceStatus::Invisible => 3,
                 _ => {
                     unimplemented!("");
                 }

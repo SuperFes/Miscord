@@ -1,7 +1,9 @@
-//! Who's online. Our own status (online, idle or invisible) is chosen in
-//! the app and kept in the account (`com.miscord.presence`), so every
-//! Miscord device shows the same; while the app is out of sight, online
-//! drops to idle.
+//! Who's online. Our own status (online, idle, do not disturb or
+//! invisible) is chosen in the app and kept in the account
+//! (`com.miscord.presence`), so every Miscord device shows the same; while
+//! the app is out of sight or untouched, online drops to idle. Do not
+//! disturb silences notifications on every device, and shows as MSC3026's
+//! busy on homeservers that take it (online on the rest).
 //!
 //! Other people's presence comes with `/sync`, but sliding sync leaves it
 //! out, so the people on screen (a member list, the DM list) are asked
@@ -16,7 +18,7 @@ use std::time::{Duration, Instant};
 
 use futures_util::StreamExt;
 use matrix_sdk::Client;
-use matrix_sdk::ruma::api::client::presence::get_presence;
+use matrix_sdk::ruma::api::client::presence::{get_presence, set_presence as set_presence_status};
 use matrix_sdk::ruma::events::GlobalAccountDataEventType;
 use matrix_sdk::ruma::events::presence::PresenceEvent;
 use matrix_sdk::ruma::presence::PresenceState;
@@ -28,6 +30,9 @@ use tracing::debug;
 use crate::session::Result;
 
 const EVENT_TYPE: &str = "com.miscord.presence";
+
+/// MSC3026's busy presence, which homeservers without it refuse.
+const BUSY: &str = "org.matrix.msc3026.busy";
 
 /// How long our own change wins over what the store says, while waiting for
 /// sync to bring it back.
@@ -53,6 +58,8 @@ pub enum Status {
     #[default]
     Online,
     Idle,
+    /// Do not disturb: no notifications, on any device.
+    Busy,
     /// Shown as offline to everyone, while still using the app.
     Invisible,
 }
@@ -198,6 +205,7 @@ impl Presences {
             Status::Online if self.away.load(Ordering::SeqCst) => PresenceState::Unavailable,
             Status::Online => PresenceState::Online,
             Status::Idle => PresenceState::Unavailable,
+            Status::Busy => PresenceState::from(BUSY),
             Status::Invisible => PresenceState::Offline,
         };
         if self.applied.lock().unwrap().as_ref() == Some(&state) {
@@ -205,7 +213,12 @@ impl Presences {
         }
         // Remember it first, so syncs while the request is out don't repeat it.
         *self.applied.lock().unwrap() = Some(state.clone());
-        if let Err(e) = client.set_presence(state, None, true).await {
+        let sent = if state.as_str() == BUSY {
+            set_busy(client).await
+        } else {
+            client.set_presence(state, None, true).await
+        };
+        if let Err(e) = sent {
             *self.applied.lock().unwrap() = None;
             return Err(e.into());
         }
@@ -319,6 +332,26 @@ impl Presences {
             c.status_msg.clone(),
         )]);
     }
+}
+
+/// Busy where the homeserver takes it, online where it doesn't. Syncs say
+/// online either way, which a homeserver with busy doesn't let override it.
+async fn set_busy(client: &Client) -> matrix_sdk::Result<()> {
+    client.set_presence(PresenceState::Online, None, false).await?;
+    let Some(me) = client.user_id().map(|u| u.to_owned()) else {
+        return Err(matrix_sdk::Error::AuthenticationRequired);
+    };
+    let request = set_presence_status::v3::Request::new(me, PresenceState::from(BUSY));
+    if let Err(e) = client.send(request).await {
+        debug!("homeserver has no busy presence ({e}); showing online");
+        client.set_presence(PresenceState::Online, None, true).await?;
+    }
+    Ok(())
+}
+
+/// Do not disturb is on, as last synced: notifications stay quiet.
+pub(crate) async fn do_not_disturb(client: &Client) -> bool {
+    stored(client).await == Status::Busy
 }
 
 async fn stored(client: &Client) -> Status {

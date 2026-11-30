@@ -189,10 +189,10 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
       online shows as idle while the app is out of sight. Sliding sync
       carries no presence, so the people on screen are asked about every
       minute; on servers with presence off (matrix.org) nothing is shown
-  - [ ] Do Not Disturb as a status of our own, silencing notifications
-        (MSC3026 busy, once homeservers accept it; until then a Miscord
-        account flag)
-  - [ ] Idle after a few minutes without input, not just when hidden
+  - [x] Do Not Disturb as a status of our own, silencing notifications on
+        every device (kept in `com.miscord.presence`); shown to others as
+        MSC3026 busy where the homeserver accepts it, online elsewhere
+  - [x] Idle after ten minutes without input, not just when hidden
   - [ ] Online count in the server header and invite splash
   - [ ] Clear the custom status after a chosen time, as Discord does
 - [x] **Custom emoji and stickers** from image packs, in both the spec's

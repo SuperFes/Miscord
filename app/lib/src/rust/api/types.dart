@@ -567,6 +567,9 @@ enum PresenceStatus {
   online,
   idle,
 
+  /// Do not disturb: no notifications, on any device.
+  busy,
+
   /// Shown as offline to everyone.
   invisible,
 }

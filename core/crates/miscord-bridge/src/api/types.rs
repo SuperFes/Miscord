@@ -1008,6 +1008,8 @@ pub enum AccountPage {
 pub enum PresenceStatus {
     Online,
     Idle,
+    /// Do not disturb: no notifications, on any device.
+    Busy,
     /// Shown as offline to everyone.
     Invisible,
 }
@@ -1018,6 +1020,7 @@ impl From<miscord_core::presence::Status> for PresenceStatus {
         match s {
             S::Online => Self::Online,
             S::Idle => Self::Idle,
+            S::Busy => Self::Busy,
             S::Invisible => Self::Invisible,
         }
     }
@@ -1028,6 +1031,7 @@ impl From<PresenceStatus> for miscord_core::presence::Status {
         match s {
             PresenceStatus::Online => Self::Online,
             PresenceStatus::Idle => Self::Idle,
+            PresenceStatus::Busy => Self::Busy,
             PresenceStatus::Invisible => Self::Invisible,
         }
     }

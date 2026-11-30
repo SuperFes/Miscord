@@ -1,3 +1,5 @@
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/clock.dart';
@@ -82,6 +84,32 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pump();
     expect(client.awayCalls, [true, false]);
+  });
+
+  testWidgets('online drops to idle after ten minutes untouched, and comes back at a touch', (tester) async {
+    final client = FakeClient();
+    await _open(tester, client);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: const Offset(700, 400));
+    // Using it now and then keeps it online.
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(minutes: 4));
+      await mouse.moveBy(const Offset(5, 0));
+    }
+    expect(client.awayCalls, isEmpty);
+    await tester.pump(const Duration(minutes: 11));
+    expect(client.awayCalls, [true]);
+    await mouse.moveBy(const Offset(5, 0));
+    await tester.pump();
+    expect(client.awayCalls, [true, false]);
+    // Hidden counts even after a touch.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await tester.pump();
+    expect(client.awayCalls.last, true);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await mouse.removePointer();
   });
 
   test('last seen reads naturally', () {
