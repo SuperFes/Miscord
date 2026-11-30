@@ -23,9 +23,9 @@ imagesize = "0.14"
 # Thumbnails, blurhashes and smaller copies of pictures before they're sent.
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
 blurhash = "0.2"
-# Calls: LiveKit's SDK over its WebRTC build, and RNNoise for the mic.
+# Calls: LiveKit's SDK over its WebRTC build (below, per platform), and
+# RNNoise for the mic.
 nnnoiseless = "0.5"
-livekit = { version = "0.12", default-features = false, features = ["native", "rustls-tls-native-roots"] }
 # LiveKit's websocket asks rustls for its default crypto, which it can't
 # pick with both ring and aws-lc-rs compiled in; see calls::tls.
 rustls = { version = "0.23", default-features = false, features = ["ring"] }
@@ -42,12 +42,18 @@ libpulse-simple-binding = "2.29"
 # Microphones and speakers on Android: AAudio, opened for voice calls
 # (echo cancellation, routing) from Android 9.
 [target.'cfg(target_os = "android")'.dependencies]
-ndk = { version = "0.9", default-features = false, features = ["audio", "api-level-28"] }
+ndk-sys = { version = "0.6", features = ["audio"] }
+# Android has no certificate store LiveKit can read: Mozilla's roots, built in.
+livekit = { version = "0.12", default-features = false, features = ["native", "rustls-tls-webpki-roots"] }
+# LiveKit's WebRTC takes the JVM in its own jni version's types; see calls::init_android.
+jni = "0.21"
 
 # Desktop OAuth sign-in comes back to a server on localhost; Android uses
 # a custom URL scheme instead.
 [target.'cfg(not(target_os = "android"))'.dependencies]
 matrix-sdk = { workspace = true, features = ["local-server"] }
+# The system's certificates, as everything else on the desktop trusts.
+livekit = { version = "0.12", default-features = false, features = ["native", "rustls-tls-native-roots"] }
 
 [dev-dependencies]
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }

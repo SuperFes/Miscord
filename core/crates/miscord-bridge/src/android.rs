@@ -14,6 +14,22 @@ pub extern "system" fn Java_app_miscord_miscord_MiscordApplication_initTls<'call
         .resolve::<jni::errors::ThrowRuntimeExAndDefault>()
 }
 
+/// `MiscordApplication.initCalls()`: LiveKit's WebRTC needs the JVM and the
+/// app's context before the first call.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_miscord_miscord_MiscordApplication_initCalls<'caller>(
+    mut env: EnvUnowned<'caller>,
+    application: JObject<'caller>,
+) {
+    env.with_env(|env| -> jni::errors::Result<()> {
+        let vm = env.get_java_vm()?;
+        // SAFETY: the VM is this process's, and `application` lives through this call.
+        unsafe { miscord_core::calls::init_android(vm.get_raw().cast(), application.as_raw().cast()) };
+        Ok(())
+    })
+    .resolve::<jni::errors::ThrowRuntimeExAndDefault>()
+}
+
 /// `CallService.hangUp()`: leaves the call when Dart can't, from the
 /// notification's Disconnect or with the app swiped away.
 #[unsafe(no_mangle)]

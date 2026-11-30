@@ -4,16 +4,16 @@
 //! nothing to list or pick. Streams are opened for voice calls, which also
 //! turns on the phone's own echo cancellation for the microphone.
 
+use std::ptr::NonNull;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::thread::JoinHandle;
 use std::time::Duration;
 
-use ndk::audio::{
-    AudioContentType, AudioDirection, AudioFormat, AudioInputPreset, AudioPerformanceMode, AudioSharingMode,
-    AudioStream, AudioStreamBuilder, AudioUsage,
-};
+// AAudio itself: the ndk crate's wrapper takes a read's or write's frame
+// count for an error.
+use ndk_sys as ffi;
 
 use crate::audio::{FRAME, RATE};
 use crate::session::{Error, Result};
@@ -63,37 +63,117 @@ impl Drop for Running {
 /// How long a read or write may wait before checking whether to stop.
 const WAIT: Duration = Duration::from_millis(100);
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Direction {
+    Input,
+    Output,
+}
+
+fn aaudio_error(result: ffi::aaudio_result_t) -> String {
+    // SAFETY: AAudio returns a static string for any result.
+    let text = unsafe { std::ffi::CStr::from_ptr(ffi::AAudio_convertResultToText(result)) };
+    text.to_string_lossy().into_owned()
+}
+
+/// An open AAudio stream, closed when dropped.
+struct Stream(NonNull<ffi::AAudioStream>);
+
+impl Stream {
+    /// Mono samples read into `buffer`, waiting up to [`WAIT`]; an error
+    /// when the stream broke.
+    fn read(&self, buffer: &mut [i16]) -> std::result::Result<usize, ()> {
+        // SAFETY: `buffer` holds `buffer.len()` mono 16-bit frames.
+        let n = unsafe {
+            ffi::AAudioStream_read(
+                self.0.as_ptr(),
+                buffer.as_mut_ptr().cast(),
+                buffer.len() as i32,
+                WAIT.as_nanos() as i64,
+            )
+        };
+        usize::try_from(n).map_err(|_| ())
+    }
+
+    /// Mono samples written from `buffer`, waiting up to [`WAIT`] for room.
+    fn write(&self, buffer: &[i16]) -> std::result::Result<usize, ()> {
+        // SAFETY: `buffer` holds `buffer.len()` mono 16-bit frames.
+        let n = unsafe {
+            ffi::AAudioStream_write(
+                self.0.as_ptr(),
+                buffer.as_ptr().cast(),
+                buffer.len() as i32,
+                WAIT.as_nanos() as i64,
+            )
+        };
+        usize::try_from(n).map_err(|_| ())
+    }
+}
+
+impl Drop for Stream {
+    fn drop(&mut self) {
+        // SAFETY: ours, and not used again.
+        unsafe {
+            ffi::AAudioStream_requestStop(self.0.as_ptr());
+            ffi::AAudioStream_close(self.0.as_ptr());
+        }
+    }
+}
+
 /// Opens and starts a stream for a voice call.
-fn open(direction: AudioDirection) -> Result<AudioStream> {
-    let builder = AudioStreamBuilder::new()
-        .map_err(|e| failed(&format!("{e}")))?
-        .direction(direction)
-        .format(AudioFormat::PCM_I16)
-        .channel_count(1)
-        .sample_rate(RATE as i32)
-        .sharing_mode(AudioSharingMode::Shared)
-        .performance_mode(AudioPerformanceMode::LowLatency)
-        .usage(AudioUsage::VoiceCommunication)
-        .content_type(AudioContentType::Speech)
-        .input_preset(AudioInputPreset::VoiceCommunication);
-    let stream = builder.open_stream().map_err(|e| match direction {
-        AudioDirection::Input => failed(&format!("can't record: {e}")),
-        _ => failed(&format!("can't play: {e}")),
-    })?;
-    if stream.sample_rate() != RATE as i32 || stream.channel_count() != 1 || stream.format() != AudioFormat::PCM_I16 {
-        return Err(failed(&format!(
-            "the phone offered {} Hz in {} channels",
-            stream.sample_rate(),
-            stream.channel_count()
-        )));
+fn open(direction: Direction) -> Result<Stream> {
+    let what = match direction {
+        Direction::Input => "can't record",
+        Direction::Output => "can't play",
+    };
+    let mut builder = std::ptr::null_mut();
+    // SAFETY: the builder is set up, used once and deleted here; the
+    // stream it opens is handed to `Stream`.
+    unsafe {
+        let result = ffi::AAudio_createStreamBuilder(&mut builder);
+        if result != ffi::AAUDIO_OK as i32 {
+            return Err(failed(&format!("{what}: {}", aaudio_error(result))));
+        }
+        ffi::AAudioStreamBuilder_setDirection(
+            builder,
+            match direction {
+                Direction::Input => ffi::AAUDIO_DIRECTION_INPUT,
+                Direction::Output => ffi::AAUDIO_DIRECTION_OUTPUT,
+            } as i32,
+        );
+        ffi::AAudioStreamBuilder_setFormat(builder, ffi::AAUDIO_FORMAT_PCM_I16 as i32);
+        ffi::AAudioStreamBuilder_setChannelCount(builder, 1);
+        ffi::AAudioStreamBuilder_setSampleRate(builder, RATE as i32);
+        ffi::AAudioStreamBuilder_setSharingMode(builder, ffi::AAUDIO_SHARING_MODE_SHARED as i32);
+        ffi::AAudioStreamBuilder_setPerformanceMode(builder, ffi::AAUDIO_PERFORMANCE_MODE_LOW_LATENCY as i32);
+        ffi::AAudioStreamBuilder_setUsage(builder, ffi::AAUDIO_USAGE_VOICE_COMMUNICATION as i32);
+        ffi::AAudioStreamBuilder_setContentType(builder, ffi::AAUDIO_CONTENT_TYPE_SPEECH as i32);
+        ffi::AAudioStreamBuilder_setInputPreset(builder, ffi::AAUDIO_INPUT_PRESET_VOICE_COMMUNICATION as i32);
+        let mut raw = std::ptr::null_mut();
+        let result = ffi::AAudioStreamBuilder_openStream(builder, &mut raw);
+        ffi::AAudioStreamBuilder_delete(builder);
+        if result != ffi::AAUDIO_OK as i32 {
+            return Err(failed(&format!("{what}: {}", aaudio_error(result))));
+        }
+        let stream = Stream(NonNull::new(raw).ok_or_else(|| failed(what))?);
+        let (rate, channels) = (
+            ffi::AAudioStream_getSampleRate(raw),
+            ffi::AAudioStream_getChannelCount(raw),
+        );
+        if rate != RATE as i32 || channels != 1 || ffi::AAudioStream_getFormat(raw) != ffi::AAUDIO_FORMAT_PCM_I16 as i32
+        {
+            return Err(failed(&format!("{what}: the phone offered {rate} Hz in {channels} channels")));
+        }
+        if direction == Direction::Output {
+            // Three frames: enough to ride out a late one, little enough not
+            // to hold speech back.
+            ffi::AAudioStream_setBufferSizeInFrames(raw, (FRAME * 3) as i32);
+        }
+        let result = ffi::AAudioStream_requestStart(raw);
+        if result != ffi::AAUDIO_OK as i32 {
+            return Err(failed(&format!("{what}: {}", aaudio_error(result))));
+        }
+        Ok(stream)
     }
-    if direction == AudioDirection::Output {
-        // Three frames: enough to ride out a late one, little enough not
-        // to hold speech back.
-        let _ = stream.set_buffer_size_in_frames((FRAME * 3) as i32);
-    }
-    stream.request_start().map_err(|e| failed(&format!("can't start: {e}")))?;
-    Ok(stream)
 }
 
 /// Runs `work` on a thread named `name` with a stream in `direction`,
@@ -102,8 +182,8 @@ fn open(direction: AudioDirection) -> Result<AudioStream> {
 /// does, as it does without the microphone permission.
 fn run(
     name: &str,
-    direction: AudioDirection,
-    mut work: impl FnMut(&AudioStream, &AtomicBool) + Send + 'static,
+    direction: Direction,
+    mut work: impl FnMut(&Stream, &AtomicBool) + Send + 'static,
 ) -> Result<Running> {
     let stop = Arc::new(AtomicBool::new(false));
     let stopping = stop.clone();
@@ -129,7 +209,6 @@ fn run(
                 let _ = opened.send(Ok(()));
             }
             work(&stream, &stopping);
-            let _ = stream.request_stop();
         }
     })?;
     match opened.recv() {
@@ -151,15 +230,12 @@ fn run(
 /// Records from the microphone Android picks, handing each 10 ms frame to
 /// `on_frame`. There's no picking a device on Android: `device` is ignored.
 pub fn record(_device: Option<&str>, mut on_frame: impl FnMut(&[i16; FRAME]) + Send + 'static) -> Result<Running> {
-    run("miscord-mic", AudioDirection::Input, move |stream, stopping| {
+    run("miscord-mic", Direction::Input, move |stream, stopping| {
         let mut frame = [0i16; FRAME];
         let mut filled = 0;
         while !stopping.load(Ordering::SeqCst) {
-            let rest = &mut frame[filled..];
-            // SAFETY: `rest` holds `rest.len()` mono samples.
-            let read = unsafe { stream.read(rest.as_mut_ptr().cast(), rest.len() as i32, WAIT.as_nanos() as i64) };
-            match read {
-                Ok(n) => filled += n as usize,
+            match stream.read(&mut frame[filled..]) {
+                Ok(n) => filled += n,
                 // Gone: open it again.
                 Err(_) => return,
             }
@@ -174,7 +250,7 @@ pub fn record(_device: Option<&str>, mut on_frame: impl FnMut(&[i16; FRAME]) + S
 /// Plays to the speaker Android picks, asking `next_frame` for each 10 ms.
 /// There's no picking a device on Android: `device` is ignored.
 pub fn play(_device: Option<&str>, mut next_frame: impl FnMut() -> [i16; FRAME] + Send + 'static) -> Result<Running> {
-    run("miscord-speaker", AudioDirection::Output, move |stream, stopping| {
+    run("miscord-speaker", Direction::Output, move |stream, stopping| {
         while !stopping.load(Ordering::SeqCst) {
             let frame = next_frame();
             let mut written = 0;
@@ -182,11 +258,9 @@ pub fn play(_device: Option<&str>, mut next_frame: impl FnMut() -> [i16; FRAME] 
                 if stopping.load(Ordering::SeqCst) {
                     return;
                 }
-                let rest = &frame[written..];
                 // Blocks until there's room: the device's clock paces us.
-                // SAFETY: `rest` holds `rest.len()` mono samples.
-                match unsafe { stream.write(rest.as_ptr().cast(), rest.len() as i32, WAIT.as_nanos() as i64) } {
-                    Ok(n) => written += n as usize,
+                match stream.write(&frame[written..]) {
+                    Ok(n) => written += n,
                     Err(_) => return,
                 }
             }

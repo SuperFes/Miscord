@@ -99,6 +99,11 @@ repositories {
 dependencies {
     implementation(rustlsPlatformVerifierVersion.map { "org.rustls:rustls-platform-verifier:$it" })
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // LiveKit's WebRTC in Java (livekit.org.webrtc), which its native side
+    // in miscord_bridge calls: the libwebrtc.jar webrtc-sys downloads with
+    // its build. Replace it with the one from the new build whenever
+    // webrtc-sys (the livekit crate) moves to another WebRTC.
+    implementation(files("libs/livekit-webrtc-a545de4.jar"))
     // UnifiedPush's connector wants Tink 1.24 as `tink`, flutter_secure_storage
     // brings `tink-android`: the same classes twice. Keep the Android build,
     // at the version the connector needs.

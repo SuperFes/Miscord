@@ -11,7 +11,6 @@
 //! come back, for LiveKit's frame encryption.
 
 use std::collections::{BTreeMap, HashSet};
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -192,9 +191,20 @@ pub fn participants(room: &Room) -> Vec<String> {
         .collect()
 }
 
-/// Calls this process is in, so sweeping up leftovers never takes our
-/// own membership while it's live.
-static IN_CALL: AtomicUsize = AtomicUsize::new(0);
+/// The rooms of the calls this process is in, so sweeping up leftovers
+/// never takes our own membership while it's live.
+static IN_CALL: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+fn in_call(room_id: &str) -> bool {
+    IN_CALL.lock().unwrap().iter().any(|r| r == room_id)
+}
+
+fn left(room_id: &str) {
+    let mut rooms = IN_CALL.lock().unwrap();
+    if let Some(i) = rooms.iter().position(|r| r == room_id) {
+        rooms.swap_remove(i);
+    }
+}
 
 /// Takes back our memberships that nobody is behind: this device's, left
 /// by a crash while no call is open here, and those of devices since signed
@@ -225,7 +235,7 @@ async fn clear_leftovers(client: &Client, rooms: &[Room]) {
     let mut devices: Option<HashSet<String>> = None;
     for (room, key, device) in ours {
         let stale = if device == own.as_str() {
-            IN_CALL.load(Ordering::SeqCst) == 0
+            !in_call(room.room_id().as_str())
         } else {
             if devices.is_none() {
                 match client.devices().await {
@@ -421,101 +431,115 @@ impl Call {
         let expires = if delay_id.is_some() { EXPIRES_WITH_DELAY } else { EXPIRES };
         let content = Raw::new(&membership(&user, &device, &service_url, created_ts, expires))?.cast_unchecked();
         room.send_state_event_raw(MEMBER_EVENT, &state_key, content).await?;
-        IN_CALL.fetch_add(1, Ordering::SeqCst);
+        IN_CALL.lock().unwrap().push(room_id.to_string());
+        // From here on, a failure takes the membership back: nobody would
+        // otherwise, and the others would see us in a call we never reached.
+        let joined: Result<Self> = async {
 
-        // Encrypted rooms get encrypted calls, as in Element Call.
-        let encrypted = room.latest_encryption_state().await.is_ok_and(|s| s.is_encrypted());
-        let keys = encrypted.then(|| {
-            KeyProvider::new(KeyProviderOptions {
-                ratchet_window_size: 10,
-                key_ring_size: 256,
-                key_derivation_algorithm: KeyDerivationAlgorithm::HKDF,
-                ..Default::default()
+            // Encrypted rooms get encrypted calls, as in Element Call.
+            let encrypted = room.latest_encryption_state().await.is_ok_and(|s| s.is_encrypted());
+            let keys = encrypted.then(|| {
+                KeyProvider::new(KeyProviderOptions {
+                    ratchet_window_size: 10,
+                    key_ring_size: 256,
+                    key_derivation_algorithm: KeyDerivationAlgorithm::HKDF,
+                    ..Default::default()
+                })
+            });
+            let mut options = RoomOptions::default();
+            options.auto_subscribe = true;
+            options.encryption = keys.clone().map(|key_provider| E2eeOptions {
+                encryption_type: EncryptionType::Gcm,
+                key_provider,
+            });
+            tls();
+            let (livekit, events) = livekit::Room::connect(&url, &jwt, options)
+                .await
+                .map_err(|e| Error::Timeline(format!("LiveKit: {e}")))?;
+
+            let mut tasks = Vec::new();
+            // Everyone interested (the app, the speakers) hears every event.
+            let (sender, _) = broadcast::channel(256);
+            {
+                let sender = sender.clone();
+                let mut events = events;
+                tasks.push(tokio::spawn(async move {
+                    while let Some(event) = events.recv().await {
+                        let _ = sender.send(event);
+                    }
+                }));
+            }
+            if let Some(id) = delay_id.clone() {
+                let client = client.clone();
+                tasks.push(tokio::spawn(async move {
+                    loop {
+                        tokio::time::sleep(LEAVE_RESTART).await;
+                        let path = [
+                            "_matrix",
+                            "client",
+                            "unstable",
+                            "org.matrix.msc4140",
+                            "delayed_events",
+                            id.as_str(),
+                        ];
+                        if let Err(e) = delayed(&client, "POST", &path, None, json!({ "action": "restart" })).await {
+                            warn!("couldn't keep the call's delayed leave going: {e}");
+                        }
+                    }
+                }));
+            }
+            // Without a delayed leave, a short expiry renewed while we're here
+            // stands in for one. Renewing stretches `expires` from the same
+            // `created_ts`, which also keeps the event from being identical to
+            // the last (Synapse drops those).
+            if delay_id.is_none() {
+                let room = room.clone();
+                let state_key = state_key.clone();
+                let (user, device, service_url) = (user.clone(), device.clone(), service_url.clone());
+                tasks.push(tokio::spawn(async move {
+                    loop {
+                        tokio::time::sleep(RENEW).await;
+                        let expires = Duration::from_millis(now_ms().saturating_sub(created_ts)) + EXPIRES;
+                        let content = membership(&user, &device, &service_url, created_ts, expires);
+                        let sent = match Raw::new(&content) {
+                            Ok(raw) => room.send_state_event_raw(MEMBER_EVENT, &state_key, raw.cast_unchecked()).await.err(),
+                            Err(e) => Some(e.into()),
+                        };
+                        if let Some(e) = sent {
+                            warn!("couldn't renew the call membership: {e}");
+                        }
+                    }
+                }));
+            }
+            let mut key_handler = None;
+            if let Some(keys) = keys.clone() {
+                let mut own = [0u8; 32];
+                getrandom::fill(&mut own).map_err(|e| Error::Timeline(e.to_string()))?;
+                keys.set_key(&ParticipantIdentity(identity(user.as_str(), &device)), 0, own.to_vec());
+                key_handler = Some(receive_keys(&client, &room_id, keys.clone()));
+                tasks.push(tokio::spawn(share_key(room.clone(), own.to_vec(), device.clone())));
+            }
+            Ok(Self {
+                room: room.clone(),
+                livekit,
+                events: sender,
+                keys,
+                state_key: state_key.clone(),
+                delay_id,
+                tasks,
+                key_handler,
             })
-        });
-        let mut options = RoomOptions::default();
-        options.auto_subscribe = true;
-        options.encryption = keys.clone().map(|key_provider| E2eeOptions {
-            encryption_type: EncryptionType::Gcm,
-            key_provider,
-        });
-        tls();
-        let (livekit, events) = livekit::Room::connect(&url, &jwt, options)
-            .await
-            .map_err(|e| Error::Timeline(format!("LiveKit: {e}")))?;
-
-        let mut tasks = Vec::new();
-        // Everyone interested (the app, the speakers) hears every event.
-        let (sender, _) = broadcast::channel(256);
-        {
-            let sender = sender.clone();
-            let mut events = events;
-            tasks.push(tokio::spawn(async move {
-                while let Some(event) = events.recv().await {
-                    let _ = sender.send(event);
-                }
-            }));
         }
-        if let Some(id) = delay_id.clone() {
-            let client = client.clone();
-            tasks.push(tokio::spawn(async move {
-                loop {
-                    tokio::time::sleep(LEAVE_RESTART).await;
-                    let path = [
-                        "_matrix",
-                        "client",
-                        "unstable",
-                        "org.matrix.msc4140",
-                        "delayed_events",
-                        id.as_str(),
-                    ];
-                    if let Err(e) = delayed(&client, "POST", &path, None, json!({ "action": "restart" })).await {
-                        warn!("couldn't keep the call's delayed leave going: {e}");
-                    }
-                }
-            }));
+        .await;
+        if joined.is_err() {
+            left(room_id.as_str());
+            if let Ok(empty) = Raw::new(&json!({})).map(Raw::cast_unchecked)
+                && let Err(e) = room.send_state_event_raw(MEMBER_EVENT, &state_key, empty).await
+            {
+                debug!("couldn't take back the membership of a call we didn't reach: {e}");
+            }
         }
-        // Without a delayed leave, a short expiry renewed while we're here
-        // stands in for one. Renewing stretches `expires` from the same
-        // `created_ts`, which also keeps the event from being identical to
-        // the last (Synapse drops those).
-        if delay_id.is_none() {
-            let room = room.clone();
-            let state_key = state_key.clone();
-            let (user, device, service_url) = (user.clone(), device.clone(), service_url.clone());
-            tasks.push(tokio::spawn(async move {
-                loop {
-                    tokio::time::sleep(RENEW).await;
-                    let expires = Duration::from_millis(now_ms().saturating_sub(created_ts)) + EXPIRES;
-                    let content = membership(&user, &device, &service_url, created_ts, expires);
-                    let sent = match Raw::new(&content) {
-                        Ok(raw) => room.send_state_event_raw(MEMBER_EVENT, &state_key, raw.cast_unchecked()).await.err(),
-                        Err(e) => Some(e.into()),
-                    };
-                    if let Some(e) = sent {
-                        warn!("couldn't renew the call membership: {e}");
-                    }
-                }
-            }));
-        }
-        let mut key_handler = None;
-        if let Some(keys) = keys.clone() {
-            let mut own = [0u8; 32];
-            getrandom::fill(&mut own).map_err(|e| Error::Timeline(e.to_string()))?;
-            keys.set_key(&ParticipantIdentity(identity(user.as_str(), &device)), 0, own.to_vec());
-            key_handler = Some(receive_keys(&client, &room_id, keys.clone()));
-            tasks.push(tokio::spawn(share_key(room.clone(), own.to_vec(), device.clone())));
-        }
-        Ok(Self {
-            room: room.clone(),
-            livekit,
-            events: sender,
-            keys,
-            state_key,
-            delay_id,
-            tasks,
-            key_handler,
-        })
+        joined
     }
 
     /// The LiveKit room: participants, tracks, publishing.
@@ -587,7 +611,7 @@ impl Call {
         for task in &self.tasks {
             task.abort();
         }
-        IN_CALL.fetch_sub(1, Ordering::SeqCst);
+        left(self.room.room_id().as_str());
         let client = self.room.client();
         if let Some(handle) = self.key_handler {
             client.remove_event_handler(handle);
@@ -693,6 +717,23 @@ fn receive_keys(client: &Client, room_id: &str, keys: KeyProvider) -> matrix_sdk
             debug!(%sender, device, index, "got a call key");
         }
     })
+}
+
+/// Hands LiveKit's WebRTC the JVM and the app's context, which it needs
+/// before its first call (its codecs are Java classes). From the app's
+/// start-up, on a Java thread.
+///
+/// # Safety
+/// `vm` is this process's `JavaVM*`, and `context` a live reference to the
+/// application for the length of the call.
+#[cfg(target_os = "android")]
+pub unsafe fn init_android(vm: *mut std::ffi::c_void, context: *mut std::ffi::c_void) {
+    // SAFETY: as the caller promises.
+    let Ok(vm) = (unsafe { jni::JavaVM::from_raw(vm.cast()) }) else { return };
+    let context = unsafe { jni::objects::JObject::from_raw(context.cast()) };
+    if !livekit::webrtc::android::initialize_android_context(&vm, &context) {
+        warn!("WebRTC didn't take the app's context");
+    }
 }
 
 /// Sound in a call: the microphone going out and everyone coming in.
