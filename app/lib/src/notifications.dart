@@ -1,12 +1,20 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
+import 'dart:ui' show DartPluginRegistrant;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:material_ui/material_ui.dart' show WidgetsFlutterBinding;
 
 import 'clock.dart';
+import 'dirs.dart';
 import 'quiet_hours.dart';
+import 'rust/api/client.dart' as rust;
+import 'rust/api/timeline_types.dart' show TimelineKind;
 import 'rust/api/types.dart';
+import 'rust/frb_generated.dart' show RustLib;
+import 'session_store.dart';
 
 /// Where a room sits, for a notification's title.
 typedef RoomPlace = ({String? channel, String? server});
@@ -79,6 +87,7 @@ class SystemNotifier implements Notifier {
   static Future<SystemNotifier?> create({
     required ValueChanged<NotificationTarget> onOpen,
     ValueChanged<NotificationTarget>? onMarkRead,
+    void Function(NotificationTarget target, String text)? onReply,
     bool askPermission = true,
   }) async {
     if (kIsWeb || !(Platform.isLinux || Platform.isAndroid || Platform.isMacOS || Platform.isWindows)) return null;
@@ -98,12 +107,18 @@ class SystemNotifier implements Notifier {
         onDidReceiveNotificationResponse: (response) {
           final target = decodeTarget(response.payload);
           if (target == null) return;
+          // Android's Reply carries the text typed in the notification.
+          final text = response.input?.trim() ?? '';
           if (response.actionId == markReadAction && onMarkRead != null) {
             onMarkRead(target);
+          } else if (response.actionId == replyAction && text.isNotEmpty && onReply != null) {
+            onReply(target, text);
           } else {
             onOpen(target);
           }
         },
+        // With the app closed, Android wakes it in the background for these.
+        onDidReceiveBackgroundNotificationResponse: answerInBackground,
       );
       if (ok == false) return null;
       // Android 13+ asks the user; earlier versions allow it by default.
@@ -149,6 +164,17 @@ class SystemNotifier implements Notifier {
         category: AndroidNotificationCategory.message,
         groupKey: 'app.miscord.messages',
         when: n.timestamp.toInt(),
+        actions: n.invite
+            ? null
+            : const [
+                AndroidNotificationAction(
+                  replyAction,
+                  'Reply',
+                  inputs: [AndroidNotificationActionInput(label: 'Message')],
+                  semanticAction: SemanticAction.reply,
+                ),
+                AndroidNotificationAction(markReadAction, 'Mark as read', semanticAction: SemanticAction.markAsRead),
+              ],
         styleInformation: n.invite
             ? null
             : MessagingStyleInformation(
@@ -204,6 +230,59 @@ class SystemNotifier implements Notifier {
   Future<void> clear(String roomId) async {
     _recent.remove(roomId);
     await _plugin.cancel(id: notificationId(roomId));
+  }
+}
+
+/// Does what a notification's action asks with [client]: marks the room
+/// read, or sends the [text] typed into Reply (in the thread, if the
+/// message was in one), which reads it too.
+Future<void> answerNotification(
+  rust.MiscordClient client,
+  NotificationTarget target,
+  String? action,
+  String? text,
+) async {
+  final reply = text?.trim() ?? '';
+  if (action == replyAction && reply.isNotEmpty) {
+    final timeline = await client.openTimeline(
+      roomId: target.room,
+      kind: TimelineKind.standalone,
+      thread: target.thread,
+    );
+    try {
+      await timeline.send(markdown: reply, emotes: const {});
+    } finally {
+      timeline.dispose();
+    }
+  }
+  if (action == markReadAction || action == replyAction) await client.markRead(roomId: target.room);
+}
+
+/// Android's entry point for an action on a notification while the app is
+/// closed: restores the session in this isolate, and answers.
+@pragma('vm:entry-point')
+void answerInBackground(NotificationResponse response) => unawaited(_answerInBackground(response));
+
+Future<void> _answerInBackground(NotificationResponse response) async {
+  final target = decodeTarget(response.payload);
+  if (target == null) return;
+  try {
+    WidgetsFlutterBinding.ensureInitialized();
+    DartPluginRegistrant.ensureInitialized();
+    if (!RustLib.instance.initialized) {
+      await RustLib.init();
+      await useDirs();
+    }
+    final store = SessionStore();
+    final client = await store.restore();
+    if (client == null) return;
+    try {
+      await answerNotification(client, target, response.actionId, response.input);
+    } finally {
+      await store.save(client);
+    }
+  } catch (e) {
+    debugPrint('notification action: $e');
   }
 }
 

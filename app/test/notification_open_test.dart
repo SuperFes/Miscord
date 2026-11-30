@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/notifications.dart';
+import 'package:miscord/src/rust/api/timeline_types.dart';
+import 'package:miscord/src/rust/api/timeline.dart';
 import 'package:miscord/src/rust/api/types.dart';
 import 'package:miscord/src/screens/home_screen.dart';
 import 'package:miscord/src/theme.dart';
@@ -42,12 +44,28 @@ MessageNotification _n({String? event, String? thread}) => MessageNotification(
   threadRoot: thread,
 );
 
-/// Notes the rooms marked read.
+/// Notes the rooms marked read, and what's sent where.
 class _ReadingClient extends FakeClient {
   final read = <String>[];
+  final sent = <String>[];
 
   @override
   Future<void> markRead({required String roomId}) async => read.add(roomId);
+
+  @override
+  Future<RoomTimeline> openTimeline({required String roomId, required TimelineKind kind, String? thread}) async =>
+      _Sending(sent, '$roomId${thread == null ? '' : ' in $thread'}');
+}
+
+class _Sending extends FakeTimeline {
+  _Sending(this.sent, this.where) : super(const []);
+
+  final List<String> sent;
+  final String where;
+
+  @override
+  Future<void> send({required String markdown, String? replyTo, required Map<String, String> emotes}) async =>
+      sent.add('$where: $markdown');
 }
 
 Future<ValueChanged<NotificationTarget>> _home(
@@ -68,7 +86,7 @@ Future<ValueChanged<NotificationTarget>> _home(
         media: FixtureMedia(),
         onSessionChanged: () {},
         onLogout: () {},
-        notifications: ({required onOpen, onMarkRead}) async {
+        notifications: ({required onOpen, onMarkRead, onReply}) async {
           open = onOpen;
           markRead?.call(onMarkRead);
           return _Notifier(launch);
@@ -126,5 +144,14 @@ void main() {
   testWidgets('a thread reply that launched the app opens the thread', (tester) async {
     await _home(tester, launch: (room: '!miscord', event: r'$reply', thread: r'$t1'));
     expect(find.byType(ThreadPanel), findsOneWidget);
+  });
+
+  test('a notification\'s Reply sends what was typed, in the thread if there is one, and reads the room', () async {
+    final client = _ReadingClient();
+    await answerNotification(client, (room: '!miscord', event: r'$e', thread: r'$t'), replyAction, ' on my way ');
+    await answerNotification(client, (room: '!dm1', event: null, thread: null), replyAction, '   ');
+    await answerNotification(client, (room: '!dm1', event: null, thread: null), markReadAction, null);
+    expect(client.sent, [r'!miscord in $t: on my way']);
+    expect(client.read, ['!miscord', '!dm1', '!dm1']);
   });
 }

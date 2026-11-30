@@ -130,6 +130,7 @@ class HomeScreen extends StatefulWidget {
   final Future<Notifier?> Function({
     required ValueChanged<NotificationTarget> onOpen,
     ValueChanged<NotificationTarget>? onMarkRead,
+    void Function(NotificationTarget target, String text)? onReply,
   })?
   notifications;
 
@@ -485,6 +486,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final notifier = await create(
       onOpen: _openTarget,
       onMarkRead: (t) => _try(() => widget.client.markRead(roomId: t.room)),
+      onReply: (t, text) => _try(() => answerNotification(widget.client, t, replyAction, text)),
     );
     if (notifier == null || !mounted) return;
     _notifier = notifier;
