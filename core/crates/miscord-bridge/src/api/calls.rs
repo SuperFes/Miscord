@@ -415,6 +415,8 @@ impl MiscordClient {
     /// Mutes our microphone in the call.
     #[frb(sync)]
     pub fn set_call_muted(&self, muted: bool) {
+        // LiveKit's track muting spawns onto Tokio, and this is called from Dart's thread.
+        let _runtime = RUNTIME.enter();
         if let Some(active) = ACTIVE.lock().unwrap().as_mut() {
             active.muted = muted;
             #[cfg(target_os = "linux")]
@@ -427,6 +429,8 @@ impl MiscordClient {
     /// Deafens: nobody is heard, and our microphone is off too.
     #[frb(sync)]
     pub fn set_call_deafened(&self, deafened: bool) {
+        // LiveKit's track muting spawns onto Tokio, and this is called from Dart's thread.
+        let _runtime = RUNTIME.enter();
         if let Some(active) = ACTIVE.lock().unwrap().as_mut() {
             active.deafened = deafened;
             #[cfg(target_os = "linux")]
@@ -440,6 +444,8 @@ impl MiscordClient {
     /// How loud `person` is for us, in the call now and when they come back.
     #[frb(sync)]
     pub fn set_person_volume(&self, person: PersonVolume) {
+        // LiveKit's track muting spawns onto Tokio, and this is called from Dart's thread.
+        let _runtime = RUNTIME.enter();
         if let Some(active) = ACTIVE.lock().unwrap().as_mut() {
             #[cfg(target_os = "linux")]
             if let Some(audio) = &active.audio {
