@@ -1,0 +1,221 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../rust/api/verification.dart';
+import '../theme.dart';
+
+/// A verification under way, as the dialog needs it; a fake in tests.
+abstract interface class VerificationFlow {
+  Stream<VerificationStep> get steps;
+  Future<void> accept();
+  Future<void> confirm();
+  Future<void> mismatch();
+  Future<void> cancel();
+}
+
+class RustVerificationFlow implements VerificationFlow {
+  RustVerificationFlow(this._inner);
+
+  final SessionVerification _inner;
+
+  @override
+  late final Stream<VerificationStep> steps = _inner.steps().asBroadcastStream();
+
+  @override
+  Future<void> accept() => _inner.accept();
+
+  @override
+  Future<void> confirm() => _inner.confirm();
+
+  @override
+  Future<void> mismatch() => _inner.mismatch();
+
+  @override
+  Future<void> cancel() => _inner.cancel();
+}
+
+/// Verifying a session by comparing emoji with another of ours, from the
+/// request to done. [flow] is still being asked for when it's outgoing.
+class EmojiVerificationDialog extends StatefulWidget {
+  const EmojiVerificationDialog({super.key, required this.flow, this.device});
+
+  final Future<VerificationFlow> flow;
+
+  /// The other session, by name, when we picked it.
+  final String? device;
+
+  @override
+  State<EmojiVerificationDialog> createState() => _EmojiVerificationDialogState();
+}
+
+class _EmojiVerificationDialogState extends State<EmojiVerificationDialog> {
+  VerificationFlow? _flow;
+  VerificationStep? _step;
+  StreamSubscription<VerificationStep>? _sub;
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.flow.then(
+      (flow) {
+        if (!mounted) {
+          unawaited(flow.cancel().catchError((_) {}));
+          return;
+        }
+        _flow = flow;
+        _sub = flow.steps.listen(
+          (step) => setState(() => _step = step),
+          onError: (Object e) => setState(() => _error = '$e'),
+        );
+      },
+      onError: (Object e) {
+        if (mounted) setState(() => _error = '$e');
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
+
+  bool get _over => _error != null || _step is VerificationStep_Done || _step is VerificationStep_Cancelled;
+
+  Future<void> _do(Future<void> Function(VerificationFlow flow) action) async {
+    final flow = _flow;
+    if (flow == null) return;
+    setState(() => _busy = true);
+    try {
+      await action(flow);
+    } catch (e) {
+      if (mounted) setState(() => _error = '$e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Closing before it's over cancels it, so the other side knows.
+  void _close() {
+    if (!_over) unawaited(_flow?.cancel().catchError((_) {}));
+    Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final other = widget.device ?? 'your other session';
+    Widget text(String s) => Text(s, style: TextStyle(color: c.textMuted, height: 1.4));
+    Widget waiting(String s) => Row(
+      children: [
+        const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+        const SizedBox(width: 16),
+        Expanded(child: text(s)),
+      ],
+    );
+    final (Widget body, List<Widget> actions) = switch ((_error, _step)) {
+      (final String error, _) => (
+        Text('Couldn\'t verify: $error', style: TextStyle(color: c.mention)),
+        [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
+      ),
+      (_, null || VerificationStep_Waiting()) => (
+        waiting(
+          'Open Miscord, or Element, on $other and accept the request there. '
+          'It\'s waiting for you.',
+        ),
+        [TextButton(onPressed: _close, child: const Text('Cancel'))],
+      ),
+      (_, VerificationStep_Incoming()) => (
+        text('Another of your sessions asks to be verified. Accept on this device only if you just asked for it.'),
+        [
+          TextButton(onPressed: _busy ? null : () => _do((f) => f.cancel()), child: const Text('Decline')),
+          FilledButton(onPressed: _busy ? null : () => _do((f) => f.accept()), child: const Text('Accept')),
+        ],
+      ),
+      (_, VerificationStep_Ready()) => (
+        waiting('Getting the emoji…'),
+        [TextButton(onPressed: _close, child: const Text('Cancel'))],
+      ),
+      (_, VerificationStep_Emojis(:final field0)) => (
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            text('Check that $other shows these emoji, in this order.'),
+            const SizedBox(height: 20),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              runSpacing: 16,
+              children: [for (final emoji in field0) _Emoji(emoji: emoji)],
+            ),
+          ],
+        ),
+        [
+          TextButton(
+            onPressed: _busy ? null : () => _do((f) => f.mismatch()),
+            // The dialog's button theme outranks a style's colour.
+            child: Text('They don\'t match', style: TextStyle(color: c.mention)),
+          ),
+          FilledButton(onPressed: _busy ? null : () => _do((f) => f.confirm()), child: const Text('They match')),
+        ],
+      ),
+      (_, VerificationStep_Confirmed()) => (
+        waiting('Waiting for $other to say they match too…'),
+        [TextButton(onPressed: _close, child: const Text('Cancel'))],
+      ),
+      (_, VerificationStep_Done()) => (
+        Row(
+          children: [
+            Icon(Icons.verified_user_rounded, color: c.online, size: 28),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Verified. Your sessions trust each other, and encrypted messages will decrypt here.',
+                style: TextStyle(color: c.text, height: 1.4),
+              ),
+            ),
+          ],
+        ),
+        [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Done'))],
+      ),
+      (_, VerificationStep_Cancelled(:final field0)) => (
+        text('Verification stopped: ${field0.isEmpty ? 'cancelled' : field0}'),
+        [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
+      ),
+    };
+    return AlertDialog(
+      backgroundColor: c.sidebar,
+      title: const Text('Verify by comparing emoji'),
+      content: SizedBox(width: 440, child: body),
+      actions: actions,
+    );
+  }
+}
+
+class _Emoji extends StatelessWidget {
+  const _Emoji({required this.emoji});
+
+  final VerificationEmoji emoji;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 88,
+      child: Column(
+        children: [
+          Text(emoji.symbol, style: const TextStyle(fontSize: 40)),
+          const SizedBox(height: 4),
+          Text(
+            emoji.name,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: context.colors.textMuted, fontSize: 13),
+          ),
+        ],
+      ),
+    );
+  }
+}

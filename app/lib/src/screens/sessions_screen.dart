@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -6,6 +8,7 @@ import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import '../timeline/threads.dart' show ago;
+import '../widgets/emoji_verification.dart';
 
 /// Sessions not seen for this long are marked inactive, as in Element.
 const inactiveAfter = Duration(days: 90);
@@ -82,6 +85,19 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
       _awayOnAccountPage = false;
       _say('Couldn\'t open your account page: $url');
     }
+  }
+
+  /// Compares emoji with [device], then shows it verified.
+  Future<void> _verify(DeviceInfo device) async {
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => EmojiVerificationDialog(
+        flow: widget.client.verifySession(deviceId: device.deviceId).then(RustVerificationFlow.new),
+        device: deviceLabel(device),
+      ),
+    );
+    if (mounted) unawaited(_load());
   }
 
   Future<void> _rename(DeviceInfo device) async {
@@ -201,6 +217,9 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
                         device: device,
                         onRename: () => _rename(device),
                         onSignOut: () => _signOut([device]),
+                        // Only a verified session can vouch for another.
+                        onVerify: device.verified == false && current?.verified == true ? () => _verify(device) : null,
+                        verifyLabel: 'Verify',
                       ),
                     ),
                   if (others.length > 1)
@@ -268,7 +287,15 @@ IconData deviceIcon(DeviceInfo device) {
 }
 
 class _SessionTile extends StatelessWidget {
-  const _SessionTile({required this.device, required this.onRename, this.onSignOut, this.onVerify});
+  const _SessionTile({
+    required this.device,
+    required this.onRename,
+    this.onSignOut,
+    this.onVerify,
+    this.verifyLabel = 'Verify this session',
+  });
+
+  final String verifyLabel;
 
   final DeviceInfo device;
   final VoidCallback onRename;
@@ -328,7 +355,7 @@ class _SessionTile extends StatelessWidget {
                 if (onVerify case final verify?)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
-                    child: OutlinedButton(onPressed: verify, child: const Text('Verify this session')),
+                    child: OutlinedButton(onPressed: verify, child: Text(verifyLabel)),
                   ),
               ],
             ),

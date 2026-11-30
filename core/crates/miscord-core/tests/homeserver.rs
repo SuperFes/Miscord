@@ -3094,3 +3094,91 @@ async fn a_dm_call_rings_the_other_person() {
     answered.leave().await.unwrap();
     call.leave().await.unwrap();
 }
+
+/// A new session asks an old one to verify it: both show the same seven
+/// emoji, both say they match, and the new one is verified.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_new_session_is_verified_by_comparing_emoji() {
+    use futures_util::StreamExt;
+    use miscord_core::verification::Step;
+
+    let hs = homeserver_or_skip!();
+    let user = register(&hs, "twodevices").await;
+    let name = localpart(&user);
+    let old = start(&hs, &name, &scratch_dir(), false).await;
+    // The first session sets up cross-signing; give it a moment.
+    tokio::time::timeout(WAIT, async {
+        let mut security = Box::pin(old.security());
+        while let Some(s) = security.next().await {
+            if s.verified {
+                break;
+            }
+        }
+    })
+    .await
+    .expect("the first session is verified by setting up cross-signing");
+    let new = start(&hs, &name, &scratch_dir(), false).await;
+    let mut asked = old.verification_requests();
+    // Each knows the other's keys, as by the time someone taps Verify.
+    for (session, other) in [(&new, &old), (&old, &new)] {
+        let device = other.client().device_id().unwrap().to_owned();
+        tokio::time::timeout(WAIT, async {
+            while session.client().encryption().get_device(user.user_id().unwrap(), &device).await.unwrap().is_none() {
+                tokio::time::sleep(Duration::from_millis(300)).await;
+            }
+        })
+        .await
+        .expect("both sessions know each other");
+    }
+
+    // Retried: the new session may not know the old one's keys at first.
+    let ours = tokio::time::timeout(WAIT, async {
+        loop {
+            if let Ok(v) = new.verify_this_session().await {
+                return v;
+            }
+            tokio::time::sleep(Duration::from_millis(500)).await;
+        }
+    })
+    .await
+    .expect("the request goes out");
+    tokio::time::timeout(WAIT, asked.wait_for(Option::is_some)).await.expect("the old session is asked").unwrap();
+    let theirs = asked.borrow().clone().unwrap();
+    assert!(theirs.is_self_verification());
+    assert_eq!(*theirs.steps().borrow(), Step::Incoming);
+    theirs.accept().await.unwrap();
+
+    let emoji = |v: &miscord_core::verification::Verification| {
+        let mut steps = v.steps();
+        async move {
+            let step = tokio::time::timeout(WAIT, steps.wait_for(|s| matches!(s, Step::Emojis(_))))
+                .await
+                .expect("emoji to compare")
+                .unwrap()
+                .clone();
+            match step {
+                Step::Emojis(e) => e,
+                _ => unreachable!(),
+            }
+        }
+    };
+    let (mine, others) = tokio::join!(emoji(&ours), emoji(&theirs));
+    assert_eq!(mine.len(), 7);
+    assert_eq!(mine, others, "both sides show the same");
+
+    ours.confirm().await.unwrap();
+    theirs.confirm().await.unwrap();
+    for v in [&ours, &theirs] {
+        tokio::time::timeout(WAIT, v.steps().wait_for(|s| *s == Step::Done)).await.expect("done").unwrap();
+    }
+    tokio::time::timeout(WAIT, async {
+        let mut security = Box::pin(new.security());
+        while let Some(s) = security.next().await {
+            if s.verified {
+                break;
+            }
+        }
+    })
+    .await
+    .expect("the new session is verified");
+}

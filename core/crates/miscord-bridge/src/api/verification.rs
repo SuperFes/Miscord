@@ -1,0 +1,146 @@
+//! Verifying sessions by comparing emoji, for Dart.
+
+use flutter_rust_bridge::frb;
+use miscord_core::verification::{Step, Verification};
+
+use crate::api::client::{on_runtime, MiscordClient, RUNTIME};
+use crate::frb_generated::StreamSink;
+
+/// One of the seven emoji to compare.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VerificationEmoji {
+    pub symbol: String,
+    /// Its name, as the other side shows it ("Dog").
+    pub name: String,
+}
+
+/// Where a verification is.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum VerificationStep {
+    /// We asked; waiting for the other side to accept.
+    Waiting,
+    /// They asked us: accept, or cancel to decline.
+    Incoming,
+    /// Both ready; the emoji are on their way.
+    Ready,
+    /// Compare these with the other side's.
+    Emojis(Vec<VerificationEmoji>),
+    /// We said they match; waiting for the other side.
+    Confirmed,
+    Done,
+    /// Ended without verifying, and why.
+    Cancelled(String),
+}
+
+impl From<Step> for VerificationStep {
+    fn from(step: Step) -> Self {
+        match step {
+            Step::Waiting => Self::Waiting,
+            Step::Incoming => Self::Incoming,
+            Step::Ready => Self::Ready,
+            Step::Emojis(emoji) => Self::Emojis(
+                emoji
+                    .into_iter()
+                    .map(|(symbol, name)| VerificationEmoji { symbol, name })
+                    .collect(),
+            ),
+            Step::Confirmed => Self::Confirmed,
+            Step::Done => Self::Done,
+            Step::Cancelled(why) => Self::Cancelled(why),
+        }
+    }
+}
+
+/// A verification under way.
+#[frb(opaque)]
+pub struct SessionVerification {
+    inner: Verification,
+}
+
+impl SessionVerification {
+    /// Stream its steps: now, then every change, until it's over.
+    #[frb(sync)]
+    pub fn steps(&self, sink: StreamSink<VerificationStep>) {
+        let mut steps = self.inner.steps();
+        RUNTIME.spawn(async move {
+            loop {
+                let step = steps.borrow_and_update().clone();
+                let over = matches!(step, Step::Done | Step::Cancelled(_));
+                if sink.add(step.into()).is_err() || over || steps.changed().await.is_err() {
+                    break;
+                }
+            }
+        });
+    }
+
+    /// Between two sessions of ours.
+    #[frb(sync)]
+    pub fn is_self_verification(&self) -> bool {
+        self.inner.is_self_verification()
+    }
+
+    /// Who's on the other side.
+    #[frb(sync)]
+    pub fn other_user(&self) -> String {
+        self.inner.other_user()
+    }
+
+    pub async fn accept(&self) -> anyhow::Result<()> {
+        let inner = self.inner.clone();
+        on_runtime(async move { inner.accept().await }).await?;
+        Ok(())
+    }
+
+    /// The emoji match.
+    pub async fn confirm(&self) -> anyhow::Result<()> {
+        let inner = self.inner.clone();
+        on_runtime(async move { inner.confirm().await }).await?;
+        Ok(())
+    }
+
+    /// The emoji don't match.
+    pub async fn mismatch(&self) -> anyhow::Result<()> {
+        let inner = self.inner.clone();
+        on_runtime(async move { inner.mismatch().await }).await?;
+        Ok(())
+    }
+
+    /// Stops, or declines one that came in.
+    pub async fn cancel(&self) -> anyhow::Result<()> {
+        let inner = self.inner.clone();
+        on_runtime(async move { inner.cancel().await }).await?;
+        Ok(())
+    }
+}
+
+impl MiscordClient {
+    /// Asks our other sessions to verify this one.
+    pub async fn verify_this_session(&self) -> anyhow::Result<SessionVerification> {
+        let session = self.session();
+        let inner = on_runtime(async move { session.verify_this_session().await }).await?;
+        Ok(SessionVerification { inner })
+    }
+
+    /// Asks our session `device_id` to verify with this one.
+    pub async fn verify_session(&self, device_id: String) -> anyhow::Result<SessionVerification> {
+        let session = self.session();
+        let inner = on_runtime(async move { session.verify_session(&device_id).await }).await?;
+        Ok(SessionVerification { inner })
+    }
+
+    /// Stream the verifications our other sessions ask for, as they come.
+    #[frb(sync)]
+    pub fn watch_verification_requests(&self, sink: StreamSink<SessionVerification>) {
+        let mut requests = self.session().verification_requests();
+        // Only new ones: an old request is long gone.
+        requests.mark_unchanged();
+        RUNTIME.spawn(async move {
+            while requests.changed().await.is_ok() {
+                let Some(inner) = requests.borrow_and_update().clone() else { continue };
+                if sink.add(SessionVerification { inner }).is_err() {
+                    break;
+                }
+            }
+        });
+    }
+}

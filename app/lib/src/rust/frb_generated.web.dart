@@ -13,6 +13,7 @@ import 'api/search.dart';
 import 'api/timeline.dart';
 import 'api/timeline_types.dart';
 import 'api/types.dart';
+import 'api/verification.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -46,6 +47,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_RoomTimelinePtr =>
       wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline;
+
+  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_SessionVerificationPtr => wire
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification;
 
   CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_ThreadListPtr =>
       wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList;
@@ -82,6 +86,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SessionVerification
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification(dynamic raw);
+
+  @protected
   ThreadList dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
     dynamic raw,
   );
@@ -115,6 +123,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SessionVerification
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification(dynamic raw);
+
+  @protected
   ThreadList dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(dynamic raw);
 
   @protected
@@ -139,7 +151,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RoomTimeline dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(dynamic raw);
 
   @protected
+  SessionVerification dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification(
+    dynamic raw,
+  );
+
+  @protected
   ThreadList dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(dynamic raw);
+
+  @protected
+  RustStreamSink<SessionVerification>
+  dco_decode_StreamSink_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification_Sse(
+    dynamic raw,
+  );
 
   @protected
   RustStreamSink<CallState> dco_decode_StreamSink_call_state_Sse(dynamic raw);
@@ -188,6 +211,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<SyncStatus> dco_decode_StreamSink_sync_status_Sse(dynamic raw);
+
+  @protected
+  RustStreamSink<VerificationStep> dco_decode_StreamSink_verification_step_Sse(dynamic raw);
 
   @protected
   String dco_decode_String(dynamic raw);
@@ -472,6 +498,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<UserPresence> dco_decode_list_user_presence(dynamic raw);
 
   @protected
+  List<VerificationEmoji> dco_decode_list_verification_emoji(dynamic raw);
+
+  @protected
   List<WearableTag> dco_decode_list_wearable_tag(dynamic raw);
 
   @protected
@@ -748,6 +777,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt dco_decode_usize(dynamic raw);
 
   @protected
+  VerificationEmoji dco_decode_verification_emoji(dynamic raw);
+
+  @protected
+  VerificationStep dco_decode_verification_step(dynamic raw);
+
+  @protected
   VideoDetails dco_decode_video_details(dynamic raw);
 
   @protected
@@ -793,6 +828,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SessionVerification
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ThreadList sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
     SseDeserializer deserializer,
   );
@@ -824,6 +865,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RoomTimeline sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SessionVerification
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification(
     SseDeserializer deserializer,
   );
 
@@ -866,7 +913,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SessionVerification sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ThreadList sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RustStreamSink<SessionVerification>
+  sse_decode_StreamSink_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification_Sse(
     SseDeserializer deserializer,
   );
 
@@ -917,6 +975,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<SyncStatus> sse_decode_StreamSink_sync_status_Sse(SseDeserializer deserializer);
+
+  @protected
+  RustStreamSink<VerificationStep> sse_decode_StreamSink_verification_step_Sse(SseDeserializer deserializer);
 
   @protected
   String sse_decode_String(SseDeserializer deserializer);
@@ -1201,6 +1262,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<UserPresence> sse_decode_list_user_presence(SseDeserializer deserializer);
 
   @protected
+  List<VerificationEmoji> sse_decode_list_verification_emoji(SseDeserializer deserializer);
+
+  @protected
   List<WearableTag> sse_decode_list_wearable_tag(SseDeserializer deserializer);
 
   @protected
@@ -1477,6 +1541,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt sse_decode_usize(SseDeserializer deserializer);
 
   @protected
+  VerificationEmoji sse_decode_verification_emoji(SseDeserializer deserializer);
+
+  @protected
+  VerificationStep sse_decode_verification_step(SseDeserializer deserializer);
+
+  @protected
   VideoDetails sse_decode_video_details(SseDeserializer deserializer);
 
   @protected
@@ -1528,6 +1598,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification(
+    SessionVerification self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
     ThreadList self,
     SseSerializer serializer,
@@ -1566,6 +1642,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
     RoomTimeline self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification(
+    SessionVerification self,
     SseSerializer serializer,
   );
 
@@ -1615,8 +1697,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification(
+    SessionVerification self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
     ThreadList self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_StreamSink_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification_Sse(
+    RustStreamSink<SessionVerification> self,
     SseSerializer serializer,
   );
 
@@ -1670,6 +1765,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_StreamSink_sync_status_Sse(RustStreamSink<SyncStatus> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_StreamSink_verification_step_Sse(RustStreamSink<VerificationStep> self, SseSerializer serializer);
 
   @protected
   void sse_encode_String(String self, SseSerializer serializer);
@@ -1954,6 +2052,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_user_presence(List<UserPresence> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_verification_emoji(List<VerificationEmoji> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_wearable_tag(List<WearableTag> self, SseSerializer serializer);
 
   @protected
@@ -2231,6 +2332,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_usize(BigInt self, SseSerializer serializer);
 
   @protected
+  void sse_encode_verification_emoji(VerificationEmoji self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_verification_step(VerificationStep self, SseSerializer serializer);
+
+  @protected
   void sse_encode_video_details(VideoDetails self, SseSerializer serializer);
 
   @protected
@@ -2312,6 +2419,22 @@ class RustLibWire implements BaseWire {
   ) => wasmModule
       .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(ptr);
 
+  void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification(
+    int ptr,
+  ) => wasmModule
+      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification(
+        ptr,
+      );
+
+  void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification(
+    int ptr,
+  ) => wasmModule
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification(
+        ptr,
+      );
+
   void rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
     int ptr,
   ) => wasmModule
@@ -2366,6 +2489,16 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
 
   external void
   rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(int ptr);
+
+  external void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification(
+    int ptr,
+  );
+
+  external void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification(
+    int ptr,
+  );
 
   external void
   rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(int ptr);

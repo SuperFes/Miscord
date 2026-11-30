@@ -1,0 +1,119 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/rust/api/verification.dart';
+import 'package:miscord/src/theme.dart';
+import 'package:miscord/src/widgets/emoji_verification.dart';
+
+class _FakeFlow implements VerificationFlow {
+  final controller = StreamController<VerificationStep>.broadcast();
+  final log = <String>[];
+
+  @override
+  Stream<VerificationStep> get steps => controller.stream;
+
+  @override
+  Future<void> accept() async => log.add('accept');
+
+  @override
+  Future<void> confirm() async => log.add('confirm');
+
+  @override
+  Future<void> mismatch() async => log.add('mismatch');
+
+  @override
+  Future<void> cancel() async => log.add('cancel');
+}
+
+const emoji = [
+  VerificationEmoji(symbol: '🐶', name: 'Dog'),
+  VerificationEmoji(symbol: '🔑', name: 'Key'),
+  VerificationEmoji(symbol: '🎸', name: 'Guitar'),
+  VerificationEmoji(symbol: '🌵', name: 'Cactus'),
+  VerificationEmoji(symbol: '🚀', name: 'Rocket'),
+  VerificationEmoji(symbol: '🍄', name: 'Mushroom'),
+  VerificationEmoji(symbol: '⚓', name: 'Anchor'),
+];
+
+Future<_FakeFlow> _open(WidgetTester tester) async {
+  final flow = _FakeFlow();
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: buildTheme(Brightness.dark),
+      home: Builder(
+        builder: (context) => TextButton(
+          onPressed: () => showDialog<void>(
+            context: context,
+            builder: (_) => EmojiVerificationDialog(flow: Future.value(flow), device: 'Pixel'),
+          ),
+          child: const Text('open'),
+        ),
+      ),
+    ),
+  );
+  await tester.tap(find.text('open'));
+  // The waiting spinner never settles.
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
+  return flow;
+}
+
+void main() {
+  testWidgets('a request that came in: accepted, compared, confirmed, done', (tester) async {
+    final flow = await _open(tester);
+    flow.controller.add(const VerificationStep.incoming());
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(find.text('Accept'));
+    await tester.pump();
+    expect(flow.log, ['accept']);
+
+    flow.controller.add(const VerificationStep.emojis(emoji));
+    await tester.pump();
+    await tester.pump();
+    for (final e in emoji) {
+      expect(find.text(e.symbol), findsOneWidget);
+      expect(find.text(e.name), findsOneWidget);
+    }
+    await tester.tap(find.text('They match'));
+    await tester.pump();
+    expect(flow.log, ['accept', 'confirm']);
+
+    flow.controller.add(const VerificationStep.confirmed());
+    await tester.pump();
+    await tester.pump();
+    expect(find.textContaining('Waiting for Pixel'), findsOneWidget);
+    flow.controller.add(const VerificationStep.done());
+    await tester.pump();
+    await tester.pump();
+    expect(find.textContaining('Verified.'), findsOneWidget);
+    await tester.tap(find.text('Done'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(EmojiVerificationDialog), findsNothing);
+    expect(flow.log, ['accept', 'confirm'], reason: 'nothing cancelled after it was done');
+  });
+
+  testWidgets('emoji that don\'t match stop it', (tester) async {
+    final flow = await _open(tester);
+    flow.controller.add(const VerificationStep.emojis(emoji));
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(find.text('They don\'t match'));
+    await tester.pump();
+    expect(flow.log, ['mismatch']);
+    flow.controller.add(const VerificationStep.cancelled('The short auth string did not match'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.textContaining('did not match'), findsOneWidget);
+  });
+
+  testWidgets('closing while it waits cancels it, so the other side knows', (tester) async {
+    final waiting = await _open(tester);
+    await tester.tap(find.text('Cancel'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(waiting.log, ['cancel']);
+  });
+}

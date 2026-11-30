@@ -7,6 +7,7 @@
 // Color Emoji and Noto Sans Mono copies in test/fixtures/fonts, so they come
 // out the same on every machine.
 
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -19,6 +20,8 @@ import 'package:miscord/src/app_icon.dart';
 import 'package:miscord/src/appearance.dart';
 import 'package:miscord/src/clock.dart';
 import 'package:miscord/src/global_shortcut.dart';
+import 'package:miscord/src/rust/api/verification.dart';
+import 'package:miscord/src/widgets/emoji_verification.dart';
 import 'package:miscord/src/media.dart';
 import 'package:miscord/src/session_store.dart';
 import 'package:miscord/src/background.dart' show Delivery;
@@ -822,6 +825,40 @@ void main() {
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/settings_push_to_talk.png'));
   });
 
+  testWidgets('verifying by comparing emoji', (tester) async {
+    tester.view.physicalSize = const Size(640, 480);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final steps = StreamController<VerificationStep>.broadcast();
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: _theme(ShapeStyle.rounded),
+        home: DefaultTextStyle.merge(
+          style: const TextStyle(fontFamilyFallback: ['Noto Color Emoji']),
+          child: Scaffold(
+            body: EmojiVerificationDialog(flow: Future.value(_StepsFlow(steps.stream)), device: 'Pixel 9'),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    steps.add(
+      const VerificationStep.emojis([
+        VerificationEmoji(symbol: '🐶', name: 'Dog'),
+        VerificationEmoji(symbol: '🔑', name: 'Key'),
+        VerificationEmoji(symbol: '🎸', name: 'Guitar'),
+        VerificationEmoji(symbol: '🌵', name: 'Cactus'),
+        VerificationEmoji(symbol: '🚀', name: 'Rocket'),
+        VerificationEmoji(symbol: '🍄', name: 'Mushroom'),
+        VerificationEmoji(symbol: '⚓', name: 'Anchor'),
+      ]),
+    );
+    await tester.pump();
+    await tester.pump();
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/verify_emoji.png'));
+  });
+
   testWidgets('narrow desktop: member list collapses', (tester) async {
     await _render(tester, const Size(860, 760), 'home_narrow.png');
   });
@@ -1137,6 +1174,25 @@ class _FixedIcon implements AppIconSetter {
 }
 
 /// Calls that never connect, for the voice settings.
+class _StepsFlow implements VerificationFlow {
+  _StepsFlow(this.steps);
+
+  @override
+  final Stream<VerificationStep> steps;
+
+  @override
+  Future<void> accept() async {}
+
+  @override
+  Future<void> confirm() async {}
+
+  @override
+  Future<void> mismatch() async {}
+
+  @override
+  Future<void> cancel() async {}
+}
+
 class _BoundShortcut extends ChangeNotifier implements GlobalShortcut {
   @override
   String? get trigger => 'Ctrl+Space';

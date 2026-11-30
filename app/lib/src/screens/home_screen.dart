@@ -19,6 +19,7 @@ import '../profiles.dart';
 import '../rust/api/client.dart';
 import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
+import '../rust/api/verification.dart';
 import '../theme.dart';
 import '../timeline/message_list.dart' show Reveal, readingPositions;
 import '../timeline/room_view.dart';
@@ -54,6 +55,7 @@ import '../widgets/swipe_panes.dart';
 import '../widgets/user_panel.dart';
 import '../widgets/voice_widgets.dart';
 import '../voice.dart';
+import '../widgets/emoji_verification.dart';
 import '../widgets/verify_session.dart';
 import '../timeline/super_reactions.dart';
 
@@ -212,6 +214,7 @@ class _HomeScreenState extends State<HomeScreen> {
   );
   late final SuperReactions _supers = SuperReactions(widget.client.userId() ?? '');
   StreamSubscription<SuperReaction>? _superSub;
+  StreamSubscription<SessionVerification>? _verificationSub;
   ServerList? _list;
   late final _media = MediaCache(widget.media ?? ClientMediaLoader(widget.client));
   SyncStatus _sync = const SyncStatus.running();
@@ -253,6 +256,15 @@ class _HomeScreenState extends State<HomeScreen> {
     _serverId = widget.initialServer;
     try {
       _superSub = widget.client.watchSuperReactions().listen(_supers.add);
+      // Another of our sessions asking to be verified.
+      _verificationSub = widget.client.watchVerificationRequests().listen((request) {
+        if (!mounted) return;
+        showDialog<void>(
+          context: context,
+          barrierDismissible: false,
+          builder: (_) => EmojiVerificationDialog(flow: Future.value(RustVerificationFlow(request))),
+        );
+      });
     } catch (e) {
       // Clients without them, such as in tests, just never burst.
       debugPrint('super reactions: $e');
@@ -747,6 +759,7 @@ class _HomeScreenState extends State<HomeScreen> {
     readingPositions.removeListener(_positionsChanged);
     _notificationSub?.cancel();
     _superSub?.cancel();
+    _verificationSub?.cancel();
     _supers.dispose();
     _lifecycle.dispose();
     _idle.dispose();

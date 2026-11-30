@@ -1,0 +1,279 @@
+//! Verifying a session interactively: both sides compare seven emoji (SAS),
+//! as Element does, and each marks the other trusted when they match.
+//! Requests go out to our own other sessions, or to one of them, and come
+//! in from them; [`Verification`] walks either through to the end.
+
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use futures_util::StreamExt;
+use matrix_sdk::Client;
+use matrix_sdk::encryption::verification::{
+    SasState, SasVerification, Verification as Flow, VerificationRequest, VerificationRequestState,
+};
+use tokio::sync::watch;
+use tracing::debug;
+
+use crate::session::{Error, Result};
+
+/// Where a verification is.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Step {
+    /// We asked; waiting for the other side to accept.
+    Waiting,
+    /// They asked us: accept, or cancel to decline.
+    Incoming,
+    /// Both ready; the emoji are on their way.
+    Ready,
+    /// Compare these with the other side's: (symbol, name).
+    Emojis(Vec<(String, String)>),
+    /// We said they match; waiting for the other side to say so too.
+    Confirmed,
+    Done,
+    /// Ended without verifying, and why.
+    Cancelled(String),
+}
+
+/// How long the side that was asked waits for the asker to start
+/// comparing before starting itself.
+const START_GRACE: Duration = Duration::from_secs(3);
+
+/// One verification, from the request to done.
+#[derive(Clone)]
+pub struct Verification {
+    request: VerificationRequest,
+    sas: Arc<Mutex<Option<SasVerification>>>,
+    step: watch::Sender<Step>,
+}
+
+impl Verification {
+    /// Follows `request` from where it is now.
+    pub(crate) fn follow(request: VerificationRequest) -> Self {
+        let first = if request.we_started() { Step::Waiting } else { Step::Incoming };
+        let verification = Self {
+            request,
+            sas: Arc::default(),
+            step: watch::Sender::new(first),
+        };
+        tokio::spawn(verification.clone().drive());
+        verification
+    }
+
+    /// Who's on the other side.
+    pub fn other_user(&self) -> String {
+        self.request.other_user_id().to_string()
+    }
+
+    /// Between two sessions of ours.
+    pub fn is_self_verification(&self) -> bool {
+        self.request.is_self_verification()
+    }
+
+    pub fn flow_id(&self) -> String {
+        self.request.flow_id().to_owned()
+    }
+
+    /// The steps: now, then every change.
+    pub fn steps(&self) -> watch::Receiver<Step> {
+        self.step.subscribe()
+    }
+
+    /// Accepts a request that came in.
+    pub async fn accept(&self) -> Result<()> {
+        self.request.accept().await.map_err(failed)
+    }
+
+    /// The emoji match.
+    pub async fn confirm(&self) -> Result<()> {
+        let sas = self.sas.lock().unwrap().clone();
+        match sas {
+            Some(sas) => sas.confirm().await.map_err(failed),
+            None => Err(Error::Timeline("nothing to confirm yet".into())),
+        }
+    }
+
+    /// The emoji don't match: someone may be listening in.
+    pub async fn mismatch(&self) -> Result<()> {
+        let sas = self.sas.lock().unwrap().clone();
+        match sas {
+            Some(sas) => sas.mismatch().await.map_err(failed),
+            None => self.cancel().await,
+        }
+    }
+
+    /// Stops, or declines one that came in.
+    pub async fn cancel(&self) -> Result<()> {
+        let sas = self.sas.lock().unwrap().clone();
+        match sas {
+            Some(sas) => sas.cancel().await.map_err(failed),
+            None => self.request.cancel().await.map_err(failed),
+        }
+    }
+
+    fn set(&self, step: Step) {
+        self.step.send_if_modified(|now| {
+            let changed = *now != step;
+            *now = step;
+            changed
+        });
+    }
+
+    /// Walks the request through its states, into emoji.
+    async fn drive(self) {
+        let mut changes = self.request.changes();
+        let mut state = Some(self.request.state());
+        loop {
+            let Some(now) = state.take() else {
+                match changes.next().await {
+                    Some(next) => state = Some(next),
+                    None => break,
+                }
+                continue;
+            };
+            match now {
+                VerificationRequestState::Created { .. } => self.set(Step::Waiting),
+                VerificationRequestState::Requested { .. } => {
+                    self.set(if self.request.we_started() { Step::Waiting } else { Step::Incoming })
+                }
+                VerificationRequestState::Ready { .. } => {
+                    self.set(Step::Ready);
+                    // The asker starts comparing, as Element's does; if it
+                    // doesn't, we do.
+                    if !self.request.we_started() {
+                        let request = self.request.clone();
+                        let this = self.clone();
+                        tokio::spawn(async move {
+                            tokio::time::sleep(START_GRACE).await;
+                            if request.is_ready() && this.sas.lock().unwrap().is_none() {
+                                this.start_sas().await;
+                            }
+                        });
+                    } else {
+                        self.start_sas().await;
+                    }
+                }
+                VerificationRequestState::Transitioned { verification } => {
+                    if let Flow::SasV1(sas) = verification {
+                        self.follow_sas(sas).await;
+                    } else {
+                        // A QR code: we don't show or scan those yet.
+                        let _ = self.request.cancel().await;
+                    }
+                }
+                VerificationRequestState::Done => self.set(Step::Done),
+                VerificationRequestState::Cancelled(info) => {
+                    self.set(Step::Cancelled(info.reason().to_owned()));
+                }
+            }
+        }
+    }
+
+    async fn start_sas(&self) {
+        match self.request.start_sas().await {
+            Ok(Some(sas)) => self.follow_sas(sas).await,
+            Ok(None) => debug!("the other side can't compare emoji"),
+            Err(e) => debug!("couldn't start comparing emoji: {e}"),
+        }
+    }
+
+    /// Follows the emoji comparison, once, however it started.
+    async fn follow_sas(&self, sas: SasVerification) {
+        {
+            // Starting it ourselves and the request moving on both bring it.
+            let mut ours = self.sas.lock().unwrap();
+            if ours.is_some() {
+                return;
+            }
+            *ours = Some(sas.clone());
+        }
+        if !sas.we_started()
+            && let Err(e) = sas.accept().await
+        {
+            debug!("couldn't accept comparing emoji: {e}");
+        }
+        let this = self.clone();
+        tokio::spawn(async move {
+            let mut changes = sas.changes();
+            let mut state = Some(sas.state());
+            loop {
+                let Some(now) = state.take() else {
+                    match changes.next().await {
+                        Some(next) => state = Some(next),
+                        None => break,
+                    }
+                    continue;
+                };
+                match now {
+                    SasState::KeysExchanged { .. } => {
+                        if let Some(emoji) = sas.emoji() {
+                            this.set(Step::Emojis(
+                                emoji.iter().map(|e| (e.symbol.to_owned(), e.description.to_owned())).collect(),
+                            ));
+                        }
+                    }
+                    SasState::Confirmed => this.set(Step::Confirmed),
+                    SasState::Done { .. } => {
+                        this.set(Step::Done);
+                        break;
+                    }
+                    SasState::Cancelled(info) => {
+                        this.set(Step::Cancelled(info.reason().to_owned()));
+                        break;
+                    }
+                    _ => {}
+                }
+            }
+        });
+    }
+}
+
+fn failed(e: impl std::fmt::Display) -> Error {
+    Error::Timeline(format!("verification: {e}"))
+}
+
+/// Asks our other sessions to verify this one.
+pub async fn verify_this_session(client: &Client) -> Result<Verification> {
+    let user = client.user_id().ok_or(Error::NotLoggedIn)?;
+    let identity = client
+        .encryption()
+        .get_user_identity(user)
+        .await
+        .map_err(|e| Error::Timeline(e.to_string()))?
+        .ok_or_else(|| Error::Timeline("this account has no cross-signing yet".into()))?;
+    let request = identity.request_verification().await.map_err(failed)?;
+    Ok(Verification::follow(request))
+}
+
+/// Asks our session `device_id` to verify with this one.
+pub async fn verify_device(client: &Client, device_id: &str) -> Result<Verification> {
+    let user = client.user_id().ok_or(Error::NotLoggedIn)?;
+    let device = client
+        .encryption()
+        .get_device(user, device_id.into())
+        .await
+        .map_err(|e| Error::Timeline(e.to_string()))?
+        .ok_or_else(|| Error::Timeline("no such session".into()))?;
+    let request = device.request_verification().await.map_err(failed)?;
+    Ok(Verification::follow(request))
+}
+
+/// Hands every verification request another session sends us to
+/// `incoming`, until the handler is removed.
+pub fn receive(client: &Client, incoming: watch::Sender<Option<Verification>>) -> matrix_sdk::event_handler::EventHandlerHandle {
+    use matrix_sdk::ruma::events::key::verification::request::ToDeviceKeyVerificationRequestEvent;
+    client.add_event_handler(move |event: ToDeviceKeyVerificationRequestEvent, client: Client| {
+        let incoming = incoming.clone();
+        async move {
+            let Some(request) =
+                client.encryption().get_verification_request(&event.sender, &event.content.transaction_id).await
+            else {
+                return;
+            };
+            // Only our own sessions verify with us this way.
+            if !request.is_self_verification() {
+                return;
+            }
+            incoming.send_replace(Some(Verification::follow(request)));
+        }
+    })
+}

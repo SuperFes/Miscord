@@ -534,14 +534,17 @@ Element Call's in the same rooms, encryption included.
 
 ## 5. Accounts and security
 
-- [ ] Interactive verification with emoji (SAS) and QR codes
+- [x] Interactive verification with emoji (SAS): this session from
+      another of ours (the verify banner, even without a backup), another
+      from this one (the sessions list), and requests that come in
+  - [ ] QR codes, and verifying other people in DMs
 - [ ] Set up recovery for accounts that don't have it; reset identity
 - [x] Sessions in Settings: this one and the others with name, last seen,
       IP and verified / not verified / no encryption, inactive after 90
       days; rename, sign out (password when the server asks, the account
       page on MAS), sign out of all others. New sign-ins are named "Miscord
       on Linux" / "on Android"
-  - [ ] Verify another session from the list (needs interactive
+  - [x] Verify another session from the list (needs interactive
         verification, below)
   - [ ] Alert when a new session signs in to your account, from the
         device-list updates sync brings

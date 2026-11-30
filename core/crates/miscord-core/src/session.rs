@@ -256,6 +256,7 @@ pub struct Session {
     closed_dms: crate::dms::ClosedDms,
     presence: Arc<crate::presence::Presences>,
     presence_handler: AtomicBool,
+    verification_handler: AtomicBool,
     /// When our status clears itself: 0 for never, [`STATUS_UNKNOWN`]
     /// until the profile has been looked at.
     status_expires: AtomicU64,
@@ -266,6 +267,8 @@ pub struct Session {
     super_reactions: broadcast::Sender<crate::super_reactions::SuperReaction>,
     calls: watch::Sender<crate::calls::ActiveCalls>,
     rings: Arc<crate::calls::Rings>,
+    /// The latest verification another session of ours asked for.
+    verifications: watch::Sender<Option<crate::verification::Verification>>,
 }
 
 /// Shared with the notification handler, which outlives a borrow of the session.
@@ -448,6 +451,7 @@ impl Session {
             super_reactions: broadcast::Sender::new(64),
             calls: watch::Sender::default(),
             rings: Arc::default(),
+            verifications: watch::Sender::new(None),
             notification_handler: AtomicBool::new(false),
             syncing: AtomicBool::new(false),
             retry: tokio::sync::Notify::new(),
@@ -459,6 +463,7 @@ impl Session {
             closed_dms: Default::default(),
             presence: Default::default(),
             presence_handler: AtomicBool::new(false),
+            verification_handler: AtomicBool::new(false),
             status_expires: AtomicU64::new(STATUS_UNKNOWN),
             written_server_levels: Mutex::default(),
             roles: Default::default(),
@@ -998,6 +1003,9 @@ impl Session {
         self.notify.live.store(false, Ordering::SeqCst);
         self.register_notification_handler().await;
         self.register_presence_handler();
+        if !self.verification_handler.swap(true, Ordering::SeqCst) {
+            crate::verification::receive(&self.client, self.verifications.clone());
+        }
         tokio::select! {
             result = self.sync_inner(&backoff, &on_state) => result,
             () = self.follow_presence() => Ok(()),
@@ -2371,6 +2379,22 @@ impl Session {
     /// service.
     pub async fn account_page(&self, page: crate::devices::Page<'_>) -> Option<String> {
         crate::devices::account_page(&self.client, page).await
+    }
+
+    /// Asks our other sessions to verify this one, comparing emoji.
+    pub async fn verify_this_session(&self) -> Result<crate::verification::Verification> {
+        crate::verification::verify_this_session(&self.client).await
+    }
+
+    /// Asks our session `device_id` to verify with this one.
+    pub async fn verify_session(&self, device_id: &str) -> Result<crate::verification::Verification> {
+        crate::verification::verify_device(&self.client, device_id).await
+    }
+
+    /// Verifications our other sessions ask for: the latest, then each new
+    /// one.
+    pub fn verification_requests(&self) -> watch::Receiver<Option<crate::verification::Verification>> {
+        self.verifications.subscribe()
     }
 
     /// Verify this session with the account's recovery key or passphrase.

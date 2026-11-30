@@ -3,6 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
+import 'emoji_verification.dart';
+
+/// Verifies this session by comparing emoji with another of ours.
+Future<void> verifyWithAnotherDevice(BuildContext context, MiscordClient client) => showDialog<void>(
+  context: context,
+  barrierDismissible: false,
+  builder: (_) => EmojiVerificationDialog(flow: client.verifyThisSession().then(RustVerificationFlow.new)),
+);
 
 /// Shown across the top while this session can't read encrypted history.
 class VerifyBanner extends StatelessWidget {
@@ -30,19 +38,21 @@ class VerifyBanner extends StatelessWidget {
                 : 'Verify this session to read your encrypted messages.',
             style: const TextStyle(color: Color(0xFF1A1300), fontWeight: FontWeight.w600),
           ),
-          if (!noBackup)
-            OutlinedButton(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF1A1300),
-                side: const BorderSide(color: Color(0xFF1A1300)),
-                visualDensity: VisualDensity.compact,
-              ),
-              onPressed: () => showDialog<void>(
-                context: context,
-                builder: (_) => VerifyDialog(client: client),
-              ),
-              child: const Text('Verify'),
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xFF1A1300),
+              side: const BorderSide(color: Color(0xFF1A1300)),
+              visualDensity: VisualDensity.compact,
             ),
+            // Without a backup, only another device can vouch for this one.
+            onPressed: () => noBackup
+                ? verifyWithAnotherDevice(context, client)
+                : showDialog<void>(
+                    context: context,
+                    builder: (_) => VerifyDialog(client: client),
+                  ),
+            child: const Text('Verify'),
+          ),
         ],
       ),
     );
@@ -127,6 +137,16 @@ class _VerifyDialogState extends State<VerifyDialog> {
         ),
       ),
       actions: [
+        TextButton(
+          onPressed: _busy
+              ? null
+              : () {
+                  // This dialog's context goes with it.
+                  final navigator = Navigator.of(context)..pop();
+                  verifyWithAnotherDevice(navigator.context, widget.client);
+                },
+          child: const Text('Use another device'),
+        ),
         TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('Cancel')),
         FilledButton(
           style: FilledButton.styleFrom(minimumSize: const Size(96, 40)),

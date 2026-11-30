@@ -38,6 +38,7 @@ pub mod snapshot;
 pub mod super_reactions;
 pub mod threads;
 pub mod timeline;
+pub mod verification;
 pub mod videos;
 
 pub use miscord_model as model;

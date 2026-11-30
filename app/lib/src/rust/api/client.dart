@@ -12,6 +12,7 @@ import 'search.dart';
 import 'timeline.dart';
 import 'timeline_types.dart';
 import 'types.dart';
+import 'verification.dart';
 
 // These functions are ignored because they are not marked as `pub`: `live_session`, `new`, `on_runtime`, `register`, `session`, `shared_session`, `unregister`
 
@@ -470,6 +471,12 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   String? userId();
 
+  /// Asks our session `device_id` to verify with this one.
+  Future<SessionVerification> verifySession({required String deviceId});
+
+  /// Asks our other sessions to verify this one.
+  Future<SessionVerification> verifyThisSession();
+
   /// Stream who's in each room's call: everything now, then every change.
   Stream<List<RoomCall>> watchCalls();
 
@@ -499,6 +506,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Stream super reactions as they arrive, ours included, to burst on
   /// the messages they're on.
   Stream<SuperReaction> watchSuperReactions();
+
+  /// Stream the verifications our other sessions ask for, as they come.
+  Stream<SessionVerification> watchVerificationRequests();
 
   /// Wears a server's tag beside our name everywhere, or none.
   Future<void> wearServerTag({String? serverId});
