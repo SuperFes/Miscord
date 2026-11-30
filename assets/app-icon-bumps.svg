@@ -1,0 +1,271 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="512"
+   height="512"
+   viewBox="0 0 135.46667 135.46667"
+   version="1.1"
+   id="svg1"
+   sodipodi:docname="app-icon-bumps.svg"
+   inkscape:version="1.4.4 (dcaf3e7d9e, 2026-05-05)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns:xlink="http://www.w3.org/1999/xlink"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="true"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:document-units="mm"
+     showguides="true"
+     inkscape:zoom="0.70803927"
+     inkscape:cx="225.26999"
+     inkscape:cy="221.03294"
+     inkscape:window-width="1716"
+     inkscape:window-height="1288"
+     inkscape:window-x="0"
+     inkscape:window-y="0"
+     inkscape:window-maximized="0"
+     inkscape:current-layer="layer1" />
+  <defs
+     id="defs1">
+    <linearGradient
+       id="linearGradient42"
+       inkscape:collect="always">
+      <stop
+         style="stop-color:#ffffff;stop-opacity:1;"
+         offset="0"
+         id="stop42" />
+      <stop
+         style="stop-color:#000000;stop-opacity:1;"
+         offset="1"
+         id="stop43" />
+    </linearGradient>
+    <linearGradient
+       id="linearGradient38"
+       inkscape:collect="always">
+      <stop
+         style="stop-color:#1a2553;stop-opacity:1;"
+         offset="0.00115967"
+         id="stop32" />
+      <stop
+         style="stop-color:#045596;stop-opacity:1;"
+         offset="0.15000001"
+         id="stop33" />
+      <stop
+         style="stop-color:#2cc8d5;stop-opacity:1;"
+         offset="0.28"
+         id="stop34" />
+      <stop
+         style="stop-color:#fefefe;stop-opacity:1;"
+         offset="0.33109865"
+         id="stop35" />
+      <stop
+         style="stop-color:#480070;stop-opacity:1;"
+         offset="0.38"
+         id="stop36" />
+      <stop
+         style="stop-color:#df00d5;stop-opacity:1;"
+         offset="0.85000002"
+         id="stop37" />
+      <stop
+         style="stop-color:#ffd2f0;stop-opacity:1;"
+         offset="1"
+         id="stop38" />
+    </linearGradient>
+    <linearGradient
+       id="linearGradient30"
+       inkscape:collect="always">
+      <stop
+         style="stop-color:#00145f;stop-opacity:1;"
+         offset="0.00115967"
+         id="stop25" />
+      <stop
+         style="stop-color:#045596;stop-opacity:1;"
+         offset="0.1"
+         id="stop31" />
+      <stop
+         style="stop-color:#2cc8d5;stop-opacity:1;"
+         offset="0.67000002"
+         id="stop26" />
+      <stop
+         style="stop-color:#fefefe;stop-opacity:1;"
+         offset="0.72000003"
+         id="stop27" />
+      <stop
+         style="stop-color:#480070;stop-opacity:1;"
+         offset="0.76999998"
+         id="stop28" />
+      <stop
+         style="stop-color:#df00d5;stop-opacity:1;"
+         offset="0.89999998"
+         id="stop29" />
+      <stop
+         style="stop-color:#fff9fd;stop-opacity:1;"
+         offset="1"
+         id="stop30" />
+    </linearGradient>
+    <linearGradient
+       inkscape:collect="always"
+       xlink:href="#linearGradient30"
+       id="linearGradient6"
+       x1="76.495285"
+       y1="112.80963"
+       x2="58.971401"
+       y2="22.657064"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="translate(-4.0309117,-1.4201173)" />
+    <linearGradient
+       inkscape:collect="always"
+       xlink:href="#linearGradient38"
+       id="linearGradient20"
+       x1="56.496243"
+       y1="14.866922"
+       x2="78.970444"
+       y2="120.59971"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="translate(-3.4635467,-1.9050301)" />
+    <linearGradient
+       inkscape:collect="always"
+       xlink:href="#linearGradient42"
+       id="linearGradient40"
+       x1="77.653664"
+       y1="118.76897"
+       x2="57.813015"
+       y2="16.69766"
+       gradientUnits="userSpaceOnUse" />
+    <linearGradient
+       inkscape:collect="always"
+       xlink:href="#linearGradient42"
+       id="linearGradient43"
+       x1="50.806755"
+       y1="18.574987"
+       x2="84.65992"
+       y2="116.89172"
+       gradientUnits="userSpaceOnUse" />
+    <filter
+       inkscape:label="Bubbly Bumps"
+       inkscape:menu="Bumps"
+       inkscape:menu-tooltip="Flexible bubbles effect with some displacement"
+       style="color-interpolation-filters:sRGB;"
+       id="filter115"
+       x="-0.041689262"
+       y="-0.041642038"
+       width="1.0833785"
+       height="1.0832841">
+      <feGaussianBlur
+         result="result0"
+         in="SourceGraphic"
+         stdDeviation="0.5"
+         id="feGaussianBlur111" />
+      <feTurbulence
+         baseFrequency="0.2"
+         seed="300"
+         numOctaves="10"
+         result="result1"
+         type="fractalNoise"
+         id="feTurbulence111" />
+      <feGaussianBlur
+         stdDeviation="0.5"
+         result="result8"
+         id="feGaussianBlur112" />
+      <feDisplacementMap
+         result="result7"
+         in2="result8"
+         scale="5"
+         in="result0"
+         xChannelSelector="R"
+         id="feDisplacementMap112" />
+      <feComposite
+         result="result2"
+         operator="in"
+         in2="result1"
+         in="result7"
+         id="feComposite112" />
+      <feComposite
+         k3="3"
+         in2="result2"
+         in="result0"
+         operator="arithmetic"
+         id="feComposite113" />
+      <feBlend
+         result="fbSourceGraphic"
+         mode="multiply"
+         in2="result2"
+         id="feBlend113" />
+      <feColorMatrix
+         values="1 0 0 -1 0 1 0 1 -1 0 1 0 0 -1 0 -1.8 -0.5 0 5.7 -3.5 "
+         in="fbSourceGraphic"
+         result="fbSourceGraphicAlpha"
+         id="feColorMatrix113" />
+      <feGaussianBlur
+         stdDeviation="0.5"
+         in="fbSourceGraphicAlpha"
+         result="result10"
+         id="feGaussianBlur113" />
+      <feSpecularLighting
+         result="result6"
+         surfaceScale="5"
+         specularExponent="3"
+         id="feSpecularLighting113">
+        <feDistantLight
+           azimuth="225"
+           elevation="10"
+           id="feDistantLight113" />
+      </feSpecularLighting>
+      <feComposite
+         in2="fbSourceGraphicAlpha"
+         in="result6"
+         result="result21"
+         operator="in"
+         id="feComposite114" />
+      <feGaussianBlur
+         stdDeviation="0.2"
+         in="result21"
+         result="result20"
+         id="feGaussianBlur114" />
+      <feComposite
+         in="fbSourceGraphic"
+         result="result4"
+         operator="arithmetic"
+         k2="0.8"
+         k3="0.7"
+         in2="result20"
+         id="feComposite115" />
+    </filter>
+  </defs>
+  <g
+     inkscape:label="Layer 1"
+     inkscape:groupmode="layer"
+     id="layer1">
+    <text
+       xml:space="preserve"
+       style="font-size:138px;font-family:Bosox;-inkscape-font-specification:Bosox;letter-spacing:0px;word-spacing:0px;writing-mode:lr-tb;direction:ltr;fill:url(#linearGradient20);stroke:url(#linearGradient6);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:1.41;stroke-dasharray:none;paint-order:stroke markers fill;filter:url(#filter115)"
+       x="11.222317"
+       y="118.79332"
+       id="text1"><tspan
+         sodipodi:role="line"
+         id="tspan1"
+         style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:138px;font-family:'Technique OL BRK';-inkscape-font-specification:'Technique OL BRK';fill:url(#linearGradient20);fill-opacity:1;stroke:url(#linearGradient6);stroke-width:2;stroke-dasharray:none;paint-order:stroke markers fill"
+         x="11.222317"
+         y="118.79332">M</tspan></text>
+    <text
+       xml:space="preserve"
+       style="font-size:138px;font-family:Bosox;-inkscape-font-specification:Bosox;letter-spacing:0px;word-spacing:0px;writing-mode:lr-tb;direction:ltr;fill:#eeeeee;stroke:#000000;stroke-width:1;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:1.41;stroke-dasharray:none;paint-order:stroke markers fill;fill-opacity:1;stroke-opacity:1"
+       x="11.222317"
+       y="118.79332"
+       id="text38"><tspan
+         sodipodi:role="line"
+         id="tspan38"
+         style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:138px;font-family:'Technique BRK';-inkscape-font-specification:'Technique BRK';fill:#eeeeee;fill-opacity:1;stroke:#000000;stroke-width:1;stroke-dasharray:none;paint-order:stroke markers fill;stroke-opacity:1"
+         x="11.222317"
+         y="118.79332">M</tspan></text>
+  </g>
+</svg>
