@@ -88,6 +88,11 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # Previews of the app icons people pick from (Settings → Appearance),
+  # made from the artwork in ../assets.
+  assets:
+    - assets/app-icons/
+
   # Inter, SIL Open Font License (assets/fonts/Inter-LICENSE.txt).
   fonts:
     - family: Inter

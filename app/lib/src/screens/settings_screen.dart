@@ -4,6 +4,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../app_icon.dart';
 import '../upload_settings.dart';
 import '../appearance.dart';
 import '../dirs.dart';
@@ -454,9 +455,13 @@ class _QuietHoursSettingState extends State<_QuietHoursSetting> {
 /// How the app looks: the colour theme, its accent, and the shape of
 /// icons, buttons and panels.
 class AppearanceSection extends StatefulWidget {
-  const AppearanceSection({super.key, required this.appearance});
+  AppearanceSection({super.key, required this.appearance, AppIconSetter? appIcons})
+    : appIcons = appIcons ?? AppIconSetter.forPlatform();
 
   final Appearance appearance;
+
+  /// Changes the launcher icon; none where the system can't.
+  final AppIconSetter? appIcons;
 
   @override
   State<AppearanceSection> createState() => _AppearanceSectionState();
@@ -665,6 +670,13 @@ class _AppearanceSectionState extends State<AppearanceSection> {
               },
             ),
           ),
+        if (widget.appIcons case final setter?) ...[
+          const SizedBox(height: 20),
+          _sectionHeading(context, 'App icon', small: true),
+          detail('How Miscord looks in your app menu and launcher.'),
+          const SizedBox(height: 12),
+          AppIconPicker(setter: setter),
+        ],
         const SizedBox(height: 20),
         _sectionHeading(context, 'Shapes', small: true),
         detail('How icons, avatars, buttons and panels are cut, on this device.'),

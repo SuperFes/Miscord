@@ -122,6 +122,9 @@ install(CODE "
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../../assets/desktop/task-light.png"
   "${CMAKE_CURRENT_SOURCE_DIR}/../../assets/desktop/task-dark.png"
   DESTINATION "${INSTALL_BUNDLE_DATA_DIR}/icons" COMPONENT Runtime)
+# The app icons to pick from, for the launcher (lib/src/app_icon.dart).
+file(GLOB APP_ICONS "${CMAKE_CURRENT_SOURCE_DIR}/../../assets/app-icon*.png")
+install(FILES ${APP_ICONS} DESTINATION "${INSTALL_BUNDLE_DATA_DIR}/icons" COMPONENT Runtime)
 
 install(DIRECTORY "${PROJECT_BUILD_DIR}/${FLUTTER_ASSET_DIR_NAME}"
   DESTINATION "${INSTALL_BUNDLE_DATA_DIR}" COMPONENT Runtime)

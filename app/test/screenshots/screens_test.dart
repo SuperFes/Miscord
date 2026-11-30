@@ -15,6 +15,7 @@ import 'package:flutter/services.dart' show FontLoader;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/app_icon.dart';
 import 'package:miscord/src/appearance.dart';
 import 'package:miscord/src/clock.dart';
 import 'package:miscord/src/media.dart';
@@ -719,12 +720,18 @@ void main() {
           child: Scaffold(
             body: ListView(
               padding: const EdgeInsets.all(16),
-              children: [AppearanceSection(appearance: appearance)],
+              children: [AppearanceSection(appearance: appearance, appIcons: _FixedIcon())],
             ),
           ),
         ),
       ),
     );
+    // The icon previews decode outside the fake clock.
+    await tester.runAsync(() async {
+      for (final element in find.byType(Image).evaluate()) {
+        await precacheImage((element.widget as Image).image, element);
+      }
+    });
     await tester.pump();
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/settings_appearance.png'));
   });
@@ -995,4 +1002,16 @@ void main() {
   testWidgets('composer: emoji suggestions', (tester) async {
     await _renderSuggestions(tester, 'Ship it :ro', 'suggest_emoji.png');
   });
+}
+
+/// The launcher icon, without touching this machine's.
+class _FixedIcon implements AppIconSetter {
+  @override
+  Future<AppIcon> current() async => AppIcon.standard;
+
+  @override
+  Future<void> set(AppIcon icon) async {}
+
+  @override
+  String? get caveat => null;
 }

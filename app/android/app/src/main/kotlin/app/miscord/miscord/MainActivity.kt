@@ -1,6 +1,8 @@
 package app.miscord.miscord
 
+import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -35,6 +37,21 @@ class MainActivity : FlutterActivity() {
                         null
                     }
                 )
+                // The launcher icon: one activity alias per icon, only the
+                // chosen one enabled. Some launchers move or drop a home
+                // screen shortcut when this changes.
+                "appIcon" -> result.success(ICONS.firstOrNull { aliasEnabled(it) } ?: "default")
+                "setAppIcon" -> {
+                    val chosen = call.arguments as? String
+                    if (chosen == null || chosen !in ICONS) {
+                        result.error("unknown_icon", "no icon $chosen", null)
+                    } else {
+                        // The chosen one first, so there's always a launcher entry.
+                        setAlias(chosen, true)
+                        for (icon in ICONS) if (icon != chosen) setAlias(icon, false)
+                        result.success(null)
+                    }
+                }
                 else -> result.notImplemented()
             }
         }
@@ -62,7 +79,28 @@ class MainActivity : FlutterActivity() {
         })
     }
 
+    private fun alias(icon: String) =
+        ComponentName(this, "$packageName.Icon${icon.replaceFirstChar { it.uppercase() }}")
+
+    private fun aliasEnabled(icon: String): Boolean =
+        when (packageManager.getComponentEnabledSetting(alias(icon))) {
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED -> false
+            // As the manifest has it: only the default.
+            else -> icon == "default"
+        }
+
+    private fun setAlias(icon: String, enabled: Boolean) {
+        val state = if (enabled) {
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+        } else {
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        }
+        packageManager.setComponentEnabledSetting(alias(icon), state, PackageManager.DONT_KILL_APP)
+    }
+
     companion object {
+        private val ICONS = listOf("default", "bumps", "ink", "poster", "silhouette", "snow", "spray", "wax")
         private const val REDIRECT_SCHEME = "com.github.superfes.miscord"
     }
 }

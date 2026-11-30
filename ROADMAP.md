@@ -556,8 +556,17 @@ Element Call's in the same rooms, encryption included.
       (they build and sign it themselves, so it's a separate install).
       Obtainium works now. No Play Store
 - [ ] More packaging: Flatpak, Windows installer, macOS dmg, TestFlight
-- [ ] A real app icon (Linux uses a placeholder, Android/iOS/macOS still
-      have Flutter's)
+- [x] The app icon, with eight to pick from in Settings → Appearance: on
+      Linux a `.desktop` file in `~/.local/share/applications` overrides the
+      installed one (a file of the person's own keeps everything but its
+      icon, which comes back); on Android one launcher alias per icon
+- [x] A taskbar icon that follows the desktop's light or dark scheme
+      (black on light panels, white on dark): xdg-toplevel-icon-v1 on
+      Wayland (KDE Plasma), the window icon on X11
+- [ ] App icons elsewhere: iOS alternate icons (`setAlternateIconName`, the
+      system says it changed); macOS the Dock icon while running, and a
+      Dock tile plug-in for when it isn't; Windows the window icon and the
+      Start menu shortcut's. iOS/macOS/Windows still have Flutter's icon
 - [x] CI: Rust tests and clippy, Flutter analyze and tests with screenshot
       diffs
 - [ ] Crash and error reporting that respects privacy (opt-in)
