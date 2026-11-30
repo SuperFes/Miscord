@@ -18,6 +18,8 @@ import '../background.dart';
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../quiet_hours.dart';
+import '../rust/api/spelling.dart';
+import '../spelling.dart';
 import '../theme.dart';
 import 'sessions_screen.dart';
 import 'voice_settings.dart';
@@ -125,6 +127,8 @@ class SettingsScreen extends StatelessWidget {
                 PrivacySection(client: client),
                 const SizedBox(height: 32),
                 const UploadSection(),
+                const SizedBox(height: 32),
+                const SpellingSection(),
               ],
             ),
           ),
@@ -1245,6 +1249,102 @@ class _UploadSectionState extends State<UploadSection> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Spelling and grammar in the message box.
+class SpellingSection extends StatefulWidget {
+  const SpellingSection({super.key});
+
+  @override
+  State<SpellingSection> createState() => _SpellingSectionState();
+}
+
+class _SpellingSectionState extends State<SpellingSection> {
+  List<String> _languages = const [];
+  bool _grammar = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (checksHere) _find();
+  }
+
+  Future<void> _find() async {
+    try {
+      final (languages, grammar) = (await spellingLanguages(), await grammarAvailable());
+      if (mounted) {
+        setState(() {
+          _languages = languages;
+          _grammar = grammar;
+        });
+      }
+    } catch (e) {
+      debugPrint('spelling: $e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    Text title(String text) => Text(
+      text,
+      style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+    );
+    Text detail(String text) => Text(text, style: TextStyle(color: c.textMuted, height: 1.3));
+    return ValueListenableBuilder(
+      valueListenable: spellingSettings,
+      builder: (context, settings, _) {
+        final noDictionaries = checksHere && _languages.isEmpty;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _sectionHeading(context, 'Spelling'),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: settings.spelling && !noDictionaries,
+              onChanged: noDictionaries ? null : (on) => setSpellingSettings(settings.copyWith(spelling: on)),
+              title: title('Check spelling'),
+              subtitle: detail(
+                !checksHere
+                    ? 'Misspelled words are underlined as you type, by your keyboard\'s spell checker.'
+                    : noDictionaries
+                    ? 'No dictionaries are installed. Install Hunspell dictionaries for your language (often a '
+                          'package called hunspell-en or similar), then restart Miscord.'
+                    : 'Misspelled words are underlined in red as you type; right-click one for suggestions.',
+              ),
+            ),
+            if (checksHere && _languages.length > 1)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: title('Language'),
+                trailing: DropdownButton<String?>(
+                  value: _languages.contains(settings.language) ? settings.language : null,
+                  onChanged: (l) => setSpellingSettings(settings.copyWith(language: () => l)),
+                  items: [
+                    const DropdownMenuItem(value: null, child: Text('System language')),
+                    for (final l in _languages) DropdownMenuItem(value: l, child: Text(l.replaceAll('_', '-'))),
+                  ],
+                ),
+              ),
+            if (checksHere)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: settings.grammar && _grammar,
+                onChanged: _grammar ? (on) => setSpellingSettings(settings.copyWith(grammar: on)) : null,
+                title: title('Check grammar'),
+                subtitle: detail(
+                  _grammar
+                      ? 'Grammar and style are underlined in blue, by Harper, in English. It runs on this '
+                            'computer; nothing is sent anywhere.'
+                      : 'Install Harper (harper-ls) to have grammar checked too, in English. It runs on this '
+                            'computer; nothing is sent anywhere.',
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

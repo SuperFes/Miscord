@@ -37,6 +37,7 @@ pub mod members;
 pub mod moderation;
 pub mod session;
 pub mod snapshot;
+pub mod spelling;
 pub mod super_reactions;
 pub mod threads;
 pub mod timeline;

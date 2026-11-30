@@ -133,6 +133,14 @@ What's missing before Miscord can replace another client for everyday chat.
         link; servers anyone can ask to join (knock), with requests counted
         on the server header for those who can invite, let in or turned
         away, and the answering invite accepted for the asker
+- [x] **Spelling and grammar** in the message box: on desktop, misspellings
+      underlined from the Hunspell dictionaries installed (language picked in
+      Settings, the system's by default), grammar from Harper (`harper-ls`)
+      when it's installed, suggestions and "Add to dictionary" on right-click;
+      phones use the keyboard's spell checker
+  - [ ] Keep added words in account data, so every device knows them
+  - [ ] Grammar on Android (Harper's core built in, or a LanguageTool server
+        the user runs)
 - [x] **Jump to present / jump to reply** and keeping scroll position per channel,
       across restarts too; the app opens on the server and channel (or inbox)
       it was left on

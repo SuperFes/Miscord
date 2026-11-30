@@ -10,6 +10,7 @@ import 'api/auth.dart';
 import 'api/calls.dart';
 import 'api/client.dart';
 import 'api/search.dart';
+import 'api/spelling.dart';
 import 'api/timeline.dart';
 import 'api/timeline_types.dart';
 import 'api/types.dart';
@@ -575,6 +576,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SsoProvider> dco_decode_list_sso_provider(dynamic raw);
 
   @protected
+  List<TextIssue> dco_decode_list_text_issue(dynamic raw);
+
+  @protected
   List<ThreadItem> dco_decode_list_thread_item(dynamic raw);
 
   @protected
@@ -825,6 +829,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SyncStatus dco_decode_sync_status(dynamic raw);
+
+  @protected
+  TextIssue dco_decode_text_issue(dynamic raw);
 
   @protected
   ThreadEvent dco_decode_thread_event(dynamic raw);
@@ -1461,6 +1468,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SsoProvider> sse_decode_list_sso_provider(SseDeserializer deserializer);
 
   @protected
+  List<TextIssue> sse_decode_list_text_issue(SseDeserializer deserializer);
+
+  @protected
   List<ThreadItem> sse_decode_list_thread_item(SseDeserializer deserializer);
 
   @protected
@@ -1747,6 +1757,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SyncStatus sse_decode_sync_status(SseDeserializer deserializer);
+
+  @protected
+  TextIssue sse_decode_text_issue(SseDeserializer deserializer);
 
   @protected
   ThreadEvent sse_decode_thread_event(SseDeserializer deserializer);
@@ -2531,6 +2544,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_text_issue(
+    List<TextIssue> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_thread_item(
     List<ThreadItem> self,
     SseSerializer serializer,
@@ -2866,6 +2885,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_sync_status(SyncStatus self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_text_issue(TextIssue self, SseSerializer serializer);
 
   @protected
   void sse_encode_thread_event(ThreadEvent self, SseSerializer serializer);

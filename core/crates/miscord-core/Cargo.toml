@@ -15,7 +15,7 @@ libsqlite3-sys.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
-tokio.workspace = true
+tokio = { workspace = true, features = ["process", "io-util"] }
 tracing.workspace = true
 mime = "0.3"
 mime_guess = "2"
@@ -33,6 +33,8 @@ getrandom = "0.3"
 # The code a new device shows for signing in from one already signed in.
 qrcode = { version = "0.14", default-features = false }
 jiff = "1"
+# Spelling against the Hunspell dictionaries that are installed.
+spellbook = "0.4"
 
 # Picking microphones and speakers: PulseAudio's API, which PipeWire serves.
 [target.'cfg(target_os = "linux")'.dependencies]

@@ -20,6 +20,7 @@ import 'src/taskbar_icon.dart';
 import 'src/screens/reauth_screen.dart';
 import 'src/screens/login_screen.dart';
 import 'src/session_store.dart';
+import 'src/spelling.dart';
 import 'src/theme.dart';
 
 Future<void> main(List<String> args) async {
@@ -31,6 +32,7 @@ Future<void> main(List<String> args) async {
   if (args.contains('--unifiedpush-bg')) return;
   MediaKit.ensureInitialized();
   unawaited(clearMediaFiles());
+  unawaited(loadSpelling());
   final desktop = DesktopTheme();
   unawaited(desktop.start());
   runApp(MiscordApp(appearance: await Appearance.load(desktop: desktop)));

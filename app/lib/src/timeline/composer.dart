@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../emoji.dart';
 import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
+import '../spelling.dart';
 import '../theme.dart';
 import '../widgets/avatar.dart';
 import '../widgets/emoji_picker.dart';
@@ -58,7 +59,7 @@ class Composer extends StatefulWidget {
 }
 
 class _ComposerState extends State<Composer> {
-  final _text = TextEditingController();
+  final _text = SpellingController();
   final _focus = FocusNode();
   EventEntry? _lastEditing;
 
@@ -337,6 +338,9 @@ class _ComposerState extends State<Composer> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    _text
+      ..spellingColor = c.mention
+      ..grammarColor = c.link;
     final reply = _c.replyingTo;
     final editing = _c.editing;
 
@@ -406,6 +410,15 @@ class _ComposerState extends State<Composer> {
                       maxLines: 8,
                       keyboardType: TextInputType.multiline,
                       textCapitalization: TextCapitalization.sentences,
+                      // Phones check with the keyboard's checker; desktop
+                      // underlines through the controller.
+                      spellCheckConfiguration: checksHere || !spellingSettings.value.spelling
+                          ? null
+                          : const SpellCheckConfiguration(),
+                      contextMenuBuilder: (context, state) => AdaptiveTextSelectionToolbar.buttonItems(
+                        anchors: state.contextMenuAnchors,
+                        buttonItems: [...spellingMenuItems(_text), ...state.contextMenuButtonItems],
+                      ),
                       contentInsertionConfiguration: ContentInsertionConfiguration(
                         onContentInserted: _onContentInserted,
                         allowedMimeTypes: const ['image/png', 'image/jpeg', 'image/gif', 'image/webp'],
