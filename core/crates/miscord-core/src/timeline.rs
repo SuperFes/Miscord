@@ -116,7 +116,7 @@ pub enum EntryContent {
     },
     Poll { question: String },
     Redacted,
-    UnableToDecrypt,
+    UnableToDecrypt { reason: Undecryptable },
     /// Membership, profile and other state changes, as one line of text
     /// that starts with who did it. `room` is a room the change refers to,
     /// such as the channel added to a server, for the UI to name.
@@ -170,6 +170,90 @@ pub enum SendState {
     Failed { message: String, recoverable: bool },
 }
 
+/// Why a message couldn't be decrypted, as something to do about it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub enum Undecryptable {
+    /// The key may still come, from the sender or our other sessions.
+    Waiting,
+    /// Sent before we joined: never meant for us.
+    BeforeJoined,
+    /// Older history needs this session verified, to get keys from backup.
+    VerifyThisSession,
+    /// Older history needs a key backup, which the account doesn't have.
+    NoBackup,
+    /// The sender doesn't share keys with unverified sessions.
+    WithheldUnverified,
+    /// The sender chose not to share it with us.
+    Withheld,
+    /// Hidden: from a device its owner hasn't vouched for, or someone whose
+    /// identity changed.
+    UntrustedSender,
+}
+
+/// A warning about who really sent a message, in an encrypted room.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct Shield {
+    /// Red: treat it with suspicion. Grey: just can't be sure.
+    pub red: bool,
+    pub reason: ShieldReason,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub enum ShieldReason {
+    /// Its key came from a backup or was shared later, so where it came
+    /// from can't be proven.
+    AuthenticityNotGuaranteed,
+    /// From a device we don't know (it may have been signed out since).
+    UnknownDevice,
+    /// From a device its owner hasn't verified.
+    UnsignedDevice,
+    /// From someone we haven't verified.
+    UnverifiedIdentity,
+    /// From someone we had verified, whose identity has changed since.
+    VerificationViolation,
+    /// Its sender doesn't match the device that encrypted it.
+    MismatchedSender,
+    /// Sent unencrypted in an encrypted room.
+    SentInClear,
+}
+
+fn shield(event: &EventTimelineItem) -> Option<Shield> {
+    use matrix_sdk_ui::timeline::{TimelineEventShieldState as State, TimelineEventShieldStateCode as Code};
+    let (red, code) = match event.get_shield(false) {
+        State::Red { code } => (true, code),
+        State::Grey { code } => (false, code),
+        State::None => return None,
+    };
+    let reason = match code {
+        Code::AuthenticityNotGuaranteed => ShieldReason::AuthenticityNotGuaranteed,
+        Code::UnknownDevice => ShieldReason::UnknownDevice,
+        Code::UnsignedDevice => ShieldReason::UnsignedDevice,
+        Code::UnverifiedIdentity => ShieldReason::UnverifiedIdentity,
+        Code::VerificationViolation => ShieldReason::VerificationViolation,
+        Code::MismatchedSender => ShieldReason::MismatchedSender,
+        Code::SentInClear => ShieldReason::SentInClear,
+    };
+    Some(Shield { red, reason })
+}
+
+fn undecryptable(message: &matrix_sdk_ui::timeline::EncryptedMessage) -> Undecryptable {
+    use matrix_sdk_base::crypto::types::events::UtdCause;
+    let matrix_sdk_ui::timeline::EncryptedMessage::MegolmV1AesSha2 { cause, .. } = message else {
+        return Undecryptable::Waiting;
+    };
+    match cause {
+        UtdCause::SentBeforeWeJoined => Undecryptable::BeforeJoined,
+        UtdCause::HistoricalMessageAndDeviceIsUnverified => Undecryptable::VerifyThisSession,
+        UtdCause::HistoricalMessageAndBackupIsDisabled => Undecryptable::NoBackup,
+        UtdCause::WithheldForUnverifiedOrInsecureDevice => Undecryptable::WithheldUnverified,
+        UtdCause::WithheldBySender => Undecryptable::Withheld,
+        UtdCause::VerificationViolation | UtdCause::UnsignedDevice | UtdCause::UnknownDevice => {
+            Undecryptable::UntrustedSender
+        }
+        _ => Undecryptable::Waiting,
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct EventEntry {
     pub id: ItemId,
@@ -192,6 +276,8 @@ pub struct EventEntry {
     pub read_by: Vec<String>,
     /// Link previews the sender bundled; see [`crate::link_preview::bundled`].
     pub bundled_previews: Option<Vec<crate::link_preview::LinkPreview>>,
+    /// A warning about who really sent it.
+    pub shield: Option<Shield>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -369,6 +455,7 @@ fn event_entry(event: &EventTimelineItem, me: &UserId) -> EventEntry {
         },
         read_by: read_by(event, me),
         bundled_previews: bundled_previews(event),
+        shield: shield(event),
     }
 }
 
@@ -396,7 +483,7 @@ pub(crate) fn summary(content: &TimelineItemContent, who: &str) -> String {
         EntryContent::Sticker { body, .. } => body,
         EntryContent::Poll { question } => question,
         EntryContent::Redacted => "Message deleted".into(),
-        EntryContent::UnableToDecrypt => "Unable to decrypt".into(),
+        EntryContent::UnableToDecrypt { .. } => "Unable to decrypt".into(),
         EntryContent::Notice { text, .. } => text,
         EntryContent::Unsupported { description } => description,
     }
@@ -545,7 +632,7 @@ fn content(content: &TimelineItemContent, emoji_only: bool, who: &str) -> EntryC
             }
             MsgLikeKind::Poll(p) => EntryContent::Poll { question: p.results().question },
             MsgLikeKind::Redacted => EntryContent::Redacted,
-            MsgLikeKind::UnableToDecrypt(_) => EntryContent::UnableToDecrypt,
+            MsgLikeKind::UnableToDecrypt(message) => EntryContent::UnableToDecrypt { reason: undecryptable(message) },
             _ => EntryContent::Unsupported { description: "Unsupported message".into() },
         },
         TimelineItemContent::MembershipChange(m) => {

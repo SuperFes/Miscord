@@ -554,7 +554,7 @@ Element Call's in the same rooms, encryption included.
         whether it gets notifications (pushers per device, MSC3881), with
         a switch to turn them off for it
   - [ ] Sign out of every inactive session in one go
-- [ ] Message shields: unverified device, decryption failures explained
+- [x] Message shields: unverified device, decryption failures explained
 - [ ] Multiple accounts
 - [x] Settings screen: profile, emoji, sessions, account, notifications and
       privacy

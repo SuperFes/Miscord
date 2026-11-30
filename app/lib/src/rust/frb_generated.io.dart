@@ -286,6 +286,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ServerTag dco_decode_box_autoadd_server_tag(dynamic raw);
 
   @protected
+  Shield dco_decode_box_autoadd_shield(dynamic raw);
+
+  @protected
   StreamSource dco_decode_box_autoadd_stream_source(dynamic raw);
 
   @protected
@@ -571,6 +574,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ServerTag? dco_decode_opt_box_autoadd_server_tag(dynamic raw);
 
   @protected
+  Shield? dco_decode_opt_box_autoadd_shield(dynamic raw);
+
+  @protected
   StreamSource? dco_decode_opt_box_autoadd_stream_source(dynamic raw);
 
   @protected
@@ -709,6 +715,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SessionEvent dco_decode_session_event(dynamic raw);
 
   @protected
+  Shield dco_decode_shield(dynamic raw);
+
+  @protected
+  ShieldReason dco_decode_shield_reason(dynamic raw);
+
+  @protected
   SignOut dco_decode_sign_out(dynamic raw);
 
   @protected
@@ -752,6 +764,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int dco_decode_u_8(dynamic raw);
+
+  @protected
+  Undecryptable dco_decode_undecryptable(dynamic raw);
 
   @protected
   void dco_decode_unit(dynamic raw);
@@ -1050,6 +1065,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ServerTag sse_decode_box_autoadd_server_tag(SseDeserializer deserializer);
 
   @protected
+  Shield sse_decode_box_autoadd_shield(SseDeserializer deserializer);
+
+  @protected
   StreamSource sse_decode_box_autoadd_stream_source(SseDeserializer deserializer);
 
   @protected
@@ -1335,6 +1353,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ServerTag? sse_decode_opt_box_autoadd_server_tag(SseDeserializer deserializer);
 
   @protected
+  Shield? sse_decode_opt_box_autoadd_shield(SseDeserializer deserializer);
+
+  @protected
   StreamSource? sse_decode_opt_box_autoadd_stream_source(SseDeserializer deserializer);
 
   @protected
@@ -1473,6 +1494,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SessionEvent sse_decode_session_event(SseDeserializer deserializer);
 
   @protected
+  Shield sse_decode_shield(SseDeserializer deserializer);
+
+  @protected
+  ShieldReason sse_decode_shield_reason(SseDeserializer deserializer);
+
+  @protected
   SignOut sse_decode_sign_out(SseDeserializer deserializer);
 
   @protected
@@ -1516,6 +1543,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int sse_decode_u_8(SseDeserializer deserializer);
+
+  @protected
+  Undecryptable sse_decode_undecryptable(SseDeserializer deserializer);
 
   @protected
   void sse_decode_unit(SseDeserializer deserializer);
@@ -1840,6 +1870,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_server_tag(ServerTag self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_shield(Shield self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_stream_source(StreamSource self, SseSerializer serializer);
 
   @protected
@@ -2126,6 +2159,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_server_tag(ServerTag? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_shield(Shield? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_stream_source(StreamSource? self, SseSerializer serializer);
 
   @protected
@@ -2264,6 +2300,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_session_event(SessionEvent self, SseSerializer serializer);
 
   @protected
+  void sse_encode_shield(Shield self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_shield_reason(ShieldReason self, SseSerializer serializer);
+
+  @protected
   void sse_encode_sign_out(SignOut self, SseSerializer serializer);
 
   @protected
@@ -2307,6 +2349,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_u_8(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_undecryptable(Undecryptable self, SseSerializer serializer);
 
   @protected
   void sse_encode_unit(void self, SseSerializer serializer);

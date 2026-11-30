@@ -376,6 +376,7 @@ TimelineEntry _msg(
   List<String> readBy = const [],
   ThreadSummary? thread,
   String? id,
+  Shield? shield,
 }) => TimelineEntry.event(
   EventEntry(
     id: sendState is SendState_Sent ? ItemId.event(id ?? '\$e${_seq++}') : ItemId.transaction('t${_seq++}'),
@@ -393,8 +394,46 @@ TimelineEntry _msg(
     thread: thread,
     sendState: sendState,
     readBy: readBy,
+    shield: shield,
   ),
 );
+
+/// A DM's history as encryption leaves it: some messages that can't be
+/// read, and why, and some whose sender can't be vouched for.
+List<TimelineEntry> encryptedDmTimeline() => [
+  _msg(
+    '@mira:example.org',
+    'Mira',
+    0,
+    const EntryContent.unableToDecrypt(reason: Undecryptable.beforeJoined),
+    avatar: 0,
+  ),
+  _msg(
+    '@mira:example.org',
+    'Mira',
+    1,
+    const EntryContent.unableToDecrypt(reason: Undecryptable.verifyThisSession),
+    avatar: 0,
+  ),
+  _msg(
+    '@mira:example.org',
+    'Mira',
+    12,
+    _text('Restored from backup, so this one has a grey shield'),
+    avatar: 0,
+    shield: const Shield(red: false, reason: ShieldReason.authenticityNotGuaranteed),
+  ),
+  _msg(
+    '@mira:example.org',
+    'Mira',
+    14,
+    _text('And this came from a device Mira never verified'),
+    avatar: 0,
+    shield: const Shield(red: true, reason: ShieldReason.unsignedDevice),
+  ),
+  _msg('@mira:example.org', 'Mira', 15, const EntryContent.unableToDecrypt(reason: Undecryptable.waiting), avatar: 0),
+  _msg(me, 'Sam', 20, _text('All fine on my side'), avatar: 5),
+];
 
 EntryContent _text(String body, {String? html, bool emojiOnly = false, bool edited = false}) =>
     EntryContent.text(body: body, html: html, emote: false, notice: false, edited: edited, emojiOnly: emojiOnly);
@@ -1311,9 +1350,12 @@ class FakeClient implements MiscordClient {
     null => sampleMembers,
   };
 
+  /// Rooms with their own messages, instead of the sample.
+  Map<String, List<TimelineEntry>> timelines = const {};
+
   @override
   Future<RoomTimeline> openTimeline({required String roomId, required TimelineKind kind, String? thread}) async =>
-      FakeTimeline(thread == null ? sampleTimeline() : sampleThread());
+      FakeTimeline(thread != null ? sampleThread() : timelines[roomId] ?? sampleTimeline());
 
   /// Messages timelines were opened around.
   final openedAround = <String>[];

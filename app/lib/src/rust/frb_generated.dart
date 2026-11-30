@@ -6443,6 +6443,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Shield dco_decode_box_autoadd_shield(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_shield(raw);
+  }
+
+  @protected
   StreamSource dco_decode_box_autoadd_stream_source(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_stream_source(raw);
@@ -6665,7 +6671,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 4:
         return EntryContent_Redacted();
       case 5:
-        return EntryContent_UnableToDecrypt();
+        return EntryContent_UnableToDecrypt(reason: dco_decode_undecryptable(raw[1]));
       case 6:
         return EntryContent_Notice(text: dco_decode_String(raw[1]), room: dco_decode_opt_String(raw[2]));
       case 7:
@@ -6679,7 +6685,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   EventEntry dco_decode_event_entry(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 16) throw Exception('unexpected arr length: expect 16 but see ${arr.length}');
+    if (arr.length != 17) throw Exception('unexpected arr length: expect 17 but see ${arr.length}');
     return EventEntry(
       id: dco_decode_item_id(arr[0]),
       sender: dco_decode_String(arr[1]),
@@ -6697,6 +6703,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       sendState: dco_decode_send_state(arr[13]),
       readBy: dco_decode_list_String(arr[14]),
       bundledPreviews: dco_decode_opt_list_link_preview(arr[15]),
+      shield: dco_decode_opt_box_autoadd_shield(arr[16]),
     );
   }
 
@@ -7270,6 +7277,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Shield? dco_decode_opt_box_autoadd_shield(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_shield(raw);
+  }
+
+  @protected
   StreamSource? dco_decode_opt_box_autoadd_stream_source(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_stream_source(raw);
@@ -7765,6 +7778,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Shield dco_decode_shield(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return Shield(red: dco_decode_bool(arr[0]), reason: dco_decode_shield_reason(arr[1]));
+  }
+
+  @protected
+  ShieldReason dco_decode_shield_reason(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return ShieldReason.values[raw as int];
+  }
+
+  @protected
   SignOut dco_decode_sign_out(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     switch (raw[0]) {
@@ -7943,6 +7970,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   int dco_decode_u_8(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
+  }
+
+  @protected
+  Undecryptable dco_decode_undecryptable(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return Undecryptable.values[raw as int];
   }
 
   @protected
@@ -8589,6 +8622,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Shield sse_decode_box_autoadd_shield(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_shield(deserializer));
+  }
+
+  @protected
   StreamSource sse_decode_box_autoadd_stream_source(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_stream_source(deserializer));
@@ -8848,7 +8887,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 4:
         return EntryContent_Redacted();
       case 5:
-        return EntryContent_UnableToDecrypt();
+        var var_reason = sse_decode_undecryptable(deserializer);
+        return EntryContent_UnableToDecrypt(reason: var_reason);
       case 6:
         var var_text = sse_decode_String(deserializer);
         var var_room = sse_decode_opt_String(deserializer);
@@ -8880,6 +8920,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_sendState = sse_decode_send_state(deserializer);
     var var_readBy = sse_decode_list_String(deserializer);
     var var_bundledPreviews = sse_decode_opt_list_link_preview(deserializer);
+    var var_shield = sse_decode_opt_box_autoadd_shield(deserializer);
     return EventEntry(
       id: var_id,
       sender: var_sender,
@@ -8897,6 +8938,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       sendState: var_sendState,
       readBy: var_readBy,
       bundledPreviews: var_bundledPreviews,
+      shield: var_shield,
     );
   }
 
@@ -9777,6 +9819,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Shield? sse_decode_opt_box_autoadd_shield(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_shield(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   StreamSource? sse_decode_opt_box_autoadd_stream_source(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -10374,6 +10427,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Shield sse_decode_shield(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_red = sse_decode_bool(deserializer);
+    var var_reason = sse_decode_shield_reason(deserializer);
+    return Shield(red: var_red, reason: var_reason);
+  }
+
+  @protected
+  ShieldReason sse_decode_shield_reason(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return ShieldReason.values[inner];
+  }
+
+  @protected
   SignOut sse_decode_sign_out(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -10571,6 +10639,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   int sse_decode_u_8(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getUint8();
+  }
+
+  @protected
+  Undecryptable sse_decode_undecryptable(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return Undecryptable.values[inner];
   }
 
   @protected
@@ -11343,6 +11418,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_shield(Shield self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_shield(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_stream_source(StreamSource self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_stream_source(self, serializer);
@@ -11559,8 +11640,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_String(question, serializer);
       case EntryContent_Redacted():
         sse_encode_i_32(4, serializer);
-      case EntryContent_UnableToDecrypt():
+      case EntryContent_UnableToDecrypt(reason: final reason):
         sse_encode_i_32(5, serializer);
+        sse_encode_undecryptable(reason, serializer);
       case EntryContent_Notice(text: final text, room: final room):
         sse_encode_i_32(6, serializer);
         sse_encode_String(text, serializer);
@@ -11590,6 +11672,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_send_state(self.sendState, serializer);
     sse_encode_list_String(self.readBy, serializer);
     sse_encode_opt_list_link_preview(self.bundledPreviews, serializer);
+    sse_encode_opt_box_autoadd_shield(self.shield, serializer);
   }
 
   @protected
@@ -12259,6 +12342,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_shield(Shield? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_shield(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_stream_source(StreamSource? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -12725,6 +12818,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_shield(Shield self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_bool(self.red, serializer);
+    sse_encode_shield_reason(self.reason, serializer);
+  }
+
+  @protected
+  void sse_encode_shield_reason(ShieldReason self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
   void sse_encode_sign_out(SignOut self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     switch (self) {
@@ -12892,6 +12998,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_u_8(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putUint8(self);
+  }
+
+  @protected
+  void sse_encode_undecryptable(Undecryptable self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
   }
 
   @protected

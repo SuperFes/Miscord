@@ -12,7 +12,7 @@ import 'types.dart';
 part 'timeline_types.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `all`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 @freezed
 sealed class EntryContent with _$EntryContent {
@@ -44,7 +44,7 @@ sealed class EntryContent with _$EntryContent {
       EntryContent_Sticker;
   const factory EntryContent.poll({required String question}) = EntryContent_Poll;
   const factory EntryContent.redacted() = EntryContent_Redacted;
-  const factory EntryContent.unableToDecrypt() = EntryContent_UnableToDecrypt;
+  const factory EntryContent.unableToDecrypt({required Undecryptable reason}) = EntryContent_UnableToDecrypt;
   const factory EntryContent.notice({required String text, String? room}) = EntryContent_Notice;
   const factory EntryContent.unsupported({required String description}) = EntryContent_Unsupported;
 }
@@ -69,6 +69,9 @@ class EventEntry {
   /// Link previews the sender bundled; empty when they removed them.
   final List<LinkPreview>? bundledPreviews;
 
+  /// A warning about who really sent it.
+  final Shield? shield;
+
   const EventEntry({
     required this.id,
     required this.sender,
@@ -86,6 +89,7 @@ class EventEntry {
     required this.sendState,
     required this.readBy,
     this.bundledPreviews,
+    this.shield,
   });
 
   @override
@@ -105,7 +109,8 @@ class EventEntry {
       thread.hashCode ^
       sendState.hashCode ^
       readBy.hashCode ^
-      bundledPreviews.hashCode;
+      bundledPreviews.hashCode ^
+      shield.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -127,7 +132,8 @@ class EventEntry {
           thread == other.thread &&
           sendState == other.sendState &&
           readBy == other.readBy &&
-          bundledPreviews == other.bundledPreviews;
+          bundledPreviews == other.bundledPreviews &&
+          shield == other.shield;
 }
 
 /// An image pack usable in a room; see `miscord_core::emotes`.
@@ -298,6 +304,34 @@ sealed class SendState with _$SendState {
   const factory SendState.failed({required String message, required bool recoverable}) = SendState_Failed;
 }
 
+/// A warning about who really sent a message.
+class Shield {
+  /// Red: treat it with suspicion. Grey: just can't be sure.
+  final bool red;
+  final ShieldReason reason;
+
+  const Shield({required this.red, required this.reason});
+
+  @override
+  int get hashCode => red.hashCode ^ reason.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Shield && runtimeType == other.runtimeType && red == other.red && reason == other.reason;
+}
+
+/// See `miscord_core::timeline::ShieldReason`.
+enum ShieldReason {
+  authenticityNotGuaranteed,
+  unknownDevice,
+  unsignedDevice,
+  unverifiedIdentity,
+  verificationViolation,
+  mismatchedSender,
+  sentInClear,
+}
+
 /// A thread's root or newest reply.
 class ThreadEvent {
   final String eventId;
@@ -405,6 +439,9 @@ sealed class TimelineEntry with _$TimelineEntry {
 
 /// What a timeline is for; see `miscord_core::timeline::TimelineKind`.
 enum TimelineKind { standalone, serverChannel, serverActivity }
+
+/// Why a message couldn't be decrypted; see `miscord_core::timeline::Undecryptable`.
+enum Undecryptable { waiting, beforeJoined, verifyThisSession, noBackup, withheldUnverified, withheld, untrustedSender }
 
 /// How to send a file.
 class UploadOptions {

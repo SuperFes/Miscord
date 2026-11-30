@@ -11502,7 +11502,11 @@ impl SseDecode for crate::api::timeline_types::EntryContent {
                 return crate::api::timeline_types::EntryContent::Redacted;
             }
             5 => {
-                return crate::api::timeline_types::EntryContent::UnableToDecrypt;
+                let mut var_reason =
+                    <crate::api::timeline_types::Undecryptable>::sse_decode(deserializer);
+                return crate::api::timeline_types::EntryContent::UnableToDecrypt {
+                    reason: var_reason,
+                };
             }
             6 => {
                 let mut var_text = <String>::sse_decode(deserializer);
@@ -11548,6 +11552,7 @@ impl SseDecode for crate::api::timeline_types::EventEntry {
         let mut var_readBy = <Vec<String>>::sse_decode(deserializer);
         let mut var_bundledPreviews =
             <Option<Vec<crate::api::types::LinkPreview>>>::sse_decode(deserializer);
+        let mut var_shield = <Option<crate::api::timeline_types::Shield>>::sse_decode(deserializer);
         return crate::api::timeline_types::EventEntry {
             id: var_id,
             sender: var_sender,
@@ -11565,6 +11570,7 @@ impl SseDecode for crate::api::timeline_types::EventEntry {
             send_state: var_sendState,
             read_by: var_readBy,
             bundled_previews: var_bundledPreviews,
+            shield: var_shield,
         };
     }
 }
@@ -12527,6 +12533,19 @@ impl SseDecode for Option<crate::api::types::ServerTag> {
     }
 }
 
+impl SseDecode for Option<crate::api::timeline_types::Shield> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::timeline_types::Shield>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::api::types::StreamSource> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -13317,6 +13336,35 @@ impl SseDecode for crate::api::types::SessionEvent {
     }
 }
 
+impl SseDecode for crate::api::timeline_types::Shield {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_red = <bool>::sse_decode(deserializer);
+        let mut var_reason = <crate::api::timeline_types::ShieldReason>::sse_decode(deserializer);
+        return crate::api::timeline_types::Shield {
+            red: var_red,
+            reason: var_reason,
+        };
+    }
+}
+
+impl SseDecode for crate::api::timeline_types::ShieldReason {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::timeline_types::ShieldReason::AuthenticityNotGuaranteed,
+            1 => crate::api::timeline_types::ShieldReason::UnknownDevice,
+            2 => crate::api::timeline_types::ShieldReason::UnsignedDevice,
+            3 => crate::api::timeline_types::ShieldReason::UnverifiedIdentity,
+            4 => crate::api::timeline_types::ShieldReason::VerificationViolation,
+            5 => crate::api::timeline_types::ShieldReason::MismatchedSender,
+            6 => crate::api::timeline_types::ShieldReason::SentInClear,
+            _ => unreachable!("Invalid variant for ShieldReason: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for crate::api::types::SignOut {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -13597,6 +13645,23 @@ impl SseDecode for u8 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         deserializer.cursor.read_u8().unwrap()
+    }
+}
+
+impl SseDecode for crate::api::timeline_types::Undecryptable {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::timeline_types::Undecryptable::Waiting,
+            1 => crate::api::timeline_types::Undecryptable::BeforeJoined,
+            2 => crate::api::timeline_types::Undecryptable::VerifyThisSession,
+            3 => crate::api::timeline_types::Undecryptable::NoBackup,
+            4 => crate::api::timeline_types::Undecryptable::WithheldUnverified,
+            5 => crate::api::timeline_types::Undecryptable::Withheld,
+            6 => crate::api::timeline_types::Undecryptable::UntrustedSender,
+            _ => unreachable!("Invalid variant for Undecryptable: {}", inner),
+        };
     }
 }
 
@@ -15204,8 +15269,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::EntryContent 
                 [3.into_dart(), question.into_into_dart().into_dart()].into_dart()
             }
             crate::api::timeline_types::EntryContent::Redacted => [4.into_dart()].into_dart(),
-            crate::api::timeline_types::EntryContent::UnableToDecrypt => {
-                [5.into_dart()].into_dart()
+            crate::api::timeline_types::EntryContent::UnableToDecrypt { reason } => {
+                [5.into_dart(), reason.into_into_dart().into_dart()].into_dart()
             }
             crate::api::timeline_types::EntryContent::Notice { text, room } => [
                 6.into_dart(),
@@ -15253,6 +15318,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::EventEntry {
             self.send_state.into_into_dart().into_dart(),
             self.read_by.into_into_dart().into_dart(),
             self.bundled_previews.into_into_dart().into_dart(),
+            self.shield.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -16555,6 +16621,53 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::SessionEvent>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::Shield {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.red.into_into_dart().into_dart(),
+            self.reason.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::timeline_types::Shield
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::timeline_types::Shield>
+    for crate::api::timeline_types::Shield
+{
+    fn into_into_dart(self) -> crate::api::timeline_types::Shield {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::ShieldReason {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::AuthenticityNotGuaranteed => 0.into_dart(),
+            Self::UnknownDevice => 1.into_dart(),
+            Self::UnsignedDevice => 2.into_dart(),
+            Self::UnverifiedIdentity => 3.into_dart(),
+            Self::VerificationViolation => 4.into_dart(),
+            Self::MismatchedSender => 5.into_dart(),
+            Self::SentInClear => 6.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::timeline_types::ShieldReason
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::timeline_types::ShieldReason>
+    for crate::api::timeline_types::ShieldReason
+{
+    fn into_into_dart(self) -> crate::api::timeline_types::ShieldReason {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::types::SignOut {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
@@ -16835,6 +16948,32 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::timeline_types::TimelineKind>
     for crate::api::timeline_types::TimelineKind
 {
     fn into_into_dart(self) -> crate::api::timeline_types::TimelineKind {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::Undecryptable {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Waiting => 0.into_dart(),
+            Self::BeforeJoined => 1.into_dart(),
+            Self::VerifyThisSession => 2.into_dart(),
+            Self::NoBackup => 3.into_dart(),
+            Self::WithheldUnverified => 4.into_dart(),
+            Self::Withheld => 5.into_dart(),
+            Self::UntrustedSender => 6.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::timeline_types::Undecryptable
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::timeline_types::Undecryptable>
+    for crate::api::timeline_types::Undecryptable
+{
+    fn into_into_dart(self) -> crate::api::timeline_types::Undecryptable {
         self
     }
 }
@@ -17683,8 +17822,9 @@ impl SseEncode for crate::api::timeline_types::EntryContent {
             crate::api::timeline_types::EntryContent::Redacted => {
                 <i32>::sse_encode(4, serializer);
             }
-            crate::api::timeline_types::EntryContent::UnableToDecrypt => {
+            crate::api::timeline_types::EntryContent::UnableToDecrypt { reason } => {
                 <i32>::sse_encode(5, serializer);
+                <crate::api::timeline_types::Undecryptable>::sse_encode(reason, serializer);
             }
             crate::api::timeline_types::EntryContent::Notice { text, room } => {
                 <i32>::sse_encode(6, serializer);
@@ -17724,6 +17864,7 @@ impl SseEncode for crate::api::timeline_types::EventEntry {
             self.bundled_previews,
             serializer,
         );
+        <Option<crate::api::timeline_types::Shield>>::sse_encode(self.shield, serializer);
     }
 }
 
@@ -18468,6 +18609,16 @@ impl SseEncode for Option<crate::api::types::ServerTag> {
     }
 }
 
+impl SseEncode for Option<crate::api::timeline_types::Shield> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::timeline_types::Shield>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::api::types::StreamSource> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -19085,6 +19236,35 @@ impl SseEncode for crate::api::types::SessionEvent {
     }
 }
 
+impl SseEncode for crate::api::timeline_types::Shield {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.red, serializer);
+        <crate::api::timeline_types::ShieldReason>::sse_encode(self.reason, serializer);
+    }
+}
+
+impl SseEncode for crate::api::timeline_types::ShieldReason {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::timeline_types::ShieldReason::AuthenticityNotGuaranteed => 0,
+                crate::api::timeline_types::ShieldReason::UnknownDevice => 1,
+                crate::api::timeline_types::ShieldReason::UnsignedDevice => 2,
+                crate::api::timeline_types::ShieldReason::UnverifiedIdentity => 3,
+                crate::api::timeline_types::ShieldReason::VerificationViolation => 4,
+                crate::api::timeline_types::ShieldReason::MismatchedSender => 5,
+                crate::api::timeline_types::ShieldReason::SentInClear => 6,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
 impl SseEncode for crate::api::types::SignOut {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -19313,6 +19493,27 @@ impl SseEncode for u8 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         serializer.cursor.write_u8(self).unwrap();
+    }
+}
+
+impl SseEncode for crate::api::timeline_types::Undecryptable {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::timeline_types::Undecryptable::Waiting => 0,
+                crate::api::timeline_types::Undecryptable::BeforeJoined => 1,
+                crate::api::timeline_types::Undecryptable::VerifyThisSession => 2,
+                crate::api::timeline_types::Undecryptable::NoBackup => 3,
+                crate::api::timeline_types::Undecryptable::WithheldUnverified => 4,
+                crate::api::timeline_types::Undecryptable::Withheld => 5,
+                crate::api::timeline_types::Undecryptable::UntrustedSender => 6,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
     }
 }
 

@@ -459,6 +459,7 @@ class _MessageTileState extends State<MessageTile> {
                 nameLine,
                 if (role != null) RoleBadge(role: role),
                 Text(formatStamp(context, e.timestampMs), style: TextStyle(color: c.textFaint, fontSize: 12)),
+                if (e.shield case final shield?) MessageShield(shield: shield),
               ],
             ),
           ),
@@ -519,10 +520,20 @@ class _MessageTileState extends State<MessageTile> {
             width: 66,
             child: Padding(
               padding: const EdgeInsets.only(top: 3),
-              child: Text(
-                formatTime(context, e.timestampMs),
-                maxLines: 1,
-                style: TextStyle(color: c.textFaint, fontSize: 11),
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      formatTime(context, e.timestampMs),
+                      maxLines: 1,
+                      style: TextStyle(color: c.textFaint, fontSize: 11),
+                    ),
+                  ),
+                  if (e.shield case final shield?) ...[
+                    const SizedBox(width: 2),
+                    MessageShield(shield: shield, size: 12),
+                  ],
+                ],
               ),
             ),
           ),
@@ -542,10 +553,19 @@ class _MessageTileState extends State<MessageTile> {
             child: widget.grouped
                 ? Padding(
                     padding: const EdgeInsets.only(top: 3),
-                    child: Text(
-                      _hover ? formatTime(context, e.timestampMs) : '',
-                      style: TextStyle(color: c.textFaint, fontSize: 10.5),
-                    ),
+                    child: switch ((_hover, e.shield)) {
+                      (false, final shield?) => Align(
+                        alignment: Alignment.topRight,
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 14),
+                          child: MessageShield(shield: shield, size: 13),
+                        ),
+                      ),
+                      _ => Text(
+                        _hover ? formatTime(context, e.timestampMs) : '',
+                        style: TextStyle(color: c.textFaint, fontSize: 10.5),
+                      ),
+                    },
                   )
                 : Padding(
                     padding: const EdgeInsets.only(top: 2),
@@ -807,13 +827,34 @@ class _Content extends StatelessWidget {
         );
       case EntryContent_Redacted():
         return Text('Message deleted', style: faint);
-      case EntryContent_UnableToDecrypt():
+      case EntryContent_UnableToDecrypt(:final reason):
+        final (icon, text) = switch (reason) {
+          Undecryptable.waiting => (Icons.lock_clock_rounded, 'Waiting for the key to decrypt this message'),
+          Undecryptable.beforeJoined => (Icons.lock_rounded, 'Sent before you joined, so it can\'t be read here'),
+          Undecryptable.verifyThisSession => (
+            Icons.gpp_maybe_rounded,
+            'Verify this session to read messages from before it signed in',
+          ),
+          Undecryptable.noBackup => (
+            Icons.lock_rounded,
+            'From before this session signed in. Set up key backup on another session to read history here',
+          ),
+          Undecryptable.withheldUnverified => (
+            Icons.gpp_maybe_rounded,
+            'The sender only shares keys with verified sessions: verify this one to read new messages',
+          ),
+          Undecryptable.withheld => (Icons.lock_rounded, 'The sender didn\'t share this message with you'),
+          Undecryptable.untrustedSender => (
+            Icons.gpp_bad_rounded,
+            'Hidden: sent from a device its owner hasn\'t verified',
+          ),
+        };
         return Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.lock_clock_rounded, size: 16, color: c.textFaint),
+            Icon(icon, size: 16, color: c.textFaint),
             const SizedBox(width: 6),
-            Text('Waiting for the key to decrypt this message', style: faint),
+            Flexible(child: Text(text, style: faint)),
           ],
         );
       case EntryContent_Notice(:final text):
@@ -1358,6 +1399,40 @@ class _SystemLine extends StatelessWidget {
             child: Align(alignment: Alignment.centerRight, child: receipts),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// A warning about who really sent a message: red to be suspicious of,
+/// grey when it just can't be proven. Says why on hover, or on a tap.
+class MessageShield extends StatelessWidget {
+  const MessageShield({super.key, required this.shield, this.size = 15});
+
+  final Shield shield;
+  final double size;
+
+  static String explain(ShieldReason reason) => switch (reason) {
+    ShieldReason.authenticityNotGuaranteed =>
+      'Its key came from a backup or was shared later, so who sent it can\'t be proven on this device.',
+    ShieldReason.unknownDevice => 'Encrypted by a device Miscord doesn\'t know; it may have been signed out.',
+    ShieldReason.unsignedDevice => 'Encrypted by a device its owner hasn\'t verified.',
+    ShieldReason.unverifiedIdentity => 'From someone you haven\'t verified.',
+    ShieldReason.verificationViolation => 'Their identity has changed since you verified them.',
+    ShieldReason.mismatchedSender => 'The sender doesn\'t match the device that encrypted it.',
+    ShieldReason.sentInClear => 'Sent without encryption, in an encrypted room.',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Tooltip(
+      message: explain(shield.reason),
+      triggerMode: TooltipTriggerMode.tap,
+      child: Icon(
+        shield.red ? Icons.gpp_bad_rounded : Icons.gpp_maybe_rounded,
+        size: size,
+        color: shield.red ? c.mention : c.textFaint,
       ),
     );
   }

@@ -1052,6 +1052,11 @@ void main() {
     await _render(tester, const Size(1100, 640), 'call_dm_desktop.png', server: null, room: '!dm2', client: client);
   });
 
+  testWidgets('desktop: an encrypted DM, with shields and messages that can\'t be read', (tester) async {
+    final client = FakeClient()..timelines = {'!dm1': encryptedDmTimeline()};
+    await _render(tester, const Size(1000, 600), 'encryption_shields.png', server: null, room: '!dm1', client: client);
+  });
+
   testWidgets('invite to a server', (tester) async {
     await _render(tester, const Size(1100, 700), 'invite_server.png', server: null, room: '!cafe');
   });

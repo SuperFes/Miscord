@@ -26,6 +26,68 @@ impl From<TimelineKind> for core::TimelineKind {
     }
 }
 
+/// Why a message couldn't be decrypted; see `miscord_core::timeline::Undecryptable`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Undecryptable {
+    Waiting,
+    BeforeJoined,
+    VerifyThisSession,
+    NoBackup,
+    WithheldUnverified,
+    Withheld,
+    UntrustedSender,
+}
+
+impl From<core::Undecryptable> for Undecryptable {
+    fn from(u: core::Undecryptable) -> Self {
+        use core::Undecryptable as U;
+        match u {
+            U::Waiting => Self::Waiting,
+            U::BeforeJoined => Self::BeforeJoined,
+            U::VerifyThisSession => Self::VerifyThisSession,
+            U::NoBackup => Self::NoBackup,
+            U::WithheldUnverified => Self::WithheldUnverified,
+            U::Withheld => Self::Withheld,
+            U::UntrustedSender => Self::UntrustedSender,
+        }
+    }
+}
+
+/// A warning about who really sent a message.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Shield {
+    /// Red: treat it with suspicion. Grey: just can't be sure.
+    pub red: bool,
+    pub reason: ShieldReason,
+}
+
+/// See `miscord_core::timeline::ShieldReason`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ShieldReason {
+    AuthenticityNotGuaranteed,
+    UnknownDevice,
+    UnsignedDevice,
+    UnverifiedIdentity,
+    VerificationViolation,
+    MismatchedSender,
+    SentInClear,
+}
+
+impl From<core::ShieldReason> for ShieldReason {
+    fn from(r: core::ShieldReason) -> Self {
+        use core::ShieldReason as R;
+        match r {
+            R::AuthenticityNotGuaranteed => Self::AuthenticityNotGuaranteed,
+            R::UnknownDevice => Self::UnknownDevice,
+            R::UnsignedDevice => Self::UnsignedDevice,
+            R::UnverifiedIdentity => Self::UnverifiedIdentity,
+            R::VerificationViolation => Self::VerificationViolation,
+            R::MismatchedSender => Self::MismatchedSender,
+            R::SentInClear => Self::SentInClear,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MediaKind {
     Image,
@@ -54,7 +116,7 @@ pub enum EntryContent {
     Sticker { body: String, source_json: Option<String>, width: Option<u32>, height: Option<u32> },
     Poll { question: String },
     Redacted,
-    UnableToDecrypt,
+    UnableToDecrypt { reason: Undecryptable },
     Notice { text: String, room: Option<String> },
     Unsupported { description: String },
 }
@@ -148,6 +210,8 @@ pub struct EventEntry {
     pub read_by: Vec<String>,
     /// Link previews the sender bundled; empty when they removed them.
     pub bundled_previews: Option<Vec<crate::api::types::LinkPreview>>,
+    /// A warning about who really sent it.
+    pub shield: Option<Shield>,
 }
 
 // Boxing `Event` would leak a wrapper into the generated Dart type.
@@ -242,7 +306,7 @@ impl From<core::EntryContent> for EntryContent {
             C::Sticker { body, source_json, width, height } => Self::Sticker { body, source_json, width, height },
             C::Poll { question } => Self::Poll { question },
             C::Redacted => Self::Redacted,
-            C::UnableToDecrypt => Self::UnableToDecrypt,
+            C::UnableToDecrypt { reason } => Self::UnableToDecrypt { reason: reason.into() },
             C::Notice { text, room } => Self::Notice { text, room },
             C::Unsupported { description } => Self::Unsupported { description },
         }
@@ -281,6 +345,7 @@ impl From<core::EventEntry> for EventEntry {
             },
             read_by: e.read_by,
             bundled_previews: e.bundled_previews.map(|ps| ps.into_iter().map(Into::into).collect()),
+            shield: e.shield.map(|s| Shield { red: s.red, reason: s.reason.into() }),
         }
     }
 }
