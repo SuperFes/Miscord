@@ -675,7 +675,16 @@ impl Session {
     /// Set when a room notifies: every message, mentions only, or never.
     pub async fn set_notify_level(&self, room_id: &str, level: NotifyLevel) -> Result<()> {
         let room = self.joined_room(room_id)?;
-        crate::notifications::set_room_level(self.notification_settings().await, &room, level).await?;
+        // In a server with a level of its own, the channel keeps a rule
+        // either way, or the server's level would come back over it.
+        let in_leveled_server = {
+            let levels = crate::notifications::server_levels(&self.client).await;
+            self.servers.borrow().servers.iter().any(|s| {
+                levels.contains_key(&s.space_id) && s.all_channels().any(|c| c.room_id == room_id)
+            })
+        };
+        let settings = self.notification_settings().await;
+        crate::notifications::set_room_level(settings, &room, level, in_leveled_server).await?;
         self.refresh_servers().await;
         Ok(())
     }
@@ -683,8 +692,9 @@ impl Session {
     /// Set every joined channel of a server to `level`, Discord's server mute.
     pub async fn set_server_notify_level(&self, space_id: &str, level: NotifyLevel) -> Result<()> {
         let settings = self.notification_settings().await;
+        crate::notifications::set_server_level(&self.client, space_id, level).await?;
         for room in self.server_rooms(space_id) {
-            crate::notifications::set_room_level(settings, &room, level).await?;
+            crate::notifications::set_room_level(settings, &room, level, true).await?;
         }
         self.refresh_servers().await;
         Ok(())
@@ -861,6 +871,8 @@ impl Session {
                 server.accent_color = look.accent_color;
             }
         }
+
+        crate::notifications::follow_server_levels(&self.client, self.notification_settings().await, &mut list).await;
 
         // Follow a status chosen on another device.
         if let Err(e) = self.presence.apply(&self.client).await {

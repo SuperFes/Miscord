@@ -1242,6 +1242,43 @@ async fn notify_defaults_and_keywords() {
     assert_eq!((reset.direct, reset.keywords.len()), (NotifyLevel::All, 0));
 }
 
+/// Muting a server covers channels joined later, and a channel unmuted on
+/// its own stays unmuted.
+#[tokio::test(flavor = "multi_thread")]
+async fn server_mute_covers_channels_joined_later() {
+    use miscord_model::spaces::NotifyLevel;
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "muter").await;
+    let friend = register(&hs, "host").await;
+    let me = owner.user_id().unwrap().to_owned();
+    let invite = std::slice::from_ref(&me);
+    let server = create_room(&friend, "Loud Place", true, invite).await;
+    let general = create_room(&friend, "general", false, invite).await;
+    let memes = create_room(&friend, "memes", false, invite).await;
+    add_child(&friend, &server, &general).await;
+    add_child(&friend, &server, &memes).await;
+    for room in [&server, &general, &memes] {
+        owner.join_room_by_id(room).await.unwrap();
+    }
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let level = |list: &ServerList, room: &OwnedRoomId| {
+        list.servers.iter().flat_map(|s| s.all_channels()).find(|c| c.room_id == room.as_str()).map(|c| c.notify)
+    };
+    wait_for(&session, "both channels", |list| level(list, &general).is_some() && level(list, &memes).is_some()).await;
+
+    session.set_server_notify_level(server.as_str(), NotifyLevel::Mute).await.unwrap();
+    session.set_notify_level(memes.as_str(), NotifyLevel::All).await.unwrap();
+
+    // A new channel, joined after the mute.
+    let news = create_room(&friend, "news", false, invite).await;
+    add_child(&friend, &server, &news).await;
+    owner.join_room_by_id(&news).await.unwrap();
+    wait_for(&session, "the new channel, muted", |list| level(list, &news) == Some(NotifyLevel::Mute)).await;
+    let list = session.servers().borrow().clone();
+    assert_eq!(level(&list, &general), Some(NotifyLevel::Mute));
+    assert_eq!(level(&list, &memes), Some(NotifyLevel::All));
+}
+
 /// With read receipts turned off, reading still clears the unread count,
 /// but the receipt is private: others keep seeing the last public one.
 #[tokio::test(flavor = "multi_thread")]

@@ -86,8 +86,9 @@ What's missing before Miscord can replace another client for everyday chat.
   - [x] Unread count in the window title, "(3) Miscord", and on the
         taskbar/dock icon where it shows one (Unity's launcher API: Plasma,
         Dash to Dock, Plank): mentions, DM messages and invites
-  - [ ] Server mute that also covers channels joined later (Matrix push
-        rules are per room, so it's applied channel by channel for now)
+  - [x] Server mute that also covers channels joined later (the server's
+        level is kept in `com.miscord.server_notify`, and given to new
+        channels without a rule of their own)
   - [ ] Avatars in Linux notifications, reply and mark-read actions
   - [ ] Move to flutter_local_notifications 23 (needs Android SDK 37)
 - [x] **Invites**: listed under Home with accept / decline, opened as a

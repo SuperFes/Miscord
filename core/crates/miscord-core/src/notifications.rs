@@ -88,14 +88,103 @@ pub async fn room_level(settings: &NotificationSettings, room: &Room) -> NotifyL
 }
 
 /// Set a room's level. Choosing the account default removes the room's own
-/// rule, so later changes to the default apply to it again.
-pub async fn set_room_level(settings: &NotificationSettings, room: &Room, new: NotifyLevel) -> Result<()> {
-    let result = if mode(new) == default_mode(settings, room).await {
+/// rule, so later changes to the default apply to it again, unless
+/// `keep_rule`: a channel unmuted in a muted server keeps saying so.
+pub async fn set_room_level(
+    settings: &NotificationSettings,
+    room: &Room,
+    new: NotifyLevel,
+    keep_rule: bool,
+) -> Result<()> {
+    let result = if !keep_rule && mode(new) == default_mode(settings, room).await {
         settings.delete_user_defined_room_rules(room.room_id()).await
     } else {
         settings.set_room_notification_mode(room.room_id(), mode(new)).await
     };
     result.map_err(|e| Error::Notifications(e.to_string()))
+}
+
+/// Levels chosen for whole servers, kept so channels joined later follow
+/// them (push rules are per room).
+const SERVER_LEVELS: &str = "com.miscord.server_notify";
+
+/// `{"levels": {"!space": "mute"}}`: `all`, `mentions` or `mute`.
+#[derive(Default, Serialize, Deserialize)]
+struct ServerLevels {
+    #[serde(default)]
+    levels: std::collections::BTreeMap<String, String>,
+}
+
+fn level_name(level: NotifyLevel) -> &'static str {
+    match level {
+        NotifyLevel::All => "all",
+        NotifyLevel::Mentions => "mentions",
+        NotifyLevel::Mute => "mute",
+    }
+}
+
+async fn stored_server_levels(client: &Client) -> std::collections::BTreeMap<String, String> {
+    let raw = client
+        .account()
+        .account_data_raw(matrix_sdk::ruma::events::GlobalAccountDataEventType::from(SERVER_LEVELS))
+        .await;
+    match raw {
+        Ok(Some(raw)) => serde_json::from_str::<ServerLevels>(raw.json().get()).unwrap_or_default().levels,
+        _ => Default::default(),
+    }
+}
+
+/// Server ID to the level chosen for it.
+pub async fn server_levels(client: &Client) -> std::collections::BTreeMap<String, NotifyLevel> {
+    let named = |name: &str| {
+        [NotifyLevel::All, NotifyLevel::Mentions, NotifyLevel::Mute].into_iter().find(|l| level_name(*l) == name)
+    };
+    stored_server_levels(client)
+        .await
+        .into_iter()
+        .filter_map(|(id, name)| Some((id, named(&name)?)))
+        .collect()
+}
+
+pub async fn set_server_level(client: &Client, space_id: &str, level: NotifyLevel) -> Result<()> {
+    let mut levels = stored_server_levels(client).await;
+    levels.insert(space_id.to_owned(), level_name(level).to_owned());
+    let raw = Raw::new(&ServerLevels { levels })?.cast_unchecked();
+    client
+        .account()
+        .set_account_data_raw(matrix_sdk::ruma::events::GlobalAccountDataEventType::from(SERVER_LEVELS), raw)
+        .await?;
+    Ok(())
+}
+
+/// Gives channels with no level of their own their server's, as they're
+/// joined; returns whether any changed.
+pub async fn follow_server_levels(
+    client: &Client,
+    settings: &NotificationSettings,
+    list: &mut crate::snapshot::ServerList,
+) -> bool {
+    let levels = server_levels(client).await;
+    let mut changed = false;
+    for server in &mut list.servers {
+        let Some(&level) = levels.get(&server.space_id) else { continue };
+        let channels = server.channels.iter_mut().chain(server.categories.iter_mut().flat_map(|c| &mut c.channels));
+        for channel in channels.filter(|c| c.joined && c.notify != level) {
+            let Ok(room_id) = matrix_sdk::ruma::RoomId::parse(&channel.room_id) else { continue };
+            if settings.get_user_defined_room_notification_mode(&room_id).await.is_some() {
+                continue;
+            }
+            let Some(room) = client.get_room(&room_id) else { continue };
+            match set_room_level(settings, &room, level, true).await {
+                Ok(()) => {
+                    channel.notify = level;
+                    changed = true;
+                }
+                Err(e) => debug!(room_id = %channel.room_id, "couldn't give a channel its server's level: {e}"),
+            }
+        }
+    }
+    changed
 }
 
 /// The account's defaults: what DMs and group rooms (channels too) notify
