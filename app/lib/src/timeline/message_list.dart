@@ -80,6 +80,7 @@ class MessageList extends StatefulWidget {
     this.onNotLoaded,
     this.onJumpToPresent,
     this.pins,
+    this.voice = false,
   });
 
   final TimelineController controller;
@@ -116,6 +117,9 @@ class MessageList extends StatefulWidget {
 
   /// The room's pinned messages, for the message menu.
   final PinActions? pins;
+
+  /// A voice channel's chat, welcomed with a speaker instead of a `#`.
+  final bool voice;
 
   @override
   State<MessageList> createState() => _MessageListState();
@@ -458,7 +462,7 @@ class _MessageListState extends State<MessageList> {
               TimelineEntry_DateDivider(:final timestampMs) => _DateDivider(timestampMs: timestampMs),
               TimelineEntry_ReadMarker() => const _NewMarker(),
               TimelineEntry_TimelineStart() =>
-                widget.inThread ? const SizedBox(height: 8) : _RoomStart(name: widget.roomName),
+                widget.inThread ? const SizedBox(height: 8) : _RoomStart(name: widget.roomName, voice: widget.voice),
               TimelineEntry_Other() => const SizedBox.shrink(),
             };
           },
@@ -605,9 +609,10 @@ class _NewMarker extends StatelessWidget {
 }
 
 class _RoomStart extends StatelessWidget {
-  const _RoomStart({required this.name});
+  const _RoomStart({required this.name, required this.voice});
 
   final String name;
+  final bool voice;
 
   @override
   Widget build(BuildContext context) {
@@ -621,15 +626,18 @@ class _RoomStart extends StatelessWidget {
             width: 64,
             height: 64,
             decoration: BoxDecoration(color: c.elevated, shape: BoxShape.circle),
-            child: Icon(Icons.tag_rounded, size: 40, color: c.text),
+            child: Icon(voice ? Icons.volume_up_rounded : Icons.tag_rounded, size: 40, color: c.text),
           ),
           const SizedBox(height: 12),
           Text(
-            'Welcome to #$name!',
+            voice ? 'Welcome to $name!' : 'Welcome to #$name!',
             style: TextStyle(color: c.text, fontSize: 28, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 4),
-          Text('This is the start of the #$name channel.', style: TextStyle(color: c.textMuted)),
+          Text(
+            voice ? 'This is the start of $name\'s chat.' : 'This is the start of the #$name channel.',
+            style: TextStyle(color: c.textMuted),
+          ),
         ],
       ),
     );

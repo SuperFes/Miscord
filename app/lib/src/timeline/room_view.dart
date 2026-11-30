@@ -767,6 +767,7 @@ class _RoomViewState extends State<RoomView> {
                                     memoryKey: '${widget.roomId}/${widget.kind.name}',
                                     reveal: _reveal,
                                     pins: widget._activity ? null : _pinActions,
+                                    voice: widget.voice,
                                     onNotLoaded: _openAround,
                                     onJumpToPresent: _backToLive,
                                     onShowProfile: _showProfile,
