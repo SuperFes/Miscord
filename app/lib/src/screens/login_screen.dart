@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'qr_login_dialog.dart';
 import '../auth_redirect.dart';
 import '../rust/api/auth.dart';
 import '../rust/api/client.dart';
@@ -190,6 +191,19 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  /// Signs in by showing a QR code to a device already signed in.
+  Future<void> _qrLogin() async {
+    final options = _options;
+    if (options == null) return;
+    final client = await showDialog<MiscordClient>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) =>
+          QrLoginDialog(start: () => widget.store.startQrLogin(options.homeserver), onSignedIn: widget.store.save),
+    );
+    if (client != null && mounted) widget.onLoggedIn(client);
+  }
+
   /// Shows the sign-up form, once the server says what it takes.
   Future<void> _startSignUp() async {
     final options = _options;
@@ -360,6 +374,11 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         const SizedBox(height: 20),
         browserButton('Continue in browser', _browserLogin),
+        TextButton.icon(
+          onPressed: _busy ? null : _qrLogin,
+          icon: const Icon(Icons.qr_code_2_rounded, size: 18),
+          label: const Text('Sign in with a QR code'),
+        ),
         if (options.password)
           TextButton(
             onPressed: _busy ? null : () => setState(() => _usePassword = true),

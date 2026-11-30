@@ -62,6 +62,10 @@ class SessionStore {
     storePassphrase: await passphrase(),
   );
 
+  /// Prepares signing in by QR code from a device already signed in.
+  Future<rust.PendingQrLogin> startQrLogin(String homeserver) async =>
+      rust.startQrLogin(dataDir: await dataDir(), homeserver: homeserver, storePassphrase: await passphrase());
+
   /// What signing up takes on a server without OAuth 2.0.
   Future<rust.Registration> registration(String homeserver) => rust.registration(server: homeserver);
 

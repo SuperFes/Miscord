@@ -4,9 +4,10 @@ use std::path::Path;
 use std::sync::Mutex;
 
 use flutter_rust_bridge::frb;
-use miscord_core::auth::{self, LoginCanceller, OAuthLogin, SsoLogin};
+use miscord_core::auth::{self, LoginCanceller, OAuthLogin, QrCheckCode, QrLogin, SsoLogin};
 
-use crate::api::client::{MiscordClient, on_runtime, register as register_session};
+use crate::api::client::{MiscordClient, RUNTIME, on_runtime, register as register_session};
+use crate::frb_generated::StreamSink;
 
 /// How a homeserver lets people sign in.
 #[derive(Debug, Clone)]
@@ -177,6 +178,110 @@ impl PendingLogin {
         let login = self.login.lock().unwrap().take();
         if let Some(Browser::OAuth(login)) = login {
             on_runtime(login.abort()).await;
+        }
+    }
+}
+
+/// Where signing in by QR code has got.
+#[derive(Debug, Clone)]
+pub enum QrStep {
+    /// Scan this with a device already signed in: `width` modules a side,
+    /// row by row, dark where true.
+    Show { modules: Vec<bool>, width: u32 },
+    /// It was scanned: type the two digits the other device shows.
+    EnterCheckCode,
+    /// Waiting for the other device to approve this one.
+    WaitingForApproval { user_code: String },
+    /// Bringing over keys and verification.
+    SyncingSecrets,
+    /// Signed in: take the client with [`PendingQrLogin::client`].
+    Done,
+}
+
+impl From<auth::QrStep> for QrStep {
+    fn from(step: auth::QrStep) -> Self {
+        match step {
+            auth::QrStep::Show { modules, width } => Self::Show { modules, width },
+            auth::QrStep::EnterCheckCode => Self::EnterCheckCode,
+            auth::QrStep::WaitingForApproval { user_code } => Self::WaitingForApproval { user_code },
+            auth::QrStep::SyncingSecrets => Self::SyncingSecrets,
+            auth::QrStep::Done => Self::Done,
+        }
+    }
+}
+
+/// Signing in by showing a QR code to a device already signed in.
+#[frb(opaque)]
+pub struct PendingQrLogin {
+    data_dir: String,
+    login: Mutex<Option<QrLogin>>,
+    checker: QrCheckCode,
+    task: Mutex<Option<tokio::task::JoinHandle<()>>>,
+    client: std::sync::Arc<Mutex<Option<MiscordClient>>>,
+}
+
+/// Prepares signing in by QR code on `homeserver` (it needs OAuth 2.0);
+/// then [`PendingQrLogin::run`].
+pub async fn start_qr_login(
+    data_dir: String,
+    homeserver: String,
+    store_passphrase: Option<String>,
+) -> anyhow::Result<PendingQrLogin> {
+    let dir = data_dir.clone();
+    let login =
+        on_runtime(async move { QrLogin::start(Path::new(&dir), &homeserver, store_passphrase.as_deref()).await })
+            .await?;
+    Ok(PendingQrLogin {
+        data_dir,
+        checker: login.checker(),
+        login: Mutex::new(Some(login)),
+        task: Mutex::new(None),
+        client: Default::default(),
+    })
+}
+
+impl PendingQrLogin {
+    /// Runs the sign-in, streaming its steps; the stream ends after
+    /// [`QrStep::Done`], or with the error.
+    #[frb(sync)]
+    pub fn run(&self, steps: StreamSink<QrStep>) {
+        let Some(login) = self.login.lock().unwrap().take() else {
+            let _ = steps.add_error(anyhow::anyhow!("sign-in already started"));
+            return;
+        };
+        let data_dir = self.data_dir.clone();
+        let client = self.client.clone();
+        let reporter = steps.clone();
+        *self.task.lock().unwrap() = Some(RUNTIME.spawn(async move {
+            match login.run(move |step| drop(reporter.add(step.into()))).await {
+                Ok(session) => {
+                    *client.lock().unwrap() = Some(MiscordClient::new(register_session(&data_dir, session)));
+                    let _ = steps.add(QrStep::Done);
+                }
+                Err(e) => {
+                    let _ = steps.add_error(anyhow::anyhow!(e));
+                }
+            }
+        }));
+    }
+
+    /// Sends the two digits the other device shows.
+    pub async fn send_check_code(&self, code: u8) -> anyhow::Result<()> {
+        let checker = self.checker.clone();
+        Ok(on_runtime(async move { checker.send(code).await }).await?)
+    }
+
+    /// The signed-in client, once [`QrStep::Done`] has come.
+    #[frb(sync)]
+    pub fn client(&self) -> Option<MiscordClient> {
+        self.client.lock().unwrap().take()
+    }
+
+    /// Gives up.
+    #[frb(sync)]
+    pub fn cancel(&self) {
+        if let Some(task) = self.task.lock().unwrap().take() {
+            task.abort();
         }
     }
 }

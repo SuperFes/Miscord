@@ -2709,3 +2709,16 @@ async fn downloads_report_progress_and_decrypt() {
         assert!(reports.windows(2).all(|w| w[0].0 <= w[1].0), "{what}: only goes up");
     }
 }
+
+/// Signing in by QR code needs a server on OAuth 2.0; on one without, it
+/// says so instead of waiting for a scan that can't come.
+#[tokio::test(flavor = "multi_thread")]
+async fn qr_login_without_oauth_fails_at_once() {
+    let hs = homeserver_or_skip!();
+    let login = miscord_core::auth::QrLogin::start(&scratch_dir(), &hs, None).await.unwrap();
+    let steps = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let seen = steps.clone();
+    let result = tokio::time::timeout(WAIT, login.run(move |s| seen.lock().unwrap().push(s))).await;
+    assert!(result.expect("it gave up rather than waiting").is_err());
+    assert!(steps.lock().unwrap().is_empty(), "no code to show");
+}

@@ -385,6 +385,110 @@ pub async fn register(
     Err(Error::OAuth("signing up didn't finish".into()))
 }
 
+/// Where signing in by QR code has got.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum QrStep {
+    /// Scan this with a device already signed in: a square of `width`
+    /// modules a side, row by row, dark where true.
+    Show { modules: Vec<bool>, width: u32 },
+    /// It was scanned: type the two digits the other device shows.
+    EnterCheckCode,
+    /// Waiting for the other device to approve this one, which may ask for
+    /// this code.
+    WaitingForApproval { user_code: String },
+    /// Bringing over keys and verification from the other device.
+    SyncingSecrets,
+    Done,
+}
+
+/// Signing in by showing a QR code that a device already signed in scans
+/// ([MSC4108]): it approves this one and hands over its encryption keys,
+/// so no password or verification is needed. Needs a server on OAuth 2.0.
+///
+/// [MSC4108]: https://github.com/matrix-org/matrix-spec-proposals/pull/4108
+pub struct QrLogin {
+    client: Client,
+    data_dir: PathBuf,
+    check_code: std::sync::Arc<std::sync::Mutex<Option<matrix_sdk::authentication::oauth::qrcode::CheckCodeSender>>>,
+}
+
+impl QrLogin {
+    pub async fn start(data_dir: &Path, homeserver: &str, store_passphrase: Option<&str>) -> Result<Self> {
+        crate::session::forget_store(data_dir)?;
+        let client = Session::build_client(homeserver, data_dir, store_passphrase, true).await?;
+        Ok(Self { client, data_dir: data_dir.to_owned(), check_code: Default::default() })
+    }
+
+    /// Runs the sign-in, telling `on_step` where it's got: show the code,
+    /// then answer [`QrStep::EnterCheckCode`] with [`QrLogin::checker`].
+    pub async fn run(self, on_step: impl Fn(QrStep) + Send + 'static) -> Result<Session> {
+        use futures_util::StreamExt;
+        use matrix_sdk::authentication::oauth::qrcode::{GeneratedQrProgress, LoginProgress};
+        let mut metadata = ClientMetadata::new(
+            ApplicationType::Native,
+            vec![OAuthGrantType::DeviceCode],
+            Localized::new(Url::parse(CLIENT_URI).expect("valid client URI"), []),
+        );
+        metadata.client_name = Some(Localized::new(DEVICE_NAME.to_owned(), []));
+        let registration = ClientRegistrationData::new(Raw::new(&metadata).map_err(Error::Session)?);
+        let oauth = self.client.oauth();
+        let login = oauth.login_with_qr_code(Some(&registration)).generate();
+        let mut progress = login.subscribe_to_progress();
+        let check_code = self.check_code.clone();
+        let reporter = tokio::spawn(async move {
+            while let Some(state) = progress.next().await {
+                let step = match state {
+                    LoginProgress::Starting => continue,
+                    LoginProgress::EstablishingSecureChannel(GeneratedQrProgress::QrReady(data)) => {
+                        match qr_modules(&data.to_bytes()) {
+                            Some((modules, width)) => QrStep::Show { modules, width },
+                            None => continue,
+                        }
+                    }
+                    LoginProgress::EstablishingSecureChannel(GeneratedQrProgress::QrScanned(sender)) => {
+                        *check_code.lock().unwrap() = Some(sender);
+                        QrStep::EnterCheckCode
+                    }
+                    LoginProgress::WaitingForToken { user_code } => QrStep::WaitingForApproval { user_code },
+                    LoginProgress::SyncingSecrets => QrStep::SyncingSecrets,
+                    LoginProgress::Done => QrStep::Done,
+                };
+                on_step(step);
+            }
+        });
+        let result = login.await;
+        reporter.abort();
+        result.map_err(|e| Error::OAuth(e.to_string()))?;
+        Ok(Session::new(self.client, &self.data_dir))
+    }
+
+    /// Answers [`QrStep::EnterCheckCode`] with the digits the other device
+    /// shows, from wherever the user typed them.
+    pub fn checker(&self) -> QrCheckCode {
+        QrCheckCode(self.check_code.clone())
+    }
+}
+
+/// Sends the check code to a running [`QrLogin`].
+#[derive(Clone)]
+pub struct QrCheckCode(
+    std::sync::Arc<std::sync::Mutex<Option<matrix_sdk::authentication::oauth::qrcode::CheckCodeSender>>>,
+);
+
+impl QrCheckCode {
+    pub async fn send(&self, code: u8) -> Result<()> {
+        let sender = self.0.lock().unwrap().clone().ok_or_else(|| Error::OAuth("nothing to check yet".into()))?;
+        sender.send(code).await.map_err(|e| Error::OAuth(e.to_string()))
+    }
+}
+
+/// `data` as a QR code: its modules row by row, and how many a side.
+fn qr_modules(data: &[u8]) -> Option<(Vec<bool>, u32)> {
+    let code = qrcode::QrCode::new(data).ok()?;
+    let width = u32::try_from(code.width()).ok()?;
+    Some((code.to_colors().into_iter().map(|c| c == qrcode::Color::Dark).collect(), width))
+}
+
 /// Cancels an [`OAuthLogin`] from elsewhere while it waits.
 pub struct LoginCanceller {
     #[cfg(not(target_os = "android"))]
@@ -410,6 +514,13 @@ mod tests {
         let host: Vec<&str> = host.split('.').rev().collect();
         let scheme: Vec<&str> = scheme.split('.').collect();
         scheme.len() >= host.len() && scheme[..host.len()] == host[..]
+    }
+
+    #[test]
+    fn qr_codes_are_square() {
+        let (modules, width) = qr_modules(b"MATRIX\x02\x03 some binary login data").unwrap();
+        assert_eq!(modules.len(), (width * width) as usize);
+        assert!(modules.iter().any(|&m| m) && modules.iter().any(|&m| !m));
     }
 
     #[test]

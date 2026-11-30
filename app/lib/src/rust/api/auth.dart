@@ -7,9 +7,11 @@ import '../frb_generated.dart';
 import 'client.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
+part 'auth.freezed.dart';
 
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Browser`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
 /// Asks `server` (a name like `matrix.org`, or a URL) how to sign in.
 Future<LoginOptions> loginOptions({required String server}) =>
@@ -64,6 +66,15 @@ Future<MiscordClient> register({
   storePassphrase: storePassphrase,
 );
 
+/// Prepares signing in by QR code on `homeserver` (it needs OAuth 2.0);
+/// then [`PendingQrLogin::run`].
+Future<PendingQrLogin> startQrLogin({required String dataDir, required String homeserver, String? storePassphrase}) =>
+    RustLib.instance.api.crateApiAuthStartQrLogin(
+      dataDir: dataDir,
+      homeserver: homeserver,
+      storePassphrase: storePassphrase,
+    );
+
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PendingLogin>>
 abstract class PendingLogin implements RustOpaqueInterface {
   /// Gives up, including while [`PendingLogin::finish`] waits.
@@ -75,6 +86,22 @@ abstract class PendingLogin implements RustOpaqueInterface {
 
   /// The page to open in the browser.
   String url();
+}
+
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PendingQrLogin>>
+abstract class PendingQrLogin implements RustOpaqueInterface {
+  /// Gives up.
+  void cancel();
+
+  /// The signed-in client, once [`QrStep::Done`] has come.
+  MiscordClient? client();
+
+  /// Runs the sign-in, streaming its steps; the stream ends after
+  /// [`QrStep::Done`], or with the error.
+  Stream<QrStep> run();
+
+  /// Sends the two digits the other device shows.
+  Future<void> sendCheckCode({required int code});
 }
 
 /// How a homeserver lets people sign in.
@@ -142,6 +169,27 @@ class Policy {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is Policy && runtimeType == other.runtimeType && name == other.name && url == other.url;
+}
+
+@freezed
+sealed class QrStep with _$QrStep {
+  const QrStep._();
+
+  /// Scan this with a device already signed in: `width` modules a side,
+  /// row by row, dark where true.
+  const factory QrStep.show_({required List<bool> modules, required int width}) = QrStep_Show;
+
+  /// It was scanned: type the two digits the other device shows.
+  const factory QrStep.enterCheckCode() = QrStep_EnterCheckCode;
+
+  /// Waiting for the other device to approve this one.
+  const factory QrStep.waitingForApproval({required String userCode}) = QrStep_WaitingForApproval;
+
+  /// Bringing over keys and verification.
+  const factory QrStep.syncingSecrets() = QrStep_SyncingSecrets;
+
+  /// Signed in: take the client with [`PendingQrLogin::client`].
+  const factory QrStep.done() = QrStep_Done;
 }
 
 /// What signing up takes on a server without OAuth 2.0.

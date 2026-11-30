@@ -152,7 +152,10 @@ What's missing before Miscord can replace another client for everyday chat.
   - [x] Registration: on the OAuth provider's page where it makes accounts
         (`prompt=create`), or here on servers without OAuth, agreeing to their
         terms; ones that want a captcha or email say to use their website
-  - [ ] Login by QR code from another device (MSC4108)
+  - [x] Login by QR code from another device (MSC4108): Miscord shows the
+        code, a signed-in device (Element X) scans it and hands over its keys.
+        Needs an OAuth server with the rendezvous API; not yet tried against
+        one
 
 ## 2. Discord feel
 
