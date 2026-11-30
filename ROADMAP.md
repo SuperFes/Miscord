@@ -512,7 +512,8 @@ Element Call's in the same rooms, encryption included.
   - [ ] Lowering others while someone speaks; priority speaker
   - [ ] Speaking rings in calls you're not in, as Discord shows them
         (would mean listening in on LiveKit without joining)
-  - [ ] Rotating the key when someone leaves, as Element Call does
+  - [x] A new key when someone leaves, as Element Call makes one, so they
+        can't follow the call after
 - [ ] **Video and screen sharing**
   - [ ] Remote video drawn from Rust into Flutter textures
   - [ ] Camera, with a device picker

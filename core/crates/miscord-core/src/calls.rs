@@ -8,9 +8,11 @@
 //! delayed event (MSC4140) that takes it back if we vanish. And, in
 //! encrypted rooms, a key per member: ours goes to everyone in the call as
 //! an encrypted to-device `io.element.call.encryption_keys`, and theirs
-//! come back, for LiveKit's frame encryption.
+//! come back, for LiveKit's frame encryption. When someone leaves, we make
+//! a new key, as Element Call does, so they can't follow the call after.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::sync::atomic::{AtomicI32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -47,6 +49,11 @@ const RENEW: Duration = Duration::from_secs(5 * 60);
 const EXPIRES_WITH_DELAY: Duration = Duration::from_secs(4 * 60 * 60);
 /// How often the members are checked for ones without our key.
 const KEY_SHARING: Duration = Duration::from_secs(1);
+/// How long a new key is shared before we encrypt with it, so the others
+/// have it first: Element Call's wait.
+const USE_KEY_DELAY: Duration = Duration::from_secs(5);
+/// Keys are numbered round a ring of this many, as in Element Call.
+const KEY_RING: i32 = 256;
 
 fn failed(what: &str) -> impl Fn(matrix_sdk::reqwest::Error) -> Error + '_ {
     move |e| Error::Timeline(format!("{what}: {e}"))
@@ -385,6 +392,8 @@ pub struct Call {
     livekit: livekit::Room,
     events: broadcast::Sender<RoomEvent>,
     keys: Option<KeyProvider>,
+    /// The index of the key our media is encrypted with.
+    key_index: Arc<AtomicI32>,
     state_key: String,
     delay_id: Option<String>,
     tasks: Vec<JoinHandle<()>>,
@@ -512,18 +521,27 @@ impl Call {
                 }));
             }
             let mut key_handler = None;
+            let key_index = Arc::new(AtomicI32::new(0));
             if let Some(keys) = keys.clone() {
-                let mut own = [0u8; 32];
-                getrandom::fill(&mut own).map_err(|e| Error::Timeline(e.to_string()))?;
-                keys.set_key(&ParticipantIdentity(identity(user.as_str(), &device)), 0, own.to_vec());
+                let own = new_key()?;
+                keys.set_key(&ParticipantIdentity(identity(user.as_str(), &device)), 0, own.clone());
                 key_handler = Some(receive_keys(&client, &room_id, keys.clone()));
-                tasks.push(tokio::spawn(share_key(room.clone(), own.to_vec(), device.clone())));
+                let sharing = KeySharing {
+                    room: room.clone(),
+                    keys,
+                    e2ee: livekit.e2ee_manager().clone(),
+                    own_device: device.clone(),
+                    key: (0, own),
+                    in_use: key_index.clone(),
+                };
+                tasks.push(tokio::spawn(sharing.run()));
             }
             Ok(Self {
                 room: room.clone(),
                 livekit,
                 events: sender,
                 keys,
+                key_index,
                 state_key: state_key.clone(),
                 delay_id,
                 tasks,
@@ -606,6 +624,12 @@ impl Call {
         self.keys.is_some()
     }
 
+    /// The index of the key our media is encrypted with: a new one each
+    /// time someone leaves.
+    pub fn key_index(&self) -> i32 {
+        self.key_index.load(Ordering::SeqCst)
+    }
+
     /// Leaves: takes our membership back and hangs up.
     pub async fn leave(self) -> Result<()> {
         for task in &self.tasks {
@@ -635,51 +659,118 @@ impl Call {
     }
 }
 
-/// Sends our key to every member's device that hasn't had it, as they join.
-async fn share_key(room: Room, key: Vec<u8>, own_device: String) {
-    use matrix_sdk_base::crypto::CollectStrategy;
-    let client = room.client();
-    let Some(me) = client.user_id().map(ToOwned::to_owned) else {
-        return;
-    };
-    let content = json!({
-        "room_id": room.room_id(),
-        "member_id": identity(me.as_str(), &own_device),
-        "media_key": { "index": 0, "key": Base64::<matrix_sdk::ruma::serde::base64::Standard>::new(key.clone()).encode() },
-        "keys": { "index": 0, "key": Base64::<matrix_sdk::ruma::serde::base64::Standard>::new(key).encode() },
-        "member": { "claimed_device_id": own_device, "id": identity(me.as_str(), &own_device) },
-    });
-    let Ok(content) = Raw::new(&content) else { return };
-    let content = content.cast_unchecked();
-    let shared = Arc::new(Mutex::new(HashSet::new()));
-    loop {
-        for (user, device) in members(&room).await {
-            if (user == me && device.as_str() == own_device)
-                || shared.lock().unwrap().contains(&(user.clone(), device.clone()))
-            {
-                continue;
-            }
-            // Asking for the user's devices tracks them if we didn't yet.
-            let found = match client.encryption().get_user_devices(&user).await {
-                Ok(devices) => devices.get(&device),
-                Err(e) => {
-                    debug!(%user, "no devices for the call key yet: {e}");
-                    None
-                }
-            };
-            let Some(target) = found else { continue };
-            match client
-                .encryption()
-                .encrypt_and_send_raw_to_device(vec![&target], KEYS_EVENT, content.clone(), CollectStrategy::AllDevices)
+/// A new random media key.
+fn new_key() -> Result<Vec<u8>> {
+    let mut key = [0u8; 32];
+    getrandom::fill(&mut key).map_err(|e| Error::Timeline(e.to_string()))?;
+    Ok(key.to_vec())
+}
+
+/// Our side of a call's keys: ours goes to every member's device as they
+/// join, and a new one is made whenever someone leaves.
+struct KeySharing {
+    room: Room,
+    keys: KeyProvider,
+    e2ee: livekit::e2ee::manager::E2eeManager,
+    own_device: String,
+    /// The newest key and its index, which every member gets.
+    key: (i32, Vec<u8>),
+    /// The index our media is encrypted with, which lags a new key by
+    /// [`USE_KEY_DELAY`].
+    in_use: Arc<AtomicI32>,
+}
+
+impl KeySharing {
+    async fn run(mut self) {
+        let client = self.room.client();
+        let Some(me) = client.user_id().map(ToOwned::to_owned) else {
+            return;
+        };
+        let ours = ParticipantIdentity(identity(me.as_str(), &self.own_device));
+        // Which key index each member's device has had from us.
+        let mut shared: HashMap<(OwnedUserId, OwnedDeviceId), i32> = HashMap::new();
+        let mut before: HashSet<(OwnedUserId, OwnedDeviceId)> = HashSet::new();
+        let mut switch_at: Option<tokio::time::Instant> = None;
+        loop {
+            let now: HashSet<_> = members(&self.room)
                 .await
-            {
-                Ok(_) => {
-                    shared.lock().unwrap().insert((user, device));
+                .into_iter()
+                .filter(|(user, device)| !(*user == me && device.as_str() == self.own_device))
+                .collect();
+            // Someone left: they had our key, so the rest get a new one.
+            if before.iter().any(|m| !now.contains(m)) {
+                match new_key() {
+                    Ok(key) => {
+                        let index = (self.key.0 + 1) % KEY_RING;
+                        self.keys.set_key(&ours, index, key.clone());
+                        self.key = (index, key);
+                        switch_at = Some(tokio::time::Instant::now() + USE_KEY_DELAY);
+                        debug!(index, "someone left the call: a new key");
+                    }
+                    Err(e) => warn!("couldn't make a new call key: {e}"),
                 }
-                Err(e) => debug!(%user, "couldn't send the call key yet: {e}"),
+            }
+            shared.retain(|member, _| now.contains(member));
+            for (user, device) in &now {
+                if shared.get(&(user.clone(), device.clone())) == Some(&self.key.0) {
+                    continue;
+                }
+                if self.send(&me, user, device).await {
+                    shared.insert((user.clone(), device.clone()), self.key.0);
+                }
+            }
+            before = now;
+            if switch_at.is_some_and(|at| tokio::time::Instant::now() >= at) {
+                self.in_use.store(self.key.0, Ordering::SeqCst);
+                switch_at = None;
+            }
+            // Every track of ours, including ones published since (a new
+            // microphone), encrypts with the key in use.
+            let in_use = self.in_use.load(Ordering::SeqCst);
+            for ((who, _), cryptor) in self.e2ee.frame_cryptors() {
+                if who == ours && cryptor.key_index() != in_use {
+                    cryptor.set_key_index(in_use);
+                }
+            }
+            tokio::time::sleep(KEY_SHARING).await;
+        }
+    }
+
+    /// Sends our newest key to `user`'s `device`; whether it went.
+    async fn send(&self, me: &UserId, user: &OwnedUserId, device: &OwnedDeviceId) -> bool {
+        use matrix_sdk_base::crypto::CollectStrategy;
+        let client = self.room.client();
+        let (index, key) = &self.key;
+        let key = Base64::<matrix_sdk::ruma::serde::base64::Standard>::new(key.clone()).encode();
+        let member = identity(me.as_str(), &self.own_device);
+        let content = json!({
+            "room_id": self.room.room_id(),
+            "member_id": member,
+            "media_key": { "index": index, "key": key },
+            "keys": { "index": index, "key": key },
+            "member": { "claimed_device_id": self.own_device, "id": member },
+        });
+        let Ok(content) = Raw::new(&content) else { return false };
+        // Asking for the user's devices tracks them if we didn't yet.
+        let target = match client.encryption().get_user_devices(user).await {
+            Ok(devices) => devices.get(device),
+            Err(e) => {
+                debug!(%user, "no devices for the call key yet: {e}");
+                None
+            }
+        };
+        let Some(target) = target else { return false };
+        match client
+            .encryption()
+            .encrypt_and_send_raw_to_device(vec![&target], KEYS_EVENT, content.cast_unchecked(), CollectStrategy::AllDevices)
+            .await
+        {
+            Ok(_) => true,
+            Err(e) => {
+                debug!(%user, "couldn't send the call key yet: {e}");
+                false
             }
         }
-        tokio::time::sleep(KEY_SHARING).await;
     }
 }
 

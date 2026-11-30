@@ -138,7 +138,11 @@ Miscord device agrees.
   as Element Call uses, with a delayed leave ([MSC4140]) where the
   homeserver has them. Where it doesn't (matrix.org), `expires` is 15
   minutes from a fixed `created_ts`, stretched every 5 while in the call,
-  so a crashed client's membership runs out soon after.
+  so a crashed client's membership runs out soon after. In encrypted rooms
+  each member's media key goes to the others as an encrypted to-device
+  `io.element.call.encryption_keys` (`keys` and the newer `media_key`, both
+  `{index, key}`), and a new one, at the next index of 256, whenever
+  someone leaves, used 5 seconds after it's sent, as Element Call does.
 - Room creators' power ([MSC4289]) is honoured when working out who's an
   owner.
 - Blurhashes of pictures and video posters we send:
