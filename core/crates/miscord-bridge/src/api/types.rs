@@ -31,6 +31,21 @@ pub enum NotifyLevel {
     Mute,
 }
 
+/// What DMs and group rooms (channels too) notify for when they have no
+/// level of their own, and the words that count as mentions.
+#[derive(Debug, Clone)]
+pub struct NotifyDefaults {
+    pub direct: NotifyLevel,
+    pub group: NotifyLevel,
+    pub keywords: Vec<String>,
+}
+
+impl From<miscord_core::notifications::NotifyDefaults> for NotifyDefaults {
+    fn from(d: miscord_core::notifications::NotifyDefaults) -> Self {
+        Self { direct: d.direct.into(), group: d.group.into(), keywords: d.keywords }
+    }
+}
+
 impl From<spaces::NotifyLevel> for NotifyLevel {
     fn from(l: spaces::NotifyLevel) -> Self {
         match l {

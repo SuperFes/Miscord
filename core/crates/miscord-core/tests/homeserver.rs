@@ -1203,6 +1203,45 @@ async fn background_notifications_name_the_server() {
     assert!(session.background_check(Duration::from_secs(20)).await.unwrap().is_empty());
 }
 
+/// Default levels and keywords are push rules: with DMs at mentions only,
+/// a keyword still notifies.
+#[tokio::test(flavor = "multi_thread")]
+async fn notify_defaults_and_keywords() {
+    use miscord_model::spaces::NotifyLevel;
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "keywords").await;
+    let friend = register(&hs, "chatter").await;
+    let me = owner.user_id().unwrap().to_owned();
+    let room = create_room(&friend, "two of us", false, std::slice::from_ref(&me)).await;
+    owner.join_room_by_id(&room).await.unwrap();
+
+    let dir = scratch_dir();
+    let (session, secret) = Session::login(&dir, &hs, &localpart(&owner), PASSWORD, None).await.unwrap();
+    let before = session.notify_defaults().await;
+    assert_eq!(before.direct, NotifyLevel::All);
+    session.set_default_notify_level(true, NotifyLevel::Mentions).await.unwrap();
+    session.set_notify_keywords(&["pineapple".into(), " ".into()]).await.unwrap();
+    let after = session.notify_defaults().await;
+    assert_eq!((after.direct, after.group), (NotifyLevel::Mentions, before.group));
+    assert_eq!(after.keywords, vec!["pineapple".to_owned()]);
+    drop(session);
+
+    let session = Session::restore(&dir, &secret, None).await.unwrap();
+    session.background_check(Duration::from_secs(20)).await.unwrap();
+    friend.sync_once(Default::default()).await.unwrap();
+    let chat = friend.get_room(&room).unwrap();
+    chat.send(RoomMessageEventContent::text_plain("just chatting")).await.unwrap();
+    chat.send(RoomMessageEventContent::text_plain("pineapple on pizza?")).await.unwrap();
+    let found = session.background_check(Duration::from_secs(20)).await.unwrap();
+    assert_eq!(found.iter().map(|n| n.body.as_str()).collect::<Vec<_>>(), ["pineapple on pizza?"]);
+
+    // And back.
+    session.set_notify_keywords(&[]).await.unwrap();
+    session.set_default_notify_level(true, NotifyLevel::All).await.unwrap();
+    let reset = session.notify_defaults().await;
+    assert_eq!((reset.direct, reset.keywords.len()), (NotifyLevel::All, 0));
+}
+
 /// With read receipts turned off, reading still clears the unread count,
 /// but the receipt is private: others keep seeing the last public one.
 #[tokio::test(flavor = "multi_thread")]

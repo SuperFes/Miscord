@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import 'clock.dart';
+import 'quiet_hours.dart';
 import 'rust/api/types.dart';
 
 /// Where a room sits, for a notification's title.
@@ -109,6 +111,7 @@ class SystemNotifier implements Notifier {
 
   @override
   Future<void> show(MessageNotification n, RoomPlace place, {Uint8List? avatar}) async {
+    if ((await QuietHours.load()).covers(clock())) return;
     final (:title, :body, :conversation) = notificationText(n, place);
     final sender = Person(
       key: n.senderId,

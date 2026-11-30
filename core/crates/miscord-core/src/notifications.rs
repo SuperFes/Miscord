@@ -5,7 +5,8 @@
 //! count). This module turns those events into something to show.
 
 use matrix_sdk::deserialized_responses::RawAnySyncOrStrippedTimelineEvent;
-use matrix_sdk::notification_settings::{NotificationSettings, RoomNotificationMode};
+use matrix_sdk::notification_settings::{IsEncrypted, IsOneToOne, NotificationSettings, RoomNotificationMode};
+use tracing::debug;
 use matrix_sdk::ruma::OwnedEventId;
 use matrix_sdk::ruma::api::client::receipt::create_receipt::v3::ReceiptType;
 use matrix_sdk::ruma::events::receipt::ReceiptThread;
@@ -95,6 +96,67 @@ pub async fn set_room_level(settings: &NotificationSettings, room: &Room, new: N
         settings.set_room_notification_mode(room.room_id(), mode(new)).await
     };
     result.map_err(|e| Error::Notifications(e.to_string()))
+}
+
+/// The account's defaults: what DMs and group rooms (channels too) notify
+/// for when they have no level of their own, and the words that count as
+/// mentions. Push rules, so other Matrix apps follow them too.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NotifyDefaults {
+    pub direct: NotifyLevel,
+    pub group: NotifyLevel,
+    pub keywords: Vec<String>,
+}
+
+pub async fn defaults(settings: &NotificationSettings) -> NotifyDefaults {
+    let direct = settings.get_default_room_notification_mode(IsEncrypted::Yes, IsOneToOne::Yes).await;
+    let group = settings.get_default_room_notification_mode(IsEncrypted::Yes, IsOneToOne::No).await;
+    NotifyDefaults {
+        direct: level(direct),
+        group: level(group),
+        keywords: settings.enabled_keywords().await.into_iter().collect(),
+    }
+}
+
+/// Sets the default for DMs (`direct`) or group rooms, encrypted or not,
+/// and for polls started in them where the homeserver has MSC3930's rules
+/// (Synapse doesn't, which matrix-sdk's own setter fails on). A default
+/// can't be mute (push rules have no such default), so mute means mentions
+/// only.
+pub async fn set_default_level(settings: &NotificationSettings, direct: bool, new: NotifyLevel) -> Result<()> {
+    use matrix_sdk::ruma::push::{Action, PredefinedUnderrideRuleId as Rule, Tweak};
+    let actions = match new {
+        NotifyLevel::All => vec![Action::Notify, Action::SetTweak(Tweak::Sound("default".into()))],
+        NotifyLevel::Mentions | NotifyLevel::Mute => vec![],
+    };
+    let (rooms, poll) = match direct {
+        true => ([Rule::EncryptedRoomOneToOne, Rule::RoomOneToOne], Rule::PollStartOneToOne),
+        false => ([Rule::Encrypted, Rule::Message], Rule::PollStart),
+    };
+    for rule in rooms {
+        settings
+            .set_underride_push_rule_actions(rule, actions.clone())
+            .await
+            .map_err(|e| Error::Notifications(e.to_string()))?;
+    }
+    if let Err(e) = settings.set_underride_push_rule_actions(poll, actions).await {
+        debug!("no poll push rule to follow the default: {e}");
+    }
+    Ok(())
+}
+
+/// Makes these the words that notify like a mention, adding and removing
+/// keyword rules to match.
+pub async fn set_keywords(settings: &NotificationSettings, keywords: &[String]) -> Result<()> {
+    let want: Vec<String> = keywords.iter().map(|k| k.trim().to_owned()).filter(|k| !k.is_empty()).collect();
+    let have = settings.enabled_keywords().await;
+    for gone in have.iter().filter(|k| !want.contains(k)) {
+        settings.remove_keyword(gone).await.map_err(|e| Error::Notifications(e.to_string()))?;
+    }
+    for new in want.into_iter().filter(|k| !have.contains(k)) {
+        settings.add_keyword(new).await.map_err(|e| Error::Notifications(e.to_string()))?;
+    }
+    Ok(())
 }
 
 /// Mark everything in a joined room read, up to the newest event we have.

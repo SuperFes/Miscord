@@ -8,11 +8,13 @@ import '../appearance.dart';
 import '../dirs.dart';
 import '../themes.dart';
 import '../widgets/chat_preview.dart';
+import '../widgets/notify_menu.dart' show notifyLevelLabels;
 import '../widgets/avatar.dart' show parseHexColor;
 import 'profile_editor.dart' show AccentPicker;
 import '../background.dart';
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
+import '../quiet_hours.dart';
 import '../theme.dart';
 import 'sessions_screen.dart';
 import '../timeline/timeline_controller.dart' show privacyVersion;
@@ -163,6 +165,10 @@ class _NotificationSettingsState extends State<NotificationSettings> {
           style: TextStyle(color: c.textMuted, height: 1.4),
         ),
         const SizedBox(height: 24),
+        _NotifyDefaults(client: widget.client),
+        const SizedBox(height: 24),
+        const _QuietHoursSetting(),
+        const SizedBox(height: 24),
         _heading(context, 'When Miscord is closed', small: true),
         if (!_supported)
           Text(
@@ -233,6 +239,213 @@ class _NotificationSettingsState extends State<NotificationSettings> {
 
   Widget _heading(BuildContext context, String text, {bool small = false}) =>
       _sectionHeading(context, text, small: small);
+}
+
+/// What DMs and group rooms notify for when they have no level of their
+/// own, and the words that notify like a mention: push rules, in the
+/// account.
+class _NotifyDefaults extends StatefulWidget {
+  const _NotifyDefaults({required this.client});
+
+  final MiscordClient client;
+
+  @override
+  State<_NotifyDefaults> createState() => _NotifyDefaultsState();
+}
+
+class _NotifyDefaultsState extends State<_NotifyDefaults> {
+  NotifyDefaults? _defaults;
+  final _keyword = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _keyword.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final defaults = await widget.client.notifyDefaults();
+      if (mounted) setState(() => _defaults = defaults);
+    } catch (e) {
+      debugPrint('notify defaults: $e');
+    }
+  }
+
+  Future<void> _change(NotifyDefaults next, Future<void> Function() save) async {
+    final before = _defaults;
+    setState(() => _defaults = next);
+    try {
+      await save();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _defaults = before);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t change it: $e')));
+    }
+  }
+
+  void _setLevel(bool direct, NotifyLevel level) {
+    final d = _defaults!;
+    _change(
+      NotifyDefaults(direct: direct ? level : d.direct, group: direct ? d.group : level, keywords: d.keywords),
+      () => widget.client.setDefaultNotifyLevel(direct: direct, level: level),
+    );
+  }
+
+  void _setKeywords(List<String> keywords) {
+    final d = _defaults!;
+    _change(
+      NotifyDefaults(direct: d.direct, group: d.group, keywords: keywords),
+      () => widget.client.setNotifyKeywords(keywords: keywords),
+    );
+  }
+
+  void _addKeyword() {
+    final word = _keyword.text.trim();
+    _keyword.clear();
+    final keywords = _defaults?.keywords ?? const [];
+    if (word.isEmpty || keywords.contains(word)) return;
+    _setKeywords([...keywords, word]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final d = _defaults;
+    if (d == null) return const SizedBox.shrink();
+    Widget level(String label, bool direct, NotifyLevel value) => Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+          ),
+        ),
+        DropdownButton<NotifyLevel>(
+          // Push rules have no muted default.
+          value: value == NotifyLevel.mute ? NotifyLevel.mentions : value,
+          dropdownColor: c.panel,
+          items: [
+            for (final l in [NotifyLevel.all, NotifyLevel.mentions])
+              DropdownMenuItem(
+                value: l,
+                child: Text(notifyLevelLabels[l]!, style: TextStyle(color: c.text)),
+              ),
+          ],
+          onChanged: (l) {
+            if (l != null && l != value) _setLevel(direct, l);
+          },
+        ),
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _sectionHeading(context, 'Defaults', small: true),
+        Text('For conversations you haven\'t chosen a level for.', style: TextStyle(color: c.textMuted, height: 1.4)),
+        const SizedBox(height: 8),
+        level('Direct messages', true, d.direct),
+        level('Group DMs and channels', false, d.group),
+        const SizedBox(height: 24),
+        _sectionHeading(context, 'Keywords', small: true),
+        Text(
+          'Messages with these words notify you even where only @mentions do.',
+          style: TextStyle(color: c.textMuted, height: 1.4),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final word in d.keywords)
+              InputChip(
+                label: Text(word),
+                onDeleted: () => _setKeywords([...d.keywords]..remove(word)),
+                deleteButtonTooltipMessage: 'Remove $word',
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _keyword,
+          decoration: InputDecoration(
+            hintText: 'Add a keyword',
+            suffixIcon: IconButton(tooltip: 'Add', icon: const Icon(Icons.add_rounded), onPressed: _addKeyword),
+          ),
+          onSubmitted: (_) => _addKeyword(),
+        ),
+      ],
+    );
+  }
+}
+
+/// Hours this device keeps notifications quiet.
+class _QuietHoursSetting extends StatefulWidget {
+  const _QuietHoursSetting();
+
+  @override
+  State<_QuietHoursSetting> createState() => _QuietHoursSettingState();
+}
+
+class _QuietHoursSettingState extends State<_QuietHoursSetting> {
+  QuietHours _hours = const QuietHours();
+
+  @override
+  void initState() {
+    super.initState();
+    QuietHours.load().then((h) {
+      if (mounted) setState(() => _hours = h);
+    });
+  }
+
+  void _set(QuietHours hours) {
+    setState(() => _hours = hours);
+    hours.save().catchError((Object e) => debugPrint('quiet hours: $e'));
+  }
+
+  Future<void> _pick(bool start) async {
+    final picked = await showTimePicker(context: context, initialTime: start ? _hours.start : _hours.end);
+    if (picked != null) _set(start ? _hours.copyWith(start: picked) : _hours.copyWith(end: picked));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final h = _hours;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: h.on,
+          onChanged: (on) => _set(h.copyWith(on: on)),
+          title: Text(
+            'Quiet hours',
+            style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+          ),
+          subtitle: Text(
+            'No notifications on this device between these times. Unread counts carry on.',
+            style: TextStyle(color: c.textMuted, height: 1.3),
+          ),
+        ),
+        if (h.on)
+          Row(
+            children: [
+              Text('From', style: TextStyle(color: c.textMuted)),
+              TextButton(onPressed: () => _pick(true), child: Text(h.start.format(context))),
+              Text('to', style: TextStyle(color: c.textMuted)),
+              TextButton(onPressed: () => _pick(false), child: Text(h.end.format(context))),
+            ],
+          ),
+      ],
+    );
+  }
 }
 
 /// How the app looks: the colour theme, its accent, and the shape of

@@ -14,7 +14,7 @@ use tokio::task::JoinHandle;
 use futures_util::StreamExt;
 
 use crate::api::types::{
-    AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, MutualServer, NameColor, NotifyLevel, Permission,
+    AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, MutualServer, NameColor, NotifyDefaults, NotifyLevel, Permission,
     PresenceStatus, PrivacySettings, Profile, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerProfile, ServerRoles, ServerTag, ServerTagState, SessionEvent, SuperReaction, WearableTag, SignOut,
     SyncStatus, UserCard, UserPresence, to_flags,
 };
@@ -235,6 +235,25 @@ impl MiscordClient {
     pub async fn set_server_notify_level(&self, space_id: String, level: NotifyLevel) -> anyhow::Result<()> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.set_server_notify_level(&space_id, level.into()).await }).await?)
+    }
+
+    /// What DMs and group rooms notify for by default, and keywords.
+    pub async fn notify_defaults(&self) -> NotifyDefaults {
+        let session = self.session.clone();
+        on_runtime(async move { session.notify_defaults().await }).await.into()
+    }
+
+    /// The default for DMs (`direct`) or group rooms and channels; mute
+    /// means mentions only.
+    pub async fn set_default_notify_level(&self, direct: bool, level: NotifyLevel) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_default_notify_level(direct, level.into()).await }).await?)
+    }
+
+    /// The words that notify like a mention.
+    pub async fn set_notify_keywords(&self, keywords: Vec<String>) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_notify_keywords(&keywords).await }).await?)
     }
 
     /// Presence heard so far, then batches of changes as they come.

@@ -287,7 +287,7 @@ Future<void> _renderChannelMenu(WidgetTester tester) async {
 
 /// Notification settings on a phone with two UnifiedPush distributors.
 Future<void> _renderSettings(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(400, 1230);
+  tester.view.physicalSize = const Size(400, 1640);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   SharedPreferences.setMockInitialValues({Delivery.preferenceKey: Delivery.unifiedPush.name});

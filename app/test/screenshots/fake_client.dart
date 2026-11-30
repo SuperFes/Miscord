@@ -998,6 +998,31 @@ final sampleMentions = [
 class FakeClient implements MiscordClient {
   FakeClient({this.sync});
 
+  var notifyDefaultsNow = const NotifyDefaults(
+    direct: NotifyLevel.all,
+    group: NotifyLevel.mentions,
+    keywords: ['miscord', 'release'],
+  );
+
+  @override
+  Future<NotifyDefaults> notifyDefaults() async => notifyDefaultsNow;
+
+  @override
+  Future<void> setDefaultNotifyLevel({required bool direct, required NotifyLevel level}) async {
+    final d = notifyDefaultsNow;
+    notifyDefaultsNow = NotifyDefaults(
+      direct: direct ? level : d.direct,
+      group: direct ? d.group : level,
+      keywords: d.keywords,
+    );
+  }
+
+  @override
+  Future<void> setNotifyKeywords({required List<String> keywords}) async {
+    final d = notifyDefaultsNow;
+    notifyDefaultsNow = NotifyDefaults(direct: d.direct, group: d.group, keywords: keywords);
+  }
+
   /// Sync status updates; just "running" when left out.
   final Stream<SyncStatus>? sync;
 

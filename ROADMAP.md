@@ -80,8 +80,10 @@ What's missing before Miscord can replace another client for everyday chat.
         open. A background check shares the app's session if it's running
   - [x] Show server and channel names in background notifications, found
         from the stored spaces (through categories)
-  - [ ] Settings: quiet hours, keywords, default levels for DMs and group
-        rooms
+  - [x] Settings: quiet hours (per device), keywords, default levels for
+        DMs and group rooms (push rules, so other Matrix apps follow them)
+    - [ ] Keywords as highlights, so they reach the mentions inbox
+          (matrix-sdk's keyword rules only notify)
   - [x] Unread count in the window title, "(3) Miscord", and on the
         taskbar/dock icon where it shows one (Unity's launcher API: Plasma,
         Dash to Dock, Plank): mentions, DM messages and invites

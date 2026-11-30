@@ -690,6 +690,22 @@ impl Session {
         Ok(())
     }
 
+    /// What DMs and group rooms notify for by default, and keywords; see
+    /// [`crate::notifications::NotifyDefaults`].
+    pub async fn notify_defaults(&self) -> crate::notifications::NotifyDefaults {
+        crate::notifications::defaults(self.notification_settings().await).await
+    }
+
+    pub async fn set_default_notify_level(&self, direct: bool, level: NotifyLevel) -> Result<()> {
+        crate::notifications::set_default_level(self.notification_settings().await, direct, level).await?;
+        self.refresh_servers().await;
+        Ok(())
+    }
+
+    pub async fn set_notify_keywords(&self, keywords: &[String]) -> Result<()> {
+        crate::notifications::set_keywords(self.notification_settings().await, keywords).await
+    }
+
     /// Mark a room read up to its newest message.
     pub async fn mark_read(&self, room_id: &str) -> Result<()> {
         crate::notifications::mark_room_read(&self.client, &self.joined_room(room_id)?, self.privacy.receipt()).await?;

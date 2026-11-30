@@ -183,6 +183,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// The servers we share with someone, for their profile.
   Future<List<MutualServer>> mutualServers({required String userId});
 
+  /// What DMs and group rooms notify for by default, and keywords.
+  Future<NotifyDefaults> notifyDefaults();
+
   /// Fetch older mentions from the server; false once there are no more.
   Future<bool> olderMentions();
 
@@ -288,6 +291,13 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// The app went out of sight (`away`) or came back; online shows as idle
   /// while it's away.
   Future<void> setAway({required bool away});
+
+  /// The default for DMs (`direct`) or group rooms and channels; mute
+  /// means mentions only.
+  Future<void> setDefaultNotifyLevel({required bool direct, required NotifyLevel level});
+
+  /// The words that notify like a mention.
+  Future<void> setNotifyKeywords({required List<String> keywords});
 
   /// When a room notifies: every message, mentions only, or never.
   Future<void> setNotifyLevel({required String roomId, required NotifyLevel level});

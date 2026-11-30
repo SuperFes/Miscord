@@ -374,6 +374,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   NameColor dco_decode_name_color(dynamic raw);
 
   @protected
+  NotifyDefaults dco_decode_notify_defaults(dynamic raw);
+
+  @protected
   NotifyLevel dco_decode_notify_level(dynamic raw);
 
   @protected
@@ -918,6 +921,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   NameColor sse_decode_name_color(SseDeserializer deserializer);
+
+  @protected
+  NotifyDefaults sse_decode_notify_defaults(SseDeserializer deserializer);
 
   @protected
   NotifyLevel sse_decode_notify_level(SseDeserializer deserializer);
@@ -1482,6 +1488,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_name_color(NameColor self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_notify_defaults(NotifyDefaults self, SseSerializer serializer);
 
   @protected
   void sse_encode_notify_level(NotifyLevel self, SseSerializer serializer);
