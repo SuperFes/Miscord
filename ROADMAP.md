@@ -582,6 +582,18 @@ Element Call's in the same rooms, encryption included.
       Firebase/Google Play Services: Android stays free of Google
 - [x] Background sync and notification handling on Android
 - [ ] System tray, start minimised, deep links (`matrix:` and matrix.to)
+  - [x] Deep links: `matrix:` links open in Miscord on Linux (the desktop
+        file's scheme handler; a second launch hands its link to the
+        running one) and Android, matrix.to too on Android (once allowed
+        under "Open by default"); a room we're not in shows its preview to
+        join or knock
+  - [ ] Deep links on Windows (the `matrix` scheme in the registry, and one
+        instance at a time) and macOS
+- [x] Share to Miscord from other apps on Android: text, links and files
+      go to a "Share to" picker (recent conversations first, then a search)
+      and wait in that conversation's message box to add to and send; the
+      latest conversations show in the share sheet itself (Direct Share)
+  - [ ] iOS: a share extension handing its items to the same picker
 - [x] Themes: light themes, accent colour choice, following the desktop
 - [x] Files where each system expects them: on Linux, accounts and message
       stores in `$XDG_DATA_HOME`, settings and themes in `$XDG_CONFIG_HOME`,

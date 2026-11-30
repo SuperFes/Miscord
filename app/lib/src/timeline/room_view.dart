@@ -811,6 +811,7 @@ class _RoomViewState extends State<RoomView> {
                                 Composer(
                                   key: ValueKey(widget.roomId),
                                   controller: controller,
+                                  roomId: widget.roomId,
                                   roomName: widget.name,
                                   roomPrefix: widget.direct ? (widget.group ? '' : '@') : '#',
                                   onError: _toast,

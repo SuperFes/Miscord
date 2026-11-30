@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Direct Share: the conversations Incoming.kt publishes as shortcuts in
+     this category show in the share sheet, to share straight to them. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <share-target android:targetClass="app.miscord.miscord.MainActivity">
+        <data android:mimeType="text/*" />
+        <data android:mimeType="image/*" />
+        <data android:mimeType="video/*" />
+        <data android:mimeType="audio/*" />
+        <data android:mimeType="application/*" />
+        <category android:name="app.miscord.miscord.SHARE_TARGET" />
+    </share-target>
+</shortcuts>

@@ -9,6 +9,7 @@ import '../background.dart';
 import '../badge.dart';
 import '../call_platform.dart';
 import '../global_shortcut.dart';
+import '../incoming.dart';
 import '../clock.dart';
 import '../last_place.dart';
 import '../links.dart';
@@ -27,7 +28,7 @@ import '../timeline/search.dart';
 import '../widgets/dm_actions.dart';
 import '../widgets/emoji_picker.dart';
 import '../themes.dart' show serverColor;
-import '../widgets/avatar.dart' show displayName, parseHexColor;
+import '../widgets/avatar.dart' show displayName, parseHexColor, userColor;
 import '../widgets/channel_list.dart';
 import '../widgets/home_list.dart';
 import '../widgets/linked_room_dialog.dart';
@@ -52,6 +53,7 @@ import '../widgets/notify_menu.dart';
 import '../widgets/server_rail.dart';
 import '../widgets/server_profile.dart';
 import '../widgets/server_setup.dart';
+import '../widgets/share_picker.dart';
 import '../widgets/swipe_panes.dart';
 import '../widgets/user_panel.dart';
 import '../widgets/voice_widgets.dart';
@@ -252,6 +254,12 @@ class _HomeScreenState extends State<HomeScreen> {
   static const _maxRecent = 20;
   bool _switcherOpen = false;
 
+  /// Stops links and shares from other apps coming here.
+  VoidCallback? _stopIncoming;
+
+  /// Those that came before the room list, to open once it has.
+  final _incomingWaiting = <Incoming>[];
+
   @override
   void initState() {
     super.initState();
@@ -294,7 +302,10 @@ class _HomeScreenState extends State<HomeScreen> {
       _openJoined();
       _restorePlace();
       _clearReadNotifications();
+      _takeWaitingIncoming();
+      _updateShareTargets();
     });
+    _stopIncoming = IncomingHub.instance.listen(_onIncoming);
     _loadPlace();
     HardwareKeyboard.instance.addHandler(_shortcut);
     _lifecycle = AppLifecycleListener(
@@ -422,6 +433,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final recent = await store.loadRecent();
     // Anything visited while loading comes first.
     _recent = [..._recent, ...recent.where((id) => !_recent.contains(id))].take(_maxRecent).toList();
+    _updateShareTargets();
     readingPositions.addListener(_positionsChanged);
     final place = await store.load();
     if (!mounted) return;
@@ -774,6 +786,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    _stopIncoming?.call();
     _placeGiveUp?.cancel();
     if (_positionsTimer != null) _savePositionsNow();
     readingPositions.removeListener(_positionsChanged);
@@ -1008,6 +1021,104 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  /// A Matrix link opened from another app, or something shared to us.
+  void _onIncoming(Incoming item) {
+    if (_list == null) {
+      _incomingWaiting.add(item);
+      return;
+    }
+    // Over whatever was open, such as settings: what came in is the point.
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    switch (item) {
+      case IncomingLink(:final link):
+        _openMatrixLink(link);
+      case IncomingShare(roomId: final roomId?) when _knows(roomId):
+        stageShare(item);
+        _openRoomById(roomId);
+      case IncomingShare():
+        unawaited(_pickShareTarget(item));
+    }
+  }
+
+  void _takeWaitingIncoming() {
+    if (_incomingWaiting.isEmpty) return;
+    final waiting = [..._incomingWaiting];
+    _incomingWaiting.clear();
+    // After this frame: a link may open a dialog.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) waiting.forEach(_onIncoming);
+    });
+  }
+
+  /// "Share to": picks where what was shared goes, then opens it there
+  /// with the shared text and files in the message box, ready to add to.
+  Future<void> _pickShareTarget(IncomingShare share) async {
+    final list = _list;
+    if (list == null) return;
+    final roomId = await Navigator.of(context).push(
+      mediaRoute<String>(
+        context,
+        cache: _media,
+        (_) => SharePicker(share: share, targets: shareTargets(list), recent: _recent),
+      ),
+    );
+    if (roomId == null || !mounted) return;
+    stageShare(share.to(roomId));
+    _openRoomById(roomId);
+  }
+
+  /// The room pictures for share targets, by `mxc://` URI, once fetched.
+  final _shareIcons = <String, Uint8List?>{};
+  List<ShareTarget> _sharedTargets = const [];
+  bool _shareIconsFetching = false;
+
+  /// Offers the latest conversations in the phone's share sheet.
+  void _updateShareTargets() {
+    final list = _list;
+    if (list == null || !Platform.isAndroid) return;
+    final servers = {for (final s in list.servers) s.name ?? 'Server': s};
+    final byId = {for (final t in shareTargets(list)) t.id: t};
+    final targets = <ShareTarget>[];
+    final missing = <String>{};
+    for (final id in _recent) {
+      final t = byId[id];
+      if (t == null) continue;
+      final channel = t.kind == SwitchKind.channel;
+      final mxc = channel ? servers[t.server]?.avatarUrl : t.avatarUrl;
+      if (mxc != null && !_shareIcons.containsKey(mxc)) missing.add(mxc);
+      targets.add(
+        ShareTarget(
+          roomId: t.id,
+          name: channel ? '#${t.name}' : t.name,
+          server: t.server,
+          color: userColor(channel ? (servers[t.server]?.spaceId ?? t.id) : t.id),
+          icon: mxc == null ? null : _shareIcons[mxc],
+        ),
+      );
+      if (targets.length == _shareTargetCount) break;
+    }
+    if (!listEquals(targets, _sharedTargets)) {
+      _sharedTargets = targets;
+      unawaited(IncomingHub.instance.setShareTargets(targets));
+    }
+    if (missing.isNotEmpty && !_shareIconsFetching) unawaited(_fetchShareIcons(missing));
+  }
+
+  static const _shareTargetCount = 4;
+
+  Future<void> _fetchShareIcons(Set<String> mxcs) async {
+    _shareIconsFetching = true;
+    for (final mxc in mxcs) {
+      try {
+        _shareIcons[mxc] = await _media.loader.thumbnail(mxc, 192);
+      } catch (e) {
+        _shareIcons[mxc] = null;
+      }
+    }
+    _shareIconsFetching = false;
+    if (mounted) _updateShareTargets();
+  }
+
   /// Shows a server, or a server's channel, by room ID.
   bool _openServerRoom(String id) {
     for (final s in _list?.servers ?? const <Server>[]) {
@@ -1058,6 +1169,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void _visited(String id) {
     if (_recent.firstOrNull == id) return;
     _recent = [id, ..._recent.where((r) => r != id)].take(_maxRecent).toList();
+    _updateShareTargets();
     widget.places?.saveRecent(_recent).catchError((Object e) => debugPrint('save recent: $e'));
   }
 

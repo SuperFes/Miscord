@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../emoji.dart';
+import '../incoming.dart' show stagedShares, takeStagedShare;
 import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
 import '../spelling.dart';
@@ -26,6 +29,7 @@ class Composer extends StatefulWidget {
   const Composer({
     super.key,
     required this.controller,
+    this.roomId,
     required this.roomName,
     this.roomPrefix = '#',
     this.hint,
@@ -36,6 +40,9 @@ class Composer extends StatefulWidget {
   });
 
   final TimelineController controller;
+
+  /// For taking what was shared to the room from another app.
+  final String? roomId;
   final String roomName;
 
   /// Before the name in the placeholder: `#` for channels, `@` for DMs.
@@ -89,6 +96,30 @@ class _ComposerState extends State<Composer> {
     _c.addListener(_onControllerChange);
     _text.addListener(_onTextChange);
     _focus.addListener(_updateSuggestions);
+    stagedShares.addListener(_takeShare);
+    _takeShare();
+  }
+
+  /// Puts what was shared to this room from another app in the box, to
+  /// add to and send.
+  void _takeShare() {
+    final roomId = widget.roomId;
+    if (roomId == null || !stagedShares.value.containsKey(roomId)) return;
+    // Not while the list notifies its listeners.
+    scheduleMicrotask(() {
+      if (!mounted) return;
+      final share = takeStagedShare(roomId);
+      if (share == null) return;
+      if (share.files.isNotEmpty) _c.attach(share.files);
+      final text = share.text;
+      if (text != null && text.trim().isNotEmpty) {
+        _text.value = TextEditingValue(
+          text: text,
+          selection: TextSelection.collapsed(offset: text.length),
+        );
+      }
+      _focus.requestFocus();
+    });
   }
 
   @override
@@ -105,6 +136,7 @@ class _ComposerState extends State<Composer> {
   @override
   void dispose() {
     _c.removeListener(_onControllerChange);
+    stagedShares.removeListener(_takeShare);
     _text.dispose();
     _focus.dispose();
     super.dispose();

@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Bundle
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -17,6 +18,16 @@ class MainActivity : FlutterActivity() {
 
     // Waiting on the microphone permission prompt.
     private var askingMicrophone: MethodChannel.Result? = null
+
+    private var incoming: Incoming? = null
+
+    // Brought back after Android stopped it, with the intent it had then.
+    private var restored = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        restored = savedInstanceState != null
+        super.onCreate(savedInstanceState)
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -53,6 +64,8 @@ class MainActivity : FlutterActivity() {
                         // The chosen one first, so there's always a launcher entry.
                         setAlias(chosen, true)
                         for (icon in ICONS) if (icon != chosen) setAlias(icon, false)
+                        // Shortcuts belong to a launcher entry.
+                        incoming?.publish()
                         result.success(null)
                     }
                 }
@@ -86,7 +99,13 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+        incoming = Incoming(this, flutterEngine.dartExecutor.binaryMessenger) {
+            alias(ICONS.firstOrNull { aliasEnabled(it) } ?: "default")
+        }
         onRedirect(intent)
+        // Not the share or link it was opened with, again.
+        val fromHistory = (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
+        if (!restored && !fromHistory) incoming?.handle(intent)
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
@@ -100,6 +119,7 @@ class MainActivity : FlutterActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         onRedirect(intent)
+        incoming?.handle(intent)
     }
 
     private fun onRedirect(intent: Intent?) {

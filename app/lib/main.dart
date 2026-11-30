@@ -20,6 +20,7 @@ import 'src/taskbar_icon.dart';
 import 'src/screens/reauth_screen.dart';
 import 'src/screens/login_screen.dart';
 import 'src/session_store.dart';
+import 'src/incoming.dart';
 import 'src/spelling.dart';
 import 'src/theme.dart';
 
@@ -33,6 +34,7 @@ Future<void> main(List<String> args) async {
   MediaKit.ensureInitialized();
   unawaited(clearMediaFiles());
   unawaited(loadSpelling());
+  unawaited(IncomingHub.instance.start());
   final desktop = DesktopTheme();
   unawaited(desktop.start());
   runApp(MiscordApp(appearance: await Appearance.load(desktop: desktop)));

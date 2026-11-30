@@ -14,6 +14,12 @@ struct _MyApplication {
   GtkApplication parent_instance;
   char** dart_entrypoint_arguments;
   FlMethodChannel* window_channel;
+  GtkWindow* window;
+  // "miscord/incoming": Matrix links Miscord was opened with.
+  FlMethodChannel* incoming_channel;
+  // Links waiting for Dart to ask for them ("take"), and whether it has.
+  GPtrArray* pending_links;
+  gboolean dart_ready;
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
@@ -59,12 +65,63 @@ static void window_method_cb(FlMethodChannel* channel, FlMethodCall* call,
   fl_method_call_respond(call, response, nullptr);
 }
 
+// A Matrix link: matrix: URIs (the desktop file's scheme handler) and
+// matrix.to.
+static bool is_matrix_link(const char* arg) {
+  return g_ascii_strncasecmp(arg, "matrix:", 7) == 0 ||
+         g_ascii_strncasecmp(arg, "https://matrix.to/", 18) == 0;
+}
+
+// Hands a link to Dart, or keeps it until Dart asks.
+static void send_link(MyApplication* self, const char* link) {
+  if (self->dart_ready && self->incoming_channel != nullptr) {
+    g_autoptr(FlValue) value = fl_value_new_string(link);
+    fl_method_channel_invoke_method(self->incoming_channel, "link", value,
+                                    nullptr, nullptr, nullptr);
+  } else {
+    g_ptr_array_add(self->pending_links, g_strdup(link));
+  }
+}
+
+// "miscord/incoming": take, the links that came before Dart listened, as
+// [{kind: "link", value: <link>}].
+static void incoming_method_cb(FlMethodChannel* channel, FlMethodCall* call,
+                               gpointer user_data) {
+  MyApplication* self = MY_APPLICATION(user_data);
+  g_autoptr(FlMethodResponse) response = nullptr;
+  if (strcmp(fl_method_call_get_name(call), "take") == 0) {
+    g_autoptr(FlValue) list = fl_value_new_list();
+    for (guint i = 0; i < self->pending_links->len; i++) {
+      FlValue* item = fl_value_new_map();
+      fl_value_set_string_take(item, "kind", fl_value_new_string("link"));
+      fl_value_set_string_take(
+          item, "value",
+          fl_value_new_string(static_cast<const char*>(
+              g_ptr_array_index(self->pending_links, i))));
+      fl_value_append_take(list, item);
+    }
+    g_ptr_array_set_size(self->pending_links, 0);
+    self->dart_ready = TRUE;
+    response = FL_METHOD_RESPONSE(fl_method_success_response_new(list));
+  } else {
+    response = FL_METHOD_RESPONSE(fl_method_not_implemented_response_new());
+  }
+  fl_method_call_respond(call, response, nullptr);
+}
+
 // Implements GApplication::activate.
 static void my_application_activate(GApplication* application) {
   MyApplication* self = MY_APPLICATION(application);
 
+  // Opened again while running: show the window there is.
+  if (self->window != nullptr) {
+    gtk_window_present(self->window);
+    return;
+  }
+
   GtkWindow* window =
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
+  self->window = window;
   gtk_window_set_default_size(window, 1280, 720);
 
   // If you want to use a header bar, uncomment the following lines.
@@ -107,6 +164,11 @@ static void my_application_activate(GApplication* application) {
       "miscord/window", FL_METHOD_CODEC(codec));
   fl_method_channel_set_method_call_handler(
       self->window_channel, window_method_cb, window, nullptr);
+  self->incoming_channel = fl_method_channel_new(
+      fl_engine_get_binary_messenger(fl_view_get_engine(view)),
+      "miscord/incoming", FL_METHOD_CODEC(codec));
+  fl_method_channel_set_method_call_handler(
+      self->incoming_channel, incoming_method_cb, self, nullptr);
 
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }
@@ -118,18 +180,24 @@ static gboolean my_application_local_command_line(GApplication* application,
   MyApplication* self = MY_APPLICATION(application);
   // Strip out the first argument as it is the binary name.
   self->dart_entrypoint_arguments = g_strdupv(*arguments + 1);
+  // GApplication goes on to command_line: here, or in the copy already
+  // running, which this one then hands its arguments to and leaves.
+  return FALSE;
+}
 
-  g_autoptr(GError) error = nullptr;
-  if (!g_application_register(application, nullptr, &error)) {
-    g_warning("Failed to register: %s", error->message);
-    *exit_status = 1;
-    return TRUE;
+// Implements GApplication::command_line: from this launch, or a later one
+// (a link opened in a browser starts `miscord matrix:…`).
+static int my_application_command_line(GApplication* application,
+                                       GApplicationCommandLine* command_line) {
+  MyApplication* self = MY_APPLICATION(application);
+  gint argc = 0;
+  g_auto(GStrv) argv =
+      g_application_command_line_get_arguments(command_line, &argc);
+  for (gint i = 1; i < argc; i++) {
+    if (is_matrix_link(argv[i])) send_link(self, argv[i]);
   }
-
   g_application_activate(application);
-  *exit_status = 0;
-
-  return TRUE;
+  return 0;
 }
 
 // Implements GApplication::startup.
@@ -155,6 +223,8 @@ static void my_application_dispose(GObject* object) {
   MyApplication* self = MY_APPLICATION(object);
   g_clear_pointer(&self->dart_entrypoint_arguments, g_strfreev);
   g_clear_object(&self->window_channel);
+  g_clear_object(&self->incoming_channel);
+  g_clear_pointer(&self->pending_links, g_ptr_array_unref);
   G_OBJECT_CLASS(my_application_parent_class)->dispose(object);
 }
 
@@ -162,12 +232,15 @@ static void my_application_class_init(MyApplicationClass* klass) {
   G_APPLICATION_CLASS(klass)->activate = my_application_activate;
   G_APPLICATION_CLASS(klass)->local_command_line =
       my_application_local_command_line;
+  G_APPLICATION_CLASS(klass)->command_line = my_application_command_line;
   G_APPLICATION_CLASS(klass)->startup = my_application_startup;
   G_APPLICATION_CLASS(klass)->shutdown = my_application_shutdown;
   G_OBJECT_CLASS(klass)->dispose = my_application_dispose;
 }
 
-static void my_application_init(MyApplication* self) {}
+static void my_application_init(MyApplication* self) {
+  self->pending_links = g_ptr_array_new_with_free_func(g_free);
+}
 
 MyApplication* my_application_new() {
   // Set the program name to the application ID, which helps various systems
@@ -176,7 +249,16 @@ MyApplication* my_application_new() {
   // the application to be recognized beyond its binary name.
   g_set_prgname(APPLICATION_ID);
 
+  // One Miscord at a time, as two would share a session: launching it again
+  // shows the window there is, with any link it was given. Debug builds stay
+  // separate, to run beside an installed one.
+#ifdef NDEBUG
+  GApplicationFlags flags = G_APPLICATION_HANDLES_COMMAND_LINE;
+#else
+  GApplicationFlags flags = static_cast<GApplicationFlags>(
+      G_APPLICATION_HANDLES_COMMAND_LINE | G_APPLICATION_NON_UNIQUE);
+#endif
   return MY_APPLICATION(g_object_new(my_application_get_type(),
                                      "application-id", APPLICATION_ID, "flags",
-                                     G_APPLICATION_NON_UNIQUE, nullptr));
+                                     flags, nullptr));
 }

@@ -108,6 +108,9 @@ dependencies {
     // brings `tink-android`: the same classes twice. Keep the Android build,
     // at the version the connector needs.
     implementation("com.google.crypto.tink:tink-android:1.24.0")
+    // Direct Share shortcuts and reading shared files (Incoming.kt), at the
+    // version the plugins already bring.
+    implementation("androidx.core:core-ktx:1.17.0")
 }
 
 configurations.all {
