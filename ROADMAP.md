@@ -472,10 +472,13 @@ the audio path (capture, processing, our own mixer), so every person has a
 volume and every filter is ours to add. Calls are MatrixRTC, so they meet
 Element Call's in the same rooms, encryption included.
 
-- [ ] **Spike**: join an encrypted Element Call call from the Rust core
-      through LiveKit's Rust SDK, play it through a chosen output device,
-      send the mic through RNNoise; Synapse + LiveKit + lk-jwt-service in
-      Docker for the tests
+- [x] **Spike**: join an encrypted call from the Rust core through
+      LiveKit's Rust SDK (Element Call's membership, token and key formats),
+      play it through a chosen output device, send the mic through RNNoise;
+      Synapse + LiveKit + lk-jwt-service in Docker for the tests;
+      `examples/voice.rs` to try it from a terminal
+  - [ ] Try it against a real Element Call
+  - [ ] Microphone and speakers on Android
 - [ ] **Voice channels** on MatrixRTC: joining (`m.call.member`, the
       server's LiveKit focus, a token from its JWT service, a delayed leave
       for crashes), Element Call's per-member encryption keys
