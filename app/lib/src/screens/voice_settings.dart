@@ -285,6 +285,18 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                       value: prefs.highPass,
                       onChanged: (on) => _set(prefs.copyWith(highPass: on)),
                     ),
+                    const SizedBox(height: 24),
+                    _heading(context, 'Sounds', small: true),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text('Call sounds', style: TextStyle(color: c.text)),
+                      subtitle: Text(
+                        'A chime when someone joins or leaves, and when you mute or deafen.',
+                        style: TextStyle(color: c.textMuted),
+                      ),
+                      value: prefs.sounds,
+                      onChanged: (on) => _set(prefs.copyWith(sounds: on)),
+                    ),
                   ],
           ),
         ),

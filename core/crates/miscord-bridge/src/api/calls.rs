@@ -8,6 +8,8 @@ use std::sync::{Arc, LazyLock, Mutex};
 use std::time::Duration;
 
 use flutter_rust_bridge::frb;
+#[cfg(voice)]
+use miscord_core::audio::Cue;
 use miscord_core::audio::{InputSettings, Level, Sensitivity};
 use miscord_core::calls::Call;
 #[cfg(voice)]
@@ -56,6 +58,8 @@ pub struct VoiceSettings {
     pub auto_sensitivity: bool,
     /// dBFS, −100 to 0.
     pub threshold: f32,
+    /// Chimes for joining, leaving, muting and deafening.
+    pub sounds: bool,
 }
 
 impl VoiceSettings {
@@ -179,13 +183,22 @@ fn ended(sink: &StreamSink<CallState>, room_id: &str, phase: CallPhase, message:
     });
 }
 
+/// How long the goodbye chime plays, the speakers kept open for it.
+#[cfg(voice)]
+const GOODBYE: Duration = Duration::from_millis(350);
+
 /// Hangs up `active`.
 async fn hang_up(active: Active) {
     active.pump.abort();
     #[cfg(voice)]
-    if let Some(audio) = active.audio {
-        audio.stop(&active.call).await;
-    }
+    let goodbye = match active.audio {
+        Some(audio) => {
+            audio.mixer.lock().unwrap().cue(Cue::Left);
+            audio.stop(&active.call).await;
+            Some((audio, tokio::time::Instant::now() + GOODBYE))
+        }
+        None => None,
+    };
     let room_id = active.call.room_id();
     match Arc::try_unwrap(active.call) {
         Ok(call) => {
@@ -196,6 +209,11 @@ async fn hang_up(active: Active) {
         Err(_) => tracing_warn("the call was still in use when leaving"),
     }
     ended(&active.sink, &room_id, CallPhase::Ended, None);
+    #[cfg(voice)]
+    if let Some((audio, until)) = goodbye {
+        tokio::time::sleep_until(until).await;
+        drop(audio);
+    }
 }
 
 /// Leaves the call from Android's side; Dart hears it end.
@@ -233,6 +251,7 @@ async fn start_audio(
     {
         let mut mixer = audio.mixer.lock().unwrap();
         mixer.volume = settings.output_volume.clamp(0.0, 2.0);
+        mixer.sounds = settings.sounds;
         mixer.deafened = deafened;
         for person in people.values() {
             mixer.set_gain(&person.user_id, person.volume);
@@ -395,6 +414,7 @@ impl MiscordClient {
             #[cfg(voice)]
             let (audio, audio_error) = match start_audio(&call, &settings, muted, deafened, &people).await {
                 Ok(audio) => {
+                    audio.mixer.lock().unwrap().cue(Cue::Joined);
                     let error = no_microphone(&audio);
                     (Some(audio), error)
                 }
@@ -441,6 +461,7 @@ impl MiscordClient {
             #[cfg(voice)]
             if let Some(audio) = &active.audio {
                 audio.set_muted(muted || active.deafened);
+                audio.mixer.lock().unwrap().cue(if muted { Cue::Muted } else { Cue::Unmuted });
             }
         }
     }
@@ -454,7 +475,10 @@ impl MiscordClient {
             active.deafened = deafened;
             #[cfg(voice)]
             if let Some(audio) = &active.audio {
-                audio.mixer.lock().unwrap().deafened = deafened;
+                let mut mixer = audio.mixer.lock().unwrap();
+                mixer.deafened = deafened;
+                mixer.cue(if deafened { Cue::Deafened } else { Cue::Undeafened });
+                drop(mixer);
                 audio.set_muted(active.muted || deafened);
             }
         }
@@ -487,7 +511,9 @@ impl MiscordClient {
             if let Some(audio) = &active.audio {
                 let muted = active.muted || active.deafened;
                 *audio.input.lock().unwrap() = settings.input(muted);
-                audio.mixer.lock().unwrap().volume = settings.output_volume.clamp(0.0, 2.0);
+                let mut mixer = audio.mixer.lock().unwrap();
+                mixer.volume = settings.output_volume.clamp(0.0, 2.0);
+                mixer.sounds = settings.sounds;
             }
             active.settings = settings.clone();
             devices_changed

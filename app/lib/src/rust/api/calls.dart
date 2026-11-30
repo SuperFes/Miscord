@@ -7,7 +7,7 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `ended`, `hang_up`, `input`, `pump`, `start_audio`, `state_of`, `tracing_warn`
+// These functions are ignored because they are not marked as `pub`: `ended`, `hang_up`, `input`, `no_microphone`, `pump`, `start_audio`, `state_of`, `tracing_warn`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Active`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
@@ -254,6 +254,9 @@ class VoiceSettings {
   /// dBFS, −100 to 0.
   final double threshold;
 
+  /// Chimes for joining, leaving, muting and deafening.
+  final bool sounds;
+
   const VoiceSettings({
     this.inputDevice,
     this.outputDevice,
@@ -263,6 +266,7 @@ class VoiceSettings {
     required this.highPass,
     required this.autoSensitivity,
     required this.threshold,
+    required this.sounds,
   });
 
   @override
@@ -274,7 +278,8 @@ class VoiceSettings {
       noiseSuppression.hashCode ^
       highPass.hashCode ^
       autoSensitivity.hashCode ^
-      threshold.hashCode;
+      threshold.hashCode ^
+      sounds.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -288,5 +293,6 @@ class VoiceSettings {
           noiseSuppression == other.noiseSuppression &&
           highPass == other.highPass &&
           autoSensitivity == other.autoSensitivity &&
-          threshold == other.threshold;
+          threshold == other.threshold &&
+          sounds == other.sounds;
 }

@@ -778,7 +778,7 @@ impl CallAudio {
     }
 
     /// Stops sound, taking the microphone out of the call.
-    pub async fn stop(self, call: &Call) {
+    pub async fn stop(&self, call: &Call) {
         let Some(track) = &self.track else { return };
         let sid = track.sid();
         if let Err(e) = call.livekit.local_participant().unpublish_track(&sid).await {
@@ -800,7 +800,7 @@ impl CallAudio {
         use livekit::webrtc::audio_source::{AudioSourceOptions, RtcAudioSource};
         use livekit::webrtc::audio_stream::native::NativeAudioStream;
 
-        use crate::audio::{FRAME, InputProcessor, Level, Mixer, RATE};
+        use crate::audio::{Cue, FRAME, InputProcessor, Level, Mixer, RATE};
 
         let mixer = Arc::new(Mutex::new(Mixer::default()));
         let input_settings = Arc::new(Mutex::new(settings));
@@ -899,6 +899,8 @@ impl CallAudio {
                     }) => {
                         listening.push(listen(track, participant.identity().0.clone(), incoming.clone()));
                     }
+                    Ok(RoomEvent::ParticipantConnected(_)) => incoming.lock().unwrap().cue(Cue::Joined),
+                    Ok(RoomEvent::ParticipantDisconnected(_)) => incoming.lock().unwrap().cue(Cue::Left),
                     Ok(_) | Err(broadcast::error::RecvError::Lagged(_)) => {}
                     Err(broadcast::error::RecvError::Closed) => break,
                 }

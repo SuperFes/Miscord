@@ -7,7 +7,8 @@
 //! lets speech through, by voice detection or a threshold, opening and
 //! closing with short fades so it never clicks. On the way in: each
 //! person's own volume, the output volume, and a soft limiter so loud
-//! moments don't crackle.
+//! moments don't crackle. Short chimes for joining, leaving, muting and
+//! deafening are mixed in over the call.
 
 use std::collections::{HashMap, VecDeque};
 
@@ -223,11 +224,73 @@ pub fn user_of(participant: &str) -> &str {
     }
 }
 
+/// A chime for something that happened in the call.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Cue {
+    /// We, or someone else, joined.
+    Joined,
+    /// We, or someone else, left.
+    Left,
+    Muted,
+    Unmuted,
+    Deafened,
+    Undeafened,
+}
+
+impl Cue {
+    /// Its notes: each one's pitch (Hz) and when it starts (ms).
+    fn notes(self) -> &'static [(f32, u32)] {
+        // Rising for coming in and turning on, falling for the opposite;
+        // deafening an octave lower than muting.
+        match self {
+            Self::Joined => &[(659.3, 0), (987.8, 90)],
+            Self::Left => &[(987.8, 0), (659.3, 90)],
+            Self::Unmuted => &[(880.0, 0), (1174.7, 60)],
+            Self::Muted => &[(1174.7, 0), (880.0, 60)],
+            Self::Undeafened => &[(440.0, 0), (587.3, 60)],
+            Self::Deafened => &[(587.3, 0), (440.0, 60)],
+        }
+    }
+
+    /// The chime's samples: soft bell-like notes that start and end at
+    /// silence, so they never click.
+    pub fn samples(self) -> Vec<i16> {
+        const ATTACK: f32 = 0.004;
+        const LENGTH: f32 = 0.22;
+        const LOUDNESS: f32 = 6_000.0;
+        let rate = RATE as f32;
+        let notes = self.notes();
+        let end = notes.iter().map(|&(_, ms)| ms).max().unwrap_or(0) as f32 / 1000.0 + LENGTH;
+        let mut out = vec![0f32; (end * rate) as usize];
+        for &(hz, ms) in notes {
+            let start = (ms as f32 / 1000.0 * rate) as usize;
+            for (i, sample) in out[start..].iter_mut().enumerate() {
+                let t = i as f32 / rate;
+                if t >= LENGTH {
+                    break;
+                }
+                let attack = (t / ATTACK).min(1.0);
+                // Dies away, then fades to nothing by the note's end.
+                let decay = (-t * 18.0).exp() * (1.0 - t / LENGTH);
+                let phase = std::f32::consts::TAU * hz * t;
+                // A touch of the octave makes it a chime, not a beep.
+                let tone = phase.sin() + 0.25 * (2.0 * phase).sin();
+                *sample += tone * attack * decay * LOUDNESS;
+            }
+        }
+        out.into_iter().map(|s| s as i16).collect()
+    }
+}
+
 /// Mixes everyone in the call into what the speakers play.
 #[derive(Debug)]
 pub struct Mixer {
     queues: HashMap<String, Queue>,
     people: HashMap<String, Person>,
+    /// Chimes still to play.
+    cues: Queue,
+    /// Chimes are played; off, [`Mixer::cue`] does nothing.
+    pub sounds: bool,
     /// Output volume, 0 to 2.
     pub volume: f32,
     /// Deafened: nothing is played.
@@ -239,6 +302,8 @@ impl Default for Mixer {
         Self {
             queues: HashMap::new(),
             people: HashMap::new(),
+            cues: Queue::new(),
+            sounds: true,
             volume: 1.0,
             deafened: false,
         }
@@ -264,6 +329,20 @@ impl Mixer {
         self.people.entry(user.to_owned()).or_default().muted = muted;
     }
 
+    /// Plays `cue` over the call, even deafened, as Discord does.
+    pub fn cue(&mut self, cue: Cue) {
+        if !self.sounds {
+            return;
+        }
+        let samples = cue.samples();
+        // Over whatever chime is still playing, not after it.
+        for (queued, s) in self.cues.iter_mut().zip(&samples) {
+            *queued = queued.saturating_add(*s);
+        }
+        let extra = samples.len().saturating_sub(self.cues.len());
+        self.cues.extend(&samples[samples.len() - extra..]);
+    }
+
     /// A participant left: forgets what they had queued.
     pub fn drain(&mut self, who: &str) {
         self.queues.remove(who);
@@ -281,9 +360,15 @@ impl Mixer {
             }
         }
         let volume = if self.deafened { 0.0 } else { self.volume };
+        let take = self.cues.len().min(FRAME);
+        let mut cues = [0f32; FRAME];
+        for (c, s) in cues.iter_mut().zip(self.cues.drain(..take)) {
+            *c = f32::from(s);
+        }
         let mut out = [0i16; FRAME];
-        for (o, s) in out.iter_mut().zip(sum) {
-            *o = soft_limit(s * volume) as i16;
+        for ((o, s), c) in out.iter_mut().zip(sum).zip(cues) {
+            // Chimes follow the output volume, deafened or not.
+            *o = soft_limit(s * volume + c * self.volume) as i16;
         }
         out
     }
@@ -432,6 +517,35 @@ mod tests {
             mixer.push("a", &[1; FRAME]);
         }
         assert_eq!(mixer.queues["a"].len(), MAX_QUEUED);
+    }
+
+    #[test]
+    fn chimes_start_and_end_at_silence() {
+        for cue in [Cue::Joined, Cue::Left, Cue::Muted, Cue::Unmuted, Cue::Deafened, Cue::Undeafened] {
+            let samples = cue.samples();
+            assert!(samples.len() > FRAME * 20, "{cue:?} is too short to hear");
+            assert!(samples[0].abs() < 100 && samples.last().unwrap().abs() < 100, "{cue:?} clicks");
+            let loudest = samples.iter().map(|s| s.unsigned_abs()).max().unwrap();
+            assert!((3_000..20_000).contains(&loudest), "{cue:?} peaks at {loudest}");
+        }
+        assert_ne!(Cue::Joined.samples(), Cue::Left.samples());
+    }
+
+    #[test]
+    fn chimes_play_over_the_call_even_deafened() {
+        let mut mixer = Mixer {
+            deafened: true,
+            ..Default::default()
+        };
+        mixer.push("@a:x:D", &[2_000; FRAME]);
+        mixer.cue(Cue::Deafened);
+        let heard: Vec<i16> = (0..30).flat_map(|_| mixer.mix()).collect();
+        assert!(heard.iter().any(|&s| s.abs() > 1_000));
+        assert_eq!(mixer.mix(), [0; FRAME], "the chime is over");
+
+        mixer.sounds = false;
+        mixer.cue(Cue::Joined);
+        assert_eq!(mixer.mix(), [0; FRAME]);
     }
 
     #[test]

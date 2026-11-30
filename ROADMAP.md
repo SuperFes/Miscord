@@ -478,7 +478,7 @@ Element Call's in the same rooms, encryption included.
       Synapse + LiveKit + lk-jwt-service in Docker for the tests;
       `examples/voice.rs` to try it from a terminal
   - [ ] Try it against a real Element Call
-  - [ ] Microphone and speakers on Android
+  - [x] Microphone and speakers on Android
 - [x] **Voice channels** on MatrixRTC: joining (`m.call.member`, the
       server's LiveKit focus, a token from its JWT service, a delayed leave
       for crashes), Element Call's per-member encryption keys. Clicking a
@@ -488,7 +488,8 @@ Element Call's in the same rooms, encryption included.
         mics
   - [x] Mute and deafen in the user panel, remembered; "Voice connected"
         above it with the channel, encryption and hanging up
-  - [ ] Join, leave and mute sounds
+  - [x] Join, leave, mute and deafen chimes (made in the mixer, so they
+        play on whatever plays the call, deafened too); off in Voice & Audio
   - [x] A voice channel's chat starts with its call: who's in it (speaking
         ones ringed) and Join, Switch here or Leave; on a phone, a call bar
         over every conversation with mute, deafen and hanging up

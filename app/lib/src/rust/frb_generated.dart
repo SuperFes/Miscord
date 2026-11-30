@@ -7531,7 +7531,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   VoiceSettings dco_decode_voice_settings(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 8) throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    if (arr.length != 9) throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
     return VoiceSettings(
       inputDevice: dco_decode_opt_String(arr[0]),
       outputDevice: dco_decode_opt_String(arr[1]),
@@ -7541,6 +7541,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       highPass: dco_decode_bool(arr[5]),
       autoSensitivity: dco_decode_bool(arr[6]),
       threshold: dco_decode_f_32(arr[7]),
+      sounds: dco_decode_bool(arr[8]),
     );
   }
 
@@ -10058,6 +10059,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_highPass = sse_decode_bool(deserializer);
     var var_autoSensitivity = sse_decode_bool(deserializer);
     var var_threshold = sse_decode_f_32(deserializer);
+    var var_sounds = sse_decode_bool(deserializer);
     return VoiceSettings(
       inputDevice: var_inputDevice,
       outputDevice: var_outputDevice,
@@ -10067,6 +10069,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       highPass: var_highPass,
       autoSensitivity: var_autoSensitivity,
       threshold: var_threshold,
+      sounds: var_sounds,
     );
   }
 
@@ -12215,6 +12218,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.highPass, serializer);
     sse_encode_bool(self.autoSensitivity, serializer);
     sse_encode_f_32(self.threshold, serializer);
+    sse_encode_bool(self.sounds, serializer);
   }
 
   @protected

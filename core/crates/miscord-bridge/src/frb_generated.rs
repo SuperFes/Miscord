@@ -12788,6 +12788,7 @@ impl SseDecode for crate::api::calls::VoiceSettings {
         let mut var_highPass = <bool>::sse_decode(deserializer);
         let mut var_autoSensitivity = <bool>::sse_decode(deserializer);
         let mut var_threshold = <f32>::sse_decode(deserializer);
+        let mut var_sounds = <bool>::sse_decode(deserializer);
         return crate::api::calls::VoiceSettings {
             input_device: var_inputDevice,
             output_device: var_outputDevice,
@@ -12797,6 +12798,7 @@ impl SseDecode for crate::api::calls::VoiceSettings {
             high_pass: var_highPass,
             auto_sensitivity: var_autoSensitivity,
             threshold: var_threshold,
+            sounds: var_sounds,
         };
     }
 }
@@ -15863,6 +15865,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::calls::VoiceSettings {
             self.high_pass.into_into_dart().into_dart(),
             self.auto_sensitivity.into_into_dart().into_dart(),
             self.threshold.into_into_dart().into_dart(),
+            self.sounds.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -18154,6 +18157,7 @@ impl SseEncode for crate::api::calls::VoiceSettings {
         <bool>::sse_encode(self.high_pass, serializer);
         <bool>::sse_encode(self.auto_sensitivity, serializer);
         <f32>::sse_encode(self.threshold, serializer);
+        <bool>::sse_encode(self.sounds, serializer);
     }
 }
 

@@ -25,6 +25,7 @@ class VoicePrefs {
     this.highPass = true,
     this.autoSensitivity = true,
     this.threshold = -50,
+    this.sounds = true,
   });
 
   /// Null for the system's default, which follows a headset plugged in.
@@ -39,6 +40,9 @@ class VoicePrefs {
   /// dBFS the microphone has to pass to count as speaking.
   final double threshold;
 
+  /// Chimes for joining, leaving, muting and deafening.
+  final bool sounds;
+
   VoiceSettings get settings => VoiceSettings(
     inputDevice: inputDevice,
     outputDevice: outputDevice,
@@ -48,6 +52,7 @@ class VoicePrefs {
     highPass: highPass,
     autoSensitivity: autoSensitivity,
     threshold: threshold,
+    sounds: sounds,
   );
 
   VoicePrefs copyWith({
@@ -59,6 +64,7 @@ class VoicePrefs {
     bool? highPass,
     bool? autoSensitivity,
     double? threshold,
+    bool? sounds,
   }) => VoicePrefs(
     inputDevice: inputDevice == null ? this.inputDevice : inputDevice(),
     outputDevice: outputDevice == null ? this.outputDevice : outputDevice(),
@@ -68,6 +74,7 @@ class VoicePrefs {
     highPass: highPass ?? this.highPass,
     autoSensitivity: autoSensitivity ?? this.autoSensitivity,
     threshold: threshold ?? this.threshold,
+    sounds: sounds ?? this.sounds,
   );
 
   Map<String, Object?> toJson() => {
@@ -79,6 +86,7 @@ class VoicePrefs {
     'high_pass': highPass,
     'auto_sensitivity': autoSensitivity,
     'threshold': threshold,
+    'sounds': sounds,
   };
 
   factory VoicePrefs.fromJson(Map<String, Object?> json) {
@@ -93,6 +101,7 @@ class VoicePrefs {
       highPass: json['high_pass'] as bool? ?? d.highPass,
       autoSensitivity: json['auto_sensitivity'] as bool? ?? d.autoSensitivity,
       threshold: number('threshold', d.threshold),
+      sounds: json['sounds'] as bool? ?? d.sounds,
     );
   }
 
