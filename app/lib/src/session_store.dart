@@ -67,6 +67,10 @@ class SessionStore {
 
   Future<void> save(rust.MiscordClient client) => _storage.write(key: _sessionKey, value: client.sessionJson());
 
+  /// Saves a session given as JSON, such as one signed back in after a soft
+  /// logout; [restore] opens it.
+  Future<void> saveJson(String session) => _storage.write(key: _sessionKey, value: session);
+
   Future<void> clear() => _storage.delete(key: _sessionKey);
 
   /// Deletes the local store, for a saved session that won't open.

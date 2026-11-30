@@ -14,6 +14,7 @@ import 'src/rust/api/client.dart';
 import 'src/rust/api/types.dart';
 import 'src/rust/frb_generated.dart';
 import 'src/screens/home_screen.dart';
+import 'src/screens/reauth_screen.dart';
 import 'src/screens/login_screen.dart';
 import 'src/session_store.dart';
 import 'src/theme.dart';
@@ -84,6 +85,22 @@ class _AuthGateState extends State<AuthGate> {
   /// Why the login screen is showing, when it isn't a fresh start.
   String? _notice;
 
+  /// A session the server soft-logged out, waiting for its password.
+  MiscordClient? _expired;
+
+  /// Signs [client] back in as the same device and opens the session anew.
+  Future<void> _reauthenticate(MiscordClient client, String password) async {
+    final session = await client.reauthenticate(password: password);
+    await _store.saveJson(session);
+    await _sessionSub?.cancel();
+    _sessionSub = null;
+    setState(() {
+      _expired = null;
+      _client = null;
+    });
+    await _restore();
+  }
+
   /// The saved session wouldn't open. It's kept, so a passing problem
   /// doesn't sign anyone out; they can try again or sign out.
   Object? _restoreError;
@@ -141,6 +158,9 @@ class _AuthGateState extends State<AuthGate> {
         // Browser sign-ins use short-lived tokens; the old ones stop working.
         case SessionEvent_TokensRefreshed():
           _store.save(client);
+        // The device is kept: signing back in carries on where it was.
+        case SessionEvent_SignedOut(softLogout: true) when client.signedInWithPassword():
+          setState(() => _expired = client);
         case SessionEvent_SignedOut():
           _logout(
             notice:
@@ -181,6 +201,16 @@ class _AuthGateState extends State<AuthGate> {
     }
     if (_restoreError case final error?) {
       return _RestoreFailed(error: error, onRetry: _restore, onSignOut: _forgetSession);
+    }
+    if (_expired case final expired?) {
+      return ReauthScreen(
+        userId: expired.userId() ?? '',
+        onPassword: (password) => _reauthenticate(expired, password),
+        onSignOut: () {
+          setState(() => _expired = null);
+          _logout();
+        },
+      );
     }
     final client = _client;
     if (client == null) {

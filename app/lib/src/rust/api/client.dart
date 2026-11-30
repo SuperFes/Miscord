@@ -235,6 +235,12 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Your display name and avatar.
   Future<Profile> profile();
 
+  /// After a soft logout, signs back in with `password` as the same device,
+  /// keeping this device's messages and keys. Returns the session to save
+  /// and [`restore`] from; once it succeeds this client stops and is done
+  /// with. A wrong password leaves it as it was, to try again.
+  Future<String> reauthenticate({required String password});
+
   /// Verify this session with the recovery key or passphrase.
   Future<void> recover({required String key});
 
@@ -394,6 +400,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Signs sessions out. Without a password this may come back asking for
   /// one, or with the account page to finish on.
   Future<SignOut> signOutDevices({required List<String> deviceIds, String? password});
+
+  /// Whether a soft logout can be answered with a password, rather than
+  /// signing in through the browser again.
+  bool signedInWithPassword();
 
   /// The DM with these people, created if needed (a group DM for several).
   /// Returns its room ID.

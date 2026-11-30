@@ -96,6 +96,29 @@ impl MiscordClient {
         Ok(self.session.session_json()?)
     }
 
+    /// Whether a soft logout can be answered with a password, rather than
+    /// signing in through the browser again.
+    #[frb(sync)]
+    pub fn signed_in_with_password(&self) -> bool {
+        self.session.signed_in_with_password()
+    }
+
+    /// After a soft logout, signs back in with `password` as the same device,
+    /// keeping this device's messages and keys. Returns the session to save
+    /// and [`restore`] from; once it succeeds this client stops and is done
+    /// with. A wrong password leaves it as it was, to try again.
+    pub async fn reauthenticate(&self, password: String) -> anyhow::Result<String> {
+        let session = self.session.clone();
+        let saved = on_runtime(async move { session.reauthenticate(&password).await }).await?;
+        let task = self.sync_task.lock().unwrap().take();
+        if let Some(task) = task {
+            task.abort();
+            let _ = task.await;
+        }
+        unregister(&self.session);
+        Ok(saved)
+    }
+
     /// Stream token refreshes (save [`MiscordClient::session_json`] again)
     /// and the server signing this session out.
     #[frb(sync)]

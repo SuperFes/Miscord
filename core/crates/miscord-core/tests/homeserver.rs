@@ -2600,3 +2600,27 @@ async fn bundled_previews_arrive_and_can_be_removed() {
     })
     .await;
 }
+
+/// After a soft logout the password signs the same device back in: the
+/// restored session has its ID and its encryption keys. A wrong password
+/// changes nothing.
+#[tokio::test(flavor = "multi_thread")]
+async fn signing_back_in_keeps_the_device() {
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "returner").await;
+    let dir = scratch_dir();
+    let (session, old_secret) = Session::login(&dir, &hs, &localpart(&owner), PASSWORD, None).await.unwrap();
+    assert!(session.signed_in_with_password());
+    let device = session.client().device_id().unwrap().to_owned();
+    let key = session.client().encryption().ed25519_key().await.expect("the device's key");
+
+    assert!(session.reauthenticate("not the password").await.is_err());
+    let secret = session.reauthenticate(PASSWORD).await.unwrap();
+    assert_ne!(secret, old_secret);
+    drop(session);
+
+    let session = Session::restore(&dir, &secret, None).await.unwrap();
+    assert_eq!(session.client().device_id(), Some(device.as_ref()));
+    assert_eq!(session.client().encryption().ed25519_key().await, Some(key));
+    session.client().whoami().await.expect("the new token works");
+}

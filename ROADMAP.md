@@ -143,7 +143,9 @@ What's missing before Miscord can replace another client for everyday chat.
       a server-side sign-out returns to the login screen
   - [x] Account management link (MAS's account page) in Settings, and
         sign-outs there for accounts on it
-  - [ ] Re-authenticating as the same device after a soft logout
+  - [x] Re-authenticating as the same device after a soft logout (password
+        sessions: messages, keys and verification stay; browser sign-ins
+        refresh their own tokens)
   - [ ] Legacy SSO (`m.login.sso`) for servers without OAuth, registration,
         login by QR code from another device (MSC4108)
 

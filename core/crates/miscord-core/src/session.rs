@@ -510,6 +510,44 @@ impl Session {
         Ok(serde_json::to_string(&StoredSession { homeserver: self.client.homeserver().to_string(), session, oauth })?)
     }
 
+    /// Whether a soft logout can be answered with a password: the session
+    /// signed in with one, not through the browser.
+    pub fn signed_in_with_password(&self) -> bool {
+        matches!(self.client.session(), Some(AuthSession::Matrix(_)))
+    }
+
+    /// After a soft logout, signs back in with `password` as this same
+    /// device, so its messages, keys and verification are kept. Returns the
+    /// session to save and restore from: this client keeps its old token.
+    pub async fn reauthenticate(&self, password: &str) -> Result<String> {
+        use matrix_sdk::authentication::matrix::MatrixSession;
+        use matrix_sdk::ruma::api::client::session::login::v3::{LoginInfo, Password, Request};
+        use matrix_sdk::ruma::api::client::uiaa::UserIdentifier;
+        use matrix_sdk::{SessionMeta, SessionTokens};
+        let Some(AuthSession::Matrix(old)) = self.client.session() else {
+            return Err(Error::OAuth("this session signs in through the browser".into()));
+        };
+        // This client can't sign in again; one with no store makes the request.
+        let asker = Client::builder().homeserver_url(self.client.homeserver()).build().await?;
+        let user = UserIdentifier::from(&old.meta.user_id);
+        let mut request = Request::new(LoginInfo::Password(Password::new(user, password.to_owned())));
+        request.device_id = Some(old.meta.device_id.clone());
+        request.refresh_token = old.tokens.refresh_token.is_some();
+        let response = asker.send(request).await?;
+        if response.device_id != old.meta.device_id || response.user_id != old.meta.user_id {
+            return Err(Error::Session(serde::de::Error::custom("the server signed in a different device")));
+        }
+        let session = MatrixSession {
+            meta: SessionMeta { user_id: response.user_id, device_id: response.device_id },
+            tokens: SessionTokens { access_token: response.access_token, refresh_token: response.refresh_token },
+        };
+        Ok(serde_json::to_string(&StoredSession {
+            homeserver: self.client.homeserver().to_string(),
+            session: Some(session),
+            oauth: None,
+        })?)
+    }
+
     /// Token refreshes and server-side sign-outs, as they happen.
     pub fn session_events(&self) -> impl Stream<Item = SessionEvent> + use<> {
         let rx = self.client.subscribe_to_session_changes();
