@@ -241,7 +241,11 @@ void main() {
           readBy: const [],
         ),
       );
+      tester.testTextInput.log.clear();
       await tester.pump();
+      // The field keeps the keyboard, so typing goes on at once.
+      expect(tester.testTextInput.log.map((c) => c.method), isNot(contains('TextInput.clearClient')));
+      expect(tester.testTextInput.hasAnyClients, isTrue);
       final field = tester.widget<TextField>(find.byType(TextField)).controller!;
       expect(field.text, 'ask @Mira in #general');
       await tester.enterText(find.byType(TextField), '${field.text} today');

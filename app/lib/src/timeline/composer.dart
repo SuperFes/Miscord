@@ -401,6 +401,9 @@ class _ComposerState extends State<Composer> {
                     ),
                   ),
                 Expanded(
+                  // Kept as the buttons around it come and go, as when an
+                  // edit starts: a new field would lose the keyboard.
+                  key: const ValueKey('field'),
                   child: Focus(
                     onKeyEvent: _onKey,
                     child: TextField(
