@@ -673,7 +673,27 @@ Element Call's in the same rooms, encryption included.
       diffs
 - [ ] Crash and error reporting that respects privacy (opt-in)
 
-## 7. Linked channels: for developers as much as gamers
+## Maybe later
+
+Ideas worth keeping that wait until the list above is shorter.
+
+- [ ] Native Sailfish OS port (Jolla Phone and Jolla's store; the Android
+      APK already runs through Jolla's Android support). About 4–6 weeks:
+      - A Flutter runner from the community Qt 5 one (flutter-sailfish),
+        with the engine rebuilt for each Flutter upgrade and bundled under
+        `/usr/share/harbour-miscord/lib`
+      - The Rust core for aarch64 Linux (OpenSSL 3 and sqlite are allowed)
+      - Sailfish versions of the plugins: Sailfish Secrets for the keyring,
+        nemonotifications, Qt Multimedia instead of libmpv for video,
+        Sailfish pickers for files, sharing and links
+      - No background permission in the store: notifications while open or
+        minimised, maybe periodic checks with keepalive
+      - Builds in Jolla's Docker SDK; OpenRepos/Chum first, then the store
+        (no Flutter app is known to have been accepted there yet)
+
+## After that: linked channels, for developers as much as gamers
+
+For once the sections above are done.
 
 Channels that bring in what's happening elsewhere: repos, feeds, game
 servers. Ideas from looking at Discord, Guilded (shut down Dec 2025, its
@@ -716,23 +736,5 @@ config in room state), which a Miscord homeserver would ship.
 - [ ] Later: linked roles (a bot checks a linked account, then gives the
       role), tournaments and brackets, forum channels (no MSC yet), a
       self-hosted unfurl proxy (saves rate limits and everyone's IP)
-
-## Maybe later
-
-Ideas worth keeping that wait until the list above is shorter.
-
-- [ ] Native Sailfish OS port (Jolla Phone and Jolla's store; the Android
-      APK already runs through Jolla's Android support). About 4–6 weeks:
-      - A Flutter runner from the community Qt 5 one (flutter-sailfish),
-        with the engine rebuilt for each Flutter upgrade and bundled under
-        `/usr/share/harbour-miscord/lib`
-      - The Rust core for aarch64 Linux (OpenSSL 3 and sqlite are allowed)
-      - Sailfish versions of the plugins: Sailfish Secrets for the keyring,
-        nemonotifications, Qt Multimedia instead of libmpv for video,
-        Sailfish pickers for files, sharing and links
-      - No background permission in the store: notifications while open or
-        minimised, maybe periodic checks with keepalive
-      - Builds in Jolla's Docker SDK; OpenRepos/Chum first, then the store
-        (no Flutter app is known to have been accepted there yet)
 
 [MSC4522]: https://github.com/matrix-org/matrix-spec-proposals/pull/4522
