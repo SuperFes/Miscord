@@ -118,6 +118,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Whether we may pin and unpin messages in a room.
   Future<bool> canPin({required String roomId});
 
+  /// Whether this session can vouch for our others: only one holding the
+  /// account's keys can, so matching emoji with it verifies them.
+  Future<bool> canVouch();
+
   /// A channel's permission overrides for roles, and whether we may change
   /// them.
   Future<ChannelOverrides> channelOverrides({required String channelId});

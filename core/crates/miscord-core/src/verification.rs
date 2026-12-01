@@ -15,7 +15,7 @@ use matrix_sdk::encryption::verification::{
     SasState, SasVerification, Verification as Flow, VerificationRequest, VerificationRequestState,
 };
 use tokio::sync::watch;
-use tracing::debug;
+use tracing::{debug, info};
 
 use crate::session::{Error, Result};
 
@@ -44,6 +44,7 @@ const START_GRACE: Duration = Duration::from_secs(3);
 /// One verification, from the request to done.
 #[derive(Clone)]
 pub struct Verification {
+    client: Client,
     request: VerificationRequest,
     sas: Arc<Mutex<Option<SasVerification>>>,
     /// Counts the comparisons followed, so a replaced one stops.
@@ -53,9 +54,10 @@ pub struct Verification {
 
 impl Verification {
     /// Follows `request` from where it is now.
-    pub(crate) fn follow(request: VerificationRequest) -> Self {
+    pub(crate) fn follow(client: &Client, request: VerificationRequest) -> Self {
         let first = if request.we_started() { Step::Waiting } else { Step::Incoming };
         let verification = Self {
+            client: client.clone(),
             request,
             sas: Arc::default(),
             generation: Arc::default(),
@@ -136,6 +138,21 @@ impl Verification {
                 }
                 continue;
             };
+            let flow = self.request.flow_id().to_owned();
+            match &now {
+                VerificationRequestState::Ready { other_device_data, .. } => info!(
+                    flow,
+                    other = %self.request.other_user_id(),
+                    other_device = %other_device_data.device_id(),
+                    we_started = self.request.we_started(),
+                    "verification ready"
+                ),
+                VerificationRequestState::Done => info!(flow, "verification done"),
+                VerificationRequestState::Cancelled(info) => {
+                    info!(flow, reason = info.reason(), by_us = info.cancelled_by_us(), "verification cancelled")
+                }
+                _ => {}
+            }
             match now {
                 VerificationRequestState::Created { .. } => self.set(Step::Waiting),
                 VerificationRequestState::Requested { .. } => {
@@ -225,6 +242,27 @@ impl Verification {
                     }
                     SasState::Confirmed => this.set(Step::Confirmed),
                     SasState::Done { .. } => {
+                        // Whether this side could vouch, which only a session
+                        // holding the account's keys can.
+                        let encryption = this.client.encryption();
+                        let keys = encryption.cross_signing_status().await;
+                        let other = sas.other_device();
+                        let other_trusted = matches!(
+                            encryption.get_device(other.user_id(), other.device_id()).await,
+                            Ok(Some(device)) if device.is_verified()
+                        );
+                        let ours_trusted = matches!(
+                            encryption.get_own_device().await,
+                            Ok(Some(device)) if device.is_cross_signed_by_owner()
+                        );
+                        info!(
+                            other_device = %other.device_id(),
+                            other_trusted,
+                            ours_trusted,
+                            self_signing_key = keys.as_ref().is_some_and(|k| k.has_self_signing),
+                            master_key = keys.as_ref().is_some_and(|k| k.has_master),
+                            "emoji matched"
+                        );
                         this.set(Step::Done);
                         break;
                     }
@@ -258,7 +296,7 @@ pub async fn verify_this_session(client: &Client) -> Result<Verification> {
         .map_err(|e| Error::Timeline(e.to_string()))?
         .ok_or_else(|| Error::Timeline("this account has no cross-signing yet".into()))?;
     let request = identity.request_verification_with_methods(emoji_only()).await.map_err(failed)?;
-    Ok(Verification::follow(request))
+    Ok(Verification::follow(client, request))
 }
 
 /// Asks `user_id` to verify with us, in our DM with them (made if there's
@@ -272,7 +310,7 @@ pub async fn verify_user(client: &Client, user_id: &str) -> Result<Verification>
         .map_err(|e| Error::Timeline(e.to_string()))?
         .ok_or_else(|| Error::Timeline("they haven't set up verification yet".into()))?;
     let request = identity.request_verification_with_methods(emoji_only()).await.map_err(failed)?;
-    Ok(Verification::follow(request))
+    Ok(Verification::follow(client, request))
 }
 
 /// Whether we've verified `user_id`; none when they have no cross-signing
@@ -293,7 +331,7 @@ pub async fn verify_device(client: &Client, device_id: &str) -> Result<Verificat
         .map_err(|e| Error::Timeline(e.to_string()))?
         .ok_or_else(|| Error::Timeline("no such session".into()))?;
     let request = device.request_verification_with_methods(emoji_only()).await.map_err(failed)?;
-    Ok(Verification::follow(request))
+    Ok(Verification::follow(client, request))
 }
 
 /// Hands every verification request sent to us to `incoming`: our other
@@ -308,7 +346,7 @@ pub fn receive(client: &Client, incoming: watch::Sender<Option<Verification>>) {
             if let Some(request) =
                 client.encryption().get_verification_request(&event.sender, &event.content.transaction_id).await
             {
-                incoming.send_replace(Some(Verification::follow(request)));
+                incoming.send_replace(Some(Verification::follow(&client, request)));
             }
         }
     });
@@ -328,7 +366,7 @@ pub fn receive(client: &Client, incoming: watch::Sender<Option<Verification>>) {
             if request.is_done() || request.is_cancelled() || request.is_passive() {
                 return;
             }
-            incoming.send_replace(Some(Verification::follow(request)));
+            incoming.send_replace(Some(Verification::follow(&client, request)));
         }
     });
 }

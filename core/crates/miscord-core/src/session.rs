@@ -25,7 +25,7 @@ use matrix_sdk_ui::room_list_service::State as RoomListState;
 use matrix_sdk_ui::sync_service::{State as ServiceState, SyncService};
 use serde::{Deserialize, Serialize};
 use tokio::sync::{OnceCell, broadcast, watch};
-use tracing::{debug, warn};
+use tracing::{debug, info, warn};
 
 use crate::model::members::MemberGroup;
 use crate::model::spaces::{NotifyLevel, RoomSnapshot};
@@ -1280,6 +1280,17 @@ impl Session {
         self.register_presence_handler();
         if !self.verification_handler.swap(true, Ordering::SeqCst) {
             crate::verification::receive(&self.client, self.verifications.clone());
+        }
+        // Whether this session can vouch for our others: only one holding
+        // the account's keys can.
+        if let Some(keys) = self.client.encryption().cross_signing_status().await {
+            info!(
+                master = keys.has_master,
+                self_signing = keys.has_self_signing,
+                user_signing = keys.has_user_signing,
+                device = ?self.client.device_id(),
+                "this session's cross-signing keys"
+            );
         }
         tokio::select! {
             result = self.sync_inner(&backoff, &on_state) => result,
@@ -2985,6 +2996,14 @@ impl Session {
                 std::future::ready(Some(*state))
             }),
         )
+    }
+
+    /// Whether this session can vouch for our others when verifying them:
+    /// it holds the account's self-signing key, as one set up here or
+    /// verified with the recovery key does, and one verified by emoji
+    /// doesn't.
+    pub async fn can_vouch(&self) -> bool {
+        self.client.encryption().cross_signing_status().await.is_some_and(|k| k.has_self_signing)
     }
 
     /// The account's sessions, this one first.

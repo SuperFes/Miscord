@@ -288,6 +288,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ? null
                 : displayName(request.otherUser(), _profiles.of(request.otherUser())?.displayName),
             person: !request.isSelfVerification(),
+            canVouch: request.isSelfVerification() ? widget.client.canVouch() : null,
           ),
         );
       });

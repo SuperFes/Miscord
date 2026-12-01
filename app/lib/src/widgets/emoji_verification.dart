@@ -38,7 +38,14 @@ class RustVerificationFlow implements VerificationFlow {
 /// Verifying a session by comparing emoji with another of ours, from the
 /// request to done. [flow] is still being asked for when it's outgoing.
 class EmojiVerificationDialog extends StatefulWidget {
-  const EmojiVerificationDialog({super.key, required this.flow, this.other, this.person = false, this.trusted});
+  const EmojiVerificationDialog({
+    super.key,
+    required this.flow,
+    this.other,
+    this.person = false,
+    this.trusted,
+    this.canVouch,
+  });
 
   final Future<VerificationFlow> flow;
 
@@ -53,6 +60,11 @@ class EmojiVerificationDialog extends StatefulWidget {
   /// being verified: matching emoji only makes it so if the other session
   /// holds the account's keys to vouch for it.
   final Stream<bool>? trusted;
+
+  /// When another of our sessions asks: whether this one can vouch for it,
+  /// holding the account's keys. One that can't says so rather than
+  /// matching emoji for nothing.
+  final Future<bool>? canVouch;
 
   /// How long trust has to arrive after a match before it's explained.
   static const trustWait = Duration(seconds: 15);
@@ -71,12 +83,18 @@ class _EmojiVerificationDialogState extends State<EmojiVerificationDialog> {
   /// After a match: this session became trusted, or didn't in time; none
   /// while waiting.
   bool? _trusted;
+
+  /// This session can vouch for the one asking; null until known.
+  bool? _canVouch;
   StreamSubscription<bool>? _trust;
   Timer? _trustTimer;
 
   @override
   void initState() {
     super.initState();
+    widget.canVouch?.then((can) {
+      if (mounted) setState(() => _canVouch = can);
+    }, onError: (Object e) => debugPrint('can vouch: $e'));
     widget.flow.then(
       (flow) {
         if (!mounted) {
@@ -161,6 +179,14 @@ class _EmojiVerificationDialogState extends State<EmojiVerificationDialog> {
                     'It\'s waiting for you.',
         ),
         [TextButton(onPressed: _close, child: const Text('Cancel'))],
+      ),
+      (_, VerificationStep_Incoming()) when !person && _canVouch == false => (
+        text(
+          'Another of your sessions asks to be verified, but this one can\'t vouch for it: it doesn\'t hold '
+          'your account\'s keys, so matching emoji here wouldn\'t verify it. Accept on a session verified with '
+          'your recovery key instead, or verify this one with the key first (Element calls it the Security Key).',
+        ),
+        [TextButton(onPressed: _busy ? null : () => _do((f) => f.cancel()), child: const Text('Decline'))],
       ),
       (_, VerificationStep_Incoming()) => (
         text(

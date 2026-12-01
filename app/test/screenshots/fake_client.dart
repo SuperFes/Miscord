@@ -1362,6 +1362,9 @@ class FakeClient implements MiscordClient {
   void setPersonVolume({required PersonVolume person}) {}
 
   @override
+  Future<bool> canVouch() async => true;
+
+  @override
   Future<void> setCallVoiceSettings({required VoiceSettings settings}) async {}
 
   /// Rooms whose call we joined.

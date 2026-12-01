@@ -36,7 +36,7 @@ const emoji = [
   VerificationEmoji(symbol: '⚓', name: 'Anchor'),
 ];
 
-Future<_FakeFlow> _open(WidgetTester tester, {Stream<bool>? trusted}) async {
+Future<_FakeFlow> _open(WidgetTester tester, {Stream<bool>? trusted, Future<bool>? canVouch}) async {
   final flow = _FakeFlow();
   await tester.pumpWidget(
     MaterialApp(
@@ -45,7 +45,8 @@ Future<_FakeFlow> _open(WidgetTester tester, {Stream<bool>? trusted}) async {
         builder: (context) => TextButton(
           onPressed: () => showDialog<void>(
             context: context,
-            builder: (_) => EmojiVerificationDialog(flow: Future.value(flow), other: 'Pixel', trusted: trusted),
+            builder: (_) =>
+                EmojiVerificationDialog(flow: Future.value(flow), other: 'Pixel', trusted: trusted, canVouch: canVouch),
           ),
           child: const Text('open'),
         ),
@@ -138,5 +139,19 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(waiting.log, ['cancel']);
+  });
+
+  testWidgets('a request this session can\'t vouch for says so, rather than matching emoji for nothing', (
+    tester,
+  ) async {
+    final flow = await _open(tester, canVouch: Future.value(false));
+    flow.controller.add(const VerificationStep.incoming());
+    await tester.pump();
+    await tester.pump();
+    expect(find.textContaining('can\'t vouch for it'), findsOneWidget);
+    expect(find.text('Accept'), findsNothing);
+    await tester.tap(find.text('Decline'));
+    await tester.pump();
+    expect(flow.log, ['cancel']);
   });
 }

@@ -122,6 +122,13 @@ impl SessionVerification {
 }
 
 impl MiscordClient {
+    /// Whether this session can vouch for our others: only one holding the
+    /// account's keys can, so matching emoji with it verifies them.
+    pub async fn can_vouch(&self) -> bool {
+        let session = self.session();
+        on_runtime(async move { session.can_vouch().await }).await
+    }
+
     /// Asks our other sessions to verify this one.
     pub async fn verify_this_session(&self) -> anyhow::Result<SessionVerification> {
         let session = self.session();
