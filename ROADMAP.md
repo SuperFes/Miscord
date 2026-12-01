@@ -480,6 +480,8 @@ gets as close as it can and says what's different.
         an optional reason, for those we outrank; out of the server and
         every category and channel we're in. Bans listed in server settings,
         to lift
+  - [x] Member search at the top of the member list, once there are 15 or
+        more: by name or Matrix ID
 - [x] **Invites**
   - [x] Invite people directly from the server menu; a matrix.to link to
         copy for servers anyone can join; join by a link or an address

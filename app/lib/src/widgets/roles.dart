@@ -221,8 +221,9 @@ class RoleBadge extends StatelessWidget {
   }
 }
 
-/// The right-hand column: a channel's members grouped by role.
-class MemberList extends StatelessWidget {
+/// The right-hand column: a channel's members grouped by role, with a
+/// search over them once there are enough to need one.
+class MemberList extends StatefulWidget {
   const MemberList({
     super.key,
     required this.groups,
@@ -258,17 +259,42 @@ class MemberList extends StatelessWidget {
   /// we may.
   final void Function(Member member, {required bool ban})? onRemove;
 
+  /// Members it takes before the list gets a search.
+  static const searchFrom = 15;
+
+  @override
+  State<MemberList> createState() => _MemberListState();
+}
+
+class _MemberListState extends State<MemberList> {
+  final _search = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final presence = PresenceScope.maybeOf(context);
-    final roles = this.roles;
-    final onSetRole = this.onSetRole;
+    final MemberList(:fill, :onMessage, :onShowProfile, :me, :roles, :onSetRole, :onRemove) = widget;
     final managing = roles != null && roles.canManage && onSetRole != null && roles.roles.any((r) => !r.everyone);
-    final groups = switch (this.groups) {
+    final all = switch (widget.groups) {
       final groups? when presence != null => splitByPresence(groups, presence),
       final groups => groups,
     };
+    final searchable = all != null && all.fold(0, (n, g) => n + g.members.length) >= MemberList.searchFrom;
+    final query = searchable ? _query.trim().toLowerCase() : '';
+    final groups = query.isEmpty
+        ? all
+        : [
+            for (final g in all!)
+              if (g.members.where((m) => matchesMember(m, query)).toList() case final found when found.isNotEmpty)
+                MemberGroup(name: g.name, color: g.color, members: found),
+          ];
     return Container(
       width: fill ? null : 248,
       margin: fill ? null : const EdgeInsets.fromLTRB(0, 8, 8, 8),
@@ -283,6 +309,41 @@ class MemberList extends StatelessWidget {
           : ListView(
               padding: const EdgeInsets.fromLTRB(8, 8, 8, 16),
               children: [
+                if (searchable)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+                    child: TextField(
+                      controller: _search,
+                      onChanged: (q) => setState(() => _query = q),
+                      style: TextStyle(color: c.text, fontSize: 14),
+                      decoration: InputDecoration(
+                        isDense: true,
+                        hintText: 'Search members',
+                        prefixIcon: Icon(Icons.search_rounded, size: 18, color: c.textMuted),
+                        prefixIconConstraints: const BoxConstraints(minWidth: 34),
+                        suffixIcon: _query.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'Clear',
+                                visualDensity: VisualDensity.compact,
+                                icon: Icon(Icons.close_rounded, size: 16, color: c.textMuted),
+                                onPressed: () => setState(() {
+                                  _search.clear();
+                                  _query = '';
+                                }),
+                              ),
+                      ),
+                    ),
+                  ),
+                if (query.isNotEmpty && groups.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 24, 8, 0),
+                    child: Text(
+                      'Nobody here goes by “${_query.trim()}”.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: c.textFaint, fontSize: 13),
+                    ),
+                  ),
                 for (final g in groups) ...[
                   Padding(
                     padding: const EdgeInsets.fromLTRB(8, 16, 8, 6),
@@ -300,18 +361,28 @@ class MemberList extends StatelessWidget {
                     _MemberRow(
                       member: m,
                       offline: presence?.of(m.userId)?.activity == Activity.offline,
-                      onMessage: m.userId == me || onMessage == null ? null : () => onMessage!(m),
-                      onShowProfile: onShowProfile == null ? null : (at) => onShowProfile!(m, at),
+                      onMessage: m.userId == me || onMessage == null ? null : () => onMessage(m),
+                      onShowProfile: onShowProfile == null ? null : (at) => onShowProfile(m, at),
                       roles: managing ? roles : null,
                       onSetRole: managing ? (role, has) => onSetRole(m, role, has) : null,
-                      onKick: m.canKick && onRemove != null ? () => onRemove!(m, ban: false) : null,
-                      onBan: m.canBan && onRemove != null ? () => onRemove!(m, ban: true) : null,
+                      onKick: m.canKick && onRemove != null ? () => onRemove(m, ban: false) : null,
+                      onBan: m.canBan && onRemove != null ? () => onRemove(m, ban: true) : null,
                     ),
                 ],
               ],
             ),
     );
   }
+}
+
+/// Whether [m] goes by [query] (lower case): in their name or Matrix ID,
+/// the server part only when it's asked for (everyone on a server shares
+/// it).
+bool matchesMember(Member m, String query) {
+  final id = m.userId.toLowerCase();
+  return m.name.toLowerCase().contains(query) ||
+      id.split(':').first.contains(query) ||
+      query.contains(':') && id.contains(query);
 }
 
 class _MemberRow extends StatefulWidget {
