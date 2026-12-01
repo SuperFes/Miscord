@@ -1,0 +1,193 @@
+//! Video in calls: cameras and screens others share, as RGBA frames for the
+//! platform's texture to draw. A video is only sent to us while something
+//! watches it, as Discord only streams what's on screen.
+
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+
+use futures_util::StreamExt;
+use livekit::prelude::{RemoteTrack, RemoteTrackPublication, RemoteVideoTrack, RoomEvent, TrackKind, TrackSource};
+use livekit::webrtc::prelude::{BoxVideoFrame, VideoFormatType, VideoRotation};
+use livekit::webrtc::video_frame::native::VideoFrameBufferExt;
+use livekit::webrtc::video_stream::native::NativeVideoStream;
+use tokio::sync::broadcast;
+use tokio::task::JoinHandle;
+
+use crate::calls::{Call, is_listener};
+
+/// A decoded frame: RGBA, 4 bytes a pixel, rows one after the other.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Frame {
+    pub width: u32,
+    pub height: u32,
+    /// Clockwise degrees to turn it to be upright, as a phone's camera sends
+    /// it: 0, 90, 180 or 270.
+    pub rotation: u32,
+    pub rgba: Vec<u8>,
+}
+
+impl std::fmt::Debug for Frame {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Frame({}x{}, {}°)", self.width, self.height, self.rotation)
+    }
+}
+
+impl Frame {
+    /// The pixel at `(x, y)`, as `[r, g, b, a]`.
+    pub fn pixel(&self, x: u32, y: u32) -> [u8; 4] {
+        let at = ((y * self.width + x) * 4) as usize;
+        self.rgba[at..at + 4].try_into().unwrap()
+    }
+}
+
+/// `frame` as RGBA.
+pub fn to_rgba(frame: &BoxVideoFrame) -> Frame {
+    let buffer = frame.buffer.as_ref();
+    let (width, height) = (buffer.width(), buffer.height());
+    let mut rgba = vec![0u8; (width * height * 4) as usize];
+    // libyuv names formats by the 32-bit word: its ABGR is R, G, B, A in memory.
+    buffer.to_i420().to_argb(VideoFormatType::ABGR, &mut rgba, width * 4, width as i32, height as i32);
+    let rotation = match frame.rotation {
+        VideoRotation::VideoRotation0 => 0,
+        VideoRotation::VideoRotation90 => 90,
+        VideoRotation::VideoRotation180 => 180,
+        VideoRotation::VideoRotation270 => 270,
+    };
+    Frame { width, height, rotation, rgba }
+}
+
+/// A camera or screen someone shares in a call.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Video {
+    /// Their participant, `@user:server:DEVICE`.
+    pub identity: String,
+    pub track_sid: String,
+    /// A screen, rather than a camera.
+    pub screen: bool,
+}
+
+/// How many watch each video, by track; the others are turned off at the
+/// server so they cost nothing.
+#[derive(Default, Clone)]
+pub(crate) struct Watched(Arc<Mutex<HashMap<String, usize>>>);
+
+impl Watched {
+    fn is_watched(&self, sid: &str) -> bool {
+        self.0.lock().unwrap().get(sid).is_some_and(|n| *n > 0)
+    }
+
+    fn add(&self, sid: &str) {
+        *self.0.lock().unwrap().entry(sid.to_owned()).or_default() += 1;
+    }
+
+    /// One fewer watching; true when nobody is left.
+    fn remove(&self, sid: &str) -> bool {
+        let mut watched = self.0.lock().unwrap();
+        let left = watched.get_mut(sid).map(|n| {
+            *n = n.saturating_sub(1);
+            *n
+        });
+        if left == Some(0) {
+            watched.remove(sid);
+        }
+        left.is_none_or(|n| n == 0)
+    }
+
+    /// A video just subscribed to: off unless it's watched.
+    pub(crate) fn subscribed(&self, publication: &RemoteTrackPublication) {
+        if publication.kind() == TrackKind::Video && !self.is_watched(&publication.sid().to_string()) {
+            publication.set_enabled(false);
+        }
+    }
+}
+
+/// Watching a video: frames go to the callback until this is dropped.
+pub struct Watching {
+    sid: String,
+    watched: Watched,
+    publication: Arc<Mutex<Option<RemoteTrackPublication>>>,
+    task: JoinHandle<()>,
+}
+
+impl Drop for Watching {
+    fn drop(&mut self) {
+        self.task.abort();
+        if self.watched.remove(&self.sid)
+            && let Some(publication) = self.publication.lock().unwrap().as_ref()
+        {
+            publication.set_enabled(false);
+        }
+    }
+}
+
+impl Call {
+    /// The cameras and screens shared in the call now, but for muted ones.
+    pub fn videos(&self) -> Vec<Video> {
+        let mut videos: Vec<Video> = self
+            .livekit()
+            .remote_participants()
+            .values()
+            .filter(|p| !is_listener(&p.identity().0))
+            .flat_map(|p| {
+                let identity = p.identity().0;
+                p.track_publications()
+                    .into_values()
+                    .filter(|t| t.kind() == TrackKind::Video && !t.is_muted())
+                    .map(move |t| Video {
+                        identity: identity.clone(),
+                        track_sid: t.sid().to_string(),
+                        screen: t.source() == TrackSource::Screenshare,
+                    })
+            })
+            .collect();
+        videos.sort_by(|a, b| (&a.identity, a.screen, &a.track_sid).cmp(&(&b.identity, b.screen, &b.track_sid)));
+        videos
+    }
+
+    /// Watches the video `track_sid`, handing every frame to `on_frame`
+    /// until the [`Watching`] is dropped.
+    pub fn watch_video(&self, track_sid: &str, mut on_frame: impl FnMut(Frame) + Send + 'static) -> Watching {
+        let watched = self.watched.clone();
+        watched.add(track_sid);
+        let publication = Arc::new(Mutex::new(None));
+        let found = publication.clone();
+        let mut events = self.events();
+        let livekit_participants = self.livekit().remote_participants();
+        let sid = track_sid.to_owned();
+        let task = tokio::spawn(async move {
+            let lookup = |participants: &HashMap<_, livekit::prelude::RemoteParticipant>| {
+                participants
+                    .values()
+                    .flat_map(|p| p.track_publications().into_values())
+                    .find(|t| t.sid().to_string() == sid)
+            };
+            let mut track: Option<RemoteVideoTrack> = None;
+            if let Some(publication) = lookup(&livekit_participants) {
+                publication.set_enabled(true);
+                if let Some(RemoteTrack::Video(t)) = publication.track() {
+                    track = Some(t);
+                }
+                *found.lock().unwrap() = Some(publication);
+            }
+            // Not subscribed yet: wait for it.
+            while track.is_none() {
+                match events.recv().await {
+                    Ok(RoomEvent::TrackSubscribed { track: RemoteTrack::Video(t), publication, .. })
+                        if publication.sid().to_string() == sid =>
+                    {
+                        publication.set_enabled(true);
+                        *found.lock().unwrap() = Some(publication);
+                        track = Some(t);
+                    }
+                    Ok(_) | Err(broadcast::error::RecvError::Lagged(_)) => {}
+                    Err(broadcast::error::RecvError::Closed) => return,
+                }
+            }
+            let mut stream = NativeVideoStream::new(track.unwrap().rtc_track());
+            while let Some(frame) = stream.next().await {
+                on_frame(to_rgba(&frame));
+            }
+        });
+        Watching { sid: track_sid.to_owned(), watched, publication, task }
+    }
+}

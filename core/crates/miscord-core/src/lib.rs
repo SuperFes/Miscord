@@ -14,6 +14,7 @@ pub mod audio_devices;
 #[path = "audio_devices_android.rs"]
 pub mod audio_devices;
 pub mod auth;
+pub mod call_video;
 pub mod calls;
 pub mod compose;
 pub mod audit;

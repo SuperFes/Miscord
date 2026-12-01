@@ -708,6 +708,8 @@ pub struct Call {
     delay_id: Option<String>,
     tasks: Vec<JoinHandle<()>>,
     key_handler: Option<matrix_sdk::event_handler::EventHandlerHandle>,
+    /// Videos something is watching; the rest are off.
+    pub(crate) watched: crate::call_video::Watched,
 }
 
 impl Call {
@@ -798,11 +800,16 @@ impl Call {
             let mut tasks = Vec::new();
             // Everyone interested (the app, the speakers) hears every event.
             let (sender, _) = broadcast::channel(256);
+            let watched = crate::call_video::Watched::default();
             {
                 let sender = sender.clone();
+                let watched = watched.clone();
                 let mut events = events;
                 tasks.push(tokio::spawn(async move {
                     while let Some(event) = events.recv().await {
+                        if let RoomEvent::TrackSubscribed { publication, .. } = &event {
+                            watched.subscribed(publication);
+                        }
                         let _ = sender.send(event);
                     }
                 }));
@@ -875,6 +882,7 @@ impl Call {
                 delay_id,
                 tasks,
                 key_handler,
+                watched,
             })
         }
         .await;

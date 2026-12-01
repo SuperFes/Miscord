@@ -3126,6 +3126,133 @@ async fn leaving_an_encrypted_call_changes_the_key() {
     call_b.leave().await.unwrap();
 }
 
+/// A camera shared in an encrypted call reaches the others as RGBA frames,
+/// and only while they watch it.
+#[tokio::test(flavor = "multi_thread")]
+async fn video_in_a_call_is_seen_while_watched() {
+    use livekit::options::TrackPublishOptions;
+    use livekit::prelude::{LocalTrack, LocalVideoTrack, TrackSource};
+    use livekit::webrtc::prelude::{I420Buffer, VideoFrame, VideoRotation};
+    use livekit::webrtc::video_source::native::NativeVideoSource;
+    use livekit::webrtc::video_source::{RtcVideoSource, VideoResolution};
+    use matrix_sdk::ruma::events::room::encryption::RoomEncryptionEventContent;
+    use miscord_core::calls::{self, Call};
+
+    let hs = homeserver_or_skip!();
+    let alice = register(&hs, "camera").await;
+    let bob = register(&hs, "viewer").await;
+    let room_id = create_room(&alice, "video", false, &[bob.user_id().unwrap().to_owned()]).await;
+    bob.join_room_by_id(&room_id).await.unwrap();
+    let alices = alice.get_room(&room_id).unwrap();
+    alices.send_state_event(RoomEncryptionEventContent::with_recommended_defaults()).await.unwrap();
+    {
+        use matrix_sdk::ruma::api::client::state::get_state_event_for_key::v3::Request;
+        use matrix_sdk::ruma::events::StateEventType;
+        let request = Request::new(room_id.clone(), StateEventType::RoomPowerLevels, String::new());
+        let current = alice.send(request).await.unwrap();
+        let mut levels: serde_json::Value = serde_json::from_str(current.event_or_content.get()).unwrap();
+        levels["events"][calls::MEMBER_EVENT] = 0.into();
+        alices.send_state_event_raw("m.room.power_levels", "", levels).await.unwrap();
+    }
+    let a = start(&hs, &localpart(&alice), &scratch_dir(), false).await;
+    let b = start(&hs, &localpart(&bob), &scratch_dir(), false).await;
+    for s in [&a, &b] {
+        wait_for(s, "the room", |list| list.orphans.iter().any(|r| r.room_id == room_id.as_str())).await;
+    }
+    let room = |s: &Session| s.client().get_room(&room_id).unwrap();
+    tokio::time::timeout(WAIT, async {
+        while !room(&a).latest_encryption_state().await.unwrap().is_encrypted()
+            || !room(&b).latest_encryption_state().await.unwrap().is_encrypted()
+        {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("both see the room encrypted");
+    let call_a = Call::join(&room(&a)).await.unwrap();
+    let call_b = Call::join(&room(&b)).await.unwrap();
+    assert!(call_a.encrypted() && call_b.encrypted());
+
+    // Alice's camera: solid red, 320×240.
+    let source = NativeVideoSource::new(VideoResolution { width: 320, height: 240 }, false);
+    let track = LocalVideoTrack::create_video_track("camera", RtcVideoSource::Native(source.clone()));
+    let options = TrackPublishOptions { source: TrackSource::Camera, ..Default::default() };
+    call_a.livekit().local_participant().publish_track(LocalTrack::Video(track), options).await.unwrap();
+    let filming = tokio::spawn(async move {
+        loop {
+            let mut buffer = I420Buffer::new(320, 240);
+            let (y, u, v) = buffer.data_mut();
+            // BT.601 red.
+            y.fill(81);
+            u.fill(90);
+            v.fill(240);
+            source.capture_frame(&VideoFrame::new(VideoRotation::VideoRotation0, buffer));
+            tokio::time::sleep(Duration::from_millis(66)).await;
+        }
+    });
+
+    let video = tokio::time::timeout(WAIT, async {
+        loop {
+            if let Some(video) = call_b.videos().into_iter().next() {
+                return video;
+            }
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("bob sees alice's camera");
+    assert!(!video.screen);
+    assert_eq!(video.identity, calls::identity(alice.user_id().unwrap().as_str(), a.client().device_id().unwrap().as_str()));
+
+    let publication = || {
+        call_b
+            .livekit()
+            .remote_participants()
+            .values()
+            .flat_map(|p| p.track_publications().into_values())
+            .find(|t| t.sid().to_string() == video.track_sid)
+            .unwrap()
+    };
+    tokio::time::timeout(WAIT, async {
+        while !publication().is_subscribed() {
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+    })
+    .await
+    .expect("subscribed");
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(!publication().is_enabled(), "off until watched");
+
+    let (frames, mut seen) = tokio::sync::mpsc::unbounded_channel();
+    let watching = call_b.watch_video(&video.track_sid, move |frame| {
+        let _ = frames.send(frame);
+    });
+    // Encrypted frames that weren't decrypted decode to garbage, if at all:
+    // red means they were.
+    let frame = tokio::time::timeout(Duration::from_secs(30), async {
+        loop {
+            let frame = seen.recv().await.expect("frames");
+            let [r, g, b, a] = frame.pixel(frame.width / 2, frame.height / 2);
+            if r > 200 && g < 60 && b < 60 && a == 255 {
+                return frame;
+            }
+        }
+    })
+    .await
+    .expect("bob sees red");
+    assert!(frame.width > 0 && frame.rgba.len() == (frame.width * frame.height * 4) as usize);
+    assert_eq!(frame.rotation, 0);
+
+    // Not watched: turned off at the server.
+    assert!(publication().is_enabled());
+    drop(watching);
+    assert!(!publication().is_enabled());
+
+    filming.abort();
+    call_a.leave().await.unwrap();
+    call_b.leave().await.unwrap();
+}
+
 /// Someone not in an encrypted call still sees who's speaking in it, as
 /// Discord's sidebar shows, without showing up in it or hearing it.
 #[tokio::test(flavor = "multi_thread")]
