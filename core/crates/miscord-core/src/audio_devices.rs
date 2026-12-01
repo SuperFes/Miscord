@@ -458,7 +458,7 @@ impl Heard {
         while self.stream.readable_size().is_some_and(|n| n > 0) {
             match self.stream.peek() {
                 Ok(pulse::stream::PeekResult::Data(bytes)) => {
-                    self.queue.extend(bytes.chunks_exact(2).map(|b| i16::from_ne_bytes([b[0], b[1]])));
+                    self.queue.extend(bytes.as_chunks::<2>().0.iter().map(|b| i16::from_ne_bytes(*b)));
                 }
                 Ok(pulse::stream::PeekResult::Hole(_)) => {}
                 Ok(pulse::stream::PeekResult::Empty) | Err(_) => break,

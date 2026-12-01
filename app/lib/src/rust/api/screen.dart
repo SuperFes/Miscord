@@ -10,19 +10,27 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'screen.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `eq`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`
+
+/// The apps playing sound, to share one's with the screen; none where
+/// that can't be done.
+Future<List<SoundApp>> soundApps() =>
+    RustLib.instance.api.crateApiScreenSoundApps();
 
 /// Starts capturing the screen, in place of any being captured. On
 /// Wayland the desktop asks what to share first. `events` hears when it
 /// starts and ends; on Android the app captures and this does nothing.
-Stream<ScreenEvent> captureScreen() => RustLib.instance.api.crateApiScreenCaptureScreen();
+Stream<ScreenEvent> captureScreen() =>
+    RustLib.instance.api.crateApiScreenCaptureScreen();
 
 /// Stops capturing the screen.
-void stopCapturingScreen() => RustLib.instance.api.crateApiScreenStopCapturingScreen();
+void stopCapturingScreen() =>
+    RustLib.instance.api.crateApiScreenStopCapturingScreen();
 
 /// Shows what we're sharing on `view`, replacing what it showed. `sizes`
 /// hears its frames' size whenever it changes.
-Stream<VideoSize> showScreen({required BigInt view}) => RustLib.instance.api.crateApiScreenShowScreen(view: view);
+Stream<VideoSize> showScreen({required BigInt view}) =>
+    RustLib.instance.api.crateApiScreenShowScreen(view: view);
 
 @freezed
 sealed class ScreenEvent with _$ScreenEvent {
@@ -35,5 +43,36 @@ sealed class ScreenEvent with _$ScreenEvent {
   const factory ScreenEvent.ended() = ScreenEvent_Ended;
 
   /// It couldn't start.
-  const factory ScreenEvent.failed({required String reason}) = ScreenEvent_Failed;
+  const factory ScreenEvent.failed({required String reason}) =
+      ScreenEvent_Failed;
+}
+
+@freezed
+sealed class ScreenSound with _$ScreenSound {
+  const ScreenSound._();
+
+  const factory ScreenSound.none() = ScreenSound_None;
+
+  /// Every app's but ours.
+  const factory ScreenSound.everything() = ScreenSound_Everything;
+
+  /// One app's, by [SoundApp::name].
+  const factory ScreenSound.app({required String name}) = ScreenSound_App;
+}
+
+/// An app playing sound, which can be shared with the screen.
+class SoundApp {
+  final String name;
+
+  const SoundApp({required this.name});
+
+  @override
+  int get hashCode => name.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SoundApp &&
+          runtimeType == other.runtimeType &&
+          name == other.name;
 }

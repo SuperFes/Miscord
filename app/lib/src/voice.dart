@@ -13,7 +13,15 @@ import 'rust/api/calls.dart';
 import 'rust/api/camera.dart' as camera;
 import 'rust/api/camera.dart' show CameraDevice;
 import 'rust/api/screen.dart' as screen;
-import 'rust/api/screen.dart' show ScreenEvent, ScreenEvent_Started, ScreenEvent_Ended, ScreenEvent_Failed;
+import 'rust/api/screen.dart'
+    show
+        ScreenEvent,
+        ScreenEvent_Started,
+        ScreenEvent_Ended,
+        ScreenEvent_Failed,
+        ScreenSound,
+        ScreenSound_None,
+        SoundApp;
 import 'rust/api/client.dart';
 
 const _prefsKey = 'voice.settings';
@@ -219,6 +227,13 @@ abstract interface class VoiceBackend {
   /// Shares the screen in the call we're in, or takes it out.
   Future<void> setScreen(bool on);
 
+  /// The apps playing sound, whose sound can go with the screen; none
+  /// where that can't be done.
+  Future<List<SoundApp>> soundApps();
+
+  /// Sends [sound] with the shared screen, in place of any.
+  Future<void> setScreenSound(ScreenSound sound);
+
   /// Who's speaking in the calls [listenTo] watches, which we're not in.
   Stream<List<RoomCall>> watchSpeakers();
   Future<void> listenTo(List<String> roomIds);
@@ -306,6 +321,12 @@ class RustVoiceBackend implements VoiceBackend {
 
   @override
   Future<void> setScreen(bool on) => client.setScreen(sharing: on);
+
+  @override
+  Future<List<SoundApp>> soundApps() => screen.soundApps();
+
+  @override
+  Future<void> setScreenSound(ScreenSound sound) => client.setScreenSound(sound: sound);
 
   @override
   Stream<List<RoomCall>> watchSpeakers() => client.watchCallSpeakers();
@@ -868,10 +889,29 @@ class Voice extends ChangeNotifier {
   /// Why the screen couldn't be shared.
   String? get screenError => _screenError;
 
+  ScreenSound _screenSound = const ScreenSound.none();
+  String? _screenSoundError;
+
+  /// Whose sound goes with our screen.
+  ScreenSound get screenSound => _screenSound;
+
+  /// Why its sound couldn't go with it; the screen is shared all the same.
+  String? get screenSoundError => _screenSoundError;
+
+  /// Apps whose sound can go with the screen, as it's shared on Linux.
+  Future<List<SoundApp>> soundApps() async {
+    try {
+      return await _backend.soundApps();
+    } catch (e) {
+      debugPrint('sound apps: $e');
+      return const [];
+    }
+  }
+
   /// Shares our screen in the call or stops, as Discord's Share Your
-  /// Screen. On Wayland and Android it's picked first; turned down, it's
-  /// simply not shared.
-  Future<void> setScreen(bool on) async {
+  /// Screen, with [sound]. On Wayland and Android it's picked first;
+  /// turned down, it's simply not shared.
+  Future<void> setScreen(bool on, {ScreenSound sound = const ScreenSound.none()}) async {
     if (on == _screenOn || (on && roomId == null)) return;
     if (!on) {
       _screenOff();
@@ -880,6 +920,8 @@ class Voice extends ChangeNotifier {
     }
     _screenOn = true;
     _screenError = null;
+    _screenSound = sound;
+    _screenSoundError = null;
     final share = ++_screens;
     notifyListeners();
     _screenSub = _backend.captureScreen().listen((event) async {
@@ -891,12 +933,14 @@ class Voice extends ChangeNotifier {
           try {
             await _backend.setScreen(true);
             // Stopped while it was being shared.
-            if (share != _screens) await _unshare();
+            if (share != _screens) return await _unshare();
           } catch (e) {
             if (share != _screens) return;
             _screenError = _reason(e);
             _screenOff();
+            return;
           }
+          if (sound is! ScreenSound_None) await _sendSound(share, sound);
         case ScreenEvent_Ended():
           _screenOff();
           await _unshare();
@@ -905,6 +949,17 @@ class Voice extends ChangeNotifier {
           _screenOff();
       }
     });
+  }
+
+  Future<void> _sendSound(int share, ScreenSound sound) async {
+    try {
+      await _backend.setScreenSound(sound);
+      if (share != _screens) await _unshare();
+    } catch (e) {
+      if (share != _screens) return;
+      _screenSoundError = _reason(e);
+      notifyListeners();
+    }
   }
 
   Future<void> _unshare() async {

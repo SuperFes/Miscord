@@ -68,6 +68,17 @@ class _FakeBackend implements VoiceBackend {
   Future<void> setScreen(bool on) async => log.add('share screen $on');
 
   @override
+  Future<List<SoundApp>> soundApps() async => [SoundApp(name: 'Music player')];
+
+  @override
+  Future<void> setScreenSound(ScreenSound sound) async {
+    log.add('screen sound $sound');
+    if (soundFails case final reason?) throw AnyhowException(reason);
+  }
+
+  String? soundFails;
+
+  @override
   Stream<List<RoomCall>> watchSpeakers() => speakers.stream;
 
   @override
@@ -547,6 +558,48 @@ void main() {
     await voice.setCamera(true);
     expect(voice.cameraOn, isTrue);
     expect(voice.cameraError, isNull);
+  });
+
+  test('an app\'s sound goes with the screen once it\'s shared; without it, the screen still is', () async {
+    final backend = _FakeBackend();
+    final voice = Voice(backend, ownId: '@me:x');
+    voice.join('!a');
+    backend.states['!a']!.add(_connected('!a'));
+    await pumpEventQueue();
+    expect(await voice.soundApps(), [SoundApp(name: 'Music player')]);
+    backend.log.clear();
+
+    const music = ScreenSound.app(name: 'Music player');
+    await voice.setScreen(true, sound: music);
+    expect(backend.log, ['capture screen'], reason: 'nothing to send it with yet');
+    backend.screen!.add(const ScreenEvent.started());
+    await pumpEventQueue();
+    expect(backend.log, ['capture screen', 'share screen true', 'screen sound $music']);
+    expect(voice.screenSound, music);
+
+    // Stopping takes the sound along with the screen.
+    await voice.setScreen(false);
+    expect(backend.log.last, 'share screen false');
+
+    // Its sound can't be had: the screen is shared regardless, and says why.
+    backend
+      ..soundFails = 'audio: no sound server'
+      ..log.clear();
+    await voice.setScreen(true, sound: const ScreenSound.everything());
+    backend.screen!.add(const ScreenEvent.started());
+    await pumpEventQueue();
+    expect(voice.screenOn, isTrue);
+    expect(voice.screenSoundError, 'audio: no sound server');
+    expect(backend.log, isNot(contains('share screen false')));
+
+    // Without sound: none is asked for.
+    await voice.setScreen(false);
+    backend.log.clear();
+    await voice.setScreen(true);
+    backend.screen!.add(const ScreenEvent.started());
+    await pumpEventQueue();
+    expect(backend.log, ['capture screen', 'share screen true']);
+    expect(voice.screenSoundError, isNull);
   });
 
   test('the screen is shared once picked, and stops when the desktop stops it or the call ends', () async {

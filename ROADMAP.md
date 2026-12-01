@@ -642,7 +642,13 @@ Element Call's in the same rooms, encryption included.
           phone
     - [ ] Windows and macOS (WebRTC's capturer is there; video textures
           aren't yet)
-  - [ ] An app's sound along with its screen (PipeWire)
+  - [x] An app's sound along with its screen, on Linux: the screen
+        button asks whose first (none, everything but Miscord's, or one
+        of the apps playing), each of its streams recorded on its own
+        through PulseAudio / PipeWire, so the call is never sent back;
+        sent as the screen's own sound, played apart from the voice
+    - [ ] Android (AudioPlaybackCapture, with MediaProjection)
+    - [ ] Its own volume, and only heard while watching, as Discord's
 - [x] **Calls in DMs**: 1:1 and group calls, ringing (MatrixRTC call
       notifications), call buttons in the DM header
   - [x] Ringing: MSC4075 out and in, an incoming-call card over every

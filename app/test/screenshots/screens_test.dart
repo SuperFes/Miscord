@@ -1403,6 +1403,12 @@ class _NoVoice implements VoiceBackend {
   Future<void> setScreen(bool on) async {}
 
   @override
+  Future<List<SoundApp>> soundApps() async => const [];
+
+  @override
+  Future<void> setScreenSound(ScreenSound sound) async {}
+
+  @override
   Stream<VideoSize> showVideo(BigInt view, String trackSid) => const Stream.empty();
 
   @override

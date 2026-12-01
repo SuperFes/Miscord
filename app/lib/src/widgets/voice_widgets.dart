@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../profiles.dart';
 import '../rust/api/calls.dart';
+import '../rust/api/screen.dart' show ScreenSound, SoundApp;
 import '../theme.dart';
 import '../voice.dart';
 import 'avatar.dart';
@@ -412,34 +415,85 @@ class CameraButton extends StatelessWidget {
 }
 
 /// Shares our screen in the call or stops, as Discord's Share Your Screen;
-/// says why when it couldn't.
-class ScreenButton extends StatelessWidget {
+/// says why when it couldn't. Where an app's sound can go with it, as on
+/// Linux, it first asks whose: none, everything's but ours, or one app's.
+class ScreenButton extends StatefulWidget {
   const ScreenButton({super.key, required this.voice});
 
   final Voice voice;
 
   @override
+  State<ScreenButton> createState() => _ScreenButtonState();
+}
+
+class _ScreenButtonState extends State<ScreenButton> {
+  final _menu = MenuController();
+  List<SoundApp> _apps = const [];
+
+  Future<void> _pressed() async {
+    final voice = widget.voice;
+    if (voice.screenOn || !Platform.isLinux) return voice.setScreen(!voice.screenOn);
+    if (_menu.isOpen) return _menu.close();
+    final apps = await voice.soundApps();
+    if (!mounted) return;
+    setState(() => _apps = apps);
+    _menu.open();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final voice = widget.voice;
     final on = voice.screenOn;
     final error = voice.screenError;
-    return IconButton(
-      tooltip: on
-          ? 'Stop sharing your screen'
-          : error != null
-          ? 'Couldn\'t share your screen: $error'
-          : 'Share your screen',
-      visualDensity: VisualDensity.compact,
-      isSelected: on,
-      onPressed: () => voice.setScreen(!on),
-      icon: Icon(
-        on ? Icons.stop_screen_share_rounded : Icons.screen_share_rounded,
-        size: 20,
-        color: on
-            ? c.online
+    final soundError = voice.screenSoundError;
+    Widget item(IconData icon, String label, ScreenSound sound) => MenuItemButton(
+      leadingIcon: Icon(icon, size: 18, color: c.textMuted),
+      style: MenuItemButton.styleFrom(minimumSize: const Size(220, 36)),
+      onPressed: () => voice.setScreen(true, sound: sound),
+      child: Text(
+        label,
+        style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+      ),
+    );
+    return MenuAnchor(
+      controller: _menu,
+      alignmentOffset: const Offset(0, 4),
+      menuChildren: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
+          child: Text(
+            'SHARE YOUR SCREEN',
+            style: TextStyle(color: c.textMuted, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.4),
+          ),
+        ),
+        item(Icons.volume_off_rounded, 'Without sound', const ScreenSound.none()),
+        item(Icons.volume_up_rounded, 'With all sound', const ScreenSound.everything()),
+        if (_apps.isNotEmpty) const Divider(height: 8),
+        for (final app in _apps) item(Icons.music_note_rounded, 'With ${app.name}', ScreenSound.app(name: app.name)),
+      ],
+      child: IconButton(
+        tooltip: on
+            ? soundError != null
+                  ? 'Stop sharing your screen (its sound couldn\'t be shared: $soundError)'
+                  : 'Stop sharing your screen'
             : error != null
-            ? c.warning
-            : c.textMuted,
+            ? 'Couldn\'t share your screen: $error'
+            : 'Share your screen',
+        visualDensity: VisualDensity.compact,
+        isSelected: on,
+        onPressed: _pressed,
+        icon: Icon(
+          on ? Icons.stop_screen_share_rounded : Icons.screen_share_rounded,
+          size: 20,
+          color: on
+              ? soundError != null
+                    ? c.warning
+                    : c.online
+              : error != null
+              ? c.warning
+              : c.textMuted,
+        ),
       ),
     );
   }

@@ -3362,6 +3362,134 @@ async fn a_screen_is_shared_beside_the_camera() {
     call_b.leave().await.unwrap();
 }
 
+/// An app's sound with a shared screen: the others get it as the screen's
+/// sound, apart from any voice, and it goes when it's stopped. Recorded
+/// from a PulseAudio of its own (`MISCORD_TEST_PULSE`), never the desktop's.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_apps_sound_goes_with_the_screen() {
+    use futures_util::StreamExt;
+    use libpulse_binding::sample::{Format, Spec};
+    use libpulse_binding::stream::Direction;
+    use libpulse_simple_binding::Simple;
+    use livekit::prelude::{RemoteTrack, RoomEvent, TrackSource};
+    use livekit::webrtc::audio_stream::native::NativeAudioStream;
+    use miscord_core::audio::{FRAME, RATE};
+    use miscord_core::audio_devices::AppSound;
+    use miscord_core::calls::{self, Call};
+
+    let hs = homeserver_or_skip!();
+    let Ok(pulse) = std::env::var("MISCORD_TEST_PULSE") else {
+        return println!("MISCORD_TEST_PULSE isn't set");
+    };
+    // Where the app's sound is recorded from.
+    unsafe { std::env::set_var("PULSE_SERVER", &pulse) };
+    let alice = register(&hs, "dj").await;
+    let bob = register(&hs, "listener").await;
+    let room_id = create_room(&alice, "music", false, &[bob.user_id().unwrap().to_owned()]).await;
+    bob.join_room_by_id(&room_id).await.unwrap();
+    {
+        use matrix_sdk::ruma::api::client::state::get_state_event_for_key::v3::Request;
+        use matrix_sdk::ruma::events::StateEventType;
+        let request = Request::new(room_id.clone(), StateEventType::RoomPowerLevels, String::new());
+        let current = alice.send(request).await.unwrap();
+        let mut levels: serde_json::Value = serde_json::from_str(current.event_or_content.get()).unwrap();
+        levels["events"][calls::MEMBER_EVENT] = 0.into();
+        let alices = alice.get_room(&room_id).unwrap();
+        alices.send_state_event_raw("m.room.power_levels", "", levels).await.unwrap();
+    }
+    let a = start(&hs, &localpart(&alice), &scratch_dir(), false).await;
+    let b = start(&hs, &localpart(&bob), &scratch_dir(), false).await;
+    for s in [&a, &b] {
+        wait_for(s, "the room", |list| list.orphans.iter().any(|r| r.room_id == room_id.as_str())).await;
+    }
+    let room = |s: &Session| s.client().get_room(&room_id).unwrap();
+    let call_a = Call::join(&room(&a)).await.unwrap();
+    let call_b = Call::join(&room(&b)).await.unwrap();
+    let mut events = call_b.events();
+
+    // A music player playing 440 Hz.
+    let playing = Arc::new(std::sync::atomic::AtomicBool::new(true));
+    let player = {
+        let (pulse, playing) = (pulse.clone(), playing.clone());
+        std::thread::spawn(move || {
+            let spec = Spec { format: Format::S16NE, channels: 1, rate: RATE };
+            let simple = Simple::new(Some(&pulse), "Music player", Direction::Playback, None, "Music", &spec, None, None)
+                .unwrap();
+            let mut at = 0usize;
+            while playing.load(std::sync::atomic::Ordering::SeqCst) {
+                let bytes: Vec<u8> = (0..FRAME)
+                    .flat_map(|i| {
+                        let t = (at + i) as f32 / RATE as f32;
+                        (((std::f32::consts::TAU * 440.0 * t).sin() * 8000.0) as i16).to_ne_bytes()
+                    })
+                    .collect();
+                at += FRAME;
+                simple.write(&bytes).unwrap();
+            }
+        })
+    };
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    call_a.share_screen_sound(Some(AppSound::App("Music player".into()))).await.unwrap();
+
+    let track = tokio::time::timeout(WAIT, async {
+        loop {
+            if let Ok(RoomEvent::TrackSubscribed { track: RemoteTrack::Audio(track), publication, .. }) =
+                events.recv().await
+            {
+                if publication.source() == TrackSource::ScreenshareAudio {
+                    return track;
+                }
+            }
+        }
+    })
+    .await
+    .expect("bob gets alice's screen's sound");
+    // Strong at 440 Hz once it's flowing, as a Goertzel filter hears it.
+    let strength = |samples: &[i16]| {
+        let (mut re, mut im) = (0f32, 0f32);
+        for (i, s) in samples.iter().enumerate() {
+            let phase = std::f32::consts::TAU * 440.0 * i as f32 / RATE as f32;
+            re += f32::from(*s) * phase.cos();
+            im += f32::from(*s) * phase.sin();
+        }
+        2.0 * (re * re + im * im).sqrt() / samples.len() as f32 / f32::from(i16::MAX)
+    };
+    let mut stream = NativeAudioStream::new(track.rtc_track(), RATE as i32, 1);
+    tokio::time::timeout(Duration::from_secs(30), async {
+        let mut heard = Vec::new();
+        while let Some(frame) = stream.next().await {
+            heard.extend_from_slice(&frame.data);
+            if heard.len() >= RATE as usize / 5 {
+                if strength(&heard) > 0.1 {
+                    return;
+                }
+                heard.clear();
+            }
+        }
+        panic!("the sound stopped");
+    })
+    .await
+    .expect("bob hears the music");
+
+    call_a.stop_screen_sound().await;
+    tokio::time::timeout(WAIT, async {
+        loop {
+            if let Ok(RoomEvent::TrackUnpublished { publication, .. }) = events.recv().await {
+                if publication.source() == TrackSource::ScreenshareAudio {
+                    return;
+                }
+            }
+        }
+    })
+    .await
+    .expect("and it goes when stopped");
+
+    playing.store(false, std::sync::atomic::Ordering::SeqCst);
+    player.join().unwrap();
+    call_a.leave().await.unwrap();
+    call_b.leave().await.unwrap();
+}
+
 /// Our camera, sent from its feed: the others see it, and see it go when
 /// it's turned off.
 #[tokio::test(flavor = "multi_thread")]
@@ -4003,7 +4131,7 @@ async fn a_new_session_is_verified_by_another_client() {
     let syncing = other.clone();
     tokio::spawn(async move { syncing.sync(SyncSettings::new()).await });
 
-    let new = start(&hs, &name, &scratch_dir(), false).await;
+    let new = start(&hs, &name, &scratch_dir(), true).await;
     let device = other.device_id().unwrap().to_owned();
     tokio::time::timeout(WAIT, async {
         while new.client().encryption().get_device(other.user_id().unwrap(), &device).await.unwrap().is_none() {

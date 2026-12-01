@@ -25,6 +25,39 @@ pub enum ScreenEvent {
     Failed { reason: String },
 }
 
+/// An app playing sound, which can be shared with the screen.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SoundApp {
+    pub name: String,
+}
+
+/// Whose sound goes with the screen.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ScreenSound {
+    None,
+    /// Every app's but ours.
+    Everything,
+    /// One app's, by [SoundApp::name].
+    App { name: String },
+}
+
+/// The apps playing sound, to share one's with the screen; none where
+/// that can't be done.
+pub fn sound_apps() -> Vec<SoundApp> {
+    #[cfg(target_os = "linux")]
+    {
+        match miscord_core::audio_devices::playing_apps() {
+            Ok(apps) => apps.into_iter().map(|a| SoundApp { name: a.name }).collect(),
+            Err(e) => {
+                tracing::debug!("no apps' sound: {e}");
+                Vec::new()
+            }
+        }
+    }
+    #[cfg(not(target_os = "linux"))]
+    Vec::new()
+}
+
 /// Capturing, on Linux, with the number it was started as: frames go to
 /// [SCREEN] until it's dropped.
 #[cfg(target_os = "linux")]

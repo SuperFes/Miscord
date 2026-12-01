@@ -626,6 +626,38 @@ impl MiscordClient {
                 call.share_screen(&crate::video::SCREEN).await?;
             } else {
                 call.stop_screen().await;
+                call.stop_screen_sound().await;
+            }
+            anyhow::Ok(())
+        })
+        .await
+    }
+
+    /// Sends `sound` with our screen in the call, in place of any sent;
+    /// only on Linux for now.
+    pub async fn set_screen_sound(&self, sound: crate::api::screen::ScreenSound) -> anyhow::Result<()> {
+        let call = match ACTIVE.lock().unwrap().as_ref() {
+            Some(active) => active.call.clone(),
+            None => anyhow::bail!("Not in a call"),
+        };
+        on_runtime(async move {
+            #[cfg(target_os = "linux")]
+            {
+                use crate::api::screen::ScreenSound;
+                use miscord_core::audio_devices::AppSound;
+                let which = match sound {
+                    ScreenSound::None => None,
+                    ScreenSound::Everything => Some(AppSound::Everything),
+                    ScreenSound::App { name } => Some(AppSound::App(name)),
+                };
+                call.share_screen_sound(which).await?;
+            }
+            #[cfg(not(target_os = "linux"))]
+            {
+                call.stop_screen_sound().await;
+                if sound != crate::api::screen::ScreenSound::None {
+                    anyhow::bail!("Sound can't be shared on this device yet");
+                }
             }
             anyhow::Ok(())
         })
