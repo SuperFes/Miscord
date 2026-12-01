@@ -4415,6 +4415,36 @@ async fn new_channel_shows(sliding: bool) {
     eprintln!("sliding {sliding}: made in {made:?}, seen by the other after {:?}", started.elapsed());
 }
 
+/// A private channel opened to the server shows for its members soon,
+/// though nothing about it reaches them: the server's rooms are asked
+/// about again while some are left out.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_channel_opened_up_shows_for_everyone_soon() {
+    use miscord_core::servers::{Access, ChannelKind};
+
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "opener").await;
+    let member = register(&hs, "waiter").await;
+    let a = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let b = start(&hs, &localpart(&member), &scratch_dir(), true).await;
+    let server = a.create_server("Lodge", None, Access::Link, true).await.unwrap();
+    b.join_server(&server, &[]).await.unwrap();
+    wait_for(&b, "the server", |list| list.servers.iter().any(|s| s.space_id == server)).await;
+
+    let channel = a.create_channel(&server, None, "back-room", ChannelKind::Text, true).await.unwrap();
+    // Linked to, but hidden from the member.
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    let shown = |list: &ServerList| {
+        list.servers.iter().filter(|s| s.space_id == server).flat_map(|s| s.all_channels()).any(|c| c.room_id == channel)
+    };
+    assert!(!shown(&b.servers().borrow()), "a private channel shows");
+
+    let started = std::time::Instant::now();
+    a.set_private(&server, &channel, false, &[]).await.unwrap();
+    wait_for(&b, "the opened channel", |list| shown(list)).await;
+    eprintln!("seen after {:?}", started.elapsed());
+}
+
 /// Notifications for encrypted messages say what they say, the key waited
 /// for when it comes after the message, under either kind of sync.
 #[tokio::test(flavor = "multi_thread")]

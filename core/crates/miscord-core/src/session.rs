@@ -359,6 +359,32 @@ struct Hierarchy {
     rooms: Vec<RoomSnapshot>,
     /// It listed every room we may see, so others are hidden from us.
     complete: bool,
+    /// Rooms the server links to that it didn't describe: private ones,
+    /// or ones it didn't know of yet, as a new channel on another
+    /// homeserver, or one just opened to us. Asked about again, by
+    /// [`HIERARCHY_RETRIES`], the last of them over and over.
+    missing: bool,
+    fetched: std::time::Instant,
+    tries: usize,
+}
+
+/// How long to wait before asking again about a server whose hierarchy
+/// left rooms out: soon after it changed, then now and then for good.
+const HIERARCHY_RETRIES: [Duration; 6] = [
+    Duration::from_secs(2),
+    Duration::from_secs(5),
+    Duration::from_secs(15),
+    Duration::from_secs(30),
+    Duration::from_secs(60),
+    Duration::from_secs(300),
+];
+
+impl Hierarchy {
+    /// Whether to ask again about `server`, now `signature`.
+    fn stale(&self, signature: &[String]) -> bool {
+        self.signature != signature
+            || self.missing && self.fetched.elapsed() >= HIERARCHY_RETRIES[self.tries.min(HIERARCHY_RETRIES.len() - 1)]
+    }
 }
 
 /// Every room and category ID in a server, to notice when it changes.
@@ -974,6 +1000,19 @@ impl Session {
             .await;
     }
 
+    /// Asks again about servers whose rooms weren't all described, when
+    /// their wait is up, rather than at the next sync, which on a quiet
+    /// account is half a minute away.
+    async fn retry_hierarchies(&self) {
+        loop {
+            tokio::time::sleep(Duration::from_secs(1)).await;
+            let due = self.hierarchy.lock().unwrap().values().any(|h| h.stale(&h.signature));
+            if due {
+                self.refresh_servers().await;
+            }
+        }
+    }
+
     fn hierarchy_rooms(&self) -> Vec<RoomSnapshot> {
         self.hierarchy.lock().unwrap().values().flat_map(|h| h.rooms.iter().cloned()).collect()
     }
@@ -1035,17 +1074,24 @@ impl Session {
             all.servers
                 .iter()
                 .map(|s| (s.space_id.clone(), signature(s)))
-                .filter(|(id, sig)| cache.get(id).is_none_or(|h| &h.signature != sig))
+                .filter(|(id, sig)| cache.get(id).is_none_or(|h| h.stale(sig)))
                 .collect()
         };
         if !stale.is_empty() {
+            let known: BTreeSet<&str> = local.iter().map(|r| r.room_id.as_str()).collect();
             for (space_id, sig) in &stale {
                 let (rooms, complete) = hierarchy(&self.client, space_id).await.unwrap_or_else(|e| {
                     warn!(%space_id, "space hierarchy unavailable: {e}");
                     (Vec::new(), false)
                 });
-                let entry = Hierarchy { signature: sig.clone(), rooms, complete };
-                self.hierarchy.lock().unwrap().insert(space_id.clone(), entry);
+                let described: BTreeSet<&str> = rooms.iter().map(|r| r.room_id.as_str()).collect();
+                let missing = sig.iter().any(|id| !known.contains(id.as_str()) && !described.contains(id.as_str()));
+                let mut cache = self.hierarchy.lock().unwrap();
+                // Asked again about the same rooms: the next wait is longer.
+                let tries = cache.get(space_id).filter(|h| &h.signature == sig).map_or(0, |h| h.tries + 1);
+                let entry =
+                    Hierarchy { signature: sig.clone(), rooms, complete, missing, fetched: std::time::Instant::now(), tries };
+                cache.insert(space_id.clone(), entry);
             }
             all = build_list(local.clone(), &self.hierarchy_rooms(), &BTreeSet::new());
             // Record the room set as it looks with the hierarchy merged in, so
@@ -1384,6 +1430,13 @@ impl Session {
     /// list at once, a room's latest event is worked out after the sync
     /// response that brought it, and marking a room read updates it.
     async fn follow_room_updates(&self) {
+        tokio::select! {
+            () = self.room_updates() => {}
+            () = self.retry_hierarchies() => {}
+        }
+    }
+
+    async fn room_updates(&self) {
         let mut updates = self.client.room_info_notable_update_receiver();
         loop {
             match updates.recv().await {
