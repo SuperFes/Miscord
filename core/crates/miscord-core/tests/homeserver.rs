@@ -4379,3 +4379,38 @@ async fn members_can_be_timed_out() {
     let levels = state_content(session.client(), channel.room_id(), "m.room.power_levels").await;
     assert!(levels["users"].get(loud_id.as_str()).is_none(), "back to the default: {levels}");
 }
+
+/// A channel someone else creates shows up for the rest of the server by
+/// itself, soon after, with its name, under either kind of sync.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_new_channel_shows_for_everyone_soon() {
+    for sliding in [true, false] {
+        new_channel_shows(sliding).await;
+    }
+}
+
+async fn new_channel_shows(sliding: bool) {
+    use miscord_core::servers::{Access, ChannelKind};
+
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "builder").await;
+    let member = register(&hs, "visitor").await;
+    let a = start(&hs, &localpart(&owner), &scratch_dir(), sliding).await;
+    let b = start(&hs, &localpart(&member), &scratch_dir(), sliding).await;
+    let server = a.create_server("Workshop", None, Access::Link, true).await.unwrap();
+    b.join_server(&server, &[]).await.unwrap();
+    wait_for(&b, "the server", |list| list.servers.iter().any(|s| s.space_id == server)).await;
+
+    let started = std::time::Instant::now();
+    let channel = a.create_channel(&server, None, "brand-new", ChannelKind::Text, false).await.unwrap();
+    let made = started.elapsed();
+    wait_for(&b, "the new channel", |list| {
+        list.servers
+            .iter()
+            .filter(|s| s.space_id == server)
+            .flat_map(|s| s.all_channels())
+            .any(|c| c.room_id == channel && c.name.as_deref() == Some("brand-new"))
+    })
+    .await;
+    eprintln!("sliding {sliding}: made in {made:?}, seen by the other after {:?}", started.elapsed());
+}
