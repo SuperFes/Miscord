@@ -8,7 +8,6 @@ import 'package:miscord/src/rust/api/types.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/timeline/autocomplete.dart';
 import 'package:miscord/src/timeline/composer.dart';
-import 'package:miscord/src/timeline/mentions.dart';
 import 'package:miscord/src/timeline/timeline_controller.dart';
 
 final _unread = Unread(notifications: BigInt.zero, highlights: BigInt.zero, hasUnread: false);
@@ -136,18 +135,6 @@ void main() {
     final channel = PickedMention.channel(_channels[0]);
     expect(channel.text, '#miscord-dev');
     expect(channel.href, 'https://matrix.to/#/!dev:example.org?via=example.org');
-  });
-
-  test('mentions are read from HTML bodies', () {
-    expect(
-      htmlMentions(
-        '<a href="https://matrix.to/#/@mira:example.org">Mira</a>: see '
-        '<a href="https://matrix.to/#/%23dev%3Aexample.org?via=x">#dev &amp; co</a> '
-        '<a href="https://example.org">site</a>',
-      ),
-      [(text: 'Mira', target: '@mira:example.org'), (text: '#dev & co', target: '#dev:example.org')],
-    );
-    expect(htmlMentions(null), isEmpty);
   });
 
   group('composer', () {

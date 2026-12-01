@@ -221,6 +221,44 @@ void main() {
     );
   });
 
+  test('an edit starts from the message as it would have been typed', () {
+    final edit = editableText(
+      body: 'ask Mira in #dev & co about [Spoiler]',
+      html:
+          'ask <a href="https://matrix.to/#/@mira:example.org">Mira</a> in '
+          '<a href="https://matrix.to/#/%23dev%3Aexample.org?via=x">#dev &amp; co</a> about '
+          '<span data-mx-spoiler><strong>the end</strong></span>, see <a href="https://example.org">site</a> '
+          'or https://example.org/raw, <u>under</u> <del>gone</del> <code>x()</code> '
+          '<img data-mx-emoticon src="mxc://x/cat" alt=":cat:"> @room',
+    );
+    expect(
+      edit.text,
+      'ask @Mira in #dev & co about ||**the end**||, see [site](https://example.org) '
+      'or https://example.org/raw, __under__ ~~gone~~ `x()` :cat: @room',
+    );
+    expect(edit.mentions, {
+      '@Mira': 'https://matrix.to/#/@mira:example.org',
+      '#dev & co': 'https://matrix.to/#/%23dev:example.org',
+    });
+  });
+
+  test('an edit keeps blocks, and text that only looks like Markdown', () {
+    expect(
+      editableText(
+        body: '',
+        html:
+            '<h2>Plan</h2><blockquote><p>quoted</p></blockquote><ol start="3"><li>three<ul><li>inner</li></ul></li>'
+            '<li>four</li></ol><pre><code class="language-rust">fn main() {}\n</code></pre><p>one<br>two</p>',
+      ).text,
+      '## Plan\n\n> quoted\n\n3. three\n   - inner\n4. four\n\n```rust\nfn main() {}\n```\n\none\ntwo',
+    );
+    expect(
+      editableText(body: '', html: r'*not bold* snake_case_name C:\path').text,
+      r'\*not bold\* snake_case_name C:\path',
+    );
+    expect(editableText(body: 'plain\nlines').text, 'plain\nlines');
+  });
+
   testWidgets('a message is drawn from its HTML, not its plain body', (tester) async {
     await _open(tester, _FormattedClient('Release notes: bold move', '<h1>Release notes</h1><p><u>bold</u> move</p>'));
     expect(find.text('Release notes: bold move'), findsNothing);

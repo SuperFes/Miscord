@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/links.dart';
 import 'package:miscord/src/theme.dart';
-import 'package:miscord/src/timeline/mentions.dart';
 import 'package:miscord/src/timeline/open_link.dart';
 
 /// The text of each link found in [text].
@@ -152,13 +151,6 @@ void main() {
     );
     expect(previewUrls('see the docs', extra: ['https://docs.example', 'mailto:a@b.org']), ['https://docs.example']);
     expect(previewUrls('<https://quiet.example>', extra: ['https://quiet.example']), isEmpty);
-  });
-
-  test('HTML bodies: matrix: mentions and masked links', () {
-    const html =
-        '<a href="matrix:u/mira:example.org">Mira</a>, read <a href=\'https://docs.example/x?a=1&amp;b=2\'>the docs</a> '
-        'and <a href="https://matrix.to/#/!r:example.org/%24ev">this message</a>';
-    expect(htmlMentions(html), [(text: 'Mira', target: '@mira:example.org')]);
   });
 
   group('opening links', () {

@@ -62,16 +62,4 @@ void main() {
     final items = formatMenuItems(controller);
     expect([for (final i in items) i.label], ['Bold', 'Italic', 'Underline', 'Strikethrough', 'Code', 'Spoiler']);
   });
-
-  test('an edit gets its spoilers back as typed', () {
-    expect(
-      spoilersBack(
-        'Alice [Spoiler] in the movie, [Spoiler]',
-        'Alice <span data-mx-spoiler>lived &amp; died</span> in the movie, '
-            '<span data-mx-spoiler><strong>the end</strong></span>',
-      ),
-      'Alice ||lived & died|| in the movie, ||**the end**||',
-    );
-    expect(spoilersBack('a [Spoiler] someone typed', null), 'a [Spoiler] someone typed');
-  });
 }

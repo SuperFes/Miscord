@@ -11,11 +11,10 @@ import '../spelling.dart';
 import '../theme.dart';
 import '../widgets/avatar.dart';
 import '../widgets/emoji_picker.dart';
-import '../links.dart' show matrixToUrl;
 import 'autocomplete.dart';
 import 'emotes.dart';
 import 'formatting.dart';
-import 'mentions.dart' show htmlMentions;
+import 'message_body.dart' show editableText;
 import 'timeline_controller.dart';
 import 'uploads.dart';
 
@@ -216,21 +215,6 @@ class _ComposerState extends State<Composer> {
     _focus.requestFocus();
   }
 
-  /// [body] as typed: the HTML body's mentions back as `@name` and
-  /// `#channel`, picked again so they stay links when the edit is sent.
-  String _withMentions(String body, String? html) {
-    var text = body;
-    for (final m in htmlMentions(html)) {
-      final sigil = m.target.startsWith('@') ? '@' : '#';
-      final typed = m.text.startsWith(sigil) ? m.text : '$sigil${m.text}';
-      final at = RegExp('(?<![\\w@#])${RegExp.escape(m.text)}(?![\\w])').firstMatch(text);
-      if (at == null) continue;
-      text = text.replaceRange(at.start, at.end, typed);
-      _mentions.add(PickedMention(typed, matrixToUrl(m.target)));
-    }
-    return text;
-  }
-
   /// Replaces [start]..[end] of the text and puts the cursor after it.
   void _replace(int start, int end, String with_) {
     final text = _text.text.replaceRange(start, end, with_);
@@ -245,10 +229,12 @@ class _ComposerState extends State<Composer> {
     if (editing != _lastEditing) {
       // Entering edit mode loads the message; leaving it clears the box.
       if (editing != null) {
-        final body = switch (editing.content) {
-          EntryContent_Text(:final body, :final html) => _withMentions(spoilersBack(body, html), html),
-          _ => '',
+        final (text: body, :mentions) = switch (editing.content) {
+          EntryContent_Text(:final body, :final html) => editableText(body: body, html: html),
+          _ => (text: '', mentions: const <String, String>{}),
         };
+        // Picked again, so they stay links when the edit is sent.
+        _mentions.addAll([for (final m in mentions.entries) PickedMention(m.key, m.value)]);
         _text.value = TextEditingValue(
           text: body,
           selection: TextSelection.collapsed(offset: body.length),

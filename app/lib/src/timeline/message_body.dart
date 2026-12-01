@@ -573,3 +573,153 @@ class FormattingBuilder extends MarkdownElementBuilder {
 
 /// The tags [FormattingBuilder] draws.
 const formattingTags = ['u', 'color', 'sup', 'sub', 'spoiler'];
+
+/// A message as it would have been typed, for editing: its text back as
+/// Markdown, from the same nodes it's drawn from, and the mentions in it
+/// (what's typed for each → its `matrix.to` link), so they go out as links
+/// again. What Markdown can't say (colours, superscript) is left as text.
+({String text, Map<String, String> mentions}) editableText({required String body, String? html}) {
+  final writer = _MarkdownWriter();
+  final text = writer.blocks(messageDoc(body: body, html: html).blocks);
+  return (text: text, mentions: writer.mentions);
+}
+
+class _MarkdownWriter {
+  final mentions = <String, String>{};
+
+  String blocks(List<md.Node> nodes, {bool tight = false}) =>
+      [for (final n in nodes) block(n)].where((b) => b.isNotEmpty).join(tight ? '\n' : '\n\n');
+
+  String block(md.Node n) {
+    if (n is! md.Element) return inline([n]);
+    final children = n.children ?? const <md.Node>[];
+    switch (n.tag) {
+      case 'p':
+        return inline(children);
+      case 'h1' || 'h2' || 'h3' || 'h4' || 'h5' || 'h6':
+        return '${'#' * int.parse(n.tag.substring(1))} ${inline(children)}';
+      case 'blockquote':
+        return blocks(children).split('\n').map((l) => l.isEmpty ? '>' : '> $l').join('\n');
+      case 'pre':
+        final code = children.whereType<md.Element>().firstOrNull;
+        final language = (code?.attributes['class'] ?? '').replaceFirst('language-', '');
+        final text = n.textContent;
+        final fence = '`' * _longestRun(text, '`').clamp(2, 100) + '`';
+        return '$fence$language\n$text\n$fence';
+      case 'ul' || 'ol':
+        var number = int.tryParse(n.attributes['start'] ?? '') ?? 1;
+        return [
+          for (final item in children.whereType<md.Element>()) _item(item, n.tag == 'ol' ? '${number++}. ' : '- '),
+        ].join('\n');
+      case 'hr':
+        return '---';
+      case 'table':
+        final rows = [
+          for (final part in children.whereType<md.Element>())
+            for (final tr in (part.children ?? const <md.Node>[]).whereType<md.Element>())
+              [
+                for (final cell in (tr.children ?? const <md.Node>[]))
+                  inline((cell as md.Element).children ?? const []),
+              ],
+        ];
+        if (rows.isEmpty) return '';
+        String row(List<String> cells) => '| ${cells.map((c) => c.replaceAll('|', r'\|')).join(' | ')} |';
+        return [
+          row(rows.first),
+          row([for (final _ in rows.first) '---']),
+          ...rows.skip(1).map(row),
+        ].join('\n');
+      default:
+        return inline(children);
+    }
+  }
+
+  /// A list item, its lines after the first indented under its [marker].
+  String _item(md.Element li, String marker) {
+    final children = li.children ?? const <md.Node>[];
+    final parts = <String>[];
+    var run = <md.Node>[];
+    void flush() {
+      if (run.isNotEmpty) parts.add(inline(run));
+      run = [];
+    }
+
+    for (final c in children) {
+      if (c is md.Element && const {'ul', 'ol', 'p', 'pre', 'blockquote', 'table', 'hr'}.contains(c.tag)) {
+        flush();
+        parts.add(block(c));
+      } else {
+        run.add(c);
+      }
+    }
+    flush();
+    final indent = ' ' * marker.length;
+    return marker + parts.join('\n').split('\n').join('\n$indent');
+  }
+
+  String inline(List<md.Node> nodes) => [for (final n in nodes) _inline(n)].join();
+
+  String _inline(md.Node n) {
+    if (n is md.Text) return _escape(n.text);
+    if (n is! md.Element) return '';
+    final children = n.children ?? const <md.Node>[];
+    String around(String marker) => '$marker${inline(children)}$marker';
+    switch (n.tag) {
+      case 'br':
+        return '\n';
+      case 'strong':
+        return around('**');
+      case 'em':
+        return around('*');
+      case 'del':
+        return around('~~');
+      case 'u':
+        return around('__');
+      case 'spoiler':
+        return around('||');
+      case 'code':
+        final text = n.textContent;
+        final ticks = '`' * (_longestRun(text, '`') + 1);
+        return text.startsWith('`') || text.endsWith('`') ? '$ticks $text $ticks' : '$ticks$text$ticks';
+      case 'a':
+        final href = n.attributes['href'] ?? '';
+        final text = inline(children);
+        return n.textContent == href ? href : '[$text]($href)';
+      case 'mention':
+        final target = n.attributes['target']!;
+        if (target == '@room') return '@room';
+        final sigil = target.startsWith('@') ? '@' : '#';
+        final text = n.textContent;
+        final typed = text.startsWith(sigil) ? text : '$sigil$text';
+        mentions[typed] = matrixToUrl(target);
+        return typed;
+      case 'emote':
+        return n.attributes['alt'] ?? n.textContent;
+      default:
+        return inline(children);
+    }
+  }
+
+  /// [text] with the Markdown in it escaped where it would format: pairs
+  /// of `*`, `~`, `` ` ``, `||`, and of `_` at the edges of words (not in
+  /// snake_case).
+  static String _escape(String text) {
+    // A backslash only escapes punctuation.
+    var out = text.replaceAllMapped(RegExp(r'\\(?=[!-/:-@\[-`{-~])'), (_) => r'\\');
+    for (final c in ['*', '~', '`']) {
+      if (c.allMatches(out).length >= 2) out = out.replaceAll(c, '\\$c');
+    }
+    if ('||'.allMatches(out).length >= 2) out = out.replaceAll('|', r'\|');
+    final edges = RegExp(r'(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])', unicode: true);
+    if (edges.allMatches(out).length >= 2) out = out.replaceAllMapped(edges, (m) => r'\_');
+    return out;
+  }
+
+  static int _longestRun(String text, String c) {
+    var longest = 0;
+    for (final m in RegExp('${RegExp.escape(c)}+').allMatches(text)) {
+      if (m[0]!.length > longest) longest = m[0]!.length;
+    }
+    return longest;
+  }
+}
