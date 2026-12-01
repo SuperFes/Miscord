@@ -23,3 +23,10 @@ futures-util = "0.3"
 libsqlite3-sys = { version = "0.39", features = ["bundled"] }
 tracing = "0.1"
 anyhow = "1"
+
+# Dev builds, as `flutter run` and the tests: our crates stay quick to
+# build and debug, while what they're built on (the Matrix SDK and its
+# crypto, SQLite, WebRTC's helpers, RNNoise) is optimised. Unoptimised,
+# those make loading and sync crawl.
+[profile.dev.package."*"]
+opt-level = 2
