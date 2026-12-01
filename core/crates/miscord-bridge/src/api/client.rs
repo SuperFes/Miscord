@@ -14,7 +14,7 @@ use tokio::task::JoinHandle;
 use futures_util::StreamExt;
 
 use crate::api::types::{
-    Ban, DownloadProgress, JoinRequest, StreamSource, OwnLinkPreviews,
+    AuditEntry, Ban, DownloadProgress, JoinRequest, StreamSource, OwnLinkPreviews,
     AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, MutualServer, NameColor, LinkedRoom, NotifyDefaults, NotifyLevel, Permission,
     PresenceStatus, PrivacySettings, Profile, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerProfile, ServerRoles, ServerTag, ServerTagState, SessionEvent, SuperReaction, WearableTag, SignOut,
     SyncStatus, UserCard, UserPresence, to_flags,
@@ -777,6 +777,30 @@ impl MiscordClient {
     }
 
     /// Who's banned from a server.
+    /// Deletes what someone sent to a server's channels in the last
+    /// `hours`. Returns how many messages went.
+    pub async fn purge_member_messages(
+        &self,
+        server_id: String,
+        user_id: String,
+        hours: u32,
+        reason: Option<String>,
+    ) -> anyhow::Result<u32> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move {
+            session.purge_member_messages(&server_id, &user_id, hours, reason.as_deref()).await
+        })
+        .await?)
+    }
+
+    /// A server's audit log, newest first: kicks, bans, moderators' deletions
+    /// and changes to roles, pins, channels and settings.
+    pub async fn audit_log(&self, server_id: String) -> anyhow::Result<Vec<AuditEntry>> {
+        let session = self.session.clone();
+        let log = on_runtime(async move { session.audit_log(&server_id).await }).await?;
+        Ok(log.into_iter().map(Into::into).collect())
+    }
+
     pub async fn bans(&self, server_id: String) -> anyhow::Result<Vec<Ban>> {
         let session = self.session.clone();
         let bans = on_runtime(async move { session.bans(&server_id).await }).await?;

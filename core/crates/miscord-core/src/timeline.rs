@@ -636,7 +636,30 @@ fn content(content: &TimelineItemContent, emoji_only: bool, who: &str) -> EntryC
             _ => EntryContent::Unsupported { description: "Unsupported message".into() },
         },
         TimelineItemContent::MembershipChange(m) => {
-            let who = m.display_name().unwrap_or_else(|| m.user_id().to_string());
+            let target = m.display_name().unwrap_or_else(|| m.user_id().to_string());
+            // Someone else kicking, banning or inviting them: who, and why.
+            let done = match m.change() {
+                Some(MembershipChange::Kicked) => Some("kicked"),
+                Some(MembershipChange::Banned | MembershipChange::KickedAndBanned) => Some("banned"),
+                Some(MembershipChange::Unbanned) => Some("unbanned"),
+                Some(MembershipChange::Invited) => Some("invited"),
+                Some(MembershipChange::InvitationRevoked) => Some("took back the invite of"),
+                _ => None,
+            };
+            if let Some(verb) = done
+                && who != target
+            {
+                let reason = match m.content() {
+                    StateEventContentChange::Original { content, .. } => content.reason.as_deref(),
+                    _ => None,
+                };
+                let text = match reason.map(str::trim).filter(|r| !r.is_empty()) {
+                    Some(reason) => format!("{who} {verb} {target}: {reason}"),
+                    None => format!("{who} {verb} {target}"),
+                };
+                return EntryContent::Notice { text, room: None };
+            }
+            let who = target;
             let what = match m.change() {
                 Some(MembershipChange::Joined | MembershipChange::InvitationAccepted) => "joined",
                 Some(MembershipChange::Left) => "left",

@@ -46,6 +46,7 @@ import 'discover_screen.dart';
 import 'emoji_manager.dart';
 import 'invite_view.dart';
 import 'profile_editor.dart';
+import 'audit_log.dart';
 import 'room_settings.dart';
 import 'roles_screen.dart';
 import '../widgets/profile_card.dart';
@@ -1285,6 +1286,7 @@ class _HomeScreenState extends State<HomeScreen> {
     VoidCallback? onRoles,
     ChannelPlaces? places,
     List<(String, String)> welcomeChoices = const [],
+    VoidCallback? onAuditLog,
   }) => Navigator.of(context).push(
     mediaRoute<void>(
       context,
@@ -1300,6 +1302,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onRoles: onRoles,
         places: places,
         welcomeChoices: welcomeChoices,
+        onAuditLog: onAuditLog,
       ),
     ),
   );
@@ -1315,6 +1318,27 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
     if (mounted) setState(() => _membersVersion++);
+  }
+
+  /// A server's audit log.
+  void _auditLog(String serverId) {
+    Server? server;
+    for (final s in _list?.servers ?? const <Server>[]) {
+      if (s.spaceId == serverId) server = s;
+    }
+    final places = <String, String>{
+      serverId: server?.name ?? 'The server',
+      for (final c in server?.categories ?? const <Category>[]) c.spaceId: c.name ?? 'A category',
+      for (final ch in [...?server?.channels, ...?server?.categories.expand((c) => c.channels)])
+        ch.roomId: ch.kind == ChannelKind.text ? '#${ch.name ?? 'channel'}' : ch.name ?? 'a channel',
+    };
+    Navigator.of(context).push(
+      mediaRoute<void>(
+        context,
+        cache: _media,
+        (_) => AuditLogScreen(client: widget.client, serverId: serverId, places: places),
+      ),
+    );
   }
 
   /// Public servers to browse and join.
@@ -1367,6 +1391,7 @@ class _HomeScreenState extends State<HomeScreen> {
       onEmoji: () => _manageEmoji(ServerEmoji(server.spaceId, server.name ?? 'Server')),
       onRoles: () => _manageRoles(server.spaceId),
       onDelete: () => _deleteServer(server),
+      onAuditLog: () => _auditLog(server.spaceId),
       welcomeChoices: [
         for (final ch in server.channels.followedBy(server.categories.expand((c) => c.channels)))
           if (ch.kind == ChannelKind.text) (ch.roomId, ch.name ?? 'channel'),
@@ -1639,6 +1664,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               onOpenMessage: _openMessage,
                               membersSwipe: _membersSwipe,
                               onOpenServer: _openServer,
+                              onAuditLog: _auditLog,
                               onBack: back,
                             );
 
@@ -1839,6 +1865,7 @@ class _Conversation extends StatelessWidget {
     this.onOpenMessage,
     this.membersSwipe,
     this.onOpenServer,
+    this.onAuditLog,
     this.packsVersion = 0,
     this.membersVersion = 0,
   });
@@ -1846,6 +1873,7 @@ class _Conversation extends StatelessWidget {
   final MiscordClient client;
   final Listenable? membersSwipe;
   final ValueChanged<String>? onOpenServer;
+  final ValueChanged<String>? onAuditLog;
   final _OpenRoom? room;
   final ValueChanged<MessageNotification>? onOpenMessage;
   final int packsVersion;
@@ -1899,6 +1927,7 @@ class _Conversation extends StatelessWidget {
       onOpenMessage: onOpenMessage,
       membersSwipe: membersSwipe,
       onOpenServer: onOpenServer,
+      onAuditLog: onAuditLog,
     );
   }
 }

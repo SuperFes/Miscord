@@ -1224,6 +1224,64 @@ impl From<miscord_core::moderation::Ban> for Ban {
     }
 }
 
+/// What kind of thing an audit log entry is, for its icon.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AuditAction {
+    Kick,
+    Ban,
+    Unban,
+    DeleteMessage,
+    Pin,
+    Roles,
+    Channels,
+    Settings,
+}
+
+impl From<miscord_core::audit::AuditAction> for AuditAction {
+    fn from(a: miscord_core::audit::AuditAction) -> Self {
+        use miscord_core::audit::AuditAction as A;
+        match a {
+            A::Kick => Self::Kick,
+            A::Ban => Self::Ban,
+            A::Unban => Self::Unban,
+            A::DeleteMessage => Self::DeleteMessage,
+            A::Pin => Self::Pin,
+            A::Roles => Self::Roles,
+            A::Channels => Self::Channels,
+            A::Settings => Self::Settings,
+        }
+    }
+}
+
+/// One thing done in a server, for its audit log.
+#[derive(Debug, Clone)]
+pub struct AuditEntry {
+    pub timestamp_ms: u64,
+    /// Who did it.
+    pub actor: String,
+    pub actor_name: Option<String>,
+    pub action: AuditAction,
+    /// What they did, after their name: "kicked Alex".
+    pub text: String,
+    /// The server, category or channel it happened in.
+    pub room_id: String,
+    pub reason: Option<String>,
+}
+
+impl From<miscord_core::audit::AuditEntry> for AuditEntry {
+    fn from(e: miscord_core::audit::AuditEntry) -> Self {
+        Self {
+            timestamp_ms: e.timestamp_ms,
+            actor: e.actor,
+            actor_name: e.actor_name,
+            action: e.action.into(),
+            text: e.text,
+            room_id: e.room_id,
+            reason: e.reason,
+        }
+    }
+}
+
 /// An attachment a player can stream: its address, and the
 /// `Authorization` header to send for it.
 #[derive(Debug, Clone)]

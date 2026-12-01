@@ -1853,6 +1853,32 @@ impl Session {
         crate::moderation::unban(&server, &self.server_tree(server_id), &user).await
     }
 
+    /// Deletes what someone sent to a server's channels in the last `hours`,
+    /// as Discord offers on a ban. Returns how many messages went.
+    pub async fn purge_member_messages(
+        &self,
+        server_id: &str,
+        user_id: &str,
+        hours: u32,
+        reason: Option<&str>,
+    ) -> Result<u32> {
+        let user = OwnedUserId::try_from(user_id)?;
+        let since = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .saturating_sub(std::time::Duration::from_secs(u64::from(hours) * 3600));
+        let rooms: Vec<matrix_sdk::Room> = self.server_rooms(server_id);
+        Ok(crate::moderation::purge(&rooms, &user, since.as_millis() as u64, reason).await)
+    }
+
+    /// A server's audit log, from the server and every category and
+    /// channel of it we're in; see [`crate::audit`].
+    pub async fn audit_log(&self, server_id: &str) -> Result<Vec<crate::audit::AuditEntry>> {
+        let server = self.joined_room(server_id)?;
+        let rooms: Vec<matrix_sdk::Room> = std::iter::once(server).chain(self.server_tree(server_id)).collect();
+        Ok(crate::audit::log(&rooms).await)
+    }
+
     /// Who's banned from a server.
     pub async fn bans(&self, server_id: &str) -> Result<Vec<crate::moderation::Ban>> {
         crate::moderation::bans(&self.joined_room(server_id)?).await

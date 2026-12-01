@@ -91,6 +91,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// `max_size` asks for a thumbnail instead of the whole file.
   Future<Uint8List> attachment({required String sourceJson, int? maxSize});
 
+  /// A server's audit log, newest first: kicks, bans, moderators' deletions
+  /// and changes to roles, pins, channels and settings.
+  Future<List<AuditEntry>> auditLog({required String serverId});
+
   /// For a background task or a push: catch up once and return what
   /// should notify. Save [`MiscordClient::session_json`] afterwards, as
   /// tokens may have been refreshed.
@@ -99,7 +103,6 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Bans someone from a server and its channels.
   Future<void> banMember({required String serverId, required String userId, String? reason});
 
-  /// Who's banned from a server.
   Future<List<Ban>> bans({required String serverId});
 
   /// Whether we may delete other people's messages in a room.
@@ -292,6 +295,16 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Your display name and avatar.
   Future<Profile> profile();
+
+  /// Who's banned from a server.
+  /// Deletes what someone sent to a server's channels in the last
+  /// `hours`. Returns how many messages went.
+  Future<int> purgeMemberMessages({
+    required String serverId,
+    required String userId,
+    required int hours,
+    String? reason,
+  });
 
   /// After a soft logout, signs back in with `password` as the same device,
   /// keeping this device's messages and keys. Returns the session to save

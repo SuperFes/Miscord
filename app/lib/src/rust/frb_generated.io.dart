@@ -233,6 +233,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AudioDevices dco_decode_audio_devices(dynamic raw);
 
   @protected
+  AuditAction dco_decode_audit_action(dynamic raw);
+
+  @protected
+  AuditEntry dco_decode_audit_entry(dynamic raw);
+
+  @protected
   Ban dco_decode_ban(dynamic raw);
 
   @protected
@@ -408,6 +414,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<AudioDevice> dco_decode_list_audio_device(dynamic raw);
+
+  @protected
+  List<AuditEntry> dco_decode_list_audit_entry(dynamic raw);
 
   @protected
   List<Ban> dco_decode_list_ban(dynamic raw);
@@ -1048,6 +1057,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AudioDevices sse_decode_audio_devices(SseDeserializer deserializer);
 
   @protected
+  AuditAction sse_decode_audit_action(SseDeserializer deserializer);
+
+  @protected
+  AuditEntry sse_decode_audit_entry(SseDeserializer deserializer);
+
+  @protected
   Ban sse_decode_ban(SseDeserializer deserializer);
 
   @protected
@@ -1223,6 +1238,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<AudioDevice> sse_decode_list_audio_device(SseDeserializer deserializer);
+
+  @protected
+  List<AuditEntry> sse_decode_list_audit_entry(SseDeserializer deserializer);
 
   @protected
   List<Ban> sse_decode_list_ban(SseDeserializer deserializer);
@@ -1889,6 +1907,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_audio_devices(AudioDevices self, SseSerializer serializer);
 
   @protected
+  void sse_encode_audit_action(AuditAction self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_audit_entry(AuditEntry self, SseSerializer serializer);
+
+  @protected
   void sse_encode_ban(Ban self, SseSerializer serializer);
 
   @protected
@@ -2064,6 +2088,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_audio_device(List<AudioDevice> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_audit_entry(List<AuditEntry> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_ban(List<Ban> self, SseSerializer serializer);

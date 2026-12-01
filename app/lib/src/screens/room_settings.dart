@@ -60,6 +60,7 @@ class RoomSettingsScreen extends StatefulWidget {
     this.onRoles,
     this.places,
     this.welcomeChoices = const [],
+    this.onAuditLog,
     this.pickImage = pickPicture,
   });
 
@@ -89,6 +90,9 @@ class RoomSettingsScreen extends StatefulWidget {
   /// A server's text channels, ID and name, to pick its welcome channel
   /// from.
   final List<(String, String)> welcomeChoices;
+
+  /// Opens the server's audit log.
+  final VoidCallback? onAuditLog;
 
   final PickImage pickImage;
 
@@ -887,6 +891,21 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
               builder: (_) =>
                   BansDialog(client: widget.client, serverId: widget.roomId, serverName: _saved?.name ?? 'the server'),
             ),
+          ),
+        ],
+        if (widget.onAuditLog case final onAuditLog? when saved.canBan || saved.canChangeLook) ...[
+          gap(),
+          ListTile(
+            tileColor: c.sidebar,
+            shape: context.shapes.surface(8),
+            leading: Icon(Icons.history_rounded, color: c.textMuted),
+            title: Text('Audit log', style: TextStyle(color: c.text)),
+            subtitle: Text(
+              'Who kicked, banned, deleted messages and changed roles and settings',
+              style: TextStyle(color: c.textMuted, fontSize: 12),
+            ),
+            trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
+            onTap: onAuditLog,
           ),
         ],
         if (widget.onEmoji case final onEmoji?) ...[

@@ -507,7 +507,7 @@ gets as close as it can and says what's different.
         from the rail's "+"
   - [x] A preview-and-join screen for links, knock requests to accept or
         refuse, and switching a server between invite-only and open
-- [ ] **Moderation**: delete others' messages (and in bulk), pins by
+- [x] **Moderation**: delete others' messages (and in bulk), pins by
       moderators, reports; every action listed in the Activity feed as an
       audit log
   - [x] Delete others' messages, for those with the room's power to
@@ -516,6 +516,14 @@ gets as close as it can and says what's different.
   - [x] Pins by moderators (the room's pinned-events power)
   - [x] Report a message to the homeserver's admins, with a reason, from
         the message menu (now also behind "More" on the hover bar)
+  - [x] Delete in bulk, as Discord's ban does: kicking or banning someone
+        can delete their messages from the last hour, day or week, in
+        every channel of the server
+  - [x] Audit log, from server settings or the Activity feed's header:
+        kicks, bans, moderators' deletions, pins, roles, channels and
+        settings across the server and its channels, with who and why,
+        newest first and filtered by kind. The Activity feed's own notices
+        now say who kicked or banned whom, and why
 - [x] **Discover**: the rail's compass browses public servers (spaces)
       in our homeserver's directory, or another's; search, join, or ask to
       join servers that take knocks. "Show in Discover" in server settings

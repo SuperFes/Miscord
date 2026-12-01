@@ -3703,3 +3703,65 @@ async fn rooms_get_addresses() {
     );
     session.set_address(other.as_str(), Some(&name)).await.expect("so another room can have it");
 }
+
+/// Someone's recent messages are deleted across a server, and the audit
+/// log lists who banned them and why, the deletions and the pins.
+#[tokio::test(flavor = "multi_thread")]
+async fn messages_are_purged_and_the_audit_log_lists_it() {
+    use matrix_sdk::ruma::events::room::message::RoomMessageEventContent;
+    use miscord_core::audit::AuditAction;
+    use miscord_core::servers::Access;
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "warden").await;
+    let troll = register(&hs, "troll").await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let server_id = session.create_server("Strict", None, Access::Link, true).await.unwrap();
+    let general = session.servers().borrow().servers.iter().find(|s| s.space_id == server_id).unwrap().categories[0]
+        .channels[0]
+        .room_id
+        .clone();
+    let general_id = <&matrix_sdk::ruma::RoomId>::try_from(general.as_str()).unwrap().to_owned();
+    troll.join_room_by_id(<&matrix_sdk::ruma::RoomId>::try_from(server_id.as_str()).unwrap()).await.unwrap();
+    troll.join_room_by_id(&general_id).await.unwrap();
+    troll.sync_once(Default::default()).await.unwrap();
+    let room = troll.get_room(&general_id).unwrap();
+    let mut sent = Vec::new();
+    for text in ["first", "second", "third"] {
+        sent.push(room.send(RoomMessageEventContent::text_plain(text)).await.unwrap().response.event_id);
+    }
+
+    // One deleted by hand, one pinned, then the rest purged with a ban.
+    let channel = owner_room(&session, &general);
+    channel.redact(&sent[0], Some("rude"), None).await.unwrap();
+    channel
+        .send_state_event(matrix_sdk::ruma::events::room::pinned_events::RoomPinnedEventsEventContent::new(vec![
+            sent[1].clone(),
+        ]))
+        .await
+        .unwrap();
+    let troll_id = troll.user_id().unwrap().to_string();
+    session.ban_member(&server_id, &troll_id, Some("trolling")).await.unwrap();
+    let purged = session.purge_member_messages(&server_id, &troll_id, 1, Some("trolling")).await.unwrap();
+    assert_eq!(purged, 2, "the first was deleted already");
+
+    let log = session.audit_log(&server_id).await.unwrap();
+    let find = |action: AuditAction| log.iter().find(|e| e.action == action);
+    let ban = find(AuditAction::Ban).expect("the ban is listed");
+    assert_eq!(ban.actor, owner.user_id().unwrap().as_str());
+    assert!(ban.text.starts_with("banned "), "{}", ban.text);
+    assert_eq!(ban.reason.as_deref(), Some("trolling"));
+    assert_eq!(log.iter().filter(|e| e.action == AuditAction::Ban).count(), 1, "one entry for the whole server");
+    let deletions: Vec<_> = log.iter().filter(|e| e.action == AuditAction::DeleteMessage).collect();
+    assert_eq!(deletions.len(), 3, "{log:#?}");
+    assert!(deletions.iter().all(|e| e.room_id == general));
+    assert!(deletions.iter().any(|e| e.reason.as_deref() == Some("rude")));
+    assert_eq!(find(AuditAction::Pin).unwrap().text, "pinned a message");
+    assert!(log.windows(2).all(|w| w[0].timestamp_ms >= w[1].timestamp_ms), "newest first");
+
+    // The activity feed says who banned them, and why.
+    let feed = session.timeline(&server_id, miscord_core::timeline::TimelineKind::ServerActivity, None).await.unwrap();
+    wait_for_entries(&feed, "the ban, with who and why", |entries| {
+        notices(entries).iter().any(|n| n.contains(" banned ") && n.ends_with(": trolling"))
+    })
+    .await;
+}

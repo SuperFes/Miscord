@@ -7,14 +7,28 @@ import 'avatar.dart';
 import 'new_message_dialog.dart' show PersonRow;
 import 'server_setup.dart' show SetupDialog;
 
+/// A kick or ban, confirmed: why ('' for no reason), and how many hours of
+/// their messages to delete (0 for none).
+typedef Removal = ({String reason, int purgeHours});
+
+/// How far back a kick or ban can delete someone's messages, as Discord
+/// offers: hours, and what to call it.
+const purgeChoices = [
+  (0, 'Don\'t delete any'),
+  (1, 'The last hour'),
+  (24, 'The last 24 hours'),
+  (168, 'The last 7 days'),
+];
+
 /// Asks before kicking or banning [name] from [server], with a reason to
-/// give. The reason ('' for none), or null when they think better of it.
-Future<String?> confirmRemoval(
+/// give and their recent messages to delete. Null when they think better
+/// of it.
+Future<Removal?> confirmRemoval(
   BuildContext context, {
   required String name,
   required String server,
   required bool ban,
-}) => showDialog<String>(
+}) => showDialog<Removal>(
   context: context,
   builder: (_) => _RemovalDialog(name: name, server: server, ban: ban),
 );
@@ -32,6 +46,9 @@ class _RemovalDialog extends StatefulWidget {
 
 class _RemovalDialogState extends State<_RemovalDialog> {
   final _reason = TextEditingController();
+  int _purgeHours = 0;
+
+  void _done() => Navigator.pop(context, (reason: _reason.text, purgeHours: _purgeHours));
 
   @override
   void dispose() {
@@ -50,18 +67,39 @@ class _RemovalDialogState extends State<_RemovalDialog> {
                 'is lifted.'
           : 'They\'re taken out of ${widget.server} and every channel in it. They can come back if invited, or by '
                 'its link.',
-      body: TextField(
-        controller: _reason,
-        autofocus: true,
-        maxLength: 200,
-        decoration: const InputDecoration(labelText: 'Reason (optional)', helperText: 'They and the server see it'),
-        onSubmitted: (_) => Navigator.pop(context, _reason.text),
+      body: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            controller: _reason,
+            autofocus: true,
+            maxLength: 200,
+            decoration: const InputDecoration(labelText: 'Reason (optional)', helperText: 'They and the server see it'),
+            onSubmitted: (_) => _done(),
+          ),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<int>(
+            initialValue: _purgeHours,
+            dropdownColor: c.panel,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Delete their messages'),
+            items: [
+              for (final (hours, label) in purgeChoices)
+                DropdownMenuItem(
+                  value: hours,
+                  child: Text(label, style: TextStyle(color: c.text)),
+                ),
+            ],
+            onChanged: (v) => setState(() => _purgeHours = v ?? 0),
+          ),
+        ],
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: c.mention, minimumSize: const Size(88, 40)),
-          onPressed: () => Navigator.pop(context, _reason.text),
+          onPressed: _done,
           child: Text(ban ? 'Ban' : 'Kick'),
         ),
       ],

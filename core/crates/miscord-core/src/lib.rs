@@ -16,6 +16,7 @@ pub mod audio_devices;
 pub mod auth;
 pub mod calls;
 pub mod compose;
+pub mod audit;
 pub mod devices;
 pub mod discover;
 pub mod dms;

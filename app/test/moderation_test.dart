@@ -62,12 +62,12 @@ void main() {
   });
 
   testWidgets('kicking asks first, with a reason to give', (tester) async {
-    String? reason = 'unset';
+    Removal? removal = (reason: 'unset', purgeHours: -1);
     await _show(
       tester,
       Builder(
         builder: (context) => TextButton(
-          onPressed: () async => reason = await confirmRemoval(context, name: 'Kai', server: 'Gamers', ban: false),
+          onPressed: () async => removal = await confirmRemoval(context, name: 'Kai', server: 'Gamers', ban: false),
           child: const Text('go'),
         ),
       ),
@@ -77,14 +77,19 @@ void main() {
     expect(find.text('Kick Kai?'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
-    expect(reason, isNull);
+    expect(removal, isNull);
 
     await tester.tap(find.text('go'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'spamming');
+    // Their last day of messages go too.
+    await tester.tap(find.text('Don\'t delete any'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('The last 24 hours').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Kick'));
     await tester.pumpAndSettle();
-    expect(reason, 'spamming');
+    expect(removal, (reason: 'spamming', purgeHours: 24));
   });
 
   testWidgets('the bans list lifts a ban', (tester) async {

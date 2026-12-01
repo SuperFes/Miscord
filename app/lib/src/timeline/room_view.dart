@@ -54,6 +54,7 @@ class RoomView extends StatefulWidget {
     this.onOpenMessage,
     this.membersSwipe,
     this.onOpenServer,
+    this.onAuditLog,
   });
 
   final MiscordClient client;
@@ -104,6 +105,9 @@ class RoomView extends StatefulWidget {
 
   /// Opens a server, from the mutual ones beside a DM.
   final ValueChanged<String>? onOpenServer;
+
+  /// Opens a server's audit log, from its activity feed.
+  final ValueChanged<String>? onAuditLog;
 
   /// One-to-one DMs show the other person's profile instead of the member
   /// list; there's only the two of you.
@@ -517,8 +521,9 @@ class _RoomViewState extends State<RoomView> {
   Future<void> _remove(Member member, {required bool ban}) async {
     final server = widget.serverId;
     if (server == null) return;
-    final reason = await confirmRemoval(context, name: member.name, server: 'the server', ban: ban);
-    if (reason == null) return;
+    final removal = await confirmRemoval(context, name: member.name, server: 'the server', ban: ban);
+    if (removal == null) return;
+    final reason = removal.reason;
     try {
       ban
           ? await widget.client.banMember(serverId: server, userId: member.userId, reason: reason)
@@ -526,6 +531,21 @@ class _RoomViewState extends State<RoomView> {
       _toast(ban ? 'Banned ${member.name}.' : 'Kicked ${member.name}.');
     } catch (e) {
       _toast(ban ? 'Couldn\'t ban ${member.name}: $e' : 'Couldn\'t kick ${member.name}: $e');
+      if (mounted) _loadMembers(widget.roomId);
+      return;
+    }
+    if (removal.purgeHours > 0) {
+      try {
+        final n = await widget.client.purgeMemberMessages(
+          serverId: server,
+          userId: member.userId,
+          hours: removal.purgeHours,
+          reason: reason.trim().isEmpty ? null : reason,
+        );
+        _toast('Deleted $n ${n == 1 ? 'message' : 'messages'} from ${member.name}.');
+      } catch (e) {
+        _toast('Couldn\'t delete ${member.name}\'s messages: $e');
+      }
     }
     if (mounted) _loadMembers(widget.roomId);
   }
@@ -764,6 +784,12 @@ class _RoomViewState extends State<RoomView> {
                   actions: [
                     if (widget.direct || widget.group) DmCallButton(roomId: widget.roomId, name: widget.name),
                     if (!widget._activity) SearchButton(onPressed: _openSearch, wide: column),
+                    if (widget._activity && widget.onAuditLog != null && widget.serverId != null)
+                      IconButton(
+                        tooltip: 'Audit log',
+                        icon: Icon(Icons.history_rounded, color: c.textMuted),
+                        onPressed: () => widget.onAuditLog!(widget.serverId!),
+                      ),
                   ],
                   onBack: widget.onBack,
                 ),

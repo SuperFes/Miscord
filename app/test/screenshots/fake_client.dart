@@ -1618,6 +1618,23 @@ class FakeClient implements MiscordClient {
   @override
   Future<void> deleteServer({required String serverId}) async => serverCalls.add('delete server $serverId');
 
+  /// What the audit log shows.
+  List<AuditEntry> auditEntries = const [];
+
+  @override
+  Future<List<AuditEntry>> auditLog({required String serverId}) async => auditEntries;
+
+  @override
+  Future<int> purgeMemberMessages({
+    required String serverId,
+    required String userId,
+    required int hours,
+    String? reason,
+  }) async {
+    serverCalls.add('purge $serverId $userId ${hours}h');
+    return 3;
+  }
+
   @override
   Future<void> handOverServer({required String serverId, required String userId, required bool stepDown}) async =>
       serverCalls.add('hand over $serverId $userId${stepDown ? ' stepping down' : ''}');
