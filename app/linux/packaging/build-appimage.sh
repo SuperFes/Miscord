@@ -61,13 +61,38 @@ export LINUXDEPLOY_OUTPUT_VERSION=$version
 export PATH=$PWD/$work:$PATH
 export LDAI_OUTPUT=$out
 
+# Never bundled: what sits beside the GPU's drivers has to be the system's.
+# An old libva, say, breaks the system's FFmpeg, which PipeWire's video
+# plugin loads into us when the screen is shared (vaMapBuffer2 missing).
+exclude=(
+  --exclude-library='libva.so*' --exclude-library='libva-*.so*'
+  --exclude-library='libvulkan.so*' --exclude-library='libOpenCL.so*'
+  --exclude-library='libdrm*.so*'
+)
+
 rm -f "$out"
 "$linuxdeploy" \
   --appdir "$appdir" \
   --executable "$appdir/usr/bin/miscord" \
   --desktop-file "$here/app.miscord.miscord.desktop" \
   --icon-file "$here/app.miscord.miscord.svg" \
-  --plugin gtk \
-  --output appimage
+  "${exclude[@]}" \
+  --plugin gtk
+
+# The GTK plugin forces X11 (XWayland) on Wayland; Flutter runs on Wayland
+# itself. MISCORD_X11=1 still asks for X11 where it's wanted.
+hook=$appdir/apprun-hooks/linuxdeploy-plugin-gtk.sh
+grep -q '^export GDK_BACKEND=x11' "$hook"
+sed -i 's/^export GDK_BACKEND=x11.*/if [ -n "${MISCORD_X11:-}" ]; then export GDK_BACKEND=x11; fi/' "$hook"
+# The GTK plugin deploys its loaders' libraries itself, without the
+# exclusions; out they go, and the last pass leaves them out.
+gpu_libs() {
+  find "$appdir/usr/lib" -maxdepth 1 \( -name 'libva.so*' -o -name 'libva-*.so*' -o -name 'libvulkan.so*' \
+    -o -name 'libOpenCL.so*' -o -name 'libdrm*.so*' \)
+}
+gpu_libs | xargs -r rm -f
+
+"$linuxdeploy" --appdir "$appdir" "${exclude[@]}" --output appimage
+if [[ -n $(gpu_libs) ]]; then echo "still bundled: $(gpu_libs)" >&2; exit 1; fi
 
 echo "$out"

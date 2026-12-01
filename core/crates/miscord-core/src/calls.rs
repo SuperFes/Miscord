@@ -727,9 +727,18 @@ async fn delayed(
         .header("Content-Type", "application/json")
         .body(body.to_string());
     let response = request.send().await.map_err(failed("delayed event"))?;
-    let response = response.error_for_status().map_err(failed("delayed event"))?;
+    let status = response.status();
     let bytes = response.bytes().await.map_err(failed("delayed event"))?;
-    Ok(serde_json::from_slice(&bytes).unwrap_or(Value::Null))
+    let json: Value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+    if !status.is_success() {
+        // The server's reason, which the status alone doesn't give.
+        return Err(Error::Timeline(format!(
+            "delayed event: {status}: {} {}",
+            json["errcode"].as_str().unwrap_or(""),
+            json["error"].as_str().unwrap_or("")
+        )));
+    }
+    Ok(json)
 }
 
 /// Our connection to a call's media.
