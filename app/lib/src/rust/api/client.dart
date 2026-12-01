@@ -50,8 +50,13 @@ Future<void> forgetLocalData({required String dataDir}) =>
 /// Log out on the server and delete local data. The client is unusable afterwards.
 Future<void> logout({required MiscordClient client}) => RustLib.instance.api.crateApiClientLogout(client: client);
 
-/// Where this device's log is kept, to point a tester to; none on phones.
+/// Where this device's log is kept, for a tester to send; none until
+/// there's one.
 String? logFilePath() => RustLib.instance.api.crateApiClientLogFilePath();
+
+/// Keeps the log in `dir` from now on: phones, whose apps only know their
+/// own folder once they've started, say where.
+void setLogDir({required String dir}) => RustLib.instance.api.crateApiClientSetLogDir(dir: dir);
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MiscordClient>>
 abstract class MiscordClient implements RustOpaqueInterface {

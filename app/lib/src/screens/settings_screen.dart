@@ -3,12 +3,15 @@ import 'dart:io';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_icon.dart';
 import '../upload_settings.dart';
 import '../appearance.dart';
 import '../dirs.dart';
+import '../incoming.dart';
+import '../timeline/uploads.dart' show PendingUpload;
 import '../themes.dart';
 import '../widgets/chat_preview.dart';
 import '../widgets/notify_menu.dart' show notifyLevelLabels;
@@ -1352,22 +1355,52 @@ class _SpellingSectionState extends State<SpellingSection> {
   }
 }
 
-/// Where the log is, for sending along with a problem.
+/// The log, for sending along with a problem: in a message, from any
+/// device; through the share sheet on phones; or found in its folder on
+/// desktops.
 class LogSection extends StatelessWidget {
-  const LogSection({super.key});
+  const LogSection({super.key, this.path});
+
+  /// Where the log is; by default, where Miscord keeps it.
+  final String? path;
+
+  /// The log as a file to attach, named for today.
+  static Future<PendingUpload> _attachment(String path) async {
+    final now = DateTime.now();
+    String two(int n) => '$n'.padLeft(2, '0');
+    final name = 'miscord-log-${now.year}-${two(now.month)}-${two(now.day)}.txt';
+    return PendingUpload.bytes(await File(path).readAsBytes(), name: name);
+  }
+
+  /// Opens "Share to" with the log attached, to send to whoever's helping.
+  static Future<void> _sendInMessage(String path) async =>
+      IncomingHub.instance.deliver(IncomingShare(files: [await _attachment(path)]));
+
+  static Future<void> _share(String path) async {
+    final log = await _attachment(path);
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile.fromData(log.bytes!, name: log.name, mimeType: 'text/plain')],
+        fileNameOverrides: [log.name],
+        subject: 'Miscord log',
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    String? path;
+    var path = this.path;
     try {
-      path = logFilePath();
+      path ??= logFilePath();
     } catch (e) {
       debugPrint('log: $e');
     }
     if (path == null) return const SizedBox.shrink();
     final log = path;
     final c = context.colors;
-    final folder = File(log).parent.path;
+    final phone = Platform.isAndroid || Platform.isIOS;
+    void failed(Object e) =>
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t read the log: $e')));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1378,27 +1411,43 @@ class LogSection extends StatelessWidget {
           style: TextStyle(color: c.textMuted, height: 1.3),
         ),
         const SizedBox(height: 8),
-        SelectableText(
-          log,
-          style: TextStyle(color: c.text, fontFamily: 'monospace', fontSize: 13),
-        ),
-        const SizedBox(height: 8),
+        if (!phone) ...[
+          SelectableText(
+            log,
+            style: TextStyle(color: c.text, fontFamily: 'monospace', fontSize: 13),
+          ),
+          const SizedBox(height: 8),
+        ],
         Wrap(
           spacing: 8,
+          runSpacing: 8,
           children: [
-            OutlinedButton.icon(
-              onPressed: () => launchUrl(Uri.file(folder)),
-              icon: const Icon(Icons.folder_open_rounded, size: 18),
-              label: const Text('Open folder'),
+            FilledButton.icon(
+              onPressed: () => _sendInMessage(log).catchError(failed),
+              icon: const Icon(Icons.send_rounded, size: 18),
+              label: const Text('Send in a message'),
             ),
-            OutlinedButton.icon(
-              onPressed: () {
-                Clipboard.setData(ClipboardData(text: log));
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Path copied')));
-              },
-              icon: const Icon(Icons.copy_rounded, size: 18),
-              label: const Text('Copy path'),
-            ),
+            if (phone)
+              OutlinedButton.icon(
+                onPressed: () => _share(log).catchError(failed),
+                icon: const Icon(Icons.share_rounded, size: 18),
+                label: const Text('Share'),
+              )
+            else ...[
+              OutlinedButton.icon(
+                onPressed: () => launchUrl(Uri.file(File(log).parent.path)),
+                icon: const Icon(Icons.folder_open_rounded, size: 18),
+                label: const Text('Open folder'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () {
+                  Clipboard.setData(ClipboardData(text: log));
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Path copied')));
+                },
+                icon: const Icon(Icons.copy_rounded, size: 18),
+                label: const Text('Copy path'),
+              ),
+            ],
           ],
         ),
       ],

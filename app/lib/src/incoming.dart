@@ -94,8 +94,8 @@ class IncomingHub {
     deliver(item);
   }
 
-  /// Hands [item] to the listener, or keeps it for the next one.
-  @visibleForTesting
+  /// Hands [item] to the listener, or keeps it for the next one: from the
+  /// platform, or from within the app (the log, sent from settings).
   void deliver(Incoming item) {
     final listener = _listener;
     if (listener == null) {

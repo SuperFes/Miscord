@@ -45,7 +45,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 497850298;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 408793790;
 
 // Section: executor
 
@@ -11199,6 +11199,38 @@ fn wire__crate__api__client__set_cache_dir_impl(
         },
     )
 }
+fn wire__crate__api__client__set_log_dir_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "set_log_dir",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_dir = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>({
+                    crate::api::client::set_log_dir(api_dir);
+                })?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__calls__set_push_to_talk_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -15535,20 +15567,20 @@ fn pde_ffi_dispatcher_primary_impl(
         197 => {
             wire__crate__api__types__server_profile_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        200 => {
+        201 => {
             wire__crate__api__spelling__spelling_languages_impl(port, ptr, rust_vec_len, data_len)
         }
-        201 => wire__crate__api__auth__start_oauth_login_impl(port, ptr, rust_vec_len, data_len),
-        202 => wire__crate__api__auth__start_qr_login_impl(port, ptr, rust_vec_len, data_len),
-        203 => wire__crate__api__auth__start_sso_login_impl(port, ptr, rust_vec_len, data_len),
-        204 => wire__crate__api__types__unread_default_impl(port, ptr, rust_vec_len, data_len),
-        205 => wire__crate__api__timeline_types__upload_options_default_impl(
+        202 => wire__crate__api__auth__start_oauth_login_impl(port, ptr, rust_vec_len, data_len),
+        203 => wire__crate__api__auth__start_qr_login_impl(port, ptr, rust_vec_len, data_len),
+        204 => wire__crate__api__auth__start_sso_login_impl(port, ptr, rust_vec_len, data_len),
+        205 => wire__crate__api__types__unread_default_impl(port, ptr, rust_vec_len, data_len),
+        206 => wire__crate__api__timeline_types__upload_options_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        206 => wire__crate__api__timeline_types__video_details_default_impl(
+        207 => wire__crate__api__timeline_types__video_details_default_impl(
             port,
             ptr,
             rust_vec_len,
@@ -15680,7 +15712,8 @@ fn pde_ffi_dispatcher_sync_impl(
         186 => wire__crate__api__client__log_file_path_impl(ptr, rust_vec_len, data_len),
         191 => wire__crate__api__calls__play_ringtone_impl(ptr, rust_vec_len, data_len),
         198 => wire__crate__api__client__set_cache_dir_impl(ptr, rust_vec_len, data_len),
-        199 => wire__crate__api__calls__set_push_to_talk_impl(ptr, rust_vec_len, data_len),
+        199 => wire__crate__api__client__set_log_dir_impl(ptr, rust_vec_len, data_len),
+        200 => wire__crate__api__calls__set_push_to_talk_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }

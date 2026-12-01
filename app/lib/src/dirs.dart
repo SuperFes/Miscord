@@ -62,4 +62,8 @@ Future<void> useDirs() async {
     );
   }
   rust.setCacheDir(dir: '${(await Dirs.cache()).path}${Platform.pathSeparator}matrix');
+  // Desktops keep the log where their logs go; phones in the app's folder.
+  if (Platform.isAndroid || Platform.isIOS) {
+    rust.setLogDir(dir: '${(await Dirs.data()).path}${Platform.pathSeparator}logs');
+  }
 }

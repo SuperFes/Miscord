@@ -1026,10 +1026,18 @@ pub async fn logout(client: MiscordClient) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Where this device's log is kept, to point a tester to; none on phones.
+/// Where this device's log is kept, for a tester to send; none until
+/// there's one.
 #[frb(sync)]
 pub fn log_file_path() -> Option<String> {
     crate::logging::log_path().map(|p| p.display().to_string())
+}
+
+/// Keeps the log in `dir` from now on: phones, whose apps only know their
+/// own folder once they've started, say where.
+#[frb(sync)]
+pub fn set_log_dir(dir: String) {
+    crate::logging::use_dir(std::path::Path::new(&dir));
 }
 
 #[frb(init)]
