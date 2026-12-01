@@ -435,6 +435,10 @@ gets as close as it can and says what's different.
         on an arrange mode, where a short press picks a channel or category
         up (long press opens the menu otherwise), until Done
   - [x] Channels outside any category, at the top like Discord's
+  - [ ] Sorting the server list: drag servers into order, an arrange mode
+        on phones as for channels, kept per account so every device
+        agrees (MSC3230's `org.matrix.msc3230.space_order`, as Element
+        keeps it); then Discord's server folders
   - [x] Private channels and categories (invite-only join rules), shown
         with a lock; who can see them follows who can join. A private
         category's channels are for its members, and follow it when it
