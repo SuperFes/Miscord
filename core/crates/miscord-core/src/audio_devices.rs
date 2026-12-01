@@ -361,6 +361,268 @@ impl Drop for Attenuator {
     }
 }
 
+/// An app playing sound, whose sound can go with a shared screen.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SoundApp {
+    /// What it calls itself, as `Firefox`, which is also what it's asked
+    /// for by: its program, as `firefox`, when it doesn't say.
+    pub name: String,
+}
+
+/// Whose sound goes with a shared screen.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AppSound {
+    /// Every app's but Miscord's own, so the call isn't sent back.
+    Everything,
+    /// One app's, by [SoundApp::name].
+    App(String),
+}
+
+/// Ours: what [record] and [play] call themselves.
+const OURS: &str = "Miscord";
+
+/// A playback stream's app, by its name, or its program where it has none.
+fn app_of(proplist: &pulse::proplist::Proplist) -> Option<SoundApp> {
+    use pulse::proplist::properties::APPLICATION_PROCESS_BINARY;
+    let name = proplist.get_str(APPLICATION_NAME).or_else(|| proplist.get_str(APPLICATION_PROCESS_BINARY))?;
+    Some(SoundApp { name })
+}
+
+/// Apps that have sound playing, or ready to: one each, by name, not ours.
+pub fn playing_apps() -> Result<Vec<SoundApp>> {
+    playing_apps_on(None)
+}
+
+fn playing_apps_on(server: Option<&str>) -> Result<Vec<SoundApp>> {
+    let (mut mainloop, mut context) = connect(server)?;
+    let found = Rc::new(RefCell::new(Vec::<SoundApp>::new()));
+    let pending = Rc::new(RefCell::new(1));
+    {
+        let (found, pending) = (found.clone(), pending.clone());
+        context.introspect().get_sink_input_info_list(move |item| match item {
+            ListResult::Item(input) => {
+                let Some(app) = app_of(&input.proplist) else { return };
+                let mut found = found.borrow_mut();
+                if app.name != OURS && !found.contains(&app) {
+                    found.push(app);
+                }
+            }
+            ListResult::End | ListResult::Error => *pending.borrow_mut() -= 1,
+        });
+    }
+    answered(&mut mainloop, &pending)?;
+    context.disconnect();
+    let mut apps = found.take();
+    apps.sort_by_key(|a| a.name.to_lowercase());
+    Ok(apps)
+}
+
+/// One app stream's sound as it comes, played out at the pace of our clock.
+struct Heard {
+    sink: u32,
+    stream: pulse::stream::Stream,
+    queue: std::collections::VecDeque<i16>,
+    /// Enough has come to play without running dry.
+    primed: bool,
+}
+
+/// Held before playing, so it doesn't run dry between deliveries: 30 ms.
+const PRIMED: usize = FRAME * 3;
+/// Past this, as when its clock runs ahead of ours, it's brought back to
+/// [PRIMED]: 120 ms.
+const BEHIND: usize = FRAME * 12;
+
+impl Heard {
+    /// Up to a frame of what came, or nothing while it's priming.
+    fn take(&mut self, into: &mut [i32; FRAME]) {
+        if self.queue.len() > BEHIND {
+            self.queue.drain(..self.queue.len() - PRIMED);
+        }
+        if !self.primed {
+            if self.queue.len() < PRIMED {
+                return;
+            }
+            self.primed = true;
+        }
+        let take = self.queue.len().min(FRAME);
+        for (sum, s) in into.iter_mut().zip(self.queue.drain(..take)) {
+            *sum += i32::from(s);
+        }
+        // Ran dry: primes again before playing on.
+        if take < FRAME {
+            self.primed = false;
+        }
+    }
+
+    fn read(&mut self) {
+        while self.stream.readable_size().is_some_and(|n| n > 0) {
+            match self.stream.peek() {
+                Ok(pulse::stream::PeekResult::Data(bytes)) => {
+                    self.queue.extend(bytes.chunks_exact(2).map(|b| i16::from_ne_bytes([b[0], b[1]])));
+                }
+                Ok(pulse::stream::PeekResult::Hole(_)) => {}
+                Ok(pulse::stream::PeekResult::Empty) | Err(_) => break,
+            }
+            if self.stream.discard().is_err() {
+                break;
+            }
+        }
+    }
+}
+
+/// Records `which` apps' sound, each stream of theirs on its own so
+/// nothing else is heard, following them as they start and stop playing,
+/// mixed into 10 ms frames for `on_frame`.
+pub fn record_apps(which: AppSound, on_frame: impl FnMut(&[i16; FRAME]) + Send + 'static) -> Result<Running> {
+    record_apps_on(None, which, on_frame)
+}
+
+fn record_apps_on(
+    server: Option<String>,
+    which: AppSound,
+    mut on_frame: impl FnMut(&[i16; FRAME]) + Send + 'static,
+) -> Result<Running> {
+    use pulse::context::subscribe::InterestMaskSet;
+    use pulse::stream::{FlagSet as StreamFlagSet, Stream};
+
+    let stop = Arc::new(AtomicBool::new(false));
+    let stopping = stop.clone();
+    let (ready, connected) = mpsc::channel();
+    let thread = std::thread::Builder::new().name("miscord-app-sound".into()).spawn(move || {
+        let (mut mainloop, mut context) = match connect(server.as_deref()) {
+            Ok(connection) => {
+                let _ = ready.send(Ok(()));
+                connection
+            }
+            Err(e) => return drop(ready.send(Err(e))),
+        };
+        let changed = Rc::new(std::cell::Cell::new(true));
+        {
+            let changed = changed.clone();
+            context.set_subscribe_callback(Some(Box::new(move |_, _, _| changed.set(true))));
+        }
+        context.subscribe(InterestMaskSet::SINK_INPUT | InterestMaskSet::SINK, |_| {});
+        let wanted = |app: Option<SoundApp>| match (&which, app) {
+            (_, None) => false,
+            (AppSound::Everything, Some(app)) => app.name != OURS,
+            (AppSound::App(name), Some(app)) => app.name == *name,
+        };
+        let mut heard: HashMap<u32, Heard> = HashMap::new();
+        let tick = Duration::from_millis(10);
+        let mut next = std::time::Instant::now() + tick;
+        while !stopping.load(Ordering::SeqCst) {
+            if changed.replace(false) {
+                // Which streams are theirs now, and their sinks' monitors.
+                let inputs = Rc::new(RefCell::new(Vec::new()));
+                let monitors = Rc::new(RefCell::new(HashMap::new()));
+                let pending = Rc::new(RefCell::new(2));
+                let introspect = context.introspect();
+                {
+                    let (inputs, pending) = (inputs.clone(), pending.clone());
+                    introspect.get_sink_input_info_list(move |item| match item {
+                        ListResult::Item(input) => {
+                            inputs.borrow_mut().push((input.index, input.sink, app_of(&input.proplist)));
+                        }
+                        ListResult::End | ListResult::Error => *pending.borrow_mut() -= 1,
+                    });
+                }
+                {
+                    let (monitors, pending) = (monitors.clone(), pending.clone());
+                    introspect.get_sink_info_list(move |item| match item {
+                        ListResult::Item(sink) => {
+                            if let Some(monitor) = &sink.monitor_source_name {
+                                monitors.borrow_mut().insert(sink.index, monitor.to_string());
+                            }
+                        }
+                        ListResult::End | ListResult::Error => *pending.borrow_mut() -= 1,
+                    });
+                }
+                if answered(&mut mainloop, &pending).is_err() {
+                    return;
+                }
+                let inputs: Vec<(u32, u32)> = inputs
+                    .take()
+                    .into_iter()
+                    .filter_map(|(index, sink, app)| wanted(app).then_some((index, sink)))
+                    .collect();
+                let monitors = monitors.take();
+                // Gone, or moved to another sink: let go of.
+                heard.retain(|index, h| {
+                    let keep = inputs.contains(&(*index, h.sink));
+                    if !keep {
+                        let _ = h.stream.disconnect();
+                    }
+                    keep
+                });
+                for (index, sink) in inputs {
+                    let Some(monitor) = monitors.get(&sink) else { continue };
+                    if heard.contains_key(&index) {
+                        continue;
+                    }
+                    let Some(mut stream) = Stream::new(&mut context, "Screen sound", &SPEC, None) else {
+                        continue;
+                    };
+                    let bytes = (FRAME * 2) as u32;
+                    let attr = BufferAttr {
+                        maxlength: u32::MAX,
+                        tlength: u32::MAX,
+                        prebuf: u32::MAX,
+                        minreq: u32::MAX,
+                        fragsize: bytes,
+                    };
+                    if stream.set_monitor_stream(index).is_err()
+                        || stream
+                            .connect_record(
+                                Some(monitor),
+                                Some(&attr),
+                                StreamFlagSet::DONT_MOVE | StreamFlagSet::ADJUST_LATENCY,
+                            )
+                            .is_err()
+                    {
+                        continue;
+                    }
+                    heard.insert(index, Heard { sink, stream, queue: Default::default(), primed: false });
+                }
+            }
+            // What's come, until it's time for the next frame.
+            loop {
+                // Everything that's waiting, not one at a time.
+                loop {
+                    match mainloop.iterate(false) {
+                        IterateResult::Success(0) => break,
+                        IterateResult::Success(_) => {}
+                        _ => return,
+                    }
+                }
+                for h in heard.values_mut() {
+                    h.read();
+                }
+                let now = std::time::Instant::now();
+                if now >= next {
+                    // Behind: no catching up.
+                    next = (next + tick).max(now);
+                    break;
+                }
+                std::thread::sleep((next - now).min(Duration::from_millis(2)));
+            }
+            let mut sum = [0i32; FRAME];
+            for h in heard.values_mut() {
+                h.take(&mut sum);
+            }
+            on_frame(&std::array::from_fn(|i| sum[i].clamp(i16::MIN.into(), i16::MAX.into()) as i16));
+        }
+        for h in heard.values_mut() {
+            let _ = h.stream.disconnect();
+        }
+        context.disconnect();
+    })?;
+    connected.recv().map_err(|_| failed("app sound stopped"))??;
+    Ok(Running {
+        stop,
+        thread: Some(thread),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -435,6 +697,91 @@ mod tests {
         answered(&mut mainloop, &pending).unwrap();
         drop(attenuator);
         assert!((loudness("Music player") - 0.5).abs() < 0.01, "{:?}", volumes());
+    }
+
+    /// How strong `hz` is in `samples`, 0 to about 1 for a full-scale tone.
+    fn strength(samples: &[i16], hz: f32) -> f32 {
+        let (mut re, mut im) = (0f32, 0f32);
+        for (i, s) in samples.iter().enumerate() {
+            let phase = std::f32::consts::TAU * hz * i as f32 / RATE as f32;
+            re += f32::from(*s) * phase.cos();
+            im += f32::from(*s) * phase.sin();
+        }
+        2.0 * (re * re + im * im).sqrt() / samples.len() as f32 / f32::from(i16::MAX)
+    }
+
+    /// Against its own PulseAudio, as above: an app's sound is heard alone,
+    /// with others playing; everything is all but ours; and apps that start
+    /// playing after are heard too.
+    #[test]
+    fn apps_sound_is_recorded_on_its_own() {
+        let Ok(server) = std::env::var("MISCORD_TEST_PULSE") else {
+            return println!("MISCORD_TEST_PULSE isn't set");
+        };
+        // An app playing a tone of its own until told to stop.
+        let playing = Arc::new(AtomicBool::new(true));
+        let app = |name: &'static str, hz: f32| {
+            let (server, playing) = (server.clone(), playing.clone());
+            std::thread::spawn(move || {
+                let simple = Simple::new(Some(&server), name, Direction::Playback, None, "Music", &SPEC, None, None).unwrap();
+                let mut at = 0usize;
+                while playing.load(Ordering::SeqCst) {
+                    let bytes: Vec<u8> = (0..FRAME)
+                        .flat_map(|i| {
+                            let t = (at + i) as f32 / RATE as f32;
+                            (((std::f32::consts::TAU * hz * t).sin() * 8000.0) as i16).to_ne_bytes()
+                        })
+                        .collect();
+                    at += FRAME;
+                    simple.write(&bytes).unwrap();
+
+                }
+            })
+        };
+        let record = |which: AppSound| {
+            let heard = Arc::new(std::sync::Mutex::new(Vec::<i16>::new()));
+            let into = heard.clone();
+            let running = record_apps_on(Some(server.clone()), which, move |frame| {
+                into.lock().unwrap().extend_from_slice(frame)
+            })
+            .unwrap();
+            (running, heard)
+        };
+        // The last half second.
+        let last = |heard: &Arc<std::sync::Mutex<Vec<i16>>>| {
+            let heard = heard.lock().unwrap();
+            heard[heard.len().saturating_sub(RATE as usize / 2)..].to_vec()
+        };
+
+        let apps = [app("Music player", 440.0), app("Game", 1000.0), app("Miscord", 700.0)];
+        std::thread::sleep(Duration::from_millis(300));
+        let listed = playing_apps_on(Some(&server)).unwrap();
+        let names: Vec<&str> = listed.iter().map(|a| a.name.as_str()).collect();
+        assert_eq!(names, ["Game", "Music player"], "ours isn't offered");
+
+        let (music, heard) = record(AppSound::App("Music player".into()));
+        let (everything, all) = record(AppSound::Everything);
+        std::thread::sleep(Duration::from_millis(1500));
+        let one = last(&heard);
+        assert!(strength(&one, 440.0) > 0.15, "the music: {}", strength(&one, 440.0));
+        assert!(strength(&one, 1000.0) < 0.02, "not the game: {}", strength(&one, 1000.0));
+        assert!(strength(&one, 700.0) < 0.02, "not ours: {}", strength(&one, 700.0));
+        let both = last(&all);
+        assert!(strength(&both, 440.0) > 0.15, "everything: {}", strength(&both, 440.0));
+        assert!(strength(&both, 1000.0) > 0.15, "everything: {}", strength(&both, 1000.0));
+        assert!(strength(&both, 700.0) < 0.02, "but ours: {}", strength(&both, 700.0));
+
+        // One that starts playing after.
+        let later = app("Video", 1500.0);
+        std::thread::sleep(Duration::from_millis(1500));
+        assert!(strength(&last(&all), 1500.0) > 0.15, "one started after");
+        assert!(strength(&last(&heard), 1500.0) < 0.02, "and only in everything");
+
+        drop((music, everything));
+        playing.store(false, Ordering::SeqCst);
+        for app in apps.into_iter().chain([later]) {
+            app.join().unwrap();
+        }
     }
 
     /// Reads only: lists what the sound server has, without changing it.

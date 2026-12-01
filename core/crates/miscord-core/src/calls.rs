@@ -714,6 +714,8 @@ pub struct Call {
     pub(crate) camera: crate::camera::Sent,
     /// Our screen, while it's shared.
     pub(crate) screen: crate::camera::Sent,
+    /// Sound with our screen, while it's shared.
+    pub(crate) screen_sound: std::sync::Mutex<Option<crate::screen::SentSound>>,
 }
 
 impl Call {
@@ -889,6 +891,7 @@ impl Call {
                 watched,
                 camera: Default::default(),
                 screen: Default::default(),
+                screen_sound: Default::default(),
             })
         }
         .await;
@@ -1315,7 +1318,12 @@ impl CallAudio {
             None
         };
 
-        // In: every audio track into the mixer, under its participant.
+        // In: every audio track into the mixer, under its participant; a
+        // screen's sound apart from their voice, under the same person.
+        let queue_of = |who: &str, source: TrackSource| match source {
+            TrackSource::ScreenshareAudio => format!("{who}#screen"),
+            _ => who.to_owned(),
+        };
         let mut events = call.events();
         let incoming = mixer.clone();
         let listen = |track: livekit::prelude::RemoteAudioTrack, who: String, mixer: Arc<Mutex<Mixer>>| {
@@ -1331,7 +1339,8 @@ impl CallAudio {
         for participant in call.livekit.remote_participants().values() {
             for publication in participant.track_publications().values() {
                 if let Some(RemoteTrack::Audio(track)) = publication.track() {
-                    tasks.push(listen(track, participant.identity().0.clone(), mixer.clone()));
+                    let who = queue_of(&participant.identity().0, publication.source());
+                    tasks.push(listen(track, who, mixer.clone()));
                 }
             }
         }
@@ -1341,10 +1350,11 @@ impl CallAudio {
                 match events.recv().await {
                     Ok(RoomEvent::TrackSubscribed {
                         track: RemoteTrack::Audio(track),
+                        publication,
                         participant,
-                        ..
                     }) => {
-                        listening.push(listen(track, participant.identity().0.clone(), incoming.clone()));
+                        let who = queue_of(&participant.identity().0, publication.source());
+                        listening.push(listen(track, who, incoming.clone()));
                     }
                     Ok(RoomEvent::ParticipantConnected(_)) => incoming.lock().unwrap().cue(Cue::Joined),
                     Ok(RoomEvent::ParticipantDisconnected(_)) => incoming.lock().unwrap().cue(Cue::Left),

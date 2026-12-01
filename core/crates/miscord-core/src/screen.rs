@@ -7,6 +7,7 @@
 
 use livekit::webrtc::prelude::I420Buffer;
 
+use crate::audio::{FRAME, RATE};
 use crate::calls::Call;
 use crate::camera::{Feed, Kind, publish, unpublish};
 use crate::session::Result;
@@ -34,6 +35,85 @@ impl Call {
     pub fn sharing_screen(&self) -> bool {
         self.screen.lock().unwrap().is_some()
     }
+
+    /// Sends `which` apps' sound with our screen, in place of any sent;
+    /// `None` sends none.
+    #[cfg(target_os = "linux")]
+    pub async fn share_screen_sound(&self, which: Option<crate::audio_devices::AppSound>) -> Result<()> {
+        self.stop_screen_sound().await;
+        let Some(which) = which else { return Ok(()) };
+        let (frames, received) = tokio::sync::mpsc::unbounded_channel();
+        let capture = crate::audio_devices::record_apps(which, move |frame| {
+            let _ = frames.send(*frame);
+        })?;
+        let sent = publish_sound(self, received, Box::new(capture)).await?;
+        *self.screen_sound.lock().unwrap() = Some(sent);
+        Ok(())
+    }
+
+    /// Takes the sound with our screen out of the call.
+    pub async fn stop_screen_sound(&self) {
+        let Some(sent) = self.screen_sound.lock().unwrap().take() else { return };
+        sent.task.abort();
+        drop(sent.capture);
+        if let Err(e) = self.livekit().local_participant().unpublish_track(&sent.track.sid()).await {
+            tracing::debug!("couldn't take the screen's sound out of the call: {e}");
+        }
+    }
+}
+
+/// Sound sent with our screen: its track, what feeds it, and what captures.
+pub(crate) struct SentSound {
+    track: livekit::prelude::LocalAudioTrack,
+    task: tokio::task::JoinHandle<()>,
+    capture: Box<dyn Send + Sync>,
+}
+
+/// Sends `frames` in `call` as our screen's sound, keeping `capture`.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+async fn publish_sound(
+    call: &Call,
+    mut frames: tokio::sync::mpsc::UnboundedReceiver<[i16; FRAME]>,
+    capture: Box<dyn Send + Sync>,
+) -> Result<SentSound> {
+    use livekit::options::{AudioEncoding, TrackPublishOptions};
+    use livekit::prelude::{LocalAudioTrack, LocalTrack, TrackSource};
+    use livekit::webrtc::audio_frame::AudioFrame;
+    use livekit::webrtc::audio_source::native::NativeAudioSource;
+    use livekit::webrtc::audio_source::{AudioSourceOptions, RtcAudioSource};
+
+    // Sound as it is: music and games, not a voice to clean up.
+    let options = AudioSourceOptions {
+        echo_cancellation: false,
+        noise_suppression: false,
+        auto_gain_control: false,
+    };
+    let source = NativeAudioSource::new(options, RATE, 1, 0);
+    let track = LocalAudioTrack::create_audio_track("screen-audio", RtcAudioSource::Native(source.clone()));
+    let options = TrackPublishOptions {
+        source: TrackSource::ScreenshareAudio,
+        audio_encoding: Some(AudioEncoding { max_bitrate: 96_000 }),
+        ..Default::default()
+    };
+    call.livekit()
+        .local_participant()
+        .publish_track(LocalTrack::Audio(track.clone()), options)
+        .await
+        .map_err(|e| crate::session::Error::Media(format!("can't send the screen's sound: {e}")))?;
+    let task = tokio::spawn(async move {
+        while let Some(samples) = frames.recv().await {
+            let frame = AudioFrame {
+                data: samples.to_vec().into(),
+                sample_rate: RATE,
+                num_channels: 1,
+                samples_per_channel: FRAME as u32,
+            };
+            if source.capture_frame(&frame).await.is_err() {
+                break;
+            }
+        }
+    });
+    Ok(SentSound { track, task, capture })
 }
 
 /// `width`×`height` made to fit within [MAX], turned to suit a phone held
