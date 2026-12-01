@@ -626,6 +626,14 @@ Element Call's in the same rooms, encryption included.
         sight
   - [x] A new key when someone leaves, as Element Call makes one, so they
         can't follow the call after
+- [x] **The call on screen**: in its channel, a tile for everyone in it
+      (their camera, or their avatar ringed while they speak, a mark when
+      muted), screens as tiles of their own, one tapped to fill the space,
+      and the controls beneath (microphone, deafen, camera, screen,
+      disconnect) with what went wrong said there; elsewhere on desktop,
+      a pop-out in a corner (dragged aside) shows the call's screen or
+      camera, or who's in it, with its controls and the way back
+  - [ ] A pop-out window of its own, outside Miscord's
 - [ ] **Video and screen sharing**
   - [x] Remote video drawn from Rust into Flutter textures: on Linux a
         pixel-buffer texture that takes the newest frame, on Android

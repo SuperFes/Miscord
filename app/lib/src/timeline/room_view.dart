@@ -11,7 +11,8 @@ import '../rust/api/timeline_types.dart';
 import '../channel_symbols.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
-import '../widgets/call_video.dart' show RoomCallVideos;
+import '../voice.dart' show Voice, VoiceScope;
+import '../widgets/call_stage.dart';
 import '../widgets/avatar.dart';
 import '../widgets/dm_profile.dart';
 import '../widgets/profile_card.dart';
@@ -802,6 +803,13 @@ class _RoomViewState extends State<RoomView> {
     );
   }
 
+  /// The call we're in, when it's this room's.
+  Voice? _ourCall(BuildContext context) {
+    if (!(widget.voice || widget.direct || widget.group)) return null;
+    final voice = VoiceScope.maybeOf(context);
+    return voice?.roomId == widget.roomId ? voice : null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -869,7 +877,10 @@ class _RoomViewState extends State<RoomView> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              if (widget.voice)
+                              // In its call: the call itself; otherwise who's in it, and joining.
+                              if (_ourCall(context) case final voice?)
+                                CallStage(voice: voice, roomId: widget.roomId)
+                              else if (widget.voice)
                                 VoiceChannelCard(
                                   roomId: widget.roomId,
                                   name: widget.name,
@@ -877,7 +888,6 @@ class _RoomViewState extends State<RoomView> {
                                 )
                               else if (widget.direct || widget.group)
                                 VoiceChannelCard(roomId: widget.roomId, name: widget.name, dm: true),
-                              if (widget.voice || widget.direct || widget.group) RoomCallVideos(roomId: widget.roomId),
                               Expanded(
                                 child: switch ((controller, _error)) {
                                   (_, final Object error) => Center(

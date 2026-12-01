@@ -61,6 +61,7 @@ import '../widgets/server_setup.dart';
 import '../widgets/share_picker.dart';
 import '../widgets/swipe_panes.dart';
 import '../widgets/user_panel.dart';
+import '../widgets/call_stage.dart' show CallPopOut;
 import '../widgets/voice_widgets.dart';
 import '../voice.dart';
 import '../widgets/emoji_verification.dart';
@@ -1743,6 +1744,21 @@ class _HomeScreenState extends State<HomeScreen> {
                                   ),
                                   // What's still playing once its message is out of sight.
                                   const Positioned(right: 16, bottom: 84, child: MiniPlayer()),
+                                  // The call we're in, while its channel isn't the one on screen.
+                                  if (!mobile)
+                                    Positioned.fill(
+                                      child: ListenableBuilder(
+                                        listenable: _voice,
+                                        builder: (context, _) => switch (_voice.roomId) {
+                                          final callRoom? when _room?.roomId != callRoom => CallPopOut(
+                                            voice: _voice,
+                                            place: _callPlace(callRoom),
+                                            onOpen: () => _openCall(callRoom),
+                                          ),
+                                          _ => const SizedBox.shrink(),
+                                        },
+                                      ),
+                                    ),
                                 ],
                               ),
                             ),

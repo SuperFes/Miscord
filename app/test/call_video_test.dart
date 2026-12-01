@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/gestures.dart' show PointerDeviceKind, kSecondaryButton;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/rust/api/calls.dart';
 import 'package:miscord/src/rust/api/screen.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/voice.dart';
+import 'package:miscord/src/widgets/call_stage.dart';
 import 'package:miscord/src/widgets/call_video.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -39,8 +41,13 @@ class _Backend extends Fake implements VoiceBackend {
     return (sizes['own'] = StreamController<VideoSize>()).stream;
   }
 
+  String? cameraFails;
+
   @override
-  Future<void> startCamera(String? id) async => log.add('film');
+  Future<void> startCamera(String? id) async {
+    if (cameraFails case final reason?) throw reason;
+    log.add('film');
+  }
 
   @override
   void stopCamera() => log.add('stop filming');
@@ -72,7 +79,10 @@ class _Backend extends Fake implements VoiceBackend {
   Future<void> listenTo(List<String> roomIds) async {}
 
   @override
-  Future<void> leave() async {}
+  Future<void> leave() async => log.add('leave');
+
+  @override
+  void setMuted(bool muted) => log.add('muted $muted');
 }
 
 class _Textures extends VideoTextures {
@@ -103,7 +113,10 @@ CallState _call(List<CallVideo> videos) => CallState(
   deafened: false,
   speaking: false,
   level: -60,
-  participants: const [],
+  participants: [
+    for (final userId in {for (final v in videos) v.userId})
+      CallParticipant(userId: userId, participant: '$userId:D', speaking: false, muted: false),
+  ],
   videos: videos,
   camera: false,
   screen: false,
@@ -130,7 +143,7 @@ void main() {
             width: 800,
             child: ListenableBuilder(
               listenable: voice,
-              builder: (context, _) => CallVideos(voice: voice, textures: textures),
+              builder: (context, _) => CallStage(voice: voice, roomId: '!voice', textures: textures),
             ),
           ),
         ),
@@ -141,8 +154,15 @@ void main() {
     expect(textures.log, ['create 1', 'create 2']);
     expect(backend.log, unorderedEquals(['show TR_cam on 1', 'show TR_screen on 2']));
     expect(find.byType(Texture), findsNothing, reason: 'no frame yet');
-    expect(find.text('bo'), findsOneWidget);
-    expect(find.byIcon(Icons.screen_share_rounded), findsOneWidget);
+    expect(find.text('bo\'s screen'), findsOneWidget);
+    expect(find.text('ann'), findsOneWidget, reason: 'her camera, named');
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('screen:@bo:x:TR_screen')),
+        matching: find.byIcon(Icons.screen_share_rounded),
+      ),
+      findsOneWidget,
+    );
 
     // A phone's camera, sideways: turned upright, taller than wide.
     backend.sizes['TR_cam']!.add(const VideoSize(width: 640, height: 480, rotation: 90));
@@ -187,7 +207,7 @@ void main() {
             width: 800,
             child: ListenableBuilder(
               listenable: voice,
-              builder: (context, _) => CallVideos(voice: voice, textures: _Textures()),
+              builder: (context, _) => CallStage(voice: voice, roomId: '!voice', textures: _Textures()),
             ),
           ),
         ),
@@ -196,12 +216,8 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    // A camera has no sound of its own to turn.
-    await tester.tap(find.byKey(const ValueKey('TR_cam')), buttons: kSecondaryButton, kind: PointerDeviceKind.mouse);
+    await tester.ensureVisible(find.byKey(const ValueKey('TR_screen')));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Stream volume'), findsNothing);
-
     await tester.tap(find.byKey(const ValueKey('TR_screen')), buttons: kSecondaryButton, kind: PointerDeviceKind.mouse);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
@@ -221,6 +237,18 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(voice.person('@bo:x').screenVolume, 1);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    // A camera has no sound of its own to turn: its person's volume.
+    await tester.ensureVisible(find.byKey(const ValueKey('TR_cam')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('TR_cam')), buttons: kSecondaryButton, kind: PointerDeviceKind.mouse);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('User volume'), findsOneWidget);
+    expect(find.text('Stream volume'), findsNothing);
   });
 
   testWidgets('our own camera is a tile of its own, mirrored, while it\'s on', (tester) async {
@@ -239,7 +267,7 @@ void main() {
             width: 800,
             child: ListenableBuilder(
               listenable: voice,
-              builder: (context, _) => CallVideos(voice: voice, textures: textures),
+              builder: (context, _) => CallStage(voice: voice, roomId: '!voice', textures: textures),
             ),
           ),
         ),
@@ -287,7 +315,7 @@ void main() {
             width: 800,
             child: ListenableBuilder(
               listenable: voice,
-              builder: (context, _) => CallVideos(voice: voice, textures: textures),
+              builder: (context, _) => CallStage(voice: voice, roomId: '!voice', textures: textures),
             ),
           ),
         ),
@@ -306,7 +334,10 @@ void main() {
     backend.sizes['own screen']!.add(const VideoSize(width: 1920, height: 1080, rotation: 0));
     await tester.pump();
     expect(
-      find.ancestor(of: find.byType(Texture), matching: find.byType(Transform)),
+      find.ancestor(
+        of: find.byType(Texture),
+        matching: find.byWidgetPredicate((w) => w is Transform && w.transform.getRow(0).x == -1),
+      ),
       findsNothing,
       reason: 'not mirrored',
     );
@@ -317,5 +348,114 @@ void main() {
     expect(find.byType(CallVideoView), findsNothing);
     expect(backend.log, containsAllInOrder(['stop capturing', 'share screen false', 'hide 1']));
     semantics.dispose();
+  });
+
+  testWidgets('the call stage: everyone as a tile, the controls, and what went wrong in plain sight', (tester) async {
+    final backend = _Backend()..cameraFails = 'The camera is busy';
+    final voice = Voice(backend, ownId: '@me:x');
+    addTearDown(voice.dispose);
+    voice.join('!voice');
+    backend.state.add(
+      CallState(
+        roomId: '!voice',
+        phase: CallPhase.connected,
+        encrypted: true,
+        audio: true,
+        muted: false,
+        deafened: false,
+        speaking: false,
+        level: -60,
+        participants: const [
+          CallParticipant(userId: '@ann:x', participant: '@ann:x:A', speaking: true, muted: false),
+          CallParticipant(userId: '@cy:x', participant: '@cy:x:C', speaking: false, muted: true),
+        ],
+        videos: const [],
+        camera: false,
+        screen: false,
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: SizedBox(
+            width: 900,
+            child: ListenableBuilder(
+              listenable: voice,
+              builder: (context, _) => CallStage(voice: voice, roomId: '!voice', textures: _Textures()),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.byType(CallVideoView), findsNothing, reason: 'nobody films: avatars');
+    for (final name in ['me', 'ann', 'cy']) {
+      expect(find.text(name), findsOneWidget);
+    }
+    expect(find.byIcon(Icons.mic_off_rounded), findsOneWidget, reason: 'cy\'s microphone is off');
+
+    await tester.tap(find.byTooltip('Turn on camera'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Camera: The camera is busy'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Disconnect'));
+    await tester.pump();
+    expect(backend.log, contains('leave'));
+  });
+
+  testWidgets('the pop-out keeps the call in a corner: its screen, a way back, and dragged aside', (tester) async {
+    final backend = _Backend();
+    final voice = Voice(backend, ownId: '@me:x');
+    addTearDown(voice.dispose);
+    voice.join('!voice');
+    backend.state.add(_call([_camera, _screen]));
+    var opened = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: SizedBox(
+            width: 1000,
+            height: 700,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: ListenableBuilder(
+                    listenable: voice,
+                    builder: (context, _) => CallPopOut(
+                      voice: voice,
+                      place: 'Vox / Nerd & Loathing',
+                      onOpen: () => opened++,
+                      textures: _Textures(),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Vox / Nerd & Loathing'), findsOneWidget);
+    expect(backend.log, contains('show TR_screen on 1'), reason: 'a screen first');
+
+    final before = tester.getTopLeft(find.text('Vox / Nerd & Loathing'));
+    await tester.drag(find.text('Vox / Nerd & Loathing'), const Offset(-300, 200));
+    await tester.pump();
+    final after = tester.getTopLeft(find.text('Vox / Nerd & Loathing'));
+    expect(after - before, const Offset(-300, 200));
+
+    await tester.tap(find.byTooltip('Back to the call'));
+    expect(opened, 1);
+    await tester.tap(find.byTooltip('Mute'));
+    await tester.pump();
+    expect(voice.muted, isTrue);
+    await tester.tap(find.byTooltip('Disconnect'));
+    await tester.pump();
+    expect(backend.log, contains('leave'));
   });
 }

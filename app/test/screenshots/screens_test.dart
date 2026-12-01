@@ -62,6 +62,7 @@ import 'package:miscord/src/widgets/channel_list.dart';
 import 'package:miscord/src/widgets/new_message_dialog.dart';
 import 'package:miscord/src/widgets/roles.dart';
 import 'package:miscord/src/widgets/notify_menu.dart';
+import 'package:miscord/src/widgets/call_stage.dart';
 import 'package:miscord/src/widgets/voice_widgets.dart' show CallBar;
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -1016,7 +1017,7 @@ void main() {
     );
     expect(client.joinedCalls, ['!hangout']);
     expect(find.byType(CallBar), findsOneWidget);
-    expect(find.text('Leave'), findsOneWidget);
+    expect(find.byType(CallStage), findsOneWidget, reason: 'the call itself over its chat');
   });
 
   testWidgets('phone: thread page', (tester) async {
