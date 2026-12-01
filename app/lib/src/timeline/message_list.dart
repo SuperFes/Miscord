@@ -7,6 +7,7 @@ import '../links.dart';
 import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
+import '../widgets/moderation.dart' show confirmMessageDeletion;
 import 'message_tile.dart';
 import 'pins.dart';
 import 'timeline_controller.dart';
@@ -80,6 +81,7 @@ class MessageList extends StatefulWidget {
     this.onNotLoaded,
     this.onJumpToPresent,
     this.pins,
+    this.deleteOthers = false,
     this.voice = false,
   });
 
@@ -117,6 +119,9 @@ class MessageList extends StatefulWidget {
 
   /// The room's pinned messages, for the message menu.
   final PinActions? pins;
+
+  /// Whether we may delete others' messages, as moderators do.
+  final bool deleteOthers;
 
   /// A voice channel's chat, welcomed with a speaker instead of a `#`.
   final bool voice;
@@ -406,6 +411,15 @@ class _MessageListState extends State<MessageList> {
     }
   }
 
+  /// Deletes [e]: ours at once, as before; someone else's after asking,
+  /// with a reason to give them.
+  Future<void> _delete(EventEntry e) async {
+    if (e.isOwn) return _guard(() => _c.timeline.redact(item: e.id));
+    final reason = await confirmMessageDeletion(context, name: e.senderName ?? e.sender);
+    if (reason == null) return;
+    await _guard(() => _c.timeline.redact(item: e.id, reason: reason.trim().isEmpty ? null : reason.trim()));
+  }
+
   MessageActions get _actions => MessageActions(
     onReact: (e, key) => _guard(() => _c.timeline.toggleReaction(item: e.id, key: key)),
     onSuperReact: switch (SuperReactionScope.maybeOf(context)) {
@@ -417,7 +431,7 @@ class _MessageListState extends State<MessageList> {
     },
     onReply: _c.replyTo,
     onEdit: _c.edit,
-    onDelete: (e) => _guard(() => _c.timeline.redact(item: e.id)),
+    onDelete: _delete,
     onNeedReply: (id) => _guard(() => _c.timeline.fetchReply(eventId: id)),
     roomName: widget.resolveRoom,
     memberOf: widget.memberOf,
@@ -430,6 +444,7 @@ class _MessageListState extends State<MessageList> {
     onRemovePreviews: (e) => _guard(() => _c.timeline.removePreviews(item: e.id)),
     packs: _c.packs,
     pins: widget.pins,
+    deleteOthers: widget.deleteOthers,
   );
 
   @override

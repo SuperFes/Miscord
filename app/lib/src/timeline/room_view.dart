@@ -152,6 +152,7 @@ class _RoomViewState extends State<RoomView> {
   List<String> _pins = const [];
   bool _canPin = false;
   bool _canMentionRoom = false;
+  bool _canDeleteOthers = false;
   StreamSubscription<List<String>>? _pinsSub;
   bool _pinsOpen = false;
 
@@ -296,6 +297,7 @@ class _RoomViewState extends State<RoomView> {
       _pins = const [];
       _canPin = false;
       _canMentionRoom = false;
+      _canDeleteOthers = false;
     });
     if (widget._activity) return;
     try {
@@ -312,6 +314,12 @@ class _RoomViewState extends State<RoomView> {
       if (mounted && widget.roomId == roomId) setState(() => _canMentionRoom = everyone);
     } catch (e) {
       debugPrint('@room in $roomId: $e');
+    }
+    try {
+      final moderate = await widget.client.canDeleteOthers(roomId: roomId);
+      if (mounted && widget.roomId == roomId) setState(() => _canDeleteOthers = moderate);
+    } catch (e) {
+      debugPrint('moderating $roomId: $e');
     }
   }
 
@@ -570,6 +578,7 @@ class _RoomViewState extends State<RoomView> {
     onShowProfile: _showProfile,
     packs: _packs,
     pins: _pinActions,
+    deleteOthers: _canDeleteOthers,
   );
 
   Widget _threadList({required VoidCallback onClose, required void Function(String rootId, String title) onOpen}) =>
@@ -794,6 +803,7 @@ class _RoomViewState extends State<RoomView> {
                                     memoryKey: '${widget.roomId}/${widget.kind.name}',
                                     reveal: _reveal,
                                     pins: widget._activity ? null : _pinActions,
+                                    deleteOthers: _canDeleteOthers,
                                     voice: widget.voice,
                                     onNotLoaded: _openAround,
                                     onJumpToPresent: _backToLive,

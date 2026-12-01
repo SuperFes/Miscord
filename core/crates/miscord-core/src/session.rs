@@ -2295,6 +2295,14 @@ impl Session {
         Ok(room.power_levels().await.is_ok_and(|levels| levels.user_can_trigger_room_notification(me)))
     }
 
+    /// Whether we may delete other people's messages here, as moderators
+    /// do (the room's `redact` level).
+    pub async fn can_delete_others(&self, room_id: &str) -> Result<bool> {
+        let room = self.joined_room(room_id)?;
+        let Some(me) = self.client.user_id() else { return Ok(false) };
+        Ok(room.power_levels().await.is_ok_and(|levels| levels.user_can_redact_event_of_other(me)))
+    }
+
     /// Pin a message, or unpin it.
     pub async fn set_pinned(&self, room_id: &str, event_id: &str, pinned: bool) -> Result<()> {
         crate::pins::set_pinned(&self.joined_room(room_id)?, event_id, pinned).await

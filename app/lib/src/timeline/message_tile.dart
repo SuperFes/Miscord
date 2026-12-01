@@ -56,6 +56,7 @@ class MessageActions {
     this.onRemovePreviews,
     this.packs = const [],
     this.pins,
+    this.deleteOthers = false,
   });
 
   final void Function(EventEntry event, String key) onReact;
@@ -131,6 +132,18 @@ class MessageActions {
 
   /// The room's pinned messages; null leaves pinning out.
   final PinActions? pins;
+
+  /// Whether we may delete others' messages, as moderators do.
+  final bool deleteOthers;
+
+  /// Whether [event] is one we may delete: our own, or anyone's sent
+  /// message when we moderate.
+  bool canDelete(EventEntry event) =>
+      event.isOwn ||
+      deleteOthers &&
+          event.id is ItemId_Event &&
+          event.content is! EntryContent_Redacted &&
+          event.content is! EntryContent_Notice;
 
   /// [event]'s ID, if it's a sent message that can be pinned and we may.
   String? pinnable(EventEntry event) => switch ((pins?.onPin, event.id, event.sendState, event.content)) {
@@ -395,7 +408,7 @@ class _MessageTileState extends State<MessageTile> {
                   title: const Text('Copy text'),
                   onTap: () => run(() => Clipboard.setData(ClipboardData(text: body))),
                 ),
-              if (e.isOwn)
+              if (a.canDelete(e))
                 ListTile(
                   leading: Icon(Icons.delete_rounded, color: context.colors.mention),
                   title: Text('Delete', style: TextStyle(color: context.colors.mention)),
@@ -1155,7 +1168,8 @@ class _HoverBar extends StatelessWidget {
               actions.isPinned(event)
                   ? button(unpinIcon, 'Unpin message', () => actions.togglePin(event))
                   : button(pinIcon, 'Pin message', () => actions.togglePin(event)),
-            if (event.isOwn) button(Icons.delete_rounded, 'Delete', () => actions.onDelete(event), color: c.mention),
+            if (actions.canDelete(event))
+              button(Icons.delete_rounded, 'Delete', () => actions.onDelete(event), color: c.mention),
           ],
         ),
       ),

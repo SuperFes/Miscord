@@ -879,6 +879,14 @@ class FakeTimeline implements RoomTimeline {
   @override
   Future<void> setTyping({required bool typing}) async {}
 
+  /// Messages deleted, as (event ID, reason).
+  static final redacted = <(String, String?)>[];
+
+  @override
+  Future<void> redact({required ItemId item, String? reason}) async {
+    if (item case ItemId_Event(:final field0)) redacted.add((field0, reason));
+  }
+
   /// Super reactions sent, as (event ID, key).
   static final superSent = <(String, String)>[];
 
@@ -1697,6 +1705,9 @@ class FakeClient implements MiscordClient {
   final _pinChanges = StreamController<List<String>>.broadcast();
   bool mayPin = true;
 
+  /// Whether we may delete others' messages, as moderators do.
+  bool mayModerate = false;
+
   @override
   Stream<List<String>> watchPins({required String roomId}) async* {
     yield pins;
@@ -1708,6 +1719,9 @@ class FakeClient implements MiscordClient {
 
   @override
   Future<bool> canMentionRoom({required String roomId}) async => mayPin;
+
+  @override
+  Future<bool> canDeleteOthers({required String roomId}) async => mayModerate;
 
   @override
   Future<void> setPinned({required String roomId, required String eventId, required bool pinned}) async {

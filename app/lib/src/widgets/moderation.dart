@@ -69,6 +69,59 @@ class _RemovalDialogState extends State<_RemovalDialog> {
   }
 }
 
+/// Asks before deleting a message [name] sent, with a reason to give. The
+/// reason ('' for none), or null when they think better of it.
+Future<String?> confirmMessageDeletion(BuildContext context, {required String name}) => showDialog<String>(
+  context: context,
+  builder: (_) => _ReasonDialog(
+    title: 'Delete message?',
+    subtitle: 'This deletes $name\'s message for everyone. It can\'t be undone.',
+    action: 'Delete',
+  ),
+);
+
+class _ReasonDialog extends StatefulWidget {
+  const _ReasonDialog({required this.title, required this.subtitle, required this.action});
+
+  final String title;
+  final String subtitle;
+  final String action;
+
+  @override
+  State<_ReasonDialog> createState() => _ReasonDialogState();
+}
+
+class _ReasonDialogState extends State<_ReasonDialog> {
+  final _reason = TextEditingController();
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SetupDialog(
+    title: widget.title,
+    subtitle: widget.subtitle,
+    body: TextField(
+      controller: _reason,
+      autofocus: true,
+      maxLength: 200,
+      decoration: const InputDecoration(labelText: 'Reason (optional)', helperText: 'They and the room see it'),
+      onSubmitted: (_) => Navigator.pop(context, _reason.text),
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+      FilledButton(
+        style: FilledButton.styleFrom(backgroundColor: context.colors.mention, minimumSize: const Size(88, 40)),
+        onPressed: () => Navigator.pop(context, _reason.text),
+        child: Text(widget.action),
+      ),
+    ],
+  );
+}
+
 /// The people banned from a server, each ban to lift.
 class BansDialog extends StatefulWidget {
   const BansDialog({super.key, required this.client, required this.serverId, required this.serverName});

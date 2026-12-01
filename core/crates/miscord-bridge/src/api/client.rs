@@ -967,6 +967,12 @@ impl MiscordClient {
         Ok(on_runtime(async move { session.can_mention_room(&room_id).await }).await?)
     }
 
+    /// Whether we may delete other people's messages in a room.
+    pub async fn can_delete_others(&self, room_id: String) -> anyhow::Result<bool> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.can_delete_others(&room_id).await }).await?)
+    }
+
     /// Join a single room, such as an unjoined channel of a server.
     pub async fn join_room(&self, room: String, via: Vec<String>) -> anyhow::Result<()> {
         let session = self.session.clone();

@@ -225,6 +225,7 @@ class ThreadPanel extends StatefulWidget {
     this.packs = const [],
     this.reveal,
     this.pins,
+    this.deleteOthers = false,
   });
 
   final MiscordClient client;
@@ -233,6 +234,9 @@ class ThreadPanel extends StatefulWidget {
 
   /// The room's pinned messages, for the message menu.
   final PinActions? pins;
+
+  /// Whether we may delete others' messages, as moderators do.
+  final bool deleteOthers;
 
   /// A reply to scroll to once the thread has loaded.
   final Reveal? reveal;
@@ -339,6 +343,7 @@ class _ThreadPanelState extends State<ThreadPanel> {
                 onShowProfile: widget.onShowProfile,
                 reveal: widget.reveal,
                 pins: widget.pins,
+                deleteOthers: widget.deleteOthers,
               ),
             },
           ),

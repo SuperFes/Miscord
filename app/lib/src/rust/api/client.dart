@@ -102,6 +102,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Who's banned from a server.
   Future<List<Ban>> bans({required String serverId});
 
+  /// Whether we may delete other people's messages in a room.
+  Future<bool> canDeleteOthers({required String roomId});
+
   /// Whether the server lets us set pronouns, bio, banner and status.
   Future<bool> canEditProfileExtras();
 

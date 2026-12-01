@@ -71,4 +71,51 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Select all'), findsOneWidget);
   });
+
+  for (final moderator in [false, true]) {
+    testWidgets(
+      moderator ? 'moderators delete others\' messages, with a reason' : 'others\' messages can\'t be deleted',
+      (tester) async {
+        tester.view.physicalSize = const Size(400, 860);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        FakeTimeline.redacted.clear();
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildTheme(Brightness.dark),
+            home: HomeScreen(
+              client: FakeClient()..mayModerate = moderator,
+              media: FixtureMedia(),
+              onSessionChanged: () {},
+              onLogout: () {},
+              initialServer: '!haven',
+              initialRoom: '!miscord',
+            ),
+          ),
+        );
+        for (var i = 0; i < 5; i++) {
+          await tester.pump(const Duration(milliseconds: 200));
+        }
+        await tester.longPress(find.textContaining('ship it', findRichText: true).first);
+        for (var i = 0; i < 5; i++) {
+          await tester.pump(const Duration(milliseconds: 200));
+        }
+        if (!moderator) {
+          expect(find.text('Delete'), findsNothing);
+          return;
+        }
+        await tester.tap(find.text('Delete'));
+        for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+        expect(find.text('Delete message?'), findsOneWidget);
+        await tester.enterText(find.byType(TextField).last, 'spam');
+        await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+        for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+        expect(FakeTimeline.redacted, [(r'$shipit', 'spam')]);
+      },
+    );
+  }
 }

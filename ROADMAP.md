@@ -489,6 +489,10 @@ gets as close as it can and says what's different.
 - [ ] **Moderation**: delete others' messages (and in bulk), pins by
       moderators, reports; every action listed in the Activity feed as an
       audit log
+  - [x] Delete others' messages, for those with the room's power to
+        (Discord's Manage Messages role permission), after asking, with a
+        reason to give
+  - [x] Pins by moderators (the room's pinned-events power)
 - [x] **Discover**: the rail's compass browses public servers (spaces)
       in our homeserver's directory, or another's; search, join, or ask to
       join servers that take knocks. "Show in Discover" in server settings

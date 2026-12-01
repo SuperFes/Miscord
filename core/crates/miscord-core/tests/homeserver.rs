@@ -1325,6 +1325,8 @@ async fn at_room_mentions_the_room() {
     wait_for(&guest, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
     assert!(session.can_mention_room(shared.as_str()).await.unwrap(), "the room's creator may");
     assert!(!guest.can_mention_room(shared.as_str()).await.unwrap(), "an ordinary member may not");
+    assert!(session.can_delete_others(shared.as_str()).await.unwrap(), "the creator moderates");
+    assert!(!guest.can_delete_others(shared.as_str()).await.unwrap(), "an ordinary member doesn't");
 
     let timeline = session.timeline(shared.as_str(), TimelineKind::Standalone, None).await.unwrap();
     timeline.send(&"@room standup in five".into(), None).await.unwrap();
