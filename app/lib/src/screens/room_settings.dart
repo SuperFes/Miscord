@@ -7,6 +7,7 @@ import '../rust/api/types.dart';
 import '../theme.dart';
 import '../widgets/avatar.dart';
 import '../widgets/moderation.dart';
+import '../widgets/ownership.dart';
 import '../widgets/server_setup.dart';
 import '../widgets/server_tags.dart';
 import '../media.dart';
@@ -58,6 +59,7 @@ class RoomSettingsScreen extends StatefulWidget {
     this.onAddMembers,
     this.onRoles,
     this.places,
+    this.welcomeChoices = const [],
     this.pickImage = pickPicture,
   });
 
@@ -83,6 +85,11 @@ class RoomSettingsScreen extends StatefulWidget {
 
   /// The categories a channel can move to; none when it can't move.
   final ChannelPlaces? places;
+
+  /// A server's text channels, ID and name, to pick its welcome channel
+  /// from.
+  final List<(String, String)> welcomeChoices;
+
   final PickImage pickImage;
 
   @override
@@ -114,6 +121,13 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
 
   /// The category picked for a channel; none for the top of the server.
   String? _category;
+
+  /// A server's welcome channel; none for its first.
+  String? _welcome;
+
+  /// What a server's channels notify for until members choose; none for
+  /// their own default.
+  NotifyLevel? _defaultNotify;
 
   /// The roles whose members may join a private channel or category.
   Set<String> _roles = {};
@@ -179,6 +193,8 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     _previews = saved?.linkPreviews ?? true;
     _address.text = _savedAddressName;
     _category = _placed;
+    _welcome = saved?.welcomeChannel;
+    _defaultNotify = saved?.defaultNotify;
   }
 
   String get _nameValue => _name.text.trim();
@@ -217,6 +233,8 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   bool get _addressChanged => _server && _addressValue != _savedAddressName;
 
   bool get _tagChanged => _server && !sameTag(_tag, _saved?.tag);
+  bool get _welcomeChanged => _server && _welcome != _saved?.welcomeChannel;
+  bool get _defaultNotifyChanged => _server && _defaultNotify != _saved?.defaultNotify;
   bool get _textChannel => widget.kind == SettingsKind.textChannel;
   bool get _previewsChanged => _textChannel && _previews != _saved?.linkPreviews;
   bool get _privateChanged => !_server && widget.serverId != null && _private != _saved?.private;
@@ -245,6 +263,8 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           _rolesChanged ||
           _previewsChanged ||
           _addressChanged ||
+          _welcomeChanged ||
+          _defaultNotifyChanged ||
           _categoryChanged);
 
   Future<void> _save() async {
@@ -347,6 +367,19 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         failures.add('Address: $e');
       }
     }
+    var welcome = saved.welcomeChannel;
+    if (_welcomeChanged &&
+        await attempt('Welcome channel', () => client.setWelcomeChannel(serverId: id, channelId: _welcome))) {
+      welcome = _welcome;
+    }
+    var defaultNotify = saved.defaultNotify;
+    if (_defaultNotifyChanged &&
+        await attempt(
+          'Default notifications',
+          () => client.setServerDefaultNotify(serverId: id, level: _defaultNotify),
+        )) {
+      defaultNotify = _defaultNotify;
+    }
     var previews = saved.linkPreviews;
     if (_previewsChanged &&
         await attempt('Link previews', () => client.setRoomLinkPreviews(roomId: id, enabled: _previews))) {
@@ -383,6 +416,10 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         canChangeLinkPreviews: saved.canChangeLinkPreviews,
         address: address,
         canChangeAddress: saved.canChangeAddress,
+        welcomeChannel: welcome,
+        defaultNotify: defaultNotify,
+        owner: saved.owner,
+        creator: saved.creator,
       );
       _reset();
       _shownBanner = shownBanner;
@@ -754,6 +791,70 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           ),
         ),
         why(saved.canChangeAddress),
+        gap(),
+        FieldLabel('Welcome channel'),
+        DropdownButtonFormField<String?>(
+          initialValue: _welcomeValue,
+          key: ValueKey(('welcome', _welcomeValue)),
+          dropdownColor: c.panel,
+          isExpanded: true,
+          items: [
+            DropdownMenuItem(
+              value: null,
+              child: Text('The first channel', style: TextStyle(color: c.text)),
+            ),
+            for (final (id, name) in widget.welcomeChoices)
+              DropdownMenuItem(
+                value: id,
+                child: Text(
+                  '#$name',
+                  style: TextStyle(color: c.text),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+          ],
+          onChanged: saved.canChangeLook && !_saving ? (id) => setState(() => _welcome = id) : null,
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+            'Where people land when they join, even if it isn\'t one everyone joins.',
+            style: TextStyle(color: c.textFaint, fontSize: 12),
+          ),
+        ),
+        why(saved.canChangeLook),
+        gap(),
+        FieldLabel('Default notifications'),
+        DropdownButtonFormField<NotifyLevel?>(
+          initialValue: _defaultNotify,
+          key: ValueKey(('notify', _defaultNotify)),
+          dropdownColor: c.panel,
+          isExpanded: true,
+          items: [
+            DropdownMenuItem(
+              value: null,
+              child: Text('Each member\'s own default', style: TextStyle(color: c.text)),
+            ),
+            DropdownMenuItem(
+              value: NotifyLevel.all,
+              child: Text('All messages', style: TextStyle(color: c.text)),
+            ),
+            DropdownMenuItem(
+              value: NotifyLevel.mentions,
+              child: Text('Only @mentions', style: TextStyle(color: c.text)),
+            ),
+          ],
+          onChanged: saved.canChangeLook && !_saving ? (v) => setState(() => _defaultNotify = v) : null,
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+            'What the server\'s channels notify members for until they choose for themselves. Busy servers are '
+            'quieter on mentions only.',
+            style: TextStyle(color: c.textFaint, fontSize: 12),
+          ),
+        ),
+        why(saved.canChangeLook),
         if (widget.onRoles case final onRoles?) ...[
           gap(),
           ListTile(
@@ -800,7 +901,22 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           ),
         ],
       ],
-      if (widget.onDelete case final onDelete?) ...[
+      if (_server && saved.owner) ...[
+        gap(),
+        ListTile(
+          tileColor: c.sidebar,
+          shape: context.shapes.surface(8),
+          leading: Icon(Icons.key_rounded, color: c.textMuted),
+          title: Text('Transfer ownership', style: TextStyle(color: c.text)),
+          subtitle: Text(
+            'Make someone else an owner of the server, and step down if you like',
+            style: TextStyle(color: c.textMuted, fontSize: 12),
+          ),
+          trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
+          onTap: _saving ? null : _handOver,
+        ),
+      ],
+      if (widget.onDelete case final onDelete? when !_server || saved.owner) ...[
         const SizedBox(height: 32),
         Align(
           alignment: Alignment.centerLeft,
@@ -810,7 +926,11 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
               side: BorderSide(color: c.mention),
             ),
             icon: const Icon(Icons.delete_outline_rounded, size: 18),
-            label: Text(widget.kind == SettingsKind.category ? 'Delete category' : 'Delete channel'),
+            label: Text(switch (widget.kind) {
+              SettingsKind.server => 'Delete server',
+              SettingsKind.category => 'Delete category',
+              _ => 'Delete channel',
+            }),
             onPressed: () {
               Navigator.pop(context);
               onDelete();
@@ -819,6 +939,38 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         ),
       ],
     ];
+  }
+
+  /// The welcome channel picked, when it's still one of the server's.
+  String? get _welcomeValue => widget.welcomeChoices.any((c) => c.$1 == _welcome) ? _welcome : null;
+
+  Future<void> _handOver() async {
+    final saved = _saved;
+    if (saved == null) return;
+    final server = saved.name ?? 'the server';
+    final picked = await pickNewOwner(
+      context,
+      widget.client,
+      serverId: widget.roomId,
+      server: server,
+      creator: saved.creator,
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _saving = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await widget.client.handOverServer(serverId: widget.roomId, userId: picked.userId, stepDown: picked.stepDown);
+      messenger.showSnackBar(SnackBar(content: Text('$server has a new owner')));
+      if (!mounted) return;
+      // Stepped down, there's little left here we may change.
+      if (picked.stepDown) {
+        Navigator.pop(context);
+        return;
+      }
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Couldn\'t transfer ownership: $e')));
+    }
+    if (mounted) setState(() => _saving = false);
   }
 
   Widget _bannerRow(MiscordColors c, RoomSettings saved) {

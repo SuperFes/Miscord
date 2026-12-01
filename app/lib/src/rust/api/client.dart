@@ -155,6 +155,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   Future<void> deleteRole({required String serverId, required String roleId});
 
+  /// Deletes a server we own: everyone we outrank is taken out of it and
+  /// all its channels, which are closed, and we leave.
+  Future<void> deleteServer({required String serverId});
+
   /// The account's sessions, this one first.
   Future<List<DeviceInfo>> devices();
 
@@ -180,6 +184,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Sets up secure backup; returns the recovery key to write down (the
   /// passphrase works too, when given).
   Future<String> enableRecovery({String? passphrase});
+
+  /// Makes someone an owner of a server; with `step_down`, we keep only
+  /// what our roles give us.
+  Future<void> handOverServer({required String serverId, required String userId, required bool stepDown});
 
   /// The custom emoji and sticker packs usable in a room.
   Future<List<ImagePack>> imagePacks({required String roomId});
@@ -446,6 +454,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// A server's banner from picture bytes, or none to remove it.
   Future<void> setServerBanner({required String serverId, Uint8List? data, required String filename});
 
+  /// What a server's channels notify members for until they choose: all
+  /// or mentions, or `None` for their account's default.
+  Future<void> setServerDefaultNotify({required String serverId, NotifyLevel? level});
+
   /// Lists a server in our homeserver's directory, for Discover, or not.
   Future<void> setServerListed({required String serverId, required bool listed});
 
@@ -466,6 +478,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// A channel's topic, or a server's description; empty clears it.
   Future<void> setTopic({required String roomId, required String topic});
+
+  /// The channel a server's newcomers land in and are joined to, or `None`
+  /// for its first.
+  Future<void> setWelcomeChannel({required String serverId, String? channelId});
 
   /// Signs sessions out. Without a password this may come back asking for
   /// one, or with the account page to finish on.

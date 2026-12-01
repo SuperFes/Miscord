@@ -55,6 +55,7 @@ import 'settings_screen.dart';
 import '../widgets/notify_menu.dart';
 import '../widgets/server_rail.dart';
 import '../widgets/server_profile.dart';
+import '../widgets/ownership.dart';
 import '../widgets/server_setup.dart';
 import '../widgets/share_picker.dart';
 import '../widgets/swipe_panes.dart';
@@ -1283,6 +1284,7 @@ class _HomeScreenState extends State<HomeScreen> {
     VoidCallback? onAddMembers,
     VoidCallback? onRoles,
     ChannelPlaces? places,
+    List<(String, String)> welcomeChoices = const [],
   }) => Navigator.of(context).push(
     mediaRoute<void>(
       context,
@@ -1297,6 +1299,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onAddMembers: onAddMembers,
         onRoles: onRoles,
         places: places,
+        welcomeChoices: welcomeChoices,
       ),
     ),
   );
@@ -1327,12 +1330,14 @@ class _HomeScreenState extends State<HomeScreen> {
     ),
   );
 
-  /// Shows a server just joined at its first text channel.
+  /// Shows a server just joined at its welcome channel, or its first text
+  /// channel.
   void _openJoinedServer(String id) {
     _openServer(id);
     final server = _server;
-    final first = server?.channels.followedBy(server.categories.expand((c) => c.channels)).where((c) => c.joined);
-    final text = first?.where((c) => c.kind == ChannelKind.text).firstOrNull ?? first?.firstOrNull;
+    final joined = server?.channels.followedBy(server.categories.expand((c) => c.channels)).where((c) => c.joined);
+    final welcome = joined?.where((c) => c.roomId == server?.welcomeChannel).firstOrNull;
+    final text = welcome ?? joined?.where((c) => c.kind == ChannelKind.text).firstOrNull ?? joined?.firstOrNull;
     if (text != null) _openChannel(text);
   }
 
@@ -1361,6 +1366,11 @@ class _HomeScreenState extends State<HomeScreen> {
       SettingsKind.server,
       onEmoji: () => _manageEmoji(ServerEmoji(server.spaceId, server.name ?? 'Server')),
       onRoles: () => _manageRoles(server.spaceId),
+      onDelete: () => _deleteServer(server),
+      welcomeChoices: [
+        for (final ch in server.channels.followedBy(server.categories.expand((c) => c.channels)))
+          if (ch.kind == ChannelKind.text) (ch.roomId, ch.name ?? 'channel'),
+      ],
     ),
     editChannel: (server, category, channel) => _settingsPage(
       channel.roomId,
@@ -1422,7 +1432,9 @@ class _HomeScreenState extends State<HomeScreen> {
       final sure = await confirmDanger(
         context,
         title: 'Delete channel',
-        body: 'Are you sure you want to delete $name? It leaves the server for everyone, and you leave it too.',
+        body:
+            'Are you sure you want to delete $name? Everyone you outrank is taken out of it and it closes for '
+            'good, so it\'s gone for them too.',
         action: 'Delete channel',
       );
       if (!sure) return;
@@ -1451,21 +1463,32 @@ class _HomeScreenState extends State<HomeScreen> {
         action: 'Leave server',
       );
       if (!sure || !mounted) return;
-      final rooms = {
-        server.spaceId,
-        ...server.channels.map((c) => c.roomId),
-        ...server.categories.expand((c) => c.channels.map((ch) => ch.roomId)),
-      };
-      setState(() {
-        if (_serverId == server.spaceId) _serverId = null;
-        if (rooms.contains(_room?.roomId) || _room?.serverId == server.spaceId) {
-          _room = null;
-          _mobileChat = false;
-        }
-      });
+      _closeServer(server);
       await _try(() => widget.client.leaveServer(serverId: server.spaceId));
     },
   );
+
+  /// Closes [server] and whatever of it is open, as it goes.
+  void _closeServer(Server server) {
+    final rooms = {
+      server.spaceId,
+      ...server.channels.map((c) => c.roomId),
+      ...server.categories.expand((c) => c.channels.map((ch) => ch.roomId)),
+    };
+    setState(() {
+      if (_serverId == server.spaceId) _serverId = null;
+      if (rooms.contains(_room?.roomId) || _room?.serverId == server.spaceId) {
+        _room = null;
+        _mobileChat = false;
+      }
+    });
+  }
+
+  Future<void> _deleteServer(Server server) async {
+    if (!await confirmServerDeletion(context, name: server.name ?? 'this server') || !mounted) return;
+    _closeServer(server);
+    await _try(() => widget.client.deleteServer(serverId: server.spaceId));
+  }
 
   void _toast(String message) {
     if (!mounted) return;

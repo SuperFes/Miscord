@@ -11,6 +11,7 @@ import 'package:miscord/src/screens/room_settings.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/widgets/channel_list.dart';
 import 'package:miscord/src/widgets/profile_card.dart' show ProfileCard;
+import 'package:miscord/src/widgets/ownership.dart';
 import 'package:miscord/src/widgets/server_setup.dart';
 
 import 'screenshots/fake_client.dart';
@@ -348,6 +349,7 @@ Future<void> _settingsPage(
   String? serverId,
   VoidCallback? onAddMembers,
   ChannelPlaces? places,
+  List<(String, String)> welcomeChoices = const [],
 }) async {
   tester.view.physicalSize = const Size(900, 1500);
   tester.view.devicePixelRatio = 1;
@@ -365,6 +367,7 @@ Future<void> _settingsPage(
           onDelete: onDelete,
           onAddMembers: onAddMembers,
           places: places,
+          welcomeChoices: welcomeChoices,
           pickImage: () async => (_png, 'new.png'),
         ),
       ),
@@ -437,8 +440,113 @@ void settingsTests() {
     expect(client.serverCalls, ['icon !haven new.png', 'access !haven link']);
     await tester.pump(const Duration(milliseconds: 300));
     // Saved: no more unsaved changes, and what was saved stays shown.
+    final page = find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first;
+    await tester.scrollUntilVisible(find.text('Change icon'), -200, scrollable: page);
     expect(find.widgetWithText(TextField, 'Nerd Heaven'), findsOneWidget);
     expect(tester.getTopLeft(find.byType(UnsavedBar)).dy, greaterThan(1500));
+  });
+
+  testWidgets('a server\'s welcome channel and default notifications', (tester) async {
+    final client = FakeClient();
+    await _settingsPage(
+      tester,
+      client,
+      SettingsKind.server,
+      welcomeChoices: const [('!general', 'general'), ('!rules', 'rules')],
+    );
+    await tester.scrollUntilVisible(find.text('The first channel'), 200, scrollable: _page);
+    await tester.ensureVisible(find.text('The first channel'));
+    await tester.pump();
+    await tester.tap(find.text('The first channel'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('#rules').last);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Each member\'s own default'), 200, scrollable: _page);
+    await tester.ensureVisible(find.text('Each member\'s own default'));
+    await tester.pump();
+    await tester.tap(find.text('Each member\'s own default'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Only @mentions').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save changes'));
+    await tester.pump();
+    expect(client.serverCalls, ['welcome !haven !rules', 'default notify !haven mentions']);
+  });
+
+  testWidgets('an owner hands the server on, stepping down', (tester) async {
+    final client = FakeClient();
+    await _settingsPage(tester, client, SettingsKind.server);
+    await tester.scrollUntilVisible(find.text('Transfer ownership'), 200, scrollable: _page);
+    await tester.ensureVisible(find.text('Transfer ownership'));
+    await tester.pump();
+    await tester.tap(find.text('Transfer ownership'));
+    await tester.pumpAndSettle();
+    // Everyone but us, to search.
+    expect(find.text('Sam'), findsNothing);
+    await tester.enterText(find.widgetWithText(TextField, 'Search members'), 'jon');
+    await tester.pump();
+    expect(find.text('Mira'), findsNothing);
+    await tester.tap(find.text('Jonas'));
+    await tester.pump();
+    expect(find.text('Step down'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Transfer ownership'));
+    await tester.pumpAndSettle();
+    expect(client.serverCalls, ['hand over !haven @jonas:example.org stepping down']);
+    // Stepped down, the page closes.
+    expect(find.byType(RoomSettingsScreen), findsNothing);
+  });
+
+  testWidgets('a creator can\'t step down, and only owners see ownership', (tester) async {
+    final client = FakeClient()..roomSettingsValue = _withOwner(FakeClient().roomSettingsValue, creator: true);
+    await _settingsPage(tester, client, SettingsKind.server, onDelete: () {});
+    await tester.scrollUntilVisible(find.text('Transfer ownership'), 200, scrollable: _page);
+    await tester.ensureVisible(find.text('Transfer ownership'));
+    await tester.pump();
+    await tester.tap(find.text('Transfer ownership'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kai'));
+    await tester.pump();
+    expect(find.text('Step down'), findsNothing);
+    await tester.tap(find.widgetWithText(FilledButton, 'Transfer ownership'));
+    await tester.pumpAndSettle();
+    expect(client.serverCalls, ['hand over !haven @kai:example.org']);
+    expect(find.byType(RoomSettingsScreen), findsOneWidget);
+
+    final member = FakeClient()..roomSettingsValue = _withOwner(FakeClient().roomSettingsValue, owner: false);
+    await tester.pumpWidget(const SizedBox());
+    await _settingsPage(tester, member, SettingsKind.server, onDelete: () {});
+    await tester.drag(_page, const Offset(0, -5000));
+    await tester.pump();
+    expect(find.text('Each member\'s own default'), findsOneWidget);
+    expect(find.text('Transfer ownership'), findsNothing);
+    expect(find.text('Delete server'), findsNothing);
+  });
+
+  testWidgets('deleting a server needs its name typed', (tester) async {
+    tester.view.physicalSize = const Size(900, 1500);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    bool? answer;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async => answer = await confirmServerDeletion(context, name: 'Nerd Haven'),
+            child: const Text('Delete'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    final delete = find.widgetWithText(FilledButton, 'Delete server');
+    expect(tester.widget<FilledButton>(delete).onPressed, isNull);
+    await tester.enterText(find.byType(TextField), 'Nerd Haven');
+    await tester.pump();
+    await tester.tap(delete);
+    await tester.pumpAndSettle();
+    expect(answer, isTrue);
   });
 
   testWidgets('a server\'s banner and accent colour', (tester) async {
@@ -541,6 +649,8 @@ void settingsTests() {
         linkPreviews: true,
         canChangeLinkPreviews: true,
         canChangeAddress: true,
+        owner: false,
+        creator: false,
       );
     await _settingsPage(tester, client, SettingsKind.textChannel, onDelete: () => deleted = true);
     expect(find.text('Who can join'.toUpperCase()), findsNothing);
@@ -578,6 +688,8 @@ void settingsTests() {
       linkPreviews: true,
       canChangeLinkPreviews: true,
       canChangeAddress: true,
+      owner: false,
+      creator: false,
     );
     final client = FakeClient()..roomSettingsValue = channel(private: false);
     await _settingsPage(tester, client, SettingsKind.textChannel, serverId: '!haven');
@@ -639,3 +751,30 @@ void settingsTests() {
     expect(find.text('Event Host'), findsOneWidget);
   });
 }
+
+RoomSettings _withOwner(RoomSettings s, {bool owner = true, bool creator = false}) => RoomSettings(
+  name: s.name,
+  topic: s.topic,
+  avatarUrl: s.avatarUrl,
+  open: s.open,
+  knock: s.knock,
+  encrypted: s.encrypted,
+  listed: s.listed,
+  canRename: s.canRename,
+  canChangeTopic: s.canChangeTopic,
+  canChangeAvatar: s.canChangeAvatar,
+  canChangeAccess: s.canChangeAccess,
+  private: s.private,
+  canInvite: s.canInvite,
+  roles: s.roles,
+  tag: s.tag,
+  canChangeLook: s.canChangeLook,
+  linkPreviews: s.linkPreviews,
+  canChangeLinkPreviews: s.canChangeLinkPreviews,
+  canChangeAddress: s.canChangeAddress,
+  owner: owner,
+  creator: creator,
+);
+
+/// The settings page's own list, for scrolling to what it hasn't built yet.
+final _page = find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first;

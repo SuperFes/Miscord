@@ -190,6 +190,8 @@ pub struct Server {
     pub banner_url: Option<String>,
     /// `#rrggbb` the server's channel list is tinted with.
     pub accent_color: Option<String>,
+    /// The channel newcomers land in, and are joined to.
+    pub welcome_channel: Option<String>,
 }
 
 /// The newest message in a DM.
@@ -360,6 +362,7 @@ impl From<spaces::Server> for Server {
             join_requests: s.join_requests,
             banner_url: s.banner_url,
             accent_color: s.accent_color,
+            welcome_channel: s.welcome_channel,
         }
     }
 }
@@ -654,6 +657,16 @@ pub struct RoomSettings {
     /// Its address, like `#haven:example.org`.
     pub address: Option<String>,
     pub can_change_address: bool,
+    /// Servers only: the channel newcomers land in, and are joined to.
+    pub welcome_channel: Option<String>,
+    /// Servers only: what its channels notify members for until they
+    /// choose (all or mentions); `None` for their account's default.
+    pub default_notify: Option<NotifyLevel>,
+    /// We're an owner, who may delete it and hand it on.
+    pub owner: bool,
+    /// We created it in a room version that keeps creators above everyone,
+    /// so we can't step down.
+    pub creator: bool,
 }
 
 impl From<miscord_core::servers::RoomSettings> for RoomSettings {
@@ -682,6 +695,10 @@ impl From<miscord_core::servers::RoomSettings> for RoomSettings {
             can_change_link_previews: s.can_change_link_previews,
             address: s.address,
             can_change_address: s.can_change_address,
+            welcome_channel: s.welcome_channel,
+            default_notify: s.default_notify.map(Into::into),
+            owner: s.owner,
+            creator: s.creator,
         }
     }
 }

@@ -949,6 +949,20 @@ class RoomSettings {
   final String? address;
   final bool canChangeAddress;
 
+  /// Servers only: the channel newcomers land in, and are joined to.
+  final String? welcomeChannel;
+
+  /// Servers only: what its channels notify members for until they
+  /// choose (all or mentions); `None` for their account's default.
+  final NotifyLevel? defaultNotify;
+
+  /// We're an owner, who may delete it and hand it on.
+  final bool owner;
+
+  /// We created it in a room version that keeps creators above everyone,
+  /// so we can't step down.
+  final bool creator;
+
   const RoomSettings({
     this.name,
     this.topic,
@@ -973,6 +987,10 @@ class RoomSettings {
     required this.canChangeLinkPreviews,
     this.address,
     required this.canChangeAddress,
+    this.welcomeChannel,
+    this.defaultNotify,
+    required this.owner,
+    required this.creator,
   });
 
   @override
@@ -999,7 +1017,11 @@ class RoomSettings {
       linkPreviews.hashCode ^
       canChangeLinkPreviews.hashCode ^
       address.hashCode ^
-      canChangeAddress.hashCode;
+      canChangeAddress.hashCode ^
+      welcomeChannel.hashCode ^
+      defaultNotify.hashCode ^
+      owner.hashCode ^
+      creator.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1028,7 +1050,11 @@ class RoomSettings {
           linkPreviews == other.linkPreviews &&
           canChangeLinkPreviews == other.canChangeLinkPreviews &&
           address == other.address &&
-          canChangeAddress == other.canChangeAddress;
+          canChangeAddress == other.canChangeAddress &&
+          welcomeChannel == other.welcomeChannel &&
+          defaultNotify == other.defaultNotify &&
+          owner == other.owner &&
+          creator == other.creator;
 }
 
 class RoomSummary {
@@ -1127,6 +1153,9 @@ class Server {
   /// `#rrggbb` the server's channel list is tinted with.
   final String? accentColor;
 
+  /// The channel newcomers land in, and are joined to.
+  final String? welcomeChannel;
+
   const Server({
     required this.spaceId,
     this.name,
@@ -1141,6 +1170,7 @@ class Server {
     required this.joinRequests,
     this.bannerUrl,
     this.accentColor,
+    this.welcomeChannel,
   });
 
   @override
@@ -1157,7 +1187,8 @@ class Server {
       shareable.hashCode ^
       joinRequests.hashCode ^
       bannerUrl.hashCode ^
-      accentColor.hashCode;
+      accentColor.hashCode ^
+      welcomeChannel.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1176,7 +1207,8 @@ class Server {
           shareable == other.shareable &&
           joinRequests == other.joinRequests &&
           bannerUrl == other.bannerUrl &&
-          accentColor == other.accentColor;
+          accentColor == other.accentColor &&
+          welcomeChannel == other.welcomeChannel;
 }
 
 /// Who can join a new server.

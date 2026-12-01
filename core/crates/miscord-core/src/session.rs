@@ -768,7 +768,7 @@ impl Session {
         // In a server with a level of its own, the channel keeps a rule
         // either way, or the server's level would come back over it.
         let in_leveled_server = {
-            let levels = self.server_levels().await;
+            let levels = self.server_levels_with_defaults().await;
             self.servers.borrow().servers.iter().any(|s| {
                 levels.contains_key(&s.space_id) && s.all_channels().any(|c| c.room_id == room_id)
             })
@@ -786,6 +786,19 @@ impl Session {
         let mut written = self.written_server_levels.lock().unwrap();
         written.retain(|id, level| levels.get(id) != Some(level));
         levels.extend(written.iter().map(|(id, level)| (id.clone(), *level)));
+        levels
+    }
+
+    /// [`Self::server_levels`], and for the servers not chosen for, the
+    /// level their owners set as the default.
+    async fn server_levels_with_defaults(&self) -> std::collections::BTreeMap<String, NotifyLevel> {
+        let mut levels = self.server_levels().await;
+        let spaces: Vec<String> = self.servers.borrow().servers.iter().map(|s| s.space_id.clone()).collect();
+        for space in spaces {
+            if let Some(level) = self.looks.get(&space).and_then(|l| l.default_notify) {
+                levels.entry(space).or_insert(level);
+            }
+        }
         levels
     }
 
@@ -970,10 +983,16 @@ impl Session {
             if let Some(look) = self.looks.get(&server.space_id) {
                 server.banner_url = look.banner_url;
                 server.accent_color = look.accent_color;
+                server.welcome_channel = look.welcome_channel;
             }
         }
 
-        let levels = self.server_levels().await;
+        let mut levels = self.server_levels().await;
+        for server in &list.servers {
+            if let Some(level) = self.looks.get(&server.space_id).and_then(|l| l.default_notify) {
+                levels.entry(server.space_id.clone()).or_insert(level);
+            }
+        }
         crate::notifications::follow_server_levels(&self.client, self.notification_settings().await, &mut list, &levels)
             .await;
 
@@ -1750,7 +1769,8 @@ impl Session {
         if let Some(room) = self.client.get_room(&channel)
             && room.state() == matrix_sdk::RoomState::Joined
         {
-            room.leave().await?;
+            let why = format!("#{} was deleted", room.name().unwrap_or_else(|| "The channel".into()));
+            crate::ownership::close(&room, &why).await?;
         }
         self.refresh_servers().await;
         Ok(())
@@ -1776,7 +1796,8 @@ impl Session {
             crate::servers::move_channel(&self.client, &category, &server, &channel, parse_via(&via)?).await?;
         }
         crate::servers::unlink(&server, category.room_id()).await?;
-        category.leave().await?;
+        let why = format!("{} was deleted", category.name().unwrap_or_else(|| "The category".into()));
+        crate::ownership::close(&category, &why).await?;
         self.refresh_servers().await;
         Ok(())
     }
@@ -1937,6 +1958,95 @@ impl Session {
     pub async fn set_server_accent(&self, server_id: &str, color: Option<&str>) -> Result<()> {
         let look = crate::servers::set_accent(&self.joined_room(server_id)?, color).await?;
         self.looks.set(server_id, look);
+        self.refresh_servers().await;
+        Ok(())
+    }
+
+    /// The channel a server's newcomers land in and are joined to, or `None`
+    /// for its first.
+    pub async fn set_welcome_channel(&self, server_id: &str, channel_id: Option<&str>) -> Result<()> {
+        let channel = channel_id.map(matrix_sdk::ruma::OwnedRoomId::try_from).transpose()?;
+        let look = crate::servers::set_welcome_channel(&self.joined_room(server_id)?, channel.as_deref()).await?;
+        self.looks.set(server_id, look);
+        self.refresh_servers().await;
+        Ok(())
+    }
+
+    /// What a server's channels notify its members for until they choose:
+    /// every message or mentions only, or `None` for their account's default.
+    pub async fn set_server_default_notify(&self, server_id: &str, level: Option<NotifyLevel>) -> Result<()> {
+        let look = crate::servers::set_default_notify(&self.joined_room(server_id)?, level).await?;
+        self.looks.set(server_id, look);
+        self.refresh_servers().await;
+        Ok(())
+    }
+
+    /// Deletes a server we own: closes every channel, category and role
+    /// room of it, then the server, taking everyone we outrank out of them
+    /// (see [`crate::ownership::close`]). Channels we hadn't joined are
+    /// joined first, to close them too.
+    pub async fn delete_server(&self, server_id: &str) -> Result<()> {
+        let server = self.joined_room(server_id)?;
+        if !crate::ownership::is_owner(&server).await {
+            return Err(Error::Invalid("only the server's owners can delete it".into()));
+        }
+        // Each channel's ID, servers to join it through, and whether we're in it.
+        type Channels = Vec<(String, Vec<String>, bool)>;
+        let (channels, categories): (Channels, Vec<String>) = {
+            let list = self.servers.borrow();
+            let Some(s) = list.servers.iter().find(|s| s.space_id == server_id) else {
+                return Err(Error::Invalid("that server isn't in the list".into()));
+            };
+            (
+                s.all_channels().map(|c| (c.room_id.clone(), c.via.clone(), c.joined)).collect(),
+                s.categories.iter().map(|c| c.space_id.clone()).collect(),
+            )
+        };
+        for (id, via, _) in channels.iter().filter(|(_, _, joined)| !joined) {
+            let room_id = OwnedRoomOrAliasId::try_from(id.as_str())?;
+            if let Err(e) = self.client.join_room_by_id_or_alias(&room_id, &parse_via(via)?).await {
+                warn!(channel = %id, "couldn't join it to close it: {e}");
+            }
+        }
+        let role_rooms: Vec<String> = match crate::roles::fetch(&self.client, server.room_id()).await {
+            Ok(config) => config.roles.into_iter().filter_map(|r| r.room).collect(),
+            Err(e) => {
+                warn!("couldn't fetch the server's roles: {e}");
+                Vec::new()
+            }
+        };
+        let why = format!("{} was deleted", server.name().unwrap_or_else(|| "The server".into()));
+        let ids = channels.iter().map(|(id, _, _)| id).chain(&categories).chain(&role_rooms);
+        for room in ids.filter_map(|id| self.joined_room(id).ok()) {
+            if room.state() == matrix_sdk::RoomState::Joined
+                && let Err(e) = crate::ownership::close(&room, &why).await
+            {
+                warn!(room_id = %room.room_id(), "couldn't close it: {e}");
+            }
+        }
+        crate::ownership::close(&server, &why).await?;
+        self.refresh_servers().await;
+        Ok(())
+    }
+
+    /// Makes someone an owner of a server, in all of it we're in; with
+    /// `step_down`, we keep only what our roles give us.
+    pub async fn hand_over_server(&self, server_id: &str, user_id: &str, step_down: bool) -> Result<()> {
+        let server = self.joined_room(server_id)?;
+        let user = OwnedUserId::try_from(user_id)?;
+        let config = crate::roles::fetch(&self.client, server.room_id()).await?;
+        let rooms: Vec<matrix_sdk::Room> = self
+            .server_tree(server_id)
+            .into_iter()
+            .chain(
+                config
+                    .roles
+                    .iter()
+                    .filter_map(|r| self.joined_room(r.room.as_deref()?).ok())
+                    .filter(|r| r.state() == matrix_sdk::RoomState::Joined),
+            )
+            .collect();
+        crate::ownership::hand_over(&server, &rooms, &user, step_down, &config).await?;
         self.refresh_servers().await;
         Ok(())
     }

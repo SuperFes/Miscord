@@ -171,6 +171,8 @@ pub struct Server {
     pub banner_url: Option<String>,
     /// `#rrggbb` the server's channel list is tinted with.
     pub accent_color: Option<String>,
+    /// The channel newcomers land in, and are joined to.
+    pub welcome_channel: Option<String>,
 }
 
 impl Server {
@@ -179,9 +181,11 @@ impl Server {
         self.channels.iter().chain(self.categories.iter().flat_map(|c| &c.channels))
     }
 
-    /// Unjoined `suggested` channels: what to auto-join when the user joins this server.
+    /// Unjoined `suggested` channels, and the welcome channel: what to
+    /// auto-join when the user joins this server.
     pub fn suggested_to_join(&self) -> Vec<&Channel> {
-        self.all_channels().filter(|c| c.suggested && !c.joined)
+        self.all_channels()
+            .filter(|c| (c.suggested || self.welcome_channel.as_ref() == Some(&c.room_id)) && !c.joined)
             .collect()
     }
 }
@@ -343,6 +347,7 @@ impl<'a> Index<'a> {
             join_requests: space.join_requests,
             banner_url: space.banner_url.clone(),
             accent_color: space.accent_color.clone(),
+            welcome_channel: None,
         }
     }
 

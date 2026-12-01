@@ -1620,6 +1620,13 @@ async fn servers_are_made_arranged_and_shared() {
         server(list, &private).is_some_and(|s| s.all_channels().all(|c| c.room_id != loose))
     })
     .await;
+    // Closed, so the guest loses it too rather than keeping it on its own.
+    let mut tries = 0;
+    while guest.client().joined_rooms().iter().any(|r| r.room_id().as_str() == loose) {
+        tries += 1;
+        assert!(tries < 100, "the guest kept the deleted channel");
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
 
     // A server anyone can join has a link, and joining by it works.
     let open = session.create_server("Town Square", None, Access::Link, true).await.unwrap();
@@ -1893,6 +1900,73 @@ async fn new_admins_get_role_rooms_and_former_ones_lose_them() {
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
     assert_eq!(membership(member.user_id().unwrap().to_owned()).await, Some(MembershipState::Join));
+}
+
+/// A server's welcome channel and default notifications reach newcomers;
+/// it's handed on, and its new owner deletes it, taking everyone out.
+#[tokio::test(flavor = "multi_thread")]
+async fn servers_are_welcomed_into_handed_on_and_deleted() {
+    use miscord_core::servers::{Access, ChannelKind};
+    use miscord_model::spaces::NotifyLevel;
+    let hs = homeserver_or_skip!();
+    let founder = register(&hs, "founder").await;
+    let heir = register(&hs, "heir").await;
+    let session = start(&hs, &localpart(&founder), &scratch_dir(), true).await;
+    let second = start(&hs, &localpart(&heir), &scratch_dir(), true).await;
+    let server = |list: &ServerList, id: &str| list.servers.iter().find(|s| s.space_id == id).cloned();
+    let server_id = session.create_server("Heirloom", None, Access::Link, true).await.unwrap();
+    let welcome = session.create_channel(&server_id, None, "welcome", ChannelKind::Text, false).await.unwrap();
+    session.set_welcome_channel(&server_id, Some(&welcome)).await.unwrap();
+    session.set_server_default_notify(&server_id, Some(NotifyLevel::Mentions)).await.unwrap();
+    assert!(session.set_server_default_notify(&server_id, Some(NotifyLevel::Mute)).await.is_err());
+    let settings = session.room_settings(&server_id).await.unwrap();
+    assert_eq!(settings.welcome_channel.as_deref(), Some(welcome.as_str()));
+    assert_eq!(settings.default_notify, Some(NotifyLevel::Mentions));
+    assert!(settings.owner);
+
+    // Joining lands in the welcome channel, which isn't suggested, and the
+    // server's channels notify for mentions only.
+    let link = session.server_invite_link(&server_id).await.unwrap().unwrap();
+    second.join_server(&link, &[]).await.unwrap();
+    wait_for(&second, "the welcome channel, for mentions", |list| {
+        server(list, &server_id).is_some_and(|s| {
+            s.welcome_channel.as_deref() == Some(welcome.as_str())
+                && s.all_channels().any(|c| c.room_id == welcome && c.joined && c.notify == NotifyLevel::Mentions)
+        })
+    })
+    .await;
+    let heir_settings = second.room_settings(&server_id).await.unwrap();
+    assert!(!heir_settings.owner);
+    assert!(second.delete_server(&server_id).await.is_err());
+
+    // Handed on: the heir owns it everywhere and the founder steps down,
+    // unless Matrix keeps creators above everyone.
+    let heir_id = heir.user_id().unwrap().to_string();
+    let step_down = !settings.creator;
+    session.hand_over_server(&server_id, &heir_id, step_down).await.unwrap();
+    let mut tries = 0;
+    while !second.room_settings(&server_id).await.unwrap().owner
+        || !second.room_settings(&welcome).await.unwrap().owner
+    {
+        tries += 1;
+        assert!(tries < 100, "the heir never became an owner");
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert_eq!(session.room_settings(&server_id).await.unwrap().owner, !step_down);
+
+    // The heir deletes it: the founder, outranked once stepped down, is
+    // taken out of the server and its channels.
+    if step_down {
+        second.delete_server(&server_id).await.unwrap();
+        wait_for(&session, "the server to go", |list| server(list, &server_id).is_none()).await;
+        let mut tries = 0;
+        while session.client().joined_rooms().iter().any(|r| r.room_id().as_str() == welcome) {
+            tries += 1;
+            assert!(tries < 100, "the founder kept a channel of the deleted server");
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        wait_for(&second, "the server to go for the heir", |list| server(list, &server_id).is_none()).await;
+    }
 }
 
 fn owner_room(session: &Session, id: &str) -> matrix_sdk::Room {

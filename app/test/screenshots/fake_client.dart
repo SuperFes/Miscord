@@ -1600,10 +1600,27 @@ class FakeClient implements MiscordClient {
     linkPreviews: true,
     canChangeLinkPreviews: true,
     canChangeAddress: true,
+    owner: true,
+    creator: false,
   );
 
   @override
   Future<RoomSettings> roomSettings({required String roomId}) async => roomSettingsValue;
+
+  @override
+  Future<void> setWelcomeChannel({required String serverId, String? channelId}) async =>
+      serverCalls.add('welcome $serverId ${channelId ?? 'none'}');
+
+  @override
+  Future<void> setServerDefaultNotify({required String serverId, NotifyLevel? level}) async =>
+      serverCalls.add('default notify $serverId ${level?.name ?? 'none'}');
+
+  @override
+  Future<void> deleteServer({required String serverId}) async => serverCalls.add('delete server $serverId');
+
+  @override
+  Future<void> handOverServer({required String serverId, required String userId, required bool stepDown}) async =>
+      serverCalls.add('hand over $serverId $userId${stepDown ? ' stepping down' : ''}');
 
   @override
   Future<void> setServerBanner({required String serverId, List<int>? data, required String filename}) async =>

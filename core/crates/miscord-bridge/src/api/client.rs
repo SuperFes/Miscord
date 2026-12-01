@@ -839,6 +839,34 @@ impl MiscordClient {
         Ok(on_runtime(async move { session.set_server_accent(&server_id, color.as_deref()).await }).await?)
     }
 
+    /// The channel a server's newcomers land in and are joined to, or `None`
+    /// for its first.
+    pub async fn set_welcome_channel(&self, server_id: String, channel_id: Option<String>) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_welcome_channel(&server_id, channel_id.as_deref()).await }).await?)
+    }
+
+    /// What a server's channels notify members for until they choose: all
+    /// or mentions, or `None` for their account's default.
+    pub async fn set_server_default_notify(&self, server_id: String, level: Option<NotifyLevel>) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_server_default_notify(&server_id, level.map(Into::into)).await }).await?)
+    }
+
+    /// Deletes a server we own: everyone we outrank is taken out of it and
+    /// all its channels, which are closed, and we leave.
+    pub async fn delete_server(&self, server_id: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.delete_server(&server_id).await }).await?)
+    }
+
+    /// Makes someone an owner of a server; with `step_down`, we keep only
+    /// what our roles give us.
+    pub async fn hand_over_server(&self, server_id: String, user_id: String, step_down: bool) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.hand_over_server(&server_id, &user_id, step_down).await }).await?)
+    }
+
     /// A server's tag, or `None` to remove it.
     pub async fn set_server_tag(&self, server_id: String, tag: Option<ServerTag>) -> anyhow::Result<()> {
         let session = self.session.clone();

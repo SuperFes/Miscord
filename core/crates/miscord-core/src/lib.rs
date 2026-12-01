@@ -24,6 +24,7 @@ pub mod link_preview;
 pub mod mentions;
 pub mod new_sessions;
 pub mod notifications;
+pub mod ownership;
 pub mod pictures;
 pub mod pins;
 pub mod presence;

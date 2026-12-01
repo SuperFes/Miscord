@@ -61,9 +61,19 @@ categories are subspaces, all with the spec's `m.space.child` and
 | Banner | `page.codeberg.everypizza.room.banner` (state, `""`); `m.room.banner` is read first | `{"url": "mxc://…", "info": {"mimetype": "image/png"}}` ([MSC4221]); empty content for none |
 | Accent colour | `com.miscord.server` (state, `""`) | `{"accent_color": "#rrggbb"}` |
 | Server tag | `com.miscord.server` (state, `""`), beside the accent colour | `{"tag": {"text": "NERD", "badge": "code", "colors": ["#5865f2", "#eb459e"]}}`: one to four letters or digits; a badge from Miscord's set (`star`, `heart`, `flame`, `bolt`, `leaf`, `moon`, `gem`, `paw`, `music`, `game`, `code`, `rocket`), optional; two colours start to end, optional |
+| Welcome channel | `com.miscord.server` (state, `""`), beside the accent colour | `{"welcome_channel": "!room:example.org"}`: the channel newcomers land in, joined for them when they join the server even if it isn't `suggested` |
+| Default notifications | `com.miscord.server` (state, `""`), beside the accent colour | `{"default_notifications": "all" \| "mentions"}`: what the server's channels notify members for until they choose a level for the server themselves; Miscord gives channels without a push rule of their own that level as they're joined |
 | Roles | `com.miscord.roles` (state, `""`, in the space) | See below |
 | Channel overrides | `com.miscord.overrides` (state, `""`, in a channel) | `{"overrides": [{"role_id": "…", "allow": "SEND_MESSAGES", "deny": "ADD_REACTIONS \| CONNECT_VOICE"}]}` |
 | Role room | Room type `com.miscord.role` | A hidden room whose members hold the role |
+
+A deleted server, category or channel can't be deleted in Matrix, so
+Miscord closes it: `m.room.join_rules` becomes `invite`, its address and
+directory listing go, everyone the deleter outranks is kicked with a
+reason ("Heirloom was deleted"), and the deleter leaves. Handing a server
+on sets the new owner to power level 100 in the space and every category,
+channel and role room; stepping down drops the old owner to what their
+roles give them.
 
 Older Miscords kept the banner in `com.miscord.server` as `"banner"`; it's
 still read, and dropped from there when the banner next changes.

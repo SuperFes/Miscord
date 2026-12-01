@@ -20,7 +20,9 @@ use matrix_sdk::ruma::matrix_uri::MatrixId;
 use matrix_sdk::ruma::{
     MatrixToUri, MatrixUri, OwnedRoomId, OwnedRoomOrAliasId, OwnedServerName, RoomId, SpaceChildOrder, UserId,
 };
+use matrix_sdk::ruma::events::room::power_levels::UserPowerLevel;
 use miscord_model::order::{Sibling, place};
+use miscord_model::spaces::NotifyLevel;
 use matrix_sdk::{Client, Room, RoomMemberships};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -368,12 +370,18 @@ const STABLE_BANNER_EVENT: &str = "m.room.banner";
 /// The state events a server's look comes from.
 const LOOK_EVENTS: [&str; 3] = [STABLE_BANNER_EVENT, BANNER_EVENT, LOOK_EVENT];
 
-/// A server's banner, accent colour and tag.
+/// A server's banner, accent colour and tag, and the rest of what its
+/// owners chose in [`LOOK_EVENT`].
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Look {
     pub banner_url: Option<String>,
     pub accent_color: Option<String>,
     pub tag: Option<ServerTag>,
+    /// The channel newcomers land in, and are joined to.
+    pub welcome_channel: Option<String>,
+    /// What the server's channels notify for, for members who haven't
+    /// chosen for the server: every message or mentions only.
+    pub default_notify: Option<NotifyLevel>,
 }
 
 /// A server's short tag and badge, which its members may wear beside their
@@ -473,6 +481,12 @@ impl LookParts {
                 .or_else(|| mxc(text(LOOK_EVENT, "banner"))),
             accent_color: text(LOOK_EVENT, "accent_color").filter(|c| valid_color(c)),
             tag: self.get(LOOK_EVENT).and_then(|ours| ours.get("tag")).and_then(ServerTag::from_json),
+            welcome_channel: text(LOOK_EVENT, "welcome_channel").filter(|id| RoomId::parse(id).is_ok()),
+            default_notify: match text(LOOK_EVENT, "default_notifications").as_deref() {
+                Some("all") => Some(NotifyLevel::All),
+                Some("mentions") => Some(NotifyLevel::Mentions),
+                _ => None,
+            },
         }
     }
 }
@@ -624,11 +638,17 @@ pub async fn set_accent(room: &Room, color: Option<&str>) -> Result<LookParts> {
     {
         return Err(Error::Invalid(format!("{c} isn't a #rrggbb colour")));
     }
+    set_look_field(room, "accent_color", color.map(serde_json::Value::String)).await
+}
+
+/// One field of our event set, or taken out, keeping the rest. Returns the
+/// look's events as they now are.
+async fn set_look_field(room: &Room, key: &str, value: Option<serde_json::Value>) -> Result<LookParts> {
     let mut parts = fetch_look(&room.client(), room.room_id()).await?;
     let mut ours = parts.get(LOOK_EVENT).cloned().unwrap_or_default();
-    match color {
-        Some(c) => ours.insert("accent_color".to_owned(), serde_json::Value::String(c)),
-        None => ours.remove("accent_color"),
+    match value {
+        Some(value) => ours.insert(key.to_owned(), value),
+        None => ours.remove(key),
     };
     room.send_state_event_raw(LOOK_EVENT, "", serde_json::Value::Object(ours.clone())).await?;
     parts.set(LOOK_EVENT, ours);
@@ -639,15 +659,26 @@ pub async fn set_accent(room: &Room, color: Option<&str>) -> Result<LookParts> {
 /// the look's events as they now are.
 pub async fn set_tag(room: &Room, tag: Option<&ServerTag>) -> Result<LookParts> {
     let tag = tag.map(ServerTag::checked).transpose()?;
-    let mut parts = fetch_look(&room.client(), room.room_id()).await?;
-    let mut ours = parts.get(LOOK_EVENT).cloned().unwrap_or_default();
-    match tag {
-        Some(tag) => ours.insert("tag".to_owned(), tag.to_json()),
-        None => ours.remove("tag"),
+    set_look_field(room, "tag", tag.map(|t| t.to_json())).await
+}
+
+/// The channel newcomers land in and are joined to, or none (they land in
+/// the first). Returns the look's events as they now are.
+pub async fn set_welcome_channel(room: &Room, channel: Option<&RoomId>) -> Result<LookParts> {
+    set_look_field(room, "welcome_channel", channel.map(|c| c.as_str().into())).await
+}
+
+/// What the server's channels notify for, for members who haven't chosen:
+/// every message or mentions only, or none (their account's default).
+/// Returns the look's events as they now are.
+pub async fn set_default_notify(room: &Room, level: Option<NotifyLevel>) -> Result<LookParts> {
+    let level = match level {
+        None => None,
+        Some(NotifyLevel::All) => Some("all"),
+        Some(NotifyLevel::Mentions) => Some("mentions"),
+        Some(NotifyLevel::Mute) => return Err(Error::Invalid("a server can't be muted for everyone".into())),
     };
-    room.send_state_event_raw(LOOK_EVENT, "", serde_json::Value::Object(ours.clone())).await?;
-    parts.set(LOOK_EVENT, ours);
-    Ok(parts)
+    set_look_field(room, "default_notifications", level.map(Into::into)).await
 }
 
 /// What a server's or channel's settings page shows, and what we may change.
@@ -688,6 +719,15 @@ pub struct RoomSettings {
     /// Its address, like `#haven:example.org` (`m.room.canonical_alias`).
     pub address: Option<String>,
     pub can_change_address: bool,
+    /// Servers only: see [`Look`].
+    pub welcome_channel: Option<String>,
+    pub default_notify: Option<NotifyLevel>,
+    /// We're an owner (power level 100, or a creator), who may delete it
+    /// and hand it on.
+    pub owner: bool,
+    /// We created it in a room version that keeps creators above everyone
+    /// (12 and later), so we can't step down.
+    pub creator: bool,
 }
 
 pub async fn settings(room: &Room) -> Result<RoomSettings> {
@@ -719,6 +759,10 @@ pub async fn settings(room: &Room) -> Result<RoomSettings> {
         can_change_link_previews: can(StateEventType::from("org.matrix.room.preview_urls")),
         address: room.canonical_alias().map(|a| a.to_string()),
         can_change_address: can(StateEventType::RoomCanonicalAlias),
+        welcome_channel: look.welcome_channel,
+        default_notify: look.default_notify,
+        owner: crate::ownership::is_owner(room).await,
+        creator: levels.as_ref().is_some_and(|l| l.for_user(me) == UserPowerLevel::Infinite),
     })
 }
 
@@ -774,7 +818,7 @@ pub async fn set_address(room: &Room, name: Option<&str>) -> Result<Option<Strin
 
 /// Whether the room is in its homeserver's directory; false when the
 /// homeserver won't say.
-async fn listed(room: &Room) -> bool {
+pub(crate) async fn listed(room: &Room) -> bool {
     use matrix_sdk::ruma::api::client::directory::get_room_visibility;
     use matrix_sdk::ruma::api::client::room::Visibility;
     let request = get_room_visibility::v3::Request::new(room.room_id().to_owned());

@@ -272,6 +272,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   NameColor dco_decode_box_autoadd_name_color(dynamic raw);
 
   @protected
+  NotifyLevel dco_decode_box_autoadd_notify_level(dynamic raw);
+
+  @protected
   PackImage dco_decode_box_autoadd_pack_image(dynamic raw);
 
   @protected
@@ -594,6 +597,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   NameColor? dco_decode_opt_box_autoadd_name_color(dynamic raw);
+
+  @protected
+  NotifyLevel? dco_decode_opt_box_autoadd_notify_level(dynamic raw);
 
   @protected
   ReplyPreview? dco_decode_opt_box_autoadd_reply_preview(dynamic raw);
@@ -1081,6 +1087,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   NameColor sse_decode_box_autoadd_name_color(SseDeserializer deserializer);
 
   @protected
+  NotifyLevel sse_decode_box_autoadd_notify_level(SseDeserializer deserializer);
+
+  @protected
   PackImage sse_decode_box_autoadd_pack_image(SseDeserializer deserializer);
 
   @protected
@@ -1403,6 +1412,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   NameColor? sse_decode_opt_box_autoadd_name_color(SseDeserializer deserializer);
+
+  @protected
+  NotifyLevel? sse_decode_opt_box_autoadd_notify_level(SseDeserializer deserializer);
 
   @protected
   ReplyPreview? sse_decode_opt_box_autoadd_reply_preview(SseDeserializer deserializer);
@@ -1916,6 +1928,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_name_color(NameColor self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_notify_level(NotifyLevel self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_pack_image(PackImage self, SseSerializer serializer);
 
   @protected
@@ -2239,6 +2254,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_name_color(NameColor? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_notify_level(NotifyLevel? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_reply_preview(ReplyPreview? self, SseSerializer serializer);

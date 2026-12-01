@@ -445,9 +445,11 @@ gets as close as it can and says what's different.
         role away takes people out of what only it opened
   - [x] Delete a channel (out of the server for everyone, and left), or a
         category (its channels move to the top, as on Discord)
-  - [ ] Close and tombstone a deleted channel, so its members lose it too
+  - [x] Close a deleted channel or category, so its members lose it too:
+        invite-only, its address gone, everyone we outrank taken out with a
+        reason, then left (no tombstone: that needs a room to point to)
 - [x] Leave a server, its channels with it, from the server menu
-- [ ] **Server settings**
+- [~] **Server settings**
   - [x] Name, icon, description and who can join (invite-only or anyone
         with the link), with Discord's unsaved-changes bar; fields we
         lack the power level for are greyed out
@@ -455,8 +457,17 @@ gets as close as it can and says what's different.
   - [x] Address (`#name:server`, the canonical alias) on our homeserver:
         set, renamed (freeing the old name) or taken away; the server's
         link uses it
-  - [ ] Welcome/system channel, default notification level, delete the
-        server, hand ownership on
+  - [x] Welcome channel: where newcomers land, joined for them even when
+        it isn't suggested
+  - [x] Default notifications (all messages or mentions only) for members
+        who haven't picked a level for the server
+  - [x] Delete the server, for its owners, after typing its name: every
+        channel, category and role room closed, then the server
+  - [x] Transfer ownership to a member (power level 100 everywhere), and
+        step down to what your roles give you; creators in room version 12
+        stay owners, as Matrix keeps them above everyone
+  - [ ] Join messages in the welcome channel, as Discord's system channel
+        posts them
 - [ ] **Channel settings**
   - [x] Name and topic, from the channel's menu or the gear on hover;
         category names too
