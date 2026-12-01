@@ -11,7 +11,10 @@ import 'emoji_verification.dart';
 Future<void> verifyWithAnotherDevice(BuildContext context, MiscordClient client) => showDialog<void>(
   context: context,
   barrierDismissible: false,
-  builder: (_) => EmojiVerificationDialog(flow: client.verifyThisSession().then(RustVerificationFlow.new)),
+  builder: (_) => EmojiVerificationDialog(
+    flow: client.verifyThisSession().then(RustVerificationFlow.new),
+    trusted: client.watchSecurity().map((s) => s.verified),
+  ),
 );
 
 /// Shown across the top while this session can't read encrypted history.

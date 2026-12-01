@@ -36,7 +36,7 @@ const emoji = [
   VerificationEmoji(symbol: '⚓', name: 'Anchor'),
 ];
 
-Future<_FakeFlow> _open(WidgetTester tester) async {
+Future<_FakeFlow> _open(WidgetTester tester, {Stream<bool>? trusted}) async {
   final flow = _FakeFlow();
   await tester.pumpWidget(
     MaterialApp(
@@ -45,7 +45,7 @@ Future<_FakeFlow> _open(WidgetTester tester) async {
         builder: (context) => TextButton(
           onPressed: () => showDialog<void>(
             context: context,
-            builder: (_) => EmojiVerificationDialog(flow: Future.value(flow), other: 'Pixel'),
+            builder: (_) => EmojiVerificationDialog(flow: Future.value(flow), other: 'Pixel', trusted: trusted),
           ),
           child: const Text('open'),
         ),
@@ -60,6 +60,29 @@ Future<_FakeFlow> _open(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('verifying this session: a match says so once it\'s trusted, and why not when it isn\'t', (tester) async {
+    final trust = StreamController<bool>.broadcast();
+    final flow = await _open(tester, trusted: trust.stream);
+    flow.controller.add(const VerificationStep.done());
+    await tester.pump();
+    await tester.pump();
+    expect(find.textContaining('Waiting for your other session to vouch'), findsOneWidget);
+    trust.add(false);
+    trust.add(true);
+    await tester.pump();
+    expect(find.textContaining('Your sessions trust each other'), findsOneWidget);
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+
+    // Never trusted: the recovery key is the way.
+    final again = await _open(tester, trusted: const Stream.empty());
+    again.controller.add(const VerificationStep.done());
+    await tester.pump();
+    await tester.pump(EmojiVerificationDialog.trustWait);
+    expect(find.textContaining('couldn\'t vouch for this one'), findsOneWidget);
+    expect(find.textContaining('recovery key'), findsOneWidget);
+  });
+
   testWidgets('a request that came in: accepted, compared, confirmed, done', (tester) async {
     final flow = await _open(tester);
     flow.controller.add(const VerificationStep.incoming());

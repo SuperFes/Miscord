@@ -38,7 +38,7 @@ class RustVerificationFlow implements VerificationFlow {
 /// Verifying a session by comparing emoji with another of ours, from the
 /// request to done. [flow] is still being asked for when it's outgoing.
 class EmojiVerificationDialog extends StatefulWidget {
-  const EmojiVerificationDialog({super.key, required this.flow, this.other, this.person = false});
+  const EmojiVerificationDialog({super.key, required this.flow, this.other, this.person = false, this.trusted});
 
   final Future<VerificationFlow> flow;
 
@@ -48,6 +48,14 @@ class EmojiVerificationDialog extends StatefulWidget {
 
   /// Verifying someone else, not a session of ours.
   final bool person;
+
+  /// Whether this session is trusted, as it changes, when it's this one
+  /// being verified: matching emoji only makes it so if the other session
+  /// holds the account's keys to vouch for it.
+  final Stream<bool>? trusted;
+
+  /// How long trust has to arrive after a match before it's explained.
+  static const trustWait = Duration(seconds: 15);
 
   @override
   State<EmojiVerificationDialog> createState() => _EmojiVerificationDialogState();
@@ -60,6 +68,12 @@ class _EmojiVerificationDialogState extends State<EmojiVerificationDialog> {
   String? _error;
   bool _busy = false;
 
+  /// After a match: this session became trusted, or didn't in time; none
+  /// while waiting.
+  bool? _trusted;
+  StreamSubscription<bool>? _trust;
+  Timer? _trustTimer;
+
   @override
   void initState() {
     super.initState();
@@ -70,10 +84,10 @@ class _EmojiVerificationDialogState extends State<EmojiVerificationDialog> {
           return;
         }
         _flow = flow;
-        _sub = flow.steps.listen(
-          (step) => setState(() => _step = step),
-          onError: (Object e) => setState(() => _error = '$e'),
-        );
+        _sub = flow.steps.listen((step) {
+          setState(() => _step = step);
+          if (step is VerificationStep_Done) _awaitTrust();
+        }, onError: (Object e) => setState(() => _error = '$e'));
       },
       onError: (Object e) {
         if (mounted) setState(() => _error = '$e');
@@ -81,9 +95,22 @@ class _EmojiVerificationDialogState extends State<EmojiVerificationDialog> {
     );
   }
 
+  void _awaitTrust() {
+    final trusted = widget.trusted;
+    if (trusted == null || _trust != null) return;
+    _trustTimer = Timer(EmojiVerificationDialog.trustWait, () {
+      if (mounted && _trusted == null) setState(() => _trusted = false);
+    });
+    _trust = trusted.listen((t) {
+      if (t && mounted) setState(() => _trusted = true);
+    });
+  }
+
   @override
   void dispose() {
     _sub?.cancel();
+    _trust?.cancel();
+    _trustTimer?.cancel();
     super.dispose();
   }
 
@@ -182,6 +209,19 @@ class _EmojiVerificationDialogState extends State<EmojiVerificationDialog> {
       (_, VerificationStep_Confirmed()) => (
         waiting('Waiting for $other to say they match too…'),
         [TextButton(onPressed: _close, child: const Text('Cancel'))],
+      ),
+      (_, VerificationStep_Done()) when widget.trusted != null && _trusted == null => (
+        waiting('They match. Waiting for your other session to vouch for this one…'),
+        [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
+      ),
+      (_, VerificationStep_Done()) when _trusted == false => (
+        text(
+          'The emoji matched, but your other session couldn\'t vouch for this one: it doesn\'t hold your '
+          'account\'s keys itself, which happens when it was set up by matching emoji too, or before your keys '
+          'were made. Verify with your recovery key instead (Element calls it the Security Key), here or on that '
+          'session; after that, matching emoji works between them.',
+        ),
+        [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
       ),
       (_, VerificationStep_Done()) => (
         Row(
