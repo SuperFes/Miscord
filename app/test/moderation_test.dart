@@ -61,6 +61,66 @@ void main() {
     expect(find.textContaining('Kick'), findsNothing);
   });
 
+  testWidgets('a member is timed out from their menu, for a while and a reason, and it shows', (tester) async {
+    final timedOut = <String>[];
+    await _show(
+      tester,
+      Align(
+        alignment: Alignment.centerRight,
+        child: MemberList(
+          groups: [
+            MemberGroup(
+              name: 'Members',
+              members: [
+                const Member(userId: '@kai:example.org', name: 'Kai', canKick: true, canTimeout: true),
+                Member(
+                  userId: '@troll:example.org',
+                  name: 'Troll',
+                  canKick: true,
+                  canTimeout: true,
+                  timedOutUntil: BigInt.from(DateTime(2030).millisecondsSinceEpoch),
+                ),
+              ],
+            ),
+          ],
+          onTimeout: (m) => timedOut.add(m.userId),
+        ),
+      ),
+    );
+    expect(find.byTooltip('Timed out'), findsOneWidget);
+    await tester.tap(find.text('Kai'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Timeout Kai'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Troll'));
+    await tester.pumpAndSettle();
+    expect(find.text('Timeout Troll'), findsNothing);
+    await tester.tap(find.text('Remove timeout'));
+    await tester.pumpAndSettle();
+    expect(timedOut, ['@kai:example.org', '@troll:example.org']);
+  });
+
+  testWidgets('a timeout asks how long, and why', (tester) async {
+    TimeoutChoice? choice;
+    await _show(
+      tester,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () async => choice = await confirmTimeout(context, name: 'Kai'),
+          child: const Text('go'),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('1 hour'));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField), 'cool off');
+    await tester.tap(find.widgetWithText(FilledButton, 'Timeout'));
+    await tester.pumpAndSettle();
+    expect(choice, (minutes: 60, reason: 'cool off'));
+  });
+
   testWidgets('kicking asks first, with a reason to give', (tester) async {
     Removal? removal = (reason: 'unset', purgeHours: -1);
     await _show(

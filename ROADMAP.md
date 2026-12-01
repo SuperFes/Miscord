@@ -509,7 +509,7 @@ gets as close as it can and says what's different.
         Miscord sees the server's power levels change (in any client), new
         admins are added with the power to hand roles out, and former ones
         who don't hold the role are taken out
-- [ ] **Members**: per-server nicknames and avatars, kick, ban and unban
+- [x] **Members**: per-server nicknames and avatars, kick, ban and unban
       (across the server's channels), timeouts, a member search
   - [x] Kick and ban from the member list (right-click or long press), with
         an optional reason, for those we outrank; out of the server and
@@ -517,6 +517,11 @@ gets as close as it can and says what's different.
         to lift
   - [x] Member search at the top of the member list, once there are 15 or
         more: by name or Matrix ID
+  - [x] Timeouts, as Discord's: from a member's menu, for a minute to a
+        week with a reason; they can read but not post, react or join
+        voice (level -1 everywhere), with a clock by their name, the
+        message box saying until when, and the audit log listing it. Any
+        Miscord that may change the roles lifts it once it runs out
 - [x] **Invites**
   - [x] Invite people directly from the server menu; a matrix.to link to
         copy for servers anyone can join; join by a link or an address

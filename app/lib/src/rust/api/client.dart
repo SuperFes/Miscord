@@ -542,6 +542,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// `animated`, an animated picture's thumbnail moves too.
   Future<Uint8List> thumbnail({required String mxc, required int size, required bool animated});
 
+  /// Times someone out of a server for `minutes`: they can read but not
+  /// post, react or join a call. 0 lifts it.
+  Future<void> timeoutMember({required String serverId, required String userId, required int minutes, String? reason});
+
   /// Follows these people's presence (the ones on screen), instead of
   /// whoever was followed before.
   Future<void> trackPresence({required List<String> userIds});

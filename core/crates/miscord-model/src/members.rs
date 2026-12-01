@@ -52,6 +52,12 @@ pub struct Member {
     pub can_kick: bool,
     #[serde(default)]
     pub can_ban: bool,
+    /// We may time them out, or lift their timeout.
+    #[serde(default)]
+    pub can_timeout: bool,
+    /// Timed out until then (ms since the epoch): they can only read.
+    #[serde(default)]
+    pub timed_out_until: Option<u64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -127,6 +133,8 @@ mod tests {
             name_color: None,
             can_kick: false,
             can_ban: false,
+            can_timeout: false,
+            timed_out_until: None,
         }
     }
 
@@ -147,6 +155,7 @@ mod tests {
                 Role { id: "vip".into(), name: "VIP".into(), color: None, position: 5, permissions: Permissions::empty(), room: None, mentionable: false },
             ],
             members: BTreeMap::from([("@a:x".to_string(), vec!["dev".to_string(), "vip".to_string()])]),
+            timeouts: Default::default(),
         };
         let role = member_role(Some(&config), "@a:x", Power::Level(50), false).unwrap();
         assert_eq!((role.name.as_str(), role.rank), ("VIP", 5));

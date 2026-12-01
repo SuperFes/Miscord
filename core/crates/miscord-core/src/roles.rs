@@ -600,6 +600,7 @@ mod tests {
         let config = RolesConfig {
             roles: vec![role("mod", "!mods"), role("vip", "!vips"), role("dev", "!devs")],
             members: BTreeMap::from([("@u:x".to_string(), vec!["vip".to_string()])]),
+            timeouts: Default::default(),
         };
         let rooms = vec![
             ("!modchat".to_string(), vec!["!mods".to_string()]),
@@ -643,6 +644,7 @@ mod tests {
         let config = RolesConfig {
             roles: vec![role("mods", "!mods")],
             members: BTreeMap::from([("@holder:x".into(), vec!["mods".into()]), ("@none:x".into(), vec![])]),
+            timeouts: Default::default(),
         };
         let mut pl = PowerLevels {
             users: BTreeMap::from([("@demoted:x".into(), 100), ("@holder:x".into(), 50), ("@none:x".into(), 50)]),

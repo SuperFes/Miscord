@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../clock.dart';
+import 'message_tile.dart' show formatStamp;
 
 import '../emoji.dart';
 import '../incoming.dart' show stagedShares, takeStagedShare;
@@ -42,6 +43,7 @@ class Composer extends StatefulWidget {
     this.roles = const [],
     this.canPost = true,
     this.slowMode = 0,
+    this.timedOutUntil,
   });
 
   final TimelineController controller;
@@ -71,6 +73,9 @@ class Composer extends StatefulWidget {
 
   /// We may post here; otherwise the box says why not.
   final bool canPost;
+
+  /// We're timed out of the server until then, and the box says so.
+  final DateTime? timedOutUntil;
 
   /// Seconds we wait between messages, 0 for none (or when we're exempt).
   final int slowMode;
@@ -463,7 +468,8 @@ class _ComposerState extends State<Composer> {
       );
     }
 
-    if (!widget.canPost) {
+    final timedOut = widget.timedOutUntil;
+    if (!widget.canPost || timedOut != null) {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Container(
@@ -474,11 +480,14 @@ class _ComposerState extends State<Composer> {
           ),
           child: Row(
             children: [
-              Icon(Icons.campaign_rounded, size: 20, color: c.textFaint),
+              Icon(timedOut != null ? Icons.timer_outlined : Icons.campaign_rounded, size: 20, color: c.textFaint),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'You can\'t post in ${widget.roomPrefix}${widget.roomName}. Only some roles can.',
+                  timedOut != null
+                      ? 'You\'re timed out until ${formatStamp(context, BigInt.from(timedOut.millisecondsSinceEpoch))}. '
+                            'You can still read.'
+                      : 'You can\'t post in ${widget.roomPrefix}${widget.roomName}. Only some roles can.',
                   style: TextStyle(color: c.textFaint, fontSize: 15),
                 ),
               ),

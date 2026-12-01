@@ -26,7 +26,7 @@ enum Activity {
 }
 
 /// What kind of thing an audit log entry is, for its icon.
-enum AuditAction { kick, ban, unban, deleteMessage, pin, roles, channels, settings }
+enum AuditAction { kick, ban, unban, timeout, deleteMessage, pin, roles, channels, settings }
 
 /// One thing done in a server, for its audit log.
 class AuditEntry {
@@ -572,6 +572,12 @@ class Member {
   final bool canKick;
   final bool canBan;
 
+  /// We may time them out, or lift their timeout.
+  final bool canTimeout;
+
+  /// Timed out until then (ms since the epoch).
+  final BigInt? timedOutUntil;
+
   const Member({
     required this.userId,
     required this.name,
@@ -580,6 +586,8 @@ class Member {
     this.nameColor,
     this.canKick = false,
     this.canBan = false,
+    this.canTimeout = false,
+    this.timedOutUntil,
   });
 
   @override
@@ -590,7 +598,9 @@ class Member {
       role.hashCode ^
       nameColor.hashCode ^
       canKick.hashCode ^
-      canBan.hashCode;
+      canBan.hashCode ^
+      canTimeout.hashCode ^
+      timedOutUntil.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -603,7 +613,9 @@ class Member {
           role == other.role &&
           nameColor == other.nameColor &&
           canKick == other.canKick &&
-          canBan == other.canBan;
+          canBan == other.canBan &&
+          canTimeout == other.canTimeout &&
+          timedOutUntil == other.timedOutUntil;
 }
 
 class MemberGroup {
@@ -892,10 +904,13 @@ class Posting {
   /// Moderators aren't slowed down.
   final bool exempt;
 
-  const Posting({required this.canPost, required this.slowMode, required this.exempt});
+  /// Timed out until then (ms since the epoch), so we can't post.
+  final BigInt? timedOutUntil;
+
+  const Posting({required this.canPost, required this.slowMode, required this.exempt, this.timedOutUntil});
 
   @override
-  int get hashCode => canPost.hashCode ^ slowMode.hashCode ^ exempt.hashCode;
+  int get hashCode => canPost.hashCode ^ slowMode.hashCode ^ exempt.hashCode ^ timedOutUntil.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -904,7 +919,8 @@ class Posting {
           runtimeType == other.runtimeType &&
           canPost == other.canPost &&
           slowMode == other.slowMode &&
-          exempt == other.exempt;
+          exempt == other.exempt &&
+          timedOutUntil == other.timedOutUntil;
 }
 
 /// Our own status, as chosen.

@@ -14,7 +14,7 @@ import '../widgets/avatar.dart';
 /// Which entries to show.
 enum AuditFilter {
   all('Everything'),
-  members('Kicks and bans'),
+  members('Kicks, bans and timeouts'),
   messages('Messages and pins'),
   roles('Roles and permissions'),
   settings('Channels and settings');
@@ -24,7 +24,7 @@ enum AuditFilter {
 
   bool shows(AuditAction a) => switch (this) {
     all => true,
-    members => a == AuditAction.kick || a == AuditAction.ban || a == AuditAction.unban,
+    members => a == AuditAction.kick || a == AuditAction.ban || a == AuditAction.unban || a == AuditAction.timeout,
     messages => a == AuditAction.deleteMessage || a == AuditAction.pin,
     roles => a == AuditAction.roles,
     settings => a == AuditAction.channels || a == AuditAction.settings,
@@ -35,6 +35,7 @@ IconData auditIcon(AuditAction a) => switch (a) {
   AuditAction.kick => Icons.logout_rounded,
   AuditAction.ban => Icons.block_rounded,
   AuditAction.unban => Icons.lock_open_rounded,
+  AuditAction.timeout => Icons.timer_outlined,
   AuditAction.deleteMessage => Icons.delete_outline_rounded,
   AuditAction.pin => Icons.push_pin_outlined,
   AuditAction.roles => Icons.shield_outlined,

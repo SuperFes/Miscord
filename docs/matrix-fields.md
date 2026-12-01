@@ -108,9 +108,16 @@ it.
       "mentionable": true
     }
   ],
-  "members": { "@sam:example.org": ["mods"] }
+  "members": { "@sam:example.org": ["mods"] },
+  "timeouts": { "@loud:example.org": { "until": 1764500000000, "reason": "shouting" } }
 }
 ```
+
+`timeouts` (empty when missing) holds who's timed out, until when (ms
+since the epoch) and why. While it lasts, their level is -1 in the server
+and every channel, below every threshold, so they can read but not post,
+react or join a call. Once it's over, any Miscord that may change the roles
+removes it and gives their level back.
 
 `mentionable` (false when missing) lets anyone `@mention` the role;
 otherwise only those who may mention `@room` can. Matrix has no role

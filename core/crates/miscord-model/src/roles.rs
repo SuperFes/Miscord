@@ -29,6 +29,23 @@ const CALL_MEMBER_EVENT: &str = "org.matrix.msc3401.call.member";
 const ADMIN_LEVEL: i64 = 100;
 const MAX_ROLE_LEVEL: i64 = 90;
 
+/// The level of someone timed out: below every threshold, so they can't
+/// post, react or join a call until it's lifted.
+pub const TIMEOUT_LEVEL: i64 = -1;
+
+/// Someone timed out: until when (ms since the epoch), and why.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Timeout {
+    pub until: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
+/// Now, in ms since the epoch.
+pub fn now_ms() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64)
+}
+
 bitflags! {
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
     pub struct Permissions: u32 {
@@ -78,6 +95,9 @@ pub struct RolesConfig {
     pub roles: Vec<Role>,
     /// User ID → role IDs.
     pub members: BTreeMap<String, Vec<String>>,
+    /// User ID → their timeout, as Discord's: a while they can only read.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub timeouts: BTreeMap<String, Timeout>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -186,6 +206,22 @@ impl RolesConfig {
     /// any role keep their existing level, so the space creator and anyone
     /// promoted by another client aren't demoted.
     pub fn compile(&self, overrides: &ChannelOverrides, existing: &PowerLevels) -> Compiled {
+        self.compile_at(overrides, existing, now_ms())
+    }
+
+    /// When `user`'s timeout ends, if they're timed out at `now`.
+    pub fn timed_out(&self, user: &str, now: u64) -> Option<u64> {
+        self.timeouts.get(user).map(|t| t.until).filter(|until| *until > now)
+    }
+
+    /// Timeouts that have run out by `now`, to lift.
+    pub fn expired_timeouts(&self, now: u64) -> Vec<String> {
+        self.timeouts.iter().filter(|(_, t)| t.until <= now).map(|(u, _)| u.clone()).collect()
+    }
+
+    /// [`Self::compile`] at `now`: who's timed out goes to
+    /// [`TIMEOUT_LEVEL`], and back to their roles' level once it's over.
+    pub fn compile_at(&self, overrides: &ChannelOverrides, existing: &PowerLevels, now: u64) -> Compiled {
         let roles = self.ordered_roles();
         let levels = Self::role_levels(&roles);
         let mut warnings = Vec::new();
@@ -252,13 +288,33 @@ impl RolesConfig {
         pl.events.insert(ROLES_EVENT_TYPE.into(), manage_roles);
         pl.events.insert("m.room.power_levels".into(), manage_roles);
 
-        for (user, role_ids) in &self.members {
-            let level = role_ids.iter().filter_map(|id| levels.get(id)).copied().max().unwrap_or(0);
+        let role_level = |user: &str| {
+            self.members
+                .get(user)
+                .map_or(0, |ids| ids.iter().filter_map(|id| levels.get(id)).copied().max().unwrap_or(0))
+        };
+        let set = |pl: &mut PowerLevels, user: &str, level: i64| {
             if level == 0 {
                 pl.users.remove(user);
             } else {
-                pl.users.insert(user.clone(), level);
+                pl.users.insert(user.to_owned(), level);
             }
+        };
+        for user in self.members.keys() {
+            set(&mut pl, user, role_level(user));
+        }
+        // A timeout over (lifted, or run out) gives back what roles give.
+        let ended: Vec<String> = existing
+            .users
+            .iter()
+            .filter(|(user, level)| **level == TIMEOUT_LEVEL && self.timed_out(user, now).is_none())
+            .map(|(user, _)| user.clone())
+            .collect();
+        for user in ended {
+            set(&mut pl, &user, role_level(&user));
+        }
+        for user in self.timeouts.keys().filter(|u| self.timed_out(u, now).is_some()) {
+            pl.users.insert(user.clone(), TIMEOUT_LEVEL);
         }
 
         Compiled { power_levels: pl, warnings }
@@ -362,6 +418,7 @@ mod tests {
                 ("@bob:x".into(), vec!["member".into(), "mod".into()]),
                 ("@carol:x".into(), vec!["member".into()]),
             ]),
+            timeouts: Default::default(),
         }
     }
 
@@ -435,6 +492,7 @@ mod tests {
         let cfg = RolesConfig {
             roles: (1..=12).map(|i| role(&format!("r{i}"), i, Permissions::empty())).collect(),
             members: BTreeMap::new(),
+            timeouts: Default::default(),
         };
         let levels = RolesConfig::role_levels(&cfg.ordered_roles());
         let values: Vec<i64> = (1..=12).map(|i| levels[&format!("r{i}")]).collect();
@@ -458,5 +516,30 @@ mod tests {
         assert!(json.contains("MANAGE_MESSAGES | MENTION_EVERYONE | INVITE | KICK\""), "{json}");
         let back: RolesConfig = serde_json::from_str(&json).unwrap();
         assert_eq!(back, community());
+    }
+
+    #[test]
+    fn timeouts_hold_people_below_everything_until_they_end() {
+        let mut cfg = community();
+        let now = 1_000_000;
+        cfg.timeouts.insert("@troll:x".into(), Timeout { until: now + 60_000, reason: Some("spam".into()) });
+        cfg.members.insert("@troll:x".into(), vec!["mod".into()]);
+        let held = cfg.compile_at(&ChannelOverrides::default(), &PowerLevels::default(), now).power_levels;
+        assert_eq!(held.users["@troll:x"], TIMEOUT_LEVEL);
+        assert!(held.users["@troll:x"] < held.events_default);
+        assert_eq!(cfg.timed_out("@troll:x", now), Some(now + 60_000));
+        assert!(cfg.expired_timeouts(now).is_empty());
+
+        // Run out: their role's level comes back, even before it's lifted.
+        let later = now + 61_000;
+        assert_eq!(cfg.expired_timeouts(later), ["@troll:x"]);
+        let back = cfg.compile_at(&ChannelOverrides::default(), &held, later).power_levels;
+        assert!(back.users["@troll:x"] > 0);
+
+        // Lifted from someone with no roles: back to the default.
+        cfg.members.remove("@troll:x");
+        cfg.timeouts.clear();
+        let plain = cfg.compile_at(&ChannelOverrides::default(), &held, now).power_levels;
+        assert!(!plain.users.contains_key("@troll:x"));
     }
 }

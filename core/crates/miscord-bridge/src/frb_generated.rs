@@ -45,7 +45,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1988763530;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -2114512758;
 
 // Section: executor
 
@@ -7986,6 +7986,72 @@ fn wire__crate__api__client__MiscordClient_thumbnail_impl(
         },
     )
 }
+fn wire__crate__api__client__MiscordClient_timeout_member_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "MiscordClient_timeout_member",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MiscordClient>,
+            >>::sse_decode(&mut deserializer);
+            let api_server_id = <String>::sse_decode(&mut deserializer);
+            let api_user_id = <String>::sse_decode(&mut deserializer);
+            let api_minutes = <u32>::sse_decode(&mut deserializer);
+            let api_reason = <Option<String>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let mut api_that_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_that, 0, false,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => {
+                                    api_that_guard =
+                                        Some(api_that.lockable_decode_async_ref().await)
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        let api_that_guard = api_that_guard.unwrap();
+                        let output_ok = crate::api::client::MiscordClient::timeout_member(
+                            &*api_that_guard,
+                            api_server_id,
+                            api_user_id,
+                            api_minutes,
+                            api_reason,
+                        )
+                        .await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__client__MiscordClient_track_presence_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -12922,11 +12988,12 @@ impl SseDecode for crate::api::types::AuditAction {
             0 => crate::api::types::AuditAction::Kick,
             1 => crate::api::types::AuditAction::Ban,
             2 => crate::api::types::AuditAction::Unban,
-            3 => crate::api::types::AuditAction::DeleteMessage,
-            4 => crate::api::types::AuditAction::Pin,
-            5 => crate::api::types::AuditAction::Roles,
-            6 => crate::api::types::AuditAction::Channels,
-            7 => crate::api::types::AuditAction::Settings,
+            3 => crate::api::types::AuditAction::Timeout,
+            4 => crate::api::types::AuditAction::DeleteMessage,
+            5 => crate::api::types::AuditAction::Pin,
+            6 => crate::api::types::AuditAction::Roles,
+            7 => crate::api::types::AuditAction::Channels,
+            8 => crate::api::types::AuditAction::Settings,
             _ => unreachable!("Invalid variant for AuditAction: {}", inner),
         };
     }
@@ -14132,6 +14199,8 @@ impl SseDecode for crate::api::types::Member {
         let mut var_nameColor = <Option<crate::api::types::NameColor>>::sse_decode(deserializer);
         let mut var_canKick = <bool>::sse_decode(deserializer);
         let mut var_canBan = <bool>::sse_decode(deserializer);
+        let mut var_canTimeout = <bool>::sse_decode(deserializer);
+        let mut var_timedOutUntil = <Option<u64>>::sse_decode(deserializer);
         return crate::api::types::Member {
             user_id: var_userId,
             name: var_name,
@@ -14140,6 +14209,8 @@ impl SseDecode for crate::api::types::Member {
             name_color: var_nameColor,
             can_kick: var_canKick,
             can_ban: var_canBan,
+            can_timeout: var_canTimeout,
+            timed_out_until: var_timedOutUntil,
         };
     }
 }
@@ -14661,10 +14732,12 @@ impl SseDecode for crate::api::types::Posting {
         let mut var_canPost = <bool>::sse_decode(deserializer);
         let mut var_slowMode = <u32>::sse_decode(deserializer);
         let mut var_exempt = <bool>::sse_decode(deserializer);
+        let mut var_timedOutUntil = <Option<u64>>::sse_decode(deserializer);
         return crate::api::types::Posting {
             can_post: var_canPost,
             slow_mode: var_slowMode,
             exempt: var_exempt,
+            timed_out_until: var_timedOutUntil,
         };
     }
 }
@@ -16557,255 +16630,261 @@ fn pde_ffi_dispatcher_primary_impl(
             rust_vec_len,
             data_len,
         ),
-        133 => wire__crate__api__client__MiscordClient_track_presence_impl(
+        133 => wire__crate__api__client__MiscordClient_timeout_member_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        134 => wire__crate__api__client__MiscordClient_unban_member_impl(
+        134 => wire__crate__api__client__MiscordClient_track_presence_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        135 => wire__crate__api__client__MiscordClient_upload_picture_impl(
+        135 => wire__crate__api__client__MiscordClient_unban_member_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        136 => wire__crate__api__client__MiscordClient_user_card_impl(
+        136 => wire__crate__api__client__MiscordClient_upload_picture_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        137 => wire__crate__api__client__MiscordClient_user_card_in_impl(
+        137 => wire__crate__api__client__MiscordClient_user_card_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        139 => wire__crate__api__client__MiscordClient_user_verified_impl(
+        138 => wire__crate__api__client__MiscordClient_user_card_in_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        140 => wire__crate__api__client__MiscordClient_verify_session_impl(
+        140 => wire__crate__api__client__MiscordClient_user_verified_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        141 => wire__crate__api__client__MiscordClient_verify_this_session_impl(
+        141 => wire__crate__api__client__MiscordClient_verify_session_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        142 => wire__crate__api__client__MiscordClient_verify_user_impl(
+        142 => wire__crate__api__client__MiscordClient_verify_this_session_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        154 => wire__crate__api__client__MiscordClient_wear_server_tag_impl(
+        143 => wire__crate__api__client__MiscordClient_verify_user_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        155 => wire__crate__api__client__MiscordClient_wearable_tags_impl(
+        155 => wire__crate__api__client__MiscordClient_wear_server_tag_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        156 => wire__crate__api__auth__PendingLogin_cancel_impl(port, ptr, rust_vec_len, data_len),
-        157 => wire__crate__api__auth__PendingLogin_finish_impl(port, ptr, rust_vec_len, data_len),
-        162 => wire__crate__api__auth__PendingQrLogin_send_check_code_impl(
+        156 => wire__crate__api__client__MiscordClient_wearable_tags_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        163 => wire__crate__api__timeline__RoomTimeline_bundled_previews_allowed_impl(
+        157 => wire__crate__api__auth__PendingLogin_cancel_impl(port, ptr, rust_vec_len, data_len),
+        158 => wire__crate__api__auth__PendingLogin_finish_impl(port, ptr, rust_vec_len, data_len),
+        163 => wire__crate__api__auth__PendingQrLogin_send_check_code_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        164 => {
+        164 => wire__crate__api__timeline__RoomTimeline_bundled_previews_allowed_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        165 => {
             wire__crate__api__timeline__RoomTimeline_edit_impl(port, ptr, rust_vec_len, data_len)
         }
-        165 => wire__crate__api__timeline__RoomTimeline_fetch_reply_impl(
+        166 => wire__crate__api__timeline__RoomTimeline_fetch_reply_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        166 => wire__crate__api__timeline__RoomTimeline_mark_read_impl(
+        167 => wire__crate__api__timeline__RoomTimeline_mark_read_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        167 => wire__crate__api__timeline__RoomTimeline_paginate_back_impl(
+        168 => wire__crate__api__timeline__RoomTimeline_paginate_back_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        168 => wire__crate__api__timeline__RoomTimeline_paginate_forward_impl(
+        169 => wire__crate__api__timeline__RoomTimeline_paginate_forward_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        169 => wire__crate__api__timeline__RoomTimeline_previews_allowed_impl(
+        170 => wire__crate__api__timeline__RoomTimeline_previews_allowed_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        170 => {
+        171 => {
             wire__crate__api__timeline__RoomTimeline_redact_impl(port, ptr, rust_vec_len, data_len)
         }
-        171 => wire__crate__api__timeline__RoomTimeline_remove_previews_impl(
+        172 => wire__crate__api__timeline__RoomTimeline_remove_previews_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        172 => {
+        173 => {
             wire__crate__api__timeline__RoomTimeline_report_impl(port, ptr, rust_vec_len, data_len)
         }
-        173 => {
+        174 => {
             wire__crate__api__timeline__RoomTimeline_send_impl(port, ptr, rust_vec_len, data_len)
         }
-        174 => wire__crate__api__timeline__RoomTimeline_send_bytes_impl(
+        175 => wire__crate__api__timeline__RoomTimeline_send_bytes_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        175 => wire__crate__api__timeline__RoomTimeline_send_file_impl(
+        176 => wire__crate__api__timeline__RoomTimeline_send_file_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        176 => wire__crate__api__timeline__RoomTimeline_send_sticker_impl(
+        177 => wire__crate__api__timeline__RoomTimeline_send_sticker_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        177 => wire__crate__api__timeline__RoomTimeline_send_super_reaction_impl(
+        178 => wire__crate__api__timeline__RoomTimeline_send_super_reaction_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        178 => wire__crate__api__timeline__RoomTimeline_set_typing_impl(
+        179 => wire__crate__api__timeline__RoomTimeline_set_typing_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        179 => wire__crate__api__timeline__RoomTimeline_toggle_reaction_impl(
+        180 => wire__crate__api__timeline__RoomTimeline_toggle_reaction_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        182 => wire__crate__api__verification__SessionVerification_accept_impl(
+        183 => wire__crate__api__verification__SessionVerification_accept_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        183 => wire__crate__api__verification__SessionVerification_cancel_impl(
+        184 => wire__crate__api__verification__SessionVerification_cancel_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        184 => wire__crate__api__verification__SessionVerification_confirm_impl(
+        185 => wire__crate__api__verification__SessionVerification_confirm_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        186 => wire__crate__api__verification__SessionVerification_mismatch_impl(
+        187 => wire__crate__api__verification__SessionVerification_mismatch_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        189 => {
+        190 => {
             wire__crate__api__timeline__ThreadList_paginate_impl(port, ptr, rust_vec_len, data_len)
         }
-        191 => {
+        192 => {
             wire__crate__api__spelling__add_spelling_words_impl(port, ptr, rust_vec_len, data_len)
         }
-        192 => wire__crate__api__calls__audio_devices_impl(port, ptr, rust_vec_len, data_len),
-        193 => {
+        193 => wire__crate__api__calls__audio_devices_impl(port, ptr, rust_vec_len, data_len),
+        194 => {
             wire__crate__api__calls__audio_devices_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        194 => wire__crate__api__spelling__best_spelling_language_impl(
+        195 => wire__crate__api__spelling__best_spelling_language_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        195 => wire__crate__api__spelling__check_text_impl(port, ptr, rust_vec_len, data_len),
-        196 => {
+        196 => wire__crate__api__spelling__check_text_impl(port, ptr, rust_vec_len, data_len),
+        197 => {
             wire__crate__api__timeline_types__draft_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        197 => wire__crate__api__client__forget_local_data_impl(port, ptr, rust_vec_len, data_len),
-        198 => {
+        198 => wire__crate__api__client__forget_local_data_impl(port, ptr, rust_vec_len, data_len),
+        199 => {
             wire__crate__api__spelling__grammar_available_impl(port, ptr, rust_vec_len, data_len)
         }
-        199 => wire__crate__api__client__init_app_impl(port, ptr, rust_vec_len, data_len),
-        201 => wire__crate__api__client__login_impl(port, ptr, rust_vec_len, data_len),
-        202 => wire__crate__api__auth__login_options_impl(port, ptr, rust_vec_len, data_len),
-        203 => wire__crate__api__client__logout_impl(port, ptr, rust_vec_len, data_len),
-        204 => {
+        200 => wire__crate__api__client__init_app_impl(port, ptr, rust_vec_len, data_len),
+        202 => wire__crate__api__client__login_impl(port, ptr, rust_vec_len, data_len),
+        203 => wire__crate__api__auth__login_options_impl(port, ptr, rust_vec_len, data_len),
+        204 => wire__crate__api__client__logout_impl(port, ptr, rust_vec_len, data_len),
+        205 => {
             wire__crate__api__types__notify_level_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        206 => wire__crate__api__auth__register_impl(port, ptr, rust_vec_len, data_len),
-        207 => wire__crate__api__auth__registration_impl(port, ptr, rust_vec_len, data_len),
-        208 => wire__crate__api__client__restore_impl(port, ptr, rust_vec_len, data_len),
-        209 => wire__crate__api__timeline_types__role_mention_default_impl(
+        207 => wire__crate__api__auth__register_impl(port, ptr, rust_vec_len, data_len),
+        208 => wire__crate__api__auth__registration_impl(port, ptr, rust_vec_len, data_len),
+        209 => wire__crate__api__client__restore_impl(port, ptr, rust_vec_len, data_len),
+        210 => wire__crate__api__timeline_types__role_mention_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        210 => {
+        211 => {
             wire__crate__api__search__search_filters_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        211 => wire__crate__api__types__server_list_default_impl(port, ptr, rust_vec_len, data_len),
-        212 => {
+        212 => wire__crate__api__types__server_list_default_impl(port, ptr, rust_vec_len, data_len),
+        213 => {
             wire__crate__api__types__server_profile_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        216 => {
+        217 => {
             wire__crate__api__spelling__spelling_languages_impl(port, ptr, rust_vec_len, data_len)
         }
-        217 => wire__crate__api__auth__start_oauth_login_impl(port, ptr, rust_vec_len, data_len),
-        218 => wire__crate__api__auth__start_qr_login_impl(port, ptr, rust_vec_len, data_len),
-        219 => wire__crate__api__auth__start_sso_login_impl(port, ptr, rust_vec_len, data_len),
-        220 => wire__crate__api__types__unread_default_impl(port, ptr, rust_vec_len, data_len),
-        221 => wire__crate__api__timeline_types__upload_options_default_impl(
+        218 => wire__crate__api__auth__start_oauth_login_impl(port, ptr, rust_vec_len, data_len),
+        219 => wire__crate__api__auth__start_qr_login_impl(port, ptr, rust_vec_len, data_len),
+        220 => wire__crate__api__auth__start_sso_login_impl(port, ptr, rust_vec_len, data_len),
+        221 => wire__crate__api__types__unread_default_impl(port, ptr, rust_vec_len, data_len),
+        222 => wire__crate__api__timeline_types__upload_options_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        222 => wire__crate__api__timeline_types__video_details_default_impl(
+        223 => wire__crate__api__timeline_types__video_details_default_impl(
             port,
             ptr,
             rust_vec_len,
@@ -16872,75 +16951,75 @@ fn pde_ffi_dispatcher_sync_impl(
             data_len,
         ),
         130 => wire__crate__api__client__MiscordClient_start_sync_impl(ptr, rust_vec_len, data_len),
-        138 => wire__crate__api__client__MiscordClient_user_id_impl(ptr, rust_vec_len, data_len),
-        143 => {
+        139 => wire__crate__api__client__MiscordClient_user_id_impl(ptr, rust_vec_len, data_len),
+        144 => {
             wire__crate__api__client__MiscordClient_watch_calls_impl(ptr, rust_vec_len, data_len)
         }
-        144 => wire__crate__api__client__MiscordClient_watch_new_sessions_impl(
+        145 => wire__crate__api__client__MiscordClient_watch_new_sessions_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        145 => wire__crate__api__client__MiscordClient_watch_notifications_impl(
+        146 => wire__crate__api__client__MiscordClient_watch_notifications_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        146 => wire__crate__api__client__MiscordClient_watch_pins_impl(ptr, rust_vec_len, data_len),
-        147 => {
+        147 => wire__crate__api__client__MiscordClient_watch_pins_impl(ptr, rust_vec_len, data_len),
+        148 => {
             wire__crate__api__client__MiscordClient_watch_presence_impl(ptr, rust_vec_len, data_len)
         }
-        148 => {
+        149 => {
             wire__crate__api__client__MiscordClient_watch_rings_impl(ptr, rust_vec_len, data_len)
         }
-        149 => {
+        150 => {
             wire__crate__api__client__MiscordClient_watch_security_impl(ptr, rust_vec_len, data_len)
         }
-        150 => {
+        151 => {
             wire__crate__api__client__MiscordClient_watch_servers_impl(ptr, rust_vec_len, data_len)
         }
-        151 => {
+        152 => {
             wire__crate__api__client__MiscordClient_watch_session_impl(ptr, rust_vec_len, data_len)
         }
-        152 => wire__crate__api__client__MiscordClient_watch_super_reactions_impl(
+        153 => wire__crate__api__client__MiscordClient_watch_super_reactions_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        153 => wire__crate__api__client__MiscordClient_watch_verification_requests_impl(
+        154 => wire__crate__api__client__MiscordClient_watch_verification_requests_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        158 => wire__crate__api__auth__PendingLogin_url_impl(ptr, rust_vec_len, data_len),
-        159 => wire__crate__api__auth__PendingQrLogin_cancel_impl(ptr, rust_vec_len, data_len),
-        160 => wire__crate__api__auth__PendingQrLogin_client_impl(ptr, rust_vec_len, data_len),
-        161 => wire__crate__api__auth__PendingQrLogin_run_impl(ptr, rust_vec_len, data_len),
-        180 => wire__crate__api__timeline__RoomTimeline_watch_impl(ptr, rust_vec_len, data_len),
-        181 => {
+        159 => wire__crate__api__auth__PendingLogin_url_impl(ptr, rust_vec_len, data_len),
+        160 => wire__crate__api__auth__PendingQrLogin_cancel_impl(ptr, rust_vec_len, data_len),
+        161 => wire__crate__api__auth__PendingQrLogin_client_impl(ptr, rust_vec_len, data_len),
+        162 => wire__crate__api__auth__PendingQrLogin_run_impl(ptr, rust_vec_len, data_len),
+        181 => wire__crate__api__timeline__RoomTimeline_watch_impl(ptr, rust_vec_len, data_len),
+        182 => {
             wire__crate__api__timeline__RoomTimeline_watch_typing_impl(ptr, rust_vec_len, data_len)
         }
-        185 => wire__crate__api__verification__SessionVerification_is_self_verification_impl(
+        186 => wire__crate__api__verification__SessionVerification_is_self_verification_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        187 => wire__crate__api__verification__SessionVerification_other_user_impl(
+        188 => wire__crate__api__verification__SessionVerification_other_user_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        188 => wire__crate__api__verification__SessionVerification_steps_impl(
+        189 => wire__crate__api__verification__SessionVerification_steps_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        190 => wire__crate__api__timeline__ThreadList_watch_impl(ptr, rust_vec_len, data_len),
-        200 => wire__crate__api__client__log_file_path_impl(ptr, rust_vec_len, data_len),
-        205 => wire__crate__api__calls__play_ringtone_impl(ptr, rust_vec_len, data_len),
-        213 => wire__crate__api__client__set_cache_dir_impl(ptr, rust_vec_len, data_len),
-        214 => wire__crate__api__client__set_log_dir_impl(ptr, rust_vec_len, data_len),
-        215 => wire__crate__api__calls__set_push_to_talk_impl(ptr, rust_vec_len, data_len),
+        191 => wire__crate__api__timeline__ThreadList_watch_impl(ptr, rust_vec_len, data_len),
+        201 => wire__crate__api__client__log_file_path_impl(ptr, rust_vec_len, data_len),
+        206 => wire__crate__api__calls__play_ringtone_impl(ptr, rust_vec_len, data_len),
+        214 => wire__crate__api__client__set_cache_dir_impl(ptr, rust_vec_len, data_len),
+        215 => wire__crate__api__client__set_log_dir_impl(ptr, rust_vec_len, data_len),
+        216 => wire__crate__api__calls__set_push_to_talk_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -17162,11 +17241,12 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::AuditAction {
             Self::Kick => 0.into_dart(),
             Self::Ban => 1.into_dart(),
             Self::Unban => 2.into_dart(),
-            Self::DeleteMessage => 3.into_dart(),
-            Self::Pin => 4.into_dart(),
-            Self::Roles => 5.into_dart(),
-            Self::Channels => 6.into_dart(),
-            Self::Settings => 7.into_dart(),
+            Self::Timeout => 3.into_dart(),
+            Self::DeleteMessage => 4.into_dart(),
+            Self::Pin => 5.into_dart(),
+            Self::Roles => 6.into_dart(),
+            Self::Channels => 7.into_dart(),
+            Self::Settings => 8.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -17879,6 +17959,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::Member {
             self.name_color.into_into_dart().into_dart(),
             self.can_kick.into_into_dart().into_dart(),
             self.can_ban.into_into_dart().into_dart(),
+            self.can_timeout.into_into_dart().into_dart(),
+            self.timed_out_until.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -18241,6 +18323,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::Posting {
             self.can_post.into_into_dart().into_dart(),
             self.slow_mode.into_into_dart().into_dart(),
             self.exempt.into_into_dart().into_dart(),
+            self.timed_out_until.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -20098,11 +20181,12 @@ impl SseEncode for crate::api::types::AuditAction {
                 crate::api::types::AuditAction::Kick => 0,
                 crate::api::types::AuditAction::Ban => 1,
                 crate::api::types::AuditAction::Unban => 2,
-                crate::api::types::AuditAction::DeleteMessage => 3,
-                crate::api::types::AuditAction::Pin => 4,
-                crate::api::types::AuditAction::Roles => 5,
-                crate::api::types::AuditAction::Channels => 6,
-                crate::api::types::AuditAction::Settings => 7,
+                crate::api::types::AuditAction::Timeout => 3,
+                crate::api::types::AuditAction::DeleteMessage => 4,
+                crate::api::types::AuditAction::Pin => 5,
+                crate::api::types::AuditAction::Roles => 6,
+                crate::api::types::AuditAction::Channels => 7,
+                crate::api::types::AuditAction::Settings => 8,
                 _ => {
                     unimplemented!("");
                 }
@@ -21021,6 +21105,8 @@ impl SseEncode for crate::api::types::Member {
         <Option<crate::api::types::NameColor>>::sse_encode(self.name_color, serializer);
         <bool>::sse_encode(self.can_kick, serializer);
         <bool>::sse_encode(self.can_ban, serializer);
+        <bool>::sse_encode(self.can_timeout, serializer);
+        <Option<u64>>::sse_encode(self.timed_out_until, serializer);
     }
 }
 
@@ -21435,6 +21521,7 @@ impl SseEncode for crate::api::types::Posting {
         <bool>::sse_encode(self.can_post, serializer);
         <u32>::sse_encode(self.slow_mode, serializer);
         <bool>::sse_encode(self.exempt, serializer);
+        <Option<u64>>::sse_encode(self.timed_out_until, serializer);
     }
 }
 

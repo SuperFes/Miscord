@@ -44,6 +44,12 @@ pub async fn member_groups(
         Some(space) => space.power_levels().await.ok(),
         None => None,
     };
+    // Timeouts are written into power levels, which needs the power to
+    // change roles.
+    let may_time_out = levels.as_ref().is_some_and(|l| {
+        l.user_can_send_state(&me, StateEventType::from(miscord_model::roles::ROLES_EVENT_TYPE))
+    });
+    let now = miscord_model::roles::now_ms();
     let members = joined
         .into_iter()
         .map(|m| {
@@ -64,6 +70,9 @@ pub async fn member_groups(
                 name_color: colors.get(m.user_id().as_str()).cloned(),
                 can_kick: levels.as_ref().is_some_and(|l| m.user_id() != me && l.user_can_kick_user(&me, m.user_id())),
                 can_ban: levels.as_ref().is_some_and(|l| m.user_id() != me && l.user_can_ban_user(&me, m.user_id())),
+                can_timeout: may_time_out
+                    && levels.as_ref().is_some_and(|l| m.user_id() != me && l.user_can_kick_user(&me, m.user_id())),
+                timed_out_until: roles.and_then(|r| r.timed_out(m.user_id().as_str(), now)),
             }
         })
         .collect();

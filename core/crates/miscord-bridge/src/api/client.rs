@@ -807,6 +807,20 @@ impl MiscordClient {
         Ok(on_runtime(async move { session.kick_member(&server_id, &user_id, reason.as_deref()).await }).await?)
     }
 
+    /// Times someone out of a server for `minutes`: they can read but not
+    /// post, react or join a call. 0 lifts it.
+    pub async fn timeout_member(
+        &self,
+        server_id: String,
+        user_id: String,
+        minutes: u32,
+        reason: Option<String>,
+    ) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.timeout_member(&server_id, &user_id, minutes, reason.as_deref()).await })
+            .await?)
+    }
+
     /// Bans someone from a server and its channels.
     pub async fn ban_member(&self, server_id: String, user_id: String, reason: Option<String>) -> anyhow::Result<()> {
         let session = self.session.clone();

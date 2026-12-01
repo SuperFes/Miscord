@@ -234,6 +234,7 @@ class MemberList extends StatefulWidget {
     this.roles,
     this.onSetRole,
     this.onRemove,
+    this.onTimeout,
   });
 
   /// Null while loading.
@@ -259,6 +260,9 @@ class MemberList extends StatefulWidget {
   /// we may.
   final void Function(Member member, {required bool ban})? onRemove;
 
+  /// Times a member out, or lifts their timeout, from their menu when we may.
+  final ValueChanged<Member>? onTimeout;
+
   /// Members it takes before the list gets a search.
   static const searchFrom = 15;
 
@@ -280,7 +284,7 @@ class _MemberListState extends State<MemberList> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final presence = PresenceScope.maybeOf(context);
-    final MemberList(:fill, :onMessage, :onShowProfile, :me, :roles, :onSetRole, :onRemove) = widget;
+    final MemberList(:fill, :onMessage, :onShowProfile, :me, :roles, :onSetRole, :onRemove, :onTimeout) = widget;
     final managing = roles != null && roles.canManage && onSetRole != null && roles.roles.any((r) => !r.everyone);
     final all = switch (widget.groups) {
       final groups? when presence != null => splitByPresence(groups, presence),
@@ -367,6 +371,7 @@ class _MemberListState extends State<MemberList> {
                       onSetRole: managing ? (role, has) => onSetRole(m, role, has) : null,
                       onKick: m.canKick && onRemove != null ? () => onRemove(m, ban: false) : null,
                       onBan: m.canBan && onRemove != null ? () => onRemove(m, ban: true) : null,
+                      onTimeout: m.canTimeout && onTimeout != null ? () => onTimeout(m) : null,
                     ),
                 ],
               ],
@@ -395,6 +400,7 @@ class _MemberRow extends StatefulWidget {
     this.onSetRole,
     this.onKick,
     this.onBan,
+    this.onTimeout,
   });
 
   final Member member;
@@ -407,6 +413,7 @@ class _MemberRow extends StatefulWidget {
   final void Function(ServerRole role, bool has)? onSetRole;
   final VoidCallback? onKick;
   final VoidCallback? onBan;
+  final VoidCallback? onTimeout;
 
   @override
   State<_MemberRow> createState() => _MemberRowState();
@@ -430,7 +437,13 @@ class _MemberRowState extends State<_MemberRow> {
     final onSetRole = widget.onSetRole;
     final onKick = widget.onKick;
     final onBan = widget.onBan;
-    final hasMenu = onMessage != null || (roles != null && onSetRole != null) || onKick != null || onBan != null;
+    final onTimeout = widget.onTimeout;
+    final hasMenu =
+        onMessage != null ||
+        (roles != null && onSetRole != null) ||
+        onKick != null ||
+        onBan != null ||
+        onTimeout != null;
     Widget danger(String label, IconData icon, VoidCallback onPressed) => MenuItemButton(
       onPressed: onPressed,
       leadingIcon: Icon(icon, size: 18, color: c.mention),
@@ -452,7 +465,11 @@ class _MemberRowState extends State<_MemberRow> {
           ),
         ),
       if (roles != null && onSetRole != null) rolesSubmenu(context, roles, m.userId, onSetRole),
-      if (onKick != null || onBan != null) Divider(height: 9, color: c.border),
+      if (onKick != null || onBan != null || onTimeout != null) Divider(height: 9, color: c.border),
+      if (onTimeout != null)
+        m.timedOutUntil == null
+            ? danger('Timeout ${m.name}', Icons.timer_outlined, onTimeout)
+            : danger('Remove timeout', Icons.timer_off_outlined, onTimeout),
       if (onKick != null) danger('Kick ${m.name}', Icons.person_remove_outlined, onKick),
       if (onBan != null) danger('Ban ${m.name}', Icons.block_rounded, onBan),
     ]);
@@ -508,6 +525,13 @@ class _MemberRowState extends State<_MemberRow> {
                         ),
                       ),
                     ),
+                    if (m.timedOutUntil != null) ...[
+                      const SizedBox(width: 6),
+                      Tooltip(
+                        message: 'Timed out',
+                        child: Icon(Icons.timer_outlined, size: 14, color: c.mention),
+                      ),
+                    ],
                     if (role?.name == 'Owner') ...[
                       const SizedBox(width: 6),
                       RoleIcon(role: role!, color: c.warning, size: 14),

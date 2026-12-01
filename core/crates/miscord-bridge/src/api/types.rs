@@ -791,11 +791,13 @@ pub struct Posting {
     pub slow_mode: u32,
     /// Moderators aren't slowed down.
     pub exempt: bool,
+    /// Timed out until then (ms since the epoch), so we can't post.
+    pub timed_out_until: Option<u64>,
 }
 
 impl From<miscord_core::servers::Posting> for Posting {
     fn from(p: miscord_core::servers::Posting) -> Self {
-        Self { can_post: p.can_post, slow_mode: p.slow_mode, exempt: p.exempt }
+        Self { can_post: p.can_post, slow_mode: p.slow_mode, exempt: p.exempt, timed_out_until: p.timed_out_until }
     }
 }
 
@@ -1084,6 +1086,11 @@ pub struct Member {
     pub can_kick: bool,
     #[frb(default = false)]
     pub can_ban: bool,
+    /// We may time them out, or lift their timeout.
+    #[frb(default = false)]
+    pub can_timeout: bool,
+    /// Timed out until then (ms since the epoch).
+    pub timed_out_until: Option<u64>,
 }
 
 #[derive(Debug, Clone)]
@@ -1109,6 +1116,8 @@ impl From<members::MemberGroup> for MemberGroup {
                     name_color: m.name_color.map(Into::into),
                     can_kick: m.can_kick,
                     can_ban: m.can_ban,
+                    can_timeout: m.can_timeout,
+                    timed_out_until: m.timed_out_until,
                 })
                 .collect(),
         }
@@ -1349,6 +1358,7 @@ pub enum AuditAction {
     Kick,
     Ban,
     Unban,
+    Timeout,
     DeleteMessage,
     Pin,
     Roles,
@@ -1363,6 +1373,7 @@ impl From<miscord_core::audit::AuditAction> for AuditAction {
             A::Kick => Self::Kick,
             A::Ban => Self::Ban,
             A::Unban => Self::Unban,
+            A::Timeout => Self::Timeout,
             A::DeleteMessage => Self::DeleteMessage,
             A::Pin => Self::Pin,
             A::Roles => Self::Roles,

@@ -917,6 +917,8 @@ pub struct Posting {
     pub slow_mode: u32,
     /// Moderators aren't slowed down, as on Discord.
     pub exempt: bool,
+    /// Timed out until then (ms since the epoch), so we can't post.
+    pub timed_out_until: Option<u64>,
 }
 
 pub async fn posting(room: &Room) -> Posting {
@@ -929,6 +931,7 @@ pub async fn posting(room: &Room) -> Posting {
         slow_mode: slow_mode(room).await,
         exempt: levels.user_can_redact_event_of_other(me)
             || levels.user_can_send_state(me, StateEventType::from(CHANNEL_EVENT)),
+        timed_out_until: None,
     }
 }
 

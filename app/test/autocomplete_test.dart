@@ -241,6 +241,27 @@ void main() {
       expect(find.byType(TextField), findsNothing);
     });
 
+    testWidgets('timed out, the box says until when', (tester) async {
+      timeline = _Recorder();
+      controller = TimelineController(timeline);
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(extensions: const [MiscordColors.dark]),
+          home: Scaffold(
+            body: Composer(
+              controller: controller,
+              roomName: 'news',
+              onError: (e) => fail(e),
+              timedOutUntil: DateTime(2030, 1, 2, 14, 5),
+            ),
+          ),
+        ),
+      );
+      expect(find.textContaining('You\'re timed out until'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+    });
+
     testWidgets('slow mode holds the next message back, and counts down', (tester) async {
       var now = DateTime(2026, 11, 30, 12);
       clock = () => now;

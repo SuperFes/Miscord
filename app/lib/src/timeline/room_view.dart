@@ -583,6 +583,27 @@ class _RoomViewState extends State<RoomView> {
     if (mounted) _loadMembers(widget.roomId);
   }
 
+  /// Times [member] out of the server, or lifts their timeout.
+  Future<void> _timeout(Member member) async {
+    final server = widget.serverId;
+    if (server == null) return;
+    final lifting = member.timedOutUntil != null;
+    final TimeoutChoice? choice = lifting ? (minutes: 0, reason: '') : await confirmTimeout(context, name: member.name);
+    if (choice == null) return;
+    try {
+      await widget.client.timeoutMember(
+        serverId: server,
+        userId: member.userId,
+        minutes: choice.minutes,
+        reason: choice.reason.trim().isEmpty ? null : choice.reason,
+      );
+      _toast(lifting ? 'Lifted ${member.name}\'s timeout.' : 'Timed out ${member.name}.');
+    } catch (e) {
+      _toast(lifting ? 'Couldn\'t lift the timeout: $e' : 'Couldn\'t time out ${member.name}: $e');
+    }
+    if (mounted) _loadMembers(widget.roomId);
+  }
+
   Member? _memberOf(String userId) => _memberById[userId];
 
   void _showProfile(String userId, Offset? at) {
@@ -750,6 +771,7 @@ class _RoomViewState extends State<RoomView> {
                   roles: _roles,
                   onSetRole: _setRole,
                   onRemove: _remove,
+                  onTimeout: _timeout,
                   onMessage: widget.onMessage == null
                       ? null
                       : (m) {
@@ -892,6 +914,10 @@ class _RoomViewState extends State<RoomView> {
                                   canMentionRoom: _canMentionRoom,
                                   roles: _mentionableRoles,
                                   canPost: _posting.canPost,
+                                  timedOutUntil: switch (_posting.timedOutUntil) {
+                                    final until? => DateTime.fromMillisecondsSinceEpoch(until.toInt()),
+                                    null => null,
+                                  },
                                   slowMode: _posting.exempt ? 0 : _posting.slowMode,
                                 ),
                                 TypingIndicator(controller: controller, memberOf: (userId) => _memberById[userId]),
@@ -966,6 +992,7 @@ class _RoomViewState extends State<RoomView> {
                           roles: _roles,
                           onSetRole: _setRole,
                           onRemove: _remove,
+                          onTimeout: _timeout,
                         ),
                     ],
                   ),

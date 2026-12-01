@@ -41,6 +41,7 @@ pub enum AuditAction {
     Kick,
     Ban,
     Unban,
+    Timeout,
     DeleteMessage,
     Pin,
     Roles,
@@ -100,10 +101,22 @@ async fn room_log(room: &Room) -> Vec<AuditEntry> {
                 redaction(room, &sender, &json).await
             }
             Some("m.room.member") => member(room, &sender, &json).await,
+            Some("com.miscord.roles") => match timeout(room, &json).await {
+                Some(found) => Some(found),
+                None => setting(room, "com.miscord.roles", &json).await,
+            },
             Some(other) => setting(room, other, &json).await,
             None => None,
         };
         let Some((action, text)) = found else { continue };
+        // A timeout's reason is kept with it.
+        let reason = match action {
+            AuditAction::Timeout => timed_out(&json["content"])
+                .into_iter()
+                .chain(timed_out(&json["unsigned"]["prev_content"]))
+                .find_map(|(_, t)| t["reason"].as_str().map(str::to_owned)),
+            _ => json["content"]["reason"].as_str().map(str::to_owned),
+        };
         entries.push(AuditEntry {
             timestamp_ms: json["origin_server_ts"].as_u64().unwrap_or_default(),
             actor: sender.to_string(),
@@ -111,7 +124,7 @@ async fn room_log(room: &Room) -> Vec<AuditEntry> {
             action,
             text,
             room_id: room.room_id().to_string(),
-            reason: json["content"]["reason"].as_str().filter(|r| !r.trim().is_empty()).map(str::to_owned),
+            reason: reason.filter(|r| !r.trim().is_empty()),
         });
     }
     entries
@@ -158,6 +171,22 @@ async fn member(room: &Room, sender: &UserId, json: &Value) -> Option<(AuditActi
         _ => return None,
     };
     Some((action, format!("{verb} {}", name_or_id(room, target).await)))
+}
+
+/// The timeouts in a roles event's content, by user.
+fn timed_out(content: &Value) -> Vec<(&String, &Value)> {
+    content["timeouts"].as_object().map(|t| t.iter().collect()).unwrap_or_default()
+}
+
+/// Someone timed out, or a timeout lifted, in a change to the roles.
+async fn timeout(room: &Room, json: &Value) -> Option<(AuditAction, String)> {
+    let now: Vec<&String> = timed_out(&json["content"]).into_iter().map(|(u, _)| u).collect();
+    let before: Vec<&String> = timed_out(&json["unsigned"]["prev_content"]).into_iter().map(|(u, _)| u).collect();
+    if let Some(user) = now.iter().find(|u| !before.contains(u)) {
+        return Some((AuditAction::Timeout, format!("timed out {}", name_or_id(room, user).await)));
+    }
+    let user = before.iter().find(|u| !now.contains(u))?;
+    Some((AuditAction::Timeout, format!("lifted the timeout of {}", name_or_id(room, user).await)))
 }
 
 /// Settings, roles, pins and channels changing.

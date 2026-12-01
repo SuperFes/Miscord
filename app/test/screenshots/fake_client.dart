@@ -1549,6 +1549,14 @@ class FakeClient implements MiscordClient {
   @override
   Future<ServerRoles> serverRoles({required String serverId}) async => serverRolesValue;
 
+  @override
+  Future<void> timeoutMember({
+    required String serverId,
+    required String userId,
+    required int minutes,
+    String? reason,
+  }) async => serverCalls.add('timeout $serverId $userId ${minutes}m');
+
   /// What we may post, as rooms report it.
   Posting postingNow = const Posting(canPost: true, slowMode: 0, exempt: false);
 

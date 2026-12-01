@@ -262,6 +262,8 @@ pub struct Session {
     status_expires: AtomicU64,
     /// Server levels set here, until sync brings them back.
     written_server_levels: Mutex<std::collections::BTreeMap<String, NotifyLevel>>,
+    /// Servers whose run-out timeouts are being lifted.
+    lifting: Mutex<std::collections::HashSet<String>>,
     looks: Arc<crate::servers::LookCache>,
     roles: Arc<crate::roles::RolesCache>,
     super_reactions: broadcast::Sender<crate::super_reactions::SuperReaction>,
@@ -469,6 +471,7 @@ impl Session {
             verification_handler: AtomicBool::new(false),
             status_expires: AtomicU64::new(STATUS_UNKNOWN),
             written_server_levels: Mutex::default(),
+            lifting: Mutex::default(),
             roles: Default::default(),
             looks: Default::default(),
         }
@@ -979,6 +982,7 @@ impl Session {
         let spaces: Vec<String> = list.servers.iter().map(|s| s.space_id.clone()).collect();
         self.looks.fill(&self.client, &spaces).await;
         self.roles.fill(&self.client, &spaces).await;
+        self.lift_expired_timeouts(&spaces).await;
         for server in &mut list.servers {
             if let Some(look) = self.looks.get(&server.space_id) {
                 server.banner_url = look.banner_url;
@@ -1541,7 +1545,74 @@ impl Session {
 
     /// What we may post in a room; see [`crate::servers::Posting`].
     pub async fn posting(&self, room_id: &str) -> Result<crate::servers::Posting> {
-        Ok(crate::servers::posting(&self.joined_room(room_id)?).await)
+        let mut posting = crate::servers::posting(&self.joined_room(room_id)?).await;
+        let me = self.client.user_id().map(|u| u.to_string()).unwrap_or_default();
+        let server = self.servers.borrow().servers.iter().find_map(|s| {
+            (s.space_id == room_id || s.all_channels().any(|c| c.room_id == room_id)).then(|| s.space_id.clone())
+        });
+        posting.timed_out_until =
+            server.and_then(|s| self.roles.get(&s)).and_then(|c| c.timed_out(&me, crate::model::roles::now_ms()));
+        Ok(posting)
+    }
+
+    /// Times someone out of a server for `minutes`, as Discord does: they
+    /// can read but not post, react or join a call. 0 lifts it.
+    pub async fn timeout_member(
+        &self,
+        server_id: &str,
+        user_id: &str,
+        minutes: u32,
+        reason: Option<&str>,
+    ) -> Result<()> {
+        use crate::model::roles::{Timeout, now_ms};
+        let server = self.joined_room(server_id)?;
+        let user = OwnedUserId::try_from(user_id)?;
+        let levels = server.power_levels().await.map_err(matrix_sdk::Error::from)?;
+        if !levels.user_can_kick_user(server.own_user_id(), &user) {
+            return Err(Error::Invalid("you can't time out someone you don't outrank".into()));
+        }
+        let mut config = crate::roles::fetch(&self.client, server.room_id()).await?;
+        match minutes {
+            0 => {
+                config.timeouts.remove(user_id);
+            }
+            m => {
+                let reason = reason.map(str::trim).filter(|r| !r.is_empty()).map(str::to_owned);
+                config.timeouts.insert(user_id.to_owned(), Timeout { until: now_ms() + u64::from(m) * 60_000, reason });
+            }
+        }
+        self.store_roles(server_id, &config).await
+    }
+
+    /// Lifts timeouts that have run out in servers we may change the roles
+    /// of: their power levels go back to what their roles give them.
+    async fn lift_expired_timeouts(&self, spaces: &[String]) {
+        let now = crate::model::roles::now_ms();
+        let event = matrix_sdk::ruma::events::StateEventType::from(crate::model::roles::ROLES_EVENT_TYPE);
+        for space in spaces {
+            let Some(config) = self.roles.get(space) else { continue };
+            if config.expired_timeouts(now).is_empty() || !self.lifting.lock().unwrap().insert(space.clone()) {
+                continue;
+            }
+            let lifted = async {
+                let server = self.joined_room(space)?;
+                if !server.power_levels().await.is_ok_and(|l| l.user_can_send_state(server.own_user_id(), event.clone())) {
+                    return Ok(());
+                }
+                let mut config = crate::roles::fetch(&self.client, server.room_id()).await?;
+                let expired = config.expired_timeouts(now);
+                if expired.is_empty() {
+                    return Ok(());
+                }
+                config.timeouts.retain(|user, _| !expired.contains(user));
+                self.store_roles(space, &config).await
+            }
+            .await;
+            if let Err(e) = lifted {
+                debug!(%space, "couldn't lift run-out timeouts: {e}");
+            }
+            self.lifting.lock().unwrap().remove(space);
+        }
     }
 
     /// Sets a channel's slow mode: seconds between each person's messages.

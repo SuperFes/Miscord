@@ -48,7 +48,7 @@ void main() {
     expect(find.textContaining('#general · '), findsOneWidget);
     expect(find.textContaining('Nerd Haven · '), findsNWidgets(2));
 
-    await tester.tap(find.text('Kicks and bans'));
+    await tester.tap(find.text('Kicks, bans and timeouts'));
     await tester.pump();
     expect(find.text('Mira banned Troll', findRichText: true), findsOneWidget);
     expect(find.text('Mira changed the roles', findRichText: true), findsNothing);

@@ -107,6 +107,93 @@ class _RemovalDialogState extends State<_RemovalDialog> {
   }
 }
 
+/// How long a timeout can be, as Discord offers: minutes, and what to call it.
+const timeoutChoices = [
+  (1, '60 seconds'),
+  (5, '5 minutes'),
+  (10, '10 minutes'),
+  (60, '1 hour'),
+  (1440, '1 day'),
+  (10080, '1 week'),
+];
+
+/// A timeout, confirmed: for how long, and why ('' for no reason).
+typedef TimeoutChoice = ({int minutes, String reason});
+
+/// Asks how long to time [name] out for, and why. Null when they think
+/// better of it.
+Future<TimeoutChoice?> confirmTimeout(BuildContext context, {required String name}) => showDialog<TimeoutChoice>(
+  context: context,
+  builder: (_) => _TimeoutDialog(name: name),
+);
+
+class _TimeoutDialog extends StatefulWidget {
+  const _TimeoutDialog({required this.name});
+
+  final String name;
+
+  @override
+  State<_TimeoutDialog> createState() => _TimeoutDialogState();
+}
+
+class _TimeoutDialogState extends State<_TimeoutDialog> {
+  final _reason = TextEditingController();
+  int _minutes = 10;
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  void _done() => Navigator.pop(context, (minutes: _minutes, reason: _reason.text));
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return SetupDialog(
+      title: 'Timeout ${widget.name}?',
+      subtitle:
+          'They can read but can\'t post, react or join voice anywhere in the server until it ends. It ends by '
+          'itself once someone who can manage roles has Miscord open.',
+      body: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final (minutes, label) in timeoutChoices)
+                ChoiceChip(
+                  label: Text(label),
+                  selected: _minutes == minutes,
+                  showCheckmark: false,
+                  onSelected: (_) => setState(() => _minutes = minutes),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _reason,
+            maxLength: 200,
+            decoration: const InputDecoration(labelText: 'Reason (optional)', helperText: 'The audit log keeps it'),
+            onSubmitted: (_) => _done(),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: c.mention, minimumSize: const Size(88, 40)),
+          onPressed: _done,
+          child: const Text('Timeout'),
+        ),
+      ],
+    );
+  }
+}
+
 /// Asks before deleting a message [name] sent, with a reason to give. The
 /// reason ('' for none), or null when they think better of it.
 Future<String?> confirmMessageDeletion(BuildContext context, {required String name}) => showDialog<String>(

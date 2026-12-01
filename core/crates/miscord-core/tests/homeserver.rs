@@ -3908,3 +3908,53 @@ async fn servers_start_from_templates() {
     let blank = session.servers().borrow().servers.iter().find(|s| s.space_id == empty).cloned().unwrap();
     assert_eq!(blank.all_channels().count(), 0);
 }
+
+/// A timeout keeps someone to reading in every channel, says so in the
+/// member list and audit log, and is lifted again.
+#[tokio::test(flavor = "multi_thread")]
+async fn members_can_be_timed_out() {
+    use miscord_core::audit::AuditAction;
+    use miscord_core::servers::Access;
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "timekeeper").await;
+    let loud = register(&hs, "loudmouth").await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let guest = start(&hs, &localpart(&loud), &scratch_dir(), true).await;
+    let server_id = session.create_server("Quiet", None, Access::Link, true).await.unwrap();
+    let general = session.servers().borrow().servers.iter().find(|s| s.space_id == server_id).unwrap().categories[0]
+        .channels[0]
+        .room_id
+        .clone();
+    let link = session.server_invite_link(&server_id).await.unwrap().unwrap();
+    guest.join_server(&link, &[]).await.unwrap();
+    let loud_id = loud.user_id().unwrap().to_string();
+    let channel = owner_room(&session, &general);
+    let mut tries = 0;
+    while !channel.members(matrix_sdk::RoomMemberships::JOIN).await.unwrap().iter().any(|m| m.user_id() == loud_id.as_str()) {
+        tries += 1;
+        assert!(tries < 100, "the guest never joined the channel");
+        channel.sync_members().await.ok();
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+
+    session.timeout_member(&server_id, &loud_id, 10, Some("shouting")).await.unwrap();
+    let levels = state_content(session.client(), channel.room_id(), "m.room.power_levels").await;
+    assert_eq!(levels["users"][loud_id.as_str()], -1, "{levels}");
+    let groups = session.member_groups(&general, Some(&server_id)).await.unwrap();
+    let them = groups.iter().flat_map(|g| &g.members).find(|m| m.user_id == loud_id).unwrap();
+    assert!(them.timed_out_until.is_some());
+    let mut tries = 0;
+    while guest.posting(&general).await.unwrap().can_post {
+        tries += 1;
+        assert!(tries < 100, "the guest could still post");
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    let log = session.audit_log(&server_id).await.unwrap();
+    let entry = log.iter().find(|e| e.action == AuditAction::Timeout).expect("the timeout is in the audit log");
+    assert!(entry.text.starts_with("timed out "), "{}", entry.text);
+    assert_eq!(entry.reason.as_deref(), Some("shouting"));
+
+    session.timeout_member(&server_id, &loud_id, 0, None).await.unwrap();
+    let levels = state_content(session.client(), channel.room_id(), "m.room.power_levels").await;
+    assert!(levels["users"].get(loud_id.as_str()).is_none(), "back to the default: {levels}");
+}
