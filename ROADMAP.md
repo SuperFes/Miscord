@@ -629,9 +629,10 @@ Element Call's in the same rooms, encryption included.
       source and issues, and every open-source licence: Flutter's and the
       Dart packages', the Rust crates' and the C libraries in LiveKit's
       WebRTC (`scripts/rust-licenses.py`), the Inter font and emoji data
-- [ ] What's new: a card on the first launch after an update, and the
+- [x] What's new: a card on the first launch after an update, and the
       notes for this version in Settings → About. Bundled with the app (no
       fetch), written once and used for the GitHub release too
+      (`app/assets/notes/<version>.md`); never on a new install
 - [ ] Update check for the AppImage: at most once a day, can be turned off,
       a banner with the notes and a link to the release
 - [ ] AppImage updates in place: update info and `.zsync` files from

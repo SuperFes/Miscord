@@ -276,12 +276,30 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      - uses: actions/checkout@v7
+        with:
+          path: src
+          sparse-checkout: app/assets/notes
       - run: cd dist && sha256sum * > SHA256SUMS
+      # The notes bundled with the app for What's new, if this version has
+      # them; GitHub's list of merged changes otherwise.
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          notes=src/app/assets/notes/${GITHUB_REF_NAME#v}.md
+          if [[ -f $notes ]]; then
+            previous=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName')
+            cp "$notes" notes.md
+            if [[ -n $previous ]]; then
+              printf '\n\n**Full Changelog**: %s/compare/%s...%s\n' \
+                "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$previous" "$GITHUB_REF_NAME" >> notes.md
+            fi
+            args=(--notes-file notes.md)
+          else
+            args=(--generate-notes)
+          fi
           gh release create "$GITHUB_REF_NAME" dist/* \
             --repo "$GITHUB_REPOSITORY" \
-            --draft --generate-notes \
+            --draft "${args[@]}" \
             --title "Miscord ${GITHUB_REF_NAME#v}" \
             $([[ $GITHUB_REF_NAME == *-* ]] && echo --prerelease)

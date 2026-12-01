@@ -19,6 +19,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/app_icon.dart';
 import 'package:miscord/src/about.dart';
 import 'package:miscord/src/appearance.dart';
+import 'package:miscord/src/whats_new.dart';
 import 'package:miscord/src/clock.dart';
 import 'package:miscord/src/global_shortcut.dart';
 import 'package:miscord/src/rust/api/verification.dart';
@@ -1236,6 +1237,29 @@ void main() {
   testWidgets('channel menu: mark read, mute, notification level', _renderChannelMenu);
 
   testWidgets('settings: notifications when closed', _renderSettings);
+
+  testWidgets('what\'s new after an update', (tester) async {
+    tester.view.physicalSize = const Size(720, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final notes = (await tester.runAsync(() => releaseNotes('0.9.0')))!;
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: _theme(),
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: TextButton(onPressed: () => showWhatsNew(context, '0.9.0', notes), child: const Text('go')),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/whats_new.png'));
+  });
 
   testWidgets('settings: grouped into pages', (tester) async {
     tester.view.physicalSize = const Size(720, 900);

@@ -9,6 +9,13 @@
 
 ## Cutting a release
 
+Write the notes first, in `app/assets/notes/<version>.md` (Markdown,
+`###` headings, like the ones there). They're bundled with the app, shown
+once after an update and under Settings → About, and the workflow uses
+them for the GitHub release, with a "Full Changelog" link added. Without
+the file, the app has nothing to show and the release gets GitHub's
+generated notes.
+
 If `core/Cargo.lock` changed since the last release, refresh the Rust
 licences shown under Settings → About first (a test fails when they're
 behind): build the Rust library once, then run `scripts/rust-licenses.py`
@@ -19,8 +26,8 @@ git tag -s v0.1.0 -m "Miscord 0.1.0"   # or -a if you don't sign tags
 git push origin v0.1.0
 ```
 
-The workflow drafts a GitHub release named after the tag, with generated
-notes and the files attached. Check it, edit the notes, and publish it.
+The workflow drafts a GitHub release named after the tag, with those
+notes and the files attached. Check it and publish it.
 A tag with a hyphen (`v0.2.0-beta.1`) is marked as a pre-release.
 
 To get the files without releasing, run **Release** from the Actions tab

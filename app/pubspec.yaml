@@ -101,6 +101,8 @@ flutter:
     # For Settings → About → Open-source licences. rust.json is made by
     # ../scripts/rust-licenses.py; miscord.txt is ../LICENSE.
     - assets/licenses/
+    # Each version's notes, for What's new; also the GitHub release's notes.
+    - assets/notes/
     - assets/fonts/Inter-LICENSE.txt
 
   # Inter, SIL Open Font License (assets/fonts/Inter-LICENSE.txt).

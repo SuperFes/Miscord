@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' hide Category;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../whats_new.dart';
 import '../background.dart';
 import '../badge.dart';
 import '../call_platform.dart';
@@ -306,6 +307,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _updateShareTargets();
     });
     _stopIncoming = IncomingHub.instance.listen(_onIncoming);
+    _showWhatsNew();
     _loadPlace();
     HardwareKeyboard.instance.addHandler(_shortcut);
     _lifecycle = AppLifecycleListener(
@@ -1038,6 +1040,13 @@ class _HomeScreenState extends State<HomeScreen> {
       case IncomingShare():
         unawaited(_pickShareTarget(item));
     }
+  }
+
+  /// This version's notes, once, on the first launch after an update.
+  Future<void> _showWhatsNew() async {
+    final due = await whatsNewDue();
+    if (due == null || !mounted) return;
+    await showWhatsNew(context, due.$1, due.$2);
   }
 
   void _takeWaitingIncoming() {

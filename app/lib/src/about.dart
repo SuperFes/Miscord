@@ -13,6 +13,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'theme.dart';
+import 'whats_new.dart';
 
 const repository = 'https://github.com/SuperFes/Miscord';
 
@@ -153,7 +154,19 @@ class AboutSection extends StatelessWidget {
                 icon: Icons.new_releases_outlined,
                 title: 'What\'s new in ${v!.version}',
                 subtitle: 'This version\'s release notes',
-                url: page,
+                onTap: () async {
+                  final navigator = Navigator.of(context);
+                  final notes = await releaseNotes(v.version);
+                  if (notes == null) {
+                    await launchUrl(page, mode: LaunchMode.externalApplication);
+                  } else {
+                    await navigator.push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => WhatsNewPage(version: v.version, notes: notes),
+                      ),
+                    );
+                  }
+                },
               ),
             AboutLink(
               icon: Icons.code_rounded,
