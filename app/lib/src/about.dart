@@ -13,6 +13,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'theme.dart';
+import 'updates.dart';
 import 'whats_new.dart';
 
 const repository = 'https://github.com/SuperFes/Miscord';
@@ -98,7 +99,10 @@ void registerLicenses() {
 /// Settings → About: the version, links to the source, the release notes
 /// and issues, and the licences.
 class AboutSection extends StatelessWidget {
-  const AboutSection({super.key});
+  const AboutSection({super.key, this.updates});
+
+  /// The update check's settings, where there's one; for tests.
+  final UpdateCheck? updates;
 
   @override
   Widget build(BuildContext context) {
@@ -149,6 +153,10 @@ class AboutSection extends StatelessWidget {
               style: TextStyle(color: c.textMuted),
             ),
             const SizedBox(height: 20),
+            if (updates != null || UpdateCheck.supported) ...[
+              UpdateSettings(check: updates),
+              const SizedBox(height: 20),
+            ],
             if (v?.releasePage case final page?)
               AboutLink(
                 icon: Icons.new_releases_outlined,

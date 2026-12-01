@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart' hide Category;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../about.dart' show AppVersion;
+import '../updates.dart';
 import '../whats_new.dart';
 import '../background.dart';
 import '../badge.dart';
@@ -308,6 +310,11 @@ class _HomeScreenState extends State<HomeScreen> {
     });
     _stopIncoming = IncomingHub.instance.listen(_onIncoming);
     _showWhatsNew();
+    if (UpdateCheck.supported) {
+      _checkForUpdates();
+      // Open for days, it still hears of one; the check itself is daily.
+      _updateTimer = Timer.periodic(const Duration(hours: 6), (_) => _checkForUpdates());
+    }
     _loadPlace();
     HardwareKeyboard.instance.addHandler(_shortcut);
     _lifecycle = AppLifecycleListener(
@@ -796,6 +803,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _superSub?.cancel();
     _verificationSub?.cancel();
     _newSessionsSub?.cancel();
+    _updateTimer?.cancel();
     _supers.dispose();
     _lifecycle.dispose();
     _idle.dispose();
@@ -1039,6 +1047,19 @@ class _HomeScreenState extends State<HomeScreen> {
         _openRoomById(roomId);
       case IncomingShare():
         unawaited(_pickShareTarget(item));
+    }
+  }
+
+  /// A newer release, for the banner.
+  Update? _update;
+  Timer? _updateTimer;
+
+  Future<void> _checkForUpdates() async {
+    try {
+      final update = await UpdateCheck().check(await AppVersion.current());
+      if (mounted) setState(() => _update = update);
+    } catch (e) {
+      debugPrint('update check: $e');
     }
   }
 
@@ -1623,6 +1644,14 @@ class _HomeScreenState extends State<HomeScreen> {
                                     builder: (_) => SessionsScreen(client: widget.client, onVerify: _verify),
                                   ),
                                 ),
+                              ),
+                            if (_update case final update?)
+                              UpdateBanner(
+                                update: update,
+                                onDismiss: () {
+                                  UpdateCheck.dismiss(update);
+                                  setState(() => _update = null);
+                                },
                               ),
                             // The sidebar's voice panel is out of sight in a conversation.
                             IncomingCallCard(voice: _voice, place: _callPlace, onAnswer: _answer),

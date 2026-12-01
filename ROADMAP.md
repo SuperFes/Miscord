@@ -633,8 +633,9 @@ Element Call's in the same rooms, encryption included.
       notes for this version in Settings → About. Bundled with the app (no
       fetch), written once and used for the GitHub release too
       (`app/assets/notes/<version>.md`); never on a new install
-- [ ] Update check for the AppImage: at most once a day, can be turned off,
-      a banner with the notes and a link to the release
+- [x] Update check for the AppImage (and the Windows zip): at most once a
+      day, can be turned off (Settings → About, with "Check now"), a banner
+      with the notes and a link to the release
 - [ ] AppImage updates in place: update info and `.zsync` files from
       appimagetool (delta downloads; Gear Lever/AppImageLauncher see it),
       releases signed with our key and checked before swapping, an atomic

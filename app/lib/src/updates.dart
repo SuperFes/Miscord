@@ -1,0 +1,300 @@
+/// Telling people a newer Miscord is out, where nothing else will: the
+/// AppImage and the Windows zip. At most once a day, it asks GitHub for
+/// the latest release; it can be turned off under Settings → About.
+library;
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import 'about.dart';
+import 'theme.dart';
+import 'whats_new.dart';
+import 'widgets/server_setup.dart' show SetupDialog;
+
+/// A release newer than this one.
+class Update {
+  const Update({required this.version, required this.page, required this.notes});
+
+  factory Update.fromJson(Map<String, Object?> json) =>
+      Update(version: json['version']! as String, page: json['page']! as String, notes: json['notes'] as String? ?? '');
+
+  final String version;
+
+  /// The release's page, with its files.
+  final String page;
+  final String notes;
+
+  Map<String, Object?> toJson() => {'version': version, 'page': page, 'notes': notes};
+}
+
+/// Fetches [url]'s body. Tests give [UpdateCheck] their own.
+typedef Fetch = Future<String> Function(Uri url);
+
+class UpdateCheck {
+  UpdateCheck({Fetch? fetch, DateTime Function()? now}) : _fetch = fetch ?? _get, _now = now ?? DateTime.now;
+
+  final Fetch _fetch;
+  final DateTime Function() _now;
+
+  static const _enabledKey = 'updates.check';
+  static const _checkedKey = 'updates.checked';
+  static const _latestKey = 'updates.latest';
+  static const _dismissedKey = 'updates.dismissed';
+
+  static final releases = Uri.parse('https://api.github.com/repos/SuperFes/Miscord/releases?per_page=10');
+
+  /// Whether this install has no other way to hear of updates: an AppImage,
+  /// or the Windows zip. Package managers and app stores do it themselves.
+  static bool get supported =>
+      !kIsWeb && (Platform.isLinux && Platform.environment.containsKey('APPIMAGE') || Platform.isWindows);
+
+  static Future<bool> enabled() async {
+    try {
+      return (await SharedPreferences.getInstance()).getBool(_enabledKey) ?? true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> setEnabled(bool on) async => (await SharedPreferences.getInstance()).setBool(_enabledKey, on);
+
+  /// A newer release than [current], to show a banner for: asks GitHub if
+  /// it's been a day since it last did (or [now] says so), otherwise
+  /// answers from what it heard then. Null when there's none, or it was
+  /// dismissed, or checking is off or not for this install.
+  Future<Update?> check(AppVersion current, {bool now = false}) async {
+    if (current.dev) return null;
+    final prefs = await SharedPreferences.getInstance();
+    if (!(prefs.getBool(_enabledKey) ?? true)) return null;
+    final checked = prefs.getInt(_checkedKey);
+    final due = now || checked == null || _now().difference(DateTime.fromMillisecondsSinceEpoch(checked)).inHours >= 24;
+    if (due) {
+      final latest = await _latest();
+      await prefs.setInt(_checkedKey, _now().millisecondsSinceEpoch);
+      if (latest == null) {
+        await prefs.remove(_latestKey);
+      } else {
+        await prefs.setString(_latestKey, jsonEncode(latest.toJson()));
+      }
+    }
+    final raw = prefs.getString(_latestKey);
+    if (raw == null) return null;
+    final latest = Update.fromJson(jsonDecode(raw) as Map<String, Object?>);
+    if (!isNewer(latest.version, current.version)) return null;
+    if (!now && prefs.getString(_dismissedKey) == latest.version) return null;
+    return latest;
+  }
+
+  /// No more banners for [update]; the next release brings one again.
+  static Future<void> dismiss(Update update) async =>
+      (await SharedPreferences.getInstance()).setString(_dismissedKey, update.version);
+
+  /// The newest published release, pre-releases too (they're all
+  /// pre-releases so far).
+  Future<Update?> _latest() async {
+    final list = jsonDecode(await _fetch(releases)) as List<Object?>;
+    for (final r in list.cast<Map<String, Object?>>()) {
+      if (r['draft'] == true) continue;
+      final tag = r['tag_name'] as String? ?? '';
+      if (!tag.startsWith('v')) continue;
+      return Update(version: tag.substring(1), page: r['html_url']! as String, notes: r['body'] as String? ?? '');
+    }
+    return null;
+  }
+
+  static Future<String> _get(Uri url) async {
+    final client = HttpClient()..userAgent = 'Miscord (update check)';
+    try {
+      final request = await client.getUrl(url);
+      request.headers.set(HttpHeaders.acceptHeader, 'application/vnd.github+json');
+      final response = await request.close().timeout(const Duration(seconds: 20));
+      final body = await response.transform(utf8.decoder).join();
+      if (response.statusCode != 200) throw HttpException('GitHub said ${response.statusCode}', uri: url);
+      return body;
+    } finally {
+      client.close();
+    }
+  }
+}
+
+/// Whether version [a] comes after [b]: `0.10.0` after `0.9.1`, and a
+/// release after its own pre-releases (`1.0.0` after `1.0.0-beta.2`).
+bool isNewer(String a, String b) {
+  List<int> numbers(String v) => [for (final p in v.split('-').first.split('.')) int.tryParse(p) ?? 0];
+  final x = numbers(a), y = numbers(b);
+  for (var i = 0; i < 3; i++) {
+    final d = (i < x.length ? x[i] : 0) - (i < y.length ? y[i] : 0);
+    if (d != 0) return d > 0;
+  }
+  final preA = a.contains('-'), preB = b.contains('-');
+  if (preA != preB) return preB;
+  return preA && a.compareTo(b) > 0;
+}
+
+/// A newer Miscord is out: what's in it, and where to get it.
+class UpdateBanner extends StatelessWidget {
+  const UpdateBanner({super.key, required this.update, required this.onDismiss});
+
+  final Update update;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final buttonStyle = TextButton.styleFrom(
+      foregroundColor: c.onAccent,
+      visualDensity: VisualDensity.compact,
+      minimumSize: const Size(0, 36),
+    );
+    return Container(
+      width: double.infinity,
+      color: c.accent,
+      padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
+      child: Row(
+        children: [
+          Icon(Icons.system_update_alt_rounded, color: c.onAccent, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              children: [
+                Text(
+                  'Miscord ${update.version} is out.',
+                  style: TextStyle(color: c.onAccent, fontWeight: FontWeight.w600),
+                ),
+                if (update.notes.trim().isNotEmpty)
+                  TextButton(
+                    style: buttonStyle,
+                    onPressed: () => showDialog<void>(
+                      context: context,
+                      builder: (context) => SetupDialog(
+                        title: 'What\'s new in ${update.version}',
+                        body: ReleaseNotes(update.notes),
+                        actions: [
+                          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
+                          FilledButton(
+                            style: FilledButton.styleFrom(minimumSize: const Size(88, 40)),
+                            onPressed: () {
+                              Navigator.pop(context);
+                              _download();
+                            },
+                            child: const Text('Download'),
+                          ),
+                        ],
+                      ),
+                    ),
+                    child: const Text('What\'s new'),
+                  ),
+                TextButton(style: buttonStyle, onPressed: _download, child: const Text('Download')),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Not now',
+            icon: Icon(Icons.close_rounded, color: c.onAccent, size: 20),
+            onPressed: onDismiss,
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _download() => launchUrl(Uri.parse(update.page), mode: LaunchMode.externalApplication);
+}
+
+/// Settings → About's switch for the daily check, and a button to check now.
+class UpdateSettings extends StatefulWidget {
+  const UpdateSettings({super.key, this.check});
+
+  /// For tests; otherwise one asking GitHub.
+  final UpdateCheck? check;
+
+  @override
+  State<UpdateSettings> createState() => _UpdateSettingsState();
+}
+
+class _UpdateSettingsState extends State<UpdateSettings> {
+  late final _check = widget.check ?? UpdateCheck();
+  bool? _enabled;
+  bool _checking = false;
+  String? _status;
+
+  @override
+  void initState() {
+    super.initState();
+    UpdateCheck.enabled().then((on) {
+      if (mounted) setState(() => _enabled = on);
+    });
+  }
+
+  Future<void> _checkNow() async {
+    setState(() {
+      _checking = true;
+      _status = null;
+    });
+    String status;
+    try {
+      final current = await AppVersion.current();
+      final update = await _check.check(current, now: true);
+      status = update == null
+          ? 'You have the latest version.'
+          : 'Miscord ${update.version} is out: download it from the banner at the top.';
+    } catch (e) {
+      status = 'Couldn\'t check: $e';
+    }
+    if (mounted) {
+      setState(() {
+        _checking = false;
+        _status = status;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final enabled = _enabled;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: enabled ?? false,
+          onChanged: enabled == null
+              ? null
+              : (on) {
+                  setState(() => _enabled = on);
+                  UpdateCheck.setEnabled(on);
+                },
+          title: Text(
+            'Check for updates',
+            style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
+          ),
+          subtitle: Text(
+            'Once a day, Miscord asks GitHub for its latest release and shows a banner when there\'s a newer one. '
+            'Nothing about you is sent, though GitHub sees your IP address.',
+            style: TextStyle(color: c.textMuted, height: 1.3),
+          ),
+        ),
+        Row(
+          children: [
+            OutlinedButton(onPressed: _checking ? null : _checkNow, child: const Text('Check now')),
+            const SizedBox(width: 12),
+            if (_checking)
+              const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
+            else if (_status case final status?)
+              Expanded(
+                child: Text(status, style: TextStyle(color: c.textMuted)),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
