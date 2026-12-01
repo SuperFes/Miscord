@@ -9284,7 +9284,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   VoiceSettings dco_decode_voice_settings(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 12) throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
+    if (arr.length != 15) throw Exception('unexpected arr length: expect 15 but see ${arr.length}');
     return VoiceSettings(
       inputDevice: dco_decode_opt_String(arr[0]),
       outputDevice: dco_decode_opt_String(arr[1]),
@@ -9298,6 +9298,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       echoCancellation: dco_decode_bool(arr[9]),
       autoGain: dco_decode_bool(arr[10]),
       sounds: dco_decode_bool(arr[11]),
+      attenuation: dco_decode_f_32(arr[12]),
+      attenuateOthers: dco_decode_bool(arr[13]),
+      attenuateMe: dco_decode_bool(arr[14]),
     );
   }
 
@@ -12273,6 +12276,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_echoCancellation = sse_decode_bool(deserializer);
     var var_autoGain = sse_decode_bool(deserializer);
     var var_sounds = sse_decode_bool(deserializer);
+    var var_attenuation = sse_decode_f_32(deserializer);
+    var var_attenuateOthers = sse_decode_bool(deserializer);
+    var var_attenuateMe = sse_decode_bool(deserializer);
     return VoiceSettings(
       inputDevice: var_inputDevice,
       outputDevice: var_outputDevice,
@@ -12286,6 +12292,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       echoCancellation: var_echoCancellation,
       autoGain: var_autoGain,
       sounds: var_sounds,
+      attenuation: var_attenuation,
+      attenuateOthers: var_attenuateOthers,
+      attenuateMe: var_attenuateMe,
     );
   }
 
@@ -14833,6 +14842,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.echoCancellation, serializer);
     sse_encode_bool(self.autoGain, serializer);
     sse_encode_bool(self.sounds, serializer);
+    sse_encode_f_32(self.attenuation, serializer);
+    sse_encode_bool(self.attenuateOthers, serializer);
+    sse_encode_bool(self.attenuateMe, serializer);
   }
 
   @protected

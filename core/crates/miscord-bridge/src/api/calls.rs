@@ -77,6 +77,13 @@ pub struct VoiceSettings {
     pub auto_gain: bool,
     /// Chimes for joining, leaving, muting and deafening.
     pub sounds: bool,
+    /// How far other apps are turned down while the call talks, 0 (not at
+    /// all) to 1 (silent), as Discord's attenuation. Linux desktops only.
+    pub attenuation: f32,
+    /// Turned down while someone else in the call speaks.
+    pub attenuate_others: bool,
+    /// Turned down while we speak.
+    pub attenuate_me: bool,
 }
 
 impl VoiceSettings {
@@ -182,6 +189,53 @@ struct Active {
     audio_error: Option<String>,
     sink: StreamSink<CallState>,
     pump: tokio::task::JoinHandle<()>,
+    /// Turns other apps down while the call talks; started the first time
+    /// it's wanted.
+    #[cfg(desktop_voice)]
+    attenuator: Option<miscord_core::audio_devices::Attenuator>,
+    /// When the call last talked, for turning other apps back up a moment after.
+    #[cfg(desktop_voice)]
+    talked: Option<std::time::Instant>,
+}
+
+/// Other apps stay turned down this long after the call goes quiet, so a
+/// pause between words doesn't bring them back.
+#[cfg(desktop_voice)]
+const ATTENUATION_HOLD: Duration = Duration::from_millis(600);
+
+/// Turns other apps down while the call talks, as `active`'s settings ask,
+/// and back up once it's quiet.
+#[cfg(desktop_voice)]
+fn attenuate(active: &mut Active, state: &CallState) {
+    let settings = &active.settings;
+    let others = settings.attenuate_others
+        && !active.deafened
+        && state
+            .participants
+            .iter()
+            .any(|p| p.speaking && !active.people.get(&p.user_id).is_some_and(|v| v.muted));
+    let me = settings.attenuate_me && state.speaking && !state.muted;
+    let now = std::time::Instant::now();
+    if settings.attenuation > 0.0 && (others || me) {
+        if active.attenuator.is_none() {
+            match miscord_core::audio_devices::Attenuator::start() {
+                Ok(attenuator) => active.attenuator = Some(attenuator),
+                Err(e) => return tracing_warn(&format!("can't turn other apps down: {e}")),
+            }
+        }
+        if let (None, Some(attenuator)) = (active.talked, &active.attenuator) {
+            attenuator.set(Some(1.0 - settings.attenuation.clamp(0.0, 1.0)));
+        }
+        active.talked = Some(now);
+    } else if let Some(talked) = active.talked {
+        let off = settings.attenuation <= 0.0 || !(settings.attenuate_others || settings.attenuate_me);
+        if off || now.duration_since(talked) >= ATTENUATION_HOLD {
+            if let Some(attenuator) = &active.attenuator {
+                attenuator.set(None);
+            }
+            active.talked = None;
+        }
+    }
 }
 
 static ACTIVE: LazyLock<Mutex<Option<Active>>> = LazyLock::new(Default::default);
@@ -351,8 +405,8 @@ fn pump() -> tokio::task::JoinHandle<()> {
         for tick in 0u64.. {
             tokio::time::sleep(STATE_EVERY).await;
             let (state, sink) = {
-                let guard = ACTIVE.lock().unwrap();
-                let Some(active) = guard.as_ref() else { break };
+                let mut guard = ACTIVE.lock().unwrap();
+                let Some(active) = guard.as_mut() else { break };
                 // Roles change rarely; once a second keeps up with them.
                 #[cfg(voice)]
                 if let (0, Some(audio)) = (tick % 10, &active.audio) {
@@ -361,7 +415,10 @@ fn pump() -> tokio::task::JoinHandle<()> {
                 }
                 #[cfg(not(voice))]
                 let _ = tick;
-                (state_of(active), active.sink.clone())
+                let state = state_of(active);
+                #[cfg(desktop_voice)]
+                attenuate(active, &state);
+                (state, active.sink.clone())
             };
             if last.as_ref() != Some(&state) {
                 let gone = state.phase == CallPhase::Ended;
@@ -492,6 +549,10 @@ impl MiscordClient {
                 audio_error,
                 sink,
                 pump: pump(),
+                #[cfg(desktop_voice)]
+                attenuator: None,
+                #[cfg(desktop_voice)]
+                talked: None,
             };
             // Left, or joined elsewhere, while this was connecting.
             if GENERATION.load(Ordering::SeqCst) != generation {

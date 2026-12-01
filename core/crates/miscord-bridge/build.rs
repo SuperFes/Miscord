@@ -1,4 +1,5 @@
-//! `cfg(voice)`: the platforms calls have sound on, Linux and Android.
+//! `cfg(voice)`: the platforms calls have sound on, Linux and Android;
+//! `cfg(desktop_voice)`: Linux alone, where other apps can be turned down.
 //!
 //! On Android, also WebRTC's JNI functions (`Java_livekit_org_webrtc_*`),
 //! which its Java classes call: webrtc-sys asks the linker to keep and
@@ -7,9 +8,13 @@
 
 fn main() {
     println!("cargo::rustc-check-cfg=cfg(voice)");
+    println!("cargo::rustc-check-cfg=cfg(desktop_voice)");
     let os = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
     if os == "linux" || os == "android" {
         println!("cargo::rustc-cfg=voice");
+    }
+    if os == "linux" {
+        println!("cargo::rustc-cfg=desktop_voice");
     }
     if os == "android" {
         webrtc_sys_build::configure_jni_symbols().expect("WebRTC's JNI functions");

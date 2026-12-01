@@ -323,6 +323,34 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                       value: prefs.autoGain,
                       onChanged: (on) => _set(prefs.copyWith(autoGain: on)),
                     ),
+                    // PulseAudio and PipeWire let other apps be turned down; phones duck for calls themselves.
+                    if (_pickDevices) ...[
+                      const SizedBox(height: 24),
+                      _heading(context, 'Attenuation', small: true),
+                      Text(
+                        'Turns other apps down while the call is talking, such as music or a game.',
+                        style: TextStyle(color: c.textMuted, height: 1.4),
+                      ),
+                      const SizedBox(height: 8),
+                      _VolumeSlider(
+                        label: 'Turn down by',
+                        value: prefs.attenuation,
+                        max: 1,
+                        onChanged: (v) => _set(prefs.copyWith(attenuation: v)),
+                      ),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text('When others speak', style: TextStyle(color: c.text)),
+                        value: prefs.attenuateOthers,
+                        onChanged: prefs.attenuation > 0 ? (on) => _set(prefs.copyWith(attenuateOthers: on)) : null,
+                      ),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text('When I speak', style: TextStyle(color: c.text)),
+                        value: prefs.attenuateMe,
+                        onChanged: prefs.attenuation > 0 ? (on) => _set(prefs.copyWith(attenuateMe: on)) : null,
+                      ),
+                    ],
                     const SizedBox(height: 24),
                     _heading(context, 'Sounds', small: true),
                     SwitchListTile(
@@ -524,11 +552,12 @@ class _DevicePicker extends StatelessWidget {
 }
 
 class _VolumeSlider extends StatelessWidget {
-  const _VolumeSlider({required this.label, required this.value, required this.onChanged});
+  const _VolumeSlider({required this.label, required this.value, required this.onChanged, this.max = 2});
 
   final String label;
   final double value;
   final ValueChanged<double> onChanged;
+  final double max;
 
   @override
   Widget build(BuildContext context) {
@@ -541,9 +570,9 @@ class _VolumeSlider extends StatelessWidget {
         ),
         Expanded(
           child: Slider(
-            value: value.clamp(0, 2),
-            max: 2,
-            divisions: 40,
+            value: value.clamp(0, max),
+            max: max,
+            divisions: (max * 20).round(),
             label: '${(value * 100).round()}%',
             semanticFormatterCallback: (v) => '${(v * 100).round()}%',
             onChanged: onChanged,

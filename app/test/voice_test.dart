@@ -246,6 +246,17 @@ void main() {
     expect(again.prefs.inputDevice, 'usb-mic');
   });
 
+  test('attenuation is kept and reaches the core, off to begin with', () async {
+    expect(const VoicePrefs().settings.attenuation, 0);
+    final prefs = const VoicePrefs().copyWith(attenuation: 0.6, attenuateMe: true, attenuateOthers: false);
+    final back = VoicePrefs.fromJson(prefs.toJson());
+    expect(back, prefs);
+    expect(
+      (back.settings.attenuation, back.settings.attenuateOthers, back.settings.attenuateMe),
+      (0.6, false, true),
+    );
+  });
+
   test('on a phone, the microphone is asked for first and the notification follows the call', () async {
     final backend = _FakeBackend();
     final platform = _FakePlatform();

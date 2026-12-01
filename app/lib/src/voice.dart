@@ -32,6 +32,9 @@ class VoicePrefs {
     this.sounds = true,
     this.pushToTalk = false,
     this.talkKey,
+    this.attenuation = 0,
+    this.attenuateOthers = true,
+    this.attenuateMe = false,
   });
 
   /// Null for the system's default, which follows a headset plugged in.
@@ -62,6 +65,15 @@ class VoicePrefs {
   /// the desktop's global shortcut works anywhere.
   final int? talkKey;
 
+  /// How far other apps are turned down while the call talks: 0, not at
+  /// all, to 1, silent. Linux desktops only.
+  final double attenuation;
+
+  /// Other apps are turned down while someone else in the call speaks,
+  /// and while we do.
+  final bool attenuateOthers;
+  final bool attenuateMe;
+
   VoiceSettings get settings => VoiceSettings(
     inputDevice: inputDevice,
     outputDevice: outputDevice,
@@ -75,6 +87,9 @@ class VoicePrefs {
     autoGain: autoGain,
     sounds: sounds,
     pushToTalk: pushToTalk,
+    attenuation: attenuation,
+    attenuateOthers: attenuateOthers,
+    attenuateMe: attenuateMe,
   );
 
   VoicePrefs copyWith({
@@ -91,6 +106,9 @@ class VoicePrefs {
     bool? sounds,
     bool? pushToTalk,
     int? Function()? talkKey,
+    double? attenuation,
+    bool? attenuateOthers,
+    bool? attenuateMe,
   }) => VoicePrefs(
     inputDevice: inputDevice == null ? this.inputDevice : inputDevice(),
     outputDevice: outputDevice == null ? this.outputDevice : outputDevice(),
@@ -105,6 +123,9 @@ class VoicePrefs {
     sounds: sounds ?? this.sounds,
     pushToTalk: pushToTalk ?? this.pushToTalk,
     talkKey: talkKey == null ? this.talkKey : talkKey(),
+    attenuation: attenuation ?? this.attenuation,
+    attenuateOthers: attenuateOthers ?? this.attenuateOthers,
+    attenuateMe: attenuateMe ?? this.attenuateMe,
   );
 
   Map<String, Object?> toJson() => {
@@ -121,6 +142,9 @@ class VoicePrefs {
     'sounds': sounds,
     'push_to_talk': pushToTalk,
     'talk_key': talkKey,
+    'attenuation': attenuation,
+    'attenuate_others': attenuateOthers,
+    'attenuate_me': attenuateMe,
   };
 
   factory VoicePrefs.fromJson(Map<String, Object?> json) {
@@ -140,6 +164,9 @@ class VoicePrefs {
       sounds: json['sounds'] as bool? ?? d.sounds,
       pushToTalk: json['push_to_talk'] as bool? ?? d.pushToTalk,
       talkKey: (json['talk_key'] as num?)?.toInt(),
+      attenuation: number('attenuation', d.attenuation),
+      attenuateOthers: json['attenuate_others'] as bool? ?? d.attenuateOthers,
+      attenuateMe: json['attenuate_me'] as bool? ?? d.attenuateMe,
     );
   }
 

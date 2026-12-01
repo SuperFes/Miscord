@@ -7,7 +7,7 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `ended`, `hang_up`, `input`, `no_microphone`, `pump`, `start_audio`, `state_of`, `tracing_warn`
+// These functions are ignored because they are not marked as `pub`: `attenuate`, `ended`, `hang_up`, `input`, `no_microphone`, `pump`, `start_audio`, `state_of`, `tracing_warn`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Active`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
@@ -292,6 +292,16 @@ class VoiceSettings {
   /// Chimes for joining, leaving, muting and deafening.
   final bool sounds;
 
+  /// How far other apps are turned down while the call talks, 0 (not at
+  /// all) to 1 (silent), as Discord's attenuation. Linux desktops only.
+  final double attenuation;
+
+  /// Turned down while someone else in the call speaks.
+  final bool attenuateOthers;
+
+  /// Turned down while we speak.
+  final bool attenuateMe;
+
   const VoiceSettings({
     this.inputDevice,
     this.outputDevice,
@@ -305,6 +315,9 @@ class VoiceSettings {
     required this.echoCancellation,
     required this.autoGain,
     required this.sounds,
+    required this.attenuation,
+    required this.attenuateOthers,
+    required this.attenuateMe,
   });
 
   @override
@@ -320,7 +333,10 @@ class VoiceSettings {
       pushToTalk.hashCode ^
       echoCancellation.hashCode ^
       autoGain.hashCode ^
-      sounds.hashCode;
+      sounds.hashCode ^
+      attenuation.hashCode ^
+      attenuateOthers.hashCode ^
+      attenuateMe.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -338,5 +354,8 @@ class VoiceSettings {
           pushToTalk == other.pushToTalk &&
           echoCancellation == other.echoCancellation &&
           autoGain == other.autoGain &&
-          sounds == other.sounds;
+          sounds == other.sounds &&
+          attenuation == other.attenuation &&
+          attenuateOthers == other.attenuateOthers &&
+          attenuateMe == other.attenuateMe;
 }

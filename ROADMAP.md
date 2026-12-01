@@ -603,8 +603,10 @@ Element Call's in the same rooms, encryption included.
   - [x] Priority speaker, a role permission as Discord's: everyone else
         in the call is turned down while they talk, and comes back up
         gently after
-  - [ ] Lowering other apps while someone speaks, as Discord's
-        attenuation (PipeWire)
+  - [x] Lowering other apps while someone speaks, as Discord's
+        attenuation: when others speak, when we do, or both, by as much as
+        set; each app put back as it was, unless its volume was changed
+        meanwhile (PulseAudio / PipeWire)
   - [ ] Speaking rings in calls you're not in, as Discord shows them
         (would mean listening in on LiveKit without joining)
   - [x] A new key when someone leaves, as Element Call makes one, so they

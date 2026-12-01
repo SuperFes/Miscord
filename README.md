@@ -34,6 +34,11 @@ scripts/test-homeserver.sh start
 cd core && MISCORD_TEST_HOMESERVER=http://localhost:8008 cargo test --test homeserver
 scripts/test-homeserver.sh stop
 
+# Turning other apps down in calls, against a throwaway PulseAudio
+scripts/test-pulse.sh start
+cd core && MISCORD_TEST_PULSE=tcp:127.0.0.1:4713 cargo test -p miscord-core audio_devices
+scripts/test-pulse.sh stop
+
 # Regenerate bindings after changing anything under miscord-bridge/src/api
 cd app && flutter_rust_bridge_codegen generate
 
