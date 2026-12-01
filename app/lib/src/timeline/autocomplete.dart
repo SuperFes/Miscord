@@ -11,7 +11,7 @@ import 'emotes.dart';
 import '../widgets/roles.dart';
 
 /// What the word being typed asks for.
-enum TriggerKind { user, channel, emoji }
+enum TriggerKind { user, channel, emoji, command }
 
 /// A `@`, `#` or `:` word ending at the cursor, from [start] (the trigger
 /// character) to the cursor.
@@ -36,6 +36,10 @@ final _triggerPattern = RegExp(r'(?:^|[\s(])([@#:])([^\s@#:]*)$');
 /// so times like 10:30 and smileys like :) don't open the emoji list.
 Trigger? findTrigger(String text, int cursor) {
   if (cursor < 0 || cursor > text.length) return null;
+  // A command: the message's first word, starting with "/".
+  if (RegExp(r'^/(\w*)$').firstMatch(text.substring(0, cursor)) case final command?) {
+    return Trigger(TriggerKind.command, 0, command.group(1)!);
+  }
   final match = _triggerPattern.firstMatch(text.substring(0, cursor));
   if (match == null) return null;
   final query = match.group(2)!;
@@ -72,6 +76,23 @@ class RoomMentionSuggestion extends Suggestion {
   const RoomMentionSuggestion();
 }
 
+/// A command the message can start with, carried out as it's sent.
+class CommandSuggestion extends Suggestion {
+  const CommandSuggestion(this.name, this.usage, this.description);
+  final String name;
+  final String usage;
+  final String description;
+}
+
+/// The commands the core carries out, as on Discord and IRC.
+const commands = [
+  CommandSuggestion('me', '/me action', 'Say what you\'re doing: "* Sam waves"'),
+  CommandSuggestion('shrug', '/shrug message', 'Adds ¯\\_(ツ)_/¯'),
+  CommandSuggestion('tableflip', '/tableflip message', 'Adds (╯°□°)╯︵ ┻━┻'),
+  CommandSuggestion('unflip', '/unflip message', 'Adds ┬─┬ノ( º _ ºノ)'),
+  CommandSuggestion('spoiler', '/spoiler message', 'Hides the whole message until it\'s tapped'),
+];
+
 /// The words that bring up [RoomMentionSuggestion]: Matrix's and Discord's.
 const _roomMentionWords = ['room', 'everyone', 'here'];
 
@@ -102,6 +123,11 @@ List<Suggestion> suggestionsFor(
 }) {
   final q = trigger.query.toLowerCase();
   switch (trigger.kind) {
+    case TriggerKind.command:
+      return [
+        for (final c in commands)
+          if (c.name.startsWith(q)) c,
+      ];
     case TriggerKind.emoji:
       // The room's own emoji first, as Discord lists server emoji.
       final ranked = <(int, PackImage)>[];
@@ -182,6 +208,7 @@ class SuggestionList extends StatelessWidget {
     TriggerKind.user => 'Members',
     TriggerKind.channel => 'Channels',
     TriggerKind.emoji => 'Emoji matching :${trigger.query}',
+    TriggerKind.command => 'Commands',
   };
 
   @override
@@ -279,6 +306,11 @@ class _SuggestionRow extends StatelessWidget {
         Icon(Icons.campaign_rounded, size: 20, color: c.textFaint),
         Text('@room', style: main),
         'Notify everyone in this room',
+      ),
+      CommandSuggestion(:final usage, :final description) => (
+        Icon(Icons.terminal_rounded, size: 20, color: c.textFaint),
+        Text(usage, style: main),
+        description,
       ),
       CustomEmojiSuggestion(:final image) => (
         EmoteImage(url: image.url, alt: ':${image.shortcode}:', size: 22),

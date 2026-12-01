@@ -150,6 +150,10 @@ What's missing before Miscord can replace another client for everyday chat.
   - [x] Ctrl+B / Ctrl+I / Ctrl+U / Ctrl+E (code) / Ctrl+Shift+X
         (strikethrough) / Ctrl+Shift+S (spoiler), each again to take it off;
         the same in the menu over selected text, on phones and desktop
+  - [x] Commands, as on IRC and Discord: `/me` sends an emote
+        (`m.emote`, "* Sam waves", and edits as one), `/shrug`,
+        `/tableflip`, `/unflip`, `/spoiler`; `//` for a leading slash.
+        Typing `/` lists them
 - [x] **Spelling and grammar** in the message box: on desktop, misspellings
       underlined from the Hunspell dictionaries installed (language picked in
       Settings, the system's by default), grammar from Harper (`harper-ls`)
@@ -668,6 +672,50 @@ Element Call's in the same rooms, encryption included.
 - [x] CI: Rust tests and clippy, Flutter analyze and tests with screenshot
       diffs
 - [ ] Crash and error reporting that respects privacy (opt-in)
+
+## 7. Linked channels: for developers as much as gamers
+
+Channels that bring in what's happening elsewhere: repos, feeds, game
+servers. Ideas from looking at Discord, Guilded (shut down Dec 2025, its
+planning tools now up for grabs), Root, Zulip, Stoat (ex-Revolt) and the
+Matrix ecosystem. **[C]** works in the client alone; **[B]** needs a bot or
+bridge (matrix-hookshot does GitHub/GitLab/Jira/RSS/webhooks, with its
+config in room state), which a Miscord homeserver would ship.
+
+- [ ] **Link cards for code** [C]: GitHub/GitLab/Codeberg/Forgejo issues,
+      PRs and commits as cards (state colour, author, labels, checks), and
+      `#L10-L20` file links as highlighted snippets from the raw file
+      (cached: GitHub's API allows 60 unauthenticated requests an hour)
+- [ ] **Linked accounts on profiles** [C]: GitHub, Steam, Mastodon, Twitch,
+      a website, in MSC4133 profile fields (Matrix 1.16); a ✓ when the
+      other side links back (the MXID in a gist, bio or `rel=me`)
+- [ ] **Rich presence, "Playing…"** [C]: MSC4544 (other clients already
+      speak it), and on desktop a Discord-RPC-compatible listener (as
+      arRPC does) so games that only talk to Discord show up too
+- [ ] **Feed channels** [B]: RSS/Atom, a repo's releases, a status page,
+      through hookshot; "Add feed" when making a channel, articles as cards
+- [ ] **Repo channels** [B]: a channel linked to a repo
+      (`com.miscord.channel.link` + a hookshot connection): Feed, Issues,
+      PRs, Releases tabs and a CI status pill in the header; actions
+      (re-run, close) later. An issue per thread, as Zulip's topics
+- [ ] **Webhooks** [B]: "Create webhook" in channel settings, as on
+      Discord, through hookshot's webhooks, so any CI, monitor or game
+      server that can POST can post
+- [ ] **Game server status** [B]: a bot asks Minecraft / Valve (A2S)
+      servers and keeps players, map and up/down in room state; a
+      "🟢 12/20" pill and a copy-connect button
+- [ ] **Looking for group** posts: a game, slots and a time on a thread's
+      root, "Join (2/5)", expiring by themselves; with the raid planner
+- [ ] **Twitch/YouTube live** notifications [B], and live members to the
+      top of the list
+- [ ] **Miscord server in a box**: one compose stack with a homeserver,
+      MAS, LiveKit, hookshot, Draupnir and maubot, so "needs a bot" means
+      "already there"; and an "Add to server" flow for bots (invite, raise
+      to the level it needs, open its settings widget), with bots
+      publishing their `/` commands for the composer to suggest
+- [ ] Later: linked roles (a bot checks a linked account, then gives the
+      role), tournaments and brackets, forum channels (no MSC yet), a
+      self-hosted unfurl proxy (saves rate limits and everyone's IP)
 
 ## Maybe later
 

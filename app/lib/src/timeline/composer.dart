@@ -210,6 +210,8 @@ class _ComposerState extends State<Composer> {
         insert = emoji.emoji;
       case CustomEmojiSuggestion(:final image):
         insert = ':${image.shortcode}:';
+      case CommandSuggestion(:final name):
+        insert = '/$name';
     }
     _replace(trigger.start, _text.selection.baseOffset, '$insert ');
     _focus.requestFocus();
@@ -229,9 +231,16 @@ class _ComposerState extends State<Composer> {
     if (editing != _lastEditing) {
       // Entering edit mode loads the message; leaving it clears the box.
       if (editing != null) {
-        final (text: body, :mentions) = switch (editing.content) {
+        final (text: text, :mentions) = switch (editing.content) {
           EntryContent_Text(:final body, :final html) => editableText(body: body, html: html),
           _ => (text: '', mentions: const <String, String>{}),
+        };
+        // An emote stays one, and a message that only starts with "/"
+        // isn't taken for a command.
+        final body = switch (editing.content) {
+          EntryContent_Text(emote: true) => '/me $text',
+          _ when text.startsWith('/') => '/$text',
+          _ => text,
         };
         // Picked again, so they stay links when the edit is sent.
         _mentions.addAll([for (final m in mentions.entries) PickedMention(m.key, m.value)]);

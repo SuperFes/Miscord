@@ -91,6 +91,9 @@ void main() {
 
     test('follow the cursor', () {
       expect(findTrigger('@mi and more', 3), const Trigger(TriggerKind.user, 0, 'mi'));
+      expect(at('/sh'), const Trigger(TriggerKind.command, 0, 'sh'));
+      expect(at('/me waves'), isNull);
+      expect(at('a /me'), isNull);
     });
   });
 
@@ -244,6 +247,52 @@ void main() {
         '@Mira': 'https://matrix.to/#/@mira:example.org',
         '#general': 'https://matrix.to/#/!general:example.org',
       });
+    });
+
+    testWidgets('an emote opens for editing as /me, and a leading slash stays text', (tester) async {
+      EventEntry entry(String body, {bool emote = false}) => EventEntry(
+        id: const ItemId.event(r'$mine'),
+        sender: '@sam:example.org',
+        timestampMs: BigInt.zero,
+        isOwn: true,
+        editable: true,
+        canReply: true,
+        highlighted: false,
+        content: EntryContent.text(body: body, emote: emote, notice: false, edited: false, emojiOnly: false),
+        reactions: const [],
+        sendState: const SendState.sent(),
+        readBy: const [],
+      );
+      await pump(tester);
+      final field = tester.widget<TextField>(find.byType(TextField)).controller!;
+      controller.edit(entry('waves', emote: true));
+      await tester.pump();
+      expect(field.text, '/me waves');
+      controller.edit(null);
+      await tester.pump();
+      controller.edit(entry('/etc/hosts is the file'));
+      await tester.pump();
+      expect(field.text, '//etc/hosts is the file');
+    });
+
+    testWidgets('a / lists the commands, and picking one fills it in', (tester) async {
+      await pump(tester);
+      await tester.enterText(find.byType(TextField), '/');
+      await tester.pump();
+      expect(find.text('COMMANDS'), findsOneWidget);
+      expect(find.text('/shrug message'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), '/m');
+      await tester.pump();
+      expect(find.text('/shrug message'), findsNothing);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      final field = tester.widget<TextField>(find.byType(TextField)).controller!;
+      expect(field.text, '/me ');
+      expect(find.text('COMMANDS'), findsNothing);
+      await tester.enterText(find.byType(TextField), '/me waves');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(timeline.sent, ['/me waves'], reason: 'the core makes it an emote');
     });
 
     testWidgets('escape closes the list for that word', (tester) async {

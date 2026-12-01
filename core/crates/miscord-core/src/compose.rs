@@ -12,14 +12,21 @@
 //! - As on Discord, `||text||` is a spoiler, and `__text__` is underlined
 //!   rather than bold. A spoiler's text stays out of the plain body, which
 //!   notifications show.
+//! - A message (not a caption) may start with a command, as on Discord
+//!   and IRC: `/me waves` is an emote ("* Sam waves"); `/shrug`,
+//!   `/tableflip` and `/unflip` add their faces; `/spoiler text` hides
+//!   it all. `//` sends a leading `/` as it is.
 //!
 //! None of it happens in code.
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::ops::Range;
 
 use matrix_sdk::ruma::events::Mentions;
-use matrix_sdk::ruma::events::room::message::{FormattedBody, TextMessageEventContent};
+use matrix_sdk::ruma::events::room::message::{
+    EmoteMessageEventContent, FormattedBody, MessageType, TextMessageEventContent,
+};
 use matrix_sdk::ruma::{OwnedUserId, UserId};
 use pulldown_cmark::{CowStr, Event, Options, Parser, Tag, TagEnd};
 
@@ -56,9 +63,44 @@ impl Draft {
         compose(&self.text, &self.mentions, &self.emotes)
     }
 
+    /// The draft as a message: its command carried out, so `/me` makes an
+    /// emote; plus who it mentions.
+    pub fn message(&self) -> (MessageType, Mentions) {
+        let (emote, text) = command(&self.text);
+        let (content, mentions) = compose(&text, &self.mentions, &self.emotes);
+        let message = if emote {
+            let mut emote = EmoteMessageEventContent::plain(content.body);
+            emote.formatted = content.formatted;
+            MessageType::Emote(emote)
+        } else {
+            MessageType::Text(content)
+        };
+        (message, mentions)
+    }
+
     /// Nothing but blanks.
     pub fn is_blank(&self) -> bool {
         self.text.trim().is_empty()
+    }
+}
+
+/// Carries out a command at the start of `text`: whether it's an emote,
+/// and the text to send. Anything else starting with `/` goes as it is.
+fn command(text: &str) -> (bool, Cow<'_, str>) {
+    let Some(rest) = text.strip_prefix('/') else { return (false, text.into()) };
+    if rest.starts_with('/') {
+        return (false, rest.into());
+    }
+    let (name, arg) = rest.split_once(char::is_whitespace).unwrap_or((rest, ""));
+    let with = |face: &str| (false, Cow::Owned(if arg.trim().is_empty() { face.to_owned() } else { format!("{arg} {face}") }));
+    match name {
+        "me" if !arg.trim().is_empty() => (true, arg.into()),
+        // Escaped, as Markdown would eat its arm otherwise.
+        "shrug" => with(r"¯\\\_(ツ)\_/¯"),
+        "tableflip" => with("(╯°□°)╯︵ ┻━┻"),
+        "unflip" => with("┬─┬ノ( º _ ºノ)"),
+        "spoiler" if !arg.trim().is_empty() => (false, format!("||{}||", arg.trim()).into()),
+        _ => (false, text.into()),
     }
 }
 
@@ -499,5 +541,33 @@ mod tests {
             let ruma = TextMessageEventContent::markdown(text).formatted.map(|f| f.body);
             assert_eq!(ours, ruma, "{text}");
         }
+    }
+
+    #[test]
+    fn commands() {
+        let send = |text: &str| Draft::from(text).message().0;
+        match send("/me waves *hello*") {
+            MessageType::Emote(e) => {
+                assert_eq!(e.body, "waves *hello*");
+                assert_eq!(e.formatted.unwrap().body, "waves <em>hello</em>");
+            }
+            other => panic!("not an emote: {other:?}"),
+        }
+        let body = |text: &str| match send(text) {
+            MessageType::Text(t) => (t.body, t.formatted.map(|f| f.body)),
+            other => panic!("not text: {other:?}"),
+        };
+        assert_eq!(body("/shrug").0, r"¯\\\_(ツ)\_/¯");
+        assert_eq!(body("/shrug").1.as_deref(), Some(r"¯\_(ツ)_/¯"), "shown with its arm");
+        assert_eq!(body("/shrug oh well").1.as_deref(), Some(r"oh well ¯\_(ツ)_/¯"));
+        assert_eq!(body("/tableflip").0, "(╯°□°)╯︵ ┻━┻");
+        assert_eq!(body("/unflip calm").0, "calm ┬─┬ノ( º _ ºノ)");
+        assert_eq!(body("/spoiler the end").0, SPOILER_FALLBACK);
+        assert_eq!(body("//me is literal").0, "/me is literal");
+        assert_eq!(body("/me").0, "/me", "nothing to do");
+        assert_eq!(body("/unknown thing").0, "/unknown thing");
+        assert_eq!(body("a /me b").0, "a /me b");
+        // Captions take no commands.
+        assert_eq!(Draft::from("/me waves").content().0.body, "/me waves");
     }
 }
