@@ -821,6 +821,14 @@ config in room state), which a Miscord homeserver would ship.
       "already there"; and an "Add to server" flow for bots (invite, raise
       to the level it needs, open its settings widget), with bots
       publishing their `/` commands for the composer to suggest
+  - [ ] Channel history for newcomers: whoever joins a server, whenever,
+        reads back through what's been said. Channels say so in their
+        history visibility (`shared`, or `world_readable` to read before
+        joining, as a preview), set for every channel a server creates
+        and switchable in channel settings; encrypted channels hand the
+        history's keys to who joins (MSC4268, the SDK's share-history-on-
+        invite), or a server's own bot holds them to pass on, so it isn't
+        "unable to decrypt" before the day someone arrived
 - [ ] Later: linked roles (a bot checks a linked account, then gives the
       role), tournaments and brackets, forum channels (no MSC yet), a
       self-hosted unfurl proxy (saves rate limits and everyone's IP)
