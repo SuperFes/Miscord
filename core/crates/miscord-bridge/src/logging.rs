@@ -2,6 +2,8 @@
 //! and Matrix at their warnings, to stderr and to a file a tester can send
 //! (`~/.local/state/miscord/miscord.log` on Linux). Phones keep it in the
 //! app's own folder, which the app names with [`use_dir`] once it starts.
+//! Android sends nothing on stderr anywhere, so there it goes to logcat
+//! instead, tagged `miscord`.
 //! `RUST_LOG` picks something else, as usual.
 
 use std::io::Write;
@@ -40,10 +42,53 @@ pub(crate) fn start() {
     let _ = tracing_subscriber::fmt()
         .with_env_filter(filter)
         .with_ansi(false)
-        .with_writer(std::io::stderr.and(|| ToFile))
+        .with_writer(console.and(|| ToFile))
         .try_init();
     if let Some(dir) = desktop_dir() {
         use_dir(&dir);
+    }
+}
+
+/// Where a log line shows as it happens: stderr, or logcat on Android.
+#[cfg(not(target_os = "android"))]
+fn console() -> std::io::Stderr {
+    std::io::stderr()
+}
+
+#[cfg(target_os = "android")]
+fn console() -> logcat::Logcat {
+    logcat::Logcat
+}
+
+#[cfg(target_os = "android")]
+mod logcat {
+    use std::ffi::{CString, c_char, c_int};
+
+    #[link(name = "log")]
+    unsafe extern "C" {
+        fn __android_log_write(priority: c_int, tag: *const c_char, text: *const c_char) -> c_int;
+    }
+
+    const INFO: c_int = 4;
+
+    /// Writes each line to logcat; the formatter writes a whole event at once.
+    pub(super) struct Logcat;
+
+    impl std::io::Write for Logcat {
+        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+            let text = String::from_utf8_lossy(buf);
+            for line in text.lines().filter(|l| !l.is_empty()) {
+                if let Ok(line) = CString::new(line.replace('\0', "")) {
+                    // SAFETY: both are NUL-terminated strings that outlive the call.
+                    unsafe { __android_log_write(INFO, c"miscord".as_ptr(), line.as_ptr()) };
+                }
+            }
+            Ok(buf.len())
+        }
+
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
     }
 }
 
