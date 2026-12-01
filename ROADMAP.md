@@ -194,6 +194,9 @@ What's missing before Miscord can replace another client for everyday chat.
 
 The features that make it Miscord rather than a Matrix client with a Discord skin.
 
+- [ ] **Panel sizes**: drag the edges of the channel list, the member list,
+      threads, pins and search to resize them, and the line between a call
+      and its chat; remembered per device, double-click for the default
 - [x] **Shapes** in Settings → Appearance: Round (Element), Rounded
       (Discord), Squircle, Clipped (Armada's rounded shapes with a corner
       cut) or Sharp, for icons, avatars, buttons, fields, rows and panels;
