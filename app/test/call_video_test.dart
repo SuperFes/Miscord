@@ -32,6 +32,21 @@ class _Backend extends Fake implements VoiceBackend {
   void hideVideo(BigInt view) => log.add('hide $view');
 
   @override
+  Stream<VideoSize> showCamera(BigInt view) {
+    log.add('show own camera on $view');
+    return (sizes['own'] = StreamController<VideoSize>()).stream;
+  }
+
+  @override
+  Future<void> startCamera(String? id) async => log.add('film');
+
+  @override
+  void stopCamera() => log.add('stop filming');
+
+  @override
+  Future<void> setCamera(bool on) async => log.add('send camera $on');
+
+  @override
   Future<void> listenTo(List<String> roomIds) async {}
 
   @override
@@ -68,6 +83,7 @@ CallState _call(List<CallVideo> videos) => CallState(
   level: -60,
   participants: const [],
   videos: videos,
+  camera: false,
 );
 
 const _camera = CallVideo(userId: '@ann:x', participant: '@ann:x:A', trackSid: 'TR_cam', screen: false);
@@ -132,5 +148,53 @@ void main() {
     expect(find.byType(CallVideoView), findsNothing);
     expect(backend.log, contains('hide 1'));
     expect(textures.log, contains('dispose 1'));
+  });
+
+  testWidgets('our own camera is a tile of its own, mirrored, while it\'s on', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final backend = _Backend();
+    final textures = _Textures();
+    final voice = Voice(backend, ownId: '@me:x');
+    addTearDown(voice.dispose);
+    voice.join('!voice');
+    backend.state.add(_call([_camera]));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: SizedBox(
+            width: 800,
+            child: ListenableBuilder(
+              listenable: voice,
+              builder: (context, _) => CallVideos(voice: voice, textures: textures),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.byType(CallVideoView), findsOneWidget);
+
+    await voice.setCamera(true);
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(CallVideoView), findsNWidgets(2));
+    expect(find.bySemanticsLabel(RegExp('^Your camera')), findsOneWidget);
+    expect(backend.log, containsAllInOrder(['film', 'send camera true', 'show own camera on 2']));
+
+    backend.sizes['own']!.add(const VideoSize(width: 1280, height: 720, rotation: 0));
+    await tester.pump();
+    final mirror = tester.widget<Transform>(
+      find.ancestor(of: find.byType(Texture), matching: find.byType(Transform)).first,
+    );
+    expect(mirror.transform.getRow(0).x, -1, reason: 'as in a mirror');
+
+    await voice.setCamera(false);
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(CallVideoView), findsOneWidget);
+    expect(backend.log, containsAllInOrder(['send camera false', 'stop filming', 'hide 2']));
+    expect(textures.log, contains('dispose 2'));
+    semantics.dispose();
   });
 }

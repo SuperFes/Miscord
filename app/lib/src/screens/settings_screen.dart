@@ -49,7 +49,7 @@ class SettingsScreen extends StatelessWidget {
 
   final MiscordClient client;
 
-  /// Voice & Audio's settings live here; no entry without it.
+  /// Voice & Video's settings live here; no entry without it.
   final Voice? voice;
   final VoidCallback? onEditProfile;
   final VoidCallback? onManageEmoji;
@@ -142,8 +142,8 @@ class SettingsScreen extends StatelessWidget {
         if (voice case final voice?)
           _LinkTile(
             icon: Icons.headset_mic_outlined,
-            title: 'Voice & Audio',
-            subtitle: 'Microphone and speakers, volumes, mic test and noise suppression',
+            title: 'Voice & Video',
+            subtitle: 'Microphone, speakers and camera, volumes, mic test and noise suppression',
             onTap: () =>
                 Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => VoiceSettingsScreen(voice: voice))),
           ),

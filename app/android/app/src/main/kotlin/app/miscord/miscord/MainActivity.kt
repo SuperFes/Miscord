@@ -20,6 +20,7 @@ class MainActivity : FlutterActivity() {
     private var askingMicrophone: MethodChannel.Result? = null
 
     private var incoming: Incoming? = null
+    private var cameras: Cameras? = null
 
     // Brought back after Android stopped it, with the intent it had then.
     private var restored = false
@@ -32,6 +33,7 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         VideoViews(flutterEngine)
+        cameras = Cameras(this, flutterEngine)
         auth = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "miscord/auth").apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -111,9 +113,18 @@ class MainActivity : FlutterActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == Cameras.CAMERA_REQUEST) {
+            cameras?.onPermission(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
+            return
+        }
         if (requestCode != MICROPHONE_REQUEST) return
         askingMicrophone?.success(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
         askingMicrophone = null
+    }
+
+    override fun onResume() {
+        super.onResume()
+        cameras?.resume()
     }
 
     override fun onNewIntent(intent: Intent) {

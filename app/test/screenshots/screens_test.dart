@@ -30,6 +30,7 @@ import 'package:miscord/src/session_store.dart';
 import 'package:miscord/src/background.dart' show Delivery;
 import 'package:miscord/src/rust/api/auth.dart' show LoginOptions;
 import 'package:miscord/src/rust/api/calls.dart';
+import 'package:miscord/src/rust/api/camera.dart';
 import 'package:miscord/src/rust/api/timeline.dart' show RoomTimeline;
 import 'package:miscord/src/rust/api/timeline_types.dart';
 import 'package:miscord/src/screens/discover_screen.dart';
@@ -1372,6 +1373,21 @@ class _BoundShortcut extends ChangeNotifier implements GlobalShortcut {
 class _NoVoice implements VoiceBackend {
   @override
   Stream<List<RoomCall>> watchCalls() => const Stream.empty();
+
+  @override
+  Future<List<CameraDevice>> cameras() async => const [CameraDevice(id: '/dev/video0', name: 'Integrated Camera')];
+
+  @override
+  Future<void> startCamera(String? id) async {}
+
+  @override
+  void stopCamera() {}
+
+  @override
+  Stream<VideoSize> showCamera(BigInt view) => const Stream.empty();
+
+  @override
+  Future<void> setCamera(bool on) async {}
 
   @override
   Stream<VideoSize> showVideo(BigInt view, String trackSid) => const Stream.empty();

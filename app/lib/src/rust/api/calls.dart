@@ -142,6 +142,9 @@ class CallState {
   /// Cameras and screens shared in the call.
   final List<CallVideo> videos;
 
+  /// Our camera is in it.
+  final bool camera;
+
   const CallState({
     required this.roomId,
     required this.phase,
@@ -154,6 +157,7 @@ class CallState {
     required this.level,
     required this.participants,
     required this.videos,
+    required this.camera,
   });
 
   @override
@@ -168,7 +172,8 @@ class CallState {
       speaking.hashCode ^
       level.hashCode ^
       participants.hashCode ^
-      videos.hashCode;
+      videos.hashCode ^
+      camera.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -185,7 +190,8 @@ class CallState {
           speaking == other.speaking &&
           level == other.level &&
           participants == other.participants &&
-          videos == other.videos;
+          videos == other.videos &&
+          camera == other.camera;
 }
 
 /// A camera or screen someone shares in the call.
@@ -317,7 +323,7 @@ class VideoSize {
           rotation == other.rotation;
 }
 
-/// Settings → Voice & Audio.
+/// Settings → Voice & Video.
 class VoiceSettings {
   /// None for the system's default.
   final String? inputDevice;

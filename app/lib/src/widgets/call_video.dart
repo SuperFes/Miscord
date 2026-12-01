@@ -61,10 +61,20 @@ class VideoTextures {
 /// Draws the video [trackSid] of the call we're in, kept to its shape and
 /// turned upright, letterboxed in whatever space it's given.
 class CallVideoView extends StatefulWidget {
-  const CallVideoView({super.key, required this.voice, required this.trackSid, this.textures = const VideoTextures()});
+  const CallVideoView({
+    super.key,
+    required this.voice,
+    required String this.trackSid,
+    this.textures = const VideoTextures(),
+  });
+
+  /// Our own camera, mirrored as we'd see ourselves in a mirror.
+  const CallVideoView.own({super.key, required this.voice, this.textures = const VideoTextures()}) : trackSid = null;
 
   final Voice voice;
-  final String trackSid;
+
+  /// Null for our own camera.
+  final String? trackSid;
   final VideoTextures textures;
 
   @override
@@ -98,7 +108,12 @@ class _CallVideoViewState extends State<CallVideoView> {
     final texture = _texture;
     if (texture == null) return;
     _sizes?.cancel();
-    _sizes = widget.voice.showVideo(BigInt.from(texture.view), widget.trackSid).listen((size) {
+    final view = BigInt.from(texture.view);
+    final sizes = switch (widget.trackSid) {
+      final sid? => widget.voice.showVideo(view, sid),
+      null => widget.voice.showCamera(view),
+    };
+    _sizes = sizes.listen((size) {
       if (!mounted) return;
       setState(() => _size = size);
       unawaited(widget.textures.resize(texture, size.width, size.height));
@@ -134,13 +149,14 @@ class _CallVideoViewState extends State<CallVideoView> {
     }
     final turns = size.rotation ~/ 90;
     final upright = turns.isOdd ? size.height / size.width : size.width / size.height;
+    final picture = RotatedBox(
+      quarterTurns: turns,
+      child: Texture(textureId: texture.texture),
+    );
     return Center(
       child: AspectRatio(
         aspectRatio: upright,
-        child: RotatedBox(
-          quarterTurns: turns,
-          child: Texture(textureId: texture.texture),
-        ),
+        child: widget.trackSid == null ? Transform.flip(flipX: true, child: picture) : picture,
       ),
     );
   }
@@ -158,12 +174,15 @@ class CallVideos extends StatefulWidget {
   State<CallVideos> createState() => _CallVideosState();
 }
 
+/// Our own camera's place among the tiles.
+const _own = CallVideo(userId: '', participant: '', trackSid: '', screen: false);
+
 class _CallVideosState extends State<CallVideos> {
   String? _focused;
 
   @override
   Widget build(BuildContext context) {
-    final videos = widget.voice.videos;
+    final videos = [if (widget.voice.cameraOn) _own, ...widget.voice.videos];
     if (videos.isEmpty) return const SizedBox.shrink();
     final focused = videos.where((v) => v.trackSid == _focused).firstOrNull;
     if (focused != null) {
@@ -201,10 +220,16 @@ class _CallVideosState extends State<CallVideos> {
 
   Widget _tile(BuildContext context, CallVideo video, {required VoidCallback onTap}) {
     final c = context.colors;
-    final name = displayName(video.userId, ProfileScope.maybeOf(context)?.of(video.userId)?.displayName);
-    final speaking = !video.screen && widget.voice.speaking(video.userId);
+    final own = identical(video, _own);
+    final userId = own ? widget.voice.ownId : video.userId;
+    final name = displayName(userId, ProfileScope.maybeOf(context)?.of(userId)?.displayName);
+    final speaking = !video.screen && widget.voice.speaking(userId);
     return Semantics(
-      label: video.screen ? '$name\'s screen' : '$name\'s camera',
+      label: own
+          ? 'Your camera'
+          : video.screen
+          ? '$name\'s screen'
+          : '$name\'s camera',
       button: true,
       child: GestureDetector(
         onTap: onTap,
@@ -219,12 +244,15 @@ class _CallVideosState extends State<CallVideos> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              CallVideoView(
-                key: ValueKey(video.trackSid),
-                voice: widget.voice,
-                trackSid: video.trackSid,
-                textures: widget.textures,
-              ),
+              if (own)
+                CallVideoView.own(key: const ValueKey(#own), voice: widget.voice, textures: widget.textures)
+              else
+                CallVideoView(
+                  key: ValueKey(video.trackSid),
+                  voice: widget.voice,
+                  trackSid: video.trackSid,
+                  textures: widget.textures,
+                ),
               Positioned(
                 left: 8,
                 bottom: 8,
@@ -261,7 +289,9 @@ class RoomCallVideos extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final voice = VoiceScope.maybeOf(context);
-    if (voice == null || voice.roomId != roomId || voice.videos.isEmpty) return const SizedBox.shrink();
+    if (voice == null || voice.roomId != roomId || (voice.videos.isEmpty && !voice.cameraOn)) {
+      return const SizedBox.shrink();
+    }
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height / 2),
       child: SingleChildScrollView(

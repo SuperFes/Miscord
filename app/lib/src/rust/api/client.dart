@@ -415,6 +415,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Changes the sound settings in the call; a new device restarts the sound.
   Future<void> setCallVoiceSettings({required VoiceSettings settings});
 
+  /// Sends our camera in the call, or takes it out. It has to be filming,
+  /// with [crate::api::camera::start_camera] or Android's own.
+  Future<void> setCamera({required bool sending});
+
   /// Sets a channel's permission overrides, written into its power levels.
   /// Returns where a role gets a permission anyway, or lacks one.
   Future<List<OverrideWarning>> setChannelOverrides({

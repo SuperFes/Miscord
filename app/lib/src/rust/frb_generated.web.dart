@@ -8,6 +8,7 @@
 
 import 'api/auth.dart';
 import 'api/calls.dart';
+import 'api/camera.dart';
 import 'api/client.dart';
 import 'api/search.dart';
 import 'api/spelling.dart';
@@ -361,6 +362,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CallVideo dco_decode_call_video(dynamic raw);
 
   @protected
+  CameraDevice dco_decode_camera_device(dynamic raw);
+
+  @protected
   Category dco_decode_category(dynamic raw);
 
   @protected
@@ -446,6 +450,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<CallVideo> dco_decode_list_call_video(dynamic raw);
+
+  @protected
+  List<CameraDevice> dco_decode_list_camera_device(dynamic raw);
 
   @protected
   List<Category> dco_decode_list_category(dynamic raw);
@@ -1230,6 +1237,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CallVideo sse_decode_call_video(SseDeserializer deserializer);
 
   @protected
+  CameraDevice sse_decode_camera_device(SseDeserializer deserializer);
+
+  @protected
   Category sse_decode_category(SseDeserializer deserializer);
 
   @protected
@@ -1315,6 +1325,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<CallVideo> sse_decode_list_call_video(SseDeserializer deserializer);
+
+  @protected
+  List<CameraDevice> sse_decode_list_camera_device(SseDeserializer deserializer);
 
   @protected
   List<Category> sse_decode_list_category(SseDeserializer deserializer);
@@ -2125,6 +2138,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_call_video(CallVideo self, SseSerializer serializer);
 
   @protected
+  void sse_encode_camera_device(CameraDevice self, SseSerializer serializer);
+
+  @protected
   void sse_encode_category(Category self, SseSerializer serializer);
 
   @protected
@@ -2210,6 +2226,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_call_video(List<CallVideo> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_camera_device(List<CameraDevice> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_category(List<Category> self, SseSerializer serializer);

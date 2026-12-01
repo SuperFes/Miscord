@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'rust/api/camera.dart' show CameraDevice;
+
 /// What a call needs from the phone: the microphone permission, and a
 /// foreground service whose notification keeps the call going with the
 /// screen off (android/…/CallService.kt). Null on desktops.
@@ -41,4 +43,37 @@ class AndroidCallPlatform implements CallPlatform {
 
   void _invoke(String method, [Object? argument]) =>
       _call.invokeMethod<void>(method, argument).catchError((Object e) => debugPrint('call service: $e'));
+}
+
+/// Android's cameras, through Camera2 in the app (android/…/Cameras.kt),
+/// which hands each frame to the core.
+class AndroidCameras {
+  static const _channel = MethodChannel('miscord/camera');
+
+  Future<List<CameraDevice>> list() async {
+    final cameras = await _channel.invokeListMethod<Map<Object?, Object?>>('list') ?? const [];
+    return [for (final c in cameras) CameraDevice(id: c['id']! as String, name: c['name']! as String)];
+  }
+
+  /// Asks for the camera if it isn't allowed yet, then films; throws when
+  /// it can't.
+  Future<void> start(String? id) async {
+    try {
+      await _channel.invokeMethod<void>('start', id);
+    } on PlatformException catch (e) {
+      throw CameraUnavailable(e.message ?? e.code);
+    }
+  }
+
+  void stop() => _channel.invokeMethod<void>('stop').catchError((Object e) => debugPrint('camera: $e'));
+}
+
+/// Why the camera can't be used, as the phone said.
+class CameraUnavailable implements Exception {
+  const CameraUnavailable(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
 }

@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_rust_bridge/flutter_rust_bridge.dart' show AnyhowException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:miscord/src/call_platform.dart';
 import 'package:miscord/src/global_shortcut.dart';
 import 'package:miscord/src/rust/api/calls.dart';
+import 'package:miscord/src/rust/api/camera.dart';
 import 'package:miscord/src/voice.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -24,6 +26,27 @@ class _FakeBackend implements VoiceBackend {
 
   @override
   void hideVideo(BigInt view) {}
+
+  /// Why the camera can't be started, when it can't.
+  String? cameraFails;
+
+  @override
+  Future<List<CameraDevice>> cameras() async => const [CameraDevice(id: '/dev/video0', name: 'Webcam')];
+
+  @override
+  Future<void> startCamera(String? id) async {
+    log.add('film $id');
+    if (cameraFails case final why?) throw AnyhowException(why);
+  }
+
+  @override
+  void stopCamera() => log.add('stop filming');
+
+  @override
+  Stream<VideoSize> showCamera(BigInt view) => const Stream.empty();
+
+  @override
+  Future<void> setCamera(bool on) async => log.add('send camera $on');
 
   @override
   Stream<List<RoomCall>> watchSpeakers() => speakers.stream;
@@ -134,6 +157,7 @@ CallState _connected(String roomId, {List<CallParticipant> participants = const 
       level: -40,
       participants: participants,
       videos: const [],
+      camera: false,
     );
 
 void main() {
@@ -200,6 +224,7 @@ void main() {
         level: -100,
         participants: [],
         videos: [],
+        camera: false,
       ),
     );
     await pumpEventQueue();
@@ -358,6 +383,7 @@ void main() {
         level: -100,
         participants: [],
         videos: [],
+        camera: false,
       ),
     );
     await pumpEventQueue();
@@ -447,5 +473,57 @@ void main() {
     voice.dispose();
     expect(platform.log, ['ring true', 'ring false']);
     expect(backend.log.where((l) => l.startsWith('ringing')), isEmpty);
+  });
+
+  test('the camera films while the call or the video test uses it, and the call takes it along', () async {
+    final backend = _FakeBackend();
+    final voice = Voice(backend, ownId: '@me:x');
+    await voice.setCamera(true);
+    expect(backend.log, isEmpty, reason: 'not in a call');
+
+    voice.join('!a');
+    backend.states['!a']!.add(_connected('!a'));
+    await pumpEventQueue();
+    backend.log.clear();
+    await voice.setCamera(true);
+    expect(voice.cameraOn, isTrue);
+    expect(backend.log, ['film null', 'send camera true']);
+
+    // The video test too: the camera's already filming.
+    expect(await voice.useCamera(#test), isTrue);
+    await voice.setCamera(false);
+    expect(voice.cameraOn, isFalse);
+    expect(backend.log, ['film null', 'send camera true', 'send camera false'], reason: 'still filming for the test');
+    voice.releaseCamera(#test);
+    expect(backend.log.last, 'stop filming');
+
+    // Another camera picked while filming: that one instead.
+    await voice.setCamera(true);
+    await voice.setPrefs(voice.prefs.copyWith(camera: () => '/dev/video2'));
+    expect(backend.log, contains('film /dev/video2'));
+
+    // Leaving takes the camera along.
+    backend.log.clear();
+    await voice.leave();
+    expect(voice.cameraOn, isFalse);
+    expect(backend.log, ['stop filming', 'leave']);
+  });
+
+  test('a camera that can\'t be used says why, and stays off', () async {
+    final backend = _FakeBackend()..cameraFails = 'can\'t use the camera: Device or resource busy';
+    final voice = Voice(backend, ownId: '@me:x');
+    voice.join('!a');
+    backend.states['!a']!.add(_connected('!a'));
+    await pumpEventQueue();
+    await voice.setCamera(true);
+    expect(voice.cameraOn, isFalse);
+    expect(voice.cameraError, 'can\'t use the camera: Device or resource busy');
+    expect(backend.log, isNot(contains('send camera true')));
+    expect(backend.log, isNot(contains('stop filming')), reason: 'it never started');
+
+    backend.cameraFails = null;
+    await voice.setCamera(true);
+    expect(voice.cameraOn, isTrue);
+    expect(voice.cameraError, isNull);
   });
 }

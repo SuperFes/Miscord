@@ -1,13 +1,17 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:flutter_rust_bridge/flutter_rust_bridge.dart' show AnyhowException;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'call_platform.dart';
 import 'global_shortcut.dart';
 import 'rust/api/calls.dart';
+import 'rust/api/camera.dart' as camera;
+import 'rust/api/camera.dart' show CameraDevice;
 import 'rust/api/client.dart';
 
 const _prefsKey = 'voice.settings';
@@ -15,7 +19,7 @@ const _peopleKey = 'voice.people';
 const _mutedKey = 'voice.muted';
 const _deafenedKey = 'voice.deafened';
 
-/// Settings → Voice & Audio, as kept on this device.
+/// Settings → Voice & Video, as kept on this device.
 @immutable
 class VoicePrefs {
   const VoicePrefs({
@@ -35,6 +39,7 @@ class VoicePrefs {
     this.attenuation = 0,
     this.attenuateOthers = true,
     this.attenuateMe = false,
+    this.camera,
   });
 
   /// Null for the system's default, which follows a headset plugged in.
@@ -74,6 +79,9 @@ class VoicePrefs {
   final bool attenuateOthers;
   final bool attenuateMe;
 
+  /// The camera to film with; null for the first there is.
+  final String? camera;
+
   VoiceSettings get settings => VoiceSettings(
     inputDevice: inputDevice,
     outputDevice: outputDevice,
@@ -109,6 +117,7 @@ class VoicePrefs {
     double? attenuation,
     bool? attenuateOthers,
     bool? attenuateMe,
+    String? Function()? camera,
   }) => VoicePrefs(
     inputDevice: inputDevice == null ? this.inputDevice : inputDevice(),
     outputDevice: outputDevice == null ? this.outputDevice : outputDevice(),
@@ -126,6 +135,7 @@ class VoicePrefs {
     attenuation: attenuation ?? this.attenuation,
     attenuateOthers: attenuateOthers ?? this.attenuateOthers,
     attenuateMe: attenuateMe ?? this.attenuateMe,
+    camera: camera == null ? this.camera : camera(),
   );
 
   Map<String, Object?> toJson() => {
@@ -145,6 +155,7 @@ class VoicePrefs {
     'attenuation': attenuation,
     'attenuate_others': attenuateOthers,
     'attenuate_me': attenuateMe,
+    'camera': camera,
   };
 
   factory VoicePrefs.fromJson(Map<String, Object?> json) {
@@ -167,6 +178,7 @@ class VoicePrefs {
       attenuation: number('attenuation', d.attenuation),
       attenuateOthers: json['attenuate_others'] as bool? ?? d.attenuateOthers,
       attenuateMe: json['attenuate_me'] as bool? ?? d.attenuateMe,
+      camera: json['camera'] as String?,
     );
   }
 
@@ -185,6 +197,15 @@ abstract interface class VoiceBackend {
   /// [VideoTextures] view, hearing its size as it changes.
   Stream<VideoSize> showVideo(BigInt view, String trackSid);
   void hideVideo(BigInt view);
+
+  /// The cameras there are, filming with one, and seeing it.
+  Future<List<CameraDevice>> cameras();
+  Future<void> startCamera(String? id);
+  void stopCamera();
+  Stream<VideoSize> showCamera(BigInt view);
+
+  /// Sends the camera in the call we're in, or takes it out.
+  Future<void> setCamera(bool on);
 
   /// Who's speaking in the calls [listenTo] watches, which we're not in.
   Stream<List<RoomCall>> watchSpeakers();
@@ -227,6 +248,30 @@ class RustVoiceBackend implements VoiceBackend {
 
   @override
   void hideVideo(BigInt view) => client.hideVideo(view: view);
+
+  // Android films with Camera2, in the app; the core only shows and sends it.
+  static final _android = Platform.isAndroid ? AndroidCameras() : null;
+
+  @override
+  Future<List<CameraDevice>> cameras() => _android?.list() ?? camera.cameras();
+
+  @override
+  Future<void> startCamera(String? id) => _android?.start(id) ?? camera.startCamera(id: id);
+
+  @override
+  void stopCamera() {
+    if (_android case final android?) {
+      android.stop();
+    } else {
+      camera.stopCamera();
+    }
+  }
+
+  @override
+  Stream<VideoSize> showCamera(BigInt view) => camera.showCamera(view: view);
+
+  @override
+  Future<void> setCamera(bool on) => client.setCamera(sending: on);
 
   @override
   Stream<List<RoomCall>> watchSpeakers() => client.watchCallSpeakers();
@@ -423,7 +468,9 @@ class Voice extends ChangeNotifier {
       level: -100,
       participants: const [],
       videos: const [],
+      camera: false,
     );
+    _cameraOff();
     _ringtone();
     notifyListeners();
     unawaited(_connect(roomId, place, ++_joins));
@@ -444,13 +491,17 @@ class Voice extends ChangeNotifier {
             // A previous call's goodbye.
             if (state.roomId != roomId) return;
             _state = state;
-            if (state.phase == CallPhase.ended || state.phase == CallPhase.failed) platform?.ended();
+            if (state.phase == CallPhase.ended || state.phase == CallPhase.failed) {
+              platform?.ended();
+              _cameraOff();
+            }
             _ringtone();
             notifyListeners();
           },
           onError: (Object e) {
             _state = _ended(roomId, CallPhase.failed, '$e');
             platform?.ended();
+            _cameraOff();
             notifyListeners();
           },
         );
@@ -472,6 +523,7 @@ class Voice extends ChangeNotifier {
     level: -100,
     participants: const [],
     videos: const [],
+    camera: false,
   );
 
   /// Leaves the call.
@@ -483,6 +535,7 @@ class Voice extends ChangeNotifier {
     _stateSub = null;
     _state = null;
     platform?.ended();
+    _cameraOff();
     _ringtone();
     notifyListeners();
     await _backend.leave();
@@ -537,7 +590,9 @@ class Voice extends ChangeNotifier {
 
   Future<void> setPrefs(VoicePrefs prefs) async {
     if (prefs == _prefs) return;
+    final otherCamera = prefs.camera != _prefs.camera;
     _prefs = prefs;
+    if (otherCamera && _cameraUsers.isNotEmpty) unawaited(_film());
     _pushToTalkChanged();
     notifyListeners();
     _save((p) => p.setString(_prefsKey, jsonEncode(prefs.toJson())));
@@ -668,6 +723,93 @@ class Voice extends ChangeNotifier {
 
   Stream<VideoSize> showVideo(BigInt view, String trackSid) => _backend.showVideo(view, trackSid);
   void hideVideo(BigInt view) => _backend.hideVideo(view);
+
+  /// What's using the camera: the call, the settings' preview. It films
+  /// while anything is.
+  final Set<Object> _cameraUsers = {};
+  bool _cameraOn = false;
+  String? _cameraError;
+
+  /// Our camera is on in the call, or being turned on.
+  bool get cameraOn => _cameraOn;
+
+  /// Why the camera couldn't be used, such as it being busy or refused.
+  String? get cameraError => _cameraError;
+
+  /// The cameras there are.
+  Future<List<CameraDevice>> cameras() => _backend.cameras();
+
+  /// Films with the chosen camera; false, with [cameraError], when it can't.
+  Future<bool> _film() async {
+    try {
+      await _backend.startCamera(_prefs.camera);
+      _cameraError = null;
+      return true;
+    } catch (e) {
+      _cameraError = _reason(e);
+      return false;
+    }
+  }
+
+  static String _reason(Object e) => e is AnyhowException ? e.message : '$e';
+
+  /// Films for [user] until [releaseCamera]; false when the camera can't be used.
+  Future<bool> useCamera(Object user) async {
+    final first = _cameraUsers.isEmpty;
+    _cameraUsers.add(user);
+    if (!first) return true;
+    final filming = await _film();
+    if (!filming) {
+      _cameraUsers.remove(user);
+    } else if (_cameraUsers.isEmpty) {
+      // Released while it was starting.
+      _backend.stopCamera();
+    }
+    notifyListeners();
+    return filming && _cameraUsers.contains(user);
+  }
+
+  void releaseCamera(Object user) {
+    if (_cameraUsers.remove(user) && _cameraUsers.isEmpty) _backend.stopCamera();
+  }
+
+  /// Turns our camera on in the call or off, as Discord's camera button.
+  Future<void> setCamera(bool on) async {
+    if (on == _cameraOn || (on && roomId == null)) return;
+    _cameraOn = on;
+    notifyListeners();
+    if (!on) {
+      try {
+        await _backend.setCamera(false);
+      } catch (e) {
+        debugPrint('camera: $e');
+      }
+      _cameraOff();
+      return;
+    }
+    if (!await useCamera(#call) || !_cameraOn) {
+      _cameraOff();
+      return;
+    }
+    try {
+      await _backend.setCamera(true);
+      // Turned off while it was being sent.
+      if (!_cameraOn) await _backend.setCamera(false);
+    } catch (e) {
+      _cameraError = _reason(e);
+      _cameraOff();
+    }
+  }
+
+  /// The call's done with the camera; one that ends takes it along.
+  void _cameraOff() {
+    final changed = _cameraOn || _cameraUsers.contains(#call);
+    _cameraOn = false;
+    releaseCamera(#call);
+    if (changed) notifyListeners();
+  }
+
+  Stream<VideoSize> showCamera(BigInt view) => _backend.showCamera(view);
 
   /// Whether [userId]'s microphone is off, as far as our call knows.
   bool micOff(String userId) {

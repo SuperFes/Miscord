@@ -5,8 +5,10 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../rust/api/calls.dart';
+import '../rust/api/camera.dart' show CameraDevice;
 import '../theme.dart';
 import '../voice.dart';
+import '../widgets/call_video.dart';
 
 /// Listening to the microphone for the meter; a fake in tests.
 abstract interface class MicListener {
@@ -36,7 +38,7 @@ MicListener _listen(VoiceSettings settings, {required bool loopback}) => _RustMi
 /// The quietest the meter and the threshold go, in dBFS.
 const _floor = -80.0;
 
-/// Settings → Voice & Audio: devices, volumes, a mic test with a meter,
+/// Settings → Voice & Video: devices, volumes, a mic test with a meter,
 /// when the microphone counts as speaking, and the filters.
 class VoiceSettingsScreen extends StatefulWidget {
   const VoiceSettingsScreen({
@@ -45,6 +47,7 @@ class VoiceSettingsScreen extends StatefulWidget {
     this.devices = audioDevices,
     this.listen = _listen,
     this.supported,
+    this.textures = const VideoTextures(),
   });
 
   final Voice voice;
@@ -54,6 +57,7 @@ class VoiceSettingsScreen extends StatefulWidget {
   final Future<AudioDevices> Function() devices;
   final MicListener Function(VoiceSettings settings, {required bool loopback}) listen;
   final bool? supported;
+  final VideoTextures textures;
 
   @override
   State<VoiceSettingsScreen> createState() => _VoiceSettingsScreenState();
@@ -151,7 +155,7 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
     final prefs = widget.voice.prefs;
     return Scaffold(
       backgroundColor: c.chat,
-      appBar: AppBar(backgroundColor: c.sidebar, foregroundColor: c.text, title: const Text('Voice & Audio')),
+      appBar: AppBar(backgroundColor: c.sidebar, foregroundColor: c.text, title: const Text('Voice & Video')),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -182,14 +186,14 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                         children: [
                           _DevicePicker(
                             label: 'Input device',
-                            devices: _devices?.inputs,
+                            devices: _devices?.inputs.map((d) => (id: d.id, name: d.name)).toList(),
                             systemDefault: _devices?.defaultInput,
                             value: prefs.inputDevice,
                             onChanged: (id) => _set(prefs.copyWith(inputDevice: () => id), restartMic: true),
                           ),
                           _DevicePicker(
                             label: 'Output device',
-                            devices: _devices?.outputs,
+                            devices: _devices?.outputs.map((d) => (id: d.id, name: d.name)).toList(),
                             systemDefault: _devices?.defaultOutput,
                             value: prefs.outputDevice,
                             onChanged: (id) => _set(prefs.copyWith(outputDevice: () => id), restartMic: true),
@@ -352,6 +356,9 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                       ),
                     ],
                     const SizedBox(height: 24),
+                    _heading(context, 'Video', small: true),
+                    _VideoSettings(voice: widget.voice, textures: widget.textures),
+                    const SizedBox(height: 24),
                     _heading(context, 'Sounds', small: true),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
@@ -489,6 +496,113 @@ class _PushToTalkSettingsState extends State<_PushToTalkSettings> {
   }
 }
 
+/// The camera to film with, and seeing what it films, as Discord's Test
+/// Video.
+class _VideoSettings extends StatefulWidget {
+  const _VideoSettings({required this.voice, required this.textures});
+
+  final Voice voice;
+  final VideoTextures textures;
+
+  @override
+  State<_VideoSettings> createState() => _VideoSettingsState();
+}
+
+class _VideoSettingsState extends State<_VideoSettings> {
+  List<CameraDevice>? _cameras;
+  String? _camerasError;
+
+  /// Seeing ourselves.
+  bool _testing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    try {
+      final cameras = await widget.voice.cameras();
+      if (mounted) setState(() => _cameras = cameras);
+    } catch (e) {
+      if (mounted) setState(() => _camerasError = '$e');
+    }
+  }
+
+  Future<void> _test(bool on) async {
+    setState(() => _testing = on);
+    if (!on) {
+      widget.voice.releaseCamera(this);
+      return;
+    }
+    final filming = await widget.voice.useCamera(this);
+    if (!filming && mounted) setState(() => _testing = false);
+  }
+
+  @override
+  void dispose() {
+    if (_testing) widget.voice.releaseCamera(this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final voice = widget.voice;
+    final cameras = _cameras;
+    final error = voice.cameraError;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (_camerasError case final error?)
+          Text('Couldn\'t list cameras: $error', style: TextStyle(color: c.mention))
+        else if (cameras != null && cameras.isEmpty)
+          Text('There\'s no camera to use.', style: TextStyle(color: c.textMuted, height: 1.4))
+        else
+          _DevicePicker(
+            label: 'Camera',
+            devices: cameras?.map((d) => (id: d.id, name: d.name)).toList(),
+            systemDefault: cameras?.firstOrNull?.id,
+            value: voice.prefs.camera,
+            onChanged: (id) => voice.setPrefs(voice.prefs.copyWith(camera: () => id)),
+          ),
+        const SizedBox(height: 12),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: AspectRatio(
+            aspectRatio: 16 / 9,
+            child: Container(
+              clipBehavior: Clip.antiAlias,
+              decoration: ShapeDecoration(color: c.sidebar, shape: context.shapes.surface()),
+              child: _testing
+                  ? CallVideoView.own(voice: voice, textures: widget.textures)
+                  : Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Text(
+                          error != null
+                              ? 'Couldn\'t use the camera: $error'
+                              : 'See how you look before you turn it on.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: error != null ? c.mention : c.textMuted, height: 1.4),
+                        ),
+                      ),
+                    ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        FilledButton.tonal(
+          style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+          onPressed: cameras == null || cameras.isEmpty ? null : () => _test(!_testing),
+          child: Text(_testing ? 'Stop video test' : 'Test video'),
+        ),
+      ],
+    );
+  }
+}
+
 class _DevicePicker extends StatelessWidget {
   const _DevicePicker({
     required this.label,
@@ -499,7 +613,7 @@ class _DevicePicker extends StatelessWidget {
   });
 
   final String label;
-  final List<AudioDevice>? devices;
+  final List<({String id, String name})>? devices;
   final String? systemDefault;
   final String? value;
   final ValueChanged<String?> onChanged;

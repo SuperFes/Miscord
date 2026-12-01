@@ -577,7 +577,7 @@ Element Call's in the same rooms, encryption included.
   - [x] Mute and deafen in the user panel, remembered; "Voice connected"
         above it with the channel, encryption and hanging up
   - [x] Join, leave, mute and deafen chimes (made in the mixer, so they
-        play on whatever plays the call, deafened too); off in Voice & Audio
+        play on whatever plays the call, deafened too); off in Voice & Video
   - [x] A voice channel's chat starts with its call: who's in it (speaking
         ones ringed) and Join, Switch here or Leave; on a phone, a call bar
         over every conversation with mute, deafen and hanging up
@@ -586,7 +586,7 @@ Element Call's in the same rooms, encryption included.
         otherwise the speaker; asks for the microphone and listens without
         it; a notification while in a call keeps it going with the screen
         off, with Disconnect
-  - [x] Settings → Voice & Audio: input and output device (PipeWire /
+  - [x] Settings → Voice & Video: input and output device (PipeWire /
         PulseAudio; Default follows plugged-in headsets), input and output
         volume, mic test with a meter and hearing yourself
   - [x] Input sensitivity: automatic (voice detection) or a threshold over
@@ -619,7 +619,15 @@ Element Call's in the same rooms, encryption included.
         straight into the texture's Surface; tiles in the call's chat,
         one tapped to fill the space; a video is only sent while shown
     - [ ] Seen on a real screen, Linux and Android
-  - [ ] Camera, with a device picker
+  - [x] Camera, with a device picker: on Linux V4L2 read directly (the
+        biggest mode up to 720p at a smooth rate, JPEG unpacked when
+        that's what's fast), on Android Camera2 handing each frame to
+        Rust; the camera button in the voice panel and the phone's call
+        bar, ourselves mirrored among the tiles, and Test Video in
+        Voice & Video
+    - [ ] Filmed on a real camera, Linux and Android
+    - [ ] Android: the camera through the background (a camera-type
+          foreground service); for now it stops there and comes back
   - [ ] Screen sharing on Wayland (desktop portal + PipeWire) and Android
         (screen capture with a foreground service)
   - [ ] An app's sound along with its screen (PipeWire)

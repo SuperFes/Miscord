@@ -357,6 +357,7 @@ class VoicePanel extends StatelessWidget {
               ),
             ),
           ),
+          if (live && state.phase == CallPhase.connected) CameraButton(voice: voice),
           ...actions,
           if (live)
             IconButton(
@@ -371,6 +372,40 @@ class VoicePanel extends StatelessWidget {
               icon: Icon(Icons.close_rounded, size: 20, color: c.textMuted),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Turns our camera on in the call or off, as Discord's Video button;
+/// says why when it couldn't.
+class CameraButton extends StatelessWidget {
+  const CameraButton({super.key, required this.voice});
+
+  final Voice voice;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final on = voice.cameraOn;
+    final error = voice.cameraError;
+    return IconButton(
+      tooltip: on
+          ? 'Turn off camera'
+          : error != null
+          ? 'Couldn\'t use the camera: $error'
+          : 'Turn on camera',
+      visualDensity: VisualDensity.compact,
+      isSelected: on,
+      onPressed: () => voice.setCamera(!on),
+      icon: Icon(
+        on ? Icons.videocam_rounded : Icons.videocam_off_rounded,
+        size: 20,
+        color: on
+            ? c.online
+            : error != null
+            ? c.warning
+            : c.textMuted,
       ),
     );
   }

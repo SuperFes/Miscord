@@ -52,7 +52,7 @@ pub struct AudioDevices {
     pub default_output: Option<String>,
 }
 
-/// Settings → Voice & Audio.
+/// Settings → Voice & Video.
 #[derive(Debug, Clone)]
 pub struct VoiceSettings {
     /// None for the system's default.
@@ -178,6 +178,8 @@ pub struct CallState {
     pub participants: Vec<CallParticipant>,
     /// Cameras and screens shared in the call.
     pub videos: Vec<CallVideo>,
+    /// Our camera is in it.
+    pub camera: bool,
 }
 
 /// What the microphone sounds like, for a meter.
@@ -280,6 +282,7 @@ fn ended(sink: &StreamSink<CallState>, room_id: &str, phase: CallPhase, message:
         level: -100.0,
         participants: Vec::new(),
         videos: Vec::new(),
+        camera: false,
     });
 }
 
@@ -431,6 +434,7 @@ fn state_of(active: &Active) -> CallState {
                 screen: v.screen,
             })
             .collect(),
+        camera: active.call.sending_camera(),
     }
 }
 
@@ -585,7 +589,25 @@ impl MiscordClient {
                 view.frame(frame);
             }
         });
-        *shown.watching.lock().unwrap() = Some(watching);
+        *shown.watching.lock().unwrap() = Some(crate::video::Shown::Call(watching));
+    }
+
+    /// Sends our camera in the call, or takes it out. It has to be filming,
+    /// with [crate::api::camera::start_camera] or Android's own.
+    pub async fn set_camera(&self, sending: bool) -> anyhow::Result<()> {
+        let call = match ACTIVE.lock().unwrap().as_ref() {
+            Some(active) => active.call.clone(),
+            None => anyhow::bail!("Not in a call"),
+        };
+        on_runtime(async move {
+            if sending {
+                call.send_camera(&crate::video::CAMERA).await?;
+            } else {
+                call.stop_camera().await;
+            }
+            anyhow::Ok(())
+        })
+        .await
     }
 
     /// `view` stops showing its video.
@@ -628,6 +650,7 @@ impl MiscordClient {
                 level: -100.0,
                 participants: Vec::new(),
                 videos: Vec::new(),
+                camera: false,
             });
             let call = match session.join_call(&room_id).await {
                 Ok(call) => Arc::new(call),

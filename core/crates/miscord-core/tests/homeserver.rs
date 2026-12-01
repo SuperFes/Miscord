@@ -3253,6 +3253,96 @@ async fn video_in_a_call_is_seen_while_watched() {
     call_b.leave().await.unwrap();
 }
 
+/// Our camera, sent from its feed: the others see it, and see it go when
+/// it's turned off.
+#[tokio::test(flavor = "multi_thread")]
+async fn our_camera_is_sent_and_taken_back() {
+    use livekit::webrtc::prelude::{VideoFrame, VideoRotation};
+    use miscord_core::calls::{self, Call};
+    use miscord_core::camera::{self, Feed};
+
+    let hs = homeserver_or_skip!();
+    let alice = register(&hs, "filmer").await;
+    let bob = register(&hs, "watcher").await;
+    let room_id = create_room(&alice, "camera", false, &[bob.user_id().unwrap().to_owned()]).await;
+    bob.join_room_by_id(&room_id).await.unwrap();
+    {
+        use matrix_sdk::ruma::api::client::state::get_state_event_for_key::v3::Request;
+        use matrix_sdk::ruma::events::StateEventType;
+        let request = Request::new(room_id.clone(), StateEventType::RoomPowerLevels, String::new());
+        let current = alice.send(request).await.unwrap();
+        let mut levels: serde_json::Value = serde_json::from_str(current.event_or_content.get()).unwrap();
+        levels["events"][calls::MEMBER_EVENT] = 0.into();
+        let alices = alice.get_room(&room_id).unwrap();
+        alices.send_state_event_raw("m.room.power_levels", "", levels).await.unwrap();
+    }
+    let a = start(&hs, &localpart(&alice), &scratch_dir(), false).await;
+    let b = start(&hs, &localpart(&bob), &scratch_dir(), false).await;
+    for s in [&a, &b] {
+        wait_for(s, "the room", |list| list.orphans.iter().any(|r| r.room_id == room_id.as_str())).await;
+    }
+    let room = |s: &Session| s.client().get_room(&room_id).unwrap();
+    let call_a = Call::join(&room(&a)).await.unwrap();
+    let call_b = Call::join(&room(&b)).await.unwrap();
+
+    // A red camera, as the platform's capture would push it.
+    let feed = Feed::default();
+    let pushing = feed.clone();
+    let filming = tokio::spawn(async move {
+        let red = [255u8, 0, 0, 255].repeat(320 * 240);
+        loop {
+            pushing.push(VideoFrame::new(VideoRotation::VideoRotation0, camera::rgba_to_i420(&red, 320, 240)));
+            tokio::time::sleep(Duration::from_millis(66)).await;
+        }
+    });
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert!(!call_a.sending_camera());
+    call_a.send_camera(&feed).await.unwrap();
+    assert!(call_a.sending_camera());
+
+    let video = tokio::time::timeout(WAIT, async {
+        loop {
+            if let Some(video) = call_b.videos().into_iter().next() {
+                return video;
+            }
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("bob sees alice's camera");
+    assert!(!video.screen);
+    let (frames, mut seen) = tokio::sync::mpsc::unbounded_channel();
+    let watching = call_b.watch_video(&video.track_sid, move |frame| {
+        let _ = frames.send(frame);
+    });
+    tokio::time::timeout(Duration::from_secs(30), async {
+        loop {
+            let frame = seen.recv().await.expect("frames");
+            let [r, g, b, _] = frame.pixel(frame.width / 2, frame.height / 2);
+            if r > 200 && g < 60 && b < 60 {
+                return;
+            }
+        }
+    })
+    .await
+    .expect("bob sees red");
+    drop(watching);
+
+    call_a.stop_camera().await;
+    assert!(!call_a.sending_camera());
+    tokio::time::timeout(WAIT, async {
+        while !call_b.videos().is_empty() {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("and sees it go");
+
+    filming.abort();
+    call_a.leave().await.unwrap();
+    call_b.leave().await.unwrap();
+}
+
 /// Someone not in an encrypted call still sees who's speaking in it, as
 /// Discord's sidebar shows, without showing up in it or hearing it.
 #[tokio::test(flavor = "multi_thread")]

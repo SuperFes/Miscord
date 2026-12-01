@@ -710,6 +710,8 @@ pub struct Call {
     key_handler: Option<matrix_sdk::event_handler::EventHandlerHandle>,
     /// Videos something is watching; the rest are off.
     pub(crate) watched: crate::call_video::Watched,
+    /// Our camera, while it's sent.
+    pub(crate) camera: crate::camera::Sent,
 }
 
 impl Call {
@@ -883,6 +885,7 @@ impl Call {
                 tasks,
                 key_handler,
                 watched,
+                camera: Default::default(),
             })
         }
         .await;

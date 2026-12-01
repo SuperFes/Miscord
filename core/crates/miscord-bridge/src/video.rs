@@ -11,6 +11,19 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
 
 use miscord_core::call_video::{Frame, Watching};
+use miscord_core::camera::{Feed, FeedWatch};
+
+/// Our camera's frames, wherever they come from: V4L2 on Linux, Camera2
+/// on Android.
+pub(crate) static CAMERA: LazyLock<Feed> = LazyLock::new(Feed::default);
+
+/// What a view shows.
+pub(crate) enum Shown {
+    /// A video in the call.
+    Call(#[allow(dead_code)] Watching),
+    /// Our own camera.
+    Camera(#[allow(dead_code)] FeedWatch),
+}
 
 /// Draws a frame into the platform's texture.
 type Deliver = Box<dyn Fn(&Frame) + Send + Sync>;
@@ -22,7 +35,7 @@ pub(crate) struct View {
     shown: Mutex<Option<Frame>>,
     deliver: Mutex<Deliver>,
     /// The video it shows, until it's hidden.
-    pub(crate) watching: Mutex<Option<Watching>>,
+    pub(crate) watching: Mutex<Option<Shown>>,
 }
 
 static VIEWS: LazyLock<Mutex<HashMap<u64, Arc<View>>>> = LazyLock::new(Default::default);
@@ -50,11 +63,14 @@ fn remove(id: u64) {
     drop(view);
 }
 
-/// Every view stops showing its video, as the call ends.
+/// Every view stops showing the call's videos, as it ends.
 pub(crate) fn hide_all() {
     let views: Vec<Arc<View>> = VIEWS.lock().unwrap().values().cloned().collect();
     for view in views {
-        view.watching.lock().unwrap().take();
+        let mut watching = view.watching.lock().unwrap();
+        if matches!(*watching, Some(Shown::Call(_))) {
+            watching.take();
+        }
     }
 }
 
@@ -237,6 +253,49 @@ mod android {
         if let Some(view) = super::get(view as u64) {
             *view.deliver.lock().unwrap() = Box::new(|_| {});
         }
+    }
+
+    /// `Cameras.frame(...)`: a picture from Camera2's ImageReader, in
+    /// YUV_420_888's three planes, to be turned `rotation` degrees clockwise.
+    #[unsafe(no_mangle)]
+    #[allow(clippy::too_many_arguments)]
+    pub extern "system" fn Java_app_miscord_miscord_Cameras_frame<'caller>(
+        env: EnvUnowned<'caller>,
+        _class: JObject<'caller>,
+        width: jni::sys::jint,
+        height: jni::sys::jint,
+        y: JObject<'caller>,
+        y_stride: jni::sys::jint,
+        u: JObject<'caller>,
+        v: JObject<'caller>,
+        uv_stride: jni::sys::jint,
+        uv_pixel_stride: jni::sys::jint,
+        rotation: jni::sys::jint,
+    ) {
+        let raw = env.as_raw();
+        // SAFETY: direct ByteBuffers from the Image, valid for this call.
+        let plane = |buffer: &JObject| unsafe {
+            let functions = &**raw;
+            let address = (functions.v1_4.GetDirectBufferAddress)(raw, buffer.as_raw());
+            let len = (functions.v1_4.GetDirectBufferCapacity)(raw, buffer.as_raw());
+            if address.is_null() || len <= 0 {
+                None
+            } else {
+                Some(std::slice::from_raw_parts(address.cast::<u8>(), len as usize))
+            }
+        };
+        let (Some(y), Some(u), Some(v)) = (plane(&y), plane(&u), plane(&v)) else { return };
+        let planes = miscord_core::camera::Planes {
+            width: width as u32,
+            height: height as u32,
+            y,
+            y_stride: y_stride as usize,
+            u,
+            v,
+            uv_stride: uv_stride as usize,
+            uv_pixel_stride: uv_pixel_stride as usize,
+        };
+        super::CAMERA.push(miscord_core::camera::frame(planes.to_i420(), rotation as u32));
     }
 
     /// `VideoViews.detach(view)`: the texture is gone.

@@ -43,6 +43,9 @@ pulldown-cmark = { version = "0.13", default-features = false, features = ["html
 [target.'cfg(target_os = "linux")'.dependencies]
 libpulse-binding = "2.30"
 libpulse-simple-binding = "2.29"
+# Cameras: V4L2, and JPEG for the ones that only send big pictures that way.
+v4l = "0.14"
+zune-jpeg = "0.5"
 
 # Microphones and speakers on Android: AAudio, opened for voice calls
 # (echo cancellation, routing) from Android 9.
