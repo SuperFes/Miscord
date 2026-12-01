@@ -536,6 +536,11 @@ gets as close as it can and says what's different.
         from the rail's "+"
   - [x] A preview-and-join screen for links, knock requests to accept or
         refuse, and switching a server between invite-only and open
+  - [ ] Invite someone to a channel, from its menu, for anyone who can
+        invite (not only "Add members" on private ones by managers): a
+        member of the server is invited to the channel, and who isn't yet
+        to the server too, joining both on accepting; Discord's channel
+        invite links land in the channel
 - [x] **Moderation**: delete others' messages (and in bulk), pins by
       moderators, reports; every action listed in the Activity feed as an
       audit log
