@@ -326,6 +326,8 @@ mod v4l2 {
         /// Its device node, `/dev/video0`.
         pub id: String,
         pub name: String,
+        /// A laptop's face-unlock camera, never picked by itself.
+        pub infrared: bool,
     }
 
     fn encoding(fourcc: FourCC) -> Option<Encoding> {
@@ -409,16 +411,31 @@ mod v4l2 {
             let mut name = name(node.path()).unwrap_or_else(|| caps.card.trim().to_owned());
             // Laptops' face-unlock cameras, grey only.
             let lower = name.to_lowercase();
-            if modes.iter().all(|m| m.encoding == Encoding::Grey) && !lower.contains("ir ") && !lower.contains("infrared") {
+            let infrared = infrared(&name, &modes);
+            if infrared && !lower.contains("ir ") && !lower.contains("infrared") {
                 name = format!("{name} (infrared)");
             }
             let taken = cameras.iter().filter(|c| c.name == name || c.name.starts_with(&format!("{name} ("))).count();
             if taken > 0 && !name.ends_with(')') {
                 name = format!("{name} ({})", taken + 1);
             }
-            cameras.push(CameraDevice { id: node.path().to_string_lossy().into_owned(), name });
+            cameras.push(CameraDevice { id: node.path().to_string_lossy().into_owned(), name, infrared });
         }
         cameras
+    }
+
+    /// Whether a camera is a laptop's face-unlock one: grey only, or named so.
+    fn infrared(name: &str, modes: &[Mode]) -> bool {
+        let lower = name.to_lowercase();
+        modes.iter().all(|m| m.encoding == Encoding::Grey) || lower.contains("ir ") || lower.contains("infrared")
+    }
+
+    /// The camera to film with when none was chosen: the first in colour,
+    /// as a laptop with two numbers its face-unlock camera first as often
+    /// as not, and that one films nothing a call can use.
+    fn default_camera() -> Option<String> {
+        let cameras = cameras();
+        cameras.iter().find(|c| !c.infrared).or(cameras.first()).map(|c| c.id.clone())
     }
 
     /// Filming: frames go to the feed until this is dropped.
@@ -439,9 +456,10 @@ mod v4l2 {
     /// Starts filming with the camera `id` (the first when `None`) into `feed`.
     pub fn capture(id: Option<&str>, feed: Feed) -> Result<Capturing> {
         let failed = |e: std::io::Error| Error::Media(format!("can't use the camera: {e}"));
-        let path = match id {
+        // One chosen that's gone (unplugged, or numbered anew) is as none.
+        let path = match id.filter(|id| std::path::Path::new(id).exists()) {
             Some(id) => id.to_owned(),
-            None => cameras().into_iter().next().ok_or_else(|| Error::Media("there's no camera".into()))?.id,
+            None => default_camera().ok_or_else(|| Error::Media("there's no camera".into()))?,
         };
         let device = Device::with_path(&path).map_err(failed)?;
         let mode = super::choose(&modes(&device)).ok_or_else(|| Error::Media("the camera sends nothing we read".into()))?;

@@ -1302,7 +1302,20 @@ impl RoomTimeline {
 
     pub async fn edit(&self, item: &ItemId, draft: &Draft) -> Result<()> {
         let content = EditedContent::RoomMessage(message(draft));
-        self.timeline.edit(&item.try_into()?, content).await.map_err(|e| Error::Timeline(e.to_string()))
+        match self.timeline.edit(&item.try_into()?, content).await {
+            Ok(()) => Ok(()),
+            // Not in the timeline any more, though it's shown, as just after
+            // the connection came back: the room sends the edit instead.
+            Err(matrix_sdk_ui::timeline::Error::EventNotInTimeline(_)) if let ItemId::Event(id) = item => {
+                use matrix_sdk::ruma::events::room::message::ReplacementMetadata;
+                let (_, mentions) = draft.message();
+                let replacement = message(draft)
+                    .make_replacement(ReplacementMetadata::new(OwnedEventId::try_from(id.as_str())?, Some(mentions)));
+                self.timeline.room().send(replacement).await?;
+                Ok(())
+            }
+            Err(e) => Err(Error::Timeline(e.to_string())),
+        }
     }
 
     /// Send a pack image as a sticker; in a thread's timeline it joins the thread.
@@ -1342,7 +1355,18 @@ impl RoomTimeline {
     }
 
     pub async fn redact(&self, item: &ItemId, reason: Option<&str>) -> Result<()> {
-        self.timeline.redact(&item.try_into()?, reason).await.map_err(|e| Error::Timeline(e.to_string()))
+        match self.timeline.redact(&item.try_into()?, reason).await {
+            Ok(()) => Ok(()),
+            // As for edits: the room deletes it instead.
+            Err(
+                matrix_sdk_ui::timeline::Error::EventNotInTimeline(_)
+                | matrix_sdk_ui::timeline::Error::RedactError(matrix_sdk_ui::timeline::RedactError::ItemNotFound(_)),
+            ) if let ItemId::Event(id) = item => {
+                self.timeline.room().redact(&OwnedEventId::try_from(id.as_str())?, reason, None).await?;
+                Ok(())
+            }
+            Err(e) => Err(Error::Timeline(e.to_string())),
+        }
     }
 
     /// Reports a message to the homeserver's admins, with a reason for them.

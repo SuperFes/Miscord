@@ -5010,3 +5010,42 @@ async fn a_session_verified_by_recovery_key_vouches_for_the_next() {
     }
     verified(desktop, "the phone vouches for the desktop").await;
 }
+
+/// Editing or deleting a message the timeline no longer holds, as just
+/// after the connection came back, goes through the room instead of
+/// failing with "Event not found in timeline".
+#[tokio::test(flavor = "multi_thread")]
+async fn edits_and_deletes_work_without_the_timeline() {
+    use matrix_sdk::room::{IncludeRelations, RelationsOptions};
+    use matrix_sdk::ruma::events::relation::RelationType;
+    use matrix_sdk::ruma::events::room::message::RoomMessageEventContent;
+    use miscord_core::timeline::{ItemId, TimelineKind};
+
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "longago").await;
+    let room_id = create_room(&owner, "history", false, &[]).await;
+    let room = owner.get_room(&room_id).unwrap();
+    let send = |text: &str| room.send(RoomMessageEventContent::text_plain(text));
+    let edited = send("an old typo").await.unwrap().response.event_id;
+    let deleted = send("an old mistake").await.unwrap().response.event_id;
+    for n in 0..60 {
+        send(&format!("filler {n}")).await.unwrap();
+    }
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == room_id.as_str())).await;
+    let channel = session.timeline(room_id.as_str(), TimelineKind::Standalone, None).await.unwrap();
+
+    channel.edit(&ItemId::Event(edited.to_string()), &Draft::from("an old fix")).await.unwrap();
+    channel.redact(&ItemId::Event(deleted.to_string()), Some("oops")).await.unwrap();
+
+    let options = RelationsOptions {
+        include_relations: IncludeRelations::RelationsOfType(RelationType::Replacement),
+        ..Default::default()
+    };
+    let replacements = room.relations(edited.clone(), options).await.unwrap().chunk;
+    let edit: serde_json::Value = serde_json::from_str(replacements[0].raw().json().get()).unwrap();
+    assert_eq!(edit["content"]["m.new_content"]["body"], "an old fix");
+    let gone = room.event(&deleted, None).await.unwrap();
+    let gone: serde_json::Value = serde_json::from_str(gone.raw().json().get()).unwrap();
+    assert!(gone["unsigned"]["redacted_because"].is_object(), "deleted: {gone}");
+}
