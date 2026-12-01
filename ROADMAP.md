@@ -133,7 +133,7 @@ What's missing before Miscord can replace another client for everyday chat.
         link; servers anyone can ask to join (knock), with requests counted
         on the server header for those who can invite, let in or turned
         away, and the answering invite accepted for the asker
-- [~] **Message formatting**: Markdown in the message box (bold, italics,
+- [x] **Message formatting**: Markdown in the message box (bold, italics,
       strikethrough, code, quotes, lists, tables, `[text](link)`), sent as
       HTML and drawn as it was sent
   - [x] Messages drawn from their HTML whenever they have it, not from the
@@ -144,7 +144,8 @@ What's missing before Miscord can replace another client for everyday chat.
   - [x] Sending spoilers: `||like this||` as `data-mx-spoiler`, with
         "[Spoiler]" in the plain body (as the spec asks: it's what
         notifications show); editing brings them back as typed
-  - [ ] Syntax highlighting in code blocks (```` ```rust ````)
+  - [x] Syntax highlighting in code blocks (```` ```rust ````), plain
+        without a language, as on Discord
   - [x] `__underline__` as on Discord, not bold
   - [x] Ctrl+B / Ctrl+I / Ctrl+U / Ctrl+E (code) / Ctrl+Shift+X
         (strikethrough) / Ctrl+Shift+S (spoiler), each again to take it off;

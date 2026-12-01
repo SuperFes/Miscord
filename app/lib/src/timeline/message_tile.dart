@@ -22,6 +22,7 @@ import '../widgets/server_tags.dart';
 import '../links.dart';
 import 'attachments.dart';
 import 'emotes.dart';
+import 'code_block.dart';
 import 'message_body.dart';
 import 'link_preview.dart';
 import 'open_link.dart' as open_link;
@@ -741,6 +742,11 @@ class _Content extends StatelessWidget {
     ]);
     final styleSheet = _markdownStyle(context, style);
     final builders = <String, MarkdownElementBuilder>{
+      'pre': CodeBlockBuilder(
+        style: styleSheet.code ?? const TextStyle(fontFamily: 'monospace'),
+        padding: styleSheet.codeblockPadding ?? const EdgeInsets.all(10),
+        selectable: !touchPlatform(context),
+      ),
       // Only custom emoji: big, like jumbo emoji.
       'emote': EmoteBuilder(size: doc.onlyEmotes ? 48 : 22),
       'mention': MentionBuilder(

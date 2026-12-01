@@ -62,6 +62,7 @@ dependencies:
   unifiedpush_platform_interface: ^4.1.0
   share_plus: ^13.3.1
   html: ^0.15.7
+  highlight: ^0.7.0
 
 dev_dependencies:
   flutter_test:
