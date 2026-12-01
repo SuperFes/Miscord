@@ -365,8 +365,12 @@ fn summary_join_rule(rule: &JoinRuleSummary) -> JoinRule {
 /// haven't joined, so the channel list can name them. Rooms the user can't
 /// see or join are left out by the server. Also says whether that's all
 /// of them, rather than as many as we asked for.
+///
+/// A space on another server takes its homeserver a while to describe, as
+/// it asks the others about each room: so pages are small and may take
+/// their time, and a page that fails after the first keeps what came.
 pub async fn hierarchy(client: &Client, space_id: &str) -> Result<(Vec<RoomSnapshot>, bool)> {
-    const MAX_PAGES: usize = 10;
+    const MAX_PAGES: usize = 25;
     let space = OwnedRoomId::try_from(space_id)?;
     let mut rooms = Vec::new();
     let mut from = None;
@@ -375,7 +379,16 @@ pub async fn hierarchy(client: &Client, space_id: &str) -> Result<(Vec<RoomSnaps
         request.from = from.take();
         // Server → category → channel, plus one level that gets flattened.
         request.max_depth = Some(UInt::from(3u32));
-        let response = client.send(request).await?;
+        request.limit = Some(UInt::from(20u32));
+        let config = matrix_sdk::config::RequestConfig::new().timeout(std::time::Duration::from_secs(120));
+        let response = match client.send(request).with_request_config(config).await {
+            Ok(response) => response,
+            Err(e) if !rooms.is_empty() => {
+                tracing::warn!(space_id, got = rooms.len(), "the rest of the space hierarchy is unavailable: {e}");
+                return Ok((rooms, false));
+            }
+            Err(e) => return Err(e.into()),
+        };
         for chunk in response.rooms {
             let s = chunk.summary;
             let kind = kind(s.room_type.clone());

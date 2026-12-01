@@ -1101,10 +1101,15 @@ impl Session {
         if !stale.is_empty() {
             let known: BTreeSet<&str> = local.iter().map(|r| r.room_id.as_str()).collect();
             for (space_id, sig) in &stale {
-                let (rooms, complete) = hierarchy(&self.client, space_id).await.unwrap_or_else(|e| {
+                let (mut rooms, complete) = hierarchy(&self.client, space_id).await.unwrap_or_else(|e| {
                     warn!(%space_id, "space hierarchy unavailable: {e}");
                     (Vec::new(), false)
                 });
+                // Not all of it this time: what we knew of the rest stays.
+                if !complete && let Some(before) = self.hierarchy.lock().unwrap().get(space_id) {
+                    let have: BTreeSet<String> = rooms.iter().map(|r| r.room_id.clone()).collect();
+                    rooms.extend(before.rooms.iter().filter(|r| !have.contains(&r.room_id)).cloned());
+                }
                 let described: BTreeSet<&str> = rooms.iter().map(|r| r.room_id.as_str()).collect();
                 let missing = sig.iter().any(|id| !known.contains(id.as_str()) && !described.contains(id.as_str()));
                 let mut cache = self.hierarchy.lock().unwrap();

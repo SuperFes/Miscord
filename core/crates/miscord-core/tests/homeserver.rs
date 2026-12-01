@@ -5049,3 +5049,32 @@ async fn edits_and_deletes_work_without_the_timeline() {
     let gone: serde_json::Value = serde_json::from_str(gone.raw().json().get()).unwrap();
     assert!(gone["unsigned"]["redacted_because"].is_object(), "deleted: {gone}");
 }
+
+/// A big server's channels all show for someone who's joined none of
+/// them, across the hierarchy's pages, as on matrix.org's own community.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_big_servers_channels_all_show_before_joining() {
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "bigspace").await;
+    let visitor = register(&hs, "visitor").await;
+    let space = create_room(&owner, "Huge", true, &[]).await;
+    let public = |room: &matrix_sdk::Room| {
+        let room = room.clone();
+        async move {
+            use matrix_sdk::ruma::events::room::join_rules::{JoinRule as Rule, RoomJoinRulesEventContent};
+            room.send_state_event(RoomJoinRulesEventContent::new(Rule::Public)).await.unwrap();
+        }
+    };
+    public(&owner.get_room(&space).unwrap()).await;
+    for n in 0..45 {
+        let channel = create_room(&owner, &format!("channel-{n}"), false, &[]).await;
+        public(&owner.get_room(&channel).unwrap()).await;
+        add_child(&owner, &space, &channel).await;
+    }
+    visitor.join_room_by_id(&space).await.unwrap();
+    let session = start(&hs, &localpart(&visitor), &scratch_dir(), true).await;
+    wait_for(&session, "all 45 channels", |list| {
+        list.servers.iter().any(|s| s.space_id == space.as_str() && s.all_channels().count() == 45)
+    })
+    .await;
+}
