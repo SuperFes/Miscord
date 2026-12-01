@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../errors.dart';
 import '../links.dart';
 import '../rust/api/client.dart';
 import '../rust/api/timeline.dart';
@@ -153,7 +154,7 @@ class _PinnedPanelState extends State<PinnedPanel> {
     try {
       await f();
     } catch (e) {
-      widget.onError('$e');
+      widget.onError(errorText(e));
     }
   }
 

@@ -108,6 +108,22 @@ fn join_rule(room: &Room) -> JoinRule {
     }
 }
 
+/// The symbol a child link gives its channel (`com.miscord.symbol`), from
+/// the link's event: a name such as `announcement`.
+fn symbol_of(event: &str) -> Option<String> {
+    let event: serde_json::Value = serde_json::from_str(event).ok()?;
+    crate::servers::valid_symbol(event.get("content")?.get(crate::servers::SYMBOL_FIELD)?.as_str()?)
+}
+
+/// Whether only those with a role may post in `room`, as in an
+/// announcement channel, whose @everyone may not.
+async fn announcement(room: &Room) -> bool {
+    use matrix_sdk::ruma::events::TimelineEventType;
+    let Ok(levels) = room.power_levels().await else { return false };
+    let needed = levels.events.get(&TimelineEventType::RoomMessage).copied().unwrap_or(levels.events_default);
+    levels.users_default < needed
+}
+
 pub(crate) async fn children(room: &Room) -> Vec<ChildLink> {
     let Ok(events) = room.get_state_events_static::<SpaceChildEventContent>().await else {
         return Vec::new();
@@ -124,6 +140,7 @@ pub(crate) async fn children(room: &Room) -> Vec<ChildLink> {
                     order: ev.content.order.map(|o| o.to_string()),
                     suggested: ev.content.suggested,
                     origin_server_ts: ev.origin_server_ts.0.into(),
+                    symbol: symbol_of(raw.json().get()),
                 }),
                 // A redacted child event has no `via` either.
                 SyncStateEvent::Redacted(_) => None,
@@ -188,6 +205,7 @@ pub async fn snapshot(room: &Room, settings: &NotificationSettings) -> RoomSnaps
         join_requests: if space_powers.1 && kind == RoomKind::Space { join_requests(room).await } else { 0 },
         banner_url: look.banner_url,
         accent_color: look.accent_color,
+        announcement: joined && kind != RoomKind::Space && !is_direct && announcement(room).await,
     }
 }
 
@@ -364,14 +382,15 @@ pub async fn hierarchy(client: &Client, space_id: &str) -> Result<(Vec<RoomSnaps
             let children = chunk
                 .children_state
                 .iter()
-                .filter_map(|raw| raw.deserialize().ok())
-                .filter(|ev| !ev.content.via.is_empty())
-                .map(|ev| ChildLink {
+                .filter_map(|raw| Some((raw.deserialize().ok()?, symbol_of(raw.json().get()))))
+                .filter(|(ev, _)| !ev.content.via.is_empty())
+                .map(|(ev, symbol)| ChildLink {
                     room_id: ev.state_key.to_string(),
                     via: ev.content.via.iter().map(|v| v.to_string()).collect(),
                     order: ev.content.order.map(|o| o.to_string()),
                     suggested: ev.content.suggested,
                     origin_server_ts: ev.origin_server_ts.0.into(),
+                    symbol,
                 })
                 .collect();
             rooms.push(RoomSnapshot {
@@ -394,6 +413,7 @@ pub async fn hierarchy(client: &Client, space_id: &str) -> Result<(Vec<RoomSnaps
                 join_requests: 0,
                 banner_url: None,
                 accent_color: None,
+                announcement: false,
             });
         }
         match response.next_batch {

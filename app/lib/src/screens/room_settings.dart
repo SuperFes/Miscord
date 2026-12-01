@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../channel_symbols.dart';
 import '../profiles.dart';
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
@@ -64,6 +65,22 @@ class ChannelPlaces {
   final Future<void> Function(String? category) move;
 }
 
+/// How a channel is listed in its category or server, which keeps it:
+/// whether new members join it straight away, and its symbol.
+class ChannelListing {
+  const ChannelListing({required this.parentId, required this.joinsNew, this.symbol, required this.canEdit});
+
+  /// Its category, or its server when it's loose at the top.
+  final String parentId;
+  final bool joinsNew;
+
+  /// Its symbol's name (see [channelSymbols]); none for its kind's own.
+  final String? symbol;
+
+  /// We may change how its category or server lists it.
+  final bool canEdit;
+}
+
 /// A server's, channel's or category's settings: name, and as fits its
 /// kind a description or topic, an icon, and who can join.
 class RoomSettingsScreen extends StatefulWidget {
@@ -78,6 +95,7 @@ class RoomSettingsScreen extends StatefulWidget {
     this.onAddMembers,
     this.onRoles,
     this.places,
+    this.listing,
     this.welcomeChoices = const [],
     this.onAuditLog,
     this.pickImage = pickPicture,
@@ -105,6 +123,9 @@ class RoomSettingsScreen extends StatefulWidget {
 
   /// The categories a channel can move to; none when it can't move.
   final ChannelPlaces? places;
+
+  /// How a channel is listed; none outside a server.
+  final ChannelListing? listing;
 
   /// A server's text channels, ID and name, to pick its welcome channel
   /// from.
@@ -147,6 +168,11 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
 
   /// A channel's slow mode, in seconds.
   int _slowMode = 0;
+
+  /// How a channel is listed, as saved and as changed here.
+  late (bool, String?) _savedListing = (widget.listing?.joinsNew ?? true, widget.listing?.symbol);
+  bool _joinsNew = true;
+  String? _symbol;
 
   /// A channel's overrides, when it's in a server: kept as they are, but
   /// for @everyone's posting, which the announcement switch changes.
@@ -237,6 +263,8 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     _category = _placed;
     _welcome = saved?.welcomeChannel;
     _slowMode = saved?.slowMode ?? 0;
+    _joinsNew = _savedListing.$1;
+    _symbol = _savedListing.$2;
     _announcement = _savedAnnouncement;
     _defaultNotify = saved?.defaultNotify;
   }
@@ -278,6 +306,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
 
   bool get _tagChanged => _server && !sameTag(_tag, _saved?.tag);
   bool get _welcomeChanged => _server && _welcome != _saved?.welcomeChannel;
+  bool get _listingChanged => widget.listing != null && (_joinsNew, _symbol) != _savedListing;
   bool get _slowModeChanged => _textChannel && _slowMode != (_saved?.slowMode ?? 0);
   bool get _announcementChanged => _overrides != null && _announcement != _savedAnnouncement;
   bool get _defaultNotifyChanged => _server && _defaultNotify != _saved?.defaultNotify;
@@ -311,6 +340,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           _addressChanged ||
           _welcomeChanged ||
           _slowModeChanged ||
+          _listingChanged ||
           _announcementChanged ||
           _defaultNotifyChanged ||
           _categoryChanged);
@@ -457,6 +487,16 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     if (_previewsChanged &&
         await attempt('Link previews', () => client.setRoomLinkPreviews(roomId: id, enabled: _previews))) {
       previews = _previews;
+    }
+    // Before moving it, as where it's listed is where it moves from.
+    if (widget.listing case final listing? when _listingChanged) {
+      final (joinsNew, symbol) = (_joinsNew, _symbol);
+      if (await attempt(
+        'Channel list',
+        () => client.setChannelListing(parentId: listing.parentId, channelId: id, suggested: joinsNew, symbol: symbol),
+      )) {
+        _savedListing = (joinsNew, symbol);
+      }
     }
     final places = widget.places;
     final category = _category;
@@ -622,6 +662,39 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           ),
         ),
         why(saved.canChangeTopic),
+      ],
+      if (widget.listing case final listing?) ...[
+        gap(),
+        FieldLabel('Symbol'),
+        Text(
+          'Shown in place of ${widget.kind == SettingsKind.voiceChannel ? 'the speaker' : '#'} in the channel list, '
+          'in the app\'s own style. A channel\'s own icon, if it has one, still comes first.',
+          style: TextStyle(color: c.textMuted, fontSize: 13),
+        ),
+        const SizedBox(height: 8),
+        _SymbolPicker(
+          kind: widget.kind == SettingsKind.voiceChannel ? ChannelKind.voice : ChannelKind.text,
+          value: _symbol,
+          onChanged: listing.canEdit && !_saving ? (v) => setState(() => _symbol = v) : null,
+        ),
+        why(listing.canEdit),
+        gap(),
+        SwitchListTile(
+          value: _joinsNew,
+          onChanged: listing.canEdit && !_saving ? (v) => setState(() => _joinsNew = v) : null,
+          tileColor: c.sidebar,
+          secondary: Icon(Icons.person_add_alt_1_rounded, color: c.textMuted),
+          title: Text(
+            'Join new members to this channel',
+            style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
+          ),
+          subtitle: Text(
+            'Newcomers are in it as soon as they join the server. Turned off, it waits in the channel list for them '
+            'to join themselves. The welcome channel is always joined.',
+            style: TextStyle(color: c.textMuted, fontSize: 12),
+          ),
+        ),
+        why(listing.canEdit),
       ],
       if (widget.places case final places?) ...[
         gap(),
@@ -1249,6 +1322,56 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
             ],
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// Picks a channel's symbol: its kind's own, or one of [channelSymbols].
+class _SymbolPicker extends StatelessWidget {
+  const _SymbolPicker({required this.kind, required this.value, required this.onChanged});
+
+  final ChannelKind kind;
+  final String? value;
+  final ValueChanged<String?>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final onChanged = this.onChanged;
+    Widget choice(String? name, String label, IconData icon) {
+      final selected = name == value;
+      return Tooltip(
+        message: label,
+        child: Semantics(
+          button: true,
+          selected: selected,
+          label: label,
+          child: InkWell(
+            onTap: onChanged == null ? null : () => onChanged(name),
+            customBorder: context.shapes.surface(8),
+            child: Container(
+              width: 44,
+              height: 44,
+              decoration: ShapeDecoration(
+                color: selected ? c.hover : c.sidebar,
+                shape: context.shapes
+                    .surface(8)
+                    .copyWith(side: BorderSide(color: selected ? c.accent : Colors.transparent, width: 2)),
+              ),
+              child: Icon(icon, size: 22, color: selected ? c.text : c.textMuted),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        choice(null, kind == ChannelKind.voice ? 'Speaker' : '#', channelGlyph(kind, null)),
+        for (final s in channelSymbols) choice(s.name, s.label, s.icon),
       ],
     );
   }

@@ -10,31 +10,22 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `fmt`
 
 /// Spelling dictionaries installed, as tags ("en_US").
-Future<List<String>> spellingLanguages() =>
-    RustLib.instance.api.crateApiSpellingSpellingLanguages();
+Future<List<String>> spellingLanguages() => RustLib.instance.api.crateApiSpellingSpellingLanguages();
 
 /// The installed dictionary nearest `locale` ("en_US", "en-GB").
 Future<String?> bestSpellingLanguage({required String locale}) =>
     RustLib.instance.api.crateApiSpellingBestSpellingLanguage(locale: locale);
 
 /// Whether grammar can be checked: Harper is installed.
-Future<bool> grammarAvailable() =>
-    RustLib.instance.api.crateApiSpellingGrammarAvailable();
+Future<bool> grammarAvailable() => RustLib.instance.api.crateApiSpellingGrammarAvailable();
 
 /// Never flag these words.
 Future<void> addSpellingWords({required List<String> words}) =>
     RustLib.instance.api.crateApiSpellingAddSpellingWords(words: words);
 
 /// What's misspelled in `text`, and its grammar when `grammar`; sorted.
-Future<List<TextIssue>> checkText({
-  required String text,
-  required String language,
-  required bool grammar,
-}) => RustLib.instance.api.crateApiSpellingCheckText(
-  text: text,
-  language: language,
-  grammar: grammar,
-);
+Future<List<TextIssue>> checkText({required String text, required String language, required bool grammar}) =>
+    RustLib.instance.api.crateApiSpellingCheckText(text: text, language: language, grammar: grammar);
 
 /// Something to look at in a message.
 class TextIssue {
@@ -60,12 +51,7 @@ class TextIssue {
   });
 
   @override
-  int get hashCode =>
-      start.hashCode ^
-      end.hashCode ^
-      grammar.hashCode ^
-      message.hashCode ^
-      suggestions.hashCode;
+  int get hashCode => start.hashCode ^ end.hashCode ^ grammar.hashCode ^ message.hashCode ^ suggestions.hashCode;
 
   @override
   bool operator ==(Object other) =>

@@ -3435,10 +3435,9 @@ async fn an_apps_sound_goes_with_the_screen() {
         loop {
             if let Ok(RoomEvent::TrackSubscribed { track: RemoteTrack::Audio(track), publication, .. }) =
                 events.recv().await
+                && publication.source() == TrackSource::ScreenshareAudio
             {
-                if publication.source() == TrackSource::ScreenshareAudio {
-                    return track;
-                }
+                return track;
             }
         }
     })
@@ -3474,10 +3473,10 @@ async fn an_apps_sound_goes_with_the_screen() {
     call_a.stop_screen_sound().await;
     tokio::time::timeout(WAIT, async {
         loop {
-            if let Ok(RoomEvent::TrackUnpublished { publication, .. }) = events.recv().await {
-                if publication.source() == TrackSource::ScreenshareAudio {
-                    return;
-                }
+            if let Ok(RoomEvent::TrackUnpublished { publication, .. }) = events.recv().await
+                && publication.source() == TrackSource::ScreenshareAudio
+            {
+                return;
             }
         }
     })
@@ -4186,6 +4185,50 @@ async fn a_new_session_is_verified_by_another_client() {
     .expect("the new session is verified");
 }
 
+/// Reacting where the timeline doesn't hold the message, as just after the
+/// connection came back: the room puts our reaction on, then takes it off,
+/// in an encrypted room too.
+#[tokio::test(flavor = "multi_thread")]
+async fn reactions_toggle_without_the_timeline() {
+    use matrix_sdk::room::{IncludeRelations, RelationsOptions};
+    use matrix_sdk::ruma::events::relation::RelationType;
+    use matrix_sdk::ruma::events::room::message::RoomMessageEventContent;
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "reactor").await;
+    let room_id = create_room(&owner, "reactions", false, &[]).await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let room = tokio::time::timeout(WAIT, async {
+        loop {
+            if let Some(room) = session.client().get_room(&room_id) {
+                return room;
+            }
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("the room syncs");
+    room.enable_encryption().await.unwrap();
+    let sent = room.send(RoomMessageEventContent::text_plain("react to me")).await.unwrap().response.event_id;
+    let ours = || async {
+        let options = RelationsOptions {
+            include_relations: IncludeRelations::RelationsOfType(RelationType::Annotation),
+            ..Default::default()
+        };
+        let page = room.relations(sent.clone(), options).await.unwrap();
+        page.chunk
+            .iter()
+            .filter(|e| {
+                let json: serde_json::Value = serde_json::from_str(e.raw().json().get()).unwrap();
+                json["type"] == "m.reaction" && json["content"]["m.relates_to"]["key"] == "😂"
+            })
+            .count()
+    };
+    miscord_core::timeline::toggle_reaction_in(&room, &sent, "😂").await.unwrap();
+    assert_eq!(ours().await, 1, "put on");
+    miscord_core::timeline::toggle_reaction_in(&room, &sent, "😂").await.unwrap();
+    assert_eq!(ours().await, 0, "and taken off");
+}
+
 /// Reporting someone's message reaches the homeserver: a real event is
 /// taken, one that isn't sent yet is refused before asking.
 #[tokio::test(flavor = "multi_thread")]
@@ -4346,6 +4389,60 @@ async fn roles_can_be_made_mentionable() {
     session.set_role_mentionable(&server_id, &role, false).await.unwrap();
     assert!(!mentionable(&session.server_roles(&server_id).await.unwrap().0));
     assert!(session.set_role_mentionable(&server_id, "everyone", true).await.is_err());
+}
+
+/// How channels are listed: one set not to be joined by newcomers, with a
+/// symbol of its own, is left for them to join and shows its symbol all
+/// the same; an announcement channel shows a megaphone by itself.
+#[tokio::test(flavor = "multi_thread")]
+async fn channels_are_listed_with_symbols_and_joined_as_set() {
+    use miscord_core::model::roles::{ChannelOverrides, EVERYONE, Override, Permissions};
+    use miscord_core::servers::{Access, ChannelKind};
+    use miscord_model::spaces::ANNOUNCEMENT;
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "lister").await;
+    let guest = register(&hs, "newcomer").await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let second = start(&hs, &localpart(&guest), &scratch_dir(), true).await;
+    let server_id = session.create_server("Listings", None, Access::Link, true).await.unwrap();
+    let category = session.servers().borrow().servers.iter().find(|s| s.space_id == server_id).unwrap().categories[0]
+        .space_id
+        .clone();
+    let rules = session.create_channel(&server_id, Some(&category), "rules", ChannelKind::Text, false).await.unwrap();
+    let news = session.create_channel(&server_id, Some(&category), "news", ChannelKind::Text, false).await.unwrap();
+
+    session.set_channel_listing(&category, &rules, false, Some("rules")).await.unwrap();
+    assert!(session.set_channel_listing(&category, &rules, false, Some("Not A Symbol")).await.is_err());
+    let announcing = ChannelOverrides {
+        overrides: vec![Override { role_id: EVERYONE.into(), allow: Permissions::empty(), deny: Permissions::SEND_MESSAGES }],
+    };
+    session.set_channel_overrides(&server_id, &news, &announcing).await.unwrap();
+    let channel = |list: &ServerList, id: &str| {
+        list.servers.iter().find(|s| s.space_id == server_id).and_then(|s| s.all_channels().find(|c| c.room_id == id).cloned())
+    };
+    wait_for(&session, "the owner sees both symbols", |list| {
+        channel(list, &rules).is_some_and(|c| c.symbol.as_deref() == Some("rules") && !c.suggested)
+            && channel(list, &news).is_some_and(|c| c.symbol.as_deref() == Some(ANNOUNCEMENT))
+    })
+    .await;
+
+    let link = session.server_invite_link(&server_id).await.unwrap().unwrap();
+    second.join_server(&link, &[]).await.unwrap();
+    wait_for(&second, "news joined with its megaphone, rules left with its symbol", |list| {
+        channel(list, &news).is_some_and(|c| c.joined && c.symbol.as_deref() == Some(ANNOUNCEMENT))
+            && channel(list, &rules).is_some_and(|c| !c.joined && c.symbol.as_deref() == Some("rules"))
+    })
+    .await;
+
+    // Back to joined by newcomers, with its kind's own symbol.
+    // The newcomer isn't in the category itself: opening the server asks again.
+    session.set_channel_listing(&category, &rules, true, None).await.unwrap();
+    tokio::time::sleep(Duration::from_secs(10)).await;
+    second.server_opened(&server_id);
+    wait_for(&second, "rules plain again", |list| {
+        channel(list, &rules).is_some_and(|c| c.symbol.is_none() && c.suggested)
+    })
+    .await;
 }
 
 /// A channel only one role may post in: @everyone is denied sending there

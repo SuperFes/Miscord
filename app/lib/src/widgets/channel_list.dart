@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../channel_symbols.dart';
 import '../media.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
@@ -367,10 +368,7 @@ class _ChannelListState extends State<ChannelList> {
     return _draggable(
       drag && manageable,
       _Dragged(ch.roomId),
-      _DragLabel(
-        icon: ch.kind == ChannelKind.voice ? Icons.volume_up_rounded : Icons.tag_rounded,
-        label: ch.name ?? 'Unknown channel',
-      ),
+      _DragLabel(icon: channelGlyph(ch.kind, ch.symbol), label: ch.name ?? 'Unknown channel'),
       _DropZone(
         accepts: (item) => drag && !item.category && manageable,
         onDrop: (item, above) {
@@ -1027,10 +1025,20 @@ class ChannelRow extends StatelessWidget {
                     child: MxcImage(
                       mxc: mxc,
                       size: 20,
-                      placeholder: ChannelIcon(kind: ch.kind, private: ch.private, color: c.textFaint),
+                      placeholder: ChannelIcon(
+                        kind: ch.kind,
+                        symbol: ch.symbol,
+                        private: ch.private,
+                        color: c.textFaint,
+                      ),
                     ),
                   ),
-                  null => ChannelIcon(kind: ch.kind, private: ch.private, color: selected ? fg : c.textFaint),
+                  null => ChannelIcon(
+                    kind: ch.kind,
+                    symbol: ch.symbol,
+                    private: ch.private,
+                    color: selected ? fg : c.textFaint,
+                  ),
                 },
             const SizedBox(width: 8),
             Expanded(
@@ -1072,18 +1080,29 @@ class ChannelRow extends StatelessWidget {
   }
 }
 
-/// A channel's icon: # or a speaker, with a lock when it's private.
+/// A channel's icon: # or a speaker, or the symbol it was given, with a
+/// lock when it's private.
 class ChannelIcon extends StatelessWidget {
-  const ChannelIcon({super.key, required this.kind, required this.color, this.private = false, this.size = 20});
+  const ChannelIcon({
+    super.key,
+    required this.kind,
+    required this.color,
+    this.symbol,
+    this.private = false,
+    this.size = 20,
+  });
 
   final ChannelKind kind;
+
+  /// Its symbol's name (see [channelSymbols]).
+  final String? symbol;
   final Color color;
   final bool private;
   final double size;
 
   @override
   Widget build(BuildContext context) {
-    final glyph = kind == ChannelKind.voice ? Icons.volume_up_rounded : Icons.tag_rounded;
+    final glyph = channelGlyph(kind, symbol);
     if (!private) return Icon(glyph, size: size, color: color);
     // Discord's private channel: a smaller # with a lock at its top right.
     return SizedBox.square(

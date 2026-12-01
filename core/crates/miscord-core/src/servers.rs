@@ -22,7 +22,7 @@ use matrix_sdk::ruma::{
 };
 use matrix_sdk::ruma::events::room::power_levels::UserPowerLevel;
 use miscord_model::order::{Sibling, place};
-use miscord_model::spaces::NotifyLevel;
+use miscord_model::spaces::{ChildLink, NotifyLevel};
 use matrix_sdk::{Client, Room, RoomMemberships};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -344,6 +344,56 @@ async fn link(parent: &Room, child: &RoomId, via: Vec<OwnedServerName>) -> Resul
     Ok(())
 }
 
+/// Where a child link keeps the symbol its channel is shown with.
+pub const SYMBOL_FIELD: &str = "com.miscord.symbol";
+
+/// `name` as a symbol's name: a short word of lowercase letters, digits
+/// and `_`. Which ones are drawn is up to the app; others show as `#`.
+pub fn valid_symbol(name: &str) -> Option<String> {
+    let ok = !name.is_empty()
+        && name.len() <= 32
+        && name.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_');
+    ok.then(|| name.to_owned())
+}
+
+/// `link` written back as an `m.space.child` event's content, with
+/// `order` as given, keeping its symbol.
+fn link_content(link: &ChildLink, via: Vec<OwnedServerName>, order: Option<&str>) -> serde_json::Value {
+    let mut content = serde_json::json!({ "via": via });
+    if let Some(order) = order {
+        content["order"] = order.into();
+    }
+    if link.suggested {
+        content["suggested"] = true.into();
+    }
+    if let Some(symbol) = &link.symbol {
+        content[SYMBOL_FIELD] = symbol.clone().into();
+    }
+    content
+}
+
+/// How a channel is listed in `parent`: whether new members join it
+/// straight away (`suggested`, the spec's own), and the symbol it's shown
+/// with (`com.miscord.symbol`), `None` for its kind's own.
+pub async fn set_channel_listing(parent: &Room, child: &RoomId, suggested: bool, symbol: Option<&str>) -> Result<()> {
+    let symbol = match symbol {
+        Some(name) => Some(valid_symbol(name).ok_or_else(|| Error::Invalid(format!("not a symbol: {name}")))?),
+        None => None,
+    };
+    let link = crate::snapshot::children(parent)
+        .await
+        .into_iter()
+        .find(|l| l.room_id == child.as_str())
+        .ok_or_else(|| Error::Invalid(format!("{child} isn't in {}", parent.room_id())))?;
+    let via: Vec<OwnedServerName> = link.via.iter().filter_map(|v| v.parse().ok()).collect();
+    let order = link.order.clone();
+    let link = ChildLink { suggested, symbol, ..link };
+    parent
+        .send_state_event_raw("m.space.child", child.as_str(), link_content(&link, via, order.as_deref()))
+        .await?;
+    Ok(())
+}
+
 /// Takes `child` out of `parent`. An empty event, not a redaction, is how
 /// a link is undone; the child's own pointer back goes too, when we may.
 pub async fn unlink(parent: &Room, child: &RoomId) -> Result<()> {
@@ -380,7 +430,11 @@ pub async fn move_channel(
     via: Vec<OwnedServerName>,
 ) -> Result<()> {
     let via = if via.is_empty() { vec![own_server(client)?] } else { via };
-    link(to, channel, via.clone()).await?;
+    // Listed as it was: joined by newcomers or not, with its symbol.
+    let old = crate::snapshot::children(from).await.into_iter().find(|l| l.room_id == channel.as_str());
+    let listing = old.unwrap_or(ChildLink { suggested: true, ..Default::default() });
+    to.send_state_event_raw("m.space.child", channel.as_str(), link_content(&listing, via.clone(), None))
+        .await?;
     unlink(from, channel).await?;
     if let Some(room) = client.get_room(channel)
         && can_send(&room, room.own_user_id(), StateEventType::SpaceParent).await
@@ -429,11 +483,11 @@ pub async fn arrange(client: &Client, from: &Room, to: &Room, child: &RoomId, be
             Some(link) if !link.via.is_empty() => link.via.iter().filter_map(|v| v.parse().ok()).collect(),
             _ => vec![own_server(client)?],
         };
-        let mut content = SpaceChildEventContent::new(via);
-        content.suggested = link.is_none_or(|l| l.suggested);
-        content.order = Some(SpaceChildOrder::parse(&key).map_err(|e| Error::Invalid(e.to_string()))?);
-        let id = OwnedRoomId::try_from(id)?;
-        to.send_state_event_for_key(&id, content).await?;
+        SpaceChildOrder::parse(&key).map_err(|e| Error::Invalid(e.to_string()))?;
+        // A link new here is suggested; one moved keeps how it was listed.
+        let fresh = ChildLink { suggested: true, ..Default::default() };
+        let content = link_content(link.unwrap_or(&fresh), via, Some(&key));
+        to.send_state_event_raw("m.space.child", &id, content).await?;
     }
     if moving {
         unlink(from, child).await?;

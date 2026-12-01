@@ -1578,6 +1578,20 @@ class FakeClient implements MiscordClient {
   Future<Posting> posting({required String roomId}) async => postingNow;
 
   @override
+  void serverOpened({required String spaceId}) {}
+
+  /// Listings set, as (parent, channel, joins new members, symbol).
+  final listings = <(String, String, bool, String?)>[];
+
+  @override
+  Future<void> setChannelListing({
+    required String parentId,
+    required String channelId,
+    required bool suggested,
+    String? symbol,
+  }) async => listings.add((parentId, channelId, suggested, symbol));
+
+  @override
   Future<void> setSlowMode({required String roomId, required int seconds}) async =>
       serverCalls.add('slow mode $roomId ${seconds}s');
 

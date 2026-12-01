@@ -77,6 +77,9 @@ pub struct LastMessage {
     pub own: bool,
 }
 
+/// The symbol announcement channels have unless they're given another.
+pub const ANNOUNCEMENT: &str = "announcement";
+
 /// One `m.space.child` link.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct ChildLink {
@@ -87,6 +90,9 @@ pub struct ChildLink {
     pub suggested: bool,
     /// `origin_server_ts` of the `m.space.child` event, used as an ordering tiebreak.
     pub origin_server_ts: u64,
+    /// The symbol the channel is shown with (`com.miscord.symbol`), by name.
+    #[serde(default)]
+    pub symbol: Option<String>,
 }
 
 /// Everything the tree builder needs to know about one room.
@@ -118,6 +124,10 @@ pub struct RoomSnapshot {
     /// Spaces only: Miscord's banner and accent colour (`com.miscord.server`).
     pub banner_url: Option<String>,
     pub accent_color: Option<String>,
+    /// Channels: only those with a role may post, as an announcement
+    /// channel's @everyone may not.
+    #[serde(default)]
+    pub announcement: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -137,6 +147,11 @@ pub struct Channel {
     pub private: bool,
     /// Its own icon, shown in place of `#`.
     pub avatar_url: Option<String>,
+    /// The symbol shown in place of `#` when it has no icon, by name, as
+    /// `announcement`: its own, or an announcement channel's megaphone.
+    pub symbol: Option<String>,
+    /// The symbol it was given itself, if any.
+    pub own_symbol: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -274,6 +289,8 @@ impl<'a> Index<'a> {
                 notify: room.notify,
                 private: is_private(&room.join_rule, server),
                 avatar_url: room.avatar_url.clone(),
+                symbol: link.symbol.clone().or_else(|| room.announcement.then(|| ANNOUNCEMENT.to_owned())),
+                own_symbol: link.symbol.clone(),
             },
             None => Channel {
                 room_id: link.room_id.clone(),
@@ -287,6 +304,8 @@ impl<'a> Index<'a> {
                 notify: NotifyLevel::default(),
                 private: false,
                 avatar_url: None,
+                symbol: link.symbol.clone(),
+                own_symbol: link.symbol.clone(),
             },
         }
     }
@@ -583,6 +602,32 @@ mod tests {
         let ch = &servers[0].channels[0];
         assert_eq!((ch.name.as_deref(), ch.joined), (None, false));
         assert_eq!(ids(&servers[0].suggested_to_join().into_iter().cloned().collect::<Vec<_>>()), ["!welcome"]);
+    }
+
+    #[test]
+    fn channels_show_their_symbol_and_announcement_ones_a_megaphone() {
+        let mut s = space("!s", &[]);
+        s.children = vec![
+            ChildLink { room_id: "!rules".into(), symbol: Some("rules".into()), ..Default::default() },
+            ChildLink { room_id: "!news".into(), ..Default::default() },
+            ChildLink { room_id: "!shouty".into(), symbol: Some("music".into()), ..Default::default() },
+            ChildLink { room_id: "!chat".into(), ..Default::default() },
+            ChildLink { room_id: "!unknown".into(), symbol: Some("rules".into()), ..Default::default() },
+        ];
+        let mut news = room("!news", RoomKind::Text);
+        news.announcement = true;
+        let mut shouty = room("!shouty", RoomKind::Text);
+        shouty.announcement = true;
+        let rooms = vec![s, room("!rules", RoomKind::Text), news, shouty, room("!chat", RoomKind::Text)];
+        let servers = build_servers(&rooms);
+        let symbol = |id: &str| servers[0].all_channels().find(|c| c.room_id == id).unwrap().symbol.clone();
+        assert_eq!(symbol("!rules").as_deref(), Some("rules"));
+        assert_eq!(symbol("!news").as_deref(), Some(ANNOUNCEMENT));
+        let news = servers[0].all_channels().find(|c| c.room_id == "!news").unwrap();
+        assert_eq!(news.own_symbol, None, "the megaphone is its role's, not its own");
+        assert_eq!(symbol("!shouty").as_deref(), Some("music"), "its own wins");
+        assert_eq!(symbol("!chat"), None);
+        assert_eq!(symbol("!unknown").as_deref(), Some("rules"), "known only by its link");
     }
 
     #[test]

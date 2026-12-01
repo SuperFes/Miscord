@@ -19,8 +19,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'frb_generated.dart';
-import 'frb_generated.io.dart'
-    if (dart.library.js_interop) 'frb_generated.web.dart';
+import 'frb_generated.io.dart' if (dart.library.js_interop) 'frb_generated.web.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
@@ -59,12 +58,10 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   static void dispose() => instance.disposeImpl();
 
   @override
-  ApiImplConstructor<RustLibApiImpl, RustLibWire> get apiImplConstructor =>
-      RustLibApiImpl.new;
+  ApiImplConstructor<RustLibApiImpl, RustLibWire> get apiImplConstructor => RustLibApiImpl.new;
 
   @override
-  WireConstructor<RustLibWire> get wireConstructor =>
-      RustLibWire.fromExternalLibrary;
+  WireConstructor<RustLibWire> get wireConstructor => RustLibWire.fromExternalLibrary;
 
   @override
   Future<void> executeRustInitializers() async {
@@ -72,52 +69,36 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   }
 
   @override
-  ExternalLibraryLoaderConfig get defaultExternalLibraryLoaderConfig =>
-      kDefaultExternalLibraryLoaderConfig;
+  ExternalLibraryLoaderConfig get defaultExternalLibraryLoaderConfig => kDefaultExternalLibraryLoaderConfig;
 
   @override
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 825025538;
+  int get rustContentHash => 514411275;
 
-  static const kDefaultExternalLibraryLoaderConfig =
-      ExternalLibraryLoaderConfig(
-        stem: 'miscord_bridge',
-        ioDirectory: '../core/crates/miscord-bridge/target/release/',
-        webPrefix: 'pkg/',
-        wasmBindgenName: 'wasm_bindgen',
-      );
+  static const kDefaultExternalLibraryLoaderConfig = ExternalLibraryLoaderConfig(
+    stem: 'miscord_bridge',
+    ioDirectory: '../core/crates/miscord-bridge/target/release/',
+    webPrefix: 'pkg/',
+    wasmBindgenName: 'wasm_bindgen',
+  );
 }
 
 abstract class RustLibApi extends BaseApi {
-  Future<SearchPage> crateApiSearchMessageSearchNextPage({
-    required MessageSearch that,
-  });
+  Future<SearchPage> crateApiSearchMessageSearchNextPage({required MessageSearch that});
 
   Stream<MicLevel> crateApiCallsMicTestLevels({required MicTest that});
 
-  void crateApiCallsMicTestSetSettings({
-    required MicTest that,
-    required VoiceSettings settings,
-  });
+  void crateApiCallsMicTestSetSettings({required MicTest that, required VoiceSettings settings});
 
-  MicTest crateApiCallsMicTestStart({
-    required VoiceSettings settings,
-    required bool loopback,
-  });
+  MicTest crateApiCallsMicTestStart({required VoiceSettings settings, required bool loopback});
 
   void crateApiCallsMicTestStop({required MicTest that});
 
-  Future<void> crateApiClientMiscordClientAcceptInvite({
-    required MiscordClient that,
-    required String roomId,
-  });
+  Future<void> crateApiClientMiscordClientAcceptInvite({required MiscordClient that, required String roomId});
 
-  Future<String?> crateApiClientMiscordClientAccountPage({
-    required MiscordClient that,
-    required AccountPage page,
-  });
+  Future<String?> crateApiClientMiscordClientAccountPage({required MiscordClient that, required AccountPage page});
 
   Future<void> crateApiClientMiscordClientAddMembers({
     required MiscordClient that,
@@ -156,14 +137,9 @@ abstract class RustLibApi extends BaseApi {
     int? maxSize,
   });
 
-  Future<List<AuditEntry>> crateApiClientMiscordClientAuditLog({
-    required MiscordClient that,
-    required String serverId,
-  });
+  Future<List<AuditEntry>> crateApiClientMiscordClientAuditLog({required MiscordClient that, required String serverId});
 
-  Future<List<MessageNotification>> crateApiClientMiscordClientBackgroundCheck({
-    required MiscordClient that,
-  });
+  Future<List<MessageNotification>> crateApiClientMiscordClientBackgroundCheck({required MiscordClient that});
 
   Future<void> crateApiClientMiscordClientBanMember({
     required MiscordClient that,
@@ -172,39 +148,22 @@ abstract class RustLibApi extends BaseApi {
     String? reason,
   });
 
-  Future<List<Ban>> crateApiClientMiscordClientBans({
-    required MiscordClient that,
-    required String serverId,
-  });
+  Future<List<Ban>> crateApiClientMiscordClientBans({required MiscordClient that, required String serverId});
 
-  Future<bool> crateApiClientMiscordClientCanDeleteOthers({
-    required MiscordClient that,
-    required String roomId,
-  });
+  Future<bool> crateApiClientMiscordClientCanDeleteOthers({required MiscordClient that, required String roomId});
 
-  Future<bool> crateApiClientMiscordClientCanEditProfileExtras({
-    required MiscordClient that,
-  });
+  Future<bool> crateApiClientMiscordClientCanEditProfileExtras({required MiscordClient that});
 
-  Future<bool> crateApiClientMiscordClientCanMentionRoom({
-    required MiscordClient that,
-    required String roomId,
-  });
+  Future<bool> crateApiClientMiscordClientCanMentionRoom({required MiscordClient that, required String roomId});
 
-  Future<bool> crateApiClientMiscordClientCanPin({
-    required MiscordClient that,
-    required String roomId,
-  });
+  Future<bool> crateApiClientMiscordClientCanPin({required MiscordClient that, required String roomId});
 
   Future<ChannelOverrides> crateApiClientMiscordClientChannelOverrides({
     required MiscordClient that,
     required String channelId,
   });
 
-  Future<void> crateApiClientMiscordClientCloseDm({
-    required MiscordClient that,
-    required String roomId,
-  });
+  Future<void> crateApiClientMiscordClientCloseDm({required MiscordClient that, required String roomId});
 
   Future<String> crateApiClientMiscordClientCreateCategory({
     required MiscordClient that,
@@ -231,10 +190,7 @@ abstract class RustLibApi extends BaseApi {
     required ServerTemplate template,
   });
 
-  Future<void> crateApiClientMiscordClientDeclineCall({
-    required MiscordClient that,
-    required String roomId,
-  });
+  Future<void> crateApiClientMiscordClientDeclineCall({required MiscordClient that, required String roomId});
 
   Future<void> crateApiClientMiscordClientDeclineInvite({
     required MiscordClient that,
@@ -260,14 +216,9 @@ abstract class RustLibApi extends BaseApi {
     required String roleId,
   });
 
-  Future<void> crateApiClientMiscordClientDeleteServer({
-    required MiscordClient that,
-    required String serverId,
-  });
+  Future<void> crateApiClientMiscordClientDeleteServer({required MiscordClient that, required String serverId});
 
-  Future<List<DeviceInfo>> crateApiClientMiscordClientDevices({
-    required MiscordClient that,
-  });
+  Future<List<DeviceInfo>> crateApiClientMiscordClientDevices({required MiscordClient that});
 
   Future<DiscoverPage> crateApiClientMiscordClientDiscover({
     required MiscordClient that,
@@ -276,20 +227,11 @@ abstract class RustLibApi extends BaseApi {
     String? since,
   });
 
-  Future<void> crateApiClientMiscordClientDismissMention({
-    required MiscordClient that,
-    required String eventId,
-  });
+  Future<void> crateApiClientMiscordClientDismissMention({required MiscordClient that, required String eventId});
 
-  Future<void> crateApiClientMiscordClientDismissMentions({
-    required MiscordClient that,
-    required List<String> roomIds,
-  });
+  Future<void> crateApiClientMiscordClientDismissMentions({required MiscordClient that, required List<String> roomIds});
 
-  void crateApiClientMiscordClientDismissNewSession({
-    required MiscordClient that,
-    required String deviceId,
-  });
+  void crateApiClientMiscordClientDismissNewSession({required MiscordClient that, required String deviceId});
 
   Stream<DownloadProgress> crateApiClientMiscordClientDownloadAttachment({
     required MiscordClient that,
@@ -297,15 +239,9 @@ abstract class RustLibApi extends BaseApi {
     required String path,
   });
 
-  Future<void> crateApiClientMiscordClientEditProfile({
-    required MiscordClient that,
-    required ProfileEdit edit,
-  });
+  Future<void> crateApiClientMiscordClientEditProfile({required MiscordClient that, required ProfileEdit edit});
 
-  Future<String> crateApiClientMiscordClientEnableRecovery({
-    required MiscordClient that,
-    String? passphrase,
-  });
+  Future<String> crateApiClientMiscordClientEnableRecovery({required MiscordClient that, String? passphrase});
 
   Future<void> crateApiClientMiscordClientHandOverServer({
     required MiscordClient that,
@@ -314,15 +250,9 @@ abstract class RustLibApi extends BaseApi {
     required bool stepDown,
   });
 
-  void crateApiClientMiscordClientHideVideo({
-    required MiscordClient that,
-    required BigInt view,
-  });
+  void crateApiClientMiscordClientHideVideo({required MiscordClient that, required BigInt view});
 
-  Future<List<ImagePack>> crateApiClientMiscordClientImagePacks({
-    required MiscordClient that,
-    required String roomId,
-  });
+  Future<List<ImagePack>> crateApiClientMiscordClientImagePacks({required MiscordClient that, required String roomId});
 
   Future<void> crateApiClientMiscordClientInviteToServer({
     required MiscordClient that,
@@ -369,24 +299,13 @@ abstract class RustLibApi extends BaseApi {
     required List<String> via,
   });
 
-  Future<void> crateApiClientMiscordClientLeaveCall({
-    required MiscordClient that,
-  });
+  Future<void> crateApiClientMiscordClientLeaveCall({required MiscordClient that});
 
-  Future<void> crateApiClientMiscordClientLeaveRoom({
-    required MiscordClient that,
-    required String roomId,
-  });
+  Future<void> crateApiClientMiscordClientLeaveRoom({required MiscordClient that, required String roomId});
 
-  Future<void> crateApiClientMiscordClientLeaveServer({
-    required MiscordClient that,
-    required String serverId,
-  });
+  Future<void> crateApiClientMiscordClientLeaveServer({required MiscordClient that, required String serverId});
 
-  Future<LinkPreview?> crateApiClientMiscordClientLinkPreview({
-    required MiscordClient that,
-    required String url,
-  });
+  Future<LinkPreview?> crateApiClientMiscordClientLinkPreview({required MiscordClient that, required String url});
 
   Future<LinkedRoom> crateApiClientMiscordClientLinkedRoom({
     required MiscordClient that,
@@ -394,20 +313,11 @@ abstract class RustLibApi extends BaseApi {
     required List<String> via,
   });
 
-  Future<void> crateApiClientMiscordClientListenToCalls({
-    required MiscordClient that,
-    required List<String> roomIds,
-  });
+  Future<void> crateApiClientMiscordClientListenToCalls({required MiscordClient that, required List<String> roomIds});
 
-  Future<void> crateApiClientMiscordClientMarkRead({
-    required MiscordClient that,
-    required String roomId,
-  });
+  Future<void> crateApiClientMiscordClientMarkRead({required MiscordClient that, required String roomId});
 
-  Future<void> crateApiClientMiscordClientMarkServerRead({
-    required MiscordClient that,
-    required String spaceId,
-  });
+  Future<void> crateApiClientMiscordClientMarkServerRead({required MiscordClient that, required String spaceId});
 
   Future<List<MemberGroup>> crateApiClientMiscordClientMembers({
     required MiscordClient that,
@@ -415,22 +325,16 @@ abstract class RustLibApi extends BaseApi {
     String? serverId,
   });
 
-  Future<List<Mention>> crateApiClientMiscordClientMentions({
-    required MiscordClient that,
-  });
+  Future<List<Mention>> crateApiClientMiscordClientMentions({required MiscordClient that});
 
   Future<List<MutualServer>> crateApiClientMiscordClientMutualServers({
     required MiscordClient that,
     required String userId,
   });
 
-  Future<NotifyDefaults> crateApiClientMiscordClientNotifyDefaults({
-    required MiscordClient that,
-  });
+  Future<NotifyDefaults> crateApiClientMiscordClientNotifyDefaults({required MiscordClient that});
 
-  Future<bool> crateApiClientMiscordClientOlderMentions({
-    required MiscordClient that,
-  });
+  Future<bool> crateApiClientMiscordClientOlderMentions({required MiscordClient that});
 
   Future<RoomTimeline> crateApiClientMiscordClientOpenPinnedTimeline({
     required MiscordClient that,
@@ -438,10 +342,7 @@ abstract class RustLibApi extends BaseApi {
     required TimelineKind kind,
   });
 
-  Future<ThreadList> crateApiClientMiscordClientOpenThreads({
-    required MiscordClient that,
-    required String roomId,
-  });
+  Future<ThreadList> crateApiClientMiscordClientOpenThreads({required MiscordClient that, required String roomId});
 
   Future<RoomTimeline> crateApiClientMiscordClientOpenTimeline({
     required MiscordClient that,
@@ -462,26 +363,15 @@ abstract class RustLibApi extends BaseApi {
     required String roomId,
   });
 
-  Future<ImagePack> crateApiClientMiscordClientPersonalPack({
-    required MiscordClient that,
-  });
+  Future<ImagePack> crateApiClientMiscordClientPersonalPack({required MiscordClient that});
 
-  Future<Posting> crateApiClientMiscordClientPosting({
-    required MiscordClient that,
-    required String roomId,
-  });
+  Future<Posting> crateApiClientMiscordClientPosting({required MiscordClient that, required String roomId});
 
-  Future<PresenceStatus> crateApiClientMiscordClientPresenceStatus({
-    required MiscordClient that,
-  });
+  Future<PresenceStatus> crateApiClientMiscordClientPresenceStatus({required MiscordClient that});
 
-  PrivacySettings crateApiClientMiscordClientPrivacy({
-    required MiscordClient that,
-  });
+  PrivacySettings crateApiClientMiscordClientPrivacy({required MiscordClient that});
 
-  Future<Profile> crateApiClientMiscordClientProfile({
-    required MiscordClient that,
-  });
+  Future<Profile> crateApiClientMiscordClientProfile({required MiscordClient that});
 
   Future<int> crateApiClientMiscordClientPurgeMemberMessages({
     required MiscordClient that,
@@ -491,15 +381,9 @@ abstract class RustLibApi extends BaseApi {
     String? reason,
   });
 
-  Future<String> crateApiClientMiscordClientReauthenticate({
-    required MiscordClient that,
-    required String password,
-  });
+  Future<String> crateApiClientMiscordClientReauthenticate({required MiscordClient that, required String password});
 
-  Future<void> crateApiClientMiscordClientRecover({
-    required MiscordClient that,
-    required String key,
-  });
+  Future<void> crateApiClientMiscordClientRecover({required MiscordClient that, required String key});
 
   Future<void> crateApiClientMiscordClientRemovePackImage({
     required MiscordClient that,
@@ -507,10 +391,7 @@ abstract class RustLibApi extends BaseApi {
     required String shortcode,
   });
 
-  Future<void> crateApiClientMiscordClientRemovePusher({
-    required MiscordClient that,
-    required String pushkey,
-  });
+  Future<void> crateApiClientMiscordClientRemovePusher({required MiscordClient that, required String pushkey});
 
   Future<void> crateApiClientMiscordClientRenameDevice({
     required MiscordClient that,
@@ -524,10 +405,7 @@ abstract class RustLibApi extends BaseApi {
     required String name,
   });
 
-  Future<void> crateApiClientMiscordClientReopenDm({
-    required MiscordClient that,
-    required String roomId,
-  });
+  Future<void> crateApiClientMiscordClientReopenDm({required MiscordClient that, required String roomId});
 
   Future<void> crateApiClientMiscordClientReorderRoles({
     required MiscordClient that,
@@ -535,22 +413,13 @@ abstract class RustLibApi extends BaseApi {
     required List<String> seniorFirst,
   });
 
-  Future<String> crateApiClientMiscordClientResetRecoveryKey({
-    required MiscordClient that,
-    String? passphrase,
-  });
+  Future<String> crateApiClientMiscordClientResetRecoveryKey({required MiscordClient that, String? passphrase});
 
   void crateApiClientMiscordClientRetrySyncNow({required MiscordClient that});
 
-  Future<RoomPacks> crateApiClientMiscordClientRoomPacks({
-    required MiscordClient that,
-    required String roomId,
-  });
+  Future<RoomPacks> crateApiClientMiscordClientRoomPacks({required MiscordClient that, required String roomId});
 
-  Future<RoomSettings> crateApiClientMiscordClientRoomSettings({
-    required MiscordClient that,
-    required String roomId,
-  });
+  Future<RoomSettings> crateApiClientMiscordClientRoomSettings({required MiscordClient that, required String roomId});
 
   Future<void> crateApiClientMiscordClientSaveAttachment({
     required MiscordClient that,
@@ -574,35 +443,22 @@ abstract class RustLibApi extends BaseApi {
     required SearchFilters filters,
   });
 
-  Future<List<Profile>> crateApiClientMiscordClientSearchUsers({
-    required MiscordClient that,
-    required String term,
-  });
+  Future<List<Profile>> crateApiClientMiscordClientSearchUsers({required MiscordClient that, required String term});
 
-  Future<String?> crateApiClientMiscordClientServerInviteLink({
-    required MiscordClient that,
-    required String serverId,
-  });
+  Future<String?> crateApiClientMiscordClientServerInviteLink({required MiscordClient that, required String serverId});
 
-  Future<NameColor?> crateApiClientMiscordClientServerNameColor({
-    required MiscordClient that,
-    required String spaceId,
-  });
+  Future<NameColor?> crateApiClientMiscordClientServerNameColor({required MiscordClient that, required String spaceId});
+
+  void crateApiClientMiscordClientServerOpened({required MiscordClient that, required String spaceId});
 
   Future<ServerProfile> crateApiClientMiscordClientServerProfile({
     required MiscordClient that,
     required String spaceId,
   });
 
-  Future<ServerRoles> crateApiClientMiscordClientServerRoles({
-    required MiscordClient that,
-    required String serverId,
-  });
+  Future<ServerRoles> crateApiClientMiscordClientServerRoles({required MiscordClient that, required String serverId});
 
-  Future<ServerTagState> crateApiClientMiscordClientServerTag({
-    required MiscordClient that,
-    required String serverId,
-  });
+  Future<ServerTagState> crateApiClientMiscordClientServerTag({required MiscordClient that, required String serverId});
 
   String crateApiClientMiscordClientSessionJson({required MiscordClient that});
 
@@ -612,29 +468,25 @@ abstract class RustLibApi extends BaseApi {
     String? name,
   });
 
-  Future<void> crateApiClientMiscordClientSetAway({
-    required MiscordClient that,
-    required bool away,
-  });
+  Future<void> crateApiClientMiscordClientSetAway({required MiscordClient that, required bool away});
 
-  void crateApiClientMiscordClientSetCallDeafened({
-    required MiscordClient that,
-    required bool deafened,
-  });
+  void crateApiClientMiscordClientSetCallDeafened({required MiscordClient that, required bool deafened});
 
-  void crateApiClientMiscordClientSetCallMuted({
-    required MiscordClient that,
-    required bool muted,
-  });
+  void crateApiClientMiscordClientSetCallMuted({required MiscordClient that, required bool muted});
 
   Future<void> crateApiClientMiscordClientSetCallVoiceSettings({
     required MiscordClient that,
     required VoiceSettings settings,
   });
 
-  Future<void> crateApiClientMiscordClientSetCamera({
+  Future<void> crateApiClientMiscordClientSetCamera({required MiscordClient that, required bool sending});
+
+  Future<void> crateApiClientMiscordClientSetChannelListing({
     required MiscordClient that,
-    required bool sending,
+    required String parentId,
+    required String channelId,
+    required bool suggested,
+    String? symbol,
   });
 
   Future<List<OverrideWarning>> crateApiClientMiscordClientSetChannelOverrides({
@@ -667,10 +519,7 @@ abstract class RustLibApi extends BaseApi {
     bool? enabled,
   });
 
-  void crateApiClientMiscordClientSetPersonVolume({
-    required MiscordClient that,
-    required PersonVolume person,
-  });
+  void crateApiClientMiscordClientSetPersonVolume({required MiscordClient that, required PersonVolume person});
 
   Future<void> crateApiClientMiscordClientSetPinned({
     required MiscordClient that,
@@ -684,10 +533,7 @@ abstract class RustLibApi extends BaseApi {
     required PresenceStatus status,
   });
 
-  void crateApiClientMiscordClientSetPrivacy({
-    required MiscordClient that,
-    required PrivacySettings settings,
-  });
+  void crateApiClientMiscordClientSetPrivacy({required MiscordClient that, required PrivacySettings settings});
 
   Future<void> crateApiClientMiscordClientSetPrivate({
     required MiscordClient that,
@@ -739,15 +585,9 @@ abstract class RustLibApi extends BaseApi {
     required bool enabled,
   });
 
-  Future<void> crateApiClientMiscordClientSetScreen({
-    required MiscordClient that,
-    required bool sharing,
-  });
+  Future<void> crateApiClientMiscordClientSetScreen({required MiscordClient that, required bool sharing});
 
-  Future<void> crateApiClientMiscordClientSetScreenSound({
-    required MiscordClient that,
-    required ScreenSound sound,
-  });
+  Future<void> crateApiClientMiscordClientSetScreenSound({required MiscordClient that, required ScreenSound sound});
 
   Future<void> crateApiClientMiscordClientSetServerAccent({
     required MiscordClient that,
@@ -834,18 +674,11 @@ abstract class RustLibApi extends BaseApi {
     String? password,
   });
 
-  bool crateApiClientMiscordClientSignedInWithPassword({
-    required MiscordClient that,
-  });
+  bool crateApiClientMiscordClientSignedInWithPassword({required MiscordClient that});
 
-  Future<String> crateApiClientMiscordClientStartDm({
-    required MiscordClient that,
-    required List<String> userIds,
-  });
+  Future<String> crateApiClientMiscordClientStartDm({required MiscordClient that, required List<String> userIds});
 
-  Stream<SyncStatus> crateApiClientMiscordClientStartSync({
-    required MiscordClient that,
-  });
+  Stream<SyncStatus> crateApiClientMiscordClientStartSync({required MiscordClient that});
 
   Future<StreamSource?> crateApiClientMiscordClientStreamAttachment({
     required MiscordClient that,
@@ -867,10 +700,7 @@ abstract class RustLibApi extends BaseApi {
     String? reason,
   });
 
-  Future<void> crateApiClientMiscordClientTrackPresence({
-    required MiscordClient that,
-    required List<String> userIds,
-  });
+  Future<void> crateApiClientMiscordClientTrackPresence({required MiscordClient that, required List<String> userIds});
 
   Future<void> crateApiClientMiscordClientUnbanMember({
     required MiscordClient that,
@@ -884,10 +714,7 @@ abstract class RustLibApi extends BaseApi {
     required String filename,
   });
 
-  Future<UserCard> crateApiClientMiscordClientUserCard({
-    required MiscordClient that,
-    required String userId,
-  });
+  Future<UserCard> crateApiClientMiscordClientUserCard({required MiscordClient that, required String userId});
 
   Future<UserCard> crateApiClientMiscordClientUserCardIn({
     required MiscordClient that,
@@ -897,109 +724,63 @@ abstract class RustLibApi extends BaseApi {
 
   String? crateApiClientMiscordClientUserId({required MiscordClient that});
 
-  Future<bool?> crateApiClientMiscordClientUserVerified({
-    required MiscordClient that,
-    required String userId,
-  });
+  Future<bool?> crateApiClientMiscordClientUserVerified({required MiscordClient that, required String userId});
 
   Future<SessionVerification> crateApiClientMiscordClientVerifySession({
     required MiscordClient that,
     required String deviceId,
   });
 
-  Future<SessionVerification> crateApiClientMiscordClientVerifyThisSession({
-    required MiscordClient that,
-  });
+  Future<SessionVerification> crateApiClientMiscordClientVerifyThisSession({required MiscordClient that});
 
   Future<SessionVerification> crateApiClientMiscordClientVerifyUser({
     required MiscordClient that,
     required String userId,
   });
 
-  Stream<List<RoomCall>> crateApiClientMiscordClientWatchCallSpeakers({
-    required MiscordClient that,
-  });
+  Stream<List<RoomCall>> crateApiClientMiscordClientWatchCallSpeakers({required MiscordClient that});
 
-  Stream<List<RoomCall>> crateApiClientMiscordClientWatchCalls({
-    required MiscordClient that,
-  });
+  Stream<List<RoomCall>> crateApiClientMiscordClientWatchCalls({required MiscordClient that});
 
-  Stream<List<NewSession>> crateApiClientMiscordClientWatchNewSessions({
-    required MiscordClient that,
-  });
+  Stream<List<NewSession>> crateApiClientMiscordClientWatchNewSessions({required MiscordClient that});
 
-  Stream<MessageNotification> crateApiClientMiscordClientWatchNotifications({
-    required MiscordClient that,
-  });
+  Stream<MessageNotification> crateApiClientMiscordClientWatchNotifications({required MiscordClient that});
 
-  Stream<List<String>> crateApiClientMiscordClientWatchPins({
-    required MiscordClient that,
-    required String roomId,
-  });
+  Stream<List<String>> crateApiClientMiscordClientWatchPins({required MiscordClient that, required String roomId});
 
-  Stream<List<UserPresence>> crateApiClientMiscordClientWatchPresence({
-    required MiscordClient that,
-  });
+  Stream<List<UserPresence>> crateApiClientMiscordClientWatchPresence({required MiscordClient that});
 
-  Stream<List<IncomingCall>> crateApiClientMiscordClientWatchRings({
-    required MiscordClient that,
-  });
+  Stream<List<IncomingCall>> crateApiClientMiscordClientWatchRings({required MiscordClient that});
 
-  Stream<Security> crateApiClientMiscordClientWatchSecurity({
-    required MiscordClient that,
-  });
+  Stream<Security> crateApiClientMiscordClientWatchSecurity({required MiscordClient that});
 
-  Stream<ServerList> crateApiClientMiscordClientWatchServers({
-    required MiscordClient that,
-  });
+  Stream<ServerList> crateApiClientMiscordClientWatchServers({required MiscordClient that});
 
-  Stream<SessionEvent> crateApiClientMiscordClientWatchSession({
-    required MiscordClient that,
-  });
+  Stream<SessionEvent> crateApiClientMiscordClientWatchSession({required MiscordClient that});
 
-  Stream<SuperReaction> crateApiClientMiscordClientWatchSuperReactions({
-    required MiscordClient that,
-  });
+  Stream<SuperReaction> crateApiClientMiscordClientWatchSuperReactions({required MiscordClient that});
 
-  Stream<SessionVerification>
-  crateApiClientMiscordClientWatchVerificationRequests({
-    required MiscordClient that,
-  });
+  Stream<SessionVerification> crateApiClientMiscordClientWatchVerificationRequests({required MiscordClient that});
 
-  Future<void> crateApiClientMiscordClientWearServerTag({
-    required MiscordClient that,
-    String? serverId,
-  });
+  Future<void> crateApiClientMiscordClientWearServerTag({required MiscordClient that, String? serverId});
 
-  Future<List<WearableTag>> crateApiClientMiscordClientWearableTags({
-    required MiscordClient that,
-  });
+  Future<List<WearableTag>> crateApiClientMiscordClientWearableTags({required MiscordClient that});
 
   Future<void> crateApiAuthPendingLoginCancel({required PendingLogin that});
 
-  Future<MiscordClient> crateApiAuthPendingLoginFinish({
-    required PendingLogin that,
-    String? redirect,
-  });
+  Future<MiscordClient> crateApiAuthPendingLoginFinish({required PendingLogin that, String? redirect});
 
   String crateApiAuthPendingLoginUrl({required PendingLogin that});
 
   void crateApiAuthPendingQrLoginCancel({required PendingQrLogin that});
 
-  MiscordClient? crateApiAuthPendingQrLoginClient({
-    required PendingQrLogin that,
-  });
+  MiscordClient? crateApiAuthPendingQrLoginClient({required PendingQrLogin that});
 
   Stream<QrStep> crateApiAuthPendingQrLoginRun({required PendingQrLogin that});
 
-  Future<void> crateApiAuthPendingQrLoginSendCheckCode({
-    required PendingQrLogin that,
-    required int code,
-  });
+  Future<void> crateApiAuthPendingQrLoginSendCheckCode({required PendingQrLogin that, required int code});
 
-  Future<bool> crateApiTimelineRoomTimelineBundledPreviewsAllowed({
-    required RoomTimeline that,
-  });
+  Future<bool> crateApiTimelineRoomTimelineBundledPreviewsAllowed({required RoomTimeline that});
 
   Future<void> crateApiTimelineRoomTimelineEdit({
     required RoomTimeline that,
@@ -1007,51 +788,23 @@ abstract class RustLibApi extends BaseApi {
     required Draft draft,
   });
 
-  Future<void> crateApiTimelineRoomTimelineFetchReply({
-    required RoomTimeline that,
-    required String eventId,
-  });
+  Future<void> crateApiTimelineRoomTimelineFetchReply({required RoomTimeline that, required String eventId});
 
-  Future<void> crateApiTimelineRoomTimelineMarkRead({
-    required RoomTimeline that,
-  });
+  Future<void> crateApiTimelineRoomTimelineMarkRead({required RoomTimeline that});
 
-  Future<bool> crateApiTimelineRoomTimelinePaginateBack({
-    required RoomTimeline that,
-    required int count,
-  });
+  Future<bool> crateApiTimelineRoomTimelinePaginateBack({required RoomTimeline that, required int count});
 
-  Future<bool> crateApiTimelineRoomTimelinePaginateForward({
-    required RoomTimeline that,
-    required int count,
-  });
+  Future<bool> crateApiTimelineRoomTimelinePaginateForward({required RoomTimeline that, required int count});
 
-  Future<bool> crateApiTimelineRoomTimelinePreviewsAllowed({
-    required RoomTimeline that,
-  });
+  Future<bool> crateApiTimelineRoomTimelinePreviewsAllowed({required RoomTimeline that});
 
-  Future<void> crateApiTimelineRoomTimelineRedact({
-    required RoomTimeline that,
-    required ItemId item,
-    String? reason,
-  });
+  Future<void> crateApiTimelineRoomTimelineRedact({required RoomTimeline that, required ItemId item, String? reason});
 
-  Future<void> crateApiTimelineRoomTimelineRemovePreviews({
-    required RoomTimeline that,
-    required ItemId item,
-  });
+  Future<void> crateApiTimelineRoomTimelineRemovePreviews({required RoomTimeline that, required ItemId item});
 
-  Future<void> crateApiTimelineRoomTimelineReport({
-    required RoomTimeline that,
-    required ItemId item,
-    String? reason,
-  });
+  Future<void> crateApiTimelineRoomTimelineReport({required RoomTimeline that, required ItemId item, String? reason});
 
-  Future<void> crateApiTimelineRoomTimelineSend({
-    required RoomTimeline that,
-    required Draft draft,
-    String? replyTo,
-  });
+  Future<void> crateApiTimelineRoomTimelineSend({required RoomTimeline that, required Draft draft, String? replyTo});
 
   Future<void> crateApiTimelineRoomTimelineSendBytes({
     required RoomTimeline that,
@@ -1070,10 +823,7 @@ abstract class RustLibApi extends BaseApi {
     required UploadOptions options,
   });
 
-  Future<void> crateApiTimelineRoomTimelineSendSticker({
-    required RoomTimeline that,
-    required PackImage image,
-  });
+  Future<void> crateApiTimelineRoomTimelineSendSticker({required RoomTimeline that, required PackImage image});
 
   Future<void> crateApiTimelineRoomTimelineSendSuperReaction({
     required RoomTimeline that,
@@ -1081,10 +831,7 @@ abstract class RustLibApi extends BaseApi {
     required String key,
   });
 
-  Future<void> crateApiTimelineRoomTimelineSetTyping({
-    required RoomTimeline that,
-    required bool typing,
-  });
+  Future<void> crateApiTimelineRoomTimelineSetTyping({required RoomTimeline that, required bool typing});
 
   Future<void> crateApiTimelineRoomTimelineToggleReaction({
     required RoomTimeline that,
@@ -1092,47 +839,27 @@ abstract class RustLibApi extends BaseApi {
     required String key,
   });
 
-  Stream<List<TimelineDiff>> crateApiTimelineRoomTimelineWatch({
-    required RoomTimeline that,
-  });
+  Stream<List<TimelineDiff>> crateApiTimelineRoomTimelineWatch({required RoomTimeline that});
 
-  Stream<List<String>> crateApiTimelineRoomTimelineWatchTyping({
-    required RoomTimeline that,
-  });
+  Stream<List<String>> crateApiTimelineRoomTimelineWatchTyping({required RoomTimeline that});
 
-  Future<void> crateApiVerificationSessionVerificationAccept({
-    required SessionVerification that,
-  });
+  Future<void> crateApiVerificationSessionVerificationAccept({required SessionVerification that});
 
-  Future<void> crateApiVerificationSessionVerificationCancel({
-    required SessionVerification that,
-  });
+  Future<void> crateApiVerificationSessionVerificationCancel({required SessionVerification that});
 
-  Future<void> crateApiVerificationSessionVerificationConfirm({
-    required SessionVerification that,
-  });
+  Future<void> crateApiVerificationSessionVerificationConfirm({required SessionVerification that});
 
-  bool crateApiVerificationSessionVerificationIsSelfVerification({
-    required SessionVerification that,
-  });
+  bool crateApiVerificationSessionVerificationIsSelfVerification({required SessionVerification that});
 
-  Future<void> crateApiVerificationSessionVerificationMismatch({
-    required SessionVerification that,
-  });
+  Future<void> crateApiVerificationSessionVerificationMismatch({required SessionVerification that});
 
-  String crateApiVerificationSessionVerificationOtherUser({
-    required SessionVerification that,
-  });
+  String crateApiVerificationSessionVerificationOtherUser({required SessionVerification that});
 
-  Stream<VerificationStep> crateApiVerificationSessionVerificationSteps({
-    required SessionVerification that,
-  });
+  Stream<VerificationStep> crateApiVerificationSessionVerificationSteps({required SessionVerification that});
 
   Future<bool> crateApiTimelineThreadListPaginate({required ThreadList that});
 
-  Stream<List<ThreadItem>> crateApiTimelineThreadListWatch({
-    required ThreadList that,
-  });
+  Stream<List<ThreadItem>> crateApiTimelineThreadListWatch({required ThreadList that});
 
   Future<void> crateApiSpellingAddSpellingWords({required List<String> words});
 
@@ -1140,9 +867,7 @@ abstract class RustLibApi extends BaseApi {
 
   Future<AudioDevices> crateApiCallsAudioDevicesDefault();
 
-  Future<String?> crateApiSpellingBestSpellingLanguage({
-    required String locale,
-  });
+  Future<String?> crateApiSpellingBestSpellingLanguage({required String locale});
 
   Future<List<CameraDevice>> crateApiCameraCameras();
 
@@ -1250,14 +975,11 @@ abstract class RustLibApi extends BaseApi {
 
   Future<VideoDetails> crateApiTimelineTypesVideoDetailsDefault();
 
-  RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_MessageSearch;
+  RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_MessageSearch;
 
-  RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_MessageSearch;
+  RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_MessageSearch;
 
-  CrossPlatformFinalizerArg
-  get rust_arc_decrement_strong_count_MessageSearchPtr;
+  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_MessageSearchPtr;
 
   RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_MicTest;
 
@@ -1265,54 +987,39 @@ abstract class RustLibApi extends BaseApi {
 
   CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_MicTestPtr;
 
-  RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_MiscordClient;
+  RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_MiscordClient;
 
-  RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_MiscordClient;
+  RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_MiscordClient;
 
-  CrossPlatformFinalizerArg
-  get rust_arc_decrement_strong_count_MiscordClientPtr;
+  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_MiscordClientPtr;
 
-  RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_PendingLogin;
+  RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_PendingLogin;
 
-  RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_PendingLogin;
+  RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_PendingLogin;
 
   CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_PendingLoginPtr;
 
-  RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_PendingQrLogin;
+  RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_PendingQrLogin;
 
-  RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_PendingQrLogin;
+  RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_PendingQrLogin;
 
-  CrossPlatformFinalizerArg
-  get rust_arc_decrement_strong_count_PendingQrLoginPtr;
+  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_PendingQrLoginPtr;
 
-  RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_RoomTimeline;
+  RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_RoomTimeline;
 
-  RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_RoomTimeline;
+  RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_RoomTimeline;
 
   CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_RoomTimelinePtr;
 
-  RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_SessionVerification;
+  RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_SessionVerification;
 
-  RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_SessionVerification;
+  RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_SessionVerification;
 
-  CrossPlatformFinalizerArg
-  get rust_arc_decrement_strong_count_SessionVerificationPtr;
+  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_SessionVerificationPtr;
 
-  RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_ThreadList;
+  RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_ThreadList;
 
-  RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_ThreadList;
+  RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_ThreadList;
 
   CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_ThreadListPtr;
 }
@@ -1326,9 +1033,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   });
 
   @override
-  Future<SearchPage> crateApiSearchMessageSearchNextPage({
-    required MessageSearch that,
-  }) {
+  Future<SearchPage> crateApiSearchMessageSearchNextPage({required MessageSearch that}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -1337,17 +1042,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 1,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 1, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_search_page,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_search_page, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiSearchMessageSearchNextPageConstMeta,
         argValues: [that],
         apiImpl: this,
@@ -1356,10 +1053,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiSearchMessageSearchNextPageConstMeta =>
-      const TaskConstMeta(
-        debugName: "MessageSearch_next_page",
-        argNames: ["that"],
-      );
+      const TaskConstMeta(debugName: "MessageSearch_next_page", argNames: ["that"]);
 
   @override
   Stream<MicLevel> crateApiCallsMicTestLevels({required MicTest that}) {
@@ -1368,17 +1062,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(
-            that,
-            serializer,
-          );
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(that, serializer);
           sse_encode_StreamSink_mic_level_Sse(sink, serializer);
           return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 2)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiCallsMicTestLevelsConstMeta,
         argValues: [that, sink],
         apiImpl: this,
@@ -1387,31 +1075,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return sink.stream;
   }
 
-  TaskConstMeta get kCrateApiCallsMicTestLevelsConstMeta => const TaskConstMeta(
-    debugName: "MicTest_levels",
-    argNames: ["that", "sink"],
-  );
+  TaskConstMeta get kCrateApiCallsMicTestLevelsConstMeta =>
+      const TaskConstMeta(debugName: "MicTest_levels", argNames: ["that", "sink"]);
 
   @override
-  void crateApiCallsMicTestSetSettings({
-    required MicTest that,
-    required VoiceSettings settings,
-  }) {
+  void crateApiCallsMicTestSetSettings({required MicTest that, required VoiceSettings settings}) {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(
-            that,
-            serializer,
-          );
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(that, serializer);
           sse_encode_box_autoadd_voice_settings(settings, serializer);
           return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 3)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiCallsMicTestSetSettingsConstMeta,
         argValues: [that, settings],
         apiImpl: this,
@@ -1420,16 +1097,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiCallsMicTestSetSettingsConstMeta =>
-      const TaskConstMeta(
-        debugName: "MicTest_set_settings",
-        argNames: ["that", "settings"],
-      );
+      const TaskConstMeta(debugName: "MicTest_set_settings", argNames: ["that", "settings"]);
 
   @override
-  MicTest crateApiCallsMicTestStart({
-    required VoiceSettings settings,
-    required bool loopback,
-  }) {
+  MicTest crateApiCallsMicTestStart({required VoiceSettings settings, required bool loopback}) {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
@@ -1450,10 +1121,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
   }
 
-  TaskConstMeta get kCrateApiCallsMicTestStartConstMeta => const TaskConstMeta(
-    debugName: "MicTest_start",
-    argNames: ["settings", "loopback"],
-  );
+  TaskConstMeta get kCrateApiCallsMicTestStartConstMeta =>
+      const TaskConstMeta(debugName: "MicTest_start", argNames: ["settings", "loopback"]);
 
   @override
   void crateApiCallsMicTestStop({required MicTest that}) {
@@ -1461,16 +1130,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(
-            that,
-            serializer,
-          );
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(that, serializer);
           return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 5)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiCallsMicTestStopConstMeta,
         argValues: [that],
         apiImpl: this,
@@ -1482,10 +1145,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "MicTest_stop", argNames: ["that"]);
 
   @override
-  Future<void> crateApiClientMiscordClientAcceptInvite({
-    required MiscordClient that,
-    required String roomId,
-  }) {
+  Future<void> crateApiClientMiscordClientAcceptInvite({required MiscordClient that, required String roomId}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -1495,17 +1155,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(roomId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 6,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 6, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientAcceptInviteConstMeta,
         argValues: [that, roomId],
         apiImpl: this,
@@ -1514,16 +1166,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientAcceptInviteConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_accept_invite",
-        argNames: ["that", "roomId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_accept_invite", argNames: ["that", "roomId"]);
 
   @override
-  Future<String?> crateApiClientMiscordClientAccountPage({
-    required MiscordClient that,
-    required AccountPage page,
-  }) {
+  Future<String?> crateApiClientMiscordClientAccountPage({required MiscordClient that, required AccountPage page}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -1533,17 +1179,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_account_page(page, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 7,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 7, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_opt_String,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_opt_String, decodeErrorData: null),
         constMeta: kCrateApiClientMiscordClientAccountPageConstMeta,
         argValues: [that, page],
         apiImpl: this,
@@ -1552,10 +1190,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientAccountPageConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_account_page",
-        argNames: ["that", "page"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_account_page", argNames: ["that", "page"]);
 
   @override
   Future<void> crateApiClientMiscordClientAddMembers({
@@ -1573,17 +1208,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(roomId, serializer);
           sse_encode_list_String(userIds, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 8,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 8, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientAddMembersConstMeta,
         argValues: [that, roomId, userIds],
         apiImpl: this,
@@ -1592,10 +1219,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientAddMembersConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_add_members",
-        argNames: ["that", "roomId", "userIds"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_add_members", argNames: ["that", "roomId", "userIds"]);
 
   @override
   Future<void> crateApiClientMiscordClientAddPackImage({
@@ -1621,17 +1245,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(filename, serializer);
           sse_encode_bool(emoticon, serializer);
           sse_encode_bool(sticker, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 9,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 9, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientAddPackImageConstMeta,
         argValues: [that, packId, shortcode, data, filename, emoticon, sticker],
         apiImpl: this,
@@ -1639,19 +1255,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
   }
 
-  TaskConstMeta get kCrateApiClientMiscordClientAddPackImageConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_add_pack_image",
-        argNames: [
-          "that",
-          "packId",
-          "shortcode",
-          "data",
-          "filename",
-          "emoticon",
-          "sticker",
-        ],
-      );
+  TaskConstMeta get kCrateApiClientMiscordClientAddPackImageConstMeta => const TaskConstMeta(
+    debugName: "MiscordClient_add_pack_image",
+    argNames: ["that", "packId", "shortcode", "data", "filename", "emoticon", "sticker"],
+  );
 
   @override
   Future<void> crateApiClientMiscordClientAnswerJoinRequest({
@@ -1671,17 +1278,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(serverId, serializer);
           sse_encode_String(userId, serializer);
           sse_encode_bool(accept, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 10,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 10, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientAnswerJoinRequestConstMeta,
         argValues: [that, serverId, userId, accept],
         apiImpl: this,
@@ -1689,11 +1288,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
   }
 
-  TaskConstMeta get kCrateApiClientMiscordClientAnswerJoinRequestConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_answer_join_request",
-        argNames: ["that", "serverId", "userId", "accept"],
-      );
+  TaskConstMeta get kCrateApiClientMiscordClientAnswerJoinRequestConstMeta => const TaskConstMeta(
+    debugName: "MiscordClient_answer_join_request",
+    argNames: ["that", "serverId", "userId", "accept"],
+  );
 
   @override
   Future<void> crateApiClientMiscordClientArrange({
@@ -1715,17 +1313,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(itemId, serializer);
           sse_encode_opt_String(category, serializer);
           sse_encode_opt_String(before, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 11,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 11, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientArrangeConstMeta,
         argValues: [that, serverId, itemId, category, before],
         apiImpl: this,
@@ -1733,11 +1323,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
   }
 
-  TaskConstMeta get kCrateApiClientMiscordClientArrangeConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_arrange",
-        argNames: ["that", "serverId", "itemId", "category", "before"],
-      );
+  TaskConstMeta get kCrateApiClientMiscordClientArrangeConstMeta => const TaskConstMeta(
+    debugName: "MiscordClient_arrange",
+    argNames: ["that", "serverId", "itemId", "category", "before"],
+  );
 
   @override
   Future<Uint8List> crateApiClientMiscordClientAttachment({
@@ -1755,12 +1344,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(sourceJson, serializer);
           sse_encode_opt_box_autoadd_u_32(maxSize, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 12,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 12, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_list_prim_u_8_strict,
@@ -1774,10 +1358,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientAttachmentConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_attachment",
-        argNames: ["that", "sourceJson", "maxSize"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_attachment", argNames: ["that", "sourceJson", "maxSize"]);
 
   @override
   Future<List<AuditEntry>> crateApiClientMiscordClientAuditLog({
@@ -1793,17 +1374,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(serverId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 13,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 13, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_list_audit_entry,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_list_audit_entry, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientAuditLogConstMeta,
         argValues: [that, serverId],
         apiImpl: this,
@@ -1812,15 +1385,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientAuditLogConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_audit_log",
-        argNames: ["that", "serverId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_audit_log", argNames: ["that", "serverId"]);
 
   @override
-  Future<List<MessageNotification>> crateApiClientMiscordClientBackgroundCheck({
-    required MiscordClient that,
-  }) {
+  Future<List<MessageNotification>> crateApiClientMiscordClientBackgroundCheck({required MiscordClient that}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -1829,12 +1397,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 14,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 14, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_list_message_notification,
@@ -1848,10 +1411,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientBackgroundCheckConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_background_check",
-        argNames: ["that"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_background_check", argNames: ["that"]);
 
   @override
   Future<void> crateApiClientMiscordClientBanMember({
@@ -1871,17 +1431,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(serverId, serializer);
           sse_encode_String(userId, serializer);
           sse_encode_opt_String(reason, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 15,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 15, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientBanMemberConstMeta,
         argValues: [that, serverId, userId, reason],
         apiImpl: this,
@@ -1890,16 +1442,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientBanMemberConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_ban_member",
-        argNames: ["that", "serverId", "userId", "reason"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_ban_member", argNames: ["that", "serverId", "userId", "reason"]);
 
   @override
-  Future<List<Ban>> crateApiClientMiscordClientBans({
-    required MiscordClient that,
-    required String serverId,
-  }) {
+  Future<List<Ban>> crateApiClientMiscordClientBans({required MiscordClient that, required String serverId}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -1909,17 +1455,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(serverId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 16,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 16, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_list_ban,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_list_ban, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientBansConstMeta,
         argValues: [that, serverId],
         apiImpl: this,
@@ -1928,16 +1466,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientBansConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_bans",
-        argNames: ["that", "serverId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_bans", argNames: ["that", "serverId"]);
 
   @override
-  Future<bool> crateApiClientMiscordClientCanDeleteOthers({
-    required MiscordClient that,
-    required String roomId,
-  }) {
+  Future<bool> crateApiClientMiscordClientCanDeleteOthers({required MiscordClient that, required String roomId}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -1947,17 +1479,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(roomId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 17,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 17, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_bool,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_bool, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientCanDeleteOthersConstMeta,
         argValues: [that, roomId],
         apiImpl: this,
@@ -1966,15 +1490,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientCanDeleteOthersConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_can_delete_others",
-        argNames: ["that", "roomId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_can_delete_others", argNames: ["that", "roomId"]);
 
   @override
-  Future<bool> crateApiClientMiscordClientCanEditProfileExtras({
-    required MiscordClient that,
-  }) {
+  Future<bool> crateApiClientMiscordClientCanEditProfileExtras({required MiscordClient that}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -1983,17 +1502,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 18,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 18, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_bool,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_bool, decodeErrorData: null),
         constMeta: kCrateApiClientMiscordClientCanEditProfileExtrasConstMeta,
         argValues: [that],
         apiImpl: this,
@@ -2002,16 +1513,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientCanEditProfileExtrasConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_can_edit_profile_extras",
-        argNames: ["that"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_can_edit_profile_extras", argNames: ["that"]);
 
   @override
-  Future<bool> crateApiClientMiscordClientCanMentionRoom({
-    required MiscordClient that,
-    required String roomId,
-  }) {
+  Future<bool> crateApiClientMiscordClientCanMentionRoom({required MiscordClient that, required String roomId}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -2021,17 +1526,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(roomId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 19,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 19, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_bool,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_bool, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientCanMentionRoomConstMeta,
         argValues: [that, roomId],
         apiImpl: this,
@@ -2040,16 +1537,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientCanMentionRoomConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_can_mention_room",
-        argNames: ["that", "roomId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_can_mention_room", argNames: ["that", "roomId"]);
 
   @override
-  Future<bool> crateApiClientMiscordClientCanPin({
-    required MiscordClient that,
-    required String roomId,
-  }) {
+  Future<bool> crateApiClientMiscordClientCanPin({required MiscordClient that, required String roomId}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -2059,17 +1550,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(roomId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 20,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 20, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_bool,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_bool, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientCanPinConstMeta,
         argValues: [that, roomId],
         apiImpl: this,
@@ -2078,10 +1561,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientCanPinConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_can_pin",
-        argNames: ["that", "roomId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_can_pin", argNames: ["that", "roomId"]);
 
   @override
   Future<ChannelOverrides> crateApiClientMiscordClientChannelOverrides({
@@ -2097,17 +1577,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(channelId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 21,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 21, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_channel_overrides,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_channel_overrides, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientChannelOverridesConstMeta,
         argValues: [that, channelId],
         apiImpl: this,
@@ -2116,16 +1588,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientChannelOverridesConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_channel_overrides",
-        argNames: ["that", "channelId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_channel_overrides", argNames: ["that", "channelId"]);
 
   @override
-  Future<void> crateApiClientMiscordClientCloseDm({
-    required MiscordClient that,
-    required String roomId,
-  }) {
+  Future<void> crateApiClientMiscordClientCloseDm({required MiscordClient that, required String roomId}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -2135,17 +1601,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(roomId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 22,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 22, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientCloseDmConstMeta,
         argValues: [that, roomId],
         apiImpl: this,
@@ -2154,10 +1612,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientCloseDmConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_close_dm",
-        argNames: ["that", "roomId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_close_dm", argNames: ["that", "roomId"]);
 
   @override
   Future<String> crateApiClientMiscordClientCreateCategory({
@@ -2177,17 +1632,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(serverId, serializer);
           sse_encode_String(name, serializer);
           sse_encode_bool(private, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 23,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 23, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_String,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_String, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientCreateCategoryConstMeta,
         argValues: [that, serverId, name, private],
         apiImpl: this,
@@ -2195,11 +1642,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
   }
 
-  TaskConstMeta get kCrateApiClientMiscordClientCreateCategoryConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_create_category",
-        argNames: ["that", "serverId", "name", "private"],
-      );
+  TaskConstMeta get kCrateApiClientMiscordClientCreateCategoryConstMeta => const TaskConstMeta(
+    debugName: "MiscordClient_create_category",
+    argNames: ["that", "serverId", "name", "private"],
+  );
 
   @override
   Future<String> crateApiClientMiscordClientCreateChannel({
@@ -2223,17 +1669,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(name, serializer);
           sse_encode_channel_kind(kind, serializer);
           sse_encode_bool(private, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 24,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 24, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_String,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_String, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientCreateChannelConstMeta,
         argValues: [that, serverId, category, name, kind, private],
         apiImpl: this,
@@ -2241,11 +1679,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
   }
 
-  TaskConstMeta get kCrateApiClientMiscordClientCreateChannelConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_create_channel",
-        argNames: ["that", "serverId", "category", "name", "kind", "private"],
-      );
+  TaskConstMeta get kCrateApiClientMiscordClientCreateChannelConstMeta => const TaskConstMeta(
+    debugName: "MiscordClient_create_channel",
+    argNames: ["that", "serverId", "category", "name", "kind", "private"],
+  );
 
   @override
   Future<String> crateApiClientMiscordClientCreateServer({
@@ -2269,17 +1706,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(iconName, serializer);
           sse_encode_server_access(access, serializer);
           sse_encode_server_template(template, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 25,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 25, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_String,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_String, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientCreateServerConstMeta,
         argValues: [that, name, icon, iconName, access, template],
         apiImpl: this,
@@ -2287,17 +1716,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
   }
 
-  TaskConstMeta get kCrateApiClientMiscordClientCreateServerConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_create_server",
-        argNames: ["that", "name", "icon", "iconName", "access", "template"],
-      );
+  TaskConstMeta get kCrateApiClientMiscordClientCreateServerConstMeta => const TaskConstMeta(
+    debugName: "MiscordClient_create_server",
+    argNames: ["that", "name", "icon", "iconName", "access", "template"],
+  );
 
   @override
-  Future<void> crateApiClientMiscordClientDeclineCall({
-    required MiscordClient that,
-    required String roomId,
-  }) {
+  Future<void> crateApiClientMiscordClientDeclineCall({required MiscordClient that, required String roomId}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -2307,17 +1732,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(roomId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 26,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 26, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientDeclineCallConstMeta,
         argValues: [that, roomId],
         apiImpl: this,
@@ -2326,10 +1743,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientDeclineCallConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_decline_call",
-        argNames: ["that", "roomId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_decline_call", argNames: ["that", "roomId"]);
 
   @override
   Future<void> crateApiClientMiscordClientDeclineInvite({
@@ -2347,17 +1761,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(roomId, serializer);
           sse_encode_bool(block, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 27,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 27, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientDeclineInviteConstMeta,
         argValues: [that, roomId, block],
         apiImpl: this,
@@ -2366,10 +1772,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientDeclineInviteConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_decline_invite",
-        argNames: ["that", "roomId", "block"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_decline_invite", argNames: ["that", "roomId", "block"]);
 
   @override
   Future<void> crateApiClientMiscordClientDeleteCategory({
@@ -2387,17 +1790,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(serverId, serializer);
           sse_encode_String(categoryId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 28,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 28, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientDeleteCategoryConstMeta,
         argValues: [that, serverId, categoryId],
         apiImpl: this,
@@ -2406,10 +1801,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientDeleteCategoryConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_delete_category",
-        argNames: ["that", "serverId", "categoryId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_delete_category", argNames: ["that", "serverId", "categoryId"]);
 
   @override
   Future<void> crateApiClientMiscordClientDeleteChannel({
@@ -2427,17 +1819,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(parent, serializer);
           sse_encode_String(channelId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 29,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 29, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientDeleteChannelConstMeta,
         argValues: [that, parent, channelId],
         apiImpl: this,
@@ -2446,10 +1830,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientDeleteChannelConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_delete_channel",
-        argNames: ["that", "parent", "channelId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_delete_channel", argNames: ["that", "parent", "channelId"]);
 
   @override
   Future<void> crateApiClientMiscordClientDeleteRole({
@@ -2467,17 +1848,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(serverId, serializer);
           sse_encode_String(roleId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 30,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 30, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientDeleteRoleConstMeta,
         argValues: [that, serverId, roleId],
         apiImpl: this,
@@ -2486,16 +1859,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientDeleteRoleConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_delete_role",
-        argNames: ["that", "serverId", "roleId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_delete_role", argNames: ["that", "serverId", "roleId"]);
 
   @override
-  Future<void> crateApiClientMiscordClientDeleteServer({
-    required MiscordClient that,
-    required String serverId,
-  }) {
+  Future<void> crateApiClientMiscordClientDeleteServer({required MiscordClient that, required String serverId}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -2505,17 +1872,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(serverId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 31,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 31, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientDeleteServerConstMeta,
         argValues: [that, serverId],
         apiImpl: this,
@@ -2524,15 +1883,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientDeleteServerConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_delete_server",
-        argNames: ["that", "serverId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_delete_server", argNames: ["that", "serverId"]);
 
   @override
-  Future<List<DeviceInfo>> crateApiClientMiscordClientDevices({
-    required MiscordClient that,
-  }) {
+  Future<List<DeviceInfo>> crateApiClientMiscordClientDevices({required MiscordClient that}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -2541,17 +1895,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 32,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 32, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_list_device_info,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_list_device_info, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientDevicesConstMeta,
         argValues: [that],
         apiImpl: this,
@@ -2560,10 +1906,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientDevicesConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_devices",
-        argNames: ["that"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_devices", argNames: ["that"]);
 
   @override
   Future<DiscoverPage> crateApiClientMiscordClientDiscover({
@@ -2583,17 +1926,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_opt_String(homeserver, serializer);
           sse_encode_opt_String(term, serializer);
           sse_encode_opt_String(since, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 33,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 33, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_discover_page,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_discover_page, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientDiscoverConstMeta,
         argValues: [that, homeserver, term, since],
         apiImpl: this,
@@ -2602,16 +1937,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientDiscoverConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_discover",
-        argNames: ["that", "homeserver", "term", "since"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_discover", argNames: ["that", "homeserver", "term", "since"]);
 
   @override
-  Future<void> crateApiClientMiscordClientDismissMention({
-    required MiscordClient that,
-    required String eventId,
-  }) {
+  Future<void> crateApiClientMiscordClientDismissMention({required MiscordClient that, required String eventId}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -2621,17 +1950,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(eventId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 34,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 34, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiClientMiscordClientDismissMentionConstMeta,
         argValues: [that, eventId],
         apiImpl: this,
@@ -2640,10 +1961,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientDismissMentionConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_dismiss_mention",
-        argNames: ["that", "eventId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_dismiss_mention", argNames: ["that", "eventId"]);
 
   @override
   Future<void> crateApiClientMiscordClientDismissMentions({
@@ -2659,17 +1977,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_list_String(roomIds, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 35,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 35, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiClientMiscordClientDismissMentionsConstMeta,
         argValues: [that, roomIds],
         apiImpl: this,
@@ -2678,16 +1988,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientDismissMentionsConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_dismiss_mentions",
-        argNames: ["that", "roomIds"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_dismiss_mentions", argNames: ["that", "roomIds"]);
 
   @override
-  void crateApiClientMiscordClientDismissNewSession({
-    required MiscordClient that,
-    required String deviceId,
-  }) {
+  void crateApiClientMiscordClientDismissNewSession({required MiscordClient that, required String deviceId}) {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
@@ -2699,10 +2003,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(deviceId, serializer);
           return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 36)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiClientMiscordClientDismissNewSessionConstMeta,
         argValues: [that, deviceId],
         apiImpl: this,
@@ -2711,10 +2012,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientDismissNewSessionConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_dismiss_new_session",
-        argNames: ["that", "deviceId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_dismiss_new_session", argNames: ["that", "deviceId"]);
 
   @override
   Stream<DownloadProgress> crateApiClientMiscordClientDownloadAttachment({
@@ -2736,10 +2034,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_StreamSink_download_progress_Sse(sink, serializer);
           return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 37)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiClientMiscordClientDownloadAttachmentConstMeta,
         argValues: [that, sourceJson, path, sink],
         apiImpl: this,
@@ -2748,17 +2043,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return sink.stream;
   }
 
-  TaskConstMeta get kCrateApiClientMiscordClientDownloadAttachmentConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_download_attachment",
-        argNames: ["that", "sourceJson", "path", "sink"],
-      );
+  TaskConstMeta get kCrateApiClientMiscordClientDownloadAttachmentConstMeta => const TaskConstMeta(
+    debugName: "MiscordClient_download_attachment",
+    argNames: ["that", "sourceJson", "path", "sink"],
+  );
 
   @override
-  Future<void> crateApiClientMiscordClientEditProfile({
-    required MiscordClient that,
-    required ProfileEdit edit,
-  }) {
+  Future<void> crateApiClientMiscordClientEditProfile({required MiscordClient that, required ProfileEdit edit}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -2768,17 +2059,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_box_autoadd_profile_edit(edit, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 38,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 38, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientEditProfileConstMeta,
         argValues: [that, edit],
         apiImpl: this,
@@ -2787,16 +2070,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientEditProfileConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_edit_profile",
-        argNames: ["that", "edit"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_edit_profile", argNames: ["that", "edit"]);
 
   @override
-  Future<String> crateApiClientMiscordClientEnableRecovery({
-    required MiscordClient that,
-    String? passphrase,
-  }) {
+  Future<String> crateApiClientMiscordClientEnableRecovery({required MiscordClient that, String? passphrase}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -2806,17 +2083,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_opt_String(passphrase, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 39,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 39, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_String,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_String, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientEnableRecoveryConstMeta,
         argValues: [that, passphrase],
         apiImpl: this,
@@ -2825,10 +2094,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientEnableRecoveryConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_enable_recovery",
-        argNames: ["that", "passphrase"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_enable_recovery", argNames: ["that", "passphrase"]);
 
   @override
   Future<void> crateApiClientMiscordClientHandOverServer({
@@ -2848,17 +2114,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(serverId, serializer);
           sse_encode_String(userId, serializer);
           sse_encode_bool(stepDown, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 40,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 40, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientHandOverServerConstMeta,
         argValues: [that, serverId, userId, stepDown],
         apiImpl: this,
@@ -2866,17 +2124,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
   }
 
-  TaskConstMeta get kCrateApiClientMiscordClientHandOverServerConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_hand_over_server",
-        argNames: ["that", "serverId", "userId", "stepDown"],
-      );
+  TaskConstMeta get kCrateApiClientMiscordClientHandOverServerConstMeta => const TaskConstMeta(
+    debugName: "MiscordClient_hand_over_server",
+    argNames: ["that", "serverId", "userId", "stepDown"],
+  );
 
   @override
-  void crateApiClientMiscordClientHideVideo({
-    required MiscordClient that,
-    required BigInt view,
-  }) {
+  void crateApiClientMiscordClientHideVideo({required MiscordClient that, required BigInt view}) {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
@@ -2888,10 +2142,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_u_64(view, serializer);
           return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 41)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiClientMiscordClientHideVideoConstMeta,
         argValues: [that, view],
         apiImpl: this,
@@ -2900,16 +2151,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientHideVideoConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_hide_video",
-        argNames: ["that", "view"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_hide_video", argNames: ["that", "view"]);
 
   @override
-  Future<List<ImagePack>> crateApiClientMiscordClientImagePacks({
-    required MiscordClient that,
-    required String roomId,
-  }) {
+  Future<List<ImagePack>> crateApiClientMiscordClientImagePacks({required MiscordClient that, required String roomId}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -2919,17 +2164,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(roomId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 42,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 42, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_list_image_pack,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_list_image_pack, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientImagePacksConstMeta,
         argValues: [that, roomId],
         apiImpl: this,
@@ -2938,10 +2175,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientImagePacksConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_image_packs",
-        argNames: ["that", "roomId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_image_packs", argNames: ["that", "roomId"]);
 
   @override
   Future<void> crateApiClientMiscordClientInviteToServer({
@@ -2959,17 +2193,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(serverId, serializer);
           sse_encode_list_String(userIds, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 43,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 43, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientInviteToServerConstMeta,
         argValues: [that, serverId, userIds],
         apiImpl: this,
@@ -2978,10 +2204,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientInviteToServerConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_invite_to_server",
-        argNames: ["that", "serverId", "userIds"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_invite_to_server", argNames: ["that", "serverId", "userIds"]);
 
   @override
   Stream<CallState> crateApiClientMiscordClientJoinCall({
@@ -3009,10 +2232,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_StreamSink_call_state_Sse(sink, serializer);
           return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 44)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiClientMiscordClientJoinCallConstMeta,
         argValues: [that, roomId, settings, muted, deafened, people, sink],
         apiImpl: this,
@@ -3021,19 +2241,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return sink.stream;
   }
 
-  TaskConstMeta get kCrateApiClientMiscordClientJoinCallConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_join_call",
-        argNames: [
-          "that",
-          "roomId",
-          "settings",
-          "muted",
-          "deafened",
-          "people",
-          "sink",
-        ],
-      );
+  TaskConstMeta get kCrateApiClientMiscordClientJoinCallConstMeta => const TaskConstMeta(
+    debugName: "MiscordClient_join_call",
+    argNames: ["that", "roomId", "settings", "muted", "deafened", "people", "sink"],
+  );
 
   @override
   Future<List<JoinRequest>> crateApiClientMiscordClientJoinRequests({
@@ -3049,17 +2260,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(serverId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 45,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 45, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_list_join_request,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_list_join_request, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientJoinRequestsConstMeta,
         argValues: [that, serverId],
         apiImpl: this,
@@ -3068,10 +2271,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientJoinRequestsConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_join_requests",
-        argNames: ["that", "serverId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_join_requests", argNames: ["that", "serverId"]);
 
   @override
   Future<void> crateApiClientMiscordClientJoinRoom({
@@ -3089,17 +2289,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(room, serializer);
           sse_encode_list_String(via, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 46,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 46, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientJoinRoomConstMeta,
         argValues: [that, room, via],
         apiImpl: this,
@@ -3108,10 +2300,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientJoinRoomConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_join_room",
-        argNames: ["that", "room", "via"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_join_room", argNames: ["that", "room", "via"]);
 
   @override
   Future<String> crateApiClientMiscordClientJoinServer({
@@ -3129,17 +2318,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(space, serializer);
           sse_encode_list_String(via, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 47,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 47, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_String,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_String, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientJoinServerConstMeta,
         argValues: [that, space, via],
         apiImpl: this,
@@ -3148,10 +2329,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientJoinServerConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_join_server",
-        argNames: ["that", "space", "via"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_join_server", argNames: ["that", "space", "via"]);
 
   @override
   Future<void> crateApiClientMiscordClientKickMember({
@@ -3171,17 +2349,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(serverId, serializer);
           sse_encode_String(userId, serializer);
           sse_encode_opt_String(reason, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 48,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 48, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientKickMemberConstMeta,
         argValues: [that, serverId, userId, reason],
         apiImpl: this,
@@ -3190,10 +2360,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientKickMemberConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_kick_member",
-        argNames: ["that", "serverId", "userId", "reason"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_kick_member", argNames: ["that", "serverId", "userId", "reason"]);
 
   @override
   Future<void> crateApiClientMiscordClientKnock({
@@ -3211,17 +2378,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(space, serializer);
           sse_encode_list_String(via, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 49,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 49, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientKnockConstMeta,
         argValues: [that, space, via],
         apiImpl: this,
@@ -3230,15 +2389,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientKnockConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_knock",
-        argNames: ["that", "space", "via"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_knock", argNames: ["that", "space", "via"]);
 
   @override
-  Future<void> crateApiClientMiscordClientLeaveCall({
-    required MiscordClient that,
-  }) {
+  Future<void> crateApiClientMiscordClientLeaveCall({required MiscordClient that}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -3247,17 +2401,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 50,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 50, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiClientMiscordClientLeaveCallConstMeta,
         argValues: [that],
         apiImpl: this,
@@ -3266,16 +2412,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientLeaveCallConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_leave_call",
-        argNames: ["that"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_leave_call", argNames: ["that"]);
 
   @override
-  Future<void> crateApiClientMiscordClientLeaveRoom({
-    required MiscordClient that,
-    required String roomId,
-  }) {
+  Future<void> crateApiClientMiscordClientLeaveRoom({required MiscordClient that, required String roomId}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -3285,17 +2425,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(roomId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 51,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 51, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientLeaveRoomConstMeta,
         argValues: [that, roomId],
         apiImpl: this,
@@ -3304,16 +2436,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientLeaveRoomConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_leave_room",
-        argNames: ["that", "roomId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_leave_room", argNames: ["that", "roomId"]);
 
   @override
-  Future<void> crateApiClientMiscordClientLeaveServer({
-    required MiscordClient that,
-    required String serverId,
-  }) {
+  Future<void> crateApiClientMiscordClientLeaveServer({required MiscordClient that, required String serverId}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -3323,17 +2449,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(serverId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 52,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 52, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientLeaveServerConstMeta,
         argValues: [that, serverId],
         apiImpl: this,
@@ -3342,16 +2460,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientLeaveServerConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_leave_server",
-        argNames: ["that", "serverId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_leave_server", argNames: ["that", "serverId"]);
 
   @override
-  Future<LinkPreview?> crateApiClientMiscordClientLinkPreview({
-    required MiscordClient that,
-    required String url,
-  }) {
+  Future<LinkPreview?> crateApiClientMiscordClientLinkPreview({required MiscordClient that, required String url}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -3361,12 +2473,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(url, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 53,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 53, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_opt_box_autoadd_link_preview,
@@ -3380,10 +2487,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientLinkPreviewConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_link_preview",
-        argNames: ["that", "url"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_link_preview", argNames: ["that", "url"]);
 
   @override
   Future<LinkedRoom> crateApiClientMiscordClientLinkedRoom({
@@ -3401,17 +2505,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(room, serializer);
           sse_encode_list_String(via, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 54,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 54, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_linked_room,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_linked_room, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientLinkedRoomConstMeta,
         argValues: [that, room, via],
         apiImpl: this,
@@ -3420,16 +2516,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientLinkedRoomConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_linked_room",
-        argNames: ["that", "room", "via"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_linked_room", argNames: ["that", "room", "via"]);
 
   @override
-  Future<void> crateApiClientMiscordClientListenToCalls({
-    required MiscordClient that,
-    required List<String> roomIds,
-  }) {
+  Future<void> crateApiClientMiscordClientListenToCalls({required MiscordClient that, required List<String> roomIds}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -3439,17 +2529,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_list_String(roomIds, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 55,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 55, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiClientMiscordClientListenToCallsConstMeta,
         argValues: [that, roomIds],
         apiImpl: this,
@@ -3458,16 +2540,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientListenToCallsConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_listen_to_calls",
-        argNames: ["that", "roomIds"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_listen_to_calls", argNames: ["that", "roomIds"]);
 
   @override
-  Future<void> crateApiClientMiscordClientMarkRead({
-    required MiscordClient that,
-    required String roomId,
-  }) {
+  Future<void> crateApiClientMiscordClientMarkRead({required MiscordClient that, required String roomId}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -3477,17 +2553,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(roomId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 56,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 56, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientMarkReadConstMeta,
         argValues: [that, roomId],
         apiImpl: this,
@@ -3496,16 +2564,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientMarkReadConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_mark_read",
-        argNames: ["that", "roomId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_mark_read", argNames: ["that", "roomId"]);
 
   @override
-  Future<void> crateApiClientMiscordClientMarkServerRead({
-    required MiscordClient that,
-    required String spaceId,
-  }) {
+  Future<void> crateApiClientMiscordClientMarkServerRead({required MiscordClient that, required String spaceId}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -3515,17 +2577,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(spaceId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 57,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 57, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientMarkServerReadConstMeta,
         argValues: [that, spaceId],
         apiImpl: this,
@@ -3534,10 +2588,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientMarkServerReadConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_mark_server_read",
-        argNames: ["that", "spaceId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_mark_server_read", argNames: ["that", "spaceId"]);
 
   @override
   Future<List<MemberGroup>> crateApiClientMiscordClientMembers({
@@ -3555,17 +2606,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(roomId, serializer);
           sse_encode_opt_String(serverId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 58,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 58, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_list_member_group,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_list_member_group, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientMembersConstMeta,
         argValues: [that, roomId, serverId],
         apiImpl: this,
@@ -3574,15 +2617,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientMembersConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_members",
-        argNames: ["that", "roomId", "serverId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_members", argNames: ["that", "roomId", "serverId"]);
 
   @override
-  Future<List<Mention>> crateApiClientMiscordClientMentions({
-    required MiscordClient that,
-  }) {
+  Future<List<Mention>> crateApiClientMiscordClientMentions({required MiscordClient that}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -3591,17 +2629,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 59,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 59, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_list_mention,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_list_mention, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientMentionsConstMeta,
         argValues: [that],
         apiImpl: this,
@@ -3610,10 +2640,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientMentionsConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_mentions",
-        argNames: ["that"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_mentions", argNames: ["that"]);
 
   @override
   Future<List<MutualServer>> crateApiClientMiscordClientMutualServers({
@@ -3629,17 +2656,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(userId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 60,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 60, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_list_mutual_server,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_list_mutual_server, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientMutualServersConstMeta,
         argValues: [that, userId],
         apiImpl: this,
@@ -3648,15 +2667,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientMutualServersConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_mutual_servers",
-        argNames: ["that", "userId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_mutual_servers", argNames: ["that", "userId"]);
 
   @override
-  Future<NotifyDefaults> crateApiClientMiscordClientNotifyDefaults({
-    required MiscordClient that,
-  }) {
+  Future<NotifyDefaults> crateApiClientMiscordClientNotifyDefaults({required MiscordClient that}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -3665,17 +2679,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 61,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 61, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_notify_defaults,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_notify_defaults, decodeErrorData: null),
         constMeta: kCrateApiClientMiscordClientNotifyDefaultsConstMeta,
         argValues: [that],
         apiImpl: this,
@@ -3684,15 +2690,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientNotifyDefaultsConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_notify_defaults",
-        argNames: ["that"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_notify_defaults", argNames: ["that"]);
 
   @override
-  Future<bool> crateApiClientMiscordClientOlderMentions({
-    required MiscordClient that,
-  }) {
+  Future<bool> crateApiClientMiscordClientOlderMentions({required MiscordClient that}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -3701,17 +2702,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 62,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 62, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_bool,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_bool, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientOlderMentionsConstMeta,
         argValues: [that],
         apiImpl: this,
@@ -3720,10 +2713,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientOlderMentionsConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_older_mentions",
-        argNames: ["that"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_older_mentions", argNames: ["that"]);
 
   @override
   Future<RoomTimeline> crateApiClientMiscordClientOpenPinnedTimeline({
@@ -3741,12 +2731,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(roomId, serializer);
           sse_encode_timeline_kind(kind, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 63,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 63, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -3761,16 +2746,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientOpenPinnedTimelineConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_open_pinned_timeline",
-        argNames: ["that", "roomId", "kind"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_open_pinned_timeline", argNames: ["that", "roomId", "kind"]);
 
   @override
-  Future<ThreadList> crateApiClientMiscordClientOpenThreads({
-    required MiscordClient that,
-    required String roomId,
-  }) {
+  Future<ThreadList> crateApiClientMiscordClientOpenThreads({required MiscordClient that, required String roomId}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -3780,12 +2759,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(roomId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 64,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 64, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -3800,10 +2774,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientOpenThreadsConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_open_threads",
-        argNames: ["that", "roomId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_open_threads", argNames: ["that", "roomId"]);
 
   @override
   Future<RoomTimeline> crateApiClientMiscordClientOpenTimeline({
@@ -3823,12 +2794,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(roomId, serializer);
           sse_encode_timeline_kind(kind, serializer);
           sse_encode_opt_String(thread, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 65,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 65, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -3843,10 +2809,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientOpenTimelineConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_open_timeline",
-        argNames: ["that", "roomId", "kind", "thread"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_open_timeline", argNames: ["that", "roomId", "kind", "thread"]);
 
   @override
   Future<RoomTimeline> crateApiClientMiscordClientOpenTimelineAround({
@@ -3866,12 +2829,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(roomId, serializer);
           sse_encode_timeline_kind(kind, serializer);
           sse_encode_String(eventId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 66,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 66, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -3885,11 +2843,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
   }
 
-  TaskConstMeta get kCrateApiClientMiscordClientOpenTimelineAroundConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_open_timeline_around",
-        argNames: ["that", "roomId", "kind", "eventId"],
-      );
+  TaskConstMeta get kCrateApiClientMiscordClientOpenTimelineAroundConstMeta => const TaskConstMeta(
+    debugName: "MiscordClient_open_timeline_around",
+    argNames: ["that", "roomId", "kind", "eventId"],
+  );
 
   @override
   Future<OwnLinkPreviews> crateApiClientMiscordClientOwnLinkPreviews({
@@ -3905,17 +2862,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(roomId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 67,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 67, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_own_link_previews,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_own_link_previews, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientOwnLinkPreviewsConstMeta,
         argValues: [that, roomId],
         apiImpl: this,
@@ -3924,15 +2873,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientOwnLinkPreviewsConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_own_link_previews",
-        argNames: ["that", "roomId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_own_link_previews", argNames: ["that", "roomId"]);
 
   @override
-  Future<ImagePack> crateApiClientMiscordClientPersonalPack({
-    required MiscordClient that,
-  }) {
+  Future<ImagePack> crateApiClientMiscordClientPersonalPack({required MiscordClient that}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -3941,17 +2885,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 68,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 68, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_image_pack,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_image_pack, decodeErrorData: null),
         constMeta: kCrateApiClientMiscordClientPersonalPackConstMeta,
         argValues: [that],
         apiImpl: this,
@@ -3960,16 +2896,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientPersonalPackConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_personal_pack",
-        argNames: ["that"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_personal_pack", argNames: ["that"]);
 
   @override
-  Future<Posting> crateApiClientMiscordClientPosting({
-    required MiscordClient that,
-    required String roomId,
-  }) {
+  Future<Posting> crateApiClientMiscordClientPosting({required MiscordClient that, required String roomId}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -3979,17 +2909,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(roomId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 69,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 69, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_posting,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_posting, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientPostingConstMeta,
         argValues: [that, roomId],
         apiImpl: this,
@@ -3998,15 +2920,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientPostingConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_posting",
-        argNames: ["that", "roomId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_posting", argNames: ["that", "roomId"]);
 
   @override
-  Future<PresenceStatus> crateApiClientMiscordClientPresenceStatus({
-    required MiscordClient that,
-  }) {
+  Future<PresenceStatus> crateApiClientMiscordClientPresenceStatus({required MiscordClient that}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -4015,17 +2932,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 70,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 70, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_presence_status,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_presence_status, decodeErrorData: null),
         constMeta: kCrateApiClientMiscordClientPresenceStatusConstMeta,
         argValues: [that],
         apiImpl: this,
@@ -4034,15 +2943,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientPresenceStatusConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_presence_status",
-        argNames: ["that"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_presence_status", argNames: ["that"]);
 
   @override
-  PrivacySettings crateApiClientMiscordClientPrivacy({
-    required MiscordClient that,
-  }) {
+  PrivacySettings crateApiClientMiscordClientPrivacy({required MiscordClient that}) {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
@@ -4053,10 +2957,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 71)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_privacy_settings,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_privacy_settings, decodeErrorData: null),
         constMeta: kCrateApiClientMiscordClientPrivacyConstMeta,
         argValues: [that],
         apiImpl: this,
@@ -4065,15 +2966,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientPrivacyConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_privacy",
-        argNames: ["that"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_privacy", argNames: ["that"]);
 
   @override
-  Future<Profile> crateApiClientMiscordClientProfile({
-    required MiscordClient that,
-  }) {
+  Future<Profile> crateApiClientMiscordClientProfile({required MiscordClient that}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -4082,17 +2978,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 72,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 72, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_profile,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_profile, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientProfileConstMeta,
         argValues: [that],
         apiImpl: this,
@@ -4101,10 +2989,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientProfileConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_profile",
-        argNames: ["that"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_profile", argNames: ["that"]);
 
   @override
   Future<int> crateApiClientMiscordClientPurgeMemberMessages({
@@ -4126,17 +3011,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(userId, serializer);
           sse_encode_u_32(hours, serializer);
           sse_encode_opt_String(reason, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 73,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 73, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_u_32,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_u_32, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientPurgeMemberMessagesConstMeta,
         argValues: [that, serverId, userId, hours, reason],
         apiImpl: this,
@@ -4144,17 +3021,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
   }
 
-  TaskConstMeta get kCrateApiClientMiscordClientPurgeMemberMessagesConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_purge_member_messages",
-        argNames: ["that", "serverId", "userId", "hours", "reason"],
-      );
+  TaskConstMeta get kCrateApiClientMiscordClientPurgeMemberMessagesConstMeta => const TaskConstMeta(
+    debugName: "MiscordClient_purge_member_messages",
+    argNames: ["that", "serverId", "userId", "hours", "reason"],
+  );
 
   @override
-  Future<String> crateApiClientMiscordClientReauthenticate({
-    required MiscordClient that,
-    required String password,
-  }) {
+  Future<String> crateApiClientMiscordClientReauthenticate({required MiscordClient that, required String password}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -4164,17 +3037,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(password, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 74,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 74, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_String,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_String, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientReauthenticateConstMeta,
         argValues: [that, password],
         apiImpl: this,
@@ -4183,16 +3048,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientReauthenticateConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_reauthenticate",
-        argNames: ["that", "password"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_reauthenticate", argNames: ["that", "password"]);
 
   @override
-  Future<void> crateApiClientMiscordClientRecover({
-    required MiscordClient that,
-    required String key,
-  }) {
+  Future<void> crateApiClientMiscordClientRecover({required MiscordClient that, required String key}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -4202,17 +3061,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(key, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 75,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 75, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientRecoverConstMeta,
         argValues: [that, key],
         apiImpl: this,
@@ -4221,10 +3072,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientRecoverConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_recover",
-        argNames: ["that", "key"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_recover", argNames: ["that", "key"]);
 
   @override
   Future<void> crateApiClientMiscordClientRemovePackImage({
@@ -4242,17 +3090,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(packId, serializer);
           sse_encode_String(shortcode, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 76,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 76, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientRemovePackImageConstMeta,
         argValues: [that, packId, shortcode],
         apiImpl: this,
@@ -4261,16 +3101,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientRemovePackImageConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_remove_pack_image",
-        argNames: ["that", "packId", "shortcode"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_remove_pack_image", argNames: ["that", "packId", "shortcode"]);
 
   @override
-  Future<void> crateApiClientMiscordClientRemovePusher({
-    required MiscordClient that,
-    required String pushkey,
-  }) {
+  Future<void> crateApiClientMiscordClientRemovePusher({required MiscordClient that, required String pushkey}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -4280,17 +3114,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(pushkey, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 77,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 77, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientRemovePusherConstMeta,
         argValues: [that, pushkey],
         apiImpl: this,
@@ -4299,10 +3125,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientRemovePusherConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_remove_pusher",
-        argNames: ["that", "pushkey"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_remove_pusher", argNames: ["that", "pushkey"]);
 
   @override
   Future<void> crateApiClientMiscordClientRenameDevice({
@@ -4320,17 +3143,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(deviceId, serializer);
           sse_encode_String(name, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 78,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 78, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientRenameDeviceConstMeta,
         argValues: [that, deviceId, name],
         apiImpl: this,
@@ -4339,10 +3154,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientRenameDeviceConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_rename_device",
-        argNames: ["that", "deviceId", "name"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_rename_device", argNames: ["that", "deviceId", "name"]);
 
   @override
   Future<void> crateApiClientMiscordClientRenameRoom({
@@ -4360,17 +3172,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(roomId, serializer);
           sse_encode_String(name, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 79,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 79, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientRenameRoomConstMeta,
         argValues: [that, roomId, name],
         apiImpl: this,
@@ -4379,16 +3183,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientRenameRoomConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_rename_room",
-        argNames: ["that", "roomId", "name"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_rename_room", argNames: ["that", "roomId", "name"]);
 
   @override
-  Future<void> crateApiClientMiscordClientReopenDm({
-    required MiscordClient that,
-    required String roomId,
-  }) {
+  Future<void> crateApiClientMiscordClientReopenDm({required MiscordClient that, required String roomId}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -4398,17 +3196,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(roomId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 80,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 80, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientReopenDmConstMeta,
         argValues: [that, roomId],
         apiImpl: this,
@@ -4417,10 +3207,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientReopenDmConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_reopen_dm",
-        argNames: ["that", "roomId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_reopen_dm", argNames: ["that", "roomId"]);
 
   @override
   Future<void> crateApiClientMiscordClientReorderRoles({
@@ -4438,17 +3225,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(serverId, serializer);
           sse_encode_list_String(seniorFirst, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 81,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 81, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientReorderRolesConstMeta,
         argValues: [that, serverId, seniorFirst],
         apiImpl: this,
@@ -4457,16 +3236,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientReorderRolesConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_reorder_roles",
-        argNames: ["that", "serverId", "seniorFirst"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_reorder_roles", argNames: ["that", "serverId", "seniorFirst"]);
 
   @override
-  Future<String> crateApiClientMiscordClientResetRecoveryKey({
-    required MiscordClient that,
-    String? passphrase,
-  }) {
+  Future<String> crateApiClientMiscordClientResetRecoveryKey({required MiscordClient that, String? passphrase}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -4476,17 +3249,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_opt_String(passphrase, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 82,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 82, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_String,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_String, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientResetRecoveryKeyConstMeta,
         argValues: [that, passphrase],
         apiImpl: this,
@@ -4495,10 +3260,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientResetRecoveryKeyConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_reset_recovery_key",
-        argNames: ["that", "passphrase"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_reset_recovery_key", argNames: ["that", "passphrase"]);
 
   @override
   void crateApiClientMiscordClientRetrySyncNow({required MiscordClient that}) {
@@ -4512,10 +3274,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 83)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiClientMiscordClientRetrySyncNowConstMeta,
         argValues: [that],
         apiImpl: this,
@@ -4524,16 +3283,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientRetrySyncNowConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_retry_sync_now",
-        argNames: ["that"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_retry_sync_now", argNames: ["that"]);
 
   @override
-  Future<RoomPacks> crateApiClientMiscordClientRoomPacks({
-    required MiscordClient that,
-    required String roomId,
-  }) {
+  Future<RoomPacks> crateApiClientMiscordClientRoomPacks({required MiscordClient that, required String roomId}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -4543,17 +3296,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(roomId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 84,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 84, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_room_packs,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_room_packs, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientRoomPacksConstMeta,
         argValues: [that, roomId],
         apiImpl: this,
@@ -4562,16 +3307,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientRoomPacksConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_room_packs",
-        argNames: ["that", "roomId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_room_packs", argNames: ["that", "roomId"]);
 
   @override
-  Future<RoomSettings> crateApiClientMiscordClientRoomSettings({
-    required MiscordClient that,
-    required String roomId,
-  }) {
+  Future<RoomSettings> crateApiClientMiscordClientRoomSettings({required MiscordClient that, required String roomId}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -4581,17 +3320,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(roomId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 85,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 85, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_room_settings,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_room_settings, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientRoomSettingsConstMeta,
         argValues: [that, roomId],
         apiImpl: this,
@@ -4600,10 +3331,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientRoomSettingsConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_room_settings",
-        argNames: ["that", "roomId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_room_settings", argNames: ["that", "roomId"]);
 
   @override
   Future<void> crateApiClientMiscordClientSaveAttachment({
@@ -4621,17 +3349,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(sourceJson, serializer);
           sse_encode_String(path, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 86,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 86, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientSaveAttachmentConstMeta,
         argValues: [that, sourceJson, path],
         apiImpl: this,
@@ -4640,10 +3360,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientSaveAttachmentConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_save_attachment",
-        argNames: ["that", "sourceJson", "path"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_save_attachment", argNames: ["that", "sourceJson", "path"]);
 
   @override
   Future<String> crateApiClientMiscordClientSaveRole({
@@ -4667,17 +3384,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(name, serializer);
           sse_encode_opt_String(color, serializer);
           sse_encode_list_permission(permissions, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 87,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 87, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_String,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_String, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientSaveRoleConstMeta,
         argValues: [that, serverId, roleId, name, color, permissions],
         apiImpl: this,
@@ -4685,18 +3394,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
   }
 
-  TaskConstMeta get kCrateApiClientMiscordClientSaveRoleConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_save_role",
-        argNames: [
-          "that",
-          "serverId",
-          "roleId",
-          "name",
-          "color",
-          "permissions",
-        ],
-      );
+  TaskConstMeta get kCrateApiClientMiscordClientSaveRoleConstMeta => const TaskConstMeta(
+    debugName: "MiscordClient_save_role",
+    argNames: ["that", "serverId", "roleId", "name", "color", "permissions"],
+  );
 
   @override
   MessageSearch crateApiClientMiscordClientSearchMessages({
@@ -4730,17 +3431,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
   }
 
-  TaskConstMeta get kCrateApiClientMiscordClientSearchMessagesConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_search_messages",
-        argNames: ["that", "query", "roomIds", "filters"],
-      );
+  TaskConstMeta get kCrateApiClientMiscordClientSearchMessagesConstMeta => const TaskConstMeta(
+    debugName: "MiscordClient_search_messages",
+    argNames: ["that", "query", "roomIds", "filters"],
+  );
 
   @override
-  Future<List<Profile>> crateApiClientMiscordClientSearchUsers({
-    required MiscordClient that,
-    required String term,
-  }) {
+  Future<List<Profile>> crateApiClientMiscordClientSearchUsers({required MiscordClient that, required String term}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -4750,17 +3447,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(term, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 89,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 89, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_list_profile,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_list_profile, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientSearchUsersConstMeta,
         argValues: [that, term],
         apiImpl: this,
@@ -4769,16 +3458,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientSearchUsersConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_search_users",
-        argNames: ["that", "term"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_search_users", argNames: ["that", "term"]);
 
   @override
-  Future<String?> crateApiClientMiscordClientServerInviteLink({
-    required MiscordClient that,
-    required String serverId,
-  }) {
+  Future<String?> crateApiClientMiscordClientServerInviteLink({required MiscordClient that, required String serverId}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -4788,17 +3471,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(serverId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 90,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 90, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_opt_String,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_opt_String, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientServerInviteLinkConstMeta,
         argValues: [that, serverId],
         apiImpl: this,
@@ -4807,10 +3482,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientServerInviteLinkConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_server_invite_link",
-        argNames: ["that", "serverId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_server_invite_link", argNames: ["that", "serverId"]);
 
   @override
   Future<NameColor?> crateApiClientMiscordClientServerNameColor({
@@ -4826,12 +3498,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(spaceId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 91,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 91, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_opt_box_autoadd_name_color,
@@ -4845,10 +3512,31 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientServerNameColorConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_server_name_color",
-        argNames: ["that", "spaceId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_server_name_color", argNames: ["that", "spaceId"]);
+
+  @override
+  void crateApiClientMiscordClientServerOpened({required MiscordClient that, required String spaceId}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
+            that,
+            serializer,
+          );
+          sse_encode_String(spaceId, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 92)!;
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
+        constMeta: kCrateApiClientMiscordClientServerOpenedConstMeta,
+        argValues: [that, spaceId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiClientMiscordClientServerOpenedConstMeta =>
+      const TaskConstMeta(debugName: "MiscordClient_server_opened", argNames: ["that", "spaceId"]);
 
   @override
   Future<ServerProfile> crateApiClientMiscordClientServerProfile({
@@ -4864,17 +3552,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(spaceId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 92,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 93, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_server_profile,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_server_profile, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientServerProfileConstMeta,
         argValues: [that, spaceId],
         apiImpl: this,
@@ -4883,16 +3563,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientServerProfileConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_server_profile",
-        argNames: ["that", "spaceId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_server_profile", argNames: ["that", "spaceId"]);
 
   @override
-  Future<ServerRoles> crateApiClientMiscordClientServerRoles({
-    required MiscordClient that,
-    required String serverId,
-  }) {
+  Future<ServerRoles> crateApiClientMiscordClientServerRoles({required MiscordClient that, required String serverId}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -4902,17 +3576,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(serverId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 93,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 94, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_server_roles,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_server_roles, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientServerRolesConstMeta,
         argValues: [that, serverId],
         apiImpl: this,
@@ -4921,16 +3587,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientServerRolesConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_server_roles",
-        argNames: ["that", "serverId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_server_roles", argNames: ["that", "serverId"]);
 
   @override
-  Future<ServerTagState> crateApiClientMiscordClientServerTag({
-    required MiscordClient that,
-    required String serverId,
-  }) {
+  Future<ServerTagState> crateApiClientMiscordClientServerTag({required MiscordClient that, required String serverId}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -4940,17 +3600,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(serverId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 94,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 95, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_server_tag_state,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_server_tag_state, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientServerTagConstMeta,
         argValues: [that, serverId],
         apiImpl: this,
@@ -4959,10 +3611,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientServerTagConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_server_tag",
-        argNames: ["that", "serverId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_server_tag", argNames: ["that", "serverId"]);
 
   @override
   String crateApiClientMiscordClientSessionJson({required MiscordClient that}) {
@@ -4974,12 +3623,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 95)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 96)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_String,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_String, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientSessionJsonConstMeta,
         argValues: [that],
         apiImpl: this,
@@ -4988,10 +3634,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientSessionJsonConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_session_json",
-        argNames: ["that"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_session_json", argNames: ["that"]);
 
   @override
   Future<String?> crateApiClientMiscordClientSetAddress({
@@ -5009,17 +3652,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(roomId, serializer);
           sse_encode_opt_String(name, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 96,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 97, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_opt_String,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_opt_String, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientSetAddressConstMeta,
         argValues: [that, roomId, name],
         apiImpl: this,
@@ -5028,16 +3663,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientSetAddressConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_set_address",
-        argNames: ["that", "roomId", "name"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_set_address", argNames: ["that", "roomId", "name"]);
 
   @override
-  Future<void> crateApiClientMiscordClientSetAway({
-    required MiscordClient that,
-    required bool away,
-  }) {
+  Future<void> crateApiClientMiscordClientSetAway({required MiscordClient that, required bool away}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -5047,17 +3676,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_bool(away, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 97,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 98, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientSetAwayConstMeta,
         argValues: [that, away],
         apiImpl: this,
@@ -5066,16 +3687,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientSetAwayConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_set_away",
-        argNames: ["that", "away"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_set_away", argNames: ["that", "away"]);
 
   @override
-  void crateApiClientMiscordClientSetCallDeafened({
-    required MiscordClient that,
-    required bool deafened,
-  }) {
+  void crateApiClientMiscordClientSetCallDeafened({required MiscordClient that, required bool deafened}) {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
@@ -5085,12 +3700,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_bool(deafened, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 98)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 99)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiClientMiscordClientSetCallDeafenedConstMeta,
         argValues: [that, deafened],
         apiImpl: this,
@@ -5099,16 +3711,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientSetCallDeafenedConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_set_call_deafened",
-        argNames: ["that", "deafened"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_set_call_deafened", argNames: ["that", "deafened"]);
 
   @override
-  void crateApiClientMiscordClientSetCallMuted({
-    required MiscordClient that,
-    required bool muted,
-  }) {
+  void crateApiClientMiscordClientSetCallMuted({required MiscordClient that, required bool muted}) {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
@@ -5118,12 +3724,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_bool(muted, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 99)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 100)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiClientMiscordClientSetCallMutedConstMeta,
         argValues: [that, muted],
         apiImpl: this,
@@ -5132,10 +3735,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientSetCallMutedConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_set_call_muted",
-        argNames: ["that", "muted"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_set_call_muted", argNames: ["that", "muted"]);
 
   @override
   Future<void> crateApiClientMiscordClientSetCallVoiceSettings({
@@ -5151,17 +3751,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_box_autoadd_voice_settings(settings, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 100,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 101, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiClientMiscordClientSetCallVoiceSettingsConstMeta,
         argValues: [that, settings],
         apiImpl: this,
@@ -5170,16 +3762,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientSetCallVoiceSettingsConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_set_call_voice_settings",
-        argNames: ["that", "settings"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_set_call_voice_settings", argNames: ["that", "settings"]);
 
   @override
-  Future<void> crateApiClientMiscordClientSetCamera({
-    required MiscordClient that,
-    required bool sending,
-  }) {
+  Future<void> crateApiClientMiscordClientSetCamera({required MiscordClient that, required bool sending}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -5189,17 +3775,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_bool(sending, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 101,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 102, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientSetCameraConstMeta,
         argValues: [that, sending],
         apiImpl: this,
@@ -5208,10 +3786,42 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientSetCameraConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_set_camera",
-        argNames: ["that", "sending"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_set_camera", argNames: ["that", "sending"]);
+
+  @override
+  Future<void> crateApiClientMiscordClientSetChannelListing({
+    required MiscordClient that,
+    required String parentId,
+    required String channelId,
+    required bool suggested,
+    String? symbol,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
+            that,
+            serializer,
+          );
+          sse_encode_String(parentId, serializer);
+          sse_encode_String(channelId, serializer);
+          sse_encode_bool(suggested, serializer);
+          sse_encode_opt_String(symbol, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 103, port: port_);
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
+        constMeta: kCrateApiClientMiscordClientSetChannelListingConstMeta,
+        argValues: [that, parentId, channelId, suggested, symbol],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiClientMiscordClientSetChannelListingConstMeta => const TaskConstMeta(
+    debugName: "MiscordClient_set_channel_listing",
+    argNames: ["that", "parentId", "channelId", "suggested", "symbol"],
+  );
 
   @override
   Future<List<OverrideWarning>> crateApiClientMiscordClientSetChannelOverrides({
@@ -5231,12 +3841,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(serverId, serializer);
           sse_encode_String(channelId, serializer);
           sse_encode_list_channel_override(overrides, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 102,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 104, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_list_override_warning,
@@ -5249,11 +3854,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
   }
 
-  TaskConstMeta get kCrateApiClientMiscordClientSetChannelOverridesConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_set_channel_overrides",
-        argNames: ["that", "serverId", "channelId", "overrides"],
-      );
+  TaskConstMeta get kCrateApiClientMiscordClientSetChannelOverridesConstMeta => const TaskConstMeta(
+    debugName: "MiscordClient_set_channel_overrides",
+    argNames: ["that", "serverId", "channelId", "overrides"],
+  );
 
   @override
   Future<void> crateApiClientMiscordClientSetDefaultNotifyLevel({
@@ -5271,17 +3875,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_bool(direct, serializer);
           sse_encode_notify_level(level, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 103,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 105, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientSetDefaultNotifyLevelConstMeta,
         argValues: [that, direct, level],
         apiImpl: this,
@@ -5289,12 +3885,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
   }
 
-  TaskConstMeta
-  get kCrateApiClientMiscordClientSetDefaultNotifyLevelConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_set_default_notify_level",
-        argNames: ["that", "direct", "level"],
-      );
+  TaskConstMeta get kCrateApiClientMiscordClientSetDefaultNotifyLevelConstMeta =>
+      const TaskConstMeta(debugName: "MiscordClient_set_default_notify_level", argNames: ["that", "direct", "level"]);
 
   @override
   Future<void> crateApiClientMiscordClientSetNotifyKeywords({
@@ -5310,17 +3902,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_list_String(keywords, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 104,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 106, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientSetNotifyKeywordsConstMeta,
         argValues: [that, keywords],
         apiImpl: this,
@@ -5329,10 +3913,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientSetNotifyKeywordsConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_set_notify_keywords",
-        argNames: ["that", "keywords"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_set_notify_keywords", argNames: ["that", "keywords"]);
 
   @override
   Future<void> crateApiClientMiscordClientSetNotifyLevel({
@@ -5350,17 +3931,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(roomId, serializer);
           sse_encode_notify_level(level, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 105,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 107, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientSetNotifyLevelConstMeta,
         argValues: [that, roomId, level],
         apiImpl: this,
@@ -5369,10 +3942,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientSetNotifyLevelConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_set_notify_level",
-        argNames: ["that", "roomId", "level"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_set_notify_level", argNames: ["that", "roomId", "level"]);
 
   @override
   Future<void> crateApiClientMiscordClientSetOwnLinkPreviews({
@@ -5390,17 +3960,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(roomId, serializer);
           sse_encode_opt_box_autoadd_bool(enabled, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 106,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 108, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientSetOwnLinkPreviewsConstMeta,
         argValues: [that, roomId, enabled],
         apiImpl: this,
@@ -5409,16 +3971,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientSetOwnLinkPreviewsConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_set_own_link_previews",
-        argNames: ["that", "roomId", "enabled"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_set_own_link_previews", argNames: ["that", "roomId", "enabled"]);
 
   @override
-  void crateApiClientMiscordClientSetPersonVolume({
-    required MiscordClient that,
-    required PersonVolume person,
-  }) {
+  void crateApiClientMiscordClientSetPersonVolume({required MiscordClient that, required PersonVolume person}) {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
@@ -5428,16 +3984,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_box_autoadd_person_volume(person, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 107,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 109)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiClientMiscordClientSetPersonVolumeConstMeta,
         argValues: [that, person],
         apiImpl: this,
@@ -5446,10 +3995,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientSetPersonVolumeConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_set_person_volume",
-        argNames: ["that", "person"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_set_person_volume", argNames: ["that", "person"]);
 
   @override
   Future<void> crateApiClientMiscordClientSetPinned({
@@ -5469,17 +4015,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(roomId, serializer);
           sse_encode_String(eventId, serializer);
           sse_encode_bool(pinned, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 108,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 110, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientSetPinnedConstMeta,
         argValues: [that, roomId, eventId, pinned],
         apiImpl: this,
@@ -5488,10 +4026,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientSetPinnedConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_set_pinned",
-        argNames: ["that", "roomId", "eventId", "pinned"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_set_pinned", argNames: ["that", "roomId", "eventId", "pinned"]);
 
   @override
   Future<void> crateApiClientMiscordClientSetPresenceStatus({
@@ -5507,17 +4042,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_presence_status(status, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 109,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 111, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientSetPresenceStatusConstMeta,
         argValues: [that, status],
         apiImpl: this,
@@ -5526,16 +4053,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientSetPresenceStatusConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_set_presence_status",
-        argNames: ["that", "status"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_set_presence_status", argNames: ["that", "status"]);
 
   @override
-  void crateApiClientMiscordClientSetPrivacy({
-    required MiscordClient that,
-    required PrivacySettings settings,
-  }) {
+  void crateApiClientMiscordClientSetPrivacy({required MiscordClient that, required PrivacySettings settings}) {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
@@ -5545,16 +4066,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_box_autoadd_privacy_settings(settings, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 110,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 112)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientSetPrivacyConstMeta,
         argValues: [that, settings],
         apiImpl: this,
@@ -5563,10 +4077,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientSetPrivacyConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_set_privacy",
-        argNames: ["that", "settings"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_set_privacy", argNames: ["that", "settings"]);
 
   @override
   Future<void> crateApiClientMiscordClientSetPrivate({
@@ -5588,17 +4099,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(roomId, serializer);
           sse_encode_bool(private, serializer);
           sse_encode_list_String(roles, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 111,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 113, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientSetPrivateConstMeta,
         argValues: [that, serverId, roomId, private, roles],
         apiImpl: this,
@@ -5606,11 +4109,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
   }
 
-  TaskConstMeta get kCrateApiClientMiscordClientSetPrivateConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_set_private",
-        argNames: ["that", "serverId", "roomId", "private", "roles"],
-      );
+  TaskConstMeta get kCrateApiClientMiscordClientSetPrivateConstMeta => const TaskConstMeta(
+    debugName: "MiscordClient_set_private",
+    argNames: ["that", "serverId", "roomId", "private", "roles"],
+  );
 
   @override
   Future<void> crateApiClientMiscordClientSetProfileImage({
@@ -5630,17 +4132,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_profile_image(which, serializer);
           sse_encode_opt_list_prim_u_8_strict(data, serializer);
           sse_encode_String(filename, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 112,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 114, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientSetProfileImageConstMeta,
         argValues: [that, which, data, filename],
         apiImpl: this,
@@ -5648,11 +4142,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
   }
 
-  TaskConstMeta get kCrateApiClientMiscordClientSetProfileImageConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_set_profile_image",
-        argNames: ["that", "which", "data", "filename"],
-      );
+  TaskConstMeta get kCrateApiClientMiscordClientSetProfileImageConstMeta => const TaskConstMeta(
+    debugName: "MiscordClient_set_profile_image",
+    argNames: ["that", "which", "data", "filename"],
+  );
 
   @override
   Future<void> crateApiClientMiscordClientSetPusher({
@@ -5672,17 +4165,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(pushkey, serializer);
           sse_encode_String(gatewayUrl, serializer);
           sse_encode_String(deviceName, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 113,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 115, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientSetPusherConstMeta,
         argValues: [that, pushkey, gatewayUrl, deviceName],
         apiImpl: this,
@@ -5690,11 +4175,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
   }
 
-  TaskConstMeta get kCrateApiClientMiscordClientSetPusherConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_set_pusher",
-        argNames: ["that", "pushkey", "gatewayUrl", "deviceName"],
-      );
+  TaskConstMeta get kCrateApiClientMiscordClientSetPusherConstMeta => const TaskConstMeta(
+    debugName: "MiscordClient_set_pusher",
+    argNames: ["that", "pushkey", "gatewayUrl", "deviceName"],
+  );
 
   @override
   Future<void> crateApiClientMiscordClientSetRoleMembers({
@@ -5716,17 +4200,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(roleId, serializer);
           sse_encode_list_String(userIds, serializer);
           sse_encode_bool(has, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 114,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 116, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientSetRoleMembersConstMeta,
         argValues: [that, serverId, roleId, userIds, has],
         apiImpl: this,
@@ -5734,11 +4210,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
   }
 
-  TaskConstMeta get kCrateApiClientMiscordClientSetRoleMembersConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_set_role_members",
-        argNames: ["that", "serverId", "roleId", "userIds", "has"],
-      );
+  TaskConstMeta get kCrateApiClientMiscordClientSetRoleMembersConstMeta => const TaskConstMeta(
+    debugName: "MiscordClient_set_role_members",
+    argNames: ["that", "serverId", "roleId", "userIds", "has"],
+  );
 
   @override
   Future<void> crateApiClientMiscordClientSetRoleMentionable({
@@ -5758,17 +4233,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(serverId, serializer);
           sse_encode_String(roleId, serializer);
           sse_encode_bool(mentionable, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 115,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 117, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientSetRoleMentionableConstMeta,
         argValues: [that, serverId, roleId, mentionable],
         apiImpl: this,
@@ -5776,11 +4243,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
   }
 
-  TaskConstMeta get kCrateApiClientMiscordClientSetRoleMentionableConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_set_role_mentionable",
-        argNames: ["that", "serverId", "roleId", "mentionable"],
-      );
+  TaskConstMeta get kCrateApiClientMiscordClientSetRoleMentionableConstMeta => const TaskConstMeta(
+    debugName: "MiscordClient_set_role_mentionable",
+    argNames: ["that", "serverId", "roleId", "mentionable"],
+  );
 
   @override
   Future<void> crateApiClientMiscordClientSetRoomIcon({
@@ -5800,17 +4266,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(roomId, serializer);
           sse_encode_opt_list_prim_u_8_strict(data, serializer);
           sse_encode_String(filename, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 116,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 118, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientSetRoomIconConstMeta,
         argValues: [that, roomId, data, filename],
         apiImpl: this,
@@ -5819,10 +4277,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientSetRoomIconConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_set_room_icon",
-        argNames: ["that", "roomId", "data", "filename"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_set_room_icon", argNames: ["that", "roomId", "data", "filename"]);
 
   @override
   Future<void> crateApiClientMiscordClientSetRoomLinkPreviews({
@@ -5840,17 +4295,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(roomId, serializer);
           sse_encode_bool(enabled, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 117,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 119, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientSetRoomLinkPreviewsConstMeta,
         argValues: [that, roomId, enabled],
         apiImpl: this,
@@ -5859,16 +4306,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientSetRoomLinkPreviewsConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_set_room_link_previews",
-        argNames: ["that", "roomId", "enabled"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_set_room_link_previews", argNames: ["that", "roomId", "enabled"]);
 
   @override
-  Future<void> crateApiClientMiscordClientSetScreen({
-    required MiscordClient that,
-    required bool sharing,
-  }) {
+  Future<void> crateApiClientMiscordClientSetScreen({required MiscordClient that, required bool sharing}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -5878,17 +4319,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_bool(sharing, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 118,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 120, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientSetScreenConstMeta,
         argValues: [that, sharing],
         apiImpl: this,
@@ -5897,16 +4330,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientSetScreenConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_set_screen",
-        argNames: ["that", "sharing"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_set_screen", argNames: ["that", "sharing"]);
 
   @override
-  Future<void> crateApiClientMiscordClientSetScreenSound({
-    required MiscordClient that,
-    required ScreenSound sound,
-  }) {
+  Future<void> crateApiClientMiscordClientSetScreenSound({required MiscordClient that, required ScreenSound sound}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -5916,17 +4343,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_box_autoadd_screen_sound(sound, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 119,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 121, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientSetScreenSoundConstMeta,
         argValues: [that, sound],
         apiImpl: this,
@@ -5935,10 +4354,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientSetScreenSoundConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_set_screen_sound",
-        argNames: ["that", "sound"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_set_screen_sound", argNames: ["that", "sound"]);
 
   @override
   Future<void> crateApiClientMiscordClientSetServerAccent({
@@ -5956,17 +4372,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(serverId, serializer);
           sse_encode_opt_String(color, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 120,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 122, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientSetServerAccentConstMeta,
         argValues: [that, serverId, color],
         apiImpl: this,
@@ -5975,10 +4383,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientSetServerAccentConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_set_server_accent",
-        argNames: ["that", "serverId", "color"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_set_server_accent", argNames: ["that", "serverId", "color"]);
 
   @override
   Future<void> crateApiClientMiscordClientSetServerAccess({
@@ -5996,17 +4401,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(serverId, serializer);
           sse_encode_server_access(access, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 121,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 123, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientSetServerAccessConstMeta,
         argValues: [that, serverId, access],
         apiImpl: this,
@@ -6015,10 +4412,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientSetServerAccessConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_set_server_access",
-        argNames: ["that", "serverId", "access"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_set_server_access", argNames: ["that", "serverId", "access"]);
 
   @override
   Future<void> crateApiClientMiscordClientSetServerBanner({
@@ -6038,17 +4432,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(serverId, serializer);
           sse_encode_opt_list_prim_u_8_strict(data, serializer);
           sse_encode_String(filename, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 122,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 124, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientSetServerBannerConstMeta,
         argValues: [that, serverId, data, filename],
         apiImpl: this,
@@ -6056,11 +4442,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
   }
 
-  TaskConstMeta get kCrateApiClientMiscordClientSetServerBannerConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_set_server_banner",
-        argNames: ["that", "serverId", "data", "filename"],
-      );
+  TaskConstMeta get kCrateApiClientMiscordClientSetServerBannerConstMeta => const TaskConstMeta(
+    debugName: "MiscordClient_set_server_banner",
+    argNames: ["that", "serverId", "data", "filename"],
+  );
 
   @override
   Future<void> crateApiClientMiscordClientSetServerDefaultNotify({
@@ -6078,17 +4463,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(serverId, serializer);
           sse_encode_opt_box_autoadd_notify_level(level, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 123,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 125, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientSetServerDefaultNotifyConstMeta,
         argValues: [that, serverId, level],
         apiImpl: this,
@@ -6096,12 +4473,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
   }
 
-  TaskConstMeta
-  get kCrateApiClientMiscordClientSetServerDefaultNotifyConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_set_server_default_notify",
-        argNames: ["that", "serverId", "level"],
-      );
+  TaskConstMeta get kCrateApiClientMiscordClientSetServerDefaultNotifyConstMeta => const TaskConstMeta(
+    debugName: "MiscordClient_set_server_default_notify",
+    argNames: ["that", "serverId", "level"],
+  );
 
   @override
   Future<void> crateApiClientMiscordClientSetServerListed({
@@ -6119,17 +4494,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(serverId, serializer);
           sse_encode_bool(listed, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 124,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 126, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientSetServerListedConstMeta,
         argValues: [that, serverId, listed],
         apiImpl: this,
@@ -6138,10 +4505,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientSetServerListedConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_set_server_listed",
-        argNames: ["that", "serverId", "listed"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_set_server_listed", argNames: ["that", "serverId", "listed"]);
 
   @override
   Future<void> crateApiClientMiscordClientSetServerNameColor({
@@ -6159,17 +4523,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(spaceId, serializer);
           sse_encode_opt_box_autoadd_name_color(color, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 125,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 127, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientSetServerNameColorConstMeta,
         argValues: [that, spaceId, color],
         apiImpl: this,
@@ -6178,10 +4534,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientSetServerNameColorConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_set_server_name_color",
-        argNames: ["that", "spaceId", "color"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_set_server_name_color", argNames: ["that", "spaceId", "color"]);
 
   @override
   Future<void> crateApiClientMiscordClientSetServerNotifyLevel({
@@ -6199,17 +4552,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(spaceId, serializer);
           sse_encode_notify_level(level, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 126,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 128, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientSetServerNotifyLevelConstMeta,
         argValues: [that, spaceId, level],
         apiImpl: this,
@@ -6218,10 +4563,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientSetServerNotifyLevelConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_set_server_notify_level",
-        argNames: ["that", "spaceId", "level"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_set_server_notify_level", argNames: ["that", "spaceId", "level"]);
 
   @override
   Future<void> crateApiClientMiscordClientSetServerProfile({
@@ -6239,17 +4581,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(spaceId, serializer);
           sse_encode_box_autoadd_server_profile(profile, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 127,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 129, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientSetServerProfileConstMeta,
         argValues: [that, spaceId, profile],
         apiImpl: this,
@@ -6258,10 +4592,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientSetServerProfileConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_set_server_profile",
-        argNames: ["that", "spaceId", "profile"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_set_server_profile", argNames: ["that", "spaceId", "profile"]);
 
   @override
   Future<void> crateApiClientMiscordClientSetServerTag({
@@ -6279,17 +4610,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(serverId, serializer);
           sse_encode_opt_box_autoadd_server_tag(tag, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 128,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 130, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientSetServerTagConstMeta,
         argValues: [that, serverId, tag],
         apiImpl: this,
@@ -6298,10 +4621,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientSetServerTagConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_set_server_tag",
-        argNames: ["that", "serverId", "tag"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_set_server_tag", argNames: ["that", "serverId", "tag"]);
 
   @override
   Future<void> crateApiClientMiscordClientSetSlowMode({
@@ -6319,17 +4639,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(roomId, serializer);
           sse_encode_u_32(seconds, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 129,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 131, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientSetSlowModeConstMeta,
         argValues: [that, roomId, seconds],
         apiImpl: this,
@@ -6338,10 +4650,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientSetSlowModeConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_set_slow_mode",
-        argNames: ["that", "roomId", "seconds"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_set_slow_mode", argNames: ["that", "roomId", "seconds"]);
 
   @override
   Future<void> crateApiClientMiscordClientSetTopic({
@@ -6359,17 +4668,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(roomId, serializer);
           sse_encode_String(topic, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 130,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 132, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientSetTopicConstMeta,
         argValues: [that, roomId, topic],
         apiImpl: this,
@@ -6378,10 +4679,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientSetTopicConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_set_topic",
-        argNames: ["that", "roomId", "topic"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_set_topic", argNames: ["that", "roomId", "topic"]);
 
   @override
   Future<void> crateApiClientMiscordClientSetWelcomeChannel({
@@ -6399,17 +4697,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(serverId, serializer);
           sse_encode_opt_String(channelId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 131,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 133, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientSetWelcomeChannelConstMeta,
         argValues: [that, serverId, channelId],
         apiImpl: this,
@@ -6418,10 +4708,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientSetWelcomeChannelConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_set_welcome_channel",
-        argNames: ["that", "serverId", "channelId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_set_welcome_channel", argNames: ["that", "serverId", "channelId"]);
 
   @override
   Stream<VideoSize> crateApiClientMiscordClientShowVideo({
@@ -6441,16 +4728,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_u_64(view, serializer);
           sse_encode_String(trackSid, serializer);
           sse_encode_StreamSink_video_size_Sse(sizes, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 132,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 134)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiClientMiscordClientShowVideoConstMeta,
         argValues: [that, view, trackSid, sizes],
         apiImpl: this,
@@ -6460,10 +4740,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientShowVideoConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_show_video",
-        argNames: ["that", "view", "trackSid", "sizes"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_show_video", argNames: ["that", "view", "trackSid", "sizes"]);
 
   @override
   Future<SignOut> crateApiClientMiscordClientSignOutDevices({
@@ -6481,17 +4758,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_list_String(deviceIds, serializer);
           sse_encode_opt_String(password, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 133,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 135, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_sign_out,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_sign_out, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientSignOutDevicesConstMeta,
         argValues: [that, deviceIds, password],
         apiImpl: this,
@@ -6500,15 +4769,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientSignOutDevicesConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_sign_out_devices",
-        argNames: ["that", "deviceIds", "password"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_sign_out_devices", argNames: ["that", "deviceIds", "password"]);
 
   @override
-  bool crateApiClientMiscordClientSignedInWithPassword({
-    required MiscordClient that,
-  }) {
+  bool crateApiClientMiscordClientSignedInWithPassword({required MiscordClient that}) {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
@@ -6517,16 +4781,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 134,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 136)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_bool,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_bool, decodeErrorData: null),
         constMeta: kCrateApiClientMiscordClientSignedInWithPasswordConstMeta,
         argValues: [that],
         apiImpl: this,
@@ -6535,16 +4792,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientSignedInWithPasswordConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_signed_in_with_password",
-        argNames: ["that"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_signed_in_with_password", argNames: ["that"]);
 
   @override
-  Future<String> crateApiClientMiscordClientStartDm({
-    required MiscordClient that,
-    required List<String> userIds,
-  }) {
+  Future<String> crateApiClientMiscordClientStartDm({required MiscordClient that, required List<String> userIds}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -6554,17 +4805,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_list_String(userIds, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 135,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 137, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_String,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_String, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientStartDmConstMeta,
         argValues: [that, userIds],
         apiImpl: this,
@@ -6573,15 +4816,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientStartDmConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_start_dm",
-        argNames: ["that", "userIds"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_start_dm", argNames: ["that", "userIds"]);
 
   @override
-  Stream<SyncStatus> crateApiClientMiscordClientStartSync({
-    required MiscordClient that,
-  }) {
+  Stream<SyncStatus> crateApiClientMiscordClientStartSync({required MiscordClient that}) {
     final status = RustStreamSink<SyncStatus>();
     handler.executeSync(
       SyncTask(
@@ -6592,16 +4830,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_StreamSink_sync_status_Sse(status, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 136,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 138)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiClientMiscordClientStartSyncConstMeta,
         argValues: [that, status],
         apiImpl: this,
@@ -6611,10 +4842,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientStartSyncConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_start_sync",
-        argNames: ["that", "status"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_start_sync", argNames: ["that", "status"]);
 
   @override
   Future<StreamSource?> crateApiClientMiscordClientStreamAttachment({
@@ -6630,12 +4858,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(sourceJson, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 137,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 139, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_opt_box_autoadd_stream_source,
@@ -6649,10 +4872,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientStreamAttachmentConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_stream_attachment",
-        argNames: ["that", "sourceJson"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_stream_attachment", argNames: ["that", "sourceJson"]);
 
   @override
   Future<Uint8List> crateApiClientMiscordClientThumbnail({
@@ -6672,12 +4892,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(mxc, serializer);
           sse_encode_u_32(size, serializer);
           sse_encode_bool(animated, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 138,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 140, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_list_prim_u_8_strict,
@@ -6691,10 +4906,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientThumbnailConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_thumbnail",
-        argNames: ["that", "mxc", "size", "animated"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_thumbnail", argNames: ["that", "mxc", "size", "animated"]);
 
   @override
   Future<void> crateApiClientMiscordClientTimeoutMember({
@@ -6716,17 +4928,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(userId, serializer);
           sse_encode_u_32(minutes, serializer);
           sse_encode_opt_String(reason, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 139,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 141, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientTimeoutMemberConstMeta,
         argValues: [that, serverId, userId, minutes, reason],
         apiImpl: this,
@@ -6734,17 +4938,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
   }
 
-  TaskConstMeta get kCrateApiClientMiscordClientTimeoutMemberConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_timeout_member",
-        argNames: ["that", "serverId", "userId", "minutes", "reason"],
-      );
+  TaskConstMeta get kCrateApiClientMiscordClientTimeoutMemberConstMeta => const TaskConstMeta(
+    debugName: "MiscordClient_timeout_member",
+    argNames: ["that", "serverId", "userId", "minutes", "reason"],
+  );
 
   @override
-  Future<void> crateApiClientMiscordClientTrackPresence({
-    required MiscordClient that,
-    required List<String> userIds,
-  }) {
+  Future<void> crateApiClientMiscordClientTrackPresence({required MiscordClient that, required List<String> userIds}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -6754,17 +4954,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_list_String(userIds, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 140,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 142, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiClientMiscordClientTrackPresenceConstMeta,
         argValues: [that, userIds],
         apiImpl: this,
@@ -6773,10 +4965,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientTrackPresenceConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_track_presence",
-        argNames: ["that", "userIds"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_track_presence", argNames: ["that", "userIds"]);
 
   @override
   Future<void> crateApiClientMiscordClientUnbanMember({
@@ -6794,17 +4983,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(serverId, serializer);
           sse_encode_String(userId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 141,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 143, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientUnbanMemberConstMeta,
         argValues: [that, serverId, userId],
         apiImpl: this,
@@ -6813,10 +4994,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientUnbanMemberConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_unban_member",
-        argNames: ["that", "serverId", "userId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_unban_member", argNames: ["that", "serverId", "userId"]);
 
   @override
   Future<String> crateApiClientMiscordClientUploadPicture({
@@ -6834,17 +5012,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_list_prim_u_8_loose(data, serializer);
           sse_encode_String(filename, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 142,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 144, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_String,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_String, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientUploadPictureConstMeta,
         argValues: [that, data, filename],
         apiImpl: this,
@@ -6853,16 +5023,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientUploadPictureConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_upload_picture",
-        argNames: ["that", "data", "filename"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_upload_picture", argNames: ["that", "data", "filename"]);
 
   @override
-  Future<UserCard> crateApiClientMiscordClientUserCard({
-    required MiscordClient that,
-    required String userId,
-  }) {
+  Future<UserCard> crateApiClientMiscordClientUserCard({required MiscordClient that, required String userId}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -6872,17 +5036,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(userId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 143,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 145, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_user_card,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_user_card, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientUserCardConstMeta,
         argValues: [that, userId],
         apiImpl: this,
@@ -6891,10 +5047,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientUserCardConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_user_card",
-        argNames: ["that", "userId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_user_card", argNames: ["that", "userId"]);
 
   @override
   Future<UserCard> crateApiClientMiscordClientUserCardIn({
@@ -6912,17 +5065,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(userId, serializer);
           sse_encode_String(serverId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 144,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 146, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_user_card,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_user_card, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientUserCardInConstMeta,
         argValues: [that, userId, serverId],
         apiImpl: this,
@@ -6931,10 +5076,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientUserCardInConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_user_card_in",
-        argNames: ["that", "userId", "serverId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_user_card_in", argNames: ["that", "userId", "serverId"]);
 
   @override
   String? crateApiClientMiscordClientUserId({required MiscordClient that}) {
@@ -6946,16 +5088,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 145,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 147)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_opt_String,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_opt_String, decodeErrorData: null),
         constMeta: kCrateApiClientMiscordClientUserIdConstMeta,
         argValues: [that],
         apiImpl: this,
@@ -6964,16 +5099,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientUserIdConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_user_id",
-        argNames: ["that"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_user_id", argNames: ["that"]);
 
   @override
-  Future<bool?> crateApiClientMiscordClientUserVerified({
-    required MiscordClient that,
-    required String userId,
-  }) {
+  Future<bool?> crateApiClientMiscordClientUserVerified({required MiscordClient that, required String userId}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -6983,12 +5112,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(userId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 146,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 148, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_opt_box_autoadd_bool,
@@ -7002,10 +5126,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientUserVerifiedConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_user_verified",
-        argNames: ["that", "userId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_user_verified", argNames: ["that", "userId"]);
 
   @override
   Future<SessionVerification> crateApiClientMiscordClientVerifySession({
@@ -7021,12 +5142,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(deviceId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 147,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 149, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -7041,15 +5157,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientVerifySessionConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_verify_session",
-        argNames: ["that", "deviceId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_verify_session", argNames: ["that", "deviceId"]);
 
   @override
-  Future<SessionVerification> crateApiClientMiscordClientVerifyThisSession({
-    required MiscordClient that,
-  }) {
+  Future<SessionVerification> crateApiClientMiscordClientVerifyThisSession({required MiscordClient that}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -7058,12 +5169,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 148,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 150, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -7078,10 +5184,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientVerifyThisSessionConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_verify_this_session",
-        argNames: ["that"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_verify_this_session", argNames: ["that"]);
 
   @override
   Future<SessionVerification> crateApiClientMiscordClientVerifyUser({
@@ -7097,12 +5200,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(userId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 149,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 151, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -7117,15 +5215,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientVerifyUserConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_verify_user",
-        argNames: ["that", "userId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_verify_user", argNames: ["that", "userId"]);
 
   @override
-  Stream<List<RoomCall>> crateApiClientMiscordClientWatchCallSpeakers({
-    required MiscordClient that,
-  }) {
+  Stream<List<RoomCall>> crateApiClientMiscordClientWatchCallSpeakers({required MiscordClient that}) {
     final sink = RustStreamSink<List<RoomCall>>();
     handler.executeSync(
       SyncTask(
@@ -7136,16 +5229,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_StreamSink_list_room_call_Sse(sink, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 150,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 152)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiClientMiscordClientWatchCallSpeakersConstMeta,
         argValues: [that, sink],
         apiImpl: this,
@@ -7155,15 +5241,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientWatchCallSpeakersConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_watch_call_speakers",
-        argNames: ["that", "sink"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_watch_call_speakers", argNames: ["that", "sink"]);
 
   @override
-  Stream<List<RoomCall>> crateApiClientMiscordClientWatchCalls({
-    required MiscordClient that,
-  }) {
+  Stream<List<RoomCall>> crateApiClientMiscordClientWatchCalls({required MiscordClient that}) {
     final sink = RustStreamSink<List<RoomCall>>();
     handler.executeSync(
       SyncTask(
@@ -7174,16 +5255,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_StreamSink_list_room_call_Sse(sink, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 151,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 153)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiClientMiscordClientWatchCallsConstMeta,
         argValues: [that, sink],
         apiImpl: this,
@@ -7193,15 +5267,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientWatchCallsConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_watch_calls",
-        argNames: ["that", "sink"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_watch_calls", argNames: ["that", "sink"]);
 
   @override
-  Stream<List<NewSession>> crateApiClientMiscordClientWatchNewSessions({
-    required MiscordClient that,
-  }) {
+  Stream<List<NewSession>> crateApiClientMiscordClientWatchNewSessions({required MiscordClient that}) {
     final sink = RustStreamSink<List<NewSession>>();
     handler.executeSync(
       SyncTask(
@@ -7212,16 +5281,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_StreamSink_list_new_session_Sse(sink, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 152,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 154)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiClientMiscordClientWatchNewSessionsConstMeta,
         argValues: [that, sink],
         apiImpl: this,
@@ -7231,15 +5293,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientWatchNewSessionsConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_watch_new_sessions",
-        argNames: ["that", "sink"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_watch_new_sessions", argNames: ["that", "sink"]);
 
   @override
-  Stream<MessageNotification> crateApiClientMiscordClientWatchNotifications({
-    required MiscordClient that,
-  }) {
+  Stream<MessageNotification> crateApiClientMiscordClientWatchNotifications({required MiscordClient that}) {
     final sink = RustStreamSink<MessageNotification>();
     handler.executeSync(
       SyncTask(
@@ -7250,16 +5307,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_StreamSink_message_notification_Sse(sink, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 153,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 155)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiClientMiscordClientWatchNotificationsConstMeta,
         argValues: [that, sink],
         apiImpl: this,
@@ -7269,16 +5319,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientWatchNotificationsConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_watch_notifications",
-        argNames: ["that", "sink"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_watch_notifications", argNames: ["that", "sink"]);
 
   @override
-  Stream<List<String>> crateApiClientMiscordClientWatchPins({
-    required MiscordClient that,
-    required String roomId,
-  }) {
+  Stream<List<String>> crateApiClientMiscordClientWatchPins({required MiscordClient that, required String roomId}) {
     final sink = RustStreamSink<List<String>>();
     handler.executeSync(
       SyncTask(
@@ -7290,16 +5334,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(roomId, serializer);
           sse_encode_StreamSink_list_String_Sse(sink, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 154,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 156)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientWatchPinsConstMeta,
         argValues: [that, roomId, sink],
         apiImpl: this,
@@ -7309,15 +5346,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientWatchPinsConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_watch_pins",
-        argNames: ["that", "roomId", "sink"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_watch_pins", argNames: ["that", "roomId", "sink"]);
 
   @override
-  Stream<List<UserPresence>> crateApiClientMiscordClientWatchPresence({
-    required MiscordClient that,
-  }) {
+  Stream<List<UserPresence>> crateApiClientMiscordClientWatchPresence({required MiscordClient that}) {
     final sink = RustStreamSink<List<UserPresence>>();
     handler.executeSync(
       SyncTask(
@@ -7328,16 +5360,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_StreamSink_list_user_presence_Sse(sink, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 155,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 157)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiClientMiscordClientWatchPresenceConstMeta,
         argValues: [that, sink],
         apiImpl: this,
@@ -7347,15 +5372,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientWatchPresenceConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_watch_presence",
-        argNames: ["that", "sink"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_watch_presence", argNames: ["that", "sink"]);
 
   @override
-  Stream<List<IncomingCall>> crateApiClientMiscordClientWatchRings({
-    required MiscordClient that,
-  }) {
+  Stream<List<IncomingCall>> crateApiClientMiscordClientWatchRings({required MiscordClient that}) {
     final sink = RustStreamSink<List<IncomingCall>>();
     handler.executeSync(
       SyncTask(
@@ -7366,16 +5386,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_StreamSink_list_incoming_call_Sse(sink, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 156,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 158)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiClientMiscordClientWatchRingsConstMeta,
         argValues: [that, sink],
         apiImpl: this,
@@ -7385,15 +5398,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientWatchRingsConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_watch_rings",
-        argNames: ["that", "sink"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_watch_rings", argNames: ["that", "sink"]);
 
   @override
-  Stream<Security> crateApiClientMiscordClientWatchSecurity({
-    required MiscordClient that,
-  }) {
+  Stream<Security> crateApiClientMiscordClientWatchSecurity({required MiscordClient that}) {
     final sink = RustStreamSink<Security>();
     handler.executeSync(
       SyncTask(
@@ -7404,16 +5412,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_StreamSink_security_Sse(sink, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 157,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 159)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiClientMiscordClientWatchSecurityConstMeta,
         argValues: [that, sink],
         apiImpl: this,
@@ -7423,15 +5424,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientWatchSecurityConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_watch_security",
-        argNames: ["that", "sink"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_watch_security", argNames: ["that", "sink"]);
 
   @override
-  Stream<ServerList> crateApiClientMiscordClientWatchServers({
-    required MiscordClient that,
-  }) {
+  Stream<ServerList> crateApiClientMiscordClientWatchServers({required MiscordClient that}) {
     final sink = RustStreamSink<ServerList>();
     handler.executeSync(
       SyncTask(
@@ -7442,16 +5438,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_StreamSink_server_list_Sse(sink, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 158,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 160)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiClientMiscordClientWatchServersConstMeta,
         argValues: [that, sink],
         apiImpl: this,
@@ -7461,15 +5450,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientWatchServersConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_watch_servers",
-        argNames: ["that", "sink"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_watch_servers", argNames: ["that", "sink"]);
 
   @override
-  Stream<SessionEvent> crateApiClientMiscordClientWatchSession({
-    required MiscordClient that,
-  }) {
+  Stream<SessionEvent> crateApiClientMiscordClientWatchSession({required MiscordClient that}) {
     final sink = RustStreamSink<SessionEvent>();
     handler.executeSync(
       SyncTask(
@@ -7480,16 +5464,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_StreamSink_session_event_Sse(sink, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 159,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 161)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiClientMiscordClientWatchSessionConstMeta,
         argValues: [that, sink],
         apiImpl: this,
@@ -7499,15 +5476,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientWatchSessionConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_watch_session",
-        argNames: ["that", "sink"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_watch_session", argNames: ["that", "sink"]);
 
   @override
-  Stream<SuperReaction> crateApiClientMiscordClientWatchSuperReactions({
-    required MiscordClient that,
-  }) {
+  Stream<SuperReaction> crateApiClientMiscordClientWatchSuperReactions({required MiscordClient that}) {
     final sink = RustStreamSink<SuperReaction>();
     handler.executeSync(
       SyncTask(
@@ -7518,16 +5490,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_StreamSink_super_reaction_Sse(sink, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 160,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 162)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiClientMiscordClientWatchSuperReactionsConstMeta,
         argValues: [that, sink],
         apiImpl: this,
@@ -7537,16 +5502,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientWatchSuperReactionsConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_watch_super_reactions",
-        argNames: ["that", "sink"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_watch_super_reactions", argNames: ["that", "sink"]);
 
   @override
-  Stream<SessionVerification>
-  crateApiClientMiscordClientWatchVerificationRequests({
-    required MiscordClient that,
-  }) {
+  Stream<SessionVerification> crateApiClientMiscordClientWatchVerificationRequests({required MiscordClient that}) {
     final sink = RustStreamSink<SessionVerification>();
     handler.executeSync(
       SyncTask(
@@ -7560,18 +5519,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             sink,
             serializer,
           );
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 161,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 163)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
-        constMeta:
-            kCrateApiClientMiscordClientWatchVerificationRequestsConstMeta,
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
+        constMeta: kCrateApiClientMiscordClientWatchVerificationRequestsConstMeta,
         argValues: [that, sink],
         apiImpl: this,
       ),
@@ -7579,18 +5530,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return sink.stream;
   }
 
-  TaskConstMeta
-  get kCrateApiClientMiscordClientWatchVerificationRequestsConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_watch_verification_requests",
-        argNames: ["that", "sink"],
-      );
+  TaskConstMeta get kCrateApiClientMiscordClientWatchVerificationRequestsConstMeta =>
+      const TaskConstMeta(debugName: "MiscordClient_watch_verification_requests", argNames: ["that", "sink"]);
 
   @override
-  Future<void> crateApiClientMiscordClientWearServerTag({
-    required MiscordClient that,
-    String? serverId,
-  }) {
+  Future<void> crateApiClientMiscordClientWearServerTag({required MiscordClient that, String? serverId}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -7600,17 +5544,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_opt_String(serverId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 162,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 164, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientWearServerTagConstMeta,
         argValues: [that, serverId],
         apiImpl: this,
@@ -7619,15 +5555,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientWearServerTagConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_wear_server_tag",
-        argNames: ["that", "serverId"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_wear_server_tag", argNames: ["that", "serverId"]);
 
   @override
-  Future<List<WearableTag>> crateApiClientMiscordClientWearableTags({
-    required MiscordClient that,
-  }) {
+  Future<List<WearableTag>> crateApiClientMiscordClientWearableTags({required MiscordClient that}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -7636,17 +5567,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 163,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 165, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_list_wearable_tag,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_list_wearable_tag, decodeErrorData: null),
         constMeta: kCrateApiClientMiscordClientWearableTagsConstMeta,
         argValues: [that],
         apiImpl: this,
@@ -7655,10 +5578,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientMiscordClientWearableTagsConstMeta =>
-      const TaskConstMeta(
-        debugName: "MiscordClient_wearable_tags",
-        argNames: ["that"],
-      );
+      const TaskConstMeta(debugName: "MiscordClient_wearable_tags", argNames: ["that"]);
 
   @override
   Future<void> crateApiAuthPendingLoginCancel({required PendingLogin that}) {
@@ -7670,17 +5590,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 164,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 166, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiAuthPendingLoginCancelConstMeta,
         argValues: [that],
         apiImpl: this,
@@ -7692,10 +5604,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "PendingLogin_cancel", argNames: ["that"]);
 
   @override
-  Future<MiscordClient> crateApiAuthPendingLoginFinish({
-    required PendingLogin that,
-    String? redirect,
-  }) {
+  Future<MiscordClient> crateApiAuthPendingLoginFinish({required PendingLogin that, String? redirect}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -7705,12 +5614,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_opt_String(redirect, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 165,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 167, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -7725,10 +5629,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiAuthPendingLoginFinishConstMeta =>
-      const TaskConstMeta(
-        debugName: "PendingLogin_finish",
-        argNames: ["that", "redirect"],
-      );
+      const TaskConstMeta(debugName: "PendingLogin_finish", argNames: ["that", "redirect"]);
 
   @override
   String crateApiAuthPendingLoginUrl({required PendingLogin that}) {
@@ -7740,16 +5641,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 166,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 168)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_String,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_String, decodeErrorData: null),
         constMeta: kCrateApiAuthPendingLoginUrlConstMeta,
         argValues: [that],
         apiImpl: this,
@@ -7770,16 +5664,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 167,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 169)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiAuthPendingQrLoginCancelConstMeta,
         argValues: [that],
         apiImpl: this,
@@ -7788,15 +5675,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiAuthPendingQrLoginCancelConstMeta =>
-      const TaskConstMeta(
-        debugName: "PendingQrLogin_cancel",
-        argNames: ["that"],
-      );
+      const TaskConstMeta(debugName: "PendingQrLogin_cancel", argNames: ["that"]);
 
   @override
-  MiscordClient? crateApiAuthPendingQrLoginClient({
-    required PendingQrLogin that,
-  }) {
+  MiscordClient? crateApiAuthPendingQrLoginClient({required PendingQrLogin that}) {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
@@ -7805,11 +5687,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 168,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 170)!;
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -7824,10 +5702,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiAuthPendingQrLoginClientConstMeta =>
-      const TaskConstMeta(
-        debugName: "PendingQrLogin_client",
-        argNames: ["that"],
-      );
+      const TaskConstMeta(debugName: "PendingQrLogin_client", argNames: ["that"]);
 
   @override
   Stream<QrStep> crateApiAuthPendingQrLoginRun({required PendingQrLogin that}) {
@@ -7841,16 +5716,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_StreamSink_qr_step_Sse(steps, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 169,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 171)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiAuthPendingQrLoginRunConstMeta,
         argValues: [that, steps],
         apiImpl: this,
@@ -7860,16 +5728,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiAuthPendingQrLoginRunConstMeta =>
-      const TaskConstMeta(
-        debugName: "PendingQrLogin_run",
-        argNames: ["that", "steps"],
-      );
+      const TaskConstMeta(debugName: "PendingQrLogin_run", argNames: ["that", "steps"]);
 
   @override
-  Future<void> crateApiAuthPendingQrLoginSendCheckCode({
-    required PendingQrLogin that,
-    required int code,
-  }) {
+  Future<void> crateApiAuthPendingQrLoginSendCheckCode({required PendingQrLogin that, required int code}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -7879,17 +5741,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_u_8(code, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 170,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 172, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiAuthPendingQrLoginSendCheckCodeConstMeta,
         argValues: [that, code],
         apiImpl: this,
@@ -7898,15 +5752,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiAuthPendingQrLoginSendCheckCodeConstMeta =>
-      const TaskConstMeta(
-        debugName: "PendingQrLogin_send_check_code",
-        argNames: ["that", "code"],
-      );
+      const TaskConstMeta(debugName: "PendingQrLogin_send_check_code", argNames: ["that", "code"]);
 
   @override
-  Future<bool> crateApiTimelineRoomTimelineBundledPreviewsAllowed({
-    required RoomTimeline that,
-  }) {
+  Future<bool> crateApiTimelineRoomTimelineBundledPreviewsAllowed({required RoomTimeline that}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -7915,17 +5764,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 171,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 173, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_bool,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_bool, decodeErrorData: null),
         constMeta: kCrateApiTimelineRoomTimelineBundledPreviewsAllowedConstMeta,
         argValues: [that],
         apiImpl: this,
@@ -7933,12 +5774,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
   }
 
-  TaskConstMeta
-  get kCrateApiTimelineRoomTimelineBundledPreviewsAllowedConstMeta =>
-      const TaskConstMeta(
-        debugName: "RoomTimeline_bundled_previews_allowed",
-        argNames: ["that"],
-      );
+  TaskConstMeta get kCrateApiTimelineRoomTimelineBundledPreviewsAllowedConstMeta =>
+      const TaskConstMeta(debugName: "RoomTimeline_bundled_previews_allowed", argNames: ["that"]);
 
   @override
   Future<void> crateApiTimelineRoomTimelineEdit({
@@ -7956,17 +5793,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_box_autoadd_item_id(item, serializer);
           sse_encode_box_autoadd_draft(draft, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 172,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 174, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiTimelineRoomTimelineEditConstMeta,
         argValues: [that, item, draft],
         apiImpl: this,
@@ -7975,16 +5804,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiTimelineRoomTimelineEditConstMeta =>
-      const TaskConstMeta(
-        debugName: "RoomTimeline_edit",
-        argNames: ["that", "item", "draft"],
-      );
+      const TaskConstMeta(debugName: "RoomTimeline_edit", argNames: ["that", "item", "draft"]);
 
   @override
-  Future<void> crateApiTimelineRoomTimelineFetchReply({
-    required RoomTimeline that,
-    required String eventId,
-  }) {
+  Future<void> crateApiTimelineRoomTimelineFetchReply({required RoomTimeline that, required String eventId}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -7994,17 +5817,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(eventId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 173,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 175, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiTimelineRoomTimelineFetchReplyConstMeta,
         argValues: [that, eventId],
         apiImpl: this,
@@ -8013,15 +5828,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiTimelineRoomTimelineFetchReplyConstMeta =>
-      const TaskConstMeta(
-        debugName: "RoomTimeline_fetch_reply",
-        argNames: ["that", "eventId"],
-      );
+      const TaskConstMeta(debugName: "RoomTimeline_fetch_reply", argNames: ["that", "eventId"]);
 
   @override
-  Future<void> crateApiTimelineRoomTimelineMarkRead({
-    required RoomTimeline that,
-  }) {
+  Future<void> crateApiTimelineRoomTimelineMarkRead({required RoomTimeline that}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -8030,17 +5840,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 174,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 176, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiTimelineRoomTimelineMarkReadConstMeta,
         argValues: [that],
         apiImpl: this,
@@ -8049,16 +5851,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiTimelineRoomTimelineMarkReadConstMeta =>
-      const TaskConstMeta(
-        debugName: "RoomTimeline_mark_read",
-        argNames: ["that"],
-      );
+      const TaskConstMeta(debugName: "RoomTimeline_mark_read", argNames: ["that"]);
 
   @override
-  Future<bool> crateApiTimelineRoomTimelinePaginateBack({
-    required RoomTimeline that,
-    required int count,
-  }) {
+  Future<bool> crateApiTimelineRoomTimelinePaginateBack({required RoomTimeline that, required int count}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -8068,17 +5864,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_u_16(count, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 175,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 177, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_bool,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_bool, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiTimelineRoomTimelinePaginateBackConstMeta,
         argValues: [that, count],
         apiImpl: this,
@@ -8087,16 +5875,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiTimelineRoomTimelinePaginateBackConstMeta =>
-      const TaskConstMeta(
-        debugName: "RoomTimeline_paginate_back",
-        argNames: ["that", "count"],
-      );
+      const TaskConstMeta(debugName: "RoomTimeline_paginate_back", argNames: ["that", "count"]);
 
   @override
-  Future<bool> crateApiTimelineRoomTimelinePaginateForward({
-    required RoomTimeline that,
-    required int count,
-  }) {
+  Future<bool> crateApiTimelineRoomTimelinePaginateForward({required RoomTimeline that, required int count}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -8106,17 +5888,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_u_16(count, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 176,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 178, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_bool,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_bool, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiTimelineRoomTimelinePaginateForwardConstMeta,
         argValues: [that, count],
         apiImpl: this,
@@ -8125,15 +5899,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiTimelineRoomTimelinePaginateForwardConstMeta =>
-      const TaskConstMeta(
-        debugName: "RoomTimeline_paginate_forward",
-        argNames: ["that", "count"],
-      );
+      const TaskConstMeta(debugName: "RoomTimeline_paginate_forward", argNames: ["that", "count"]);
 
   @override
-  Future<bool> crateApiTimelineRoomTimelinePreviewsAllowed({
-    required RoomTimeline that,
-  }) {
+  Future<bool> crateApiTimelineRoomTimelinePreviewsAllowed({required RoomTimeline that}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -8142,17 +5911,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 177,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 179, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_bool,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_bool, decodeErrorData: null),
         constMeta: kCrateApiTimelineRoomTimelinePreviewsAllowedConstMeta,
         argValues: [that],
         apiImpl: this,
@@ -8161,17 +5922,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiTimelineRoomTimelinePreviewsAllowedConstMeta =>
-      const TaskConstMeta(
-        debugName: "RoomTimeline_previews_allowed",
-        argNames: ["that"],
-      );
+      const TaskConstMeta(debugName: "RoomTimeline_previews_allowed", argNames: ["that"]);
 
   @override
-  Future<void> crateApiTimelineRoomTimelineRedact({
-    required RoomTimeline that,
-    required ItemId item,
-    String? reason,
-  }) {
+  Future<void> crateApiTimelineRoomTimelineRedact({required RoomTimeline that, required ItemId item, String? reason}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -8182,17 +5936,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_box_autoadd_item_id(item, serializer);
           sse_encode_opt_String(reason, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 178,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 180, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiTimelineRoomTimelineRedactConstMeta,
         argValues: [that, item, reason],
         apiImpl: this,
@@ -8201,16 +5947,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiTimelineRoomTimelineRedactConstMeta =>
-      const TaskConstMeta(
-        debugName: "RoomTimeline_redact",
-        argNames: ["that", "item", "reason"],
-      );
+      const TaskConstMeta(debugName: "RoomTimeline_redact", argNames: ["that", "item", "reason"]);
 
   @override
-  Future<void> crateApiTimelineRoomTimelineRemovePreviews({
-    required RoomTimeline that,
-    required ItemId item,
-  }) {
+  Future<void> crateApiTimelineRoomTimelineRemovePreviews({required RoomTimeline that, required ItemId item}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -8220,17 +5960,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_box_autoadd_item_id(item, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 179,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 181, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiTimelineRoomTimelineRemovePreviewsConstMeta,
         argValues: [that, item],
         apiImpl: this,
@@ -8239,17 +5971,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiTimelineRoomTimelineRemovePreviewsConstMeta =>
-      const TaskConstMeta(
-        debugName: "RoomTimeline_remove_previews",
-        argNames: ["that", "item"],
-      );
+      const TaskConstMeta(debugName: "RoomTimeline_remove_previews", argNames: ["that", "item"]);
 
   @override
-  Future<void> crateApiTimelineRoomTimelineReport({
-    required RoomTimeline that,
-    required ItemId item,
-    String? reason,
-  }) {
+  Future<void> crateApiTimelineRoomTimelineReport({required RoomTimeline that, required ItemId item, String? reason}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -8260,17 +5985,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_box_autoadd_item_id(item, serializer);
           sse_encode_opt_String(reason, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 180,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 182, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiTimelineRoomTimelineReportConstMeta,
         argValues: [that, item, reason],
         apiImpl: this,
@@ -8279,17 +5996,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiTimelineRoomTimelineReportConstMeta =>
-      const TaskConstMeta(
-        debugName: "RoomTimeline_report",
-        argNames: ["that", "item", "reason"],
-      );
+      const TaskConstMeta(debugName: "RoomTimeline_report", argNames: ["that", "item", "reason"]);
 
   @override
-  Future<void> crateApiTimelineRoomTimelineSend({
-    required RoomTimeline that,
-    required Draft draft,
-    String? replyTo,
-  }) {
+  Future<void> crateApiTimelineRoomTimelineSend({required RoomTimeline that, required Draft draft, String? replyTo}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -8300,17 +6010,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_box_autoadd_draft(draft, serializer);
           sse_encode_opt_String(replyTo, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 181,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 183, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiTimelineRoomTimelineSendConstMeta,
         argValues: [that, draft, replyTo],
         apiImpl: this,
@@ -8319,10 +6021,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiTimelineRoomTimelineSendConstMeta =>
-      const TaskConstMeta(
-        debugName: "RoomTimeline_send",
-        argNames: ["that", "draft", "replyTo"],
-      );
+      const TaskConstMeta(debugName: "RoomTimeline_send", argNames: ["that", "draft", "replyTo"]);
 
   @override
   Future<void> crateApiTimelineRoomTimelineSendBytes({
@@ -8346,17 +6045,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_opt_box_autoadd_draft(caption, serializer);
           sse_encode_opt_String(replyTo, serializer);
           sse_encode_box_autoadd_upload_options(options, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 182,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 184, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiTimelineRoomTimelineSendBytesConstMeta,
         argValues: [that, data, filename, caption, replyTo, options],
         apiImpl: this,
@@ -8364,11 +6055,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
   }
 
-  TaskConstMeta get kCrateApiTimelineRoomTimelineSendBytesConstMeta =>
-      const TaskConstMeta(
-        debugName: "RoomTimeline_send_bytes",
-        argNames: ["that", "data", "filename", "caption", "replyTo", "options"],
-      );
+  TaskConstMeta get kCrateApiTimelineRoomTimelineSendBytesConstMeta => const TaskConstMeta(
+    debugName: "RoomTimeline_send_bytes",
+    argNames: ["that", "data", "filename", "caption", "replyTo", "options"],
+  );
 
   @override
   Future<void> crateApiTimelineRoomTimelineSendFile({
@@ -8390,17 +6080,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_opt_box_autoadd_draft(caption, serializer);
           sse_encode_opt_String(replyTo, serializer);
           sse_encode_box_autoadd_upload_options(options, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 183,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 185, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiTimelineRoomTimelineSendFileConstMeta,
         argValues: [that, path, caption, replyTo, options],
         apiImpl: this,
@@ -8408,17 +6090,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
   }
 
-  TaskConstMeta get kCrateApiTimelineRoomTimelineSendFileConstMeta =>
-      const TaskConstMeta(
-        debugName: "RoomTimeline_send_file",
-        argNames: ["that", "path", "caption", "replyTo", "options"],
-      );
+  TaskConstMeta get kCrateApiTimelineRoomTimelineSendFileConstMeta => const TaskConstMeta(
+    debugName: "RoomTimeline_send_file",
+    argNames: ["that", "path", "caption", "replyTo", "options"],
+  );
 
   @override
-  Future<void> crateApiTimelineRoomTimelineSendSticker({
-    required RoomTimeline that,
-    required PackImage image,
-  }) {
+  Future<void> crateApiTimelineRoomTimelineSendSticker({required RoomTimeline that, required PackImage image}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -8428,17 +6106,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_box_autoadd_pack_image(image, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 184,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 186, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiTimelineRoomTimelineSendStickerConstMeta,
         argValues: [that, image],
         apiImpl: this,
@@ -8447,10 +6117,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiTimelineRoomTimelineSendStickerConstMeta =>
-      const TaskConstMeta(
-        debugName: "RoomTimeline_send_sticker",
-        argNames: ["that", "image"],
-      );
+      const TaskConstMeta(debugName: "RoomTimeline_send_sticker", argNames: ["that", "image"]);
 
   @override
   Future<void> crateApiTimelineRoomTimelineSendSuperReaction({
@@ -8468,17 +6135,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_box_autoadd_item_id(item, serializer);
           sse_encode_String(key, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 185,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 187, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiTimelineRoomTimelineSendSuperReactionConstMeta,
         argValues: [that, item, key],
         apiImpl: this,
@@ -8487,16 +6146,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiTimelineRoomTimelineSendSuperReactionConstMeta =>
-      const TaskConstMeta(
-        debugName: "RoomTimeline_send_super_reaction",
-        argNames: ["that", "item", "key"],
-      );
+      const TaskConstMeta(debugName: "RoomTimeline_send_super_reaction", argNames: ["that", "item", "key"]);
 
   @override
-  Future<void> crateApiTimelineRoomTimelineSetTyping({
-    required RoomTimeline that,
-    required bool typing,
-  }) {
+  Future<void> crateApiTimelineRoomTimelineSetTyping({required RoomTimeline that, required bool typing}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -8506,17 +6159,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_bool(typing, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 186,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 188, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiTimelineRoomTimelineSetTypingConstMeta,
         argValues: [that, typing],
         apiImpl: this,
@@ -8525,10 +6170,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiTimelineRoomTimelineSetTypingConstMeta =>
-      const TaskConstMeta(
-        debugName: "RoomTimeline_set_typing",
-        argNames: ["that", "typing"],
-      );
+      const TaskConstMeta(debugName: "RoomTimeline_set_typing", argNames: ["that", "typing"]);
 
   @override
   Future<void> crateApiTimelineRoomTimelineToggleReaction({
@@ -8546,17 +6188,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_box_autoadd_item_id(item, serializer);
           sse_encode_String(key, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 187,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 189, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiTimelineRoomTimelineToggleReactionConstMeta,
         argValues: [that, item, key],
         apiImpl: this,
@@ -8565,15 +6199,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiTimelineRoomTimelineToggleReactionConstMeta =>
-      const TaskConstMeta(
-        debugName: "RoomTimeline_toggle_reaction",
-        argNames: ["that", "item", "key"],
-      );
+      const TaskConstMeta(debugName: "RoomTimeline_toggle_reaction", argNames: ["that", "item", "key"]);
 
   @override
-  Stream<List<TimelineDiff>> crateApiTimelineRoomTimelineWatch({
-    required RoomTimeline that,
-  }) {
+  Stream<List<TimelineDiff>> crateApiTimelineRoomTimelineWatch({required RoomTimeline that}) {
     final sink = RustStreamSink<List<TimelineDiff>>();
     handler.executeSync(
       SyncTask(
@@ -8584,16 +6213,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_StreamSink_list_timeline_diff_Sse(sink, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 188,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 190)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiTimelineRoomTimelineWatchConstMeta,
         argValues: [that, sink],
         apiImpl: this,
@@ -8603,15 +6225,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiTimelineRoomTimelineWatchConstMeta =>
-      const TaskConstMeta(
-        debugName: "RoomTimeline_watch",
-        argNames: ["that", "sink"],
-      );
+      const TaskConstMeta(debugName: "RoomTimeline_watch", argNames: ["that", "sink"]);
 
   @override
-  Stream<List<String>> crateApiTimelineRoomTimelineWatchTyping({
-    required RoomTimeline that,
-  }) {
+  Stream<List<String>> crateApiTimelineRoomTimelineWatchTyping({required RoomTimeline that}) {
     final sink = RustStreamSink<List<String>>();
     handler.executeSync(
       SyncTask(
@@ -8622,16 +6239,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_StreamSink_list_String_Sse(sink, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 189,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 191)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiTimelineRoomTimelineWatchTypingConstMeta,
         argValues: [that, sink],
         apiImpl: this,
@@ -8641,15 +6251,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiTimelineRoomTimelineWatchTypingConstMeta =>
-      const TaskConstMeta(
-        debugName: "RoomTimeline_watch_typing",
-        argNames: ["that", "sink"],
-      );
+      const TaskConstMeta(debugName: "RoomTimeline_watch_typing", argNames: ["that", "sink"]);
 
   @override
-  Future<void> crateApiVerificationSessionVerificationAccept({
-    required SessionVerification that,
-  }) {
+  Future<void> crateApiVerificationSessionVerificationAccept({required SessionVerification that}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -8658,17 +6263,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 190,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 192, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiVerificationSessionVerificationAcceptConstMeta,
         argValues: [that],
         apiImpl: this,
@@ -8677,15 +6274,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiVerificationSessionVerificationAcceptConstMeta =>
-      const TaskConstMeta(
-        debugName: "SessionVerification_accept",
-        argNames: ["that"],
-      );
+      const TaskConstMeta(debugName: "SessionVerification_accept", argNames: ["that"]);
 
   @override
-  Future<void> crateApiVerificationSessionVerificationCancel({
-    required SessionVerification that,
-  }) {
+  Future<void> crateApiVerificationSessionVerificationCancel({required SessionVerification that}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -8694,17 +6286,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 191,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 193, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiVerificationSessionVerificationCancelConstMeta,
         argValues: [that],
         apiImpl: this,
@@ -8713,15 +6297,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiVerificationSessionVerificationCancelConstMeta =>
-      const TaskConstMeta(
-        debugName: "SessionVerification_cancel",
-        argNames: ["that"],
-      );
+      const TaskConstMeta(debugName: "SessionVerification_cancel", argNames: ["that"]);
 
   @override
-  Future<void> crateApiVerificationSessionVerificationConfirm({
-    required SessionVerification that,
-  }) {
+  Future<void> crateApiVerificationSessionVerificationConfirm({required SessionVerification that}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -8730,17 +6309,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 192,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 194, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiVerificationSessionVerificationConfirmConstMeta,
         argValues: [that],
         apiImpl: this,
@@ -8749,15 +6320,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiVerificationSessionVerificationConfirmConstMeta =>
-      const TaskConstMeta(
-        debugName: "SessionVerification_confirm",
-        argNames: ["that"],
-      );
+      const TaskConstMeta(debugName: "SessionVerification_confirm", argNames: ["that"]);
 
   @override
-  bool crateApiVerificationSessionVerificationIsSelfVerification({
-    required SessionVerification that,
-  }) {
+  bool crateApiVerificationSessionVerificationIsSelfVerification({required SessionVerification that}) {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
@@ -8766,35 +6332,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 193,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 195)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_bool,
-          decodeErrorData: null,
-        ),
-        constMeta:
-            kCrateApiVerificationSessionVerificationIsSelfVerificationConstMeta,
+        codec: SseCodec(decodeSuccessData: sse_decode_bool, decodeErrorData: null),
+        constMeta: kCrateApiVerificationSessionVerificationIsSelfVerificationConstMeta,
         argValues: [that],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta
-  get kCrateApiVerificationSessionVerificationIsSelfVerificationConstMeta =>
-      const TaskConstMeta(
-        debugName: "SessionVerification_is_self_verification",
-        argNames: ["that"],
-      );
+  TaskConstMeta get kCrateApiVerificationSessionVerificationIsSelfVerificationConstMeta =>
+      const TaskConstMeta(debugName: "SessionVerification_is_self_verification", argNames: ["that"]);
 
   @override
-  Future<void> crateApiVerificationSessionVerificationMismatch({
-    required SessionVerification that,
-  }) {
+  Future<void> crateApiVerificationSessionVerificationMismatch({required SessionVerification that}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -8803,17 +6355,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 194,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 196, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiVerificationSessionVerificationMismatchConstMeta,
         argValues: [that],
         apiImpl: this,
@@ -8822,15 +6366,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiVerificationSessionVerificationMismatchConstMeta =>
-      const TaskConstMeta(
-        debugName: "SessionVerification_mismatch",
-        argNames: ["that"],
-      );
+      const TaskConstMeta(debugName: "SessionVerification_mismatch", argNames: ["that"]);
 
   @override
-  String crateApiVerificationSessionVerificationOtherUser({
-    required SessionVerification that,
-  }) {
+  String crateApiVerificationSessionVerificationOtherUser({required SessionVerification that}) {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
@@ -8839,16 +6378,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 195,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 197)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_String,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_String, decodeErrorData: null),
         constMeta: kCrateApiVerificationSessionVerificationOtherUserConstMeta,
         argValues: [that],
         apiImpl: this,
@@ -8856,17 +6388,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
   }
 
-  TaskConstMeta
-  get kCrateApiVerificationSessionVerificationOtherUserConstMeta =>
-      const TaskConstMeta(
-        debugName: "SessionVerification_other_user",
-        argNames: ["that"],
-      );
+  TaskConstMeta get kCrateApiVerificationSessionVerificationOtherUserConstMeta =>
+      const TaskConstMeta(debugName: "SessionVerification_other_user", argNames: ["that"]);
 
   @override
-  Stream<VerificationStep> crateApiVerificationSessionVerificationSteps({
-    required SessionVerification that,
-  }) {
+  Stream<VerificationStep> crateApiVerificationSessionVerificationSteps({required SessionVerification that}) {
     final sink = RustStreamSink<VerificationStep>();
     handler.executeSync(
       SyncTask(
@@ -8877,16 +6403,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_StreamSink_verification_step_Sse(sink, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 196,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 198)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiVerificationSessionVerificationStepsConstMeta,
         argValues: [that, sink],
         apiImpl: this,
@@ -8896,10 +6415,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiVerificationSessionVerificationStepsConstMeta =>
-      const TaskConstMeta(
-        debugName: "SessionVerification_steps",
-        argNames: ["that", "sink"],
-      );
+      const TaskConstMeta(debugName: "SessionVerification_steps", argNames: ["that", "sink"]);
 
   @override
   Future<bool> crateApiTimelineThreadListPaginate({required ThreadList that}) {
@@ -8911,17 +6427,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 197,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 199, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_bool,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_bool, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiTimelineThreadListPaginateConstMeta,
         argValues: [that],
         apiImpl: this,
@@ -8933,9 +6441,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "ThreadList_paginate", argNames: ["that"]);
 
   @override
-  Stream<List<ThreadItem>> crateApiTimelineThreadListWatch({
-    required ThreadList that,
-  }) {
+  Stream<List<ThreadItem>> crateApiTimelineThreadListWatch({required ThreadList that}) {
     final sink = RustStreamSink<List<ThreadItem>>();
     handler.executeSync(
       SyncTask(
@@ -8946,16 +6452,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_StreamSink_list_thread_item_Sse(sink, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 198,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 200)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiTimelineThreadListWatchConstMeta,
         argValues: [that, sink],
         apiImpl: this,
@@ -8965,10 +6464,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiTimelineThreadListWatchConstMeta =>
-      const TaskConstMeta(
-        debugName: "ThreadList_watch",
-        argNames: ["that", "sink"],
-      );
+      const TaskConstMeta(debugName: "ThreadList_watch", argNames: ["that", "sink"]);
 
   @override
   Future<void> crateApiSpellingAddSpellingWords({required List<String> words}) {
@@ -8977,17 +6473,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_list_String(words, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 199,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 201, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiSpellingAddSpellingWordsConstMeta,
         argValues: [words],
         apiImpl: this,
@@ -9004,17 +6492,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 200,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 202, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_audio_devices,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_audio_devices, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiCallsAudioDevicesConstMeta,
         argValues: [],
         apiImpl: this,
@@ -9031,17 +6511,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 201,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 203, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_audio_devices,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_audio_devices, decodeErrorData: null),
         constMeta: kCrateApiCallsAudioDevicesDefaultConstMeta,
         argValues: [],
         apiImpl: this,
@@ -9053,25 +6525,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "audio_devices_default", argNames: []);
 
   @override
-  Future<String?> crateApiSpellingBestSpellingLanguage({
-    required String locale,
-  }) {
+  Future<String?> crateApiSpellingBestSpellingLanguage({required String locale}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(locale, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 202,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 204, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_opt_String,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_opt_String, decodeErrorData: null),
         constMeta: kCrateApiSpellingBestSpellingLanguageConstMeta,
         argValues: [locale],
         apiImpl: this,
@@ -9080,10 +6542,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiSpellingBestSpellingLanguageConstMeta =>
-      const TaskConstMeta(
-        debugName: "best_spelling_language",
-        argNames: ["locale"],
-      );
+      const TaskConstMeta(debugName: "best_spelling_language", argNames: ["locale"]);
 
   @override
   Future<List<CameraDevice>> crateApiCameraCameras() {
@@ -9091,17 +6550,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 203,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 205, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_list_camera_device,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_list_camera_device, decodeErrorData: null),
         constMeta: kCrateApiCameraCamerasConstMeta,
         argValues: [],
         apiImpl: this,
@@ -9109,8 +6560,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
   }
 
-  TaskConstMeta get kCrateApiCameraCamerasConstMeta =>
-      const TaskConstMeta(debugName: "cameras", argNames: []);
+  TaskConstMeta get kCrateApiCameraCamerasConstMeta => const TaskConstMeta(debugName: "cameras", argNames: []);
 
   @override
   Stream<ScreenEvent> crateApiScreenCaptureScreen() {
@@ -9120,16 +6570,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_StreamSink_screen_event_Sse(events, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 204,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 206)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiScreenCaptureScreenConstMeta,
         argValues: [events],
         apiImpl: this,
@@ -9154,17 +6597,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(text, serializer);
           sse_encode_String(language, serializer);
           sse_encode_bool(grammar, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 205,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 207, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_list_text_issue,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_list_text_issue, decodeErrorData: null),
         constMeta: kCrateApiSpellingCheckTextConstMeta,
         argValues: [text, language, grammar],
         apiImpl: this,
@@ -9172,10 +6607,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
   }
 
-  TaskConstMeta get kCrateApiSpellingCheckTextConstMeta => const TaskConstMeta(
-    debugName: "check_text",
-    argNames: ["text", "language", "grammar"],
-  );
+  TaskConstMeta get kCrateApiSpellingCheckTextConstMeta =>
+      const TaskConstMeta(debugName: "check_text", argNames: ["text", "language", "grammar"]);
 
   @override
   Future<Draft> crateApiTimelineTypesDraftDefault() {
@@ -9183,17 +6616,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 206,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 208, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_draft,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_draft, decodeErrorData: null),
         constMeta: kCrateApiTimelineTypesDraftDefaultConstMeta,
         argValues: [],
         apiImpl: this,
@@ -9211,17 +6636,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(dataDir, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 207,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 209, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientForgetLocalDataConstMeta,
         argValues: [dataDir],
         apiImpl: this,
@@ -9230,10 +6647,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiClientForgetLocalDataConstMeta =>
-      const TaskConstMeta(
-        debugName: "forget_local_data",
-        argNames: ["dataDir"],
-      );
+      const TaskConstMeta(debugName: "forget_local_data", argNames: ["dataDir"]);
 
   @override
   Future<bool> crateApiSpellingGrammarAvailable() {
@@ -9241,17 +6655,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 208,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 210, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_bool,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_bool, decodeErrorData: null),
         constMeta: kCrateApiSpellingGrammarAvailableConstMeta,
         argValues: [],
         apiImpl: this,
@@ -9268,17 +6674,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 209,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 211, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiClientInitAppConstMeta,
         argValues: [],
         apiImpl: this,
@@ -9286,8 +6684,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
   }
 
-  TaskConstMeta get kCrateApiClientInitAppConstMeta =>
-      const TaskConstMeta(debugName: "init_app", argNames: []);
+  TaskConstMeta get kCrateApiClientInitAppConstMeta => const TaskConstMeta(debugName: "init_app", argNames: []);
 
   @override
   String? crateApiClientLogFilePath() {
@@ -9295,16 +6692,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 210,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 212)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_opt_String,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_opt_String, decodeErrorData: null),
         constMeta: kCrateApiClientLogFilePathConstMeta,
         argValues: [],
         apiImpl: this,
@@ -9332,12 +6722,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(username, serializer);
           sse_encode_String(password, serializer);
           sse_encode_opt_String(storePassphrase, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 211,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 213, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -9353,13 +6738,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiClientLoginConstMeta => const TaskConstMeta(
     debugName: "login",
-    argNames: [
-      "dataDir",
-      "homeserver",
-      "username",
-      "password",
-      "storePassphrase",
-    ],
+    argNames: ["dataDir", "homeserver", "username", "password", "storePassphrase"],
   );
 
   @override
@@ -9369,17 +6748,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(server, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 212,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 214, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_login_options,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_login_options, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiAuthLoginOptionsConstMeta,
         argValues: [server],
         apiImpl: this,
@@ -9400,17 +6771,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             client,
             serializer,
           );
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 213,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 215, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientLogoutConstMeta,
         argValues: [client],
         apiImpl: this,
@@ -9418,8 +6781,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
   }
 
-  TaskConstMeta get kCrateApiClientLogoutConstMeta =>
-      const TaskConstMeta(debugName: "logout", argNames: ["client"]);
+  TaskConstMeta get kCrateApiClientLogoutConstMeta => const TaskConstMeta(debugName: "logout", argNames: ["client"]);
 
   @override
   Future<NotifyLevel> crateApiTypesNotifyLevelDefault() {
@@ -9427,17 +6789,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 214,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 216, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_notify_level,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_notify_level, decodeErrorData: null),
         constMeta: kCrateApiTypesNotifyLevelDefaultConstMeta,
         argValues: [],
         apiImpl: this,
@@ -9455,16 +6809,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_bool(ringing, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 215,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 217)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiCallsPlayRingtoneConstMeta,
         argValues: [ringing],
         apiImpl: this,
@@ -9492,12 +6839,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(username, serializer);
           sse_encode_String(password, serializer);
           sse_encode_opt_String(storePassphrase, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 216,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 218, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -9513,13 +6855,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiAuthRegisterConstMeta => const TaskConstMeta(
     debugName: "register",
-    argNames: [
-      "dataDir",
-      "homeserver",
-      "username",
-      "password",
-      "storePassphrase",
-    ],
+    argNames: ["dataDir", "homeserver", "username", "password", "storePassphrase"],
   );
 
   @override
@@ -9529,17 +6865,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(server, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 217,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 219, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_registration,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_registration, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiAuthRegistrationConstMeta,
         argValues: [server],
         apiImpl: this,
@@ -9563,12 +6891,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(dataDir, serializer);
           sse_encode_String(sessionJson, serializer);
           sse_encode_opt_String(storePassphrase, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 218,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 220, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -9582,10 +6905,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
   }
 
-  TaskConstMeta get kCrateApiClientRestoreConstMeta => const TaskConstMeta(
-    debugName: "restore",
-    argNames: ["dataDir", "sessionJson", "storePassphrase"],
-  );
+  TaskConstMeta get kCrateApiClientRestoreConstMeta =>
+      const TaskConstMeta(debugName: "restore", argNames: ["dataDir", "sessionJson", "storePassphrase"]);
 
   @override
   Future<RoleMention> crateApiTimelineTypesRoleMentionDefault() {
@@ -9593,17 +6914,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 219,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 221, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_role_mention,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_role_mention, decodeErrorData: null),
         constMeta: kCrateApiTimelineTypesRoleMentionDefaultConstMeta,
         argValues: [],
         apiImpl: this,
@@ -9620,17 +6933,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 220,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 222, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_search_filters,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_search_filters, decodeErrorData: null),
         constMeta: kCrateApiSearchSearchFiltersDefaultConstMeta,
         argValues: [],
         apiImpl: this,
@@ -9647,17 +6952,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 221,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 223, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_server_list,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_server_list, decodeErrorData: null),
         constMeta: kCrateApiTypesServerListDefaultConstMeta,
         argValues: [],
         apiImpl: this,
@@ -9674,17 +6971,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 222,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 224, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_server_profile,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_server_profile, decodeErrorData: null),
         constMeta: kCrateApiTypesServerProfileDefaultConstMeta,
         argValues: [],
         apiImpl: this,
@@ -9702,16 +6991,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(dir, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 223,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 225)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiClientSetCacheDirConstMeta,
         argValues: [dir],
         apiImpl: this,
@@ -9729,16 +7011,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(dir, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 224,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 226)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiClientSetLogDirConstMeta,
         argValues: [dir],
         apiImpl: this,
@@ -9756,16 +7031,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_bool(talking, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 225,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 227)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiCallsSetPushToTalkConstMeta,
         argValues: [talking],
         apiImpl: this,
@@ -9785,16 +7053,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_u_64(view, serializer);
           sse_encode_StreamSink_video_size_Sse(sizes, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 226,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 228)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiCameraShowCameraConstMeta,
         argValues: [view, sizes],
         apiImpl: this,
@@ -9803,10 +7064,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return sizes.stream;
   }
 
-  TaskConstMeta get kCrateApiCameraShowCameraConstMeta => const TaskConstMeta(
-    debugName: "show_camera",
-    argNames: ["view", "sizes"],
-  );
+  TaskConstMeta get kCrateApiCameraShowCameraConstMeta =>
+      const TaskConstMeta(debugName: "show_camera", argNames: ["view", "sizes"]);
 
   @override
   Stream<VideoSize> crateApiScreenShowScreen({required BigInt view}) {
@@ -9817,16 +7076,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_u_64(view, serializer);
           sse_encode_StreamSink_video_size_Sse(sizes, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 227,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 229)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiScreenShowScreenConstMeta,
         argValues: [view, sizes],
         apiImpl: this,
@@ -9835,10 +7087,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return sizes.stream;
   }
 
-  TaskConstMeta get kCrateApiScreenShowScreenConstMeta => const TaskConstMeta(
-    debugName: "show_screen",
-    argNames: ["view", "sizes"],
-  );
+  TaskConstMeta get kCrateApiScreenShowScreenConstMeta =>
+      const TaskConstMeta(debugName: "show_screen", argNames: ["view", "sizes"]);
 
   @override
   Future<List<SoundApp>> crateApiScreenSoundApps() {
@@ -9846,17 +7096,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 228,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 230, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_list_sound_app,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_list_sound_app, decodeErrorData: null),
         constMeta: kCrateApiScreenSoundAppsConstMeta,
         argValues: [],
         apiImpl: this,
@@ -9864,8 +7106,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
   }
 
-  TaskConstMeta get kCrateApiScreenSoundAppsConstMeta =>
-      const TaskConstMeta(debugName: "sound_apps", argNames: []);
+  TaskConstMeta get kCrateApiScreenSoundAppsConstMeta => const TaskConstMeta(debugName: "sound_apps", argNames: []);
 
   @override
   Future<List<String>> crateApiSpellingSpellingLanguages() {
@@ -9873,17 +7114,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 229,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 231, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_list_String,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_list_String, decodeErrorData: null),
         constMeta: kCrateApiSpellingSpellingLanguagesConstMeta,
         argValues: [],
         apiImpl: this,
@@ -9901,17 +7134,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_opt_String(id, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 230,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 232, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiCameraStartCameraConstMeta,
         argValues: [id],
         apiImpl: this,
@@ -9937,12 +7162,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(homeserver, serializer);
           sse_encode_bool(create, serializer);
           sse_encode_opt_String(storePassphrase, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 231,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 233, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -9956,11 +7176,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
   }
 
-  TaskConstMeta get kCrateApiAuthStartOauthLoginConstMeta =>
-      const TaskConstMeta(
-        debugName: "start_oauth_login",
-        argNames: ["dataDir", "homeserver", "create", "storePassphrase"],
-      );
+  TaskConstMeta get kCrateApiAuthStartOauthLoginConstMeta => const TaskConstMeta(
+    debugName: "start_oauth_login",
+    argNames: ["dataDir", "homeserver", "create", "storePassphrase"],
+  );
 
   @override
   Future<PendingQrLogin> crateApiAuthStartQrLogin({
@@ -9975,12 +7194,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(dataDir, serializer);
           sse_encode_String(homeserver, serializer);
           sse_encode_opt_String(storePassphrase, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 232,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 234, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -9994,10 +7208,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
   }
 
-  TaskConstMeta get kCrateApiAuthStartQrLoginConstMeta => const TaskConstMeta(
-    debugName: "start_qr_login",
-    argNames: ["dataDir", "homeserver", "storePassphrase"],
-  );
+  TaskConstMeta get kCrateApiAuthStartQrLoginConstMeta =>
+      const TaskConstMeta(debugName: "start_qr_login", argNames: ["dataDir", "homeserver", "storePassphrase"]);
 
   @override
   Future<PendingLogin> crateApiAuthStartSsoLogin({
@@ -10014,12 +7226,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(homeserver, serializer);
           sse_encode_opt_String(provider, serializer);
           sse_encode_opt_String(storePassphrase, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 233,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 235, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -10044,16 +7251,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 234,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 236)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiCameraStopCameraConstMeta,
         argValues: [],
         apiImpl: this,
@@ -10061,8 +7261,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
   }
 
-  TaskConstMeta get kCrateApiCameraStopCameraConstMeta =>
-      const TaskConstMeta(debugName: "stop_camera", argNames: []);
+  TaskConstMeta get kCrateApiCameraStopCameraConstMeta => const TaskConstMeta(debugName: "stop_camera", argNames: []);
 
   @override
   void crateApiScreenStopCapturingScreen() {
@@ -10070,16 +7269,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 235,
-          )!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 237)!;
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiScreenStopCapturingScreenConstMeta,
         argValues: [],
         apiImpl: this,
@@ -10096,17 +7288,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 236,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 238, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unread,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_unread, decodeErrorData: null),
         constMeta: kCrateApiTypesUnreadDefaultConstMeta,
         argValues: [],
         apiImpl: this,
@@ -10123,17 +7307,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 237,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 239, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_upload_options,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_upload_options, decodeErrorData: null),
         constMeta: kCrateApiTimelineTypesUploadOptionsDefaultConstMeta,
         argValues: [],
         apiImpl: this,
@@ -10150,17 +7326,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 238,
-            port: port_,
-          );
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 240, port: port_);
         },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_video_details,
-          decodeErrorData: null,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_video_details, decodeErrorData: null),
         constMeta: kCrateApiTimelineTypesVideoDetailsDefaultConstMeta,
         argValues: [],
         apiImpl: this,
@@ -10171,69 +7339,53 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiTimelineTypesVideoDetailsDefaultConstMeta =>
       const TaskConstMeta(debugName: "video_details_default", argNames: []);
 
-  RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_MessageSearch => wire
-      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch;
+  RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_MessageSearch =>
+      wire.rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch;
 
-  RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_MessageSearch => wire
-      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch;
+  RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_MessageSearch =>
+      wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch;
 
-  RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_MicTest => wire
-      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest;
+  RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_MicTest =>
+      wire.rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest;
 
-  RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_MicTest => wire
-      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest;
+  RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_MicTest =>
+      wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest;
 
-  RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_MiscordClient => wire
-      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient;
+  RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_MiscordClient =>
+      wire.rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient;
 
-  RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_MiscordClient => wire
-      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient;
+  RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_MiscordClient =>
+      wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient;
 
-  RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_PendingLogin => wire
-      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin;
+  RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_PendingLogin =>
+      wire.rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin;
 
-  RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_PendingLogin => wire
-      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin;
+  RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_PendingLogin =>
+      wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin;
 
-  RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_PendingQrLogin => wire
-      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingQrLogin;
+  RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_PendingQrLogin =>
+      wire.rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingQrLogin;
 
-  RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_PendingQrLogin => wire
-      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingQrLogin;
+  RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_PendingQrLogin =>
+      wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingQrLogin;
 
-  RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_RoomTimeline => wire
-      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline;
+  RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_RoomTimeline =>
+      wire.rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline;
 
-  RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_RoomTimeline => wire
-      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline;
+  RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_RoomTimeline =>
+      wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline;
 
-  RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_SessionVerification => wire
+  RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_SessionVerification => wire
       .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification;
 
-  RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_SessionVerification => wire
+  RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_SessionVerification => wire
       .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification;
 
-  RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_ThreadList => wire
-      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList;
+  RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_ThreadList =>
+      wire.rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList;
 
-  RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_ThreadList => wire
-      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList;
+  RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_ThreadList =>
+      wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList;
 
   @protected
   AnyhowException dco_decode_AnyhowException(dynamic raw) {
@@ -10242,8 +7394,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  MessageSearch
-  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
+  MessageSearch dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -10251,17 +7402,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  MicTest
-  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(
-    dynamic raw,
-  ) {
+  MicTest dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return MicTestImpl.frbInternalDcoDecode(raw as List<dynamic>);
   }
 
   @protected
-  MiscordClient
-  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
+  MiscordClient dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -10269,8 +7416,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  PendingLogin
-  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
+  PendingLogin dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -10278,8 +7424,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  PendingQrLogin
-  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingQrLogin(
+  PendingQrLogin dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingQrLogin(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -10287,8 +7432,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  RoomTimeline
-  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
+  RoomTimeline dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -10297,16 +7441,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   SessionVerification
-  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification(
-    dynamic raw,
-  ) {
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return SessionVerificationImpl.frbInternalDcoDecode(raw as List<dynamic>);
   }
 
   @protected
-  ThreadList
-  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
+  ThreadList dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -10314,8 +7455,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  MessageSearch
-  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
+  MessageSearch dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -10323,17 +7463,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  MicTest
-  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(
-    dynamic raw,
-  ) {
+  MicTest dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return MicTestImpl.frbInternalDcoDecode(raw as List<dynamic>);
   }
 
   @protected
-  MiscordClient
-  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
+  MiscordClient dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -10341,8 +7477,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  PendingLogin
-  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
+  PendingLogin dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -10350,8 +7485,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  PendingQrLogin
-  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingQrLogin(
+  PendingQrLogin dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingQrLogin(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -10359,8 +7493,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  RoomTimeline
-  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
+  RoomTimeline dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -10369,18 +7502,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   SessionVerification
-  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification(
-    dynamic raw,
-  ) {
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return SessionVerificationImpl.frbInternalDcoDecode(raw as List<dynamic>);
   }
 
   @protected
-  ThreadList
-  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
-    dynamic raw,
-  ) {
+  ThreadList dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return ThreadListImpl.frbInternalDcoDecode(raw as List<dynamic>);
   }
@@ -10388,80 +7516,53 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   Map<String, String> dco_decode_Map_String_String_None(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    return Map.fromEntries(
-      dco_decode_list_record_string_string(raw)
-          .map((e) => MapEntry(e.$1, e.$2)),
-    );
+    return Map.fromEntries(dco_decode_list_record_string_string(raw).map((e) => MapEntry(e.$1, e.$2)));
   }
 
   @protected
-  Map<String, RoleMention> dco_decode_Map_String_role_mention_None(
-    dynamic raw,
-  ) {
+  Map<String, RoleMention> dco_decode_Map_String_role_mention_None(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    return Map.fromEntries(
-      dco_decode_list_record_string_role_mention(raw)
-          .map((e) => MapEntry(e.$1, e.$2)),
-    );
+    return Map.fromEntries(dco_decode_list_record_string_role_mention(raw).map((e) => MapEntry(e.$1, e.$2)));
   }
 
   @protected
-  MessageSearch
-  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
-    dynamic raw,
-  ) {
+  MessageSearch dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return MessageSearchImpl.frbInternalDcoDecode(raw as List<dynamic>);
   }
 
   @protected
-  MicTest
-  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(
-    dynamic raw,
-  ) {
+  MicTest dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return MicTestImpl.frbInternalDcoDecode(raw as List<dynamic>);
   }
 
   @protected
-  MiscordClient
-  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
-    dynamic raw,
-  ) {
+  MiscordClient dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return MiscordClientImpl.frbInternalDcoDecode(raw as List<dynamic>);
   }
 
   @protected
-  PendingLogin
-  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
-    dynamic raw,
-  ) {
+  PendingLogin dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return PendingLoginImpl.frbInternalDcoDecode(raw as List<dynamic>);
   }
 
   @protected
-  PendingQrLogin
-  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingQrLogin(
-    dynamic raw,
-  ) {
+  PendingQrLogin dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingQrLogin(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return PendingQrLoginImpl.frbInternalDcoDecode(raw as List<dynamic>);
   }
 
   @protected
-  RoomTimeline
-  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
-    dynamic raw,
-  ) {
+  RoomTimeline dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return RoomTimelineImpl.frbInternalDcoDecode(raw as List<dynamic>);
   }
 
   @protected
-  SessionVerification
-  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification(
+  SessionVerification dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -10469,10 +7570,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  ThreadList
-  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
-    dynamic raw,
-  ) {
+  ThreadList dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return ThreadListImpl.frbInternalDcoDecode(raw as List<dynamic>);
   }
@@ -10493,69 +7591,55 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  RustStreamSink<DownloadProgress> dco_decode_StreamSink_download_progress_Sse(
-    dynamic raw,
-  ) {
+  RustStreamSink<DownloadProgress> dco_decode_StreamSink_download_progress_Sse(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     throw UnimplementedError();
   }
 
   @protected
-  RustStreamSink<List<String>> dco_decode_StreamSink_list_String_Sse(
-    dynamic raw,
-  ) {
+  RustStreamSink<List<String>> dco_decode_StreamSink_list_String_Sse(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     throw UnimplementedError();
   }
 
   @protected
-  RustStreamSink<List<IncomingCall>>
-  dco_decode_StreamSink_list_incoming_call_Sse(dynamic raw) {
+  RustStreamSink<List<IncomingCall>> dco_decode_StreamSink_list_incoming_call_Sse(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     throw UnimplementedError();
   }
 
   @protected
-  RustStreamSink<List<NewSession>> dco_decode_StreamSink_list_new_session_Sse(
-    dynamic raw,
-  ) {
+  RustStreamSink<List<NewSession>> dco_decode_StreamSink_list_new_session_Sse(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     throw UnimplementedError();
   }
 
   @protected
-  RustStreamSink<List<RoomCall>> dco_decode_StreamSink_list_room_call_Sse(
-    dynamic raw,
-  ) {
+  RustStreamSink<List<RoomCall>> dco_decode_StreamSink_list_room_call_Sse(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     throw UnimplementedError();
   }
 
   @protected
-  RustStreamSink<List<ThreadItem>> dco_decode_StreamSink_list_thread_item_Sse(
-    dynamic raw,
-  ) {
+  RustStreamSink<List<ThreadItem>> dco_decode_StreamSink_list_thread_item_Sse(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     throw UnimplementedError();
   }
 
   @protected
-  RustStreamSink<List<TimelineDiff>>
-  dco_decode_StreamSink_list_timeline_diff_Sse(dynamic raw) {
+  RustStreamSink<List<TimelineDiff>> dco_decode_StreamSink_list_timeline_diff_Sse(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     throw UnimplementedError();
   }
 
   @protected
-  RustStreamSink<List<UserPresence>>
-  dco_decode_StreamSink_list_user_presence_Sse(dynamic raw) {
+  RustStreamSink<List<UserPresence>> dco_decode_StreamSink_list_user_presence_Sse(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     throw UnimplementedError();
   }
 
   @protected
-  RustStreamSink<MessageNotification>
-  dco_decode_StreamSink_message_notification_Sse(dynamic raw) {
+  RustStreamSink<MessageNotification> dco_decode_StreamSink_message_notification_Sse(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     throw UnimplementedError();
   }
@@ -10573,9 +7657,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  RustStreamSink<ScreenEvent> dco_decode_StreamSink_screen_event_Sse(
-    dynamic raw,
-  ) {
+  RustStreamSink<ScreenEvent> dco_decode_StreamSink_screen_event_Sse(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     throw UnimplementedError();
   }
@@ -10587,41 +7669,31 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  RustStreamSink<ServerList> dco_decode_StreamSink_server_list_Sse(
-    dynamic raw,
-  ) {
+  RustStreamSink<ServerList> dco_decode_StreamSink_server_list_Sse(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     throw UnimplementedError();
   }
 
   @protected
-  RustStreamSink<SessionEvent> dco_decode_StreamSink_session_event_Sse(
-    dynamic raw,
-  ) {
+  RustStreamSink<SessionEvent> dco_decode_StreamSink_session_event_Sse(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     throw UnimplementedError();
   }
 
   @protected
-  RustStreamSink<SuperReaction> dco_decode_StreamSink_super_reaction_Sse(
-    dynamic raw,
-  ) {
+  RustStreamSink<SuperReaction> dco_decode_StreamSink_super_reaction_Sse(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     throw UnimplementedError();
   }
 
   @protected
-  RustStreamSink<SyncStatus> dco_decode_StreamSink_sync_status_Sse(
-    dynamic raw,
-  ) {
+  RustStreamSink<SyncStatus> dco_decode_StreamSink_sync_status_Sse(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     throw UnimplementedError();
   }
 
   @protected
-  RustStreamSink<VerificationStep> dco_decode_StreamSink_verification_step_Sse(
-    dynamic raw,
-  ) {
+  RustStreamSink<VerificationStep> dco_decode_StreamSink_verification_step_Sse(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     throw UnimplementedError();
   }
@@ -10654,20 +7726,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   AudioDevice dco_decode_audio_device(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return AudioDevice(
-      id: dco_decode_String(arr[0]),
-      name: dco_decode_String(arr[1]),
-    );
+    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return AudioDevice(id: dco_decode_String(arr[0]), name: dco_decode_String(arr[1]));
   }
 
   @protected
   AudioDevices dco_decode_audio_devices(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
     return AudioDevices(
       inputs: dco_decode_list_audio_device(arr[0]),
       outputs: dco_decode_list_audio_device(arr[1]),
@@ -10686,8 +7753,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   AuditEntry dco_decode_audit_entry(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 7)
-      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    if (arr.length != 7) throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return AuditEntry(
       timestampMs: dco_decode_u_64(arr[0]),
       actor: dco_decode_String(arr[1]),
@@ -10703,8 +7769,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Ban dco_decode_ban(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
     return Ban(
       userId: dco_decode_String(arr[0]),
       name: dco_decode_opt_String(arr[1]),
@@ -10725,9 +7790,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
-      raw,
-    );
+    return dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(raw);
   }
 
   @protected
@@ -10920,8 +7983,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   CallParticipant dco_decode_call_participant(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
     return CallParticipant(
       userId: dco_decode_String(arr[0]),
       participant: dco_decode_String(arr[1]),
@@ -10940,8 +8002,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   CallState dco_decode_call_state(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 13)
-      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
+    if (arr.length != 13) throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
     return CallState(
       roomId: dco_decode_String(arr[0]),
       phase: dco_decode_call_phase(arr[1]),
@@ -10963,8 +8024,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   CallVideo dco_decode_call_video(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
     return CallVideo(
       userId: dco_decode_String(arr[0]),
       participant: dco_decode_String(arr[1]),
@@ -10977,20 +8037,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   CameraDevice dco_decode_camera_device(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return CameraDevice(
-      id: dco_decode_String(arr[0]),
-      name: dco_decode_String(arr[1]),
-    );
+    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return CameraDevice(id: dco_decode_String(arr[0]), name: dco_decode_String(arr[1]));
   }
 
   @protected
   Category dco_decode_category(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 6) throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
     return Category(
       spaceId: dco_decode_String(arr[0]),
       name: dco_decode_opt_String(arr[1]),
@@ -11005,8 +8060,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Channel dco_decode_channel(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 11)
-      throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
+    if (arr.length != 13) throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
     return Channel(
       roomId: dco_decode_String(arr[0]),
       name: dco_decode_opt_String(arr[1]),
@@ -11019,6 +8073,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       notify: dco_decode_notify_level(arr[8]),
       private: dco_decode_bool(arr[9]),
       avatarUrl: dco_decode_opt_String(arr[10]),
+      symbol: dco_decode_opt_String(arr[11]),
+      ownSymbol: dco_decode_opt_String(arr[12]),
     );
   }
 
@@ -11032,8 +8088,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ChannelOverride dco_decode_channel_override(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
     return ChannelOverride(
       roleId: dco_decode_String(arr[0]),
       allow: dco_decode_list_permission(arr[1]),
@@ -11045,20 +8100,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ChannelOverrides dco_decode_channel_overrides(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return ChannelOverrides(
-      overrides: dco_decode_list_channel_override(arr[0]),
-      canEdit: dco_decode_bool(arr[1]),
-    );
+    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return ChannelOverrides(overrides: dco_decode_list_channel_override(arr[0]), canEdit: dco_decode_bool(arr[1]));
   }
 
   @protected
   DeviceInfo dco_decode_device_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 6) throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
     return DeviceInfo(
       deviceId: dco_decode_String(arr[0]),
       displayName: dco_decode_opt_String(arr[1]),
@@ -11073,8 +8123,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   DiscoverPage dco_decode_discover_page(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
     return DiscoverPage(
       servers: dco_decode_list_public_server(arr[0]),
       next: dco_decode_opt_String(arr[1]),
@@ -11086,8 +8135,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   DownloadProgress dco_decode_download_progress(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
     return DownloadProgress(
       received: dco_decode_u_64(arr[0]),
       total: dco_decode_opt_box_autoadd_u_64(arr[1]),
@@ -11099,8 +8147,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Draft dco_decode_draft(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
     return Draft(
       text: dco_decode_String(arr[0]),
       mentions: dco_decode_Map_String_String_None(arr[1]),
@@ -11149,14 +8196,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 4:
         return EntryContent_Redacted();
       case 5:
-        return EntryContent_UnableToDecrypt(
-          reason: dco_decode_undecryptable(raw[1]),
-        );
+        return EntryContent_UnableToDecrypt(reason: dco_decode_undecryptable(raw[1]));
       case 6:
-        return EntryContent_Notice(
-          text: dco_decode_String(raw[1]),
-          room: dco_decode_opt_String(raw[2]),
-        );
+        return EntryContent_Notice(text: dco_decode_String(raw[1]), room: dco_decode_opt_String(raw[2]));
       case 7:
         return EntryContent_Joined();
       case 8:
@@ -11170,8 +8212,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   EventEntry dco_decode_event_entry(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 17)
-      throw Exception('unexpected arr length: expect 17 but see ${arr.length}');
+    if (arr.length != 17) throw Exception('unexpected arr length: expect 17 but see ${arr.length}');
     return EventEntry(
       id: dco_decode_item_id(arr[0]),
       sender: dco_decode_String(arr[1]),
@@ -11215,8 +8256,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ImagePack dco_decode_image_pack(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 6) throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
     return ImagePack(
       id: dco_decode_String(arr[0]),
       name: dco_decode_String(arr[1]),
@@ -11231,20 +8271,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   IncomingCall dco_decode_incoming_call(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return IncomingCall(
-      roomId: dco_decode_String(arr[0]),
-      caller: dco_decode_String(arr[1]),
-    );
+    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return IncomingCall(roomId: dco_decode_String(arr[0]), caller: dco_decode_String(arr[1]));
   }
 
   @protected
   Invite dco_decode_invite(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 9)
-      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    if (arr.length != 9) throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
     return Invite(
       roomId: dco_decode_String(arr[0]),
       name: dco_decode_opt_String(arr[1]),
@@ -11275,8 +8310,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   JoinRequest dco_decode_join_request(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
     return JoinRequest(
       userId: dco_decode_String(arr[0]),
       name: dco_decode_opt_String(arr[1]),
@@ -11289,8 +8323,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   LastMessage dco_decode_last_message(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    if (arr.length != 5) throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
     return LastMessage(
       senderId: dco_decode_String(arr[0]),
       senderName: dco_decode_String(arr[1]),
@@ -11304,8 +8337,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   LinkPreview dco_decode_link_preview(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 8)
-      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    if (arr.length != 8) throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
     return LinkPreview(
       url: dco_decode_String(arr[0]),
       title: dco_decode_opt_String(arr[1]),
@@ -11322,8 +8354,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   LinkedRoom dco_decode_linked_room(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 8)
-      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    if (arr.length != 8) throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
     return LinkedRoom(
       roomId: dco_decode_String(arr[0]),
       name: dco_decode_opt_String(arr[1]),
@@ -11535,13 +8566,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  List<(String, RoleMention)> dco_decode_list_record_string_role_mention(
-    dynamic raw,
-  ) {
+  List<(String, RoleMention)> dco_decode_list_record_string_role_mention(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>)
-        .map(dco_decode_record_string_role_mention)
-        .toList();
+    return (raw as List<dynamic>).map(dco_decode_record_string_role_mention).toList();
   }
 
   @protected
@@ -11638,8 +8665,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   LoginOptions dco_decode_login_options(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 6) throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
     return LoginOptions(
       homeserver: dco_decode_String(arr[0]),
       oauth: dco_decode_bool(arr[1]),
@@ -11660,8 +8686,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Member dco_decode_member(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 9)
-      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    if (arr.length != 9) throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
     return Member(
       userId: dco_decode_String(arr[0]),
       name: dco_decode_String(arr[1]),
@@ -11679,8 +8704,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   MemberGroup dco_decode_member_group(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
     return MemberGroup(
       name: dco_decode_String(arr[0]),
       color: dco_decode_opt_String(arr[1]),
@@ -11692,8 +8716,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   MemberRole dco_decode_member_role(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
     return MemberRole(
       name: dco_decode_String(arr[0]),
       color: dco_decode_opt_String(arr[1]),
@@ -11705,20 +8728,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Mention dco_decode_mention(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return Mention(
-      message: dco_decode_message_notification(arr[0]),
-      read: dco_decode_bool(arr[1]),
-    );
+    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return Mention(message: dco_decode_message_notification(arr[0]), read: dco_decode_bool(arr[1]));
   }
 
   @protected
   MessageNotification dco_decode_message_notification(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 13)
-      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
+    if (arr.length != 13) throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
     return MessageNotification(
       roomId: dco_decode_String(arr[0]),
       eventId: dco_decode_opt_String(arr[1]),
@@ -11740,20 +8758,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   MicLevel dco_decode_mic_level(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return MicLevel(
-      dbfs: dco_decode_f_32(arr[0]),
-      speaking: dco_decode_bool(arr[1]),
-    );
+    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return MicLevel(dbfs: dco_decode_f_32(arr[0]), speaking: dco_decode_bool(arr[1]));
   }
 
   @protected
   MutualServer dco_decode_mutual_server(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
     return MutualServer(
       spaceId: dco_decode_String(arr[0]),
       name: dco_decode_String(arr[1]),
@@ -11765,32 +8778,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   NameColor dco_decode_name_color(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return NameColor(
-      onDark: dco_decode_opt_String(arr[0]),
-      onLight: dco_decode_opt_String(arr[1]),
-    );
+    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return NameColor(onDark: dco_decode_opt_String(arr[0]), onLight: dco_decode_opt_String(arr[1]));
   }
 
   @protected
   NewSession dco_decode_new_session(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return NewSession(
-      deviceId: dco_decode_String(arr[0]),
-      name: dco_decode_opt_String(arr[1]),
-    );
+    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return NewSession(deviceId: dco_decode_String(arr[0]), name: dco_decode_opt_String(arr[1]));
   }
 
   @protected
   NotifyDefaults dco_decode_notify_defaults(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
     return NotifyDefaults(
       direct: dco_decode_notify_level(arr[0]),
       group: dco_decode_notify_level(arr[1]),
@@ -11953,32 +8957,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   OverrideWarning dco_decode_override_warning(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return OverrideWarning(
-      roleId: dco_decode_String(arr[0]),
-      permission: dco_decode_permission(arr[1]),
-    );
+    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return OverrideWarning(roleId: dco_decode_String(arr[0]), permission: dco_decode_permission(arr[1]));
   }
 
   @protected
   OwnLinkPreviews dco_decode_own_link_previews(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return OwnLinkPreviews(
-      choice: dco_decode_opt_box_autoadd_bool(arr[0]),
-      defaultOn: dco_decode_bool(arr[1]),
-    );
+    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return OwnLinkPreviews(choice: dco_decode_opt_box_autoadd_bool(arr[0]), defaultOn: dco_decode_bool(arr[1]));
   }
 
   @protected
   PackImage dco_decode_pack_image(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 7)
-      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    if (arr.length != 7) throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return PackImage(
       shortcode: dco_decode_String(arr[0]),
       url: dco_decode_String(arr[1]),
@@ -12000,8 +8995,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PersonVolume dco_decode_person_volume(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
     return PersonVolume(
       userId: dco_decode_String(arr[0]),
       volume: dco_decode_f_32(arr[1]),
@@ -12013,20 +9007,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Policy dco_decode_policy(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return Policy(
-      name: dco_decode_String(arr[0]),
-      url: dco_decode_String(arr[1]),
-    );
+    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return Policy(name: dco_decode_String(arr[0]), url: dco_decode_String(arr[1]));
   }
 
   @protected
   Posting dco_decode_posting(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
     return Posting(
       canPost: dco_decode_bool(arr[0]),
       slowMode: dco_decode_u_32(arr[1]),
@@ -12051,8 +9040,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PrivacySettings dco_decode_privacy_settings(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
     return PrivacySettings(
       readReceipts: dco_decode_bool(arr[0]),
       typing: dco_decode_bool(arr[1]),
@@ -12064,8 +9052,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Profile dco_decode_profile(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
     return Profile(
       userId: dco_decode_String(arr[0]),
       displayName: dco_decode_opt_String(arr[1]),
@@ -12092,13 +9079,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 6:
         return ProfileEdit_Nameplate(dco_decode_opt_String(raw[1]));
       case 7:
-        return ProfileEdit_NameColor(
-          dco_decode_opt_box_autoadd_name_color(raw[1]),
-        );
+        return ProfileEdit_NameColor(dco_decode_opt_box_autoadd_name_color(raw[1]));
       case 8:
-        return ProfileEdit_Status(
-          dco_decode_opt_box_autoadd_user_status(raw[1]),
-        );
+        return ProfileEdit_Status(dco_decode_opt_box_autoadd_user_status(raw[1]));
       default:
         throw Exception("unreachable");
     }
@@ -12114,8 +9097,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PublicServer dco_decode_public_server(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 8)
-      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    if (arr.length != 8) throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
     return PublicServer(
       roomId: dco_decode_String(arr[0]),
       name: dco_decode_opt_String(arr[1]),
@@ -12133,10 +9115,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     switch (raw[0]) {
       case 0:
-        return QrStep_Show(
-          modules: dco_decode_list_bool(raw[1]),
-          width: dco_decode_u_32(raw[2]),
-        );
+        return QrStep_Show(modules: dco_decode_list_bool(raw[1]), width: dco_decode_u_32(raw[2]));
       case 1:
         return QrStep_EnterCheckCode();
       case 2:
@@ -12154,8 +9133,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Reaction dco_decode_reaction(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
     return Reaction(
       key: dco_decode_String(arr[0]),
       count: dco_decode_u_32(arr[1]),
@@ -12194,8 +9172,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Registration dco_decode_registration(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
     return Registration(
       open: dco_decode_bool(arr[0]),
       here: dco_decode_bool(arr[1]),
@@ -12207,8 +9184,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ReplyPreview dco_decode_reply_preview(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
     return ReplyPreview(
       eventId: dco_decode_String(arr[0]),
       sender: dco_decode_opt_String(arr[1]),
@@ -12221,32 +9197,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   RoleMention dco_decode_role_mention(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return RoleMention(
-      color: dco_decode_opt_String(arr[0]),
-      members: dco_decode_list_String(arr[1]),
-    );
+    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return RoleMention(color: dco_decode_opt_String(arr[0]), members: dco_decode_list_String(arr[1]));
   }
 
   @protected
   RoomCall dco_decode_room_call(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return RoomCall(
-      roomId: dco_decode_String(arr[0]),
-      userIds: dco_decode_list_String(arr[1]),
-    );
+    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return RoomCall(roomId: dco_decode_String(arr[0]), userIds: dco_decode_list_String(arr[1]));
   }
 
   @protected
   RoomPacks dco_decode_room_packs(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
     return RoomPacks(
       packs: dco_decode_list_image_pack(arr[0]),
       canEdit: dco_decode_bool(arr[1]),
@@ -12258,8 +9225,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   RoomSettings dco_decode_room_settings(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 29)
-      throw Exception('unexpected arr length: expect 29 but see ${arr.length}');
+    if (arr.length != 29) throw Exception('unexpected arr length: expect 29 but see ${arr.length}');
     return RoomSettings(
       name: dco_decode_opt_String(arr[0]),
       topic: dco_decode_opt_String(arr[1]),
@@ -12297,8 +9263,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   RoomSummary dco_decode_room_summary(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 8)
-      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    if (arr.length != 8) throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
     return RoomSummary(
       roomId: dco_decode_String(arr[0]),
       name: dco_decode_opt_String(arr[1]),
@@ -12345,8 +9310,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   SearchFilters dco_decode_search_filters(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
     return SearchFilters(
       senders: dco_decode_list_String(arr[0]),
       has: dco_decode_list_search_has(arr[1]),
@@ -12365,24 +9329,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   SearchPage dco_decode_search_page(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return SearchPage(
-      results: dco_decode_list_message_notification(arr[0]),
-      more: dco_decode_bool(arr[1]),
-    );
+    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return SearchPage(results: dco_decode_list_message_notification(arr[0]), more: dco_decode_bool(arr[1]));
   }
 
   @protected
   Security dco_decode_security(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return Security(
-      verified: dco_decode_bool(arr[0]),
-      recovery: dco_decode_recovery(arr[1]),
-    );
+    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return Security(verified: dco_decode_bool(arr[0]), recovery: dco_decode_recovery(arr[1]));
   }
 
   @protected
@@ -12392,15 +9348,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 0:
         return SendState_Sent();
       case 1:
-        return SendState_Sending(
-          sent: dco_decode_u_64(raw[1]),
-          total: dco_decode_u_64(raw[2]),
-        );
+        return SendState_Sending(sent: dco_decode_u_64(raw[1]), total: dco_decode_u_64(raw[2]));
       case 2:
-        return SendState_Failed(
-          message: dco_decode_String(raw[1]),
-          recoverable: dco_decode_bool(raw[2]),
-        );
+        return SendState_Failed(message: dco_decode_String(raw[1]), recoverable: dco_decode_bool(raw[2]));
       default:
         throw Exception("unreachable");
     }
@@ -12410,8 +9360,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Server dco_decode_server(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 14)
-      throw Exception('unexpected arr length: expect 14 but see ${arr.length}');
+    if (arr.length != 14) throw Exception('unexpected arr length: expect 14 but see ${arr.length}');
     return Server(
       spaceId: dco_decode_String(arr[0]),
       name: dco_decode_opt_String(arr[1]),
@@ -12440,8 +9389,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ServerList dco_decode_server_list(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    if (arr.length != 5) throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
     return ServerList(
       servers: dco_decode_list_server(arr[0]),
       orphans: dco_decode_list_room_summary(arr[1]),
@@ -12455,8 +9403,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ServerProfile dco_decode_server_profile(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
     return ServerProfile(
       name: dco_decode_opt_String(arr[0]),
       avatarUrl: dco_decode_opt_String(arr[1]),
@@ -12469,8 +9416,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ServerRole dco_decode_server_role(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 7)
-      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    if (arr.length != 7) throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return ServerRole(
       id: dco_decode_String(arr[0]),
       name: dco_decode_String(arr[1]),
@@ -12486,20 +9432,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ServerRoles dco_decode_server_roles(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return ServerRoles(
-      roles: dco_decode_list_server_role(arr[0]),
-      canManage: dco_decode_bool(arr[1]),
-    );
+    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return ServerRoles(roles: dco_decode_list_server_role(arr[0]), canManage: dco_decode_bool(arr[1]));
   }
 
   @protected
   ServerTag dco_decode_server_tag(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
     return ServerTag(
       text: dco_decode_String(arr[0]),
       badge: dco_decode_opt_String(arr[1]),
@@ -12511,12 +9452,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ServerTagState dco_decode_server_tag_state(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return ServerTagState(
-      tag: dco_decode_opt_box_autoadd_server_tag(arr[0]),
-      wearing: dco_decode_bool(arr[1]),
-    );
+    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return ServerTagState(tag: dco_decode_opt_box_autoadd_server_tag(arr[0]), wearing: dco_decode_bool(arr[1]));
   }
 
   @protected
@@ -12542,12 +9479,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Shield dco_decode_shield(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return Shield(
-      red: dco_decode_bool(arr[0]),
-      reason: dco_decode_shield_reason(arr[1]),
-    );
+    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return Shield(red: dco_decode_bool(arr[0]), reason: dco_decode_shield_reason(arr[1]));
   }
 
   @protected
@@ -12577,8 +9510,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   SoundApp dco_decode_sound_app(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 1)
-      throw Exception('unexpected arr length: expect 1 but see ${arr.length}');
+    if (arr.length != 1) throw Exception('unexpected arr length: expect 1 but see ${arr.length}');
     return SoundApp(name: dco_decode_String(arr[0]));
   }
 
@@ -12586,32 +9518,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   SsoProvider dco_decode_sso_provider(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return SsoProvider(
-      id: dco_decode_String(arr[0]),
-      name: dco_decode_String(arr[1]),
-    );
+    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return SsoProvider(id: dco_decode_String(arr[0]), name: dco_decode_String(arr[1]));
   }
 
   @protected
   StreamSource dco_decode_stream_source(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return StreamSource(
-      url: dco_decode_String(arr[0]),
-      authorization: dco_decode_opt_String(arr[1]),
-    );
+    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return StreamSource(url: dco_decode_String(arr[0]), authorization: dco_decode_opt_String(arr[1]));
   }
 
   @protected
   SuperReaction dco_decode_super_reaction(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
     return SuperReaction(
       roomId: dco_decode_String(arr[0]),
       eventId: dco_decode_String(arr[1]),
@@ -12641,8 +9564,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TextIssue dco_decode_text_issue(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    if (arr.length != 5) throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
     return TextIssue(
       start: dco_decode_u_32(arr[0]),
       end: dco_decode_u_32(arr[1]),
@@ -12656,8 +9578,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ThreadEvent dco_decode_thread_event(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 6) throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
     return ThreadEvent(
       eventId: dco_decode_String(arr[0]),
       sender: dco_decode_String(arr[1]),
@@ -12672,8 +9593,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ThreadItem dco_decode_thread_item(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
     return ThreadItem(
       root: dco_decode_thread_event(arr[0]),
       latest: dco_decode_opt_box_autoadd_thread_event(arr[1]),
@@ -12685,12 +9605,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ThreadSummary dco_decode_thread_summary(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return ThreadSummary(
-      replies: dco_decode_u_32(arr[0]),
-      latest: dco_decode_opt_box_autoadd_thread_event(arr[1]),
-    );
+    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return ThreadSummary(replies: dco_decode_u_32(arr[0]), latest: dco_decode_opt_box_autoadd_thread_event(arr[1]));
   }
 
   @protected
@@ -12698,19 +9614,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     switch (raw[0]) {
       case 0:
-        return TimelineDiff_Append(
-          values: dco_decode_list_timeline_entry(raw[1]),
-        );
+        return TimelineDiff_Append(values: dco_decode_list_timeline_entry(raw[1]));
       case 1:
         return TimelineDiff_Clear();
       case 2:
-        return TimelineDiff_PushFront(
-          value: dco_decode_box_autoadd_timeline_entry(raw[1]),
-        );
+        return TimelineDiff_PushFront(value: dco_decode_box_autoadd_timeline_entry(raw[1]));
       case 3:
-        return TimelineDiff_PushBack(
-          value: dco_decode_box_autoadd_timeline_entry(raw[1]),
-        );
+        return TimelineDiff_PushBack(value: dco_decode_box_autoadd_timeline_entry(raw[1]));
       case 4:
         return TimelineDiff_PopFront();
       case 5:
@@ -12721,18 +9631,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           value: dco_decode_box_autoadd_timeline_entry(raw[2]),
         );
       case 7:
-        return TimelineDiff_Set(
-          index: dco_decode_u_32(raw[1]),
-          value: dco_decode_box_autoadd_timeline_entry(raw[2]),
-        );
+        return TimelineDiff_Set(index: dco_decode_u_32(raw[1]), value: dco_decode_box_autoadd_timeline_entry(raw[2]));
       case 8:
         return TimelineDiff_Remove(index: dco_decode_u_32(raw[1]));
       case 9:
         return TimelineDiff_Truncate(length: dco_decode_u_32(raw[1]));
       case 10:
-        return TimelineDiff_Reset(
-          values: dco_decode_list_timeline_entry(raw[1]),
-        );
+        return TimelineDiff_Reset(values: dco_decode_list_timeline_entry(raw[1]));
       default:
         throw Exception("unreachable");
     }
@@ -12803,8 +9708,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Unread dco_decode_unread(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
     return Unread(
       notifications: dco_decode_u_64(arr[0]),
       highlights: dco_decode_u_64(arr[1]),
@@ -12816,20 +9720,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   UploadOptions dco_decode_upload_options(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return UploadOptions(
-      compress: dco_decode_bool(arr[0]),
-      video: dco_decode_opt_box_autoadd_video_details(arr[1]),
-    );
+    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return UploadOptions(compress: dco_decode_bool(arr[0]), video: dco_decode_opt_box_autoadd_video_details(arr[1]));
   }
 
   @protected
   UserCard dco_decode_user_card(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 15)
-      throw Exception('unexpected arr length: expect 15 but see ${arr.length}');
+    if (arr.length != 15) throw Exception('unexpected arr length: expect 15 but see ${arr.length}');
     return UserCard(
       userId: dco_decode_String(arr[0]),
       displayName: dco_decode_opt_String(arr[1]),
@@ -12853,8 +9752,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   UserPresence dco_decode_user_presence(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    if (arr.length != 5) throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
     return UserPresence(
       userId: dco_decode_String(arr[0]),
       activity: dco_decode_activity(arr[1]),
@@ -12868,8 +9766,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   UserStatus dco_decode_user_status(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
     return UserStatus(
       emoji: dco_decode_String(arr[0]),
       text: dco_decode_String(arr[1]),
@@ -12887,12 +9784,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   VerificationEmoji dco_decode_verification_emoji(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return VerificationEmoji(
-      symbol: dco_decode_String(arr[0]),
-      name: dco_decode_String(arr[1]),
-    );
+    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return VerificationEmoji(symbol: dco_decode_String(arr[0]), name: dco_decode_String(arr[1]));
   }
 
   @protected
@@ -12906,9 +9799,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 2:
         return VerificationStep_Ready();
       case 3:
-        return VerificationStep_Emojis(
-          dco_decode_list_verification_emoji(raw[1]),
-        );
+        return VerificationStep_Emojis(dco_decode_list_verification_emoji(raw[1]));
       case 4:
         return VerificationStep_Confirmed();
       case 5:
@@ -12924,8 +9815,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   VideoDetails dco_decode_video_details(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
     return VideoDetails(
       width: dco_decode_opt_box_autoadd_u_32(arr[0]),
       height: dco_decode_opt_box_autoadd_u_32(arr[1]),
@@ -12938,8 +9828,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   VideoSize dco_decode_video_size(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
     return VideoSize(
       width: dco_decode_u_32(arr[0]),
       height: dco_decode_u_32(arr[1]),
@@ -12951,8 +9840,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   VoiceSettings dco_decode_voice_settings(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 15)
-      throw Exception('unexpected arr length: expect 15 but see ${arr.length}');
+    if (arr.length != 15) throw Exception('unexpected arr length: expect 15 but see ${arr.length}');
     return VoiceSettings(
       inputDevice: dco_decode_opt_String(arr[0]),
       outputDevice: dco_decode_opt_String(arr[1]),
@@ -12976,8 +9864,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   WearableTag dco_decode_wearable_tag(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
     return WearableTag(
       serverId: dco_decode_String(arr[0]),
       serverName: dco_decode_opt_String(arr[1]),
@@ -12989,12 +9876,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   WornTag dco_decode_worn_tag(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return WornTag(
-      serverId: dco_decode_String(arr[0]),
-      tag: dco_decode_server_tag(arr[1]),
-    );
+    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return WornTag(serverId: dco_decode_String(arr[0]), tag: dco_decode_server_tag(arr[1]));
   }
 
   @protected
@@ -13005,75 +9888,51 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  MessageSearch
-  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
+  MessageSearch sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return MessageSearchImpl.frbInternalSseDecode(
-      sse_decode_usize(deserializer),
-      sse_decode_i_32(deserializer),
-    );
+    return MessageSearchImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
   }
 
   @protected
-  MicTest
-  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(
+  MicTest sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return MicTestImpl.frbInternalSseDecode(
-      sse_decode_usize(deserializer),
-      sse_decode_i_32(deserializer),
-    );
+    return MicTestImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
   }
 
   @protected
-  MiscordClient
-  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
+  MiscordClient sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return MiscordClientImpl.frbInternalSseDecode(
-      sse_decode_usize(deserializer),
-      sse_decode_i_32(deserializer),
-    );
+    return MiscordClientImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
   }
 
   @protected
-  PendingLogin
-  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
+  PendingLogin sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return PendingLoginImpl.frbInternalSseDecode(
-      sse_decode_usize(deserializer),
-      sse_decode_i_32(deserializer),
-    );
+    return PendingLoginImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
   }
 
   @protected
-  PendingQrLogin
-  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingQrLogin(
+  PendingQrLogin sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingQrLogin(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return PendingQrLoginImpl.frbInternalSseDecode(
-      sse_decode_usize(deserializer),
-      sse_decode_i_32(deserializer),
-    );
+    return PendingQrLoginImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
   }
 
   @protected
-  RoomTimeline
-  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
+  RoomTimeline sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return RoomTimelineImpl.frbInternalSseDecode(
-      sse_decode_usize(deserializer),
-      sse_decode_i_32(deserializer),
-    );
+    return RoomTimelineImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
   }
 
   @protected
@@ -13082,94 +9941,63 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return SessionVerificationImpl.frbInternalSseDecode(
-      sse_decode_usize(deserializer),
-      sse_decode_i_32(deserializer),
-    );
+    return SessionVerificationImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
   }
 
   @protected
-  ThreadList
-  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
+  ThreadList sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return ThreadListImpl.frbInternalSseDecode(
-      sse_decode_usize(deserializer),
-      sse_decode_i_32(deserializer),
-    );
+    return ThreadListImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
   }
 
   @protected
-  MessageSearch
-  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
+  MessageSearch sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return MessageSearchImpl.frbInternalSseDecode(
-      sse_decode_usize(deserializer),
-      sse_decode_i_32(deserializer),
-    );
+    return MessageSearchImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
   }
 
   @protected
-  MicTest
-  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(
+  MicTest sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return MicTestImpl.frbInternalSseDecode(
-      sse_decode_usize(deserializer),
-      sse_decode_i_32(deserializer),
-    );
+    return MicTestImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
   }
 
   @protected
-  MiscordClient
-  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
+  MiscordClient sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return MiscordClientImpl.frbInternalSseDecode(
-      sse_decode_usize(deserializer),
-      sse_decode_i_32(deserializer),
-    );
+    return MiscordClientImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
   }
 
   @protected
-  PendingLogin
-  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
+  PendingLogin sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return PendingLoginImpl.frbInternalSseDecode(
-      sse_decode_usize(deserializer),
-      sse_decode_i_32(deserializer),
-    );
+    return PendingLoginImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
   }
 
   @protected
-  PendingQrLogin
-  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingQrLogin(
+  PendingQrLogin sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingQrLogin(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return PendingQrLoginImpl.frbInternalSseDecode(
-      sse_decode_usize(deserializer),
-      sse_decode_i_32(deserializer),
-    );
+    return PendingQrLoginImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
   }
 
   @protected
-  RoomTimeline
-  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
+  RoomTimeline sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return RoomTimelineImpl.frbInternalSseDecode(
-      sse_decode_usize(deserializer),
-      sse_decode_i_32(deserializer),
-    );
+    return RoomTimelineImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
   }
 
   @protected
@@ -13178,136 +10006,93 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return SessionVerificationImpl.frbInternalSseDecode(
-      sse_decode_usize(deserializer),
-      sse_decode_i_32(deserializer),
-    );
+    return SessionVerificationImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
   }
 
   @protected
-  ThreadList
-  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
+  ThreadList sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return ThreadListImpl.frbInternalSseDecode(
-      sse_decode_usize(deserializer),
-      sse_decode_i_32(deserializer),
-    );
+    return ThreadListImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
   }
 
   @protected
-  Map<String, String> sse_decode_Map_String_String_None(
-    SseDeserializer deserializer,
-  ) {
+  Map<String, String> sse_decode_Map_String_String_None(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_list_record_string_string(deserializer);
     return Map.fromEntries(inner.map((e) => MapEntry(e.$1, e.$2)));
   }
 
   @protected
-  Map<String, RoleMention> sse_decode_Map_String_role_mention_None(
-    SseDeserializer deserializer,
-  ) {
+  Map<String, RoleMention> sse_decode_Map_String_role_mention_None(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_list_record_string_role_mention(deserializer);
     return Map.fromEntries(inner.map((e) => MapEntry(e.$1, e.$2)));
   }
 
   @protected
-  MessageSearch
-  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
+  MessageSearch sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return MessageSearchImpl.frbInternalSseDecode(
-      sse_decode_usize(deserializer),
-      sse_decode_i_32(deserializer),
-    );
+    return MessageSearchImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
   }
 
   @protected
-  MicTest
-  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(
+  MicTest sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return MicTestImpl.frbInternalSseDecode(
-      sse_decode_usize(deserializer),
-      sse_decode_i_32(deserializer),
-    );
+    return MicTestImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
   }
 
   @protected
-  MiscordClient
-  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
+  MiscordClient sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return MiscordClientImpl.frbInternalSseDecode(
-      sse_decode_usize(deserializer),
-      sse_decode_i_32(deserializer),
-    );
+    return MiscordClientImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
   }
 
   @protected
-  PendingLogin
-  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
+  PendingLogin sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return PendingLoginImpl.frbInternalSseDecode(
-      sse_decode_usize(deserializer),
-      sse_decode_i_32(deserializer),
-    );
+    return PendingLoginImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
   }
 
   @protected
-  PendingQrLogin
-  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingQrLogin(
+  PendingQrLogin sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingQrLogin(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return PendingQrLoginImpl.frbInternalSseDecode(
-      sse_decode_usize(deserializer),
-      sse_decode_i_32(deserializer),
-    );
+    return PendingQrLoginImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
   }
 
   @protected
-  RoomTimeline
-  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
+  RoomTimeline sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return RoomTimelineImpl.frbInternalSseDecode(
-      sse_decode_usize(deserializer),
-      sse_decode_i_32(deserializer),
-    );
+    return RoomTimelineImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
   }
 
   @protected
-  SessionVerification
-  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification(
+  SessionVerification sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return SessionVerificationImpl.frbInternalSseDecode(
-      sse_decode_usize(deserializer),
-      sse_decode_i_32(deserializer),
-    );
+    return SessionVerificationImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
   }
 
   @protected
-  ThreadList
-  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
+  ThreadList sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return ThreadListImpl.frbInternalSseDecode(
-      sse_decode_usize(deserializer),
-      sse_decode_i_32(deserializer),
-    );
+    return ThreadListImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
   }
 
   @protected
@@ -13320,157 +10105,121 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  RustStreamSink<CallState> sse_decode_StreamSink_call_state_Sse(
-    SseDeserializer deserializer,
-  ) {
+  RustStreamSink<CallState> sse_decode_StreamSink_call_state_Sse(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     throw UnimplementedError('Unreachable ()');
   }
 
   @protected
-  RustStreamSink<DownloadProgress> sse_decode_StreamSink_download_progress_Sse(
-    SseDeserializer deserializer,
-  ) {
+  RustStreamSink<DownloadProgress> sse_decode_StreamSink_download_progress_Sse(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     throw UnimplementedError('Unreachable ()');
   }
 
   @protected
-  RustStreamSink<List<String>> sse_decode_StreamSink_list_String_Sse(
-    SseDeserializer deserializer,
-  ) {
+  RustStreamSink<List<String>> sse_decode_StreamSink_list_String_Sse(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     throw UnimplementedError('Unreachable ()');
   }
 
   @protected
-  RustStreamSink<List<IncomingCall>>
-  sse_decode_StreamSink_list_incoming_call_Sse(SseDeserializer deserializer) {
+  RustStreamSink<List<IncomingCall>> sse_decode_StreamSink_list_incoming_call_Sse(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     throw UnimplementedError('Unreachable ()');
   }
 
   @protected
-  RustStreamSink<List<NewSession>> sse_decode_StreamSink_list_new_session_Sse(
-    SseDeserializer deserializer,
-  ) {
+  RustStreamSink<List<NewSession>> sse_decode_StreamSink_list_new_session_Sse(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     throw UnimplementedError('Unreachable ()');
   }
 
   @protected
-  RustStreamSink<List<RoomCall>> sse_decode_StreamSink_list_room_call_Sse(
-    SseDeserializer deserializer,
-  ) {
+  RustStreamSink<List<RoomCall>> sse_decode_StreamSink_list_room_call_Sse(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     throw UnimplementedError('Unreachable ()');
   }
 
   @protected
-  RustStreamSink<List<ThreadItem>> sse_decode_StreamSink_list_thread_item_Sse(
-    SseDeserializer deserializer,
-  ) {
+  RustStreamSink<List<ThreadItem>> sse_decode_StreamSink_list_thread_item_Sse(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     throw UnimplementedError('Unreachable ()');
   }
 
   @protected
-  RustStreamSink<List<TimelineDiff>>
-  sse_decode_StreamSink_list_timeline_diff_Sse(SseDeserializer deserializer) {
+  RustStreamSink<List<TimelineDiff>> sse_decode_StreamSink_list_timeline_diff_Sse(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     throw UnimplementedError('Unreachable ()');
   }
 
   @protected
-  RustStreamSink<List<UserPresence>>
-  sse_decode_StreamSink_list_user_presence_Sse(SseDeserializer deserializer) {
+  RustStreamSink<List<UserPresence>> sse_decode_StreamSink_list_user_presence_Sse(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     throw UnimplementedError('Unreachable ()');
   }
 
   @protected
-  RustStreamSink<MessageNotification>
-  sse_decode_StreamSink_message_notification_Sse(SseDeserializer deserializer) {
+  RustStreamSink<MessageNotification> sse_decode_StreamSink_message_notification_Sse(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     throw UnimplementedError('Unreachable ()');
   }
 
   @protected
-  RustStreamSink<MicLevel> sse_decode_StreamSink_mic_level_Sse(
-    SseDeserializer deserializer,
-  ) {
+  RustStreamSink<MicLevel> sse_decode_StreamSink_mic_level_Sse(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     throw UnimplementedError('Unreachable ()');
   }
 
   @protected
-  RustStreamSink<QrStep> sse_decode_StreamSink_qr_step_Sse(
-    SseDeserializer deserializer,
-  ) {
+  RustStreamSink<QrStep> sse_decode_StreamSink_qr_step_Sse(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     throw UnimplementedError('Unreachable ()');
   }
 
   @protected
-  RustStreamSink<ScreenEvent> sse_decode_StreamSink_screen_event_Sse(
-    SseDeserializer deserializer,
-  ) {
+  RustStreamSink<ScreenEvent> sse_decode_StreamSink_screen_event_Sse(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     throw UnimplementedError('Unreachable ()');
   }
 
   @protected
-  RustStreamSink<Security> sse_decode_StreamSink_security_Sse(
-    SseDeserializer deserializer,
-  ) {
+  RustStreamSink<Security> sse_decode_StreamSink_security_Sse(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     throw UnimplementedError('Unreachable ()');
   }
 
   @protected
-  RustStreamSink<ServerList> sse_decode_StreamSink_server_list_Sse(
-    SseDeserializer deserializer,
-  ) {
+  RustStreamSink<ServerList> sse_decode_StreamSink_server_list_Sse(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     throw UnimplementedError('Unreachable ()');
   }
 
   @protected
-  RustStreamSink<SessionEvent> sse_decode_StreamSink_session_event_Sse(
-    SseDeserializer deserializer,
-  ) {
+  RustStreamSink<SessionEvent> sse_decode_StreamSink_session_event_Sse(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     throw UnimplementedError('Unreachable ()');
   }
 
   @protected
-  RustStreamSink<SuperReaction> sse_decode_StreamSink_super_reaction_Sse(
-    SseDeserializer deserializer,
-  ) {
+  RustStreamSink<SuperReaction> sse_decode_StreamSink_super_reaction_Sse(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     throw UnimplementedError('Unreachable ()');
   }
 
   @protected
-  RustStreamSink<SyncStatus> sse_decode_StreamSink_sync_status_Sse(
-    SseDeserializer deserializer,
-  ) {
+  RustStreamSink<SyncStatus> sse_decode_StreamSink_sync_status_Sse(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     throw UnimplementedError('Unreachable ()');
   }
 
   @protected
-  RustStreamSink<VerificationStep> sse_decode_StreamSink_verification_step_Sse(
-    SseDeserializer deserializer,
-  ) {
+  RustStreamSink<VerificationStep> sse_decode_StreamSink_verification_step_Sse(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     throw UnimplementedError('Unreachable ()');
   }
 
   @protected
-  RustStreamSink<VideoSize> sse_decode_StreamSink_video_size_Sse(
-    SseDeserializer deserializer,
-  ) {
+  RustStreamSink<VideoSize> sse_decode_StreamSink_video_size_Sse(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     throw UnimplementedError('Unreachable ()');
   }
@@ -13554,12 +10303,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_name = sse_decode_opt_String(deserializer);
     var var_avatarUrl = sse_decode_opt_String(deserializer);
     var var_reason = sse_decode_opt_String(deserializer);
-    return Ban(
-      userId: var_userId,
-      name: var_name,
-      avatarUrl: var_avatarUrl,
-      reason: var_reason,
-    );
+    return Ban(userId: var_userId, name: var_name, avatarUrl: var_avatarUrl, reason: var_reason);
   }
 
   @protected
@@ -13610,17 +10354,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  LastMessage sse_decode_box_autoadd_last_message(
-    SseDeserializer deserializer,
-  ) {
+  LastMessage sse_decode_box_autoadd_last_message(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_last_message(deserializer));
   }
 
   @protected
-  LinkPreview sse_decode_box_autoadd_link_preview(
-    SseDeserializer deserializer,
-  ) {
+  LinkPreview sse_decode_box_autoadd_link_preview(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_link_preview(deserializer));
   }
@@ -13638,9 +10378,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  NotifyLevel sse_decode_box_autoadd_notify_level(
-    SseDeserializer deserializer,
-  ) {
+  NotifyLevel sse_decode_box_autoadd_notify_level(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_notify_level(deserializer));
   }
@@ -13652,57 +10390,43 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  PersonVolume sse_decode_box_autoadd_person_volume(
-    SseDeserializer deserializer,
-  ) {
+  PersonVolume sse_decode_box_autoadd_person_volume(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_person_volume(deserializer));
   }
 
   @protected
-  PrivacySettings sse_decode_box_autoadd_privacy_settings(
-    SseDeserializer deserializer,
-  ) {
+  PrivacySettings sse_decode_box_autoadd_privacy_settings(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_privacy_settings(deserializer));
   }
 
   @protected
-  ProfileEdit sse_decode_box_autoadd_profile_edit(
-    SseDeserializer deserializer,
-  ) {
+  ProfileEdit sse_decode_box_autoadd_profile_edit(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_profile_edit(deserializer));
   }
 
   @protected
-  ReplyPreview sse_decode_box_autoadd_reply_preview(
-    SseDeserializer deserializer,
-  ) {
+  ReplyPreview sse_decode_box_autoadd_reply_preview(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_reply_preview(deserializer));
   }
 
   @protected
-  ScreenSound sse_decode_box_autoadd_screen_sound(
-    SseDeserializer deserializer,
-  ) {
+  ScreenSound sse_decode_box_autoadd_screen_sound(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_screen_sound(deserializer));
   }
 
   @protected
-  SearchFilters sse_decode_box_autoadd_search_filters(
-    SseDeserializer deserializer,
-  ) {
+  SearchFilters sse_decode_box_autoadd_search_filters(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_search_filters(deserializer));
   }
 
   @protected
-  ServerProfile sse_decode_box_autoadd_server_profile(
-    SseDeserializer deserializer,
-  ) {
+  ServerProfile sse_decode_box_autoadd_server_profile(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_server_profile(deserializer));
   }
@@ -13720,33 +10444,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  StreamSource sse_decode_box_autoadd_stream_source(
-    SseDeserializer deserializer,
-  ) {
+  StreamSource sse_decode_box_autoadd_stream_source(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_stream_source(deserializer));
   }
 
   @protected
-  ThreadEvent sse_decode_box_autoadd_thread_event(
-    SseDeserializer deserializer,
-  ) {
+  ThreadEvent sse_decode_box_autoadd_thread_event(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_thread_event(deserializer));
   }
 
   @protected
-  ThreadSummary sse_decode_box_autoadd_thread_summary(
-    SseDeserializer deserializer,
-  ) {
+  ThreadSummary sse_decode_box_autoadd_thread_summary(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_thread_summary(deserializer));
   }
 
   @protected
-  TimelineEntry sse_decode_box_autoadd_timeline_entry(
-    SseDeserializer deserializer,
-  ) {
+  TimelineEntry sse_decode_box_autoadd_timeline_entry(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_timeline_entry(deserializer));
   }
@@ -13764,9 +10480,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  UploadOptions sse_decode_box_autoadd_upload_options(
-    SseDeserializer deserializer,
-  ) {
+  UploadOptions sse_decode_box_autoadd_upload_options(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_upload_options(deserializer));
   }
@@ -13778,17 +10492,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  VideoDetails sse_decode_box_autoadd_video_details(
-    SseDeserializer deserializer,
-  ) {
+  VideoDetails sse_decode_box_autoadd_video_details(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_video_details(deserializer));
   }
 
   @protected
-  VoiceSettings sse_decode_box_autoadd_voice_settings(
-    SseDeserializer deserializer,
-  ) {
+  VoiceSettings sse_decode_box_autoadd_voice_settings(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_voice_settings(deserializer));
   }
@@ -13806,12 +10516,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_participant = sse_decode_String(deserializer);
     var var_speaking = sse_decode_bool(deserializer);
     var var_muted = sse_decode_bool(deserializer);
-    return CallParticipant(
-      userId: var_userId,
-      participant: var_participant,
-      speaking: var_speaking,
-      muted: var_muted,
-    );
+    return CallParticipant(userId: var_userId, participant: var_participant, speaking: var_speaking, muted: var_muted);
   }
 
   @protected
@@ -13861,12 +10566,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_participant = sse_decode_String(deserializer);
     var var_trackSid = sse_decode_String(deserializer);
     var var_screen = sse_decode_bool(deserializer);
-    return CallVideo(
-      userId: var_userId,
-      participant: var_participant,
-      trackSid: var_trackSid,
-      screen: var_screen,
-    );
+    return CallVideo(userId: var_userId, participant: var_participant, trackSid: var_trackSid, screen: var_screen);
   }
 
   @protected
@@ -13910,6 +10610,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_notify = sse_decode_notify_level(deserializer);
     var var_private = sse_decode_bool(deserializer);
     var var_avatarUrl = sse_decode_opt_String(deserializer);
+    var var_symbol = sse_decode_opt_String(deserializer);
+    var var_ownSymbol = sse_decode_opt_String(deserializer);
     return Channel(
       roomId: var_roomId,
       name: var_name,
@@ -13922,6 +10624,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       notify: var_notify,
       private: var_private,
       avatarUrl: var_avatarUrl,
+      symbol: var_symbol,
+      ownSymbol: var_ownSymbol,
     );
   }
 
@@ -13938,11 +10642,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_roleId = sse_decode_String(deserializer);
     var var_allow = sse_decode_list_permission(deserializer);
     var var_deny = sse_decode_list_permission(deserializer);
-    return ChannelOverride(
-      roleId: var_roleId,
-      allow: var_allow,
-      deny: var_deny,
-    );
+    return ChannelOverride(roleId: var_roleId, allow: var_allow, deny: var_deny);
   }
 
   @protected
@@ -13987,11 +10687,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_received = sse_decode_u_64(deserializer);
     var var_total = sse_decode_opt_box_autoadd_u_64(deserializer);
     var var_done = sse_decode_bool(deserializer);
-    return DownloadProgress(
-      received: var_received,
-      total: var_total,
-      done: var_done,
-    );
+    return DownloadProgress(received: var_received, total: var_total, done: var_done);
   }
 
   @protected
@@ -14001,12 +10697,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_mentions = sse_decode_Map_String_String_None(deserializer);
     var var_emotes = sse_decode_Map_String_String_None(deserializer);
     var var_roles = sse_decode_Map_String_role_mention_None(deserializer);
-    return Draft(
-      text: var_text,
-      mentions: var_mentions,
-      emotes: var_emotes,
-      roles: var_roles,
-    );
+    return Draft(text: var_text, mentions: var_mentions, emotes: var_emotes, roles: var_roles);
   }
 
   @protected
@@ -14062,12 +10753,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         var var_sourceJson = sse_decode_opt_String(deserializer);
         var var_width = sse_decode_opt_box_autoadd_u_32(deserializer);
         var var_height = sse_decode_opt_box_autoadd_u_32(deserializer);
-        return EntryContent_Sticker(
-          body: var_body,
-          sourceJson: var_sourceJson,
-          width: var_width,
-          height: var_height,
-        );
+        return EntryContent_Sticker(body: var_body, sourceJson: var_sourceJson, width: var_width, height: var_height);
       case 3:
         var var_question = sse_decode_String(deserializer);
         return EntryContent_Poll(question: var_question);
@@ -14225,12 +10911,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_name = sse_decode_opt_String(deserializer);
     var var_avatarUrl = sse_decode_opt_String(deserializer);
     var var_reason = sse_decode_opt_String(deserializer);
-    return JoinRequest(
-      userId: var_userId,
-      name: var_name,
-      avatarUrl: var_avatarUrl,
-      reason: var_reason,
-    );
+    return JoinRequest(userId: var_userId, name: var_name, avatarUrl: var_avatarUrl, reason: var_reason);
   }
 
   @protected
@@ -14357,9 +11038,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  List<CallParticipant> sse_decode_list_call_participant(
-    SseDeserializer deserializer,
-  ) {
+  List<CallParticipant> sse_decode_list_call_participant(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     var len_ = sse_decode_i_32(deserializer);
@@ -14383,9 +11062,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  List<CameraDevice> sse_decode_list_camera_device(
-    SseDeserializer deserializer,
-  ) {
+  List<CameraDevice> sse_decode_list_camera_device(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     var len_ = sse_decode_i_32(deserializer);
@@ -14421,9 +11098,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  List<ChannelOverride> sse_decode_list_channel_override(
-    SseDeserializer deserializer,
-  ) {
+  List<ChannelOverride> sse_decode_list_channel_override(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     var len_ = sse_decode_i_32(deserializer);
@@ -14459,9 +11134,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  List<IncomingCall> sse_decode_list_incoming_call(
-    SseDeserializer deserializer,
-  ) {
+  List<IncomingCall> sse_decode_list_incoming_call(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     var len_ = sse_decode_i_32(deserializer);
@@ -14545,9 +11218,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  List<MessageNotification> sse_decode_list_message_notification(
-    SseDeserializer deserializer,
-  ) {
+  List<MessageNotification> sse_decode_list_message_notification(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     var len_ = sse_decode_i_32(deserializer);
@@ -14559,9 +11230,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  List<MutualServer> sse_decode_list_mutual_server(
-    SseDeserializer deserializer,
-  ) {
+  List<MutualServer> sse_decode_list_mutual_server(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     var len_ = sse_decode_i_32(deserializer);
@@ -14585,9 +11254,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  List<OverrideWarning> sse_decode_list_override_warning(
-    SseDeserializer deserializer,
-  ) {
+  List<OverrideWarning> sse_decode_list_override_warning(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     var len_ = sse_decode_i_32(deserializer);
@@ -14623,9 +11290,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  List<PersonVolume> sse_decode_list_person_volume(
-    SseDeserializer deserializer,
-  ) {
+  List<PersonVolume> sse_decode_list_person_volume(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     var len_ = sse_decode_i_32(deserializer);
@@ -14675,9 +11340,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  List<PublicServer> sse_decode_list_public_server(
-    SseDeserializer deserializer,
-  ) {
+  List<PublicServer> sse_decode_list_public_server(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     var len_ = sse_decode_i_32(deserializer);
@@ -14701,9 +11364,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  List<(String, RoleMention)> sse_decode_list_record_string_role_mention(
-    SseDeserializer deserializer,
-  ) {
+  List<(String, RoleMention)> sse_decode_list_record_string_role_mention(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     var len_ = sse_decode_i_32(deserializer);
@@ -14715,9 +11376,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  List<(String, String)> sse_decode_list_record_string_string(
-    SseDeserializer deserializer,
-  ) {
+  List<(String, String)> sse_decode_list_record_string_string(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     var len_ = sse_decode_i_32(deserializer);
@@ -14837,9 +11496,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  List<TimelineDiff> sse_decode_list_timeline_diff(
-    SseDeserializer deserializer,
-  ) {
+  List<TimelineDiff> sse_decode_list_timeline_diff(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     var len_ = sse_decode_i_32(deserializer);
@@ -14851,9 +11508,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  List<TimelineEntry> sse_decode_list_timeline_entry(
-    SseDeserializer deserializer,
-  ) {
+  List<TimelineEntry> sse_decode_list_timeline_entry(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     var len_ = sse_decode_i_32(deserializer);
@@ -14865,9 +11520,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  List<UserPresence> sse_decode_list_user_presence(
-    SseDeserializer deserializer,
-  ) {
+  List<UserPresence> sse_decode_list_user_presence(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     var len_ = sse_decode_i_32(deserializer);
@@ -14879,9 +11532,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  List<VerificationEmoji> sse_decode_list_verification_emoji(
-    SseDeserializer deserializer,
-  ) {
+  List<VerificationEmoji> sse_decode_list_verification_emoji(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     var len_ = sse_decode_i_32(deserializer);
@@ -14982,9 +11633,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  MessageNotification sse_decode_message_notification(
-    SseDeserializer deserializer,
-  ) {
+  MessageNotification sse_decode_message_notification(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_roomId = sse_decode_String(deserializer);
     var var_eventId = sse_decode_opt_String(deserializer);
@@ -15030,11 +11679,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_spaceId = sse_decode_String(deserializer);
     var var_name = sse_decode_String(deserializer);
     var var_avatarUrl = sse_decode_opt_String(deserializer);
-    return MutualServer(
-      spaceId: var_spaceId,
-      name: var_name,
-      avatarUrl: var_avatarUrl,
-    );
+    return MutualServer(spaceId: var_spaceId, name: var_name, avatarUrl: var_avatarUrl);
   }
 
   @protected
@@ -15059,11 +11704,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_direct = sse_decode_notify_level(deserializer);
     var var_group = sse_decode_notify_level(deserializer);
     var var_keywords = sse_decode_list_String(deserializer);
-    return NotifyDefaults(
-      direct: var_direct,
-      group: var_group,
-      keywords: var_keywords,
-    );
+    return NotifyDefaults(direct: var_direct, group: var_group, keywords: var_keywords);
   }
 
   @protected
@@ -15134,9 +11775,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  LastMessage? sse_decode_opt_box_autoadd_last_message(
-    SseDeserializer deserializer,
-  ) {
+  LastMessage? sse_decode_opt_box_autoadd_last_message(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     if (sse_decode_bool(deserializer)) {
@@ -15147,9 +11786,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  LinkPreview? sse_decode_opt_box_autoadd_link_preview(
-    SseDeserializer deserializer,
-  ) {
+  LinkPreview? sse_decode_opt_box_autoadd_link_preview(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     if (sse_decode_bool(deserializer)) {
@@ -15160,9 +11797,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  MemberRole? sse_decode_opt_box_autoadd_member_role(
-    SseDeserializer deserializer,
-  ) {
+  MemberRole? sse_decode_opt_box_autoadd_member_role(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     if (sse_decode_bool(deserializer)) {
@@ -15173,9 +11808,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  NameColor? sse_decode_opt_box_autoadd_name_color(
-    SseDeserializer deserializer,
-  ) {
+  NameColor? sse_decode_opt_box_autoadd_name_color(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     if (sse_decode_bool(deserializer)) {
@@ -15186,9 +11819,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  NotifyLevel? sse_decode_opt_box_autoadd_notify_level(
-    SseDeserializer deserializer,
-  ) {
+  NotifyLevel? sse_decode_opt_box_autoadd_notify_level(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     if (sse_decode_bool(deserializer)) {
@@ -15199,9 +11830,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  ReplyPreview? sse_decode_opt_box_autoadd_reply_preview(
-    SseDeserializer deserializer,
-  ) {
+  ReplyPreview? sse_decode_opt_box_autoadd_reply_preview(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     if (sse_decode_bool(deserializer)) {
@@ -15212,9 +11841,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  ServerTag? sse_decode_opt_box_autoadd_server_tag(
-    SseDeserializer deserializer,
-  ) {
+  ServerTag? sse_decode_opt_box_autoadd_server_tag(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     if (sse_decode_bool(deserializer)) {
@@ -15236,9 +11863,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  StreamSource? sse_decode_opt_box_autoadd_stream_source(
-    SseDeserializer deserializer,
-  ) {
+  StreamSource? sse_decode_opt_box_autoadd_stream_source(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     if (sse_decode_bool(deserializer)) {
@@ -15249,9 +11874,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  ThreadEvent? sse_decode_opt_box_autoadd_thread_event(
-    SseDeserializer deserializer,
-  ) {
+  ThreadEvent? sse_decode_opt_box_autoadd_thread_event(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     if (sse_decode_bool(deserializer)) {
@@ -15262,9 +11885,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  ThreadSummary? sse_decode_opt_box_autoadd_thread_summary(
-    SseDeserializer deserializer,
-  ) {
+  ThreadSummary? sse_decode_opt_box_autoadd_thread_summary(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     if (sse_decode_bool(deserializer)) {
@@ -15297,9 +11918,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  UserStatus? sse_decode_opt_box_autoadd_user_status(
-    SseDeserializer deserializer,
-  ) {
+  UserStatus? sse_decode_opt_box_autoadd_user_status(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     if (sse_decode_bool(deserializer)) {
@@ -15310,9 +11929,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  VideoDetails? sse_decode_opt_box_autoadd_video_details(
-    SseDeserializer deserializer,
-  ) {
+  VideoDetails? sse_decode_opt_box_autoadd_video_details(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     if (sse_decode_bool(deserializer)) {
@@ -15334,9 +11951,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  List<LinkPreview>? sse_decode_opt_list_link_preview(
-    SseDeserializer deserializer,
-  ) {
+  List<LinkPreview>? sse_decode_opt_list_link_preview(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     if (sse_decode_bool(deserializer)) {
@@ -15407,11 +12022,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_userId = sse_decode_String(deserializer);
     var var_volume = sse_decode_f_32(deserializer);
     var var_muted = sse_decode_bool(deserializer);
-    return PersonVolume(
-      userId: var_userId,
-      volume: var_volume,
-      muted: var_muted,
-    );
+    return PersonVolume(userId: var_userId, volume: var_volume, muted: var_muted);
   }
 
   @protected
@@ -15429,12 +12040,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_slowMode = sse_decode_u_32(deserializer);
     var var_exempt = sse_decode_bool(deserializer);
     var var_timedOutUntil = sse_decode_opt_box_autoadd_u_64(deserializer);
-    return Posting(
-      canPost: var_canPost,
-      slowMode: var_slowMode,
-      exempt: var_exempt,
-      timedOutUntil: var_timedOutUntil,
-    );
+    return Posting(canPost: var_canPost, slowMode: var_slowMode, exempt: var_exempt, timedOutUntil: var_timedOutUntil);
   }
 
   @protected
@@ -15457,11 +12063,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_readReceipts = sse_decode_bool(deserializer);
     var var_typing = sse_decode_bool(deserializer);
     var var_linkPreviews = sse_decode_preview_links(deserializer);
-    return PrivacySettings(
-      readReceipts: var_readReceipts,
-      typing: var_typing,
-      linkPreviews: var_linkPreviews,
-    );
+    return PrivacySettings(readReceipts: var_readReceipts, typing: var_typing, linkPreviews: var_linkPreviews);
   }
 
   @protected
@@ -15470,11 +12072,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_userId = sse_decode_String(deserializer);
     var var_displayName = sse_decode_opt_String(deserializer);
     var var_avatarUrl = sse_decode_opt_String(deserializer);
-    return Profile(
-      userId: var_userId,
-      displayName: var_displayName,
-      avatarUrl: var_avatarUrl,
-    );
+    return Profile(userId: var_userId, displayName: var_displayName, avatarUrl: var_avatarUrl);
   }
 
   @protected
@@ -15576,18 +12174,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_count = sse_decode_u_32(deserializer);
     var var_byMe = sse_decode_bool(deserializer);
     var var_senders = sse_decode_list_String(deserializer);
-    return Reaction(
-      key: var_key,
-      count: var_count,
-      byMe: var_byMe,
-      senders: var_senders,
-    );
+    return Reaction(key: var_key, count: var_count, byMe: var_byMe, senders: var_senders);
   }
 
   @protected
-  (String, RoleMention) sse_decode_record_string_role_mention(
-    SseDeserializer deserializer,
-  ) {
+  (String, RoleMention) sse_decode_record_string_role_mention(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_field0 = sse_decode_String(deserializer);
     var var_field1 = sse_decode_role_mention(deserializer);
@@ -15595,9 +12186,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  (String, String) sse_decode_record_string_string(
-    SseDeserializer deserializer,
-  ) {
+  (String, String) sse_decode_record_string_string(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_field0 = sse_decode_String(deserializer);
     var var_field1 = sse_decode_String(deserializer);
@@ -15627,12 +12216,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_sender = sse_decode_opt_String(deserializer);
     var var_senderName = sse_decode_opt_String(deserializer);
     var var_body = sse_decode_opt_String(deserializer);
-    return ReplyPreview(
-      eventId: var_eventId,
-      sender: var_sender,
-      senderName: var_senderName,
-      body: var_body,
-    );
+    return ReplyPreview(eventId: var_eventId, sender: var_sender, senderName: var_senderName, body: var_body);
   }
 
   @protected
@@ -15657,11 +12241,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_packs = sse_decode_list_image_pack(deserializer);
     var var_canEdit = sse_decode_bool(deserializer);
     var var_newPackId = sse_decode_String(deserializer);
-    return RoomPacks(
-      packs: var_packs,
-      canEdit: var_canEdit,
-      newPackId: var_newPackId,
-    );
+    return RoomPacks(packs: var_packs, canEdit: var_canEdit, newPackId: var_newPackId);
   }
 
   @protected
@@ -15693,9 +12273,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_slowMode = sse_decode_u_32(deserializer);
     var var_canChangeSlowMode = sse_decode_bool(deserializer);
     var var_welcomeChannel = sse_decode_opt_String(deserializer);
-    var var_defaultNotify = sse_decode_opt_box_autoadd_notify_level(
-      deserializer,
-    );
+    var var_defaultNotify = sse_decode_opt_box_autoadd_notify_level(deserializer);
     var var_owner = sse_decode_bool(deserializer);
     var var_creator = sse_decode_bool(deserializer);
     return RoomSettings(
@@ -15797,12 +12375,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_has = sse_decode_list_search_has(deserializer);
     var var_after = sse_decode_opt_box_autoadd_u_64(deserializer);
     var var_before = sse_decode_opt_box_autoadd_u_64(deserializer);
-    return SearchFilters(
-      senders: var_senders,
-      has: var_has,
-      after: var_after,
-      before: var_before,
-    );
+    return SearchFilters(senders: var_senders, has: var_has, after: var_after, before: var_before);
   }
 
   @protected
@@ -15843,10 +12416,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 2:
         var var_message = sse_decode_String(deserializer);
         var var_recoverable = sse_decode_bool(deserializer);
-        return SendState_Failed(
-          message: var_message,
-          recoverable: var_recoverable,
-        );
+        return SendState_Failed(message: var_message, recoverable: var_recoverable);
       default:
         throw UnimplementedError('');
     }
@@ -15918,12 +12488,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_avatarUrl = sse_decode_opt_String(deserializer);
     var var_bio = sse_decode_opt_String(deserializer);
     var var_bannerUrl = sse_decode_opt_String(deserializer);
-    return ServerProfile(
-      name: var_name,
-      avatarUrl: var_avatarUrl,
-      bio: var_bio,
-      bannerUrl: var_bannerUrl,
-    );
+    return ServerProfile(name: var_name, avatarUrl: var_avatarUrl, bio: var_bio, bannerUrl: var_bannerUrl);
   }
 
   @protected
@@ -16060,12 +12625,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_eventId = sse_decode_String(deserializer);
     var var_key = sse_decode_String(deserializer);
     var var_sender = sse_decode_String(deserializer);
-    return SuperReaction(
-      roomId: var_roomId,
-      eventId: var_eventId,
-      key: var_key,
-      sender: var_sender,
-    );
+    return SuperReaction(roomId: var_roomId, eventId: var_eventId, key: var_key, sender: var_sender);
   }
 
   @protected
@@ -16257,11 +12817,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_notifications = sse_decode_u_64(deserializer);
     var var_highlights = sse_decode_u_64(deserializer);
     var var_hasUnread = sse_decode_bool(deserializer);
-    return Unread(
-      notifications: var_notifications,
-      highlights: var_highlights,
-      hasUnread: var_hasUnread,
-    );
+    return Unread(notifications: var_notifications, highlights: var_highlights, hasUnread: var_hasUnread);
   }
 
   @protected
@@ -16332,11 +12888,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_emoji = sse_decode_String(deserializer);
     var var_text = sse_decode_String(deserializer);
     var var_expiresTs = sse_decode_opt_box_autoadd_u_64(deserializer);
-    return UserStatus(
-      emoji: var_emoji,
-      text: var_text,
-      expiresTs: var_expiresTs,
-    );
+    return UserStatus(emoji: var_emoji, text: var_text, expiresTs: var_expiresTs);
   }
 
   @protected
@@ -16346,9 +12898,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  VerificationEmoji sse_decode_verification_emoji(
-    SseDeserializer deserializer,
-  ) {
+  VerificationEmoji sse_decode_verification_emoji(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_symbol = sse_decode_String(deserializer);
     var var_name = sse_decode_String(deserializer);
@@ -16389,12 +12939,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_height = sse_decode_opt_box_autoadd_u_32(deserializer);
     var var_durationMs = sse_decode_opt_box_autoadd_u_64(deserializer);
     var var_poster = sse_decode_opt_list_prim_u_8_strict(deserializer);
-    return VideoDetails(
-      width: var_width,
-      height: var_height,
-      durationMs: var_durationMs,
-      poster: var_poster,
-    );
+    return VideoDetails(width: var_width, height: var_height, durationMs: var_durationMs, poster: var_poster);
   }
 
   @protected
@@ -16403,11 +12948,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_width = sse_decode_u_32(deserializer);
     var var_height = sse_decode_u_32(deserializer);
     var var_rotation = sse_decode_u_32(deserializer);
-    return VideoSize(
-      width: var_width,
-      height: var_height,
-      rotation: var_rotation,
-    );
+    return VideoSize(width: var_width, height: var_height, rotation: var_rotation);
   }
 
   @protected
@@ -16453,11 +12994,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_serverId = sse_decode_String(deserializer);
     var var_serverName = sse_decode_opt_String(deserializer);
     var var_tag = sse_decode_server_tag(deserializer);
-    return WearableTag(
-      serverId: var_serverId,
-      serverName: var_serverName,
-      tag: var_tag,
-    );
+    return WearableTag(serverId: var_serverId, serverName: var_serverName, tag: var_tag);
   }
 
   @protected
@@ -16469,348 +13006,237 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_AnyhowException(
-    AnyhowException self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_AnyhowException(AnyhowException self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.message, serializer);
   }
 
   @protected
-  void
-  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
+  void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
     MessageSearch self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize(
-      (self as MessageSearchImpl).frbInternalSseEncode(move: true),
-      serializer,
-    );
+    sse_encode_usize((self as MessageSearchImpl).frbInternalSseEncode(move: true), serializer);
   }
 
   @protected
-  void
-  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(
+  void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(
     MicTest self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize(
-      (self as MicTestImpl).frbInternalSseEncode(move: true),
-      serializer,
-    );
+    sse_encode_usize((self as MicTestImpl).frbInternalSseEncode(move: true), serializer);
   }
 
   @protected
-  void
-  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
+  void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
     MiscordClient self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize(
-      (self as MiscordClientImpl).frbInternalSseEncode(move: true),
-      serializer,
-    );
+    sse_encode_usize((self as MiscordClientImpl).frbInternalSseEncode(move: true), serializer);
   }
 
   @protected
-  void
-  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
+  void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
     PendingLogin self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize(
-      (self as PendingLoginImpl).frbInternalSseEncode(move: true),
-      serializer,
-    );
+    sse_encode_usize((self as PendingLoginImpl).frbInternalSseEncode(move: true), serializer);
   }
 
   @protected
-  void
-  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingQrLogin(
+  void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingQrLogin(
     PendingQrLogin self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize(
-      (self as PendingQrLoginImpl).frbInternalSseEncode(move: true),
-      serializer,
-    );
+    sse_encode_usize((self as PendingQrLoginImpl).frbInternalSseEncode(move: true), serializer);
   }
 
   @protected
-  void
-  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
+  void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
     RoomTimeline self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize(
-      (self as RoomTimelineImpl).frbInternalSseEncode(move: true),
-      serializer,
-    );
+    sse_encode_usize((self as RoomTimelineImpl).frbInternalSseEncode(move: true), serializer);
   }
 
   @protected
-  void
-  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification(
+  void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification(
     SessionVerification self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize(
-      (self as SessionVerificationImpl).frbInternalSseEncode(move: true),
-      serializer,
-    );
+    sse_encode_usize((self as SessionVerificationImpl).frbInternalSseEncode(move: true), serializer);
   }
 
   @protected
-  void
-  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
+  void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
     ThreadList self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize(
-      (self as ThreadListImpl).frbInternalSseEncode(move: true),
-      serializer,
-    );
+    sse_encode_usize((self as ThreadListImpl).frbInternalSseEncode(move: true), serializer);
   }
 
   @protected
-  void
-  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
+  void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
     MessageSearch self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize(
-      (self as MessageSearchImpl).frbInternalSseEncode(move: false),
-      serializer,
-    );
+    sse_encode_usize((self as MessageSearchImpl).frbInternalSseEncode(move: false), serializer);
   }
 
   @protected
-  void
-  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(
+  void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(
     MicTest self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize(
-      (self as MicTestImpl).frbInternalSseEncode(move: false),
-      serializer,
-    );
+    sse_encode_usize((self as MicTestImpl).frbInternalSseEncode(move: false), serializer);
   }
 
   @protected
-  void
-  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
+  void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
     MiscordClient self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize(
-      (self as MiscordClientImpl).frbInternalSseEncode(move: false),
-      serializer,
-    );
+    sse_encode_usize((self as MiscordClientImpl).frbInternalSseEncode(move: false), serializer);
   }
 
   @protected
-  void
-  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
+  void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
     PendingLogin self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize(
-      (self as PendingLoginImpl).frbInternalSseEncode(move: false),
-      serializer,
-    );
+    sse_encode_usize((self as PendingLoginImpl).frbInternalSseEncode(move: false), serializer);
   }
 
   @protected
-  void
-  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingQrLogin(
+  void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingQrLogin(
     PendingQrLogin self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize(
-      (self as PendingQrLoginImpl).frbInternalSseEncode(move: false),
-      serializer,
-    );
+    sse_encode_usize((self as PendingQrLoginImpl).frbInternalSseEncode(move: false), serializer);
   }
 
   @protected
-  void
-  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
+  void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
     RoomTimeline self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize(
-      (self as RoomTimelineImpl).frbInternalSseEncode(move: false),
-      serializer,
-    );
+    sse_encode_usize((self as RoomTimelineImpl).frbInternalSseEncode(move: false), serializer);
   }
 
   @protected
-  void
-  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification(
+  void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification(
     SessionVerification self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize(
-      (self as SessionVerificationImpl).frbInternalSseEncode(move: false),
-      serializer,
-    );
+    sse_encode_usize((self as SessionVerificationImpl).frbInternalSseEncode(move: false), serializer);
   }
 
   @protected
-  void
-  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
+  void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
     ThreadList self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize(
-      (self as ThreadListImpl).frbInternalSseEncode(move: false),
-      serializer,
-    );
+    sse_encode_usize((self as ThreadListImpl).frbInternalSseEncode(move: false), serializer);
   }
 
   @protected
-  void sse_encode_Map_String_String_None(
-    Map<String, String> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_Map_String_String_None(Map<String, String> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_list_record_string_string(
-      self.entries.map((e) => (e.key, e.value)).toList(),
-      serializer,
-    );
+    sse_encode_list_record_string_string(self.entries.map((e) => (e.key, e.value)).toList(), serializer);
   }
 
   @protected
-  void sse_encode_Map_String_role_mention_None(
-    Map<String, RoleMention> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_Map_String_role_mention_None(Map<String, RoleMention> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_list_record_string_role_mention(
-      self.entries.map((e) => (e.key, e.value)).toList(),
-      serializer,
-    );
+    sse_encode_list_record_string_role_mention(self.entries.map((e) => (e.key, e.value)).toList(), serializer);
   }
 
   @protected
-  void
-  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
+  void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
     MessageSearch self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize(
-      (self as MessageSearchImpl).frbInternalSseEncode(move: null),
-      serializer,
-    );
+    sse_encode_usize((self as MessageSearchImpl).frbInternalSseEncode(move: null), serializer);
   }
 
   @protected
-  void
-  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(
+  void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMicTest(
     MicTest self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize(
-      (self as MicTestImpl).frbInternalSseEncode(move: null),
-      serializer,
-    );
+    sse_encode_usize((self as MicTestImpl).frbInternalSseEncode(move: null), serializer);
   }
 
   @protected
-  void
-  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
+  void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
     MiscordClient self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize(
-      (self as MiscordClientImpl).frbInternalSseEncode(move: null),
-      serializer,
-    );
+    sse_encode_usize((self as MiscordClientImpl).frbInternalSseEncode(move: null), serializer);
   }
 
   @protected
-  void
-  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
+  void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingLogin(
     PendingLogin self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize(
-      (self as PendingLoginImpl).frbInternalSseEncode(move: null),
-      serializer,
-    );
+    sse_encode_usize((self as PendingLoginImpl).frbInternalSseEncode(move: null), serializer);
   }
 
   @protected
-  void
-  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingQrLogin(
+  void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPendingQrLogin(
     PendingQrLogin self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize(
-      (self as PendingQrLoginImpl).frbInternalSseEncode(move: null),
-      serializer,
-    );
+    sse_encode_usize((self as PendingQrLoginImpl).frbInternalSseEncode(move: null), serializer);
   }
 
   @protected
-  void
-  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
+  void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRoomTimeline(
     RoomTimeline self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize(
-      (self as RoomTimelineImpl).frbInternalSseEncode(move: null),
-      serializer,
-    );
+    sse_encode_usize((self as RoomTimelineImpl).frbInternalSseEncode(move: null), serializer);
   }
 
   @protected
-  void
-  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification(
+  void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessionVerification(
     SessionVerification self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize(
-      (self as SessionVerificationImpl).frbInternalSseEncode(move: null),
-      serializer,
-    );
+    sse_encode_usize((self as SessionVerificationImpl).frbInternalSseEncode(move: null), serializer);
   }
 
   @protected
-  void
-  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
+  void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerThreadList(
     ThreadList self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize(
-      (self as ThreadListImpl).frbInternalSseEncode(move: null),
-      serializer,
-    );
+    sse_encode_usize((self as ThreadListImpl).frbInternalSseEncode(move: null), serializer);
   }
 
   @protected
@@ -16833,153 +13259,99 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_StreamSink_call_state_Sse(
-    RustStreamSink<CallState> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_StreamSink_call_state_Sse(RustStreamSink<CallState> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(
       self.setupAndSerialize(
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_call_state,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_call_state, decodeErrorData: sse_decode_AnyhowException),
       ),
       serializer,
     );
   }
 
   @protected
-  void sse_encode_StreamSink_download_progress_Sse(
-    RustStreamSink<DownloadProgress> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_StreamSink_download_progress_Sse(RustStreamSink<DownloadProgress> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(
       self.setupAndSerialize(
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_download_progress,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_download_progress, decodeErrorData: sse_decode_AnyhowException),
       ),
       serializer,
     );
   }
 
   @protected
-  void sse_encode_StreamSink_list_String_Sse(
-    RustStreamSink<List<String>> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_StreamSink_list_String_Sse(RustStreamSink<List<String>> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(
       self.setupAndSerialize(
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_list_String,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_list_String, decodeErrorData: sse_decode_AnyhowException),
       ),
       serializer,
     );
   }
 
   @protected
-  void sse_encode_StreamSink_list_incoming_call_Sse(
-    RustStreamSink<List<IncomingCall>> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_StreamSink_list_incoming_call_Sse(RustStreamSink<List<IncomingCall>> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(
       self.setupAndSerialize(
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_list_incoming_call,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_list_incoming_call, decodeErrorData: sse_decode_AnyhowException),
       ),
       serializer,
     );
   }
 
   @protected
-  void sse_encode_StreamSink_list_new_session_Sse(
-    RustStreamSink<List<NewSession>> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_StreamSink_list_new_session_Sse(RustStreamSink<List<NewSession>> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(
       self.setupAndSerialize(
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_list_new_session,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_list_new_session, decodeErrorData: sse_decode_AnyhowException),
       ),
       serializer,
     );
   }
 
   @protected
-  void sse_encode_StreamSink_list_room_call_Sse(
-    RustStreamSink<List<RoomCall>> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_StreamSink_list_room_call_Sse(RustStreamSink<List<RoomCall>> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(
       self.setupAndSerialize(
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_list_room_call,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_list_room_call, decodeErrorData: sse_decode_AnyhowException),
       ),
       serializer,
     );
   }
 
   @protected
-  void sse_encode_StreamSink_list_thread_item_Sse(
-    RustStreamSink<List<ThreadItem>> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_StreamSink_list_thread_item_Sse(RustStreamSink<List<ThreadItem>> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(
       self.setupAndSerialize(
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_list_thread_item,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_list_thread_item, decodeErrorData: sse_decode_AnyhowException),
       ),
       serializer,
     );
   }
 
   @protected
-  void sse_encode_StreamSink_list_timeline_diff_Sse(
-    RustStreamSink<List<TimelineDiff>> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_StreamSink_list_timeline_diff_Sse(RustStreamSink<List<TimelineDiff>> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(
       self.setupAndSerialize(
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_list_timeline_diff,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_list_timeline_diff, decodeErrorData: sse_decode_AnyhowException),
       ),
       serializer,
     );
   }
 
   @protected
-  void sse_encode_StreamSink_list_user_presence_Sse(
-    RustStreamSink<List<UserPresence>> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_StreamSink_list_user_presence_Sse(RustStreamSink<List<UserPresence>> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(
       self.setupAndSerialize(
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_list_user_presence,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_list_user_presence, decodeErrorData: sse_decode_AnyhowException),
       ),
       serializer,
     );
@@ -17003,170 +13375,110 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_StreamSink_mic_level_Sse(
-    RustStreamSink<MicLevel> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_StreamSink_mic_level_Sse(RustStreamSink<MicLevel> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(
       self.setupAndSerialize(
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_mic_level,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_mic_level, decodeErrorData: sse_decode_AnyhowException),
       ),
       serializer,
     );
   }
 
   @protected
-  void sse_encode_StreamSink_qr_step_Sse(
-    RustStreamSink<QrStep> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_StreamSink_qr_step_Sse(RustStreamSink<QrStep> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(
       self.setupAndSerialize(
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_qr_step,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_qr_step, decodeErrorData: sse_decode_AnyhowException),
       ),
       serializer,
     );
   }
 
   @protected
-  void sse_encode_StreamSink_screen_event_Sse(
-    RustStreamSink<ScreenEvent> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_StreamSink_screen_event_Sse(RustStreamSink<ScreenEvent> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(
       self.setupAndSerialize(
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_screen_event,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_screen_event, decodeErrorData: sse_decode_AnyhowException),
       ),
       serializer,
     );
   }
 
   @protected
-  void sse_encode_StreamSink_security_Sse(
-    RustStreamSink<Security> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_StreamSink_security_Sse(RustStreamSink<Security> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(
       self.setupAndSerialize(
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_security,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_security, decodeErrorData: sse_decode_AnyhowException),
       ),
       serializer,
     );
   }
 
   @protected
-  void sse_encode_StreamSink_server_list_Sse(
-    RustStreamSink<ServerList> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_StreamSink_server_list_Sse(RustStreamSink<ServerList> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(
       self.setupAndSerialize(
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_server_list,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_server_list, decodeErrorData: sse_decode_AnyhowException),
       ),
       serializer,
     );
   }
 
   @protected
-  void sse_encode_StreamSink_session_event_Sse(
-    RustStreamSink<SessionEvent> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_StreamSink_session_event_Sse(RustStreamSink<SessionEvent> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(
       self.setupAndSerialize(
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_session_event,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_session_event, decodeErrorData: sse_decode_AnyhowException),
       ),
       serializer,
     );
   }
 
   @protected
-  void sse_encode_StreamSink_super_reaction_Sse(
-    RustStreamSink<SuperReaction> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_StreamSink_super_reaction_Sse(RustStreamSink<SuperReaction> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(
       self.setupAndSerialize(
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_super_reaction,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_super_reaction, decodeErrorData: sse_decode_AnyhowException),
       ),
       serializer,
     );
   }
 
   @protected
-  void sse_encode_StreamSink_sync_status_Sse(
-    RustStreamSink<SyncStatus> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_StreamSink_sync_status_Sse(RustStreamSink<SyncStatus> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(
       self.setupAndSerialize(
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_sync_status,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_sync_status, decodeErrorData: sse_decode_AnyhowException),
       ),
       serializer,
     );
   }
 
   @protected
-  void sse_encode_StreamSink_verification_step_Sse(
-    RustStreamSink<VerificationStep> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_StreamSink_verification_step_Sse(RustStreamSink<VerificationStep> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(
       self.setupAndSerialize(
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_verification_step,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_verification_step, decodeErrorData: sse_decode_AnyhowException),
       ),
       serializer,
     );
   }
 
   @protected
-  void sse_encode_StreamSink_video_size_Sse(
-    RustStreamSink<VideoSize> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_StreamSink_video_size_Sse(RustStreamSink<VideoSize> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(
       self.setupAndSerialize(
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_video_size,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
+        codec: SseCodec(decodeSuccessData: sse_decode_video_size, decodeErrorData: sse_decode_AnyhowException),
       ),
       serializer,
     );
@@ -17240,16 +13552,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void
-  sse_encode_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
+  void sse_encode_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
     MiscordClient self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(
-      self,
-      serializer,
-    );
+    sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMiscordClient(self, serializer);
   }
 
   @protected
@@ -17265,10 +13573,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_box_autoadd_event_entry(
-    EventEntry self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_box_autoadd_event_entry(EventEntry self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_event_entry(self, serializer);
   }
@@ -17286,127 +13591,85 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_box_autoadd_last_message(
-    LastMessage self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_box_autoadd_last_message(LastMessage self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_last_message(self, serializer);
   }
 
   @protected
-  void sse_encode_box_autoadd_link_preview(
-    LinkPreview self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_box_autoadd_link_preview(LinkPreview self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_link_preview(self, serializer);
   }
 
   @protected
-  void sse_encode_box_autoadd_member_role(
-    MemberRole self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_box_autoadd_member_role(MemberRole self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_member_role(self, serializer);
   }
 
   @protected
-  void sse_encode_box_autoadd_name_color(
-    NameColor self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_box_autoadd_name_color(NameColor self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_name_color(self, serializer);
   }
 
   @protected
-  void sse_encode_box_autoadd_notify_level(
-    NotifyLevel self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_box_autoadd_notify_level(NotifyLevel self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_notify_level(self, serializer);
   }
 
   @protected
-  void sse_encode_box_autoadd_pack_image(
-    PackImage self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_box_autoadd_pack_image(PackImage self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_pack_image(self, serializer);
   }
 
   @protected
-  void sse_encode_box_autoadd_person_volume(
-    PersonVolume self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_box_autoadd_person_volume(PersonVolume self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_person_volume(self, serializer);
   }
 
   @protected
-  void sse_encode_box_autoadd_privacy_settings(
-    PrivacySettings self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_box_autoadd_privacy_settings(PrivacySettings self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_privacy_settings(self, serializer);
   }
 
   @protected
-  void sse_encode_box_autoadd_profile_edit(
-    ProfileEdit self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_box_autoadd_profile_edit(ProfileEdit self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_profile_edit(self, serializer);
   }
 
   @protected
-  void sse_encode_box_autoadd_reply_preview(
-    ReplyPreview self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_box_autoadd_reply_preview(ReplyPreview self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_reply_preview(self, serializer);
   }
 
   @protected
-  void sse_encode_box_autoadd_screen_sound(
-    ScreenSound self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_box_autoadd_screen_sound(ScreenSound self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_screen_sound(self, serializer);
   }
 
   @protected
-  void sse_encode_box_autoadd_search_filters(
-    SearchFilters self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_box_autoadd_search_filters(SearchFilters self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_search_filters(self, serializer);
   }
 
   @protected
-  void sse_encode_box_autoadd_server_profile(
-    ServerProfile self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_box_autoadd_server_profile(ServerProfile self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_server_profile(self, serializer);
   }
 
   @protected
-  void sse_encode_box_autoadd_server_tag(
-    ServerTag self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_box_autoadd_server_tag(ServerTag self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_server_tag(self, serializer);
   }
@@ -17418,37 +13681,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_box_autoadd_stream_source(
-    StreamSource self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_box_autoadd_stream_source(StreamSource self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_stream_source(self, serializer);
   }
 
   @protected
-  void sse_encode_box_autoadd_thread_event(
-    ThreadEvent self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_box_autoadd_thread_event(ThreadEvent self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_thread_event(self, serializer);
   }
 
   @protected
-  void sse_encode_box_autoadd_thread_summary(
-    ThreadSummary self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_box_autoadd_thread_summary(ThreadSummary self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_thread_summary(self, serializer);
   }
 
   @protected
-  void sse_encode_box_autoadd_timeline_entry(
-    TimelineEntry self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_box_autoadd_timeline_entry(TimelineEntry self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_timeline_entry(self, serializer);
   }
@@ -17466,37 +13717,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_box_autoadd_upload_options(
-    UploadOptions self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_box_autoadd_upload_options(UploadOptions self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_upload_options(self, serializer);
   }
 
   @protected
-  void sse_encode_box_autoadd_user_status(
-    UserStatus self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_box_autoadd_user_status(UserStatus self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_user_status(self, serializer);
   }
 
   @protected
-  void sse_encode_box_autoadd_video_details(
-    VideoDetails self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_box_autoadd_video_details(VideoDetails self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_video_details(self, serializer);
   }
 
   @protected
-  void sse_encode_box_autoadd_voice_settings(
-    VoiceSettings self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_box_autoadd_voice_settings(VoiceSettings self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_voice_settings(self, serializer);
   }
@@ -17508,10 +13747,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_call_participant(
-    CallParticipant self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_call_participant(CallParticipant self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.userId, serializer);
     sse_encode_String(self.participant, serializer);
@@ -17584,6 +13820,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_notify_level(self.notify, serializer);
     sse_encode_bool(self.private, serializer);
     sse_encode_opt_String(self.avatarUrl, serializer);
+    sse_encode_opt_String(self.symbol, serializer);
+    sse_encode_opt_String(self.ownSymbol, serializer);
   }
 
   @protected
@@ -17593,10 +13831,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_channel_override(
-    ChannelOverride self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_channel_override(ChannelOverride self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.roleId, serializer);
     sse_encode_list_permission(self.allow, serializer);
@@ -17604,10 +13839,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_channel_overrides(
-    ChannelOverrides self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_channel_overrides(ChannelOverrides self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_list_channel_override(self.overrides, serializer);
     sse_encode_bool(self.canEdit, serializer);
@@ -17633,10 +13865,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_download_progress(
-    DownloadProgress self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_download_progress(DownloadProgress self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_64(self.received, serializer);
     sse_encode_opt_box_autoadd_u_64(self.total, serializer);
@@ -17869,10 +14098,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_audio_device(
-    List<AudioDevice> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_list_audio_device(List<AudioDevice> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -17881,10 +14107,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_audit_entry(
-    List<AuditEntry> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_list_audit_entry(List<AuditEntry> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -17911,10 +14134,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_call_participant(
-    List<CallParticipant> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_list_call_participant(List<CallParticipant> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -17923,10 +14143,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_call_video(
-    List<CallVideo> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_list_call_video(List<CallVideo> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -17935,10 +14152,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_camera_device(
-    List<CameraDevice> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_list_camera_device(List<CameraDevice> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -17965,10 +14179,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_channel_override(
-    List<ChannelOverride> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_list_channel_override(List<ChannelOverride> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -17977,10 +14188,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_device_info(
-    List<DeviceInfo> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_list_device_info(List<DeviceInfo> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -17989,10 +14197,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_image_pack(
-    List<ImagePack> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_list_image_pack(List<ImagePack> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -18001,10 +14206,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_incoming_call(
-    List<IncomingCall> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_list_incoming_call(List<IncomingCall> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -18022,10 +14224,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_join_request(
-    List<JoinRequest> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_list_join_request(List<JoinRequest> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -18034,10 +14233,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_link_preview(
-    List<LinkPreview> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_list_link_preview(List<LinkPreview> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -18055,10 +14251,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_member_group(
-    List<MemberGroup> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_list_member_group(List<MemberGroup> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -18076,10 +14269,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_message_notification(
-    List<MessageNotification> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_list_message_notification(List<MessageNotification> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -18088,10 +14278,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_mutual_server(
-    List<MutualServer> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_list_mutual_server(List<MutualServer> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -18100,10 +14287,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_new_session(
-    List<NewSession> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_list_new_session(List<NewSession> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -18112,10 +14296,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_override_warning(
-    List<OverrideWarning> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_list_override_warning(List<OverrideWarning> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -18124,10 +14305,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_pack_image(
-    List<PackImage> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_list_pack_image(List<PackImage> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -18136,10 +14314,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_permission(
-    List<Permission> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_list_permission(List<Permission> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -18148,10 +14323,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_person_volume(
-    List<PersonVolume> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_list_person_volume(List<PersonVolume> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -18169,22 +14341,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_prim_u_8_loose(
-    List<int> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
-    serializer.buffer.putUint8List(
-      self is Uint8List ? self : Uint8List.fromList(self),
-    );
+    serializer.buffer.putUint8List(self is Uint8List ? self : Uint8List.fromList(self));
   }
 
   @protected
-  void sse_encode_list_prim_u_8_strict(
-    Uint8List self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_list_prim_u_8_strict(Uint8List self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     serializer.buffer.putUint8List(self);
@@ -18200,10 +14364,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_public_server(
-    List<PublicServer> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_list_public_server(List<PublicServer> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -18221,10 +14382,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_record_string_role_mention(
-    List<(String, RoleMention)> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_list_record_string_role_mention(List<(String, RoleMention)> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -18233,10 +14391,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_record_string_string(
-    List<(String, String)> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_list_record_string_string(List<(String, String)> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -18245,10 +14400,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_room_call(
-    List<RoomCall> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_list_room_call(List<RoomCall> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -18257,10 +14409,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_room_summary(
-    List<RoomSummary> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_list_room_summary(List<RoomSummary> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -18269,10 +14418,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_search_has(
-    List<SearchHas> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_list_search_has(List<SearchHas> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -18290,10 +14436,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_server_role(
-    List<ServerRole> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_list_server_role(List<ServerRole> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -18302,10 +14445,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_sound_app(
-    List<SoundApp> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_list_sound_app(List<SoundApp> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -18314,10 +14454,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_sso_provider(
-    List<SsoProvider> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_list_sso_provider(List<SsoProvider> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -18326,10 +14463,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_text_issue(
-    List<TextIssue> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_list_text_issue(List<TextIssue> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -18338,10 +14472,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_thread_item(
-    List<ThreadItem> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_list_thread_item(List<ThreadItem> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -18350,10 +14481,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_timeline_diff(
-    List<TimelineDiff> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_list_timeline_diff(List<TimelineDiff> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -18362,10 +14490,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_timeline_entry(
-    List<TimelineEntry> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_list_timeline_entry(List<TimelineEntry> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -18374,10 +14499,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_user_presence(
-    List<UserPresence> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_list_user_presence(List<UserPresence> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -18386,10 +14508,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_verification_emoji(
-    List<VerificationEmoji> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_list_verification_emoji(List<VerificationEmoji> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -18398,10 +14517,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_wearable_tag(
-    List<WearableTag> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_list_wearable_tag(List<WearableTag> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -18464,10 +14580,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_message_notification(
-    MessageNotification self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_message_notification(MessageNotification self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.roomId, serializer);
     sse_encode_opt_String(self.eventId, serializer);
@@ -18514,10 +14627,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_notify_defaults(
-    NotifyDefaults self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_notify_defaults(NotifyDefaults self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_notify_level(self.direct, serializer);
     sse_encode_notify_level(self.group, serializer);
@@ -18588,10 +14698,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_opt_box_autoadd_last_message(
-    LastMessage? self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_opt_box_autoadd_last_message(LastMessage? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     sse_encode_bool(self != null, serializer);
@@ -18601,10 +14708,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_opt_box_autoadd_link_preview(
-    LinkPreview? self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_opt_box_autoadd_link_preview(LinkPreview? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     sse_encode_bool(self != null, serializer);
@@ -18614,10 +14718,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_opt_box_autoadd_member_role(
-    MemberRole? self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_opt_box_autoadd_member_role(MemberRole? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     sse_encode_bool(self != null, serializer);
@@ -18627,10 +14728,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_opt_box_autoadd_name_color(
-    NameColor? self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_opt_box_autoadd_name_color(NameColor? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     sse_encode_bool(self != null, serializer);
@@ -18640,10 +14738,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_opt_box_autoadd_notify_level(
-    NotifyLevel? self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_opt_box_autoadd_notify_level(NotifyLevel? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     sse_encode_bool(self != null, serializer);
@@ -18653,10 +14748,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_opt_box_autoadd_reply_preview(
-    ReplyPreview? self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_opt_box_autoadd_reply_preview(ReplyPreview? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     sse_encode_bool(self != null, serializer);
@@ -18666,10 +14758,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_opt_box_autoadd_server_tag(
-    ServerTag? self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_opt_box_autoadd_server_tag(ServerTag? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     sse_encode_bool(self != null, serializer);
@@ -18679,10 +14768,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_opt_box_autoadd_shield(
-    Shield? self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_opt_box_autoadd_shield(Shield? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     sse_encode_bool(self != null, serializer);
@@ -18692,10 +14778,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_opt_box_autoadd_stream_source(
-    StreamSource? self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_opt_box_autoadd_stream_source(StreamSource? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     sse_encode_bool(self != null, serializer);
@@ -18705,10 +14788,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_opt_box_autoadd_thread_event(
-    ThreadEvent? self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_opt_box_autoadd_thread_event(ThreadEvent? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     sse_encode_bool(self != null, serializer);
@@ -18718,10 +14798,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_opt_box_autoadd_thread_summary(
-    ThreadSummary? self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_opt_box_autoadd_thread_summary(ThreadSummary? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     sse_encode_bool(self != null, serializer);
@@ -18751,10 +14828,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_opt_box_autoadd_user_status(
-    UserStatus? self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_opt_box_autoadd_user_status(UserStatus? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     sse_encode_bool(self != null, serializer);
@@ -18764,10 +14838,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_opt_box_autoadd_video_details(
-    VideoDetails? self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_opt_box_autoadd_video_details(VideoDetails? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     sse_encode_bool(self != null, serializer);
@@ -18777,10 +14848,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_opt_box_autoadd_worn_tag(
-    WornTag? self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_opt_box_autoadd_worn_tag(WornTag? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     sse_encode_bool(self != null, serializer);
@@ -18790,10 +14858,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_opt_list_link_preview(
-    List<LinkPreview>? self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_opt_list_link_preview(List<LinkPreview>? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     sse_encode_bool(self != null, serializer);
@@ -18803,10 +14868,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_opt_list_prim_u_8_strict(
-    Uint8List? self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_opt_list_prim_u_8_strict(Uint8List? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     sse_encode_bool(self != null, serializer);
@@ -18816,20 +14878,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_override_warning(
-    OverrideWarning self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_override_warning(OverrideWarning self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.roleId, serializer);
     sse_encode_permission(self.permission, serializer);
   }
 
   @protected
-  void sse_encode_own_link_previews(
-    OwnLinkPreviews self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_own_link_previews(OwnLinkPreviews self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_opt_box_autoadd_bool(self.choice, serializer);
     sse_encode_bool(self.defaultOn, serializer);
@@ -18878,10 +14934,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_presence_status(
-    PresenceStatus self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_presence_status(PresenceStatus self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
   }
@@ -18893,10 +14946,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_privacy_settings(
-    PrivacySettings self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_privacy_settings(PrivacySettings self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_bool(self.readReceipts, serializer);
     sse_encode_bool(self.typing, serializer);
@@ -18994,20 +15044,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_record_string_role_mention(
-    (String, RoleMention) self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_record_string_role_mention((String, RoleMention) self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.$1, serializer);
     sse_encode_role_mention(self.$2, serializer);
   }
 
   @protected
-  void sse_encode_record_string_string(
-    (String, String) self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_record_string_string((String, String) self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.$1, serializer);
     sse_encode_String(self.$2, serializer);
@@ -19172,10 +15216,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_i_32(1, serializer);
         sse_encode_u_64(sent, serializer);
         sse_encode_u_64(total, serializer);
-      case SendState_Failed(
-        message: final message,
-        recoverable: final recoverable,
-      ):
+      case SendState_Failed(message: final message, recoverable: final recoverable):
         sse_encode_i_32(2, serializer);
         sse_encode_String(message, serializer);
         sse_encode_bool(recoverable, serializer);
@@ -19254,20 +15295,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_server_tag_state(
-    ServerTagState self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_server_tag_state(ServerTagState self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_opt_box_autoadd_server_tag(self.tag, serializer);
     sse_encode_bool(self.wearing, serializer);
   }
 
   @protected
-  void sse_encode_server_template(
-    ServerTemplate self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_server_template(ServerTemplate self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
   }
@@ -19554,20 +15589,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_verification_emoji(
-    VerificationEmoji self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_verification_emoji(VerificationEmoji self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.symbol, serializer);
     sse_encode_String(self.name, serializer);
   }
 
   @protected
-  void sse_encode_verification_step(
-    VerificationStep self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_verification_step(VerificationStep self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     switch (self) {
       case VerificationStep_Waiting():
@@ -19645,53 +15674,43 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 @sealed
 class MessageSearchImpl extends RustOpaque implements MessageSearch {
   // Not to be used by end users
-  MessageSearchImpl.frbInternalDcoDecode(List<dynamic> wire)
-    : super.frbInternalDcoDecode(wire, _kStaticData);
+  MessageSearchImpl.frbInternalDcoDecode(List<dynamic> wire) : super.frbInternalDcoDecode(wire, _kStaticData);
 
   // Not to be used by end users
   MessageSearchImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative)
     : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
 
   static final _kStaticData = RustArcStaticData(
-    rustArcIncrementStrongCount:
-        RustLib.instance.api.rust_arc_increment_strong_count_MessageSearch,
-    rustArcDecrementStrongCount:
-        RustLib.instance.api.rust_arc_decrement_strong_count_MessageSearch,
-    rustArcDecrementStrongCountPtr:
-        RustLib.instance.api.rust_arc_decrement_strong_count_MessageSearchPtr,
+    rustArcIncrementStrongCount: RustLib.instance.api.rust_arc_increment_strong_count_MessageSearch,
+    rustArcDecrementStrongCount: RustLib.instance.api.rust_arc_decrement_strong_count_MessageSearch,
+    rustArcDecrementStrongCountPtr: RustLib.instance.api.rust_arc_decrement_strong_count_MessageSearchPtr,
   );
 
   /// The next results.
-  Future<SearchPage> nextPage() =>
-      RustLib.instance.api.crateApiSearchMessageSearchNextPage(that: this);
+  Future<SearchPage> nextPage() => RustLib.instance.api.crateApiSearchMessageSearchNextPage(that: this);
 }
 
 @sealed
 class MicTestImpl extends RustOpaque implements MicTest {
   // Not to be used by end users
-  MicTestImpl.frbInternalDcoDecode(List<dynamic> wire)
-    : super.frbInternalDcoDecode(wire, _kStaticData);
+  MicTestImpl.frbInternalDcoDecode(List<dynamic> wire) : super.frbInternalDcoDecode(wire, _kStaticData);
 
   // Not to be used by end users
   MicTestImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative)
     : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
 
   static final _kStaticData = RustArcStaticData(
-    rustArcIncrementStrongCount:
-        RustLib.instance.api.rust_arc_increment_strong_count_MicTest,
-    rustArcDecrementStrongCount:
-        RustLib.instance.api.rust_arc_decrement_strong_count_MicTest,
-    rustArcDecrementStrongCountPtr:
-        RustLib.instance.api.rust_arc_decrement_strong_count_MicTestPtr,
+    rustArcIncrementStrongCount: RustLib.instance.api.rust_arc_increment_strong_count_MicTest,
+    rustArcDecrementStrongCount: RustLib.instance.api.rust_arc_decrement_strong_count_MicTest,
+    rustArcDecrementStrongCountPtr: RustLib.instance.api.rust_arc_decrement_strong_count_MicTestPtr,
   );
 
   /// Stream the microphone's level, twenty times a second, until it stops.
-  Stream<MicLevel> levels() =>
-      RustLib.instance.api.crateApiCallsMicTestLevels(that: this);
+  Stream<MicLevel> levels() => RustLib.instance.api.crateApiCallsMicTestLevels(that: this);
 
   /// Hear the difference as settings change.
-  void setSettings({required VoiceSettings settings}) => RustLib.instance.api
-      .crateApiCallsMicTestSetSettings(that: this, settings: settings);
+  void setSettings({required VoiceSettings settings}) =>
+      RustLib.instance.api.crateApiCallsMicTestSetSettings(that: this, settings: settings);
 
   /// Stops listening.
   void stop() => RustLib.instance.api.crateApiCallsMicTestStop(that: this);
@@ -19700,42 +15719,30 @@ class MicTestImpl extends RustOpaque implements MicTest {
 @sealed
 class MiscordClientImpl extends RustOpaque implements MiscordClient {
   // Not to be used by end users
-  MiscordClientImpl.frbInternalDcoDecode(List<dynamic> wire)
-    : super.frbInternalDcoDecode(wire, _kStaticData);
+  MiscordClientImpl.frbInternalDcoDecode(List<dynamic> wire) : super.frbInternalDcoDecode(wire, _kStaticData);
 
   // Not to be used by end users
   MiscordClientImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative)
     : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
 
   static final _kStaticData = RustArcStaticData(
-    rustArcIncrementStrongCount:
-        RustLib.instance.api.rust_arc_increment_strong_count_MiscordClient,
-    rustArcDecrementStrongCount:
-        RustLib.instance.api.rust_arc_decrement_strong_count_MiscordClient,
-    rustArcDecrementStrongCountPtr:
-        RustLib.instance.api.rust_arc_decrement_strong_count_MiscordClientPtr,
+    rustArcIncrementStrongCount: RustLib.instance.api.rust_arc_increment_strong_count_MiscordClient,
+    rustArcDecrementStrongCount: RustLib.instance.api.rust_arc_decrement_strong_count_MiscordClient,
+    rustArcDecrementStrongCountPtr: RustLib.instance.api.rust_arc_decrement_strong_count_MiscordClientPtr,
   );
 
   /// Accept an invite. A server invite also joins its suggested channels.
-  Future<void> acceptInvite({required String roomId}) => RustLib.instance.api
-      .crateApiClientMiscordClientAcceptInvite(that: this, roomId: roomId);
+  Future<void> acceptInvite({required String roomId}) =>
+      RustLib.instance.api.crateApiClientMiscordClientAcceptInvite(that: this, roomId: roomId);
 
   /// The address of a page of the account's website, for accounts signed in
   /// through an authentication service; `None` for password accounts.
-  Future<String?> accountPage({required AccountPage page}) => RustLib
-      .instance
-      .api
-      .crateApiClientMiscordClientAccountPage(that: this, page: page);
+  Future<String?> accountPage({required AccountPage page}) =>
+      RustLib.instance.api.crateApiClientMiscordClientAccountPage(that: this, page: page);
 
   /// Adds people to a private channel or category.
-  Future<void> addMembers({
-    required String roomId,
-    required List<String> userIds,
-  }) => RustLib.instance.api.crateApiClientMiscordClientAddMembers(
-    that: this,
-    roomId: roomId,
-    userIds: userIds,
-  );
+  Future<void> addMembers({required String roomId, required List<String> userIds}) =>
+      RustLib.instance.api.crateApiClientMiscordClientAddMembers(that: this, roomId: roomId, userIds: userIds);
 
   /// Upload a picture into a pack under `shortcode`.
   Future<void> addPackImage({
@@ -19756,108 +15763,75 @@ class MiscordClientImpl extends RustOpaque implements MiscordClient {
   );
 
   /// Lets someone who asked to join a server in, or turns them away.
-  Future<void> answerJoinRequest({
-    required String serverId,
-    required String userId,
-    required bool accept,
-  }) => RustLib.instance.api.crateApiClientMiscordClientAnswerJoinRequest(
-    that: this,
-    serverId: serverId,
-    userId: userId,
-    accept: accept,
-  );
+  Future<void> answerJoinRequest({required String serverId, required String userId, required bool accept}) => RustLib
+      .instance
+      .api
+      .crateApiClientMiscordClientAnswerJoinRequest(that: this, serverId: serverId, userId: userId, accept: accept);
 
   /// Drags a channel or category within its server: into `category` (the
   /// server itself when `None`), just before `before`, or last.
-  Future<void> arrange({
-    required String serverId,
-    required String itemId,
-    String? category,
-    String? before,
-  }) => RustLib.instance.api.crateApiClientMiscordClientArrange(
-    that: this,
-    serverId: serverId,
-    itemId: itemId,
-    category: category,
-    before: before,
-  );
+  Future<void> arrange({required String serverId, required String itemId, String? category, String? before}) =>
+      RustLib.instance.api.crateApiClientMiscordClientArrange(
+        that: this,
+        serverId: serverId,
+        itemId: itemId,
+        category: category,
+        before: before,
+      );
 
   /// A message attachment from its `source_json`, decrypted if needed.
   /// `max_size` asks for a thumbnail instead of the whole file.
   Future<Uint8List> attachment({required String sourceJson, int? maxSize}) =>
-      RustLib.instance.api.crateApiClientMiscordClientAttachment(
-        that: this,
-        sourceJson: sourceJson,
-        maxSize: maxSize,
-      );
+      RustLib.instance.api.crateApiClientMiscordClientAttachment(that: this, sourceJson: sourceJson, maxSize: maxSize);
 
   /// A server's audit log, newest first: kicks, bans, moderators' deletions
   /// and changes to roles, pins, channels and settings.
-  Future<List<AuditEntry>> auditLog({required String serverId}) => RustLib
-      .instance
-      .api
-      .crateApiClientMiscordClientAuditLog(that: this, serverId: serverId);
+  Future<List<AuditEntry>> auditLog({required String serverId}) =>
+      RustLib.instance.api.crateApiClientMiscordClientAuditLog(that: this, serverId: serverId);
 
   /// For a background task or a push: catch up once and return what
   /// should notify. Save [`MiscordClient::session_json`] afterwards, as
   /// tokens may have been refreshed.
-  Future<List<MessageNotification>> backgroundCheck() => RustLib.instance.api
-      .crateApiClientMiscordClientBackgroundCheck(that: this);
+  Future<List<MessageNotification>> backgroundCheck() =>
+      RustLib.instance.api.crateApiClientMiscordClientBackgroundCheck(that: this);
 
   /// Bans someone from a server and its channels.
-  Future<void> banMember({
-    required String serverId,
-    required String userId,
-    String? reason,
-  }) => RustLib.instance.api.crateApiClientMiscordClientBanMember(
-    that: this,
-    serverId: serverId,
-    userId: userId,
-    reason: reason,
-  );
+  Future<void> banMember({required String serverId, required String userId, String? reason}) => RustLib.instance.api
+      .crateApiClientMiscordClientBanMember(that: this, serverId: serverId, userId: userId, reason: reason);
 
-  Future<List<Ban>> bans({required String serverId}) => RustLib.instance.api
-      .crateApiClientMiscordClientBans(that: this, serverId: serverId);
+  Future<List<Ban>> bans({required String serverId}) =>
+      RustLib.instance.api.crateApiClientMiscordClientBans(that: this, serverId: serverId);
 
   /// Whether we may delete other people's messages in a room.
-  Future<bool> canDeleteOthers({required String roomId}) => RustLib.instance.api
-      .crateApiClientMiscordClientCanDeleteOthers(that: this, roomId: roomId);
+  Future<bool> canDeleteOthers({required String roomId}) =>
+      RustLib.instance.api.crateApiClientMiscordClientCanDeleteOthers(that: this, roomId: roomId);
 
   /// Whether the server lets us set pronouns, bio, banner and status.
-  Future<bool> canEditProfileExtras() => RustLib.instance.api
-      .crateApiClientMiscordClientCanEditProfileExtras(that: this);
+  Future<bool> canEditProfileExtras() =>
+      RustLib.instance.api.crateApiClientMiscordClientCanEditProfileExtras(that: this);
 
   /// Whether we may notify everyone in a room with `@room`.
-  Future<bool> canMentionRoom({required String roomId}) => RustLib.instance.api
-      .crateApiClientMiscordClientCanMentionRoom(that: this, roomId: roomId);
+  Future<bool> canMentionRoom({required String roomId}) =>
+      RustLib.instance.api.crateApiClientMiscordClientCanMentionRoom(that: this, roomId: roomId);
 
   /// Whether we may pin and unpin messages in a room.
-  Future<bool> canPin({required String roomId}) => RustLib.instance.api
-      .crateApiClientMiscordClientCanPin(that: this, roomId: roomId);
+  Future<bool> canPin({required String roomId}) =>
+      RustLib.instance.api.crateApiClientMiscordClientCanPin(that: this, roomId: roomId);
 
   /// A channel's permission overrides for roles, and whether we may change
   /// them.
   Future<ChannelOverrides> channelOverrides({required String channelId}) =>
-      RustLib.instance.api.crateApiClientMiscordClientChannelOverrides(
-        that: this,
-        channelId: channelId,
-      );
+      RustLib.instance.api.crateApiClientMiscordClientChannelOverrides(that: this, channelId: channelId);
 
   /// Close a DM: it leaves the list until someone writes in it again.
-  Future<void> closeDm({required String roomId}) => RustLib.instance.api
-      .crateApiClientMiscordClientCloseDm(that: this, roomId: roomId);
+  Future<void> closeDm({required String roomId}) =>
+      RustLib.instance.api.crateApiClientMiscordClientCloseDm(that: this, roomId: roomId);
 
   /// A new category; only people added to it see it when `private`.
-  Future<String> createCategory({
-    required String serverId,
-    required String name,
-    required bool private,
-  }) => RustLib.instance.api.crateApiClientMiscordClientCreateCategory(
-    that: this,
-    serverId: serverId,
-    name: name,
-    private: private,
-  );
+  Future<String> createCategory({required String serverId, required String name, required bool private}) => RustLib
+      .instance
+      .api
+      .crateApiClientMiscordClientCreateCategory(that: this, serverId: serverId, name: name, private: private);
 
   /// A new channel in a server, inside `category` or loose at the top.
   Future<String> createChannel({
@@ -19894,137 +15868,82 @@ class MiscordClientImpl extends RustOpaque implements MiscordClient {
   );
 
   /// Says no to the call ringing in `room_id`; the caller is told.
-  Future<void> declineCall({required String roomId}) => RustLib.instance.api
-      .crateApiClientMiscordClientDeclineCall(that: this, roomId: roomId);
+  Future<void> declineCall({required String roomId}) =>
+      RustLib.instance.api.crateApiClientMiscordClientDeclineCall(that: this, roomId: roomId);
 
   /// Decline an invite; `block` also ignores whoever sent it.
   Future<void> declineInvite({required String roomId, required bool block}) =>
-      RustLib.instance.api.crateApiClientMiscordClientDeclineInvite(
-        that: this,
-        roomId: roomId,
-        block: block,
-      );
+      RustLib.instance.api.crateApiClientMiscordClientDeclineInvite(that: this, roomId: roomId, block: block);
 
   /// Deletes a category; its channels move to the top of the server.
-  Future<void> deleteCategory({
-    required String serverId,
-    required String categoryId,
-  }) => RustLib.instance.api.crateApiClientMiscordClientDeleteCategory(
-    that: this,
-    serverId: serverId,
-    categoryId: categoryId,
-  );
+  Future<void> deleteCategory({required String serverId, required String categoryId}) => RustLib.instance.api
+      .crateApiClientMiscordClientDeleteCategory(that: this, serverId: serverId, categoryId: categoryId);
 
   /// Takes a channel out of its server for everyone, and leaves it.
   /// `parent` is its category, or the server.
-  Future<void> deleteChannel({
-    required String parent,
-    required String channelId,
-  }) => RustLib.instance.api.crateApiClientMiscordClientDeleteChannel(
-    that: this,
-    parent: parent,
-    channelId: channelId,
-  );
+  Future<void> deleteChannel({required String parent, required String channelId}) =>
+      RustLib.instance.api.crateApiClientMiscordClientDeleteChannel(that: this, parent: parent, channelId: channelId);
 
   Future<void> deleteRole({required String serverId, required String roleId}) =>
-      RustLib.instance.api.crateApiClientMiscordClientDeleteRole(
-        that: this,
-        serverId: serverId,
-        roleId: roleId,
-      );
+      RustLib.instance.api.crateApiClientMiscordClientDeleteRole(that: this, serverId: serverId, roleId: roleId);
 
   /// Deletes a server we own: everyone we outrank is taken out of it and
   /// all its channels, which are closed, and we leave.
-  Future<void> deleteServer({required String serverId}) => RustLib.instance.api
-      .crateApiClientMiscordClientDeleteServer(that: this, serverId: serverId);
+  Future<void> deleteServer({required String serverId}) =>
+      RustLib.instance.api.crateApiClientMiscordClientDeleteServer(that: this, serverId: serverId);
 
   /// The account's sessions, this one first.
-  Future<List<DeviceInfo>> devices() =>
-      RustLib.instance.api.crateApiClientMiscordClientDevices(that: this);
+  Future<List<DeviceInfo>> devices() => RustLib.instance.api.crateApiClientMiscordClientDevices(that: this);
 
   /// Public servers matching `term` from `homeserver`'s directory (ours
   /// when none), from `since` of an earlier page.
-  Future<DiscoverPage> discover({
-    String? homeserver,
-    String? term,
-    String? since,
-  }) => RustLib.instance.api.crateApiClientMiscordClientDiscover(
-    that: this,
-    homeserver: homeserver,
-    term: term,
-    since: since,
-  );
+  Future<DiscoverPage> discover({String? homeserver, String? term, String? since}) => RustLib.instance.api
+      .crateApiClientMiscordClientDiscover(that: this, homeserver: homeserver, term: term, since: since);
 
   /// Take a mention out of the inbox.
-  Future<void> dismissMention({required String eventId}) => RustLib.instance.api
-      .crateApiClientMiscordClientDismissMention(that: this, eventId: eventId);
+  Future<void> dismissMention({required String eventId}) =>
+      RustLib.instance.api.crateApiClientMiscordClientDismissMention(that: this, eventId: eventId);
 
   /// Take every mention in `room_ids` out of the inbox, or all of them when empty.
-  Future<void> dismissMentions({required List<String> roomIds}) => RustLib
-      .instance
-      .api
-      .crateApiClientMiscordClientDismissMentions(that: this, roomIds: roomIds);
+  Future<void> dismissMentions({required List<String> roomIds}) =>
+      RustLib.instance.api.crateApiClientMiscordClientDismissMentions(that: this, roomIds: roomIds);
 
   /// Stops telling us about `device_id`.
   void dismissNewSession({required String deviceId}) =>
-      RustLib.instance.api.crateApiClientMiscordClientDismissNewSession(
-        that: this,
-        deviceId: deviceId,
-      );
+      RustLib.instance.api.crateApiClientMiscordClientDismissNewSession(that: this, deviceId: deviceId);
 
   /// Downloads a whole attachment, decrypted, to `path`, reporting how far
   /// it's got; the stream ends once it's written, or with the error.
-  Stream<DownloadProgress> downloadAttachment({
-    required String sourceJson,
-    required String path,
-  }) => RustLib.instance.api.crateApiClientMiscordClientDownloadAttachment(
-    that: this,
-    sourceJson: sourceJson,
-    path: path,
-  );
+  Stream<DownloadProgress> downloadAttachment({required String sourceJson, required String path}) => RustLib
+      .instance
+      .api
+      .crateApiClientMiscordClientDownloadAttachment(that: this, sourceJson: sourceJson, path: path);
 
-  Future<void> editProfile({required ProfileEdit edit}) => RustLib.instance.api
-      .crateApiClientMiscordClientEditProfile(that: this, edit: edit);
+  Future<void> editProfile({required ProfileEdit edit}) =>
+      RustLib.instance.api.crateApiClientMiscordClientEditProfile(that: this, edit: edit);
 
   /// Sets up secure backup; returns the recovery key to write down (the
   /// passphrase works too, when given).
   Future<String> enableRecovery({String? passphrase}) =>
-      RustLib.instance.api.crateApiClientMiscordClientEnableRecovery(
-        that: this,
-        passphrase: passphrase,
-      );
+      RustLib.instance.api.crateApiClientMiscordClientEnableRecovery(that: this, passphrase: passphrase);
 
   /// Makes someone an owner of a server; with `step_down`, we keep only
   /// what our roles give us.
-  Future<void> handOverServer({
-    required String serverId,
-    required String userId,
-    required bool stepDown,
-  }) => RustLib.instance.api.crateApiClientMiscordClientHandOverServer(
-    that: this,
-    serverId: serverId,
-    userId: userId,
-    stepDown: stepDown,
-  );
-
-  /// `view` stops showing its video.
-  void hideVideo({required BigInt view}) => RustLib.instance.api
-      .crateApiClientMiscordClientHideVideo(that: this, view: view);
-
-  /// The custom emoji and sticker packs usable in a room.
-  Future<List<ImagePack>> imagePacks({required String roomId}) => RustLib
+  Future<void> handOverServer({required String serverId, required String userId, required bool stepDown}) => RustLib
       .instance
       .api
-      .crateApiClientMiscordClientImagePacks(that: this, roomId: roomId);
+      .crateApiClientMiscordClientHandOverServer(that: this, serverId: serverId, userId: userId, stepDown: stepDown);
 
-  Future<void> inviteToServer({
-    required String serverId,
-    required List<String> userIds,
-  }) => RustLib.instance.api.crateApiClientMiscordClientInviteToServer(
-    that: this,
-    serverId: serverId,
-    userIds: userIds,
-  );
+  /// `view` stops showing its video.
+  void hideVideo({required BigInt view}) =>
+      RustLib.instance.api.crateApiClientMiscordClientHideVideo(that: this, view: view);
+
+  /// The custom emoji and sticker packs usable in a room.
+  Future<List<ImagePack>> imagePacks({required String roomId}) =>
+      RustLib.instance.api.crateApiClientMiscordClientImagePacks(that: this, roomId: roomId);
+
+  Future<void> inviteToServer({required String serverId, required List<String> userIds}) =>
+      RustLib.instance.api.crateApiClientMiscordClientInviteToServer(that: this, serverId: serverId, userIds: userIds);
 
   /// Joins the call in `room_id`, leaving any other first, and streams
   /// its state until it ends.
@@ -20044,153 +15963,93 @@ class MiscordClientImpl extends RustOpaque implements MiscordClient {
   );
 
   /// Who's asking to join a server.
-  Future<List<JoinRequest>> joinRequests({required String serverId}) => RustLib
-      .instance
-      .api
-      .crateApiClientMiscordClientJoinRequests(that: this, serverId: serverId);
+  Future<List<JoinRequest>> joinRequests({required String serverId}) =>
+      RustLib.instance.api.crateApiClientMiscordClientJoinRequests(that: this, serverId: serverId);
 
   /// Join a single room, such as an unjoined channel of a server.
   Future<void> joinRoom({required String room, required List<String> via}) =>
-      RustLib.instance.api.crateApiClientMiscordClientJoinRoom(
-        that: this,
-        room: room,
-        via: via,
-      );
+      RustLib.instance.api.crateApiClientMiscordClientJoinRoom(that: this, room: room, via: via);
 
   /// Join a server (Matrix space) by address, ID or link, plus its suggested
   /// channels. Returns its room ID.
-  Future<String> joinServer({
-    required String space,
-    required List<String> via,
-  }) => RustLib.instance.api.crateApiClientMiscordClientJoinServer(
-    that: this,
-    space: space,
-    via: via,
-  );
+  Future<String> joinServer({required String space, required List<String> via}) =>
+      RustLib.instance.api.crateApiClientMiscordClientJoinServer(that: this, space: space, via: via);
 
   /// Takes someone out of a server and its channels; they can come back
   /// if invited.
-  Future<void> kickMember({
-    required String serverId,
-    required String userId,
-    String? reason,
-  }) => RustLib.instance.api.crateApiClientMiscordClientKickMember(
-    that: this,
-    serverId: serverId,
-    userId: userId,
-    reason: reason,
-  );
+  Future<void> kickMember({required String serverId, required String userId, String? reason}) => RustLib.instance.api
+      .crateApiClientMiscordClientKickMember(that: this, serverId: serverId, userId: userId, reason: reason);
 
   /// Asks to join a server that takes knocks.
   Future<void> knock({required String space, required List<String> via}) =>
-      RustLib.instance.api.crateApiClientMiscordClientKnock(
-        that: this,
-        space: space,
-        via: via,
-      );
+      RustLib.instance.api.crateApiClientMiscordClientKnock(that: this, space: space, via: via);
 
   /// Leaves the call we're in.
-  Future<void> leaveCall() =>
-      RustLib.instance.api.crateApiClientMiscordClientLeaveCall(that: this);
+  Future<void> leaveCall() => RustLib.instance.api.crateApiClientMiscordClientLeaveCall(that: this);
 
   /// Leave a room, such as a group DM.
-  Future<void> leaveRoom({required String roomId}) => RustLib.instance.api
-      .crateApiClientMiscordClientLeaveRoom(that: this, roomId: roomId);
+  Future<void> leaveRoom({required String roomId}) =>
+      RustLib.instance.api.crateApiClientMiscordClientLeaveRoom(that: this, roomId: roomId);
 
   /// Leaves a server and all its channels.
-  Future<void> leaveServer({required String serverId}) => RustLib.instance.api
-      .crateApiClientMiscordClientLeaveServer(that: this, serverId: serverId);
+  Future<void> leaveServer({required String serverId}) =>
+      RustLib.instance.api.crateApiClientMiscordClientLeaveServer(that: this, serverId: serverId);
 
   /// OpenGraph data for an `http(s)` URL, fetched by the homeserver.
   /// `None` when there's nothing to show or for other kinds of link.
-  Future<LinkPreview?> linkPreview({required String url}) => RustLib
-      .instance
-      .api
-      .crateApiClientMiscordClientLinkPreview(that: this, url: url);
+  Future<LinkPreview?> linkPreview({required String url}) =>
+      RustLib.instance.api.crateApiClientMiscordClientLinkPreview(that: this, url: url);
 
   /// What a link to a room or alias leads to, joined or not.
-  Future<LinkedRoom> linkedRoom({
-    required String room,
-    required List<String> via,
-  }) => RustLib.instance.api.crateApiClientMiscordClientLinkedRoom(
-    that: this,
-    room: room,
-    via: via,
-  );
+  Future<LinkedRoom> linkedRoom({required String room, required List<String> via}) =>
+      RustLib.instance.api.crateApiClientMiscordClientLinkedRoom(that: this, room: room, via: via);
 
   /// Watches who's speaking in the calls in `room_ids`, which we're not
   /// in, as Discord's sidebar shows them, and stops watching any others.
-  Future<void> listenToCalls({required List<String> roomIds}) => RustLib
-      .instance
-      .api
-      .crateApiClientMiscordClientListenToCalls(that: this, roomIds: roomIds);
+  Future<void> listenToCalls({required List<String> roomIds}) =>
+      RustLib.instance.api.crateApiClientMiscordClientListenToCalls(that: this, roomIds: roomIds);
 
   /// Mark a room read up to its newest message.
-  Future<void> markRead({required String roomId}) => RustLib.instance.api
-      .crateApiClientMiscordClientMarkRead(that: this, roomId: roomId);
+  Future<void> markRead({required String roomId}) =>
+      RustLib.instance.api.crateApiClientMiscordClientMarkRead(that: this, roomId: roomId);
 
   /// Mark every unread channel of a server read.
-  Future<void> markServerRead({required String spaceId}) => RustLib.instance.api
-      .crateApiClientMiscordClientMarkServerRead(that: this, spaceId: spaceId);
+  Future<void> markServerRead({required String spaceId}) =>
+      RustLib.instance.api.crateApiClientMiscordClientMarkServerRead(that: this, spaceId: spaceId);
 
   /// A room's joined members grouped by role, most senior first. Pass the
   /// room's server so its named roles are used.
-  Future<List<MemberGroup>> members({
-    required String roomId,
-    String? serverId,
-  }) => RustLib.instance.api.crateApiClientMiscordClientMembers(
-    that: this,
-    roomId: roomId,
-    serverId: serverId,
-  );
+  Future<List<MemberGroup>> members({required String roomId, String? serverId}) =>
+      RustLib.instance.api.crateApiClientMiscordClientMembers(that: this, roomId: roomId, serverId: serverId);
 
   /// The mentions inbox, newest first.
-  Future<List<Mention>> mentions() =>
-      RustLib.instance.api.crateApiClientMiscordClientMentions(that: this);
+  Future<List<Mention>> mentions() => RustLib.instance.api.crateApiClientMiscordClientMentions(that: this);
 
   /// The servers we share with someone, for their profile.
-  Future<List<MutualServer>> mutualServers({required String userId}) => RustLib
-      .instance
-      .api
-      .crateApiClientMiscordClientMutualServers(that: this, userId: userId);
+  Future<List<MutualServer>> mutualServers({required String userId}) =>
+      RustLib.instance.api.crateApiClientMiscordClientMutualServers(that: this, userId: userId);
 
   /// What DMs and group rooms notify for by default, and keywords.
-  Future<NotifyDefaults> notifyDefaults() => RustLib.instance.api
-      .crateApiClientMiscordClientNotifyDefaults(that: this);
+  Future<NotifyDefaults> notifyDefaults() => RustLib.instance.api.crateApiClientMiscordClientNotifyDefaults(that: this);
 
   /// Fetch older mentions from the server; false once there are no more.
-  Future<bool> olderMentions() =>
-      RustLib.instance.api.crateApiClientMiscordClientOlderMentions(that: this);
+  Future<bool> olderMentions() => RustLib.instance.api.crateApiClientMiscordClientOlderMentions(that: this);
 
   /// A room's pinned messages, oldest first, kept up to date as they're
   /// pinned and unpinned.
-  Future<RoomTimeline> openPinnedTimeline({
-    required String roomId,
-    required TimelineKind kind,
-  }) => RustLib.instance.api.crateApiClientMiscordClientOpenPinnedTimeline(
-    that: this,
-    roomId: roomId,
-    kind: kind,
-  );
+  Future<RoomTimeline> openPinnedTimeline({required String roomId, required TimelineKind kind}) =>
+      RustLib.instance.api.crateApiClientMiscordClientOpenPinnedTimeline(that: this, roomId: roomId, kind: kind);
 
   /// A joined room's threads. Keep the handle while the list is on screen.
-  Future<ThreadList> openThreads({required String roomId}) => RustLib
-      .instance
-      .api
-      .crateApiClientMiscordClientOpenThreads(that: this, roomId: roomId);
+  Future<ThreadList> openThreads({required String roomId}) =>
+      RustLib.instance.api.crateApiClientMiscordClientOpenThreads(that: this, roomId: roomId);
 
   /// Open a joined room's timeline, or with `thread` (a root event ID) one
   /// thread's. Keep the handle while it's on screen.
-  Future<RoomTimeline> openTimeline({
-    required String roomId,
-    required TimelineKind kind,
-    String? thread,
-  }) => RustLib.instance.api.crateApiClientMiscordClientOpenTimeline(
-    that: this,
-    roomId: roomId,
-    kind: kind,
-    thread: thread,
-  );
+  Future<RoomTimeline> openTimeline({required String roomId, required TimelineKind kind, String? thread}) => RustLib
+      .instance
+      .api
+      .crateApiClientMiscordClientOpenTimeline(that: this, roomId: roomId, kind: kind, thread: thread);
 
   /// A room's history around `event_id`, for a message too old to scroll
   /// back to in the live timeline. New messages don't arrive in it.
@@ -20206,30 +16065,24 @@ class MiscordClientImpl extends RustOpaque implements MiscordClient {
   );
 
   /// The user's own choice of link previews in a room.
-  Future<OwnLinkPreviews> ownLinkPreviews({required String roomId}) => RustLib
-      .instance
-      .api
-      .crateApiClientMiscordClientOwnLinkPreviews(that: this, roomId: roomId);
+  Future<OwnLinkPreviews> ownLinkPreviews({required String roomId}) =>
+      RustLib.instance.api.crateApiClientMiscordClientOwnLinkPreviews(that: this, roomId: roomId);
 
   /// Our own pack, which may have no images yet. Its ID is `user`.
-  Future<ImagePack> personalPack() =>
-      RustLib.instance.api.crateApiClientMiscordClientPersonalPack(that: this);
+  Future<ImagePack> personalPack() => RustLib.instance.api.crateApiClientMiscordClientPersonalPack(that: this);
 
   /// What we may post in a room: at all, and how often.
-  Future<Posting> posting({required String roomId}) => RustLib.instance.api
-      .crateApiClientMiscordClientPosting(that: this, roomId: roomId);
+  Future<Posting> posting({required String roomId}) =>
+      RustLib.instance.api.crateApiClientMiscordClientPosting(that: this, roomId: roomId);
 
   /// Our status as chosen: online, idle or invisible.
-  Future<PresenceStatus> presenceStatus() => RustLib.instance.api
-      .crateApiClientMiscordClientPresenceStatus(that: this);
+  Future<PresenceStatus> presenceStatus() => RustLib.instance.api.crateApiClientMiscordClientPresenceStatus(that: this);
 
   /// What reading, typing and links tell others.
-  PrivacySettings privacy() =>
-      RustLib.instance.api.crateApiClientMiscordClientPrivacy(that: this);
+  PrivacySettings privacy() => RustLib.instance.api.crateApiClientMiscordClientPrivacy(that: this);
 
   /// Your display name and avatar.
-  Future<Profile> profile() =>
-      RustLib.instance.api.crateApiClientMiscordClientProfile(that: this);
+  Future<Profile> profile() => RustLib.instance.api.crateApiClientMiscordClientProfile(that: this);
 
   /// Who's banned from a server.
   /// Deletes what someone sent to a server's channels in the last
@@ -20252,89 +16105,54 @@ class MiscordClientImpl extends RustOpaque implements MiscordClient {
   /// and [`restore`] from; once it succeeds this client stops and is done
   /// with. A wrong password leaves it as it was, to try again.
   Future<String> reauthenticate({required String password}) =>
-      RustLib.instance.api.crateApiClientMiscordClientReauthenticate(
-        that: this,
-        password: password,
-      );
+      RustLib.instance.api.crateApiClientMiscordClientReauthenticate(that: this, password: password);
 
   /// Verify this session with the recovery key or passphrase.
-  Future<void> recover({required String key}) => RustLib.instance.api
-      .crateApiClientMiscordClientRecover(that: this, key: key);
+  Future<void> recover({required String key}) =>
+      RustLib.instance.api.crateApiClientMiscordClientRecover(that: this, key: key);
 
-  Future<void> removePackImage({
-    required String packId,
-    required String shortcode,
-  }) => RustLib.instance.api.crateApiClientMiscordClientRemovePackImage(
-    that: this,
-    packId: packId,
-    shortcode: shortcode,
-  );
+  Future<void> removePackImage({required String packId, required String shortcode}) =>
+      RustLib.instance.api.crateApiClientMiscordClientRemovePackImage(that: this, packId: packId, shortcode: shortcode);
 
   /// Stop pushes to `pushkey`.
-  Future<void> removePusher({required String pushkey}) => RustLib.instance.api
-      .crateApiClientMiscordClientRemovePusher(that: this, pushkey: pushkey);
+  Future<void> removePusher({required String pushkey}) =>
+      RustLib.instance.api.crateApiClientMiscordClientRemovePusher(that: this, pushkey: pushkey);
 
   Future<void> renameDevice({required String deviceId, required String name}) =>
-      RustLib.instance.api.crateApiClientMiscordClientRenameDevice(
-        that: this,
-        deviceId: deviceId,
-        name: name,
-      );
+      RustLib.instance.api.crateApiClientMiscordClientRenameDevice(that: this, deviceId: deviceId, name: name);
 
   /// Rename a room, such as a group DM; empty goes back to listing members.
   Future<void> renameRoom({required String roomId, required String name}) =>
-      RustLib.instance.api.crateApiClientMiscordClientRenameRoom(
-        that: this,
-        roomId: roomId,
-        name: name,
-      );
+      RustLib.instance.api.crateApiClientMiscordClientRenameRoom(that: this, roomId: roomId, name: name);
 
   /// Bring a closed DM back to the list, on opening it.
-  Future<void> reopenDm({required String roomId}) => RustLib.instance.api
-      .crateApiClientMiscordClientReopenDm(that: this, roomId: roomId);
+  Future<void> reopenDm({required String roomId}) =>
+      RustLib.instance.api.crateApiClientMiscordClientReopenDm(that: this, roomId: roomId);
 
   /// Puts a server's roles in order, most senior first.
-  Future<void> reorderRoles({
-    required String serverId,
-    required List<String> seniorFirst,
-  }) => RustLib.instance.api.crateApiClientMiscordClientReorderRoles(
-    that: this,
-    serverId: serverId,
-    seniorFirst: seniorFirst,
-  );
+  Future<void> reorderRoles({required String serverId, required List<String> seniorFirst}) => RustLib.instance.api
+      .crateApiClientMiscordClientReorderRoles(that: this, serverId: serverId, seniorFirst: seniorFirst);
 
   /// A new recovery key (and passphrase, when given); the old ones stop
   /// working.
   Future<String> resetRecoveryKey({String? passphrase}) =>
-      RustLib.instance.api.crateApiClientMiscordClientResetRecoveryKey(
-        that: this,
-        passphrase: passphrase,
-      );
+      RustLib.instance.api.crateApiClientMiscordClientResetRecoveryKey(that: this, passphrase: passphrase);
 
   /// While sync is reconnecting, skip the rest of the wait and try now.
-  void retrySyncNow() =>
-      RustLib.instance.api.crateApiClientMiscordClientRetrySyncNow(that: this);
+  void retrySyncNow() => RustLib.instance.api.crateApiClientMiscordClientRetrySyncNow(that: this);
 
   /// A room's (or server's) own packs, for managing them.
-  Future<RoomPacks> roomPacks({required String roomId}) => RustLib.instance.api
-      .crateApiClientMiscordClientRoomPacks(that: this, roomId: roomId);
+  Future<RoomPacks> roomPacks({required String roomId}) =>
+      RustLib.instance.api.crateApiClientMiscordClientRoomPacks(that: this, roomId: roomId);
 
   /// What a server's or channel's settings page shows.
-  Future<RoomSettings> roomSettings({required String roomId}) => RustLib
-      .instance
-      .api
-      .crateApiClientMiscordClientRoomSettings(that: this, roomId: roomId);
+  Future<RoomSettings> roomSettings({required String roomId}) =>
+      RustLib.instance.api.crateApiClientMiscordClientRoomSettings(that: this, roomId: roomId);
 
   /// Downloads a whole attachment, decrypted, to `path`. Parent folders
   /// are created; an existing file is replaced.
-  Future<void> saveAttachment({
-    required String sourceJson,
-    required String path,
-  }) => RustLib.instance.api.crateApiClientMiscordClientSaveAttachment(
-    that: this,
-    sourceJson: sourceJson,
-    path: path,
-  );
+  Future<void> saveAttachment({required String sourceJson, required String path}) =>
+      RustLib.instance.api.crateApiClientMiscordClientSaveAttachment(that: this, sourceJson: sourceJson, path: path);
 
   /// Creates a role (no `role_id`) at the bottom, or changes one. Returns its ID.
   Future<String> saveRole({
@@ -20367,83 +16185,80 @@ class MiscordClientImpl extends RustOpaque implements MiscordClient {
   );
 
   /// People to message, from the homeserver's user directory.
-  Future<List<Profile>> searchUsers({required String term}) => RustLib
-      .instance
-      .api
-      .crateApiClientMiscordClientSearchUsers(that: this, term: term);
+  Future<List<Profile>> searchUsers({required String term}) =>
+      RustLib.instance.api.crateApiClientMiscordClientSearchUsers(that: this, term: term);
 
   /// A link anyone can join the server with; none when it's invite-only.
   Future<String?> serverInviteLink({required String serverId}) =>
-      RustLib.instance.api.crateApiClientMiscordClientServerInviteLink(
-        that: this,
-        serverId: serverId,
-      );
+      RustLib.instance.api.crateApiClientMiscordClientServerInviteLink(that: this, serverId: serverId);
 
   /// The name colour we picked for a server, if any.
-  Future<NameColor?> serverNameColor({required String spaceId}) => RustLib
-      .instance
-      .api
-      .crateApiClientMiscordClientServerNameColor(that: this, spaceId: spaceId);
+  Future<NameColor?> serverNameColor({required String spaceId}) =>
+      RustLib.instance.api.crateApiClientMiscordClientServerNameColor(that: this, spaceId: spaceId);
+
+  /// The server `space_id` was opened: the channels we haven't joined
+  /// there are asked about again, unless that was just done.
+  void serverOpened({required String spaceId}) =>
+      RustLib.instance.api.crateApiClientMiscordClientServerOpened(that: this, spaceId: spaceId);
 
   /// The profile we set for a server; all unset when we haven't.
-  Future<ServerProfile> serverProfile({required String spaceId}) => RustLib
-      .instance
-      .api
-      .crateApiClientMiscordClientServerProfile(that: this, spaceId: spaceId);
+  Future<ServerProfile> serverProfile({required String spaceId}) =>
+      RustLib.instance.api.crateApiClientMiscordClientServerProfile(that: this, spaceId: spaceId);
 
   /// A server's roles, most senior first, and whether we may change them.
-  Future<ServerRoles> serverRoles({required String serverId}) => RustLib
-      .instance
-      .api
-      .crateApiClientMiscordClientServerRoles(that: this, serverId: serverId);
+  Future<ServerRoles> serverRoles({required String serverId}) =>
+      RustLib.instance.api.crateApiClientMiscordClientServerRoles(that: this, serverId: serverId);
 
   /// A server's tag as it is now, and whether we wear it.
-  Future<ServerTagState> serverTag({required String serverId}) => RustLib
-      .instance
-      .api
-      .crateApiClientMiscordClientServerTag(that: this, serverId: serverId);
+  Future<ServerTagState> serverTag({required String serverId}) =>
+      RustLib.instance.api.crateApiClientMiscordClientServerTag(that: this, serverId: serverId);
 
   /// The session as JSON, for the platform keychain; pass it to [`restore`]
   /// next launch. Re-save it periodically in case tokens rotated.
-  String sessionJson() =>
-      RustLib.instance.api.crateApiClientMiscordClientSessionJson(that: this);
+  String sessionJson() => RustLib.instance.api.crateApiClientMiscordClientSessionJson(that: this);
 
   /// Gives a room or server an address on our homeserver (the name before
   /// the `:`), or with `None` takes it away; the new address, if any.
   Future<String?> setAddress({required String roomId, String? name}) =>
-      RustLib.instance.api.crateApiClientMiscordClientSetAddress(
-        that: this,
-        roomId: roomId,
-        name: name,
-      );
+      RustLib.instance.api.crateApiClientMiscordClientSetAddress(that: this, roomId: roomId, name: name);
 
   /// The app went out of sight (`away`) or came back; online shows as idle
   /// while it's away.
-  Future<void> setAway({required bool away}) => RustLib.instance.api
-      .crateApiClientMiscordClientSetAway(that: this, away: away);
+  Future<void> setAway({required bool away}) =>
+      RustLib.instance.api.crateApiClientMiscordClientSetAway(that: this, away: away);
 
   /// Deafens: nobody is heard, and our microphone is off too.
   void setCallDeafened({required bool deafened}) =>
-      RustLib.instance.api.crateApiClientMiscordClientSetCallDeafened(
-        that: this,
-        deafened: deafened,
-      );
+      RustLib.instance.api.crateApiClientMiscordClientSetCallDeafened(that: this, deafened: deafened);
 
   /// Mutes our microphone in the call.
-  void setCallMuted({required bool muted}) => RustLib.instance.api
-      .crateApiClientMiscordClientSetCallMuted(that: this, muted: muted);
+  void setCallMuted({required bool muted}) =>
+      RustLib.instance.api.crateApiClientMiscordClientSetCallMuted(that: this, muted: muted);
 
   /// Changes the sound settings in the call; a new device restarts the sound.
   Future<void> setCallVoiceSettings({required VoiceSettings settings}) =>
-      RustLib.instance.api.crateApiClientMiscordClientSetCallVoiceSettings(
-        that: this,
-        settings: settings,
-      );
+      RustLib.instance.api.crateApiClientMiscordClientSetCallVoiceSettings(that: this, settings: settings);
 
   /// Sends our camera in the call, or takes it out. It has to be filming,
   /// with [crate::api::camera::start_camera] or Android's own.
-  Future<void> setCamera({required bool sending}) => RustLib.instance.api
-      .crateApiClientMiscordClientSetCamera(that: this, sending: sending);
+  Future<void> setCamera({required bool sending}) =>
+      RustLib.instance.api.crateApiClientMiscordClientSetCamera(that: this, sending: sending);
+
+  /// How a channel is listed in `parent_id`, its category or server:
+  /// whether new members join it straight away, and the symbol it's shown
+  /// with (a name, as `announcement`), `None` for its kind's own.
+  Future<void> setChannelListing({
+    required String parentId,
+    required String channelId,
+    required bool suggested,
+    String? symbol,
+  }) => RustLib.instance.api.crateApiClientMiscordClientSetChannelListing(
+    that: this,
+    parentId: parentId,
+    channelId: channelId,
+    suggested: suggested,
+    symbol: symbol,
+  );
 
   /// Sets a channel's permission overrides, written into its power levels.
   /// Returns where a role gets a permission anyway, or lacks one.
@@ -20460,66 +16275,39 @@ class MiscordClientImpl extends RustOpaque implements MiscordClient {
 
   /// The default for DMs (`direct`) or group rooms and channels; mute
   /// means mentions only.
-  Future<void> setDefaultNotifyLevel({
-    required bool direct,
-    required NotifyLevel level,
-  }) => RustLib.instance.api.crateApiClientMiscordClientSetDefaultNotifyLevel(
-    that: this,
-    direct: direct,
-    level: level,
-  );
+  Future<void> setDefaultNotifyLevel({required bool direct, required NotifyLevel level}) =>
+      RustLib.instance.api.crateApiClientMiscordClientSetDefaultNotifyLevel(that: this, direct: direct, level: level);
 
   /// The words that notify like a mention.
   Future<void> setNotifyKeywords({required List<String> keywords}) =>
-      RustLib.instance.api.crateApiClientMiscordClientSetNotifyKeywords(
-        that: this,
-        keywords: keywords,
-      );
+      RustLib.instance.api.crateApiClientMiscordClientSetNotifyKeywords(that: this, keywords: keywords);
 
   /// When a room notifies: every message, mentions only, or never.
-  Future<void> setNotifyLevel({
-    required String roomId,
-    required NotifyLevel level,
-  }) => RustLib.instance.api.crateApiClientMiscordClientSetNotifyLevel(
-    that: this,
-    roomId: roomId,
-    level: level,
-  );
+  Future<void> setNotifyLevel({required String roomId, required NotifyLevel level}) =>
+      RustLib.instance.api.crateApiClientMiscordClientSetNotifyLevel(that: this, roomId: roomId, level: level);
 
   /// Link previews on or off in a room just for this user, or none to go
   /// by their settings and the room's.
   Future<void> setOwnLinkPreviews({required String roomId, bool? enabled}) =>
-      RustLib.instance.api.crateApiClientMiscordClientSetOwnLinkPreviews(
-        that: this,
-        roomId: roomId,
-        enabled: enabled,
-      );
+      RustLib.instance.api.crateApiClientMiscordClientSetOwnLinkPreviews(that: this, roomId: roomId, enabled: enabled);
 
   /// How loud `person` is for us, in the call now and when they come back.
-  void setPersonVolume({required PersonVolume person}) => RustLib.instance.api
-      .crateApiClientMiscordClientSetPersonVolume(that: this, person: person);
+  void setPersonVolume({required PersonVolume person}) =>
+      RustLib.instance.api.crateApiClientMiscordClientSetPersonVolume(that: this, person: person);
 
   /// Pin a message, or with `pinned` false unpin it.
-  Future<void> setPinned({
-    required String roomId,
-    required String eventId,
-    required bool pinned,
-  }) => RustLib.instance.api.crateApiClientMiscordClientSetPinned(
-    that: this,
-    roomId: roomId,
-    eventId: eventId,
-    pinned: pinned,
-  );
-
-  /// Chooses our status, for every device.
-  Future<void> setPresenceStatus({required PresenceStatus status}) => RustLib
+  Future<void> setPinned({required String roomId, required String eventId, required bool pinned}) => RustLib
       .instance
       .api
-      .crateApiClientMiscordClientSetPresenceStatus(that: this, status: status);
+      .crateApiClientMiscordClientSetPinned(that: this, roomId: roomId, eventId: eventId, pinned: pinned);
+
+  /// Chooses our status, for every device.
+  Future<void> setPresenceStatus({required PresenceStatus status}) =>
+      RustLib.instance.api.crateApiClientMiscordClientSetPresenceStatus(that: this, status: status);
 
   /// Saves `settings`; open timelines follow them straight away.
-  void setPrivacy({required PrivacySettings settings}) => RustLib.instance.api
-      .crateApiClientMiscordClientSetPrivacy(that: this, settings: settings);
+  void setPrivacy({required PrivacySettings settings}) =>
+      RustLib.instance.api.crateApiClientMiscordClientSetPrivacy(that: this, settings: settings);
 
   /// Makes a channel or category private, for people added to it and
   /// members of `roles`, or opens it to the server again; a category's
@@ -20538,29 +16326,20 @@ class MiscordClientImpl extends RustOpaque implements MiscordClient {
   );
 
   /// Upload a new avatar or banner, or remove it when `data` is `None`.
-  Future<void> setProfileImage({
-    required ProfileImage which,
-    Uint8List? data,
-    required String filename,
-  }) => RustLib.instance.api.crateApiClientMiscordClientSetProfileImage(
-    that: this,
-    which: which,
-    data: data,
-    filename: filename,
-  );
+  Future<void> setProfileImage({required ProfileImage which, Uint8List? data, required String filename}) => RustLib
+      .instance
+      .api
+      .crateApiClientMiscordClientSetProfileImage(that: this, which: which, data: data, filename: filename);
 
   /// Have the homeserver push to `pushkey` (a UnifiedPush endpoint)
   /// through the Matrix gateway at `gateway_url`. Pushes carry only IDs.
-  Future<void> setPusher({
-    required String pushkey,
-    required String gatewayUrl,
-    required String deviceName,
-  }) => RustLib.instance.api.crateApiClientMiscordClientSetPusher(
-    that: this,
-    pushkey: pushkey,
-    gatewayUrl: gatewayUrl,
-    deviceName: deviceName,
-  );
+  Future<void> setPusher({required String pushkey, required String gatewayUrl, required String deviceName}) =>
+      RustLib.instance.api.crateApiClientMiscordClientSetPusher(
+        that: this,
+        pushkey: pushkey,
+        gatewayUrl: gatewayUrl,
+        deviceName: deviceName,
+      );
 
   /// Gives people a role, or takes it away.
   Future<void> setRoleMembers({
@@ -20577,232 +16356,122 @@ class MiscordClientImpl extends RustOpaque implements MiscordClient {
   );
 
   /// Lets anyone `@mention` a role, or only those who may mention everyone.
-  Future<void> setRoleMentionable({
-    required String serverId,
-    required String roleId,
-    required bool mentionable,
-  }) => RustLib.instance.api.crateApiClientMiscordClientSetRoleMentionable(
-    that: this,
-    serverId: serverId,
-    roleId: roleId,
-    mentionable: mentionable,
-  );
+  Future<void> setRoleMentionable({required String serverId, required String roleId, required bool mentionable}) =>
+      RustLib.instance.api.crateApiClientMiscordClientSetRoleMentionable(
+        that: this,
+        serverId: serverId,
+        roleId: roleId,
+        mentionable: mentionable,
+      );
 
   /// A server's or channel's icon from picture bytes, or none to remove it.
-  Future<void> setRoomIcon({
-    required String roomId,
-    Uint8List? data,
-    required String filename,
-  }) => RustLib.instance.api.crateApiClientMiscordClientSetRoomIcon(
-    that: this,
-    roomId: roomId,
-    data: data,
-    filename: filename,
-  );
+  Future<void> setRoomIcon({required String roomId, Uint8List? data, required String filename}) => RustLib.instance.api
+      .crateApiClientMiscordClientSetRoomIcon(that: this, roomId: roomId, data: data, filename: filename);
 
   /// Turns link previews on or off for everyone in a room.
-  Future<void> setRoomLinkPreviews({
-    required String roomId,
-    required bool enabled,
-  }) => RustLib.instance.api.crateApiClientMiscordClientSetRoomLinkPreviews(
-    that: this,
-    roomId: roomId,
-    enabled: enabled,
-  );
+  Future<void> setRoomLinkPreviews({required String roomId, required bool enabled}) =>
+      RustLib.instance.api.crateApiClientMiscordClientSetRoomLinkPreviews(that: this, roomId: roomId, enabled: enabled);
 
   /// Shares our screen in the call, or takes it out. It has to be
   /// captured, with [crate::api::screen::capture_screen] or Android's own.
-  Future<void> setScreen({required bool sharing}) => RustLib.instance.api
-      .crateApiClientMiscordClientSetScreen(that: this, sharing: sharing);
+  Future<void> setScreen({required bool sharing}) =>
+      RustLib.instance.api.crateApiClientMiscordClientSetScreen(that: this, sharing: sharing);
 
   /// Sends `sound` with our screen in the call, in place of any sent;
   /// only on Linux for now.
-  Future<void> setScreenSound({required ScreenSound sound}) => RustLib
-      .instance
-      .api
-      .crateApiClientMiscordClientSetScreenSound(that: this, sound: sound);
+  Future<void> setScreenSound({required ScreenSound sound}) =>
+      RustLib.instance.api.crateApiClientMiscordClientSetScreenSound(that: this, sound: sound);
 
   /// A server's accent colour as `#rrggbb`, or none for the app's own.
   Future<void> setServerAccent({required String serverId, String? color}) =>
-      RustLib.instance.api.crateApiClientMiscordClientSetServerAccent(
-        that: this,
-        serverId: serverId,
-        color: color,
-      );
+      RustLib.instance.api.crateApiClientMiscordClientSetServerAccent(that: this, serverId: serverId, color: color);
 
   /// Who can join a server: invitees only, or anyone with its link.
-  Future<void> setServerAccess({
-    required String serverId,
-    required ServerAccess access,
-  }) => RustLib.instance.api.crateApiClientMiscordClientSetServerAccess(
-    that: this,
-    serverId: serverId,
-    access: access,
-  );
+  Future<void> setServerAccess({required String serverId, required ServerAccess access}) =>
+      RustLib.instance.api.crateApiClientMiscordClientSetServerAccess(that: this, serverId: serverId, access: access);
 
   /// A server's banner from picture bytes, or none to remove it.
-  Future<void> setServerBanner({
-    required String serverId,
-    Uint8List? data,
-    required String filename,
-  }) => RustLib.instance.api.crateApiClientMiscordClientSetServerBanner(
-    that: this,
-    serverId: serverId,
-    data: data,
-    filename: filename,
-  );
+  Future<void> setServerBanner({required String serverId, Uint8List? data, required String filename}) => RustLib
+      .instance
+      .api
+      .crateApiClientMiscordClientSetServerBanner(that: this, serverId: serverId, data: data, filename: filename);
 
   /// What a server's channels notify members for until they choose: all
   /// or mentions, or `None` for their account's default.
-  Future<void> setServerDefaultNotify({
-    required String serverId,
-    NotifyLevel? level,
-  }) => RustLib.instance.api.crateApiClientMiscordClientSetServerDefaultNotify(
-    that: this,
-    serverId: serverId,
-    level: level,
-  );
+  Future<void> setServerDefaultNotify({required String serverId, NotifyLevel? level}) => RustLib.instance.api
+      .crateApiClientMiscordClientSetServerDefaultNotify(that: this, serverId: serverId, level: level);
 
   /// Lists a server in our homeserver's directory, for Discover, or not.
-  Future<void> setServerListed({
-    required String serverId,
-    required bool listed,
-  }) => RustLib.instance.api.crateApiClientMiscordClientSetServerListed(
-    that: this,
-    serverId: serverId,
-    listed: listed,
-  );
+  Future<void> setServerListed({required String serverId, required bool listed}) =>
+      RustLib.instance.api.crateApiClientMiscordClientSetServerListed(that: this, serverId: serverId, listed: listed);
 
   /// Our name colour in one server alone, over our profile's; `None` goes
   /// back to the profile's.
-  Future<void> setServerNameColor({
-    required String spaceId,
-    NameColor? color,
-  }) => RustLib.instance.api.crateApiClientMiscordClientSetServerNameColor(
-    that: this,
-    spaceId: spaceId,
-    color: color,
-  );
+  Future<void> setServerNameColor({required String spaceId, NameColor? color}) =>
+      RustLib.instance.api.crateApiClientMiscordClientSetServerNameColor(that: this, spaceId: spaceId, color: color);
 
   /// Set every joined channel of a server to `level`.
-  Future<void> setServerNotifyLevel({
-    required String spaceId,
-    required NotifyLevel level,
-  }) => RustLib.instance.api.crateApiClientMiscordClientSetServerNotifyLevel(
-    that: this,
-    spaceId: spaceId,
-    level: level,
-  );
+  Future<void> setServerNotifyLevel({required String spaceId, required NotifyLevel level}) =>
+      RustLib.instance.api.crateApiClientMiscordClientSetServerNotifyLevel(that: this, spaceId: spaceId, level: level);
 
   /// How we look in one server: a nickname, avatar, bio and banner of its
   /// own over our profile's. Pictures are `mxc://` URIs from
   /// [`Self::upload_picture`]; an empty profile goes back to our own.
-  Future<void> setServerProfile({
-    required String spaceId,
-    required ServerProfile profile,
-  }) => RustLib.instance.api.crateApiClientMiscordClientSetServerProfile(
-    that: this,
-    spaceId: spaceId,
-    profile: profile,
-  );
+  Future<void> setServerProfile({required String spaceId, required ServerProfile profile}) =>
+      RustLib.instance.api.crateApiClientMiscordClientSetServerProfile(that: this, spaceId: spaceId, profile: profile);
 
   /// A server's tag, or `None` to remove it.
   Future<void> setServerTag({required String serverId, ServerTag? tag}) =>
-      RustLib.instance.api.crateApiClientMiscordClientSetServerTag(
-        that: this,
-        serverId: serverId,
-        tag: tag,
-      );
+      RustLib.instance.api.crateApiClientMiscordClientSetServerTag(that: this, serverId: serverId, tag: tag);
 
   /// Sets a channel's slow mode: seconds between each person's messages,
   /// 0 for none.
   Future<void> setSlowMode({required String roomId, required int seconds}) =>
-      RustLib.instance.api.crateApiClientMiscordClientSetSlowMode(
-        that: this,
-        roomId: roomId,
-        seconds: seconds,
-      );
+      RustLib.instance.api.crateApiClientMiscordClientSetSlowMode(that: this, roomId: roomId, seconds: seconds);
 
   /// A channel's topic, or a server's description; empty clears it.
   Future<void> setTopic({required String roomId, required String topic}) =>
-      RustLib.instance.api.crateApiClientMiscordClientSetTopic(
-        that: this,
-        roomId: roomId,
-        topic: topic,
-      );
+      RustLib.instance.api.crateApiClientMiscordClientSetTopic(that: this, roomId: roomId, topic: topic);
 
   /// The channel a server's newcomers land in and are joined to, or `None`
   /// for its first.
-  Future<void> setWelcomeChannel({
-    required String serverId,
-    String? channelId,
-  }) => RustLib.instance.api.crateApiClientMiscordClientSetWelcomeChannel(
-    that: this,
-    serverId: serverId,
-    channelId: channelId,
-  );
+  Future<void> setWelcomeChannel({required String serverId, String? channelId}) => RustLib.instance.api
+      .crateApiClientMiscordClientSetWelcomeChannel(that: this, serverId: serverId, channelId: channelId);
 
   /// Shows the video `track_sid` of the call we're in on `view`, a video
   /// texture the platform made, replacing what it showed. `sizes` hears
   /// its frames' size whenever it changes, and ends at once when there's
   /// no such view, or no call.
-  Stream<VideoSize> showVideo({
-    required BigInt view,
-    required String trackSid,
-  }) => RustLib.instance.api.crateApiClientMiscordClientShowVideo(
-    that: this,
-    view: view,
-    trackSid: trackSid,
-  );
+  Stream<VideoSize> showVideo({required BigInt view, required String trackSid}) =>
+      RustLib.instance.api.crateApiClientMiscordClientShowVideo(that: this, view: view, trackSid: trackSid);
 
   /// Signs sessions out. Without a password this may come back asking for
   /// one, or with the account page to finish on.
-  Future<SignOut> signOutDevices({
-    required List<String> deviceIds,
-    String? password,
-  }) => RustLib.instance.api.crateApiClientMiscordClientSignOutDevices(
-    that: this,
-    deviceIds: deviceIds,
-    password: password,
-  );
+  Future<SignOut> signOutDevices({required List<String> deviceIds, String? password}) => RustLib.instance.api
+      .crateApiClientMiscordClientSignOutDevices(that: this, deviceIds: deviceIds, password: password);
 
   /// Whether a soft logout can be answered with a password, rather than
   /// signing in through the browser again.
-  bool signedInWithPassword() => RustLib.instance.api
-      .crateApiClientMiscordClientSignedInWithPassword(that: this);
+  bool signedInWithPassword() => RustLib.instance.api.crateApiClientMiscordClientSignedInWithPassword(that: this);
 
   /// The DM with these people, created if needed (a group DM for several).
   /// Returns its room ID.
-  Future<String> startDm({required List<String> userIds}) => RustLib
-      .instance
-      .api
-      .crateApiClientMiscordClientStartDm(that: this, userIds: userIds);
+  Future<String> startDm({required List<String> userIds}) =>
+      RustLib.instance.api.crateApiClientMiscordClientStartDm(that: this, userIds: userIds);
 
   /// Start the background sync loop. Calling it again while running does nothing.
-  Stream<SyncStatus> startSync() =>
-      RustLib.instance.api.crateApiClientMiscordClientStartSync(that: this);
+  Stream<SyncStatus> startSync() => RustLib.instance.api.crateApiClientMiscordClientStartSync(that: this);
 
   /// Where a player can stream an unencrypted attachment from, so a big
   /// video starts at once; none for encrypted ones.
   Future<StreamSource?> streamAttachment({required String sourceJson}) =>
-      RustLib.instance.api.crateApiClientMiscordClientStreamAttachment(
-        that: this,
-        sourceJson: sourceJson,
-      );
+      RustLib.instance.api.crateApiClientMiscordClientStreamAttachment(that: this, sourceJson: sourceJson);
 
   /// Image bytes for an `mxc://` URI (an avatar or server icon), scaled
   /// by the server to about `size` pixels square. Cached locally. With
   /// `animated`, an animated picture's thumbnail moves too.
-  Future<Uint8List> thumbnail({
-    required String mxc,
-    required int size,
-    required bool animated,
-  }) => RustLib.instance.api.crateApiClientMiscordClientThumbnail(
-    that: this,
-    mxc: mxc,
-    size: size,
-    animated: animated,
-  );
+  Future<Uint8List> thumbnail({required String mxc, required int size, required bool animated}) =>
+      RustLib.instance.api.crateApiClientMiscordClientThumbnail(that: this, mxc: mxc, size: size, animated: animated);
 
   /// Times someone out of a server for `minutes`: they can read but not
   /// post, react or join a call. 0 lifts it.
@@ -20821,163 +16490,122 @@ class MiscordClientImpl extends RustOpaque implements MiscordClient {
 
   /// Follows these people's presence (the ones on screen), instead of
   /// whoever was followed before.
-  Future<void> trackPresence({required List<String> userIds}) => RustLib
-      .instance
-      .api
-      .crateApiClientMiscordClientTrackPresence(that: this, userIds: userIds);
+  Future<void> trackPresence({required List<String> userIds}) =>
+      RustLib.instance.api.crateApiClientMiscordClientTrackPresence(that: this, userIds: userIds);
 
   /// Lifts someone's ban from a server and its channels.
-  Future<void> unbanMember({
-    required String serverId,
-    required String userId,
-  }) => RustLib.instance.api.crateApiClientMiscordClientUnbanMember(
-    that: this,
-    serverId: serverId,
-    userId: userId,
-  );
+  Future<void> unbanMember({required String serverId, required String userId}) =>
+      RustLib.instance.api.crateApiClientMiscordClientUnbanMember(that: this, serverId: serverId, userId: userId);
 
   /// Uploads image bytes, giving their `mxc://` URI.
-  Future<String> uploadPicture({
-    required List<int> data,
-    required String filename,
-  }) => RustLib.instance.api.crateApiClientMiscordClientUploadPicture(
-    that: this,
-    data: data,
-    filename: filename,
-  );
+  Future<String> uploadPicture({required List<int> data, required String filename}) =>
+      RustLib.instance.api.crateApiClientMiscordClientUploadPicture(that: this, data: data, filename: filename);
 
   /// Someone's profile card, fetched from their server.
-  Future<UserCard> userCard({required String userId}) => RustLib.instance.api
-      .crateApiClientMiscordClientUserCard(that: this, userId: userId);
+  Future<UserCard> userCard({required String userId}) =>
+      RustLib.instance.api.crateApiClientMiscordClientUserCard(that: this, userId: userId);
 
   /// Someone's profile card as a server shows it: the bio and banner they
   /// set for that server over their profile's.
-  Future<UserCard> userCardIn({
-    required String userId,
-    required String serverId,
-  }) => RustLib.instance.api.crateApiClientMiscordClientUserCardIn(
-    that: this,
-    userId: userId,
-    serverId: serverId,
-  );
+  Future<UserCard> userCardIn({required String userId, required String serverId}) =>
+      RustLib.instance.api.crateApiClientMiscordClientUserCardIn(that: this, userId: userId, serverId: serverId);
 
-  String? userId() =>
-      RustLib.instance.api.crateApiClientMiscordClientUserId(that: this);
+  String? userId() => RustLib.instance.api.crateApiClientMiscordClientUserId(that: this);
 
   /// Whether we've verified `user_id`; null when they have nothing to verify.
-  Future<bool?> userVerified({required String userId}) => RustLib.instance.api
-      .crateApiClientMiscordClientUserVerified(that: this, userId: userId);
+  Future<bool?> userVerified({required String userId}) =>
+      RustLib.instance.api.crateApiClientMiscordClientUserVerified(that: this, userId: userId);
 
   /// Asks our session `device_id` to verify with this one.
   Future<SessionVerification> verifySession({required String deviceId}) =>
-      RustLib.instance.api.crateApiClientMiscordClientVerifySession(
-        that: this,
-        deviceId: deviceId,
-      );
+      RustLib.instance.api.crateApiClientMiscordClientVerifySession(that: this, deviceId: deviceId);
 
   /// Asks our other sessions to verify this one.
-  Future<SessionVerification> verifyThisSession() => RustLib.instance.api
-      .crateApiClientMiscordClientVerifyThisSession(that: this);
+  Future<SessionVerification> verifyThisSession() =>
+      RustLib.instance.api.crateApiClientMiscordClientVerifyThisSession(that: this);
 
   /// Asks `user_id` to verify with us, in our DM with them.
-  Future<SessionVerification> verifyUser({required String userId}) => RustLib
-      .instance
-      .api
-      .crateApiClientMiscordClientVerifyUser(that: this, userId: userId);
+  Future<SessionVerification> verifyUser({required String userId}) =>
+      RustLib.instance.api.crateApiClientMiscordClientVerifyUser(that: this, userId: userId);
 
   /// Stream who's speaking in the calls [MiscordClient::listen_to_calls]
   /// watches: everything now, then every change.
-  Stream<List<RoomCall>> watchCallSpeakers() => RustLib.instance.api
-      .crateApiClientMiscordClientWatchCallSpeakers(that: this);
+  Stream<List<RoomCall>> watchCallSpeakers() =>
+      RustLib.instance.api.crateApiClientMiscordClientWatchCallSpeakers(that: this);
 
   /// Stream who's in each room's call: everything now, then every change.
-  Stream<List<RoomCall>> watchCalls() =>
-      RustLib.instance.api.crateApiClientMiscordClientWatchCalls(that: this);
+  Stream<List<RoomCall>> watchCalls() => RustLib.instance.api.crateApiClientMiscordClientWatchCalls(that: this);
 
   /// Stream the sessions that signed in to our account and aren't
   /// verified yet: now, then every change.
-  Stream<List<NewSession>> watchNewSessions() => RustLib.instance.api
-      .crateApiClientMiscordClientWatchNewSessions(that: this);
+  Stream<List<NewSession>> watchNewSessions() =>
+      RustLib.instance.api.crateApiClientMiscordClientWatchNewSessions(that: this);
 
   /// Stream messages that should notify, as they arrive while syncing.
   /// Catching up after startup doesn't notify; the unread counts show it.
-  Stream<MessageNotification> watchNotifications() => RustLib.instance.api
-      .crateApiClientMiscordClientWatchNotifications(that: this);
+  Stream<MessageNotification> watchNotifications() =>
+      RustLib.instance.api.crateApiClientMiscordClientWatchNotifications(that: this);
 
   /// Stream a room's pinned event IDs: the current ones first, then each change.
-  Stream<List<String>> watchPins({required String roomId}) => RustLib
-      .instance
-      .api
-      .crateApiClientMiscordClientWatchPins(that: this, roomId: roomId);
+  Stream<List<String>> watchPins({required String roomId}) =>
+      RustLib.instance.api.crateApiClientMiscordClientWatchPins(that: this, roomId: roomId);
 
   /// Presence heard so far, then batches of changes as they come.
   Stream<List<UserPresence>> watchPresence() =>
       RustLib.instance.api.crateApiClientMiscordClientWatchPresence(that: this);
 
   /// Stream the calls ringing us: now, then every change.
-  Stream<List<IncomingCall>> watchRings() =>
-      RustLib.instance.api.crateApiClientMiscordClientWatchRings(that: this);
+  Stream<List<IncomingCall>> watchRings() => RustLib.instance.api.crateApiClientMiscordClientWatchRings(that: this);
 
   /// Stream this session's encryption status: current value first, then changes.
-  Stream<Security> watchSecurity() =>
-      RustLib.instance.api.crateApiClientMiscordClientWatchSecurity(that: this);
+  Stream<Security> watchSecurity() => RustLib.instance.api.crateApiClientMiscordClientWatchSecurity(that: this);
 
   /// Stream the server tree: the current value immediately, then every change.
-  Stream<ServerList> watchServers() =>
-      RustLib.instance.api.crateApiClientMiscordClientWatchServers(that: this);
+  Stream<ServerList> watchServers() => RustLib.instance.api.crateApiClientMiscordClientWatchServers(that: this);
 
   /// Stream token refreshes (save [`MiscordClient::session_json`] again)
   /// and the server signing this session out.
-  Stream<SessionEvent> watchSession() =>
-      RustLib.instance.api.crateApiClientMiscordClientWatchSession(that: this);
+  Stream<SessionEvent> watchSession() => RustLib.instance.api.crateApiClientMiscordClientWatchSession(that: this);
 
   /// Stream super reactions as they arrive, ours included, to burst on
   /// the messages they're on.
-  Stream<SuperReaction> watchSuperReactions() => RustLib.instance.api
-      .crateApiClientMiscordClientWatchSuperReactions(that: this);
+  Stream<SuperReaction> watchSuperReactions() =>
+      RustLib.instance.api.crateApiClientMiscordClientWatchSuperReactions(that: this);
 
   /// Stream the verifications our other sessions ask for, as they come.
-  Stream<SessionVerification> watchVerificationRequests() => RustLib
-      .instance
-      .api
-      .crateApiClientMiscordClientWatchVerificationRequests(that: this);
+  Stream<SessionVerification> watchVerificationRequests() =>
+      RustLib.instance.api.crateApiClientMiscordClientWatchVerificationRequests(that: this);
 
   /// Wears a server's tag beside our name everywhere, or none.
-  Future<void> wearServerTag({String? serverId}) => RustLib.instance.api
-      .crateApiClientMiscordClientWearServerTag(that: this, serverId: serverId);
+  Future<void> wearServerTag({String? serverId}) =>
+      RustLib.instance.api.crateApiClientMiscordClientWearServerTag(that: this, serverId: serverId);
 
   /// The tags of the servers we're in that have one, to pick one to wear.
-  Future<List<WearableTag>> wearableTags() =>
-      RustLib.instance.api.crateApiClientMiscordClientWearableTags(that: this);
+  Future<List<WearableTag>> wearableTags() => RustLib.instance.api.crateApiClientMiscordClientWearableTags(that: this);
 }
 
 @sealed
 class PendingLoginImpl extends RustOpaque implements PendingLogin {
   // Not to be used by end users
-  PendingLoginImpl.frbInternalDcoDecode(List<dynamic> wire)
-    : super.frbInternalDcoDecode(wire, _kStaticData);
+  PendingLoginImpl.frbInternalDcoDecode(List<dynamic> wire) : super.frbInternalDcoDecode(wire, _kStaticData);
 
   // Not to be used by end users
   PendingLoginImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative)
     : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
 
   static final _kStaticData = RustArcStaticData(
-    rustArcIncrementStrongCount:
-        RustLib.instance.api.rust_arc_increment_strong_count_PendingLogin,
-    rustArcDecrementStrongCount:
-        RustLib.instance.api.rust_arc_decrement_strong_count_PendingLogin,
-    rustArcDecrementStrongCountPtr:
-        RustLib.instance.api.rust_arc_decrement_strong_count_PendingLoginPtr,
+    rustArcIncrementStrongCount: RustLib.instance.api.rust_arc_increment_strong_count_PendingLogin,
+    rustArcDecrementStrongCount: RustLib.instance.api.rust_arc_decrement_strong_count_PendingLogin,
+    rustArcDecrementStrongCountPtr: RustLib.instance.api.rust_arc_decrement_strong_count_PendingLoginPtr,
   );
 
   /// Gives up, including while [`PendingLogin::finish`] waits.
-  Future<void> cancel() =>
-      RustLib.instance.api.crateApiAuthPendingLoginCancel(that: this);
+  Future<void> cancel() => RustLib.instance.api.crateApiAuthPendingLoginCancel(that: this);
 
   /// Finishes signing in. On desktop this waits until the browser comes
   /// back; on Android pass the URL the app was opened with.
-  Future<MiscordClient> finish({String? redirect}) => RustLib.instance.api
-      .crateApiAuthPendingLoginFinish(that: this, redirect: redirect);
+  Future<MiscordClient> finish({String? redirect}) =>
+      RustLib.instance.api.crateApiAuthPendingLoginFinish(that: this, redirect: redirect);
 
   /// The page to open in the browser.
   String url() => RustLib.instance.api.crateApiAuthPendingLoginUrl(that: this);
@@ -20986,115 +16614,88 @@ class PendingLoginImpl extends RustOpaque implements PendingLogin {
 @sealed
 class PendingQrLoginImpl extends RustOpaque implements PendingQrLogin {
   // Not to be used by end users
-  PendingQrLoginImpl.frbInternalDcoDecode(List<dynamic> wire)
-    : super.frbInternalDcoDecode(wire, _kStaticData);
+  PendingQrLoginImpl.frbInternalDcoDecode(List<dynamic> wire) : super.frbInternalDcoDecode(wire, _kStaticData);
 
   // Not to be used by end users
   PendingQrLoginImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative)
     : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
 
   static final _kStaticData = RustArcStaticData(
-    rustArcIncrementStrongCount:
-        RustLib.instance.api.rust_arc_increment_strong_count_PendingQrLogin,
-    rustArcDecrementStrongCount:
-        RustLib.instance.api.rust_arc_decrement_strong_count_PendingQrLogin,
-    rustArcDecrementStrongCountPtr:
-        RustLib.instance.api.rust_arc_decrement_strong_count_PendingQrLoginPtr,
+    rustArcIncrementStrongCount: RustLib.instance.api.rust_arc_increment_strong_count_PendingQrLogin,
+    rustArcDecrementStrongCount: RustLib.instance.api.rust_arc_decrement_strong_count_PendingQrLogin,
+    rustArcDecrementStrongCountPtr: RustLib.instance.api.rust_arc_decrement_strong_count_PendingQrLoginPtr,
   );
 
   /// Gives up.
-  void cancel() =>
-      RustLib.instance.api.crateApiAuthPendingQrLoginCancel(that: this);
+  void cancel() => RustLib.instance.api.crateApiAuthPendingQrLoginCancel(that: this);
 
   /// The signed-in client, once [`QrStep::Done`] has come.
-  MiscordClient? client() =>
-      RustLib.instance.api.crateApiAuthPendingQrLoginClient(that: this);
+  MiscordClient? client() => RustLib.instance.api.crateApiAuthPendingQrLoginClient(that: this);
 
   /// Runs the sign-in, streaming its steps; the stream ends after
   /// [`QrStep::Done`], or with the error.
-  Stream<QrStep> run() =>
-      RustLib.instance.api.crateApiAuthPendingQrLoginRun(that: this);
+  Stream<QrStep> run() => RustLib.instance.api.crateApiAuthPendingQrLoginRun(that: this);
 
   /// Sends the two digits the other device shows.
-  Future<void> sendCheckCode({required int code}) => RustLib.instance.api
-      .crateApiAuthPendingQrLoginSendCheckCode(that: this, code: code);
+  Future<void> sendCheckCode({required int code}) =>
+      RustLib.instance.api.crateApiAuthPendingQrLoginSendCheckCode(that: this, code: code);
 }
 
 @sealed
 class RoomTimelineImpl extends RustOpaque implements RoomTimeline {
   // Not to be used by end users
-  RoomTimelineImpl.frbInternalDcoDecode(List<dynamic> wire)
-    : super.frbInternalDcoDecode(wire, _kStaticData);
+  RoomTimelineImpl.frbInternalDcoDecode(List<dynamic> wire) : super.frbInternalDcoDecode(wire, _kStaticData);
 
   // Not to be used by end users
   RoomTimelineImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative)
     : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
 
   static final _kStaticData = RustArcStaticData(
-    rustArcIncrementStrongCount:
-        RustLib.instance.api.rust_arc_increment_strong_count_RoomTimeline,
-    rustArcDecrementStrongCount:
-        RustLib.instance.api.rust_arc_decrement_strong_count_RoomTimeline,
-    rustArcDecrementStrongCountPtr:
-        RustLib.instance.api.rust_arc_decrement_strong_count_RoomTimelinePtr,
+    rustArcIncrementStrongCount: RustLib.instance.api.rust_arc_increment_strong_count_RoomTimeline,
+    rustArcDecrementStrongCount: RustLib.instance.api.rust_arc_decrement_strong_count_RoomTimeline,
+    rustArcDecrementStrongCountPtr: RustLib.instance.api.rust_arc_decrement_strong_count_RoomTimelinePtr,
   );
 
   /// Whether to show link previews the sender bundled in their message:
   /// unless previews are off, here or everywhere.
-  Future<bool> bundledPreviewsAllowed() => RustLib.instance.api
-      .crateApiTimelineRoomTimelineBundledPreviewsAllowed(that: this);
+  Future<bool> bundledPreviewsAllowed() =>
+      RustLib.instance.api.crateApiTimelineRoomTimelineBundledPreviewsAllowed(that: this);
 
-  Future<void> edit({required ItemId item, required Draft draft}) => RustLib
-      .instance
-      .api
-      .crateApiTimelineRoomTimelineEdit(that: this, item: item, draft: draft);
+  Future<void> edit({required ItemId item, required Draft draft}) =>
+      RustLib.instance.api.crateApiTimelineRoomTimelineEdit(that: this, item: item, draft: draft);
 
-  Future<void> fetchReply({required String eventId}) => RustLib.instance.api
-      .crateApiTimelineRoomTimelineFetchReply(that: this, eventId: eventId);
+  Future<void> fetchReply({required String eventId}) =>
+      RustLib.instance.api.crateApiTimelineRoomTimelineFetchReply(that: this, eventId: eventId);
 
-  Future<void> markRead() =>
-      RustLib.instance.api.crateApiTimelineRoomTimelineMarkRead(that: this);
+  Future<void> markRead() => RustLib.instance.api.crateApiTimelineRoomTimelineMarkRead(that: this);
 
   /// Load older messages. Returns `true` once the start of the room is reached.
-  Future<bool> paginateBack({required int count}) => RustLib.instance.api
-      .crateApiTimelineRoomTimelinePaginateBack(that: this, count: count);
+  Future<bool> paginateBack({required int count}) =>
+      RustLib.instance.api.crateApiTimelineRoomTimelinePaginateBack(that: this, count: count);
 
   /// Load newer messages into a timeline opened around a message. Returns
   /// `true` once the newest message is in.
-  Future<bool> paginateForward({required int count}) => RustLib.instance.api
-      .crateApiTimelineRoomTimelinePaginateForward(that: this, count: count);
+  Future<bool> paginateForward({required int count}) =>
+      RustLib.instance.api.crateApiTimelineRoomTimelinePaginateForward(that: this, count: count);
 
   /// Whether to show link previews in this room: not in encrypted rooms,
   /// where asking would tell the homeserver what was linked.
-  Future<bool> previewsAllowed() => RustLib.instance.api
-      .crateApiTimelineRoomTimelinePreviewsAllowed(that: this);
+  Future<bool> previewsAllowed() => RustLib.instance.api.crateApiTimelineRoomTimelinePreviewsAllowed(that: this);
 
   Future<void> redact({required ItemId item, String? reason}) =>
-      RustLib.instance.api.crateApiTimelineRoomTimelineRedact(
-        that: this,
-        item: item,
-        reason: reason,
-      );
+      RustLib.instance.api.crateApiTimelineRoomTimelineRedact(that: this, item: item, reason: reason);
 
   /// Takes the link previews off one of our messages.
-  Future<void> removePreviews({required ItemId item}) => RustLib.instance.api
-      .crateApiTimelineRoomTimelineRemovePreviews(that: this, item: item);
+  Future<void> removePreviews({required ItemId item}) =>
+      RustLib.instance.api.crateApiTimelineRoomTimelineRemovePreviews(that: this, item: item);
 
   /// Reports a message to the homeserver's admins.
   Future<void> report({required ItemId item, String? reason}) =>
-      RustLib.instance.api.crateApiTimelineRoomTimelineReport(
-        that: this,
-        item: item,
-        reason: reason,
-      );
+      RustLib.instance.api.crateApiTimelineRoomTimelineReport(that: this, item: item, reason: reason);
 
   /// Send what was written, optionally replying to `reply_to` (an event ID).
   Future<void> send({required Draft draft, String? replyTo}) =>
-      RustLib.instance.api.crateApiTimelineRoomTimelineSend(
-        that: this,
-        draft: draft,
-        replyTo: replyTo,
-      );
+      RustLib.instance.api.crateApiTimelineRoomTimelineSend(that: this, draft: draft, replyTo: replyTo);
 
   /// Send in-memory data, such as a pasted image, as `filename`.
   Future<void> sendBytes({
@@ -21113,131 +16714,92 @@ class RoomTimelineImpl extends RustOpaque implements RoomTimeline {
   );
 
   /// Upload the file at `path` and send it, with an optional Markdown caption.
-  Future<void> sendFile({
-    required String path,
-    Draft? caption,
-    String? replyTo,
-    required UploadOptions options,
-  }) => RustLib.instance.api.crateApiTimelineRoomTimelineSendFile(
-    that: this,
-    path: path,
-    caption: caption,
-    replyTo: replyTo,
-    options: options,
-  );
+  Future<void> sendFile({required String path, Draft? caption, String? replyTo, required UploadOptions options}) =>
+      RustLib.instance.api.crateApiTimelineRoomTimelineSendFile(
+        that: this,
+        path: path,
+        caption: caption,
+        replyTo: replyTo,
+        options: options,
+      );
 
   /// Send a pack image as a sticker.
-  Future<void> sendSticker({required PackImage image}) => RustLib.instance.api
-      .crateApiTimelineRoomTimelineSendSticker(that: this, image: image);
+  Future<void> sendSticker({required PackImage image}) =>
+      RustLib.instance.api.crateApiTimelineRoomTimelineSendSticker(that: this, image: image);
 
   /// Reacts with `key` as a super reaction, shown off with a burst.
   Future<void> sendSuperReaction({required ItemId item, required String key}) =>
-      RustLib.instance.api.crateApiTimelineRoomTimelineSendSuperReaction(
-        that: this,
-        item: item,
-        key: key,
-      );
+      RustLib.instance.api.crateApiTimelineRoomTimelineSendSuperReaction(that: this, item: item, key: key);
 
   /// Whether we're typing. Cheap to call often; repeats aren't sent.
-  Future<void> setTyping({required bool typing}) => RustLib.instance.api
-      .crateApiTimelineRoomTimelineSetTyping(that: this, typing: typing);
+  Future<void> setTyping({required bool typing}) =>
+      RustLib.instance.api.crateApiTimelineRoomTimelineSetTyping(that: this, typing: typing);
 
   Future<void> toggleReaction({required ItemId item, required String key}) =>
-      RustLib.instance.api.crateApiTimelineRoomTimelineToggleReaction(
-        that: this,
-        item: item,
-        key: key,
-      );
+      RustLib.instance.api.crateApiTimelineRoomTimelineToggleReaction(that: this, item: item, key: key);
 
   /// Stream of diffs; the first is always a `Reset` with the current entries.
-  Stream<List<TimelineDiff>> watch() =>
-      RustLib.instance.api.crateApiTimelineRoomTimelineWatch(that: this);
+  Stream<List<TimelineDiff>> watch() => RustLib.instance.api.crateApiTimelineRoomTimelineWatch(that: this);
 
   /// Stream of who else is typing, after every change.
-  Stream<List<String>> watchTyping() =>
-      RustLib.instance.api.crateApiTimelineRoomTimelineWatchTyping(that: this);
+  Stream<List<String>> watchTyping() => RustLib.instance.api.crateApiTimelineRoomTimelineWatchTyping(that: this);
 }
 
 @sealed
-class SessionVerificationImpl extends RustOpaque
-    implements SessionVerification {
+class SessionVerificationImpl extends RustOpaque implements SessionVerification {
   // Not to be used by end users
-  SessionVerificationImpl.frbInternalDcoDecode(List<dynamic> wire)
-    : super.frbInternalDcoDecode(wire, _kStaticData);
+  SessionVerificationImpl.frbInternalDcoDecode(List<dynamic> wire) : super.frbInternalDcoDecode(wire, _kStaticData);
 
   // Not to be used by end users
-  SessionVerificationImpl.frbInternalSseDecode(
-    BigInt ptr,
-    int externalSizeOnNative,
-  ) : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
+  SessionVerificationImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative)
+    : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
 
   static final _kStaticData = RustArcStaticData(
-    rustArcIncrementStrongCount: RustLib
-        .instance
-        .api
-        .rust_arc_increment_strong_count_SessionVerification,
-    rustArcDecrementStrongCount: RustLib
-        .instance
-        .api
-        .rust_arc_decrement_strong_count_SessionVerification,
-    rustArcDecrementStrongCountPtr: RustLib
-        .instance
-        .api
-        .rust_arc_decrement_strong_count_SessionVerificationPtr,
+    rustArcIncrementStrongCount: RustLib.instance.api.rust_arc_increment_strong_count_SessionVerification,
+    rustArcDecrementStrongCount: RustLib.instance.api.rust_arc_decrement_strong_count_SessionVerification,
+    rustArcDecrementStrongCountPtr: RustLib.instance.api.rust_arc_decrement_strong_count_SessionVerificationPtr,
   );
 
-  Future<void> accept() => RustLib.instance.api
-      .crateApiVerificationSessionVerificationAccept(that: this);
+  Future<void> accept() => RustLib.instance.api.crateApiVerificationSessionVerificationAccept(that: this);
 
   /// Stops, or declines one that came in.
-  Future<void> cancel() => RustLib.instance.api
-      .crateApiVerificationSessionVerificationCancel(that: this);
+  Future<void> cancel() => RustLib.instance.api.crateApiVerificationSessionVerificationCancel(that: this);
 
   /// The emoji match.
-  Future<void> confirm() => RustLib.instance.api
-      .crateApiVerificationSessionVerificationConfirm(that: this);
+  Future<void> confirm() => RustLib.instance.api.crateApiVerificationSessionVerificationConfirm(that: this);
 
   /// Between two sessions of ours.
-  bool isSelfVerification() => RustLib.instance.api
-      .crateApiVerificationSessionVerificationIsSelfVerification(that: this);
+  bool isSelfVerification() =>
+      RustLib.instance.api.crateApiVerificationSessionVerificationIsSelfVerification(that: this);
 
   /// The emoji don't match.
-  Future<void> mismatch() => RustLib.instance.api
-      .crateApiVerificationSessionVerificationMismatch(that: this);
+  Future<void> mismatch() => RustLib.instance.api.crateApiVerificationSessionVerificationMismatch(that: this);
 
   /// Who's on the other side.
-  String otherUser() => RustLib.instance.api
-      .crateApiVerificationSessionVerificationOtherUser(that: this);
+  String otherUser() => RustLib.instance.api.crateApiVerificationSessionVerificationOtherUser(that: this);
 
   /// Stream its steps: now, then every change, until it's over.
-  Stream<VerificationStep> steps() => RustLib.instance.api
-      .crateApiVerificationSessionVerificationSteps(that: this);
+  Stream<VerificationStep> steps() => RustLib.instance.api.crateApiVerificationSessionVerificationSteps(that: this);
 }
 
 @sealed
 class ThreadListImpl extends RustOpaque implements ThreadList {
   // Not to be used by end users
-  ThreadListImpl.frbInternalDcoDecode(List<dynamic> wire)
-    : super.frbInternalDcoDecode(wire, _kStaticData);
+  ThreadListImpl.frbInternalDcoDecode(List<dynamic> wire) : super.frbInternalDcoDecode(wire, _kStaticData);
 
   // Not to be used by end users
   ThreadListImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative)
     : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
 
   static final _kStaticData = RustArcStaticData(
-    rustArcIncrementStrongCount:
-        RustLib.instance.api.rust_arc_increment_strong_count_ThreadList,
-    rustArcDecrementStrongCount:
-        RustLib.instance.api.rust_arc_decrement_strong_count_ThreadList,
-    rustArcDecrementStrongCountPtr:
-        RustLib.instance.api.rust_arc_decrement_strong_count_ThreadListPtr,
+    rustArcIncrementStrongCount: RustLib.instance.api.rust_arc_increment_strong_count_ThreadList,
+    rustArcDecrementStrongCount: RustLib.instance.api.rust_arc_decrement_strong_count_ThreadList,
+    rustArcDecrementStrongCountPtr: RustLib.instance.api.rust_arc_decrement_strong_count_ThreadListPtr,
   );
 
   /// Load the next page. Returns `true` once there are no more.
-  Future<bool> paginate() =>
-      RustLib.instance.api.crateApiTimelineThreadListPaginate(that: this);
+  Future<bool> paginate() => RustLib.instance.api.crateApiTimelineThreadListPaginate(that: this);
 
   /// The loaded threads, newest activity first, now and after every change.
-  Stream<List<ThreadItem>> watch() =>
-      RustLib.instance.api.crateApiTimelineThreadListWatch(that: this);
+  Stream<List<ThreadItem>> watch() => RustLib.instance.api.crateApiTimelineThreadListWatch(that: this);
 }

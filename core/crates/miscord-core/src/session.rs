@@ -366,6 +366,9 @@ struct Hierarchy {
     missing: bool,
     fetched: std::time::Instant,
     tries: usize,
+    /// The server was opened: worth asking again, as how its channels are
+    /// listed (order, symbols, who joins them) changes nothing we sync.
+    wanted: bool,
 }
 
 /// How long to wait before asking again about a server whose hierarchy
@@ -379,10 +382,18 @@ const HIERARCHY_RETRIES: [Duration; 6] = [
     Duration::from_secs(300),
 ];
 
+/// Asked again this often regardless, for changes to how channels are
+/// listed in categories we haven't joined.
+const HIERARCHY_MAX_AGE: Duration = Duration::from_secs(300);
+/// Opening a server asks again, unless it was asked about this recently.
+const HIERARCHY_OPENED_AGE: Duration = Duration::from_secs(10);
+
 impl Hierarchy {
     /// Whether to ask again about `server`, now `signature`.
     fn stale(&self, signature: &[String]) -> bool {
         self.signature != signature
+            || self.wanted
+            || self.fetched.elapsed() >= HIERARCHY_MAX_AGE
             || self.missing && self.fetched.elapsed() >= HIERARCHY_RETRIES[self.tries.min(HIERARCHY_RETRIES.len() - 1)]
     }
 }
@@ -1013,6 +1024,16 @@ impl Session {
         }
     }
 
+    /// The server `space_id` was opened: what we know of the channels we
+    /// haven't joined there is asked about again, unless it's fresh.
+    pub fn server_opened(&self, space_id: &str) {
+        if let Some(h) = self.hierarchy.lock().unwrap().get_mut(space_id)
+            && h.fetched.elapsed() >= HIERARCHY_OPENED_AGE
+        {
+            h.wanted = true;
+        }
+    }
+
     fn hierarchy_rooms(&self) -> Vec<RoomSnapshot> {
         self.hierarchy.lock().unwrap().values().flat_map(|h| h.rooms.iter().cloned()).collect()
     }
@@ -1089,8 +1110,15 @@ impl Session {
                 let mut cache = self.hierarchy.lock().unwrap();
                 // Asked again about the same rooms: the next wait is longer.
                 let tries = cache.get(space_id).filter(|h| &h.signature == sig).map_or(0, |h| h.tries + 1);
-                let entry =
-                    Hierarchy { signature: sig.clone(), rooms, complete, missing, fetched: std::time::Instant::now(), tries };
+                let entry = Hierarchy {
+                    signature: sig.clone(),
+                    rooms,
+                    complete,
+                    missing,
+                    fetched: std::time::Instant::now(),
+                    tries,
+                    wanted: false,
+                };
                 cache.insert(space_id.clone(), entry);
             }
             all = build_list(local.clone(), &self.hierarchy_rooms(), &BTreeSet::new());
@@ -1763,6 +1791,22 @@ impl Session {
     /// Sets a channel's slow mode: seconds between each person's messages.
     pub async fn set_slow_mode(&self, room_id: &str, seconds: u32) -> Result<()> {
         crate::servers::set_slow_mode(&self.joined_room(room_id)?, seconds).await
+    }
+
+    /// How a channel is listed in `parent_id`, its category or server:
+    /// whether new members join it straight away, and the symbol it's shown
+    /// with, `None` for its kind's own.
+    pub async fn set_channel_listing(
+        &self,
+        parent_id: &str,
+        channel_id: &str,
+        suggested: bool,
+        symbol: Option<&str>,
+    ) -> Result<()> {
+        let channel = matrix_sdk::ruma::OwnedRoomId::try_from(channel_id)?;
+        crate::servers::set_channel_listing(&self.joined_room(parent_id)?, &channel, suggested, symbol).await?;
+        self.refresh_servers().await;
+        Ok(())
     }
 
     /// A channel's permission overrides for roles, and whether we may change

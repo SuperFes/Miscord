@@ -665,6 +665,30 @@ impl MiscordClient {
         Ok(on_runtime(async move { session.set_slow_mode(&room_id, seconds).await }).await?)
     }
 
+    /// The server `space_id` was opened: the channels we haven't joined
+    /// there are asked about again, unless that was just done.
+    #[frb(sync)]
+    pub fn server_opened(&self, space_id: String) {
+        self.session.server_opened(&space_id);
+    }
+
+    /// How a channel is listed in `parent_id`, its category or server:
+    /// whether new members join it straight away, and the symbol it's shown
+    /// with (a name, as `announcement`), `None` for its kind's own.
+    pub async fn set_channel_listing(
+        &self,
+        parent_id: String,
+        channel_id: String,
+        suggested: bool,
+        symbol: Option<String>,
+    ) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move {
+            session.set_channel_listing(&parent_id, &channel_id, suggested, symbol.as_deref()).await
+        })
+        .await?)
+    }
+
     /// A channel's permission overrides for roles, and whether we may change
     /// them.
     pub async fn channel_overrides(&self, channel_id: String) -> anyhow::Result<ChannelOverrides> {

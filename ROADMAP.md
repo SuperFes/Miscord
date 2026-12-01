@@ -481,6 +481,10 @@ gets as close as it can and says what's different.
 - [x] **Channel settings**
   - [x] Name and topic, from the channel's menu or the gear on hover;
         category names too
+  - [x] Symbols in place of `#` (megaphone, rules, music…, drawn in the
+        theme's colours; `com.miscord.symbol` in the server's link, so
+        everyone sees them), announcement channels a megaphone by
+        themselves; and whether newcomers join a channel (`suggested`)
   - [x] Icon (shown in place of `#` in the channel list), slow mode
         (`com.miscord.channel`, held by Miscord, moderators exempt, with a
         countdown in the message box), announcement channels (a switch for

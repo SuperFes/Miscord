@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/rendering.dart' show RenderSliverMultiBoxAdaptor, SliverMultiBoxAdaptorParentData;
 import 'package:material_ui/material_ui.dart';
 
+import '../errors.dart';
 import '../links.dart';
+import '../channel_symbols.dart';
 import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
@@ -83,6 +85,7 @@ class MessageList extends StatefulWidget {
     this.pins,
     this.deleteOthers = false,
     this.voice = false,
+    this.symbol,
     this.onWave,
   });
 
@@ -129,6 +132,10 @@ class MessageList extends StatefulWidget {
 
   /// A voice channel's chat, welcomed with a speaker instead of a `#`.
   final bool voice;
+
+  /// The channel's symbol (see [channelSymbols]), welcomed with in place
+  /// of either.
+  final String? symbol;
 
   @override
   State<MessageList> createState() => _MessageListState();
@@ -253,7 +260,7 @@ class _MessageListState extends State<MessageList> {
     try {
       await f();
     } catch (e) {
-      widget.onError('$e');
+      widget.onError(errorText(e));
     }
   }
 
@@ -506,7 +513,9 @@ class _MessageListState extends State<MessageList> {
               TimelineEntry_DateDivider(:final timestampMs) => _DateDivider(timestampMs: timestampMs),
               TimelineEntry_ReadMarker() => const _NewMarker(),
               TimelineEntry_TimelineStart() =>
-                widget.inThread ? const SizedBox(height: 8) : _RoomStart(name: widget.roomName, voice: widget.voice),
+                widget.inThread
+                    ? const SizedBox(height: 8)
+                    : _RoomStart(name: widget.roomName, voice: widget.voice, symbol: widget.symbol),
               TimelineEntry_Other() => const SizedBox.shrink(),
             };
           },
@@ -653,10 +662,11 @@ class _NewMarker extends StatelessWidget {
 }
 
 class _RoomStart extends StatelessWidget {
-  const _RoomStart({required this.name, required this.voice});
+  const _RoomStart({required this.name, required this.voice, this.symbol});
 
   final String name;
   final bool voice;
+  final String? symbol;
 
   @override
   Widget build(BuildContext context) {
@@ -670,7 +680,7 @@ class _RoomStart extends StatelessWidget {
             width: 64,
             height: 64,
             decoration: BoxDecoration(color: c.elevated, shape: BoxShape.circle),
-            child: Icon(voice ? Icons.volume_up_rounded : Icons.tag_rounded, size: 40, color: c.text),
+            child: Icon(channelGlyph(voice ? ChannelKind.voice : ChannelKind.text, symbol), size: 40, color: c.text),
           ),
           const SizedBox(height: 12),
           Text(

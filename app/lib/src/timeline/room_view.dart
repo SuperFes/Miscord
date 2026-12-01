@@ -8,6 +8,7 @@ import '../media.dart';
 import '../presence.dart';
 import '../rust/api/client.dart';
 import '../rust/api/timeline_types.dart';
+import '../channel_symbols.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import '../widgets/call_video.dart' show RoomCallVideos;
@@ -121,6 +122,9 @@ class RoomView extends StatefulWidget {
 }
 
 class _RoomViewState extends State<RoomView> {
+  /// This channel's symbol, from the server's channels.
+  String? get _symbol => widget.channels.where((c) => c.roomId == widget.roomId).firstOrNull?.symbol;
+
   TimelineController? _controller;
 
   /// The room [_controller] is for, and the message it was opened around.
@@ -823,13 +827,14 @@ class _RoomViewState extends State<RoomView> {
                   name: widget.name,
                   icon: widget._activity
                       ? Icons.notifications_none_rounded
-                      : widget.voice
-                      ? Icons.volume_up_rounded
-                      : widget.group
-                      ? Icons.group_rounded
-                      : widget.direct
-                      ? Icons.alternate_email_rounded
-                      : null,
+                      : channelSymbol(_symbol)?.icon ??
+                            (widget.voice
+                                ? Icons.volume_up_rounded
+                                : widget.group
+                                ? Icons.group_rounded
+                                : widget.direct
+                                ? Icons.alternate_email_rounded
+                                : null),
                   subtitle: widget._activity
                       ? 'Joins, renames and server changes, once instead of in every channel'
                       : widget.topic,
@@ -891,6 +896,7 @@ class _RoomViewState extends State<RoomView> {
                                     pins: widget._activity ? null : _pinActions,
                                     deleteOthers: _canDeleteOthers,
                                     voice: widget.voice,
+                                    symbol: _symbol,
                                     onNotLoaded: _openAround,
                                     onJumpToPresent: _backToLive,
                                     onShowProfile: _showProfile,

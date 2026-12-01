@@ -1321,11 +1321,15 @@ impl RoomTimeline {
 
     /// A reaction's key is an emoji, or an `mxc://` URI for a custom one.
     pub async fn toggle_reaction(&self, item: &ItemId, key: &str) -> Result<()> {
-        self.timeline
-            .toggle_reaction(&item.try_into()?, key)
-            .await
-            .map(|_| ())
-            .map_err(|e| Error::Timeline(e.to_string()))
+        match self.timeline.toggle_reaction(&item.try_into()?, key).await {
+            Ok(_) => Ok(()),
+            // Not in the timeline any more, though it's shown, as just after
+            // the connection came back: the room does it instead.
+            Err(matrix_sdk_ui::timeline::Error::EventNotInTimeline(_)) if let ItemId::Event(id) = item => {
+                toggle_reaction_in(self.timeline.room(), &OwnedEventId::try_from(id.as_str())?, key).await
+            }
+            Err(e) => Err(Error::Timeline(e.to_string())),
+        }
     }
 
     /// Reacts with `key` as a super reaction, which Miscord shows off with a
@@ -1463,6 +1467,45 @@ fn message(draft: &Draft) -> RoomMessageEventContentWithoutRelation {
 
 fn megabytes(bytes: u64) -> String {
     format!("{:.1} MB", bytes as f64 / 1_000_000.0)
+}
+
+
+/// Takes our `key` reaction off `event_id` in `room`, or puts one on when
+/// there's none, asking the homeserver which we've sent rather than a
+/// timeline.
+pub async fn toggle_reaction_in(room: &matrix_sdk::Room, event_id: &OwnedEventId, key: &str) -> Result<()> {
+    use matrix_sdk::room::{IncludeRelations, RelationsOptions};
+    use matrix_sdk::ruma::events::reaction::ReactionEventContent;
+    use matrix_sdk::ruma::events::relation::{Annotation, RelationType};
+
+    let me = room.own_user_id().to_string();
+    let mut from = None;
+    // At most a few hundred reactions are looked through.
+    for _ in 0..5 {
+        let options = RelationsOptions {
+            from: from.take(),
+            limit: Some(UInt::from(100u32)),
+            include_relations: IncludeRelations::RelationsOfType(RelationType::Annotation),
+            ..Default::default()
+        };
+        let page = room.relations(event_id.clone(), options).await?;
+        for event in &page.chunk {
+            let Ok(json) = serde_json::from_str::<serde_json::Value>(event.raw().json().get()) else { continue };
+            let ours = json["type"] == "m.reaction"
+                && json["sender"] == me.as_str()
+                && json["content"]["m.relates_to"]["key"] == key;
+            if ours && let Some(id) = event.event_id() {
+                room.redact(id, None, None).await?;
+                return Ok(());
+            }
+        }
+        match page.next_batch_token {
+            Some(token) => from = Some(token),
+            None => break,
+        }
+    }
+    room.send(ReactionEventContent::new(Annotation::new(event_id.clone(), key.to_owned()))).await?;
+    Ok(())
 }
 
 #[cfg(test)]

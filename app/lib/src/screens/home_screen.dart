@@ -1172,6 +1172,8 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Shows a server's channel list, on a phone in front of the conversation.
   void _openServer(String spaceId) {
     _settlePlace();
+    // Its channels we're not in may be listed differently by now.
+    widget.client.serverOpened(spaceId: spaceId);
     setState(() {
       _serverId = spaceId;
       _mobileChat = false;
@@ -1285,6 +1287,7 @@ class _HomeScreenState extends State<HomeScreen> {
     VoidCallback? onAddMembers,
     VoidCallback? onRoles,
     ChannelPlaces? places,
+    ChannelListing? listing,
     List<(String, String)> welcomeChoices = const [],
     VoidCallback? onAuditLog,
   }) => Navigator.of(context).push(
@@ -1301,6 +1304,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onAddMembers: onAddMembers,
         onRoles: onRoles,
         places: places,
+        listing: listing,
         welcomeChoices: welcomeChoices,
         onAuditLog: onAuditLog,
       ),
@@ -1410,6 +1414,12 @@ class _HomeScreenState extends State<HomeScreen> {
         name: channel.kind == ChannelKind.text ? '#${channel.name ?? 'channel'}' : channel.name ?? 'the channel',
       ),
       places: _places(server, category, channel),
+      listing: ChannelListing(
+        parentId: category?.spaceId ?? server.spaceId,
+        joinsNew: channel.suggested,
+        symbol: channel.ownSymbol,
+        canEdit: category?.canManage ?? server.canManage,
+      ),
     ),
     editCategory: (server, category) => _settingsPage(
       category.spaceId,

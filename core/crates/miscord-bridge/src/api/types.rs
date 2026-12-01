@@ -156,6 +156,12 @@ pub struct Channel {
     pub private: bool,
     /// Its own icon, shown in place of `#`.
     pub avatar_url: Option<String>,
+    /// The symbol shown in place of `#` when it has no icon, by name, as
+    /// `announcement`.
+    pub symbol: Option<String>,
+    /// The symbol it was given itself, if any; [Self::symbol] can be an
+    /// announcement channel's megaphone.
+    pub own_symbol: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -326,6 +332,8 @@ impl From<spaces::Channel> for Channel {
             notify: c.notify.into(),
             private: c.private,
             avatar_url: c.avatar_url,
+            symbol: c.symbol,
+            own_symbol: c.own_symbol,
         }
     }
 }
