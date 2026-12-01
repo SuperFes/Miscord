@@ -196,6 +196,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// what our roles give us.
   Future<void> handOverServer({required String serverId, required String userId, required bool stepDown});
 
+  /// `view` stops showing its video.
+  void hideVideo({required BigInt view});
+
   /// The custom emoji and sticker packs usable in a room.
   Future<List<ImagePack>> imagePacks({required String roomId});
 
@@ -521,6 +524,12 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// The channel a server's newcomers land in and are joined to, or `None`
   /// for its first.
   Future<void> setWelcomeChannel({required String serverId, String? channelId});
+
+  /// Shows the video `track_sid` of the call we're in on `view`, a video
+  /// texture the platform made, replacing what it showed. `sizes` hears
+  /// its frames' size whenever it changes, and ends at once when there's
+  /// no such view, or no call.
+  Stream<VideoSize> showVideo({required BigInt view, required String trackSid});
 
   /// Signs sessions out. Without a password this may come back asking for
   /// one, or with the account page to finish on.

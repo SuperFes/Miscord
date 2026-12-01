@@ -1,0 +1,289 @@
+//! Video views: where a call's video is drawn, one per Flutter texture.
+//!
+//! The platform's side makes the texture and a view for it here, then Dart
+//! says which video it shows ([crate::api::calls]). On Linux the texture
+//! pulls the newest frame through [miscord_video_view_frame] when told one
+//! is ready; on Android frames are drawn straight into the texture's
+//! `Surface`.
+
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, LazyLock, Mutex};
+
+use miscord_core::call_video::{Frame, Watching};
+
+/// Draws a frame into the platform's texture.
+type Deliver = Box<dyn Fn(&Frame) + Send + Sync>;
+
+pub(crate) struct View {
+    /// The newest frame, for the texture to take.
+    latest: Mutex<Option<Frame>>,
+    /// The frame the texture was last given, kept while it copies it.
+    shown: Mutex<Option<Frame>>,
+    deliver: Mutex<Deliver>,
+    /// The video it shows, until it's hidden.
+    pub(crate) watching: Mutex<Option<Watching>>,
+}
+
+static VIEWS: LazyLock<Mutex<HashMap<u64, Arc<View>>>> = LazyLock::new(Default::default);
+static NEXT: AtomicU64 = AtomicU64::new(1);
+
+fn add(deliver: Deliver) -> u64 {
+    let id = NEXT.fetch_add(1, Ordering::Relaxed);
+    let view = View {
+        latest: Mutex::new(None),
+        shown: Mutex::new(None),
+        deliver: Mutex::new(deliver),
+        watching: Mutex::new(None),
+    };
+    VIEWS.lock().unwrap().insert(id, Arc::new(view));
+    id
+}
+
+pub(crate) fn get(id: u64) -> Option<Arc<View>> {
+    VIEWS.lock().unwrap().get(&id).cloned()
+}
+
+fn remove(id: u64) {
+    // Dropped outside the lock: stopping the video can take a moment.
+    let view = VIEWS.lock().unwrap().remove(&id);
+    drop(view);
+}
+
+/// Every view stops showing its video, as the call ends.
+pub(crate) fn hide_all() {
+    let views: Vec<Arc<View>> = VIEWS.lock().unwrap().values().cloned().collect();
+    for view in views {
+        view.watching.lock().unwrap().take();
+    }
+}
+
+impl View {
+    /// A new frame of the video it shows.
+    pub(crate) fn frame(&self, frame: Frame) {
+        // Kept first, so a texture told it's ready finds it.
+        let mut latest = self.latest.lock().unwrap();
+        let frame = latest.insert(frame);
+        (self.deliver.lock().unwrap())(frame);
+    }
+}
+
+/// Linux: a view for a texture that calls `ready(user_data)`, from any
+/// thread, when a frame is waiting; it takes it with [miscord_video_view_frame].
+#[cfg(target_os = "linux")]
+#[unsafe(no_mangle)]
+pub extern "C" fn miscord_video_view_new(
+    ready: extern "C" fn(*mut std::ffi::c_void),
+    user_data: *mut std::ffi::c_void,
+) -> u64 {
+    struct Ready(extern "C" fn(*mut std::ffi::c_void), *mut std::ffi::c_void);
+    // SAFETY: the texture owns `user_data` and keeps it alive until it
+    // frees the view; `ready` may be called from any thread.
+    unsafe impl Send for Ready {}
+    unsafe impl Sync for Ready {}
+    impl Ready {
+        fn call(&self) {
+            (self.0)(self.1)
+        }
+    }
+    let ready = Ready(ready, user_data);
+    add(Box::new(move |_| ready.call()))
+}
+
+/// Linux: the newest frame of `view`, RGBA, valid until the next call or
+/// until the view is freed. False when there's been none yet.
+///
+/// # Safety
+/// The out pointers must be valid to write.
+#[cfg(target_os = "linux")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn miscord_video_view_frame(
+    view: u64,
+    rgba: *mut *const u8,
+    width: *mut u32,
+    height: *mut u32,
+) -> bool {
+    let Some(view) = get(view) else { return false };
+    let mut shown = view.shown.lock().unwrap();
+    if let Some(latest) = view.latest.lock().unwrap().take() {
+        *shown = Some(latest);
+    }
+    let Some(frame) = shown.as_ref() else { return false };
+    // SAFETY: the caller's pointers; the frame stays in `shown` until the
+    // next call replaces it.
+    unsafe {
+        *rgba = frame.rgba.as_ptr();
+        *width = frame.width;
+        *height = frame.height;
+    }
+    true
+}
+
+/// Linux: the texture is gone; nothing will call `ready` after this.
+#[cfg(target_os = "linux")]
+#[unsafe(no_mangle)]
+pub extern "C" fn miscord_video_view_free(view: u64) {
+    remove(view);
+}
+
+#[cfg(target_os = "android")]
+mod android {
+    use std::ffi::c_void;
+
+    use jni::objects::JObject;
+    use jni::sys::jlong;
+    use jni::EnvUnowned;
+    use miscord_core::call_video::Frame;
+
+    #[repr(C)]
+    struct ANativeWindowBuffer {
+        width: i32,
+        height: i32,
+        stride: i32,
+        format: i32,
+        bits: *mut c_void,
+        reserved: [u32; 6],
+    }
+
+    const WINDOW_FORMAT_RGBA_8888: i32 = 1;
+
+    #[link(name = "android")]
+    unsafe extern "C" {
+        fn ANativeWindow_fromSurface(env: *mut jni::sys::JNIEnv, surface: jni::sys::jobject) -> *mut c_void;
+        fn ANativeWindow_release(window: *mut c_void);
+        fn ANativeWindow_setBuffersGeometry(window: *mut c_void, width: i32, height: i32, format: i32) -> i32;
+        fn ANativeWindow_lock(window: *mut c_void, buffer: *mut ANativeWindowBuffer, dirty: *mut c_void) -> i32;
+        fn ANativeWindow_unlockAndPost(window: *mut c_void) -> i32;
+    }
+
+    /// A texture's `Surface`, held until it's replaced or the view goes.
+    struct Window(*mut c_void);
+
+    // SAFETY: ANativeWindow is reference counted and safe to use from any
+    // thread; it's only drawn into under the view's lock.
+    unsafe impl Send for Window {}
+    unsafe impl Sync for Window {}
+
+    impl Drop for Window {
+        fn drop(&mut self) {
+            // SAFETY: ours, from ANativeWindow_fromSurface.
+            unsafe { ANativeWindow_release(self.0) }
+        }
+    }
+
+    impl Window {
+        fn draw(&self, frame: &Frame) {
+            let (width, height) = (frame.width as i32, frame.height as i32);
+            // SAFETY: a live window; the buffer is written within its
+            // stride and size, then posted.
+            unsafe {
+                if ANativeWindow_setBuffersGeometry(self.0, width, height, WINDOW_FORMAT_RGBA_8888) != 0 {
+                    return;
+                }
+                let mut buffer = std::mem::zeroed::<ANativeWindowBuffer>();
+                if ANativeWindow_lock(self.0, &mut buffer, std::ptr::null_mut()) != 0 {
+                    return;
+                }
+                let rows = height.min(buffer.height) as usize;
+                let row = (width.min(buffer.width) * 4) as usize;
+                let stride = (buffer.stride * 4) as usize;
+                let bits = buffer.bits.cast::<u8>();
+                for y in 0..rows {
+                    let from = &frame.rgba[y * frame.width as usize * 4..][..row];
+                    std::ptr::copy_nonoverlapping(from.as_ptr(), bits.add(y * stride), row);
+                }
+                ANativeWindow_unlockAndPost(self.0);
+            }
+        }
+    }
+
+    /// `VideoViews.attach(view, surface)`: draws `view` (a new one when 0)
+    /// into `surface` from now on, as a texture's surface is made or remade.
+    #[unsafe(no_mangle)]
+    pub extern "system" fn Java_app_miscord_miscord_VideoViews_attach<'caller>(
+        env: EnvUnowned<'caller>,
+        _class: JObject<'caller>,
+        view: jlong,
+        surface: JObject<'caller>,
+    ) -> jlong {
+        // SAFETY: a Surface from the caller, on its JNI thread.
+        let window = unsafe { ANativeWindow_fromSurface(env.as_raw(), surface.as_raw()) };
+        if window.is_null() {
+            return 0;
+        }
+        let window = Window(window);
+        let deliver: super::Deliver = Box::new(move |frame| window.draw(frame));
+        match super::get(view as u64) {
+            Some(existing) => {
+                *existing.deliver.lock().unwrap() = deliver;
+                // Redrawn at once, so a remade surface isn't blank until the next frame.
+                if let Some(frame) = existing.latest.lock().unwrap().as_ref() {
+                    (existing.deliver.lock().unwrap())(frame);
+                }
+                view
+            }
+            None => super::add(deliver) as jlong,
+        }
+    }
+
+    /// `VideoViews.pause(view)`: its surface is going, as Miscord goes to
+    /// the background; nothing is drawn until it's attached again.
+    #[unsafe(no_mangle)]
+    pub extern "system" fn Java_app_miscord_miscord_VideoViews_pause<'caller>(
+        _env: EnvUnowned<'caller>,
+        _class: JObject<'caller>,
+        view: jlong,
+    ) {
+        if let Some(view) = super::get(view as u64) {
+            *view.deliver.lock().unwrap() = Box::new(|_| {});
+        }
+    }
+
+    /// `VideoViews.detach(view)`: the texture is gone.
+    #[unsafe(no_mangle)]
+    pub extern "system" fn Java_app_miscord_miscord_VideoViews_detach<'caller>(
+        _env: EnvUnowned<'caller>,
+        _class: JObject<'caller>,
+        view: jlong,
+    ) {
+        super::remove(view as u64);
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use std::sync::atomic::AtomicUsize;
+
+    use super::*;
+
+    static READY: AtomicUsize = AtomicUsize::new(0);
+
+    extern "C" fn ready(data: *mut std::ffi::c_void) {
+        assert_eq!(data as usize, 42);
+        READY.fetch_add(1, Ordering::SeqCst);
+    }
+
+    #[test]
+    fn a_texture_is_told_of_frames_and_takes_the_newest() {
+        let id = miscord_video_view_new(ready, 42 as *mut _);
+        let (mut rgba, mut width, mut height) = (std::ptr::null(), 0u32, 0u32);
+        // SAFETY: valid out pointers throughout.
+        assert!(!unsafe { miscord_video_view_frame(id, &mut rgba, &mut width, &mut height) }, "none yet");
+
+        let frame = |shade: u8| Frame { width: 2, height: 1, rotation: 0, rgba: vec![shade; 8] };
+        let view = get(id).unwrap();
+        view.frame(frame(1));
+        view.frame(frame(9));
+        assert_eq!(READY.load(Ordering::SeqCst), 2);
+        assert!(unsafe { miscord_video_view_frame(id, &mut rgba, &mut width, &mut height) });
+        assert_eq!((width, height), (2, 1));
+        assert_eq!(unsafe { std::slice::from_raw_parts(rgba, 8) }, [9; 8], "the newest");
+        // Nothing new: the same frame again, still valid.
+        assert!(unsafe { miscord_video_view_frame(id, &mut rgba, &mut width, &mut height) });
+        assert_eq!(unsafe { *rgba }, 9);
+
+        miscord_video_view_free(id);
+        assert!(get(id).is_none());
+        assert!(!unsafe { miscord_video_view_frame(id, &mut rgba, &mut width, &mut height) });
+    }
+}

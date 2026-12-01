@@ -614,7 +614,11 @@ Element Call's in the same rooms, encryption included.
   - [x] A new key when someone leaves, as Element Call makes one, so they
         can't follow the call after
 - [ ] **Video and screen sharing**
-  - [ ] Remote video drawn from Rust into Flutter textures
+  - [x] Remote video drawn from Rust into Flutter textures: on Linux a
+        pixel-buffer texture that takes the newest frame, on Android
+        straight into the texture's Surface; tiles in the call's chat,
+        one tapped to fill the space; a video is only sent while shown
+    - [ ] Seen on a real screen, Linux and Android
   - [ ] Camera, with a device picker
   - [ ] Screen sharing on Wayland (desktop portal + PipeWire) and Android
         (screen capture with a foreground service)

@@ -1374,6 +1374,12 @@ class _NoVoice implements VoiceBackend {
   Stream<List<RoomCall>> watchCalls() => const Stream.empty();
 
   @override
+  Stream<VideoSize> showVideo(BigInt view, String trackSid) => const Stream.empty();
+
+  @override
+  void hideVideo(BigInt view) {}
+
+  @override
   Stream<List<RoomCall>> watchSpeakers() => const Stream.empty();
 
   @override

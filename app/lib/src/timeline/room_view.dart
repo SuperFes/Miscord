@@ -10,6 +10,7 @@ import '../rust/api/client.dart';
 import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
+import '../widgets/call_video.dart' show RoomCallVideos;
 import '../widgets/avatar.dart';
 import '../widgets/dm_profile.dart';
 import '../widgets/profile_card.dart';
@@ -864,6 +865,7 @@ class _RoomViewState extends State<RoomView> {
                                 VoiceChannelCard(roomId: widget.roomId, name: widget.name)
                               else if (widget.direct || widget.group)
                                 VoiceChannelCard(roomId: widget.roomId, name: widget.name, dm: true),
+                              if (widget.voice || widget.direct || widget.group) RoomCallVideos(roomId: widget.roomId),
                               Expanded(
                                 child: switch ((controller, _error)) {
                                   (_, final Object error) => Center(

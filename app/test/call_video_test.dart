@@ -1,0 +1,136 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/rust/api/calls.dart';
+import 'package:miscord/src/theme.dart';
+import 'package:miscord/src/voice.dart';
+import 'package:miscord/src/widgets/call_video.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _Backend extends Fake implements VoiceBackend {
+  final state = StreamController<CallState>();
+  final sizes = <String, StreamController<VideoSize>>{};
+  final log = <String>[];
+
+  @override
+  Stream<CallState> join(
+    String roomId,
+    VoiceSettings settings, {
+    required bool muted,
+    required bool deafened,
+    required List<PersonVolume> people,
+  }) => state.stream;
+
+  @override
+  Stream<VideoSize> showVideo(BigInt view, String trackSid) {
+    log.add('show $trackSid on $view');
+    return (sizes[trackSid] = StreamController<VideoSize>()).stream;
+  }
+
+  @override
+  void hideVideo(BigInt view) => log.add('hide $view');
+
+  @override
+  Future<void> listenTo(List<String> roomIds) async {}
+
+  @override
+  Future<void> leave() async {}
+}
+
+class _Textures extends VideoTextures {
+  final log = <String>[];
+  int _made = 0;
+
+  @override
+  Future<VideoTexture?> create() async {
+    _made++;
+    log.add('create $_made');
+    return (texture: 100 + _made, view: _made, key: _made);
+  }
+
+  @override
+  Future<void> resize(VideoTexture texture, int width, int height) async =>
+      log.add('resize ${texture.key} ${width}x$height');
+
+  @override
+  Future<void> dispose(VideoTexture texture) async => log.add('dispose ${texture.key}');
+}
+
+CallState _call(List<CallVideo> videos) => CallState(
+  roomId: '!voice',
+  phase: CallPhase.connected,
+  encrypted: true,
+  audio: true,
+  muted: false,
+  deafened: false,
+  speaking: false,
+  level: -60,
+  participants: const [],
+  videos: videos,
+);
+
+const _camera = CallVideo(userId: '@ann:x', participant: '@ann:x:A', trackSid: 'TR_cam', screen: false);
+const _screen = CallVideo(userId: '@bo:x', participant: '@bo:x:B', trackSid: 'TR_screen', screen: true);
+
+void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets('shared cameras and screens get a texture each, drawn upright at their own shape', (tester) async {
+    final backend = _Backend();
+    final textures = _Textures();
+    final voice = Voice(backend, ownId: '@me:x');
+    addTearDown(voice.dispose);
+    voice.join('!voice');
+    backend.state.add(_call([_camera, _screen]));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: SizedBox(
+            width: 800,
+            child: ListenableBuilder(
+              listenable: voice,
+              builder: (context, _) => CallVideos(voice: voice, textures: textures),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(textures.log, ['create 1', 'create 2']);
+    expect(backend.log, unorderedEquals(['show TR_cam on 1', 'show TR_screen on 2']));
+    expect(find.byType(Texture), findsNothing, reason: 'no frame yet');
+    expect(find.text('bo'), findsOneWidget);
+    expect(find.byIcon(Icons.screen_share_rounded), findsOneWidget);
+
+    // A phone's camera, sideways: turned upright, taller than wide.
+    backend.sizes['TR_cam']!.add(const VideoSize(width: 640, height: 480, rotation: 90));
+    await tester.pump();
+    final texture = tester.widget<Texture>(find.byType(Texture));
+    final shown = tester.getSize(find.ancestor(of: find.byType(Texture), matching: find.byType(RotatedBox)));
+    expect(textures.log.last, 'resize 1 640x480');
+    final turned = tester.widget<RotatedBox>(
+      find.ancestor(of: find.byType(Texture), matching: find.byType(RotatedBox)),
+    );
+    expect(turned.quarterTurns, 1);
+    expect(shown.height, greaterThan(shown.width));
+    expect([101, 102], contains(texture.textureId));
+
+    // Tapped: it fills the space; the other's texture goes.
+    await tester.tap(find.byType(CallVideoView).first);
+    await tester.pump();
+    expect(find.byType(CallVideoView), findsOneWidget);
+    expect(backend.log, contains('hide 2'));
+    expect(textures.log, contains('dispose 2'));
+
+    // Stopped sharing: its texture goes too.
+    backend.state.add(_call([]));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(CallVideoView), findsNothing);
+    expect(backend.log, contains('hide 1'));
+    expect(textures.log, contains('dispose 1'));
+  });
+}

@@ -3,6 +3,7 @@
 #include <string>
 
 #include "taskbar_icon.h"
+#include "video_texture.h"
 
 #include <flutter_linux/flutter_linux.h>
 
@@ -157,6 +158,7 @@ static void my_application_activate(GApplication* application) {
   gtk_widget_realize(GTK_WIDGET(view));
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
+  video_textures_register(view);
 
   g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
   self->window_channel = fl_method_channel_new(

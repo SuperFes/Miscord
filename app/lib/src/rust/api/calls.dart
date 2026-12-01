@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `attenuate`, `ended`, `hang_up`, `input`, `no_microphone`, `pump`, `start_audio`, `state_of`, `tracing_warn`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Active`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
 /// Plays the ringtone through the default speakers, or stops it. Phones
 /// play their own.
@@ -139,6 +139,9 @@ class CallState {
   final double level;
   final List<CallParticipant> participants;
 
+  /// Cameras and screens shared in the call.
+  final List<CallVideo> videos;
+
   const CallState({
     required this.roomId,
     required this.phase,
@@ -150,6 +153,7 @@ class CallState {
     required this.speaking,
     required this.level,
     required this.participants,
+    required this.videos,
   });
 
   @override
@@ -163,7 +167,8 @@ class CallState {
       deafened.hashCode ^
       speaking.hashCode ^
       level.hashCode ^
-      participants.hashCode;
+      participants.hashCode ^
+      videos.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -179,7 +184,37 @@ class CallState {
           deafened == other.deafened &&
           speaking == other.speaking &&
           level == other.level &&
-          participants == other.participants;
+          participants == other.participants &&
+          videos == other.videos;
+}
+
+/// A camera or screen someone shares in the call.
+class CallVideo {
+  final String userId;
+
+  /// Their device's place in the call.
+  final String participant;
+
+  /// What to show it by, with [MiscordClient::show_video].
+  final String trackSid;
+
+  /// A screen, rather than a camera.
+  final bool screen;
+
+  const CallVideo({required this.userId, required this.participant, required this.trackSid, required this.screen});
+
+  @override
+  int get hashCode => userId.hashCode ^ participant.hashCode ^ trackSid.hashCode ^ screen.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CallVideo &&
+          runtimeType == other.runtimeType &&
+          userId == other.userId &&
+          participant == other.participant &&
+          trackSid == other.trackSid &&
+          screen == other.screen;
 }
 
 /// Someone calling us, in a DM.
@@ -257,6 +292,29 @@ class RoomCall {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is RoomCall && runtimeType == other.runtimeType && roomId == other.roomId && userIds == other.userIds;
+}
+
+/// How big a shown video's frames are, for laying it out.
+class VideoSize {
+  final int width;
+  final int height;
+
+  /// Clockwise degrees to turn it upright: 0, 90, 180 or 270.
+  final int rotation;
+
+  const VideoSize({required this.width, required this.height, required this.rotation});
+
+  @override
+  int get hashCode => width.hashCode ^ height.hashCode ^ rotation.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VideoSize &&
+          runtimeType == other.runtimeType &&
+          width == other.width &&
+          height == other.height &&
+          rotation == other.rotation;
 }
 
 /// Settings → Voice & Audio.

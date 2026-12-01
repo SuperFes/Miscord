@@ -20,6 +20,12 @@ class _FakeBackend implements VoiceBackend {
   final speakers = StreamController<List<RoomCall>>();
 
   @override
+  Stream<VideoSize> showVideo(BigInt view, String trackSid) => const Stream.empty();
+
+  @override
+  void hideVideo(BigInt view) {}
+
+  @override
   Stream<List<RoomCall>> watchSpeakers() => speakers.stream;
 
   @override
@@ -127,6 +133,7 @@ CallState _connected(String roomId, {List<CallParticipant> participants = const 
       speaking: speaking,
       level: -40,
       participants: participants,
+      videos: const [],
     );
 
 void main() {
@@ -192,6 +199,7 @@ void main() {
         speaking: false,
         level: -100,
         participants: [],
+        videos: [],
       ),
     );
     await pumpEventQueue();
@@ -349,6 +357,7 @@ void main() {
         speaking: false,
         level: -100,
         participants: [],
+        videos: [],
       ),
     );
     await pumpEventQueue();

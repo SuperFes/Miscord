@@ -181,6 +181,11 @@ class VoicePrefs {
 abstract interface class VoiceBackend {
   Stream<List<RoomCall>> watchCalls();
 
+  /// Draws the video [trackSid] of the call we're in into [view], a
+  /// [VideoTextures] view, hearing its size as it changes.
+  Stream<VideoSize> showVideo(BigInt view, String trackSid);
+  void hideVideo(BigInt view);
+
   /// Who's speaking in the calls [listenTo] watches, which we're not in.
   Stream<List<RoomCall>> watchSpeakers();
   Future<void> listenTo(List<String> roomIds);
@@ -216,6 +221,12 @@ class RustVoiceBackend implements VoiceBackend {
 
   @override
   Stream<List<RoomCall>> watchCalls() => client.watchCalls();
+
+  @override
+  Stream<VideoSize> showVideo(BigInt view, String trackSid) => client.showVideo(view: view, trackSid: trackSid);
+
+  @override
+  void hideVideo(BigInt view) => client.hideVideo(view: view);
 
   @override
   Stream<List<RoomCall>> watchSpeakers() => client.watchCallSpeakers();
@@ -411,6 +422,7 @@ class Voice extends ChangeNotifier {
       speaking: false,
       level: -100,
       participants: const [],
+      videos: const [],
     );
     _ringtone();
     notifyListeners();
@@ -459,6 +471,7 @@ class Voice extends ChangeNotifier {
     speaking: false,
     level: -100,
     participants: const [],
+    videos: const [],
   );
 
   /// Leaves the call.
@@ -649,6 +662,12 @@ class Voice extends ChangeNotifier {
     if (userId == ownId) return state.speaking;
     return state.participants.any((p) => p.userId == userId && p.speaking);
   }
+
+  /// The cameras and screens shared in the call we're in.
+  List<CallVideo> get videos => _state?.phase == CallPhase.connected ? _state!.videos : const [];
+
+  Stream<VideoSize> showVideo(BigInt view, String trackSid) => _backend.showVideo(view, trackSid);
+  void hideVideo(BigInt view) => _backend.hideVideo(view);
 
   /// Whether [userId]'s microphone is off, as far as our call knows.
   bool micOff(String userId) {

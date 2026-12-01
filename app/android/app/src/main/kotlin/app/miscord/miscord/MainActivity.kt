@@ -31,6 +31,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        VideoViews(flutterEngine)
         auth = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "miscord/auth").apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {

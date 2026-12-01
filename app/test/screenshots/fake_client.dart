@@ -1400,6 +1400,7 @@ class FakeClient implements MiscordClient {
             muted: true,
           ),
         ],
+        videos: const [],
       ),
     );
   }

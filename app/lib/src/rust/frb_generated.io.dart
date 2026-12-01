@@ -221,6 +221,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustStreamSink<VerificationStep> dco_decode_StreamSink_verification_step_Sse(dynamic raw);
 
   @protected
+  RustStreamSink<VideoSize> dco_decode_StreamSink_video_size_Sse(dynamic raw);
+
+  @protected
   String dco_decode_String(dynamic raw);
 
   @protected
@@ -353,6 +356,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CallState dco_decode_call_state(dynamic raw);
 
   @protected
+  CallVideo dco_decode_call_video(dynamic raw);
+
+  @protected
   Category dco_decode_category(dynamic raw);
 
   @protected
@@ -435,6 +441,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<CallParticipant> dco_decode_list_call_participant(dynamic raw);
+
+  @protected
+  List<CallVideo> dco_decode_list_call_video(dynamic raw);
 
   @protected
   List<Category> dco_decode_list_category(dynamic raw);
@@ -878,6 +887,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   VideoDetails dco_decode_video_details(dynamic raw);
 
   @protected
+  VideoSize dco_decode_video_size(dynamic raw);
+
+  @protected
   VoiceSettings dco_decode_voice_settings(dynamic raw);
 
   @protected
@@ -1078,6 +1090,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustStreamSink<VerificationStep> sse_decode_StreamSink_verification_step_Sse(SseDeserializer deserializer);
 
   @protected
+  RustStreamSink<VideoSize> sse_decode_StreamSink_video_size_Sse(SseDeserializer deserializer);
+
+  @protected
   String sse_decode_String(SseDeserializer deserializer);
 
   @protected
@@ -1210,6 +1225,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CallState sse_decode_call_state(SseDeserializer deserializer);
 
   @protected
+  CallVideo sse_decode_call_video(SseDeserializer deserializer);
+
+  @protected
   Category sse_decode_category(SseDeserializer deserializer);
 
   @protected
@@ -1292,6 +1310,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<CallParticipant> sse_decode_list_call_participant(SseDeserializer deserializer);
+
+  @protected
+  List<CallVideo> sse_decode_list_call_video(SseDeserializer deserializer);
 
   @protected
   List<Category> sse_decode_list_category(SseDeserializer deserializer);
@@ -1735,6 +1756,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   VideoDetails sse_decode_video_details(SseDeserializer deserializer);
 
   @protected
+  VideoSize sse_decode_video_size(SseDeserializer deserializer);
+
+  @protected
   VoiceSettings sse_decode_voice_settings(SseDeserializer deserializer);
 
   @protected
@@ -1961,6 +1985,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_StreamSink_verification_step_Sse(RustStreamSink<VerificationStep> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_StreamSink_video_size_Sse(RustStreamSink<VideoSize> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_String(String self, SseSerializer serializer);
 
   @protected
@@ -2093,6 +2120,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_call_state(CallState self, SseSerializer serializer);
 
   @protected
+  void sse_encode_call_video(CallVideo self, SseSerializer serializer);
+
+  @protected
   void sse_encode_category(Category self, SseSerializer serializer);
 
   @protected
@@ -2175,6 +2205,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_call_participant(List<CallParticipant> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_call_video(List<CallVideo> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_category(List<Category> self, SseSerializer serializer);
@@ -2617,6 +2650,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_video_details(VideoDetails self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_video_size(VideoSize self, SseSerializer serializer);
 
   @protected
   void sse_encode_voice_settings(VoiceSettings self, SseSerializer serializer);

@@ -137,6 +137,27 @@ pub struct CallParticipant {
     pub muted: bool,
 }
 
+/// A camera or screen someone shares in the call.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CallVideo {
+    pub user_id: String,
+    /// Their device's place in the call.
+    pub participant: String,
+    /// What to show it by, with [MiscordClient::show_video].
+    pub track_sid: String,
+    /// A screen, rather than a camera.
+    pub screen: bool,
+}
+
+/// How big a shown video's frames are, for laying it out.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct VideoSize {
+    pub width: u32,
+    pub height: u32,
+    /// Clockwise degrees to turn it upright: 0, 90, 180 or 270.
+    pub rotation: u32,
+}
+
 /// The call we're in, as it is now.
 #[derive(Debug, Clone, PartialEq)]
 pub struct CallState {
@@ -155,6 +176,8 @@ pub struct CallState {
     /// Our microphone's level after processing, dBFS.
     pub level: f32,
     pub participants: Vec<CallParticipant>,
+    /// Cameras and screens shared in the call.
+    pub videos: Vec<CallVideo>,
 }
 
 /// What the microphone sounds like, for a meter.
@@ -256,6 +279,7 @@ fn ended(sink: &StreamSink<CallState>, room_id: &str, phase: CallPhase, message:
         speaking: false,
         level: -100.0,
         participants: Vec::new(),
+        videos: Vec::new(),
     });
 }
 
@@ -266,6 +290,7 @@ const GOODBYE: Duration = Duration::from_millis(350);
 /// Hangs up `active`.
 async fn hang_up(active: Active) {
     active.pump.abort();
+    crate::video::hide_all();
     #[cfg(voice)]
     let goodbye = match active.audio {
         Some(audio) => {
@@ -395,6 +420,17 @@ fn state_of(active: &Active) -> CallState {
         // Whole decibels: the meter doesn't need more, and the UI hears less.
         level: level.dbfs.round(),
         participants,
+        videos: active
+            .call
+            .videos()
+            .into_iter()
+            .map(|v| CallVideo {
+                user_id: user_of(&v.identity).to_owned(),
+                participant: v.identity,
+                track_sid: v.track_sid,
+                screen: v.screen,
+            })
+            .collect(),
     }
 }
 
@@ -519,6 +555,48 @@ impl MiscordClient {
         });
     }
 
+    /// Shows the video `track_sid` of the call we're in on `view`, a video
+    /// texture the platform made, replacing what it showed. `sizes` hears
+    /// its frames' size whenever it changes, and ends at once when there's
+    /// no such view, or no call.
+    #[frb(sync)]
+    pub fn show_video(&self, view: u64, track_sid: String, sizes: StreamSink<VideoSize>) {
+        let _runtime = RUNTIME.enter();
+        let Some(shown) = crate::video::get(view) else { return };
+        let call = match ACTIVE.lock().unwrap().as_ref() {
+            Some(active) => active.call.clone(),
+            None => return,
+        };
+        // The old video goes first, so its frames don't land after the new one's.
+        shown.watching.lock().unwrap().take();
+        let target = Arc::downgrade(&shown);
+        let mut size: Option<VideoSize> = None;
+        let watching = call.watch_video(&track_sid, move |frame| {
+            let now = VideoSize {
+                width: frame.width,
+                height: frame.height,
+                rotation: frame.rotation,
+            };
+            if size != Some(now) {
+                size = Some(now);
+                let _ = sizes.add(now);
+            }
+            if let Some(view) = target.upgrade() {
+                view.frame(frame);
+            }
+        });
+        *shown.watching.lock().unwrap() = Some(watching);
+    }
+
+    /// `view` stops showing its video.
+    #[frb(sync)]
+    pub fn hide_video(&self, view: u64) {
+        let _runtime = RUNTIME.enter();
+        if let Some(view) = crate::video::get(view) {
+            view.watching.lock().unwrap().take();
+        }
+    }
+
     /// Joins the call in `room_id`, leaving any other first, and streams
     /// its state until it ends.
     #[frb(sync)]
@@ -549,6 +627,7 @@ impl MiscordClient {
                 speaking: false,
                 level: -100.0,
                 participants: Vec::new(),
+                videos: Vec::new(),
             });
             let call = match session.join_call(&room_id).await {
                 Ok(call) => Arc::new(call),
