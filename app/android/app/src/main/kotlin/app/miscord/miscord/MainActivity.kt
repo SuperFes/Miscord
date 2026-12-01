@@ -21,6 +21,7 @@ class MainActivity : FlutterActivity() {
 
     private var incoming: Incoming? = null
     private var cameras: Cameras? = null
+    private var screens: Screens? = null
 
     // Brought back after Android stopped it, with the intent it had then.
     private var restored = false
@@ -34,6 +35,7 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         VideoViews(flutterEngine)
         cameras = Cameras(this, flutterEngine)
+        screens = Screens(this, flutterEngine)
         auth = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "miscord/auth").apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -120,6 +122,13 @@ class MainActivity : FlutterActivity() {
         if (requestCode != MICROPHONE_REQUEST) return
         askingMicrophone?.success(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
         askingMicrophone = null
+    }
+
+    @Deprecated("Flutter's activity has no other way")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == Screens.SCREEN_REQUEST) screens?.onResult(resultCode, data)
     }
 
     override fun onResume() {

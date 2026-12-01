@@ -16,6 +16,7 @@ pub mod audio_devices;
 pub mod auth;
 pub mod call_video;
 pub mod camera;
+pub mod screen;
 pub mod calls;
 pub mod compose;
 pub mod audit;

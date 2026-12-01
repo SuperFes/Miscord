@@ -23,12 +23,15 @@ import android.os.Looper
  * foreground service with an ongoing notification (Disconnect hangs up).
  * While it runs, the phone is in communication mode, so the microphone
  * gets its echo cancellation, and the sound goes to a headset when there
- * is one, otherwise to the speaker, as in Discord.
+ * is one, otherwise to the speaker, as in Discord. While the screen is
+ * shared it's a mediaProjection service too, as Android needs for
+ * [ScreenCapture].
  */
 class CallService : Service() {
     private val audio by lazy { getSystemService(AudioManager::class.java) }
     private var routing: AudioDeviceCallback? = null
     private var bluetooth = false
+    private var place = ""
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -38,24 +41,51 @@ class CallService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        val place = intent?.getStringExtra(EXTRA_PLACE) ?: ""
+        when (intent?.action) {
+            ACTION_SHARE -> {
+                @Suppress("DEPRECATION")
+                val data = intent.getParcelableExtra<Intent>(EXTRA_DATA)
+                if (data == null) {
+                    ScreenCapture.started?.invoke(false)
+                    return START_NOT_STICKY
+                }
+                // The type first: Android 14 hands out the projection only then.
+                try {
+                    foreground(sharing = true)
+                } catch (e: SecurityException) {
+                    ScreenCapture.started?.invoke(false)
+                    return START_NOT_STICKY
+                }
+                ScreenCapture.start(this, intent.getIntExtra(EXTRA_RESULT, 0), data)
+                if (!ScreenCapture.capturing) foreground(sharing = false)
+            }
+            ACTION_UNSHARE -> {
+                ScreenCapture.stop()
+                foreground(sharing = false)
+            }
+            else -> {
+                place = intent?.getStringExtra(EXTRA_PLACE) ?: ""
+                foreground(sharing = ScreenCapture.capturing)
+                if (routing == null) startRouting()
+            }
+        }
+        return START_NOT_STICKY
+    }
+
+    private fun foreground(sharing: Boolean) {
         val notification = notification(place)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             // Recording in the background needs the microphone type, which
             // Android only allows with the permission; without it the call
             // only plays.
             val mic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-            val type = if (mic) {
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
-            } else {
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
-            }
+            var type = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+            if (mic) type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+            if (sharing) type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
             startForeground(NOTIFICATION_ID, notification, type)
         } else {
             startForeground(NOTIFICATION_ID, notification)
         }
-        if (routing == null) startRouting()
-        return START_NOT_STICKY
     }
 
     // Swiped away from the recent apps: nobody is left to hang up.
@@ -65,6 +95,10 @@ class CallService : Service() {
     }
 
     override fun onDestroy() {
+        if (ScreenCapture.capturing) {
+            ScreenCapture.stop()
+            ScreenCapture.ended?.invoke()
+        }
         stopRouting()
         super.onDestroy()
     }
@@ -163,6 +197,10 @@ class CallService : Service() {
         private const val NOTIFICATION_ID = 7001
         private const val EXTRA_PLACE = "place"
         private const val ACTION_HANG_UP = "app.miscord.miscord.HANG_UP"
+        private const val ACTION_SHARE = "app.miscord.miscord.SHARE_SCREEN"
+        private const val ACTION_UNSHARE = "app.miscord.miscord.UNSHARE_SCREEN"
+        private const val EXTRA_RESULT = "result"
+        private const val EXTRA_DATA = "data"
 
         private val WIRED = listOf(
             AudioDeviceInfo.TYPE_WIRED_HEADSET,
@@ -177,6 +215,22 @@ class CallService : Service() {
         /** Shows the call in [place], e.g. "General / My Server". */
         fun start(context: Context, place: String) {
             context.startForegroundService(Intent(context, CallService::class.java).putExtra(EXTRA_PLACE, place))
+        }
+
+        /** Shares the screen with the permission's answer. */
+        fun share(context: Context, resultCode: Int, data: Intent) {
+            context.startService(
+                Intent(context, CallService::class.java)
+                    .setAction(ACTION_SHARE)
+                    .putExtra(EXTRA_RESULT, resultCode)
+                    .putExtra(EXTRA_DATA, data)
+            )
+        }
+
+        fun unshare(context: Context) {
+            if (ScreenCapture.capturing) {
+                context.startService(Intent(context, CallService::class.java).setAction(ACTION_UNSHARE))
+            }
         }
 
         fun stop(context: Context) {

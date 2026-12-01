@@ -487,6 +487,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Turns link previews on or off for everyone in a room.
   Future<void> setRoomLinkPreviews({required String roomId, required bool enabled});
 
+  /// Shares our screen in the call, or takes it out. It has to be
+  /// captured, with [crate::api::screen::capture_screen] or Android's own.
+  Future<void> setScreen({required bool sharing});
+
   /// A server's accent colour as `#rrggbb`, or none for the app's own.
   Future<void> setServerAccent({required String serverId, String? color});
 

@@ -632,8 +632,16 @@ Element Call's in the same rooms, encryption included.
     - [ ] Filmed on a real camera, Linux and Android
     - [ ] Android: the camera through the background (a camera-type
           foreground service); for now it stops there and comes back
-  - [ ] Screen sharing on Wayland (desktop portal + PipeWire) and Android
-        (screen capture with a foreground service)
+  - [x] Screen sharing, as Discord's Share Your Screen, up to 1080p at
+        30 fps: on Linux WebRTC's own capturer (on Wayland the desktop's
+        portal picks a screen or window and PipeWire hands it over; on
+        X11 the first screen), on Android MediaProjection through the
+        call's foreground service (whole screen or one app from Android
+        14), turned with the phone; our own screen among the call's tiles
+    - [ ] Shared for real: KDE's and GNOME's portals, an X11 session, a
+          phone
+    - [ ] Windows and macOS (WebRTC's capturer is there; video textures
+          aren't yet)
   - [ ] An app's sound along with its screen (PipeWire)
 - [x] **Calls in DMs**: 1:1 and group calls, ringing (MatrixRTC call
       notifications), call buttons in the DM header

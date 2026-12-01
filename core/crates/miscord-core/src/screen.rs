@@ -1,0 +1,245 @@
+//! Sharing our screen in a call, as Discord's Share Your Screen. On Linux
+//! it's captured here with WebRTC's own capturer: on Wayland the desktop's
+//! portal asks which screen or window, and PipeWire hands over its
+//! pictures; on X11 it's the first screen. On Android MediaProjection
+//! hands them in, through the bridge. Either way they go through a
+//! [Feed], as the camera's do.
+
+use livekit::webrtc::prelude::I420Buffer;
+
+use crate::calls::Call;
+use crate::camera::{Feed, Kind, publish, unpublish};
+use crate::session::Result;
+
+/// The biggest a shared screen is sent, as Discord's best: 1080p.
+pub const MAX: (u32, u32) = (1920, 1080);
+
+impl Call {
+    /// Shares `feed` in the call as our screen; one already shared is
+    /// replaced.
+    pub async fn share_screen(&self, feed: &Feed) -> Result<()> {
+        self.stop_screen().await;
+        let sent = publish(self, feed, Kind::Screen).await?;
+        *self.screen.lock().unwrap() = Some(sent);
+        Ok(())
+    }
+
+    /// Takes our screen out of the call.
+    pub async fn stop_screen(&self) {
+        let sent = self.screen.lock().unwrap().take();
+        unpublish(self, sent).await;
+    }
+
+    /// Whether our screen is shared in the call.
+    pub fn sharing_screen(&self) -> bool {
+        self.screen.lock().unwrap().is_some()
+    }
+}
+
+/// `width`×`height` made to fit within [MAX], turned to suit a phone held
+/// upright, keeping its shape, with even sides as encoders like.
+pub fn fit(width: u32, height: u32) -> (u32, u32) {
+    let (most_wide, most_high) = if height > width { (MAX.1, MAX.0) } else { MAX };
+    let scale = f64::min(1.0, f64::min(most_wide as f64 / width as f64, most_high as f64 / height as f64));
+    let even = |side: u32| ((side as f64 * scale) as u32 & !1).max(2);
+    (even(width), even(height))
+}
+
+/// The order of a captured picture's bytes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Order {
+    /// WebRTC's capturer's.
+    Bgra,
+    /// Android's.
+    Rgba,
+}
+
+/// A picture, rows `stride` bytes apart, as I420 to send, made to [fit].
+pub fn to_i420(data: &[u8], width: u32, height: u32, stride: u32, order: Order) -> I420Buffer {
+    use livekit::webrtc::native::yuv_helper::{abgr_to_i420, argb_to_i420};
+
+    let mut buffer = I420Buffer::new(width, height);
+    let (sy, su, sv) = buffer.strides();
+    let (y, u, v) = buffer.data_mut();
+    // libyuv names words: its ARGB is B, G, R, A in memory, ABGR R, G, B, A.
+    let convert = match order {
+        Order::Bgra => argb_to_i420,
+        Order::Rgba => abgr_to_i420,
+    };
+    convert(data, stride, y, sy, u, su, v, sv, width as i32, height as i32);
+    let (w, h) = fit(width, height);
+    if (w, h) == (width, height) { buffer } else { buffer.scale(w as i32, h as i32) }
+}
+
+#[cfg(target_os = "linux")]
+pub use desktop::{Event, Sharing, share};
+
+#[cfg(target_os = "linux")]
+mod desktop {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::{Arc, Mutex};
+    use std::time::{Duration, Instant};
+
+    use livekit::webrtc::desktop_capturer::{
+        CaptureError, DesktopCaptureSourceType, DesktopCapturer, DesktopCapturerOptions,
+    };
+
+    use crate::camera::Feed;
+    use crate::session::{Error, Result};
+
+    /// What happens to a [Sharing] by itself.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Event {
+        /// The first picture came: something was picked and is shared.
+        Started,
+        /// It ended: the portal was turned down, or the desktop stopped it.
+        Ended,
+    }
+
+    /// Capturing the screen until dropped.
+    pub struct Sharing {
+        stop: Arc<AtomicBool>,
+        thread: Option<std::thread::JoinHandle<()>>,
+    }
+
+    impl Drop for Sharing {
+        fn drop(&mut self) {
+            self.stop.store(true, Ordering::Relaxed);
+            if let Some(thread) = self.thread.take() {
+                let _ = thread.join();
+            }
+        }
+    }
+
+    /// As Discord streams.
+    const FPS: u32 = 30;
+
+    fn capturer(kind: DesktopCaptureSourceType) -> Option<DesktopCapturer> {
+        let mut options = DesktopCapturerOptions::new(kind);
+        options.set_include_cursor(true);
+        DesktopCapturer::new(options)
+    }
+
+    /// Starts capturing the screen into `feed`. On Wayland the desktop asks
+    /// what to share first, which needs GLib's main loop running, as
+    /// Flutter's GTK runs it. `on_event` hears when it starts and ends.
+    pub fn share(feed: Feed, mut on_event: impl FnMut(Event) + Send + 'static) -> Result<Sharing> {
+        let stop = Arc::new(AtomicBool::new(false));
+        let stopping = stop.clone();
+        let (made, made_rx) = std::sync::mpsc::channel::<Result<()>>();
+        let thread = std::thread::Builder::new()
+            .name("screen".into())
+            .spawn(move || {
+                // On Wayland anything, through the portal; on X11 a screen.
+                let (mut capturer, source) = match capturer(DesktopCaptureSourceType::Generic) {
+                    Some(capturer) => (capturer, None),
+                    None => match capturer(DesktopCaptureSourceType::Screen) {
+                        Some(capturer) => {
+                            let first = capturer.get_source_list().into_iter().next();
+                            (capturer, first)
+                        }
+                        None => {
+                            let _ = made.send(Err(Error::Media("the screen can't be shared here".into())));
+                            return;
+                        }
+                    },
+                };
+                let _ = made.send(Ok(()));
+                // The callback runs within capture_frame, on this thread.
+                let outcome = Arc::new(Mutex::new((0u64, false)));
+                let seen = outcome.clone();
+                capturer.start_capture(source, move |result| match result {
+                    Ok(frame) => {
+                        let (width, height) = (frame.width(), frame.height());
+                        if width <= 0 || height <= 0 {
+                            return;
+                        }
+                        let (width, height) = (width as u32, height as u32);
+                        let buffer = super::to_i420(frame.data(), width, height, frame.stride(), super::Order::Bgra);
+                        feed.push(crate::camera::frame(buffer, 0));
+                        seen.lock().unwrap().0 += 1;
+                    }
+                    // Not yet, as while the portal is asking.
+                    Err(CaptureError::Temporary) => {}
+                    Err(CaptureError::Permanent) => seen.lock().unwrap().1 = true,
+                });
+                let tick = Duration::from_secs(1) / FPS;
+                let mut next = Instant::now();
+                let mut started = false;
+                while !stopping.load(Ordering::Relaxed) {
+                    capturer.capture_frame();
+                    let (frames, ended) = *outcome.lock().unwrap();
+                    if ended {
+                        tracing::info!(frames, "screen sharing ended");
+                        on_event(Event::Ended);
+                        return;
+                    }
+                    if !started && frames > 0 {
+                        started = true;
+                        tracing::info!("screen shared");
+                        on_event(Event::Started);
+                    }
+                    next += tick;
+                    let now = Instant::now();
+                    match next.checked_duration_since(now) {
+                        Some(wait) => std::thread::sleep(wait),
+                        // Behind: no catching up.
+                        None => next = now,
+                    }
+                }
+            })
+            .map_err(|e| Error::Media(format!("can't share the screen: {e}")))?;
+        let sharing = Sharing { stop, thread: Some(thread) };
+        match made_rx.recv() {
+            Ok(Ok(())) => Ok(sharing),
+            Ok(Err(e)) => Err(e),
+            Err(_) => Err(Error::Media("can't share the screen".into())),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use livekit::webrtc::prelude::VideoBuffer;
+
+    #[test]
+    fn big_screens_are_sent_at_1080p_in_their_shape() {
+        assert_eq!(fit(1920, 1080), (1920, 1080));
+        assert_eq!(fit(1280, 720), (1280, 720));
+        assert_eq!(fit(3840, 2160), (1920, 1080));
+        // Ultrawide: as wide as it may be.
+        assert_eq!(fit(3440, 1440), (1920, 802));
+        // A phone held upright: as 1080p turned.
+        assert_eq!(fit(1080, 2400), (864, 1920));
+        assert_eq!(fit(1000, 2000), (960, 1920));
+        // Odd sides become even.
+        assert_eq!(fit(801, 601), (800, 600));
+    }
+
+    #[test]
+    fn captured_pictures_become_frames_to_send() {
+        // Blue, as BGRA, with rows padded past the picture.
+        let (w, h, stride) = (4u32, 2u32, 24u32);
+        let mut data = vec![0u8; (stride * h) as usize];
+        for row in 0..h {
+            for x in 0..w {
+                let at = (row * stride + x * 4) as usize;
+                data[at..at + 4].copy_from_slice(&[255, 0, 0, 255]);
+            }
+        }
+        let buffer = to_i420(&data, w, h, stride, Order::Bgra);
+        assert_eq!((buffer.width(), buffer.height()), (4, 2));
+        let shown = crate::camera::to_rgba(&crate::camera::frame(buffer, 0));
+        let [r, g, b, _] = shown.pixel(1, 1);
+        assert!(r < 40 && g < 40 && b > 210, "{r} {g} {b}");
+        // The same bytes from Android are red.
+        let shown = crate::camera::to_rgba(&crate::camera::frame(to_i420(&data, w, h, stride, Order::Rgba), 0));
+        let [r, g, b, _] = shown.pixel(1, 1);
+        assert!(r > 210 && g < 40 && b < 40, "{r} {g} {b}");
+
+        let big = vec![0u8; 3840 * 2160 * 4];
+        let buffer = to_i420(&big, 3840, 2160, 3840 * 4, Order::Bgra);
+        assert_eq!((buffer.width(), buffer.height()), (1920, 1080));
+    }
+}

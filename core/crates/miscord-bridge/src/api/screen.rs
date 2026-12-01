@@ -1,0 +1,101 @@
+//! Sharing our screen: capturing it, and seeing what we share. It's sent
+//! in a call with [crate::api::calls::MiscordClient::set_screen]. On
+//! Android the app's MediaProjection code captures and hands the frames
+//! in; these only show them.
+
+#[cfg(target_os = "linux")]
+use std::sync::atomic::{AtomicU64, Ordering};
+#[cfg(target_os = "linux")]
+use std::sync::{LazyLock, Mutex};
+
+use flutter_rust_bridge::frb;
+
+use crate::api::calls::VideoSize;
+use crate::frb_generated::StreamSink;
+use crate::video::SCREEN;
+
+/// What happens to the screen being captured.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ScreenEvent {
+    /// Something was picked and is being captured.
+    Started,
+    /// It ended by itself: nothing was picked, or the desktop stopped it.
+    Ended,
+    /// It couldn't start.
+    Failed { reason: String },
+}
+
+/// Capturing, on Linux, with the number it was started as: frames go to
+/// [SCREEN] until it's dropped.
+#[cfg(target_os = "linux")]
+static SHARING: LazyLock<Mutex<Option<(u64, miscord_core::screen::Sharing)>>> = LazyLock::new(Default::default);
+#[cfg(target_os = "linux")]
+static STARTS: AtomicU64 = AtomicU64::new(0);
+
+/// Starts capturing the screen, in place of any being captured. On
+/// Wayland the desktop asks what to share first. `events` hears when it
+/// starts and ends; on Android the app captures and this does nothing.
+#[frb(sync)]
+pub fn capture_screen(events: StreamSink<ScreenEvent>) {
+    #[cfg(target_os = "linux")]
+    {
+        use miscord_core::screen::Event;
+
+        stop_capturing_screen();
+        let number = STARTS.fetch_add(1, Ordering::Relaxed) + 1;
+        let sink = events.clone();
+        let started = miscord_core::screen::share(SCREEN.clone(), move |event| match event {
+            Event::Started => {
+                let _ = sink.add(ScreenEvent::Started);
+            }
+            Event::Ended => {
+                let _ = sink.add(ScreenEvent::Ended);
+                // Let go of, unless another's started since. Not here: this
+                // is its thread, which dropping it waits for.
+                std::thread::spawn(move || {
+                    let mut sharing = SHARING.lock().unwrap();
+                    if sharing.as_ref().is_some_and(|(n, _)| *n == number) {
+                        let ended = sharing.take();
+                        drop(sharing);
+                        drop(ended);
+                    }
+                });
+            }
+        });
+        match started {
+            Ok(sharing) => *SHARING.lock().unwrap() = Some((number, sharing)),
+            Err(e) => {
+                let _ = events.add(ScreenEvent::Failed { reason: e.to_string() });
+            }
+        }
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        #[cfg(not(target_os = "android"))]
+        let _ = events.add(ScreenEvent::Failed {
+            reason: "Screens can't be shared on this device yet".into(),
+        });
+        #[cfg(target_os = "android")]
+        let _ = events;
+    }
+}
+
+/// Stops capturing the screen.
+#[frb(sync)]
+pub fn stop_capturing_screen() {
+    #[cfg(target_os = "linux")]
+    {
+        // Let go of elsewhere: this may be GTK's thread, which the
+        // portal's goodbyes might wait on.
+        if let Some(old) = SHARING.lock().unwrap().take() {
+            std::thread::spawn(move || drop(old));
+        }
+    }
+}
+
+/// Shows what we're sharing on `view`, replacing what it showed. `sizes`
+/// hears its frames' size whenever it changes.
+#[frb(sync)]
+pub fn show_screen(view: u64, sizes: StreamSink<VideoSize>) {
+    crate::video::show_own(&SCREEN, view, sizes);
+}

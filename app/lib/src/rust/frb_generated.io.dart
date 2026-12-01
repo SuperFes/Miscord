@@ -7,6 +7,7 @@ import 'api/auth.dart';
 import 'api/calls.dart';
 import 'api/camera.dart';
 import 'api/client.dart';
+import 'api/screen.dart';
 import 'api/search.dart';
 import 'api/spelling.dart';
 import 'api/timeline.dart';
@@ -202,6 +203,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<QrStep> dco_decode_StreamSink_qr_step_Sse(dynamic raw);
+
+  @protected
+  RustStreamSink<ScreenEvent> dco_decode_StreamSink_screen_event_Sse(dynamic raw);
 
   @protected
   RustStreamSink<Security> dco_decode_StreamSink_security_Sse(dynamic raw);
@@ -762,6 +766,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RoomSummary dco_decode_room_summary(dynamic raw);
 
   @protected
+  ScreenEvent dco_decode_screen_event(dynamic raw);
+
+  @protected
   SearchFilters dco_decode_search_filters(dynamic raw);
 
   @protected
@@ -1077,6 +1084,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<QrStep> sse_decode_StreamSink_qr_step_Sse(SseDeserializer deserializer);
+
+  @protected
+  RustStreamSink<ScreenEvent> sse_decode_StreamSink_screen_event_Sse(SseDeserializer deserializer);
 
   @protected
   RustStreamSink<Security> sse_decode_StreamSink_security_Sse(SseDeserializer deserializer);
@@ -1637,6 +1647,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RoomSummary sse_decode_room_summary(SseDeserializer deserializer);
 
   @protected
+  ScreenEvent sse_decode_screen_event(SseDeserializer deserializer);
+
+  @protected
   SearchFilters sse_decode_search_filters(SseDeserializer deserializer);
 
   @protected
@@ -1978,6 +1991,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_StreamSink_qr_step_Sse(RustStreamSink<QrStep> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_StreamSink_screen_event_Sse(RustStreamSink<ScreenEvent> self, SseSerializer serializer);
 
   @protected
   void sse_encode_StreamSink_security_Sse(RustStreamSink<Security> self, SseSerializer serializer);
@@ -2537,6 +2553,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_room_summary(RoomSummary self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_screen_event(ScreenEvent self, SseSerializer serializer);
 
   @protected
   void sse_encode_search_filters(SearchFilters self, SseSerializer serializer);

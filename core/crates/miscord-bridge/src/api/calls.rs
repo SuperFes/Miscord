@@ -180,6 +180,8 @@ pub struct CallState {
     pub videos: Vec<CallVideo>,
     /// Our camera is in it.
     pub camera: bool,
+    /// Our screen is shared in it.
+    pub screen: bool,
 }
 
 /// What the microphone sounds like, for a meter.
@@ -283,6 +285,7 @@ fn ended(sink: &StreamSink<CallState>, room_id: &str, phase: CallPhase, message:
         participants: Vec::new(),
         videos: Vec::new(),
         camera: false,
+        screen: false,
     });
 }
 
@@ -435,6 +438,7 @@ fn state_of(active: &Active) -> CallState {
             })
             .collect(),
         camera: active.call.sending_camera(),
+        screen: active.call.sharing_screen(),
     }
 }
 
@@ -610,6 +614,24 @@ impl MiscordClient {
         .await
     }
 
+    /// Shares our screen in the call, or takes it out. It has to be
+    /// captured, with [crate::api::screen::capture_screen] or Android's own.
+    pub async fn set_screen(&self, sharing: bool) -> anyhow::Result<()> {
+        let call = match ACTIVE.lock().unwrap().as_ref() {
+            Some(active) => active.call.clone(),
+            None => anyhow::bail!("Not in a call"),
+        };
+        on_runtime(async move {
+            if sharing {
+                call.share_screen(&crate::video::SCREEN).await?;
+            } else {
+                call.stop_screen().await;
+            }
+            anyhow::Ok(())
+        })
+        .await
+    }
+
     /// `view` stops showing its video.
     #[frb(sync)]
     pub fn hide_video(&self, view: u64) {
@@ -651,6 +673,7 @@ impl MiscordClient {
                 participants: Vec::new(),
                 videos: Vec::new(),
                 camera: false,
+                screen: false,
             });
             let call = match session.join_call(&room_id).await {
                 Ok(call) => Arc::new(call),

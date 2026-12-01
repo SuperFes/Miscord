@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'rust/api/camera.dart' show CameraDevice;
+import 'rust/api/screen.dart' show ScreenEvent;
 
 /// What a call needs from the phone: the microphone permission, and a
 /// foreground service whose notification keeps the call going with the
@@ -66,6 +69,59 @@ class AndroidCameras {
   }
 
   void stop() => _channel.invokeMethod<void>('stop').catchError((Object e) => debugPrint('camera: $e'));
+}
+
+/// Sharing the screen on Android ("miscord/screen"): MediaProjection, in
+/// the app; the core only shows and sends it.
+class AndroidScreens {
+  AndroidScreens() {
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'ended') _end(const ScreenEvent.ended());
+    });
+  }
+
+  static const _channel = MethodChannel('miscord/screen');
+  StreamController<ScreenEvent>? _events;
+
+  /// Asks Android, which also picks the screen or an app, then captures.
+  Stream<ScreenEvent> capture() {
+    _end(null);
+    final events = _events = StreamController<ScreenEvent>();
+    _channel
+        .invokeMethod<bool>('start')
+        .then(
+          (started) {
+            if (_events != events) {
+              // Stopped while Android was starting it.
+              if (started ?? false) _channel.invokeMethod<void>('stop').catchError((Object _) {});
+              return;
+            }
+            if (started ?? false) {
+              events.add(const ScreenEvent.started());
+            } else {
+              _end(const ScreenEvent.ended());
+            }
+          },
+          onError: (Object e) {
+            if (_events != events) return;
+            _end(ScreenEvent.failed(reason: e is PlatformException ? e.message ?? e.code : '$e'));
+          },
+        );
+    return events.stream;
+  }
+
+  void stop() {
+    _end(null);
+    _channel.invokeMethod<void>('stop').catchError((Object e) => debugPrint('screen: $e'));
+  }
+
+  void _end(ScreenEvent? last) {
+    final events = _events;
+    _events = null;
+    if (events == null) return;
+    if (last != null) events.add(last);
+    unawaited(events.close());
+  }
 }
 
 /// Why the camera can't be used, as the phone said.

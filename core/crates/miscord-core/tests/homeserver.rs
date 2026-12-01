@@ -3253,6 +3253,115 @@ async fn video_in_a_call_is_seen_while_watched() {
     call_b.leave().await.unwrap();
 }
 
+/// A screen shared beside a camera, as Discord's Go Live with the camera
+/// on: both seen, the screen as one, and stopping it leaves the camera.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_screen_is_shared_beside_the_camera() {
+    use livekit::webrtc::prelude::{VideoFrame, VideoRotation};
+    use miscord_core::calls::{self, Call};
+    use miscord_core::camera::{self, Feed};
+
+    let hs = homeserver_or_skip!();
+    let alice = register(&hs, "streamer").await;
+    let bob = register(&hs, "viewer").await;
+    let room_id = create_room(&alice, "stream", false, &[bob.user_id().unwrap().to_owned()]).await;
+    bob.join_room_by_id(&room_id).await.unwrap();
+    {
+        use matrix_sdk::ruma::api::client::state::get_state_event_for_key::v3::Request;
+        use matrix_sdk::ruma::events::StateEventType;
+        let request = Request::new(room_id.clone(), StateEventType::RoomPowerLevels, String::new());
+        let current = alice.send(request).await.unwrap();
+        let mut levels: serde_json::Value = serde_json::from_str(current.event_or_content.get()).unwrap();
+        levels["events"][calls::MEMBER_EVENT] = 0.into();
+        let alices = alice.get_room(&room_id).unwrap();
+        alices.send_state_event_raw("m.room.power_levels", "", levels).await.unwrap();
+    }
+    let a = start(&hs, &localpart(&alice), &scratch_dir(), false).await;
+    let b = start(&hs, &localpart(&bob), &scratch_dir(), false).await;
+    for s in [&a, &b] {
+        wait_for(s, "the room", |list| list.orphans.iter().any(|r| r.room_id == room_id.as_str())).await;
+    }
+    let room = |s: &Session| s.client().get_room(&room_id).unwrap();
+    let call_a = Call::join(&room(&a)).await.unwrap();
+    let call_b = Call::join(&room(&b)).await.unwrap();
+
+    // A red camera and a green screen, as the platform would push them.
+    let pushing = |feed: &Feed, rgba: [u8; 4], width: u32, height: u32| {
+        let feed = feed.clone();
+        tokio::spawn(async move {
+            let picture = rgba.repeat((width * height) as usize);
+            loop {
+                let buffer = camera::rgba_to_i420(&picture, width, height);
+                feed.push(VideoFrame::new(VideoRotation::VideoRotation0, buffer));
+                tokio::time::sleep(Duration::from_millis(66)).await;
+            }
+        })
+    };
+    let (camera_feed, screen_feed) = (Feed::default(), Feed::default());
+    let filming = pushing(&camera_feed, [255, 0, 0, 255], 320, 240);
+    let sharing = pushing(&screen_feed, [0, 255, 0, 255], 640, 360);
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    call_a.send_camera(&camera_feed).await.unwrap();
+    assert!(!call_a.sharing_screen());
+    // The camera on for a while first, as is usual: the screen's track
+    // joins one already negotiated.
+    tokio::time::timeout(WAIT, async {
+        while call_b.videos().is_empty() {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("bob sees alice's camera");
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    call_a.share_screen(&screen_feed).await.unwrap();
+    assert!(call_a.sharing_screen() && call_a.sending_camera());
+
+    let videos = tokio::time::timeout(WAIT, async {
+        loop {
+            let videos = call_b.videos();
+            if videos.len() == 2 {
+                return videos;
+            }
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("bob sees alice's camera and screen");
+    let screen = videos.iter().find(|v| v.screen).expect("one is a screen").clone();
+    assert_eq!(videos.iter().filter(|v| v.screen).count(), 1);
+    let (frames, mut seen) = tokio::sync::mpsc::unbounded_channel();
+    let watching = call_b.watch_video(&screen.track_sid, move |frame| {
+        let _ = frames.send(frame);
+    });
+    tokio::time::timeout(Duration::from_secs(30), async {
+        loop {
+            let frame = seen.recv().await.expect("frames");
+            let [r, g, b, _] = frame.pixel(frame.width / 2, frame.height / 2);
+            if g > 200 && r < 60 && b < 60 {
+                return;
+            }
+        }
+    })
+    .await
+    .expect("bob sees the green screen");
+    drop(watching);
+
+    call_a.stop_screen().await;
+    assert!(!call_a.sharing_screen() && call_a.sending_camera());
+    tokio::time::timeout(WAIT, async {
+        while call_b.videos().len() != 1 || call_b.videos()[0].screen {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("and sees the screen go, the camera staying");
+
+    filming.abort();
+    sharing.abort();
+    call_a.leave().await.unwrap();
+    call_b.leave().await.unwrap();
+}
+
 /// Our camera, sent from its feed: the others see it, and see it go when
 /// it's turned off.
 #[tokio::test(flavor = "multi_thread")]

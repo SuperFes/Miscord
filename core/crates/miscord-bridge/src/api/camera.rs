@@ -3,7 +3,6 @@
 //! [crate::api::client::MiscordClient::set_camera]. On Android the
 //! app's Camera2 code films and hands the frames in; these only show them.
 
-use std::sync::Arc;
 #[cfg(target_os = "linux")]
 use std::sync::{LazyLock, Mutex};
 
@@ -11,7 +10,7 @@ use flutter_rust_bridge::frb;
 
 use crate::api::calls::VideoSize;
 use crate::frb_generated::StreamSink;
-use crate::video::{Shown, CAMERA};
+use crate::video::CAMERA;
 
 /// A camera to pick.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -78,23 +77,5 @@ pub fn stop_camera() {
 /// showed. `sizes` hears its frames' size whenever it changes.
 #[frb(sync)]
 pub fn show_camera(view: u64, sizes: StreamSink<VideoSize>) {
-    let Some(shown) = crate::video::get(view) else { return };
-    shown.watching.lock().unwrap().take();
-    let target = Arc::downgrade(&shown);
-    let mut size: Option<VideoSize> = None;
-    let watch = CAMERA.watch(move |frame| {
-        let Some(view) = target.upgrade() else { return };
-        let frame = miscord_core::camera::to_rgba(frame);
-        let now = VideoSize {
-            width: frame.width,
-            height: frame.height,
-            rotation: frame.rotation,
-        };
-        if size != Some(now) {
-            size = Some(now);
-            let _ = sizes.add(now);
-        }
-        view.frame(frame);
-    });
-    *shown.watching.lock().unwrap() = Some(Shown::Camera(watch));
+    crate::video::show_own(&CAMERA, view, sizes);
 }

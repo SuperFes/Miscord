@@ -31,6 +31,7 @@ import 'package:miscord/src/background.dart' show Delivery;
 import 'package:miscord/src/rust/api/auth.dart' show LoginOptions;
 import 'package:miscord/src/rust/api/calls.dart';
 import 'package:miscord/src/rust/api/camera.dart';
+import 'package:miscord/src/rust/api/screen.dart';
 import 'package:miscord/src/rust/api/timeline.dart' show RoomTimeline;
 import 'package:miscord/src/rust/api/timeline_types.dart';
 import 'package:miscord/src/screens/discover_screen.dart';
@@ -1388,6 +1389,18 @@ class _NoVoice implements VoiceBackend {
 
   @override
   Future<void> setCamera(bool on) async {}
+
+  @override
+  Stream<ScreenEvent> captureScreen() => const Stream.empty();
+
+  @override
+  void stopCapturingScreen() {}
+
+  @override
+  Stream<VideoSize> showScreen(BigInt view) => const Stream.empty();
+
+  @override
+  Future<void> setScreen(bool on) async {}
 
   @override
   Stream<VideoSize> showVideo(BigInt view, String trackSid) => const Stream.empty();

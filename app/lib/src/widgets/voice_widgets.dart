@@ -357,7 +357,7 @@ class VoicePanel extends StatelessWidget {
               ),
             ),
           ),
-          if (live && state.phase == CallPhase.connected) CameraButton(voice: voice),
+          if (live && state.phase == CallPhase.connected) ...[CameraButton(voice: voice), ScreenButton(voice: voice)],
           ...actions,
           if (live)
             IconButton(
@@ -400,6 +400,40 @@ class CameraButton extends StatelessWidget {
       onPressed: () => voice.setCamera(!on),
       icon: Icon(
         on ? Icons.videocam_rounded : Icons.videocam_off_rounded,
+        size: 20,
+        color: on
+            ? c.online
+            : error != null
+            ? c.warning
+            : c.textMuted,
+      ),
+    );
+  }
+}
+
+/// Shares our screen in the call or stops, as Discord's Share Your Screen;
+/// says why when it couldn't.
+class ScreenButton extends StatelessWidget {
+  const ScreenButton({super.key, required this.voice});
+
+  final Voice voice;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final on = voice.screenOn;
+    final error = voice.screenError;
+    return IconButton(
+      tooltip: on
+          ? 'Stop sharing your screen'
+          : error != null
+          ? 'Couldn\'t share your screen: $error'
+          : 'Share your screen',
+      visualDensity: VisualDensity.compact,
+      isSelected: on,
+      onPressed: () => voice.setScreen(!on),
+      icon: Icon(
+        on ? Icons.stop_screen_share_rounded : Icons.screen_share_rounded,
         size: 20,
         color: on
             ? c.online

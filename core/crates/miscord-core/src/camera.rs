@@ -46,9 +46,15 @@ impl Drop for FeedWatch {
 impl Feed {
     /// A new frame from the camera.
     pub fn push(&self, frame: CameraFrame) {
+        self.push_ref(&frame);
+    }
+
+    /// A frame, kept to be pushed again, as a still screen's is so that
+    /// those who start watching get a picture.
+    pub fn push_ref(&self, frame: &CameraFrame) {
         *self.0.size.lock().unwrap() = Some((frame.buffer.width(), frame.buffer.height()));
         for (_, watcher) in self.0.watchers.lock().unwrap().iter_mut() {
-            watcher(&frame);
+            watcher(frame);
         }
     }
 
@@ -64,36 +70,16 @@ impl Call {
     /// Sends `feed` in the call as our camera, as Discord's camera button
     /// does; a camera already sent is replaced.
     pub async fn send_camera(&self, feed: &Feed) -> Result<()> {
-        use livekit::options::TrackPublishOptions;
-        use livekit::prelude::{LocalTrack, LocalVideoTrack, TrackSource};
-        use livekit::webrtc::video_source::native::NativeVideoSource;
-        use livekit::webrtc::video_source::{RtcVideoSource, VideoResolution};
-
         self.stop_camera().await;
-        let (width, height) = feed.0.size.lock().unwrap().unwrap_or((1280, 720));
-        let source = NativeVideoSource::new(VideoResolution { width, height }, false);
-        let track = LocalVideoTrack::create_video_track("camera", RtcVideoSource::Native(source.clone()));
-        // Before publishing, so the first frames aren't missed.
-        let watch = feed.watch(move |frame| {
-            source.capture_frame(frame);
-        });
-        let options = TrackPublishOptions { source: TrackSource::Camera, ..Default::default() };
-        self.livekit()
-            .local_participant()
-            .publish_track(LocalTrack::Video(track.clone()), options)
-            .await
-            .map_err(|e| Error::Media(format!("can't send the camera: {e}")))?;
-        *self.camera.lock().unwrap() = Some((track, watch));
+        let sent = publish(self, feed, Kind::Camera).await?;
+        *self.camera.lock().unwrap() = Some(sent);
         Ok(())
     }
 
     /// Takes our camera out of the call.
     pub async fn stop_camera(&self) {
-        let Some((track, watch)) = self.camera.lock().unwrap().take() else { return };
-        drop(watch);
-        if let Err(e) = self.livekit().local_participant().unpublish_track(&track.sid()).await {
-            tracing::debug!("couldn't take the camera out of the call: {e}");
-        }
+        let sent = self.camera.lock().unwrap().take();
+        unpublish(self, sent).await;
     }
 
     /// Whether our camera is in the call.
@@ -102,7 +88,61 @@ impl Call {
     }
 }
 
-/// Our camera in a call, while it's sent.
+/// What a [Feed] is sent as.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Kind {
+    Camera,
+    Screen,
+}
+
+/// Publishes `feed` in `call`'s room as a video track.
+pub(crate) async fn publish(
+    call: &Call,
+    feed: &Feed,
+    kind: Kind,
+) -> Result<(livekit::prelude::LocalVideoTrack, FeedWatch)> {
+    use livekit::options::{TrackPublishOptions, VideoEncoding};
+    use livekit::prelude::{LocalTrack, LocalVideoTrack, TrackSource};
+    use livekit::webrtc::video_source::native::NativeVideoSource;
+    use livekit::webrtc::video_source::{RtcVideoSource, VideoResolution};
+
+    let (width, height) = feed.0.size.lock().unwrap().unwrap_or((1280, 720));
+    let source = NativeVideoSource::new(VideoResolution { width, height }, kind == Kind::Screen);
+    let (name, options) = match kind {
+        Kind::Camera => ("camera", TrackPublishOptions { source: TrackSource::Camera, ..Default::default() }),
+        // As Discord streams: smooth enough for games, sharp enough for text.
+        Kind::Screen => (
+            "screen",
+            TrackPublishOptions {
+                source: TrackSource::Screenshare,
+                video_encoding: Some(VideoEncoding { max_bitrate: 3_000_000, max_framerate: 30.0 }),
+                ..Default::default()
+            },
+        ),
+    };
+    let track = LocalVideoTrack::create_video_track(name, RtcVideoSource::Native(source.clone()));
+    // Before publishing, so the first frames aren't missed.
+    let watch = feed.watch(move |frame| {
+        source.capture_frame(frame);
+    });
+    call.livekit()
+        .local_participant()
+        .publish_track(LocalTrack::Video(track.clone()), options)
+        .await
+        .map_err(|e| Error::Media(format!("can't send the {name}: {e}")))?;
+    Ok((track, watch))
+}
+
+/// Takes what [publish] sent out of `call`'s room.
+pub(crate) async fn unpublish(call: &Call, sent: Option<(livekit::prelude::LocalVideoTrack, FeedWatch)>) {
+    let Some((track, watch)) = sent else { return };
+    drop(watch);
+    if let Err(e) = call.livekit().local_participant().unpublish_track(&track.sid()).await {
+        tracing::debug!("couldn't take {} out of the call: {e}", track.name());
+    }
+}
+
+/// Our camera or screen in a call, while it's sent.
 pub(crate) type Sent = Mutex<Option<(livekit::prelude::LocalVideoTrack, FeedWatch)>>;
 
 /// `frame` as RGBA, to show.

@@ -2,6 +2,7 @@ pub mod auth;
 pub mod calls;
 pub mod camera;
 pub mod client;
+pub mod screen;
 pub mod search;
 pub mod spelling;
 pub mod timeline;

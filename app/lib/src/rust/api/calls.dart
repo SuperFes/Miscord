@@ -145,6 +145,9 @@ class CallState {
   /// Our camera is in it.
   final bool camera;
 
+  /// Our screen is shared in it.
+  final bool screen;
+
   const CallState({
     required this.roomId,
     required this.phase,
@@ -158,6 +161,7 @@ class CallState {
     required this.participants,
     required this.videos,
     required this.camera,
+    required this.screen,
   });
 
   @override
@@ -173,7 +177,8 @@ class CallState {
       level.hashCode ^
       participants.hashCode ^
       videos.hashCode ^
-      camera.hashCode;
+      camera.hashCode ^
+      screen.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -191,7 +196,8 @@ class CallState {
           level == other.level &&
           participants == other.participants &&
           videos == other.videos &&
-          camera == other.camera;
+          camera == other.camera &&
+          screen == other.screen;
 }
 
 /// A camera or screen someone shares in the call.

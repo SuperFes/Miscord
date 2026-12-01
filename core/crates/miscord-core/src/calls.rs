@@ -712,6 +712,8 @@ pub struct Call {
     pub(crate) watched: crate::call_video::Watched,
     /// Our camera, while it's sent.
     pub(crate) camera: crate::camera::Sent,
+    /// Our screen, while it's shared.
+    pub(crate) screen: crate::camera::Sent,
 }
 
 impl Call {
@@ -886,6 +888,7 @@ impl Call {
                 key_handler,
                 watched,
                 camera: Default::default(),
+                screen: Default::default(),
             })
         }
         .await;

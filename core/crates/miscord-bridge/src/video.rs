@@ -13,16 +13,23 @@ use std::sync::{Arc, LazyLock, Mutex};
 use miscord_core::call_video::{Frame, Watching};
 use miscord_core::camera::{Feed, FeedWatch};
 
+use crate::api::calls::VideoSize;
+use crate::frb_generated::StreamSink;
+
 /// Our camera's frames, wherever they come from: V4L2 on Linux, Camera2
 /// on Android.
 pub(crate) static CAMERA: LazyLock<Feed> = LazyLock::new(Feed::default);
+
+/// Our screen's frames: WebRTC's capturer on Linux, MediaProjection on
+/// Android.
+pub(crate) static SCREEN: LazyLock<Feed> = LazyLock::new(Feed::default);
 
 /// What a view shows.
 pub(crate) enum Shown {
     /// A video in the call.
     Call(#[allow(dead_code)] Watching),
-    /// Our own camera.
-    Camera(#[allow(dead_code)] FeedWatch),
+    /// Our own camera or screen.
+    Own(#[allow(dead_code)] FeedWatch),
 }
 
 /// Draws a frame into the platform's texture.
@@ -72,6 +79,30 @@ pub(crate) fn hide_all() {
             watching.take();
         }
     }
+}
+
+/// Shows `feed`, ours, on `view`, replacing what it showed. `sizes` hears
+/// its frames' size whenever it changes.
+pub(crate) fn show_own(feed: &Feed, view: u64, sizes: StreamSink<VideoSize>) {
+    let Some(shown) = get(view) else { return };
+    shown.watching.lock().unwrap().take();
+    let target = Arc::downgrade(&shown);
+    let mut size: Option<VideoSize> = None;
+    let watch = feed.watch(move |frame| {
+        let Some(view) = target.upgrade() else { return };
+        let frame = miscord_core::camera::to_rgba(frame);
+        let now = VideoSize {
+            width: frame.width,
+            height: frame.height,
+            rotation: frame.rotation,
+        };
+        if size != Some(now) {
+            size = Some(now);
+            let _ = sizes.add(now);
+        }
+        view.frame(frame);
+    });
+    *shown.watching.lock().unwrap() = Some(Shown::Own(watch));
 }
 
 impl View {
@@ -296,6 +327,64 @@ mod android {
             uv_pixel_stride: uv_pixel_stride as usize,
         };
         super::CAMERA.push(miscord_core::camera::frame(planes.to_i420(), rotation as u32));
+    }
+
+    /// The screen's latest frame, pushed again while the screen is still:
+    /// Android only sends frames when something changes.
+    static LAST_SCREEN: std::sync::Mutex<Option<miscord_core::camera::CameraFrame>> = std::sync::Mutex::new(None);
+
+    /// `ScreenCapture.frame(...)`: a picture from MediaProjection's
+    /// ImageReader, RGBA, rows `stride` bytes apart.
+    #[unsafe(no_mangle)]
+    pub extern "system" fn Java_app_miscord_miscord_ScreenCapture_frame<'caller>(
+        env: EnvUnowned<'caller>,
+        _class: JObject<'caller>,
+        width: jni::sys::jint,
+        height: jni::sys::jint,
+        rgba: JObject<'caller>,
+        stride: jni::sys::jint,
+    ) {
+        let raw = env.as_raw();
+        // SAFETY: a direct ByteBuffer from the Image, valid for this call.
+        let data = unsafe {
+            let functions = &**raw;
+            let address = (functions.v1_4.GetDirectBufferAddress)(raw, rgba.as_raw());
+            let len = (functions.v1_4.GetDirectBufferCapacity)(raw, rgba.as_raw());
+            if address.is_null() || len <= 0 {
+                return;
+            }
+            std::slice::from_raw_parts(address.cast::<u8>(), len as usize)
+        };
+        let (width, height, stride) = (width as u32, height as u32, stride as u32);
+        // The last row needn't be padded out to the stride.
+        if width == 0 || height == 0 || data.len() < (stride * (height - 1) + width * 4) as usize {
+            return;
+        }
+        use miscord_core::screen::{to_i420, Order};
+        let frame = miscord_core::camera::frame(to_i420(data, width, height, stride, Order::Rgba), 0);
+        super::SCREEN.push_ref(&frame);
+        *LAST_SCREEN.lock().unwrap() = Some(frame);
+    }
+
+    /// `ScreenCapture.repeat()`: nothing's changed for a while; the last
+    /// frame again.
+    #[unsafe(no_mangle)]
+    pub extern "system" fn Java_app_miscord_miscord_ScreenCapture_repeat<'caller>(
+        _env: EnvUnowned<'caller>,
+        _class: JObject<'caller>,
+    ) {
+        if let Some(frame) = LAST_SCREEN.lock().unwrap().as_ref() {
+            super::SCREEN.push_ref(frame);
+        }
+    }
+
+    /// `ScreenCapture.forget()`: capturing stopped.
+    #[unsafe(no_mangle)]
+    pub extern "system" fn Java_app_miscord_miscord_ScreenCapture_forget<'caller>(
+        _env: EnvUnowned<'caller>,
+        _class: JObject<'caller>,
+    ) {
+        LAST_SCREEN.lock().unwrap().take();
     }
 
     /// `VideoViews.detach(view)`: the texture is gone.

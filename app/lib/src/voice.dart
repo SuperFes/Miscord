@@ -12,6 +12,8 @@ import 'global_shortcut.dart';
 import 'rust/api/calls.dart';
 import 'rust/api/camera.dart' as camera;
 import 'rust/api/camera.dart' show CameraDevice;
+import 'rust/api/screen.dart' as screen;
+import 'rust/api/screen.dart' show ScreenEvent, ScreenEvent_Started, ScreenEvent_Ended, ScreenEvent_Failed;
 import 'rust/api/client.dart';
 
 const _prefsKey = 'voice.settings';
@@ -207,6 +209,16 @@ abstract interface class VoiceBackend {
   /// Sends the camera in the call we're in, or takes it out.
   Future<void> setCamera(bool on);
 
+  /// Captures the screen, on Wayland and Android once it's picked, hearing
+  /// when that starts and ends; [stopCapturingScreen] stops it. And seeing
+  /// what's captured.
+  Stream<ScreenEvent> captureScreen();
+  void stopCapturingScreen();
+  Stream<VideoSize> showScreen(BigInt view);
+
+  /// Shares the screen in the call we're in, or takes it out.
+  Future<void> setScreen(bool on);
+
   /// Who's speaking in the calls [listenTo] watches, which we're not in.
   Stream<List<RoomCall>> watchSpeakers();
   Future<void> listenTo(List<String> roomIds);
@@ -272,6 +284,28 @@ class RustVoiceBackend implements VoiceBackend {
 
   @override
   Future<void> setCamera(bool on) => client.setCamera(sending: on);
+
+  // Android shares with MediaProjection, in the app; the core only shows
+  // and sends it.
+  static final _androidScreens = Platform.isAndroid ? AndroidScreens() : null;
+
+  @override
+  Stream<ScreenEvent> captureScreen() => _androidScreens?.capture() ?? screen.captureScreen();
+
+  @override
+  void stopCapturingScreen() {
+    if (_androidScreens case final android?) {
+      android.stop();
+    } else {
+      screen.stopCapturingScreen();
+    }
+  }
+
+  @override
+  Stream<VideoSize> showScreen(BigInt view) => screen.showScreen(view: view);
+
+  @override
+  Future<void> setScreen(bool on) => client.setScreen(sharing: on);
 
   @override
   Stream<List<RoomCall>> watchSpeakers() => client.watchCallSpeakers();
@@ -469,8 +503,10 @@ class Voice extends ChangeNotifier {
       participants: const [],
       videos: const [],
       camera: false,
+      screen: false,
     );
     _cameraOff();
+    _screenOff();
     _ringtone();
     notifyListeners();
     unawaited(_connect(roomId, place, ++_joins));
@@ -494,6 +530,7 @@ class Voice extends ChangeNotifier {
             if (state.phase == CallPhase.ended || state.phase == CallPhase.failed) {
               platform?.ended();
               _cameraOff();
+              _screenOff();
             }
             _ringtone();
             notifyListeners();
@@ -502,6 +539,7 @@ class Voice extends ChangeNotifier {
             _state = _ended(roomId, CallPhase.failed, '$e');
             platform?.ended();
             _cameraOff();
+            _screenOff();
             notifyListeners();
           },
         );
@@ -524,6 +562,7 @@ class Voice extends ChangeNotifier {
     participants: const [],
     videos: const [],
     camera: false,
+    screen: false,
   );
 
   /// Leaves the call.
@@ -536,6 +575,7 @@ class Voice extends ChangeNotifier {
     _state = null;
     platform?.ended();
     _cameraOff();
+    _screenOff();
     _ringtone();
     notifyListeners();
     await _backend.leave();
@@ -811,6 +851,86 @@ class Voice extends ChangeNotifier {
 
   Stream<VideoSize> showCamera(BigInt view) => _backend.showCamera(view);
 
+  bool _screenOn = false;
+  bool _screenShared = false;
+  String? _screenError;
+  StreamSubscription<ScreenEvent>? _screenSub;
+
+  /// Counts screen shares started, so an old one's news is ignored.
+  int _screens = 0;
+
+  /// Our screen is shared in the call, or being picked.
+  bool get screenOn => _screenOn;
+
+  /// Something was picked and is being captured, to show among the tiles.
+  bool get screenShared => _screenShared;
+
+  /// Why the screen couldn't be shared.
+  String? get screenError => _screenError;
+
+  /// Shares our screen in the call or stops, as Discord's Share Your
+  /// Screen. On Wayland and Android it's picked first; turned down, it's
+  /// simply not shared.
+  Future<void> setScreen(bool on) async {
+    if (on == _screenOn || (on && roomId == null)) return;
+    if (!on) {
+      _screenOff();
+      await _unshare();
+      return;
+    }
+    _screenOn = true;
+    _screenError = null;
+    final share = ++_screens;
+    notifyListeners();
+    _screenSub = _backend.captureScreen().listen((event) async {
+      if (share != _screens) return;
+      switch (event) {
+        case ScreenEvent_Started():
+          _screenShared = true;
+          notifyListeners();
+          try {
+            await _backend.setScreen(true);
+            // Stopped while it was being shared.
+            if (share != _screens) await _unshare();
+          } catch (e) {
+            if (share != _screens) return;
+            _screenError = _reason(e);
+            _screenOff();
+          }
+        case ScreenEvent_Ended():
+          _screenOff();
+          await _unshare();
+        case ScreenEvent_Failed(:final reason):
+          _screenError = reason;
+          _screenOff();
+      }
+    });
+  }
+
+  Future<void> _unshare() async {
+    try {
+      await _backend.setScreen(false);
+    } catch (e) {
+      debugPrint('screen: $e');
+    }
+  }
+
+  /// Stops capturing the screen; a call that ends takes it along.
+  void _screenOff() {
+    final changed = _screenOn;
+    _screens++;
+    _screenOn = false;
+    _screenShared = false;
+    _screenSub?.cancel();
+    _screenSub = null;
+    if (changed) {
+      _backend.stopCapturingScreen();
+      notifyListeners();
+    }
+  }
+
+  Stream<VideoSize> showScreen(BigInt view) => _backend.showScreen(view);
+
   /// Whether [userId]'s microphone is off, as far as our call knows.
   bool micOff(String userId) {
     final state = _state;
@@ -831,6 +951,7 @@ class Voice extends ChangeNotifier {
     shortcut?.dispose();
     _callsSub?.cancel();
     _speakersSub?.cancel();
+    _screenSub?.cancel();
     _lifecycle?.dispose();
     if (_listening.isNotEmpty) unawaited(_backend.listenTo(const []).catchError((Object _) {}));
     _stateSub?.cancel();

@@ -8,6 +8,7 @@ import 'package:miscord/src/call_platform.dart';
 import 'package:miscord/src/global_shortcut.dart';
 import 'package:miscord/src/rust/api/calls.dart';
 import 'package:miscord/src/rust/api/camera.dart';
+import 'package:miscord/src/rust/api/screen.dart';
 import 'package:miscord/src/voice.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -47,6 +48,24 @@ class _FakeBackend implements VoiceBackend {
 
   @override
   Future<void> setCamera(bool on) async => log.add('send camera $on');
+
+  /// The screen being captured's news, while it is.
+  StreamController<ScreenEvent>? screen;
+
+  @override
+  Stream<ScreenEvent> captureScreen() {
+    log.add('capture screen');
+    return (screen = StreamController<ScreenEvent>()).stream;
+  }
+
+  @override
+  void stopCapturingScreen() => log.add('stop capturing');
+
+  @override
+  Stream<VideoSize> showScreen(BigInt view) => const Stream.empty();
+
+  @override
+  Future<void> setScreen(bool on) async => log.add('share screen $on');
 
   @override
   Stream<List<RoomCall>> watchSpeakers() => speakers.stream;
@@ -158,6 +177,7 @@ CallState _connected(String roomId, {List<CallParticipant> participants = const 
       participants: participants,
       videos: const [],
       camera: false,
+      screen: false,
     );
 
 void main() {
@@ -225,6 +245,7 @@ void main() {
         participants: [],
         videos: [],
         camera: false,
+        screen: false,
       ),
     );
     await pumpEventQueue();
@@ -384,6 +405,7 @@ void main() {
         participants: [],
         videos: [],
         camera: false,
+        screen: false,
       ),
     );
     await pumpEventQueue();
@@ -525,5 +547,72 @@ void main() {
     await voice.setCamera(true);
     expect(voice.cameraOn, isTrue);
     expect(voice.cameraError, isNull);
+  });
+
+  test('the screen is shared once picked, and stops when the desktop stops it or the call ends', () async {
+    final backend = _FakeBackend();
+    final voice = Voice(backend, ownId: '@me:x');
+    await voice.setScreen(true);
+    expect(backend.log, isEmpty, reason: 'not in a call');
+
+    voice.join('!a');
+    backend.states['!a']!.add(_connected('!a'));
+    await pumpEventQueue();
+    backend.log.clear();
+    await voice.setScreen(true);
+    expect(voice.screenOn, isTrue);
+    expect(voice.screenShared, isFalse, reason: 'the desktop is asking what');
+    expect(backend.log, ['capture screen']);
+
+    backend.screen!.add(const ScreenEvent.started());
+    await pumpEventQueue();
+    expect(voice.screenShared, isTrue);
+    expect(backend.log, ['capture screen', 'share screen true']);
+
+    // Stopped from the desktop's own controls.
+    backend.screen!.add(const ScreenEvent.ended());
+    await pumpEventQueue();
+    expect(voice.screenOn, isFalse);
+    expect(voice.screenShared, isFalse);
+    expect(backend.log, ['capture screen', 'share screen true', 'stop capturing', 'share screen false']);
+
+    // Nothing picked: simply not shared, with nothing to say.
+    backend.log.clear();
+    await voice.setScreen(true);
+    backend.screen!.add(const ScreenEvent.ended());
+    await pumpEventQueue();
+    expect(voice.screenOn, isFalse);
+    expect(voice.screenError, isNull);
+
+    // Can't: says why.
+    await voice.setScreen(true);
+    backend.screen!.add(const ScreenEvent.failed(reason: 'the screen can\'t be shared here'));
+    await pumpEventQueue();
+    expect(voice.screenOn, isFalse);
+    expect(voice.screenError, 'the screen can\'t be shared here');
+
+    // Leaving takes it along.
+    await voice.setScreen(true);
+    backend.screen!.add(const ScreenEvent.started());
+    await pumpEventQueue();
+    backend.log.clear();
+    await voice.leave();
+    expect(voice.screenOn, isFalse);
+    expect(backend.log, ['stop capturing', 'leave']);
+  });
+
+  test('a screen stopped while it\'s being picked isn\'t shared once picked', () async {
+    final backend = _FakeBackend();
+    final voice = Voice(backend, ownId: '@me:x');
+    voice.join('!a');
+    backend.states['!a']!.add(_connected('!a'));
+    await pumpEventQueue();
+    await voice.setScreen(true);
+    final picking = backend.screen!;
+    await voice.setScreen(false);
+    picking.add(const ScreenEvent.started());
+    await pumpEventQueue();
+    expect(voice.screenShared, isFalse);
+    expect(backend.log, isNot(contains('share screen true')));
   });
 }
