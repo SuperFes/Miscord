@@ -65,6 +65,7 @@ void _tell(BuildContext context, String message, {required String copy}) {
   messenger?.showSnackBar(
     SnackBar(
       content: Text(message),
+      persist: false,
       action: SnackBarAction(
         label: 'Copy link',
         onPressed: () => Clipboard.setData(ClipboardData(text: copy)),

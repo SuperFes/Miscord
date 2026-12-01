@@ -354,6 +354,9 @@ class _RoomViewState extends State<RoomView> {
     messenger.showSnackBar(
       SnackBar(
         content: Text(pin ? 'Message pinned' : 'Message unpinned'),
+        // Gone after a while, Undo or not, as Flutter keeps those with an
+        // action until they're tapped.
+        persist: false,
         action: SnackBarAction(
           label: 'Undo',
           onPressed: () => widget.client

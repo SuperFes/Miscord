@@ -85,6 +85,10 @@ void main() {
     await _settle(tester);
     expect(client.pins, hasLength(3));
     expect(find.text('Message pinned'), findsOneWidget);
+    // It goes away by itself, Undo button and all.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Message pinned'), findsNothing);
   });
 
   testWidgets('without permission there\'s nothing to pin or unpin', (tester) async {
