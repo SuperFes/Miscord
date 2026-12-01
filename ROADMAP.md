@@ -425,14 +425,15 @@ gets as close as it can and says what's different.
         friends, study group, club, artists and creators, local community
         and developers. Their #welcome becomes the welcome channel, and
         #announcements is for admins to post in
-- [ ] **Organize**
+- [x] **Organize**
   - [x] Drag and drop channels and categories into order (`order` on
         `m.space.child`, one new key between neighbours when it can), and
         channels from one category to another; shown moved at once
   - [x] Moving a channel to another category from its settings, a
         picker that works on phones too
-  - [ ] Reordering on phones: a separate arrange mode, since long press
-        opens the menu there
+  - [x] Reordering on phones: "Arrange channels" in the server menu turns
+        on an arrange mode, where a short press picks a channel or category
+        up (long press opens the menu otherwise), until Done
   - [x] Channels outside any category, at the top like Discord's
   - [x] Private channels and categories (invite-only join rules), shown
         with a lock; who can see them follows who can join. A private

@@ -73,12 +73,16 @@ class _ChannelListState extends State<ChannelList> {
   };
 
   /// Dragging is for mice; on touch, a long press opens the menu instead.
-  bool get _canDrag =>
-      widget.actions?.arrange != null &&
-      switch (Theme.of(context).platform) {
-        TargetPlatform.linux || TargetPlatform.macOS || TargetPlatform.windows => true,
-        _ => false,
-      };
+  bool get _canDrag => widget.actions?.arrange != null && (_desktop || _arranging);
+
+  bool get _desktop => switch (Theme.of(context).platform) {
+    TargetPlatform.linux || TargetPlatform.macOS || TargetPlatform.windows => true,
+    _ => false,
+  };
+
+  /// On a phone, where long press opens menus: channels and categories are
+  /// dragged in an arrange mode of their own, from the server menu.
+  bool _arranging = false;
 
   Future<void> _drop(String item, {String? into, String? before}) async {
     final s = _server;
@@ -134,7 +138,28 @@ class _ChannelListState extends State<ChannelList> {
           notify: widget.notify,
           onEmoji: widget.onEmoji,
           actions: widget.actions,
+          onArrange: !_desktop && widget.actions?.arrange != null && s.canManage && !_arranging
+              ? () => setState(() => _arranging = true)
+              : null,
         ),
+        if (_arranging)
+          Container(
+            color: c.elevated,
+            padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
+            child: Row(
+              children: [
+                Icon(Icons.drag_indicator_rounded, size: 18, color: c.textMuted),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Press and drag channels and categories to move them',
+                    style: TextStyle(color: c.textMuted, fontSize: 13),
+                  ),
+                ),
+                TextButton(onPressed: () => setState(() => _arranging = false), child: const Text('Done')),
+              ],
+            ),
+          ),
         Expanded(
           child: ListView(
             padding: EdgeInsets.fromLTRB(
@@ -251,6 +276,22 @@ class _ChannelListState extends State<ChannelList> {
   /// [child], picked up as [item] when [enabled].
   Widget _draggable(bool enabled, _Dragged item, Widget feedback, Widget child) {
     if (!enabled) return child;
+    if (_arranging) {
+      // A short press picks it up; a swipe still scrolls the list.
+      return LongPressDraggable<_Dragged>(
+        data: item,
+        delay: const Duration(milliseconds: 150),
+        dragAnchorStrategy: pointerDragAnchorStrategy,
+        feedback: Transform.translate(offset: const Offset(-16, -40), child: feedback),
+        childWhenDragging: Opacity(opacity: 0.4, child: child),
+        child: Row(
+          children: [
+            Expanded(child: child),
+            Icon(Icons.drag_handle_rounded, size: 20, color: context.colors.textFaint),
+          ],
+        ),
+      );
+    }
     return Draggable<_Dragged>(
       data: item,
       dragAnchorStrategy: pointerDragAnchorStrategy,
@@ -309,9 +350,10 @@ class _ChannelListState extends State<ChannelList> {
       channel: ch,
       selected: ch.roomId == widget.selected,
       unread: _isUnread(ch),
-      onTap: () => widget.onSelect(ch),
-      onMenu: items.isEmpty ? null : (position) => showContextMenu(context, position, items),
-      onSettings: deletable && ch.joined ? () => actions.editChannel(s, category, ch) : null,
+      // While arranging, a press picks it up instead.
+      onTap: _arranging ? () {} : () => widget.onSelect(ch),
+      onMenu: items.isEmpty || _arranging ? null : (position) => showContextMenu(context, position, items),
+      onSettings: deletable && ch.joined && !_arranging ? () => actions.editChannel(s, category, ch) : null,
     );
     final shown = ch.kind == ChannelKind.voice
         ? Column(
@@ -628,11 +670,15 @@ class ServerHeader extends StatelessWidget {
     this.notify,
     this.onEmoji,
     this.actions,
+    this.onArrange,
   });
 
   final Server server;
   final VoidCallback onActivity;
   final ServerActions? actions;
+
+  /// Starts arranging channels by dragging, on a phone.
+  final VoidCallback? onArrange;
 
   /// Opens the server's emoji and stickers.
   final VoidCallback? onEmoji;
@@ -685,6 +731,7 @@ class ServerHeader extends StatelessWidget {
         if (actions != null && server.canManage) ...[
           item(Icons.add_circle_outline_rounded, 'Create channel', () => actions.createChannel(server, null)),
           item(Icons.create_new_folder_outlined, 'Create category', () => actions.createCategory(server)),
+          if (onArrange case final onArrange?) item(Icons.swap_vert_rounded, 'Arrange channels', onArrange),
           item(Icons.settings_rounded, 'Server settings', () => actions.settings(server)),
         ],
         if (actions != null && (server.canInvite || server.canManage)) menuDivider(context),

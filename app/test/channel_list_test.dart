@@ -265,6 +265,34 @@ void main() {
       expect(calls, isEmpty);
     }, variant: desktop);
 
+    testWidgets('on a phone, channels move in arrange mode, picked up with a press', (tester) async {
+      final calls = await pumpList(tester, manage: true);
+      expect(find.byWidgetPredicate((w) => w is Draggable), findsNothing, reason: 'long press opens menus');
+      await tester.tap(find.byType(SidebarHeader));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Arrange channels'));
+      await tester.pumpAndSettle();
+      expect(find.text('Press and drag channels and categories to move them'), findsOneWidget);
+      expect(find.byWidgetPredicate((w) => w is LongPressDraggable), findsWidgets);
+
+      final gesture = await tester.startGesture(tester.getCenter(find.text('memes')));
+      await tester.pump(const Duration(milliseconds: 300));
+      await gesture.moveBy(const Offset(0, 10));
+      await tester.pump();
+      final target = tester.getRect(
+        find.ancestor(of: find.text('general'), matching: find.byWidgetPredicate((w) => w is DragTarget)).first,
+      );
+      await gesture.moveTo(Offset(target.center.dx, target.top + 4));
+      await tester.pump();
+      await gesture.up();
+      await tester.pump();
+      expect(calls, ['!memes !text !general']);
+
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(find.byWidgetPredicate((w) => w is Draggable), findsNothing);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
     testWidgets('nothing drags without permission', (tester) async {
       final calls = await pumpList(tester, manage: false);
       expect(find.byWidgetPredicate((w) => w is Draggable), findsNothing);
