@@ -4,6 +4,8 @@
 //! matrix-sdk on each sync (after decryption, so mentions in encrypted rooms
 //! count). This module turns those events into something to show.
 
+use std::time::Duration;
+
 use matrix_sdk::deserialized_responses::RawAnySyncOrStrippedTimelineEvent;
 use matrix_sdk::notification_settings::{IsEncrypted, IsOneToOne, NotificationSettings, RoomNotificationMode};
 use tracing::debug;
@@ -318,9 +320,24 @@ pub async fn describe_event(
     raw: &Raw<AnySyncTimelineEvent>,
     highlight: bool,
 ) -> Option<MessageNotification> {
-    let event = raw.deserialize().ok()?;
+    let mut event = raw.deserialize().ok()?;
+    let mut highlight = highlight;
     if Some(event.sender()) == client.user_id() {
         return None;
+    }
+    // The push rules only saw it encrypted: they're asked again, so a
+    // mention in it counts and a muted word stays quiet.
+    if is_encrypted(&event)
+        && let Some((decrypted, actions)) = decrypted(room, raw).await
+        && let Ok(readable) = decrypted.deserialize()
+    {
+        if let Some(actions) = actions {
+            if !actions.iter().any(|a| a.should_notify()) {
+                return None;
+            }
+            highlight |= actions.iter().any(|a| a.is_highlight());
+        }
+        event = readable;
     }
     let body = body(&event)?;
     let mut n = notification_for(
@@ -335,6 +352,48 @@ pub async fn describe_event(
     n.highlight = highlight;
     n.thread_root = thread_root(&event);
     Some(n)
+}
+
+/// How long a notification waits for an encrypted message's key, which
+/// often comes a moment after the message; tried again at each step.
+const KEY_WAITS: [Duration; 6] = [
+    Duration::ZERO,
+    Duration::from_millis(250),
+    Duration::from_millis(500),
+    Duration::from_secs(1),
+    Duration::from_secs(2),
+    Duration::from_secs(4),
+];
+
+fn is_encrypted(event: &AnySyncTimelineEvent) -> bool {
+    matches!(
+        event,
+        AnySyncTimelineEvent::MessageLike(AnySyncMessageLikeEvent::RoomEncrypted(SyncMessageLikeEvent::Original(_)))
+    )
+}
+
+/// `raw`, encrypted, decrypted once its key is here (from the sender, or
+/// the key backup, which asking starts), with what the push rules say of
+/// it; `None` if the key doesn't come in time.
+async fn decrypted(
+    room: &Room,
+    raw: &Raw<AnySyncTimelineEvent>,
+) -> Option<(Raw<AnySyncTimelineEvent>, Option<Vec<matrix_sdk::ruma::push::Action>>)> {
+    use matrix_sdk::deserialized_responses::TimelineEventKind;
+    use matrix_sdk::ruma::events::room::encrypted::OriginalSyncRoomEncryptedEvent;
+
+    // Checked by the caller: it's an m.room.encrypted message.
+    let encrypted = raw.cast_ref_unchecked::<OriginalSyncRoomEncryptedEvent>();
+    let rules = room.push_context().await.ok().flatten();
+    for wait in KEY_WAITS {
+        tokio::time::sleep(wait).await;
+        if let Ok(event) = room.decrypt_event(encrypted, rules.as_ref()).await
+            && matches!(event.kind, TimelineEventKind::Decrypted(_))
+        {
+            return Some((event.raw().clone(), event.push_actions().map(<[_]>::to_vec)));
+        }
+    }
+    None
 }
 
 /// A message as a search result shows it: ours too, and all of its text.
@@ -477,8 +536,9 @@ pub(crate) fn body(event: &AnySyncTimelineEvent) -> Option<Body> {
     Some(match event {
         AnySyncMessageLikeEvent::RoomMessage(SyncMessageLikeEvent::Original(ev)) => message_body(&ev.content.msgtype),
         AnySyncMessageLikeEvent::Sticker(SyncMessageLikeEvent::Original(_)) => Body::Plain("Sent a sticker".to_owned()),
+        // Its key never came: at least who it's from, and where.
         AnySyncMessageLikeEvent::RoomEncrypted(SyncMessageLikeEvent::Original(_)) => {
-            Body::Plain("Encrypted message".to_owned())
+            Body::Plain("Sent a message".to_owned())
         }
         AnySyncMessageLikeEvent::UnstablePollStart(SyncMessageLikeEvent::Original(_)) => {
             Body::Plain("Started a poll".to_owned())

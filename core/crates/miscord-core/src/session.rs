@@ -285,6 +285,24 @@ struct NotifyState {
     /// Kept when nothing listens (the UI is gone), for a background check.
     pending: Mutex<VecDeque<MessageNotification>>,
     mentions: crate::mentions::MentionStore,
+    /// Notifications still being worked out, as one waiting for its key.
+    describing: tokio::sync::watch::Sender<usize>,
+}
+
+/// One notification being worked out, counted in [NotifyState::describing].
+struct Describing(Arc<NotifyState>);
+
+impl Describing {
+    fn new(state: &Arc<NotifyState>) -> Self {
+        state.describing.send_modify(|n| *n += 1);
+        Self(state.clone())
+    }
+}
+
+impl Drop for Describing {
+    fn drop(&mut self) {
+        self.0.describing.send_modify(|n| *n -= 1);
+    }
 }
 
 /// A room a link leads to, as its homeserver describes it.
@@ -453,6 +471,7 @@ impl Session {
                 sender: broadcast::Sender::new(64),
                 pending: Mutex::new(VecDeque::new()),
                 mentions: Default::default(),
+                describing: tokio::sync::watch::Sender::new(0),
             }),
             super_reactions: broadcast::Sender::new(64),
             calls: watch::Sender::default(),
@@ -678,6 +697,7 @@ impl Session {
             if self.notify.sender.receiver_count() > 0 {
                 return Ok(Vec::new());
             }
+            let _ = tokio::time::timeout(timeout, self.described()).await;
         } else {
             let sliding = self.sliding_service().await?;
             self.presence.quiet(&self.client).await;
@@ -697,14 +717,38 @@ impl Session {
                             }
                         }
                     };
+                    let started = tokio::time::Instant::now();
                     let synced = tokio::time::timeout(timeout, first).await.map(Ok);
+                    // Syncing on while a message waits for its key, which
+                    // comes that way.
+                    let left = timeout.saturating_sub(started.elapsed());
+                    let _ = tokio::time::timeout(left, self.described()).await;
                     service.stop().await;
                     synced
                 }
                 // The server answers at once with whatever is new.
                 None => {
+                    let started = tokio::time::Instant::now();
                     let settings = SyncSettings::default().timeout(Duration::ZERO);
-                    tokio::time::timeout(timeout, self.client.sync_once(settings)).await.map(|r| r.map(drop))
+                    let synced =
+                        tokio::time::timeout(timeout, self.client.sync_once(settings)).await.map(|r| r.map(drop));
+                    let left = timeout.saturating_sub(started.elapsed());
+                    let more = async {
+                        let settings = SyncSettings::default().timeout(Duration::from_secs(1));
+                        loop {
+                            if self.client.sync_once(settings.clone()).await.is_err() {
+                                tokio::time::sleep(Duration::from_millis(500)).await;
+                            }
+                        }
+                    };
+                    let _ = tokio::time::timeout(left, async {
+                        tokio::select! {
+                            () = self.described() => {}
+                            () = more => {}
+                        }
+                    })
+                    .await;
+                    synced
                 }
             };
             self.notify.live.store(false, Ordering::SeqCst);
@@ -727,6 +771,12 @@ impl Session {
                 })
             })
             .collect())
+    }
+
+    /// Once no notification is still being worked out.
+    async fn described(&self) {
+        let mut describing = self.notify.describing.subscribe();
+        let _ = describing.wait_for(|n| *n == 0).await;
     }
 
     /// Ask the homeserver to push to `pushkey` through the Matrix push
@@ -871,6 +921,8 @@ impl Session {
     /// [`Session::notifications`] once live, or keeps them for
     /// [`Session::background_check`] when nothing listens.
     async fn register_notification_handler(&self) {
+        use matrix_sdk::deserialized_responses::RawAnySyncOrStrippedTimelineEvent;
+
         if self.notification_handler.swap(true, Ordering::SeqCst) {
             return;
         }
@@ -880,29 +932,43 @@ impl Session {
                 let state = state.clone();
                 async move {
                     let live = state.live.load(Ordering::SeqCst);
-                    let highlight = notification.actions.iter().any(|a| a.is_highlight());
-                    // Mentions from the catch-up sync still belong in the inbox.
-                    if !live && !highlight {
-                        return;
-                    }
-                    let Some(n) = crate::notifications::describe(&client, &room, &notification).await else {
-                        return;
-                    };
-                    if n.highlight && !n.invite {
-                        state.mentions.record(&client, n.clone()).await;
-                    }
-                    if !live || crate::presence::do_not_disturb(&client).await {
-                        return;
-                    }
-                    if state.sender.receiver_count() > 0 {
-                        let _ = state.sender.send(n);
-                    } else {
-                        let mut pending = state.pending.lock().unwrap();
-                        pending.push_back(n);
-                        while pending.len() > MAX_PENDING {
-                            pending.pop_front();
+                    // Aside from sync: an encrypted message's notification
+                    // may wait for its key, which sync brings.
+                    let describing = Describing::new(&state);
+                    tokio::spawn(async move {
+                        let _describing = describing;
+                        let highlight = notification.actions.iter().any(|a| a.is_highlight());
+                        // Encrypted, the rules couldn't tell a mention yet.
+                        let encrypted = match &notification.event {
+                            RawAnySyncOrStrippedTimelineEvent::Sync(raw) => {
+                                let kind = raw.get_field::<String>("type").ok().flatten();
+                                kind.as_deref() == Some("m.room.encrypted")
+                            }
+                            RawAnySyncOrStrippedTimelineEvent::Stripped(_) => false,
+                        };
+                        // Mentions from the catch-up sync still belong in the inbox.
+                        if !live && !highlight && !encrypted {
+                            return;
                         }
-                    }
+                        let Some(n) = crate::notifications::describe(&client, &room, &notification).await else {
+                            return;
+                        };
+                        if n.highlight && !n.invite {
+                            state.mentions.record(&client, n.clone()).await;
+                        }
+                        if !live || crate::presence::do_not_disturb(&client).await {
+                            return;
+                        }
+                        if state.sender.receiver_count() > 0 {
+                            let _ = state.sender.send(n);
+                        } else {
+                            let mut pending = state.pending.lock().unwrap();
+                            pending.push_back(n);
+                            while pending.len() > MAX_PENDING {
+                                pending.pop_front();
+                            }
+                        }
+                    });
                 }
             })
             .await;

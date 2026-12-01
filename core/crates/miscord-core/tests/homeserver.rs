@@ -4414,3 +4414,46 @@ async fn new_channel_shows(sliding: bool) {
     .await;
     eprintln!("sliding {sliding}: made in {made:?}, seen by the other after {:?}", started.elapsed());
 }
+
+/// Notifications for encrypted messages say what they say, the key waited
+/// for when it comes after the message, under either kind of sync.
+#[tokio::test(flavor = "multi_thread")]
+async fn encrypted_messages_notify_with_their_text() {
+    for sliding in [true, false] {
+        encrypted_notifications(sliding).await;
+    }
+}
+
+async fn encrypted_notifications(sliding: bool) {
+    use matrix_sdk::ruma::events::room::encryption::RoomEncryptionEventContent;
+
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "reader").await;
+    let friend = register(&hs, "whisperer").await;
+    let me = owner.user_id().unwrap().to_owned();
+    let secret = create_room(&friend, "secret", false, std::slice::from_ref(&me)).await;
+    owner.join_room_by_id(&secret).await.unwrap();
+    friend.sync_once(Default::default()).await.unwrap();
+    friend.get_room(&secret).unwrap().send_state_event(RoomEncryptionEventContent::with_recommended_defaults()).await.unwrap();
+
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), sliding).await;
+    let mut notifications = session.notifications();
+    wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == secret.as_str())).await;
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    friend.sync_once(Default::default()).await.unwrap();
+
+    let room = friend.get_room(&secret).unwrap();
+    let texts = ["first, with a new key", "second", "third"];
+    for text in texts {
+        room.send(RoomMessageEventContent::text_plain(text)).await.unwrap();
+    }
+    let mut bodies = Vec::new();
+    while bodies.len() < texts.len() {
+        let n = tokio::time::timeout(WAIT, notifications.recv()).await.expect("a notification").unwrap();
+        bodies.push(n.body);
+    }
+    bodies.sort();
+    let mut expected: Vec<String> = texts.iter().map(|t| t.to_string()).collect();
+    expected.sort();
+    assert_eq!(bodies, expected, "sliding {sliding}");
+}
