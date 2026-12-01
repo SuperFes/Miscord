@@ -36,73 +36,12 @@ List<Mention> htmlMentions(String? html) => [
     if (MatrixLink.parse(a.href) case final link? when link.eventId == null) (text: a.text, target: link.id),
 ];
 
-final _atRoom = RegExp(r'(?<![\w@#])@room(?![\w:])');
-
-/// `@room` as a mention, when the body has it: drawn as a pill like a
-/// person's.
-List<Mention> roomMentions(String body) => [if (_atRoom.hasMatch(body)) (text: '@room', target: '@room')];
-
-/// Links in the HTML body that show other text than where they go, as
-/// `[text](href)` makes, when the plain body only has the text. Links to
-/// people and rooms are mentions instead, but links to messages are kept.
-List<Anchor> maskedLinks(String? html, String body) => [
-  for (final a in htmlAnchors(html))
-    if (MatrixLink.parse(a.href)?.eventId != null || MatrixLink.parse(a.href) == null)
-      if (!body.contains(a.href) && body.contains(a.text)) a,
-];
-
 String _unescape(String s) => s
     .replaceAll('&lt;', '<')
     .replaceAll('&gt;', '>')
     .replaceAll('&quot;', '"')
     .replaceAll('&#39;', "'")
     .replaceAll('&amp;', '&');
-
-/// Finds the [mentions]' names in a plain body, with or without a leading
-/// `@`, and marks them as `mention` elements for [MentionBuilder].
-class MentionSyntax extends md.InlineSyntax {
-  MentionSyntax(List<Mention> mentions)
-    : _byText = {for (final m in mentions) m.text.toLowerCase(): m.target},
-      super(_pattern(mentions), caseSensitive: false);
-
-  final Map<String, String> _byText;
-
-  static String _pattern(List<Mention> mentions) {
-    final texts = mentions.map((m) => m.text).toSet().toList()..sort((a, b) => b.length - a.length);
-    return '(?<![\\w@#])@?(${texts.map(RegExp.escape).join('|')})(?![\\w])';
-  }
-
-  @override
-  bool onMatch(md.InlineParser parser, Match match) {
-    final target = _byText[match[1]!.toLowerCase()];
-    if (target == null) return false;
-    parser.addNode(md.Element.text('mention', match[1]!)..attributes['target'] = target);
-    return true;
-  }
-}
-
-/// Links the [anchors]' text in a plain body to where the HTML body's links
-/// go, so a message whose plain body lost its links still has them.
-class MaskedLinkSyntax extends md.InlineSyntax {
-  MaskedLinkSyntax(List<Anchor> anchors)
-    : _byText = {for (final a in anchors) a.text: a.href},
-      super(_pattern(anchors));
-
-  final Map<String, String> _byText;
-
-  static String _pattern(List<Anchor> anchors) {
-    final texts = anchors.map((a) => a.text).toSet().toList()..sort((a, b) => b.length - a.length);
-    return '(?<![\\w])(${texts.map(RegExp.escape).join('|')})(?![\\w])';
-  }
-
-  @override
-  bool onMatch(md.InlineParser parser, Match match) {
-    final href = _byText[match[1]!];
-    if (href == null) return false;
-    parser.addNode(md.Element.text('a', match[1]!)..attributes['href'] = href);
-    return true;
-  }
-}
 
 /// Draws `mention` elements as Discord's tinted `@name` / `#channel` pills,
 /// naming people and channels as we know them now; tapping one opens it.

@@ -6,68 +6,6 @@ import '../media.dart';
 import '../theme.dart';
 import '../rust/api/timeline_types.dart';
 
-/// A custom emoji in a message: its `:shortcode:` text and image.
-typedef Emote = ({String alt, String url});
-
-final _img = RegExp(r'<img\s[^>]*>', caseSensitive: false);
-String? _attr(String tag, String name) {
-  final m = RegExp('\\b$name=(?:"([^"]*)"|\'([^\']*)\')', caseSensitive: false).firstMatch(tag);
-  return m == null ? null : m[1] ?? m[2];
-}
-
-String _unescape(String s) =>
-    s.replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&amp;', '&');
-
-/// Custom emoji in an HTML body, which other clients send as
-/// `<img data-mx-emoticon src="mxc://…" alt=":name:">`.
-List<Emote> htmlEmotes(String? html) {
-  if (html == null || !html.contains('<img')) return const [];
-  return [
-    for (final m in _img.allMatches(html))
-      if (m[0]!.contains('data-mx-emoticon'))
-        if ((_attr(m[0]!, 'src'), _attr(m[0]!, 'alt') ?? _attr(m[0]!, 'title')) case (final src?, final alt?)
-            when src.startsWith('mxc://') && alt.trim().isNotEmpty)
-          (alt: _unescape(alt).trim(), url: src),
-  ];
-}
-
-/// Whether a message is only custom emoji, emoji and spaces, so it's shown big.
-bool onlyEmotes(String body, List<Emote> emotes) {
-  if (emotes.isEmpty) return false;
-  var rest = body;
-  for (final e in emotes) {
-    rest = rest.replaceAll(e.alt, '');
-  }
-  rest = rest.replaceAll(RegExp(r'\s'), '');
-  // What's left must be emoji, which have no letters, digits or punctuation.
-  return !RegExp(r'[\p{L}\p{N}\p{P}]', unicode: true).hasMatch(rest);
-}
-
-/// Replaces the [emotes]' `:shortcode:` text in a plain body with `emote`
-/// elements for [EmoteBuilder].
-class EmoteSyntax extends md.InlineSyntax {
-  EmoteSyntax(List<Emote> emotes) : _byAlt = {for (final e in emotes) e.alt: e.url}, super(_pattern(emotes));
-
-  final Map<String, String> _byAlt;
-
-  static String _pattern(List<Emote> emotes) {
-    final alts = emotes.map((e) => e.alt).toSet().toList()..sort((a, b) => b.length - a.length);
-    return '(${alts.map(RegExp.escape).join('|')})';
-  }
-
-  @override
-  bool onMatch(md.InlineParser parser, Match match) {
-    final url = _byAlt[match[1]!];
-    if (url == null) return false;
-    parser.addNode(
-      md.Element.text('emote', match[1]!)
-        ..attributes['src'] = url
-        ..attributes['alt'] = match[1]!,
-    );
-    return true;
-  }
-}
-
 /// Draws `emote` elements as inline images, [size] tall.
 class EmoteBuilder extends MarkdownElementBuilder {
   EmoteBuilder({this.size = 22});

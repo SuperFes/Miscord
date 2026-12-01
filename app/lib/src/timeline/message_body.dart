@@ -8,32 +8,126 @@ import 'package:material_ui/material_ui.dart';
 import '../links.dart';
 import '../theme.dart';
 
-/// A message's HTML body as the nodes Markdown would have made, so the
-/// Markdown renderer draws it: the formatting other clients and bridges
-/// send is in the HTML, and their plain body is only a fallback.
-///
-/// Links to people and rooms become `mention` elements, custom emoji
-/// `emote` elements, plain URLs in the text links; underline, colour,
-/// superscript, subscript and spoilers become `u`, `color`, `sup`, `sub`
-/// and `spoiler` elements for [FormattingBuilder]. [lead] goes at the start
-/// of the first paragraph (an emote's sender name).
-List<md.Node> htmlNodes(String html, {List<md.Node> lead = const []}) {
-  final blocks = _parsed.remove(html) ?? _Converter().blocks(html_parser.parseFragment(html).nodes);
-  // Most recently used last.
-  _parsed[html] = blocks;
-  if (_parsed.length > 500) _parsed.remove(_parsed.keys.first);
-  if (lead.isEmpty) return blocks;
-  if (blocks.firstOrNull case md.Element(tag: 'p', :final children?)) {
-    return [
-      md.Element('p', [...lead, ...children]),
-      ...blocks.skip(1),
-    ];
+/// A message's text, ready to draw, from whichever body it has: the HTML
+/// body when there is one, since that's how its sender formatted it, else
+/// the plain body. Everything that reads a message's text reads it here.
+class MessageDoc {
+  MessageDoc._(this.blocks, {required this.onlyEmotes, required this.links});
+
+  /// As the nodes Markdown would have made, so the Markdown renderer draws
+  /// them. Links to people and rooms are `mention` elements, custom emoji
+  /// `emote` elements, plain URLs in the text links; underline, colour,
+  /// superscript, subscript and spoilers are `u`, `color`, `sup`, `sub` and
+  /// `spoiler` elements for [FormattingBuilder].
+  final List<md.Node> blocks;
+
+  /// Nothing but custom emoji (at least one), emoji and spaces: shown big.
+  final bool onlyEmotes;
+
+  /// Where its links go, in order, not counting mentions.
+  final List<String> links;
+
+  /// [blocks] with [lead] at the start of the first paragraph (an emote's
+  /// sender name).
+  List<md.Node> withLead(List<md.Node> lead) {
+    if (lead.isEmpty) return blocks;
+    if (blocks.firstOrNull case md.Element(tag: 'p', :final children?)) {
+      return [
+        md.Element('p', [...lead, ...children]),
+        ...blocks.skip(1),
+      ];
+    }
+    return [md.Element('p', lead), ...blocks];
   }
-  return [md.Element('p', lead), ...blocks];
+}
+
+/// The text of a message with [body], and [html] if it has one.
+MessageDoc messageDoc({required String body, String? html}) {
+  final source = html == null || html.trim().isEmpty ? _plainHtml(body) : html;
+  final doc = _parsed.remove(source) ?? _doc(_Converter().blocks(html_parser.parseFragment(source).nodes));
+  // Most recently used last.
+  _parsed[source] = doc;
+  if (_parsed.length > 500) _parsed.remove(_parsed.keys.first);
+  return doc;
+}
+
+MessageDoc _doc(List<md.Node> blocks) {
+  final links = <String>[];
+  var emotes = 0;
+  var other = false;
+  void visit(md.Node n) {
+    if (n is md.Text) {
+      // Emoji have no letters, digits or punctuation.
+      if (RegExp(r'[\p{L}\p{N}\p{P}]', unicode: true).hasMatch(n.text)) other = true;
+    } else if (n is md.Element) {
+      switch (n.tag) {
+        case 'emote':
+          emotes++;
+        case 'a':
+          links.add(n.attributes['href']!);
+          other = true;
+        case 'p':
+          break;
+        default:
+          other = true;
+      }
+      if (n.tag != 'emote') n.children?.forEach(visit);
+    }
+  }
+
+  blocks.forEach(visit);
+  return MessageDoc._(blocks, onlyEmotes: emotes > 0 && !other && blocks.length == 1, links: links);
+}
+
+/// A plain body as HTML, read as Markdown (some clients and bots send it so,
+/// without an HTML body) but with no HTML of its own: `<b>` is just text.
+/// Its lines stay lines, and `||text||` is a spoiler, as on Discord.
+String _plainHtml(String body) {
+  final nodes = md.Document(
+    blockSyntaxes: _plainBlocks,
+    inlineSyntaxes: [md.StrikethroughSyntax(), _SpoilerSyntax()],
+    withDefaultBlockSyntaxes: false,
+  ).parse(body.replaceAll('\r\n', '\n'));
+  return md.renderToHtml(_lineBreaks(nodes));
+}
+
+/// [nodes] with the line breaks in their text as `br` elements, and any
+/// tags left in it (the parser leaves what looks like HTML) as text; not in
+/// code, whose text is as it should be.
+List<md.Node> _lineBreaks(List<md.Node> nodes) => [
+  for (final n in nodes)
+    if (n is md.Text)
+      for (final (i, line) in n.text.replaceAll('<', '&lt;').replaceAll('>', '&gt;').split('\n').indexed) ...[
+        if (i > 0) md.Element.empty('br'),
+        md.Text(line),
+      ]
+    else if (n is md.Element && n.tag != 'pre' && n.tag != 'code' && n.children != null)
+      md.Element(n.tag, _lineBreaks(n.children!))..attributes.addAll(n.attributes)
+    else
+      n,
+];
+
+final _plainBlocks = <md.BlockSyntax>[
+  ...md.ExtensionSet.gitHubFlavored.blockSyntaxes,
+  const md.EmptyBlockSyntax(),
+  const md.SetextHeaderSyntax(),
+  const md.HeaderSyntax(),
+  const md.CodeBlockSyntax(),
+  const md.BlockquoteSyntax(),
+  const md.HorizontalRuleSyntax(),
+  const md.UnorderedListSyntax(),
+  const md.OrderedListSyntax(),
+  const md.ParagraphSyntax(),
+];
+
+/// `||text||`, as a `spoiler` element.
+class _SpoilerSyntax extends md.DelimiterSyntax {
+  _SpoilerSyntax()
+    : super(r'\|+', requiresDelimiterRun: true, allowIntraWord: true, tags: [md.DelimiterTag('spoiler', 2)]);
 }
 
 /// Bodies converted lately, since messages are drawn again and again.
-final _parsed = <String, List<md.Node>>{};
+final _parsed = <String, MessageDoc>{};
 
 /// Feeds [nodes] to a Markdown document in place of parsing: give the
 /// document [source] as its text and this as a block syntax.
@@ -272,6 +366,9 @@ class _Converter {
             ..attributes['src'] = src
             ..attributes['alt'] = alt.isEmpty ? ':image:' : alt,
         ];
+      case 'spoiler':
+        final inner = children(linkify: linkify);
+        return inner.isEmpty ? const [] : [md.Element('spoiler', inner)..attributes['reason'] = ''];
       case 'span' || 'font':
         var inner = children(linkify: linkify);
         if (inner.isEmpty) return const [];

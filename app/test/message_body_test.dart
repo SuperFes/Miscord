@@ -5,14 +5,17 @@ import 'package:miscord/src/rust/api/timeline.dart';
 import 'package:miscord/src/rust/api/timeline_types.dart';
 import 'package:miscord/src/screens/home_screen.dart';
 import 'package:miscord/src/theme.dart';
-import 'package:miscord/src/timeline/html_body.dart';
+import 'package:miscord/src/timeline/message_body.dart';
 
 import 'screenshots/fake_client.dart';
 
-/// [html] as the Markdown renderer gets it, written back out as HTML
-/// (without the renderer's line breaks between tags).
+/// A message with [html] as the Markdown renderer gets it, written back out
+/// as HTML (without the renderer's line breaks between tags).
 String _nodes(String html, {List<md.Node> lead = const []}) =>
-    md.renderToHtml(htmlNodes(html, lead: lead)).replaceAll('\n', '');
+    md.renderToHtml(messageDoc(body: '', html: html).withLead(lead)).replaceAll('\n', '');
+
+/// The same for a message with only a plain [body].
+String _plain(String body) => md.renderToHtml(messageDoc(body: body).blocks).replaceAll('\n', '');
 
 /// A channel whose one message has [html] for its formatting and a plain
 /// [body] that says something else, as a bridge's might.
@@ -173,6 +176,48 @@ void main() {
     expect(
       _nodes('<b>waves</b>', lead: [md.Element.text('em', 'Kai'), md.Text(' ')]),
       '<p><em>Kai</em> <strong>waves</strong></p>',
+    );
+  });
+
+  test('a plain body is read as Markdown, with its lines kept and no HTML of its own', () {
+    expect(
+      _plain('**bold** and ~~gone~~\nnext line'),
+      '<p><strong>bold</strong> and <del>gone</del><br />next line</p>',
+    );
+    final tagged = messageDoc(body: 'I <b>love</b> x < y').blocks.single as md.Element;
+    expect(tagged.children!.every((n) => n is md.Text), isTrue);
+    expect(tagged.textContent, 'I <b>love</b> x < y');
+    expect(messageDoc(body: '```\na\nb\n```').blocks.single.textContent, 'a\nb');
+    expect(
+      _plain('it was ||the butler||, @room'),
+      '<p>it was <spoiler reason="">the butler</spoiler>, <mention target="@room">@room</mention></p>',
+    );
+    expect(_plain('a || b'), '<p>a || b</p>');
+  });
+
+  test('links in a plain body: every scheme, not in code nor in Markdown links', () {
+    expect(_plain('mail a@b.org or geo:1,2'), contains('<a href="mailto:a@b.org">a@b.org</a>'));
+    expect(_plain('mail a@b.org or geo:1,2'), contains('<a href="geo:1,2">geo:1,2</a>'));
+    expect(_plain('`https://code.example`'), isNot(contains('<a')));
+    expect(_plain('[docs](https://docs.example/a_b_c)'), '<p><a href="https://docs.example/a_b_c">docs</a></p>');
+    expect(_plain('https://example.org/a_b_c_'), contains('href="https://example.org/a_b_c"'));
+    expect(_plain('@me@room.example and @roomba and #@room:example.org'), isNot(contains('<mention')));
+  });
+
+  test('what the tile needs to know: only custom emoji, and where links go', () {
+    const cat = '<img data-mx-emoticon src="mxc://x/cat" alt=":cat:">';
+    expect(messageDoc(body: ':cat: :cat: 🎉', html: '$cat $cat 🎉').onlyEmotes, isTrue);
+    expect(messageDoc(body: 'ship it :cat:', html: 'ship it $cat').onlyEmotes, isFalse);
+    expect(messageDoc(body: '🎉').onlyEmotes, isFalse, reason: 'plain emoji are the SDK\'s call');
+    expect(
+      messageDoc(
+        body: 'Mira, read the docs and this message',
+        html:
+            '<a href="matrix:u/mira:example.org">Mira</a>, read <a href=\'https://docs.example/x?a=1&amp;b=2\'>the docs</a> '
+            'and <a href="https://matrix.to/#/!r:example.org/%24ev">this message</a>',
+      ).links,
+      ['https://docs.example/x?a=1&b=2', 'https://matrix.to/#/!r:example.org/%24ev'],
+      reason: 'links to messages stay links; to people and rooms, they\'re mentions',
     );
   });
 

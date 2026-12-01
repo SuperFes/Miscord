@@ -1,13 +1,10 @@
-import 'dart:convert';
-
-import 'package:markdown/markdown.dart' as md;
-
 /// Finding links in message text and working out where they go.
 ///
 /// Not every link is a web link: `mailto:`, `tel:`, `geo:`, `magnet:`,
 /// `matrix:` and the rest are found too, as is any `scheme://` address.
 /// Matrix links (`matrix:` URIs and matrix.to) are understood so they can
 /// open in Miscord.
+library;
 
 /// Schemes that are links without a `//`, such as `mailto:a@b.org`. Any
 /// other scheme needs `//`, so "note:" and "10:30" stay text.
@@ -326,39 +323,6 @@ bool linkTextMatches(String text, String href) {
   if (MatrixLink.parse(href) case final m? when text.trim() == m.id) return true;
   return norm(text) == norm(href);
 }
-
-/// Turns links in Markdown text into `a` elements: any scheme, `www.`
-/// addresses, emails and Matrix IDs. Replaces the GitHub autolinker, which
-/// only knows `http`, `https`, `ftp` and `www.`.
-class LinkifySyntax extends md.InlineSyntax {
-  // Only tried where a link could start; [linkAt] does the real work.
-  LinkifySyntax() : super(r'[A-Za-z0-9@#]');
-
-  @override
-  bool tryMatch(md.InlineParser parser, [int? startMatchPos]) {
-    final pos = startMatchPos ?? parser.pos;
-    final link = linkAt(parser.source, pos);
-    if (link == null || link.start != pos) return false;
-    final text = parser.source.substring(link.start, link.end);
-    final shown = parser.encodeHtml ? const HtmlEscape(HtmlEscapeMode.element).convert(text) : text;
-    final anchor = md.Element.text('a', shown)..attributes['href'] = link.href;
-    parser.writeText();
-    parser.addNode(anchor);
-    parser.consume(text.length);
-    return true;
-  }
-
-  @override
-  bool onMatch(md.InlineParser parser, Match match) => false;
-}
-
-/// GitHub-flavoured Markdown with [LinkifySyntax] instead of GitHub's
-/// autolinker.
-final md.ExtensionSet messageMarkdown = md.ExtensionSet(md.ExtensionSet.gitHubFlavored.blockSyntaxes, [
-  for (final s in md.ExtensionSet.gitHubFlavored.inlineSyntaxes)
-    if (s is! md.AutolinkExtensionSyntax) s,
-  LinkifySyntax(),
-]);
 
 /// The web pages a message links to, for previews: at most [max], in
 /// order, without repeats. Links in code, links written `<like this>`

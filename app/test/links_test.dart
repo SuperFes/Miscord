@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:markdown/markdown.dart' as md;
 import 'package:miscord/src/links.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/timeline/mentions.dart';
@@ -142,18 +141,6 @@ void main() {
     });
   });
 
-  group('markdown', () {
-    String html(String text) => md.markdownToHtml(text, extensionSet: messageMarkdown, inlineSyntaxes: const []);
-
-    test('links every scheme, but not inside code or markdown links', () {
-      expect(html('mail a@b.org or geo:1,2'), contains('<a href="mailto:a@b.org">a@b.org</a>'));
-      expect(html('mail a@b.org or geo:1,2'), contains('<a href="geo:1,2">geo:1,2</a>'));
-      expect(html('`https://code.example`'), isNot(contains('<a')));
-      expect(html('[docs](https://docs.example/a_b_c)'), '<p><a href="https://docs.example/a_b_c">docs</a></p>\n');
-      expect(html('https://example.org/a_b_c_'), contains('href="https://example.org/a_b_c"'));
-    });
-  });
-
   test('previewed pages: web links outside code, not <wrapped>, at most three', () {
     expect(
       previewUrls(
@@ -172,22 +159,6 @@ void main() {
         '<a href="matrix:u/mira:example.org">Mira</a>, read <a href=\'https://docs.example/x?a=1&amp;b=2\'>the docs</a> '
         'and <a href="https://matrix.to/#/!r:example.org/%24ev">this message</a>';
     expect(htmlMentions(html), [(text: 'Mira', target: '@mira:example.org')]);
-    // Links to messages stay links; to people and rooms, they're mentions.
-    expect(maskedLinks(html, 'Mira, read the docs and this message'), [
-      (text: 'the docs', href: 'https://docs.example/x?a=1&b=2'),
-      (text: 'this message', href: 'https://matrix.to/#/!r:example.org/%24ev'),
-    ]);
-    expect(
-      maskedLinks(html, 'Mira, read [the docs](https://docs.example/x?a=1&b=2)'),
-      isEmpty,
-      reason: 'the plain body has the link already',
-    );
-  });
-
-  test('@room is a mention, as a word', () {
-    expect(roomMentions('@room standup'), [(text: '@room', target: '@room')]);
-    expect(roomMentions('me@room.example and @roomba'), isEmpty);
-    expect(roomMentions('#@room:example.org'), isEmpty);
   });
 
   group('opening links', () {
