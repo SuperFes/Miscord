@@ -10,7 +10,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'types.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `from_flags`, `from_warnings`, `to_flags`, `visible`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 /// A page of the account's website.
 enum AccountPage { account, sessions }
@@ -155,6 +155,9 @@ class Channel {
   /// Only people added to it can see and join it.
   final bool private;
 
+  /// Its own icon, shown in place of `#`.
+  final String? avatarUrl;
+
   const Channel({
     required this.roomId,
     this.name,
@@ -166,6 +169,7 @@ class Channel {
     required this.unread,
     required this.notify,
     required this.private,
+    this.avatarUrl,
   });
 
   @override
@@ -179,7 +183,8 @@ class Channel {
       via.hashCode ^
       unread.hashCode ^
       notify.hashCode ^
-      private.hashCode;
+      private.hashCode ^
+      avatarUrl.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -195,7 +200,8 @@ class Channel {
           via == other.via &&
           unread == other.unread &&
           notify == other.notify &&
-          private == other.private;
+          private == other.private &&
+          avatarUrl == other.avatarUrl;
 }
 
 enum ChannelKind { text, voice }
@@ -875,6 +881,32 @@ enum Permission {
   administrator,
 }
 
+/// What we may post in a room: whether at all, and how long to wait
+/// between messages.
+class Posting {
+  final bool canPost;
+
+  /// Seconds between messages; 0 for none.
+  final int slowMode;
+
+  /// Moderators aren't slowed down.
+  final bool exempt;
+
+  const Posting({required this.canPost, required this.slowMode, required this.exempt});
+
+  @override
+  int get hashCode => canPost.hashCode ^ slowMode.hashCode ^ exempt.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Posting &&
+          runtimeType == other.runtimeType &&
+          canPost == other.canPost &&
+          slowMode == other.slowMode &&
+          exempt == other.exempt;
+}
+
 /// Our own status, as chosen.
 enum PresenceStatus {
   online,
@@ -1064,6 +1096,10 @@ class RoomSettings {
   final String? address;
   final bool canChangeAddress;
 
+  /// Channels: seconds between each person's messages, 0 for none.
+  final int slowMode;
+  final bool canChangeSlowMode;
+
   /// Servers only: the channel newcomers land in, and are joined to.
   final String? welcomeChannel;
 
@@ -1102,6 +1138,8 @@ class RoomSettings {
     required this.canChangeLinkPreviews,
     this.address,
     required this.canChangeAddress,
+    required this.slowMode,
+    required this.canChangeSlowMode,
     this.welcomeChannel,
     this.defaultNotify,
     required this.owner,
@@ -1133,6 +1171,8 @@ class RoomSettings {
       canChangeLinkPreviews.hashCode ^
       address.hashCode ^
       canChangeAddress.hashCode ^
+      slowMode.hashCode ^
+      canChangeSlowMode.hashCode ^
       welcomeChannel.hashCode ^
       defaultNotify.hashCode ^
       owner.hashCode ^
@@ -1166,6 +1206,8 @@ class RoomSettings {
           canChangeLinkPreviews == other.canChangeLinkPreviews &&
           address == other.address &&
           canChangeAddress == other.canChangeAddress &&
+          slowMode == other.slowMode &&
+          canChangeSlowMode == other.canChangeSlowMode &&
           welcomeChannel == other.welcomeChannel &&
           defaultNotify == other.defaultNotify &&
           owner == other.owner &&

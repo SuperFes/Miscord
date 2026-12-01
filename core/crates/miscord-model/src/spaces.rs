@@ -135,6 +135,8 @@ pub struct Channel {
     /// Only people added to it can see and join it: not every member of
     /// the server may.
     pub private: bool,
+    /// Its own icon, shown in place of `#`.
+    pub avatar_url: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -271,6 +273,7 @@ impl<'a> Index<'a> {
                 unread: if room.joined { room.unread } else { UnreadCounts::default() },
                 notify: room.notify,
                 private: is_private(&room.join_rule, server),
+                avatar_url: room.avatar_url.clone(),
             },
             None => Channel {
                 room_id: link.room_id.clone(),
@@ -283,6 +286,7 @@ impl<'a> Index<'a> {
                 unread: UnreadCounts::default(),
                 notify: NotifyLevel::default(),
                 private: false,
+                avatar_url: None,
             },
         }
     }

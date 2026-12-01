@@ -154,6 +154,8 @@ pub struct Channel {
     pub notify: NotifyLevel,
     /// Only people added to it can see and join it.
     pub private: bool,
+    /// Its own icon, shown in place of `#`.
+    pub avatar_url: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -323,6 +325,7 @@ impl From<spaces::Channel> for Channel {
             unread: c.unread.into(),
             notify: c.notify.into(),
             private: c.private,
+            avatar_url: c.avatar_url,
         }
     }
 }
@@ -657,6 +660,9 @@ pub struct RoomSettings {
     /// Its address, like `#haven:example.org`.
     pub address: Option<String>,
     pub can_change_address: bool,
+    /// Channels: seconds between each person's messages, 0 for none.
+    pub slow_mode: u32,
+    pub can_change_slow_mode: bool,
     /// Servers only: the channel newcomers land in, and are joined to.
     pub welcome_channel: Option<String>,
     /// Servers only: what its channels notify members for until they
@@ -695,6 +701,8 @@ impl From<miscord_core::servers::RoomSettings> for RoomSettings {
             can_change_link_previews: s.can_change_link_previews,
             address: s.address,
             can_change_address: s.can_change_address,
+            slow_mode: s.slow_mode,
+            can_change_slow_mode: s.can_change_slow_mode,
             welcome_channel: s.welcome_channel,
             default_notify: s.default_notify.map(Into::into),
             owner: s.owner,
@@ -740,6 +748,23 @@ pub(crate) fn to_flags(permissions: &[Permission]) -> roles::Permissions {
 
 fn from_flags(flags: roles::Permissions) -> Vec<Permission> {
     PERMISSIONS.iter().filter(|(_, f)| flags.contains(*f)).map(|(p, _)| *p).collect()
+}
+
+/// What we may post in a room: whether at all, and how long to wait
+/// between messages.
+#[derive(Debug, Clone, Copy)]
+pub struct Posting {
+    pub can_post: bool,
+    /// Seconds between messages; 0 for none.
+    pub slow_mode: u32,
+    /// Moderators aren't slowed down.
+    pub exempt: bool,
+}
+
+impl From<miscord_core::servers::Posting> for Posting {
+    fn from(p: miscord_core::servers::Posting) -> Self {
+        Self { can_post: p.can_post, slow_mode: p.slow_mode, exempt: p.exempt }
+    }
 }
 
 /// What a channel changes about a role: permissions it allows and denies

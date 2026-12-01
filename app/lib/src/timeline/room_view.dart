@@ -156,6 +156,9 @@ class _RoomViewState extends State<RoomView> {
   List<String> _pins = const [];
   bool _canPin = false;
   bool _canMentionRoom = false;
+
+  /// What we may post here; everything until we hear otherwise.
+  Posting _posting = const Posting(canPost: true, slowMode: 0, exempt: true);
   bool _canDeleteOthers = false;
   StreamSubscription<List<String>>? _pinsSub;
   bool _pinsOpen = false;
@@ -303,6 +306,7 @@ class _RoomViewState extends State<RoomView> {
       _pins = const [];
       _canPin = false;
       _canMentionRoom = false;
+      _posting = const Posting(canPost: true, slowMode: 0, exempt: true);
       _canDeleteOthers = false;
     });
     if (widget._activity) return;
@@ -316,6 +320,9 @@ class _RoomViewState extends State<RoomView> {
       debugPrint('pins of $roomId: $e');
     }
     try {
+      widget.client.posting(roomId: roomId).then((posting) {
+        if (mounted && widget.roomId == roomId) setState(() => _posting = posting);
+      }, onError: (Object e) => debugPrint('posting in $roomId: $e'));
       final everyone = await widget.client.canMentionRoom(roomId: roomId);
       if (mounted && widget.roomId == roomId) {
         setState(() => _canMentionRoom = everyone);
@@ -870,6 +877,8 @@ class _RoomViewState extends State<RoomView> {
                                   channels: widget.channels,
                                   canMentionRoom: _canMentionRoom,
                                   roles: _mentionableRoles,
+                                  canPost: _posting.canPost,
+                                  slowMode: _posting.exempt ? 0 : _posting.slowMode,
                                 ),
                                 TypingIndicator(controller: controller, memberOf: (userId) => _memberById[userId]),
                               ],

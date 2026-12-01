@@ -719,6 +719,9 @@ pub struct RoomSettings {
     /// Its address, like `#haven:example.org` (`m.room.canonical_alias`).
     pub address: Option<String>,
     pub can_change_address: bool,
+    /// Channels: seconds between each person's messages, 0 for none.
+    pub slow_mode: u32,
+    pub can_change_slow_mode: bool,
     /// Servers only: see [`Look`].
     pub welcome_channel: Option<String>,
     pub default_notify: Option<NotifyLevel>,
@@ -759,11 +762,67 @@ pub async fn settings(room: &Room) -> Result<RoomSettings> {
         can_change_link_previews: can(StateEventType::from("org.matrix.room.preview_urls")),
         address: room.canonical_alias().map(|a| a.to_string()),
         can_change_address: can(StateEventType::RoomCanonicalAlias),
+        slow_mode: slow_mode(room).await,
+        can_change_slow_mode: can(StateEventType::from(CHANNEL_EVENT)),
         welcome_channel: look.welcome_channel,
         default_notify: look.default_notify,
         owner: crate::ownership::is_owner(room).await,
         creator: levels.as_ref().is_some_and(|l| l.for_user(me) == UserPowerLevel::Infinite),
     })
+}
+
+/// Miscord's settings for a channel: `{"slow_mode": 30}`.
+pub const CHANNEL_EVENT: &str = "com.miscord.channel";
+
+/// Longest slow mode, as Discord's: six hours.
+pub const SLOW_MODE_MAX: u32 = 6 * 60 * 60;
+
+/// A channel's slow mode in seconds, 0 for none. Matrix can't enforce it:
+/// Miscord holds back its own members' messages.
+pub async fn slow_mode(room: &Room) -> u32 {
+    let content = match stored_content(room, CHANNEL_EVENT).await {
+        Some(c) => c,
+        None => fetched_content(&room.client(), room.room_id(), CHANNEL_EVENT).await.unwrap_or_default(),
+    };
+    content.get("slow_mode").and_then(|s| s.as_u64()).map_or(0, |s| s.min(u64::from(SLOW_MODE_MAX)) as u32)
+}
+
+/// Sets a channel's slow mode, keeping the rest of its settings.
+pub async fn set_slow_mode(room: &Room, seconds: u32) -> Result<()> {
+    if seconds > SLOW_MODE_MAX {
+        return Err(Error::Invalid(format!("slow mode is at most {SLOW_MODE_MAX} seconds")));
+    }
+    let mut content = fetched_content(&room.client(), room.room_id(), CHANNEL_EVENT).await?;
+    match seconds {
+        0 => content.remove("slow_mode"),
+        s => content.insert("slow_mode".into(), s.into()),
+    };
+    room.send_state_event_raw(CHANNEL_EVENT, "", serde_json::Value::Object(content)).await?;
+    Ok(())
+}
+
+/// What we may post in a channel: whether at all, and how long to wait
+/// between messages.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Posting {
+    pub can_post: bool,
+    /// Seconds between messages; 0 for none.
+    pub slow_mode: u32,
+    /// Moderators aren't slowed down, as on Discord.
+    pub exempt: bool,
+}
+
+pub async fn posting(room: &Room) -> Posting {
+    let me = room.own_user_id();
+    let Ok(levels) = room.power_levels().await else {
+        return Posting { can_post: true, ..Posting::default() };
+    };
+    Posting {
+        can_post: levels.user_can_send_message(me, matrix_sdk::ruma::events::MessageLikeEventType::RoomMessage),
+        slow_mode: slow_mode(room).await,
+        exempt: levels.user_can_redact_event_of_other(me)
+            || levels.user_can_send_state(me, StateEventType::from(CHANNEL_EVENT)),
+    }
 }
 
 /// The part of an address before the server: letters, digits, `.`, `_`

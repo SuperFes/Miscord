@@ -14,7 +14,7 @@ use tokio::task::JoinHandle;
 use futures_util::StreamExt;
 
 use crate::api::types::{
-    AuditEntry, Ban, ChannelOverride, ChannelOverrides, DownloadProgress, OverrideWarning, JoinRequest, StreamSource, OwnLinkPreviews,
+    AuditEntry, Ban, ChannelOverride, ChannelOverrides, DownloadProgress, OverrideWarning, Posting, JoinRequest, StreamSource, OwnLinkPreviews,
     AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, MutualServer, NameColor, LinkedRoom, NotifyDefaults, NotifyLevel, Permission,
     PresenceStatus, PrivacySettings, Profile, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerProfile, ServerRoles, ServerTag, ServerTagState, SessionEvent, SuperReaction, WearableTag, SignOut,
     SyncStatus, UserCard, UserPresence, to_flags,
@@ -650,6 +650,19 @@ impl MiscordClient {
     pub async fn server_roles(&self, server_id: String) -> anyhow::Result<ServerRoles> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.server_roles(&server_id).await }).await?.into())
+    }
+
+    /// What we may post in a room: at all, and how often.
+    pub async fn posting(&self, room_id: String) -> anyhow::Result<Posting> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.posting(&room_id).await }).await?.into())
+    }
+
+    /// Sets a channel's slow mode: seconds between each person's messages,
+    /// 0 for none.
+    pub async fn set_slow_mode(&self, room_id: String, seconds: u32) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_slow_mode(&room_id, seconds).await }).await?)
     }
 
     /// A channel's permission overrides for roles, and whether we may change

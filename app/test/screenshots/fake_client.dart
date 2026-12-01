@@ -1547,6 +1547,16 @@ class FakeClient implements MiscordClient {
   @override
   Future<ServerRoles> serverRoles({required String serverId}) async => serverRolesValue;
 
+  /// What we may post, as rooms report it.
+  Posting postingNow = const Posting(canPost: true, slowMode: 0, exempt: false);
+
+  @override
+  Future<Posting> posting({required String roomId}) async => postingNow;
+
+  @override
+  Future<void> setSlowMode({required String roomId, required int seconds}) async =>
+      serverCalls.add('slow mode $roomId ${seconds}s');
+
   /// A channel's overrides as loaded, and what was saved.
   ChannelOverrides overridesNow = const ChannelOverrides(overrides: [], canEdit: true);
   final savedOverrides = <List<ChannelOverride>>[];
@@ -1637,6 +1647,8 @@ class FakeClient implements MiscordClient {
     linkPreviews: true,
     canChangeLinkPreviews: true,
     canChangeAddress: true,
+    slowMode: 0,
+    canChangeSlowMode: true,
     owner: true,
     creator: false,
   );

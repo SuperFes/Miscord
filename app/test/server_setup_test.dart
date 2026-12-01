@@ -649,6 +649,8 @@ void settingsTests() {
         linkPreviews: true,
         canChangeLinkPreviews: true,
         canChangeAddress: true,
+        slowMode: 0,
+        canChangeSlowMode: true,
         owner: false,
         creator: false,
       );
@@ -670,6 +672,38 @@ void settingsTests() {
     expect(deleted, isTrue);
   });
 
+  testWidgets('a channel gets slow mode, and becomes an announcement channel', (tester) async {
+    final client = FakeClient()
+      ..overridesNow = const ChannelOverrides(
+        overrides: [
+          ChannelOverride(roleId: '!role-mod', allow: [Permission.sendMessages], deny: []),
+        ],
+        canEdit: true,
+      );
+    await _settingsPage(tester, client, SettingsKind.textChannel, serverId: '!haven');
+    await tester.scrollUntilVisible(find.text('Off'), 200, scrollable: _page);
+    await tester.ensureVisible(find.text('Off'));
+    await tester.pump();
+    await tester.tap(find.text('Off'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('30 seconds').last);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Announcement channel'), 200, scrollable: _page);
+    await tester.ensureVisible(find.text('Announcement channel'));
+    await tester.pump();
+    await tester.tap(find.text('Announcement channel'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Save changes'));
+    await tester.pumpAndSettle();
+    expect(client.serverCalls, ['slow mode !haven 30s']);
+    final saved = {for (final o in client.savedOverrides.single) o.roleId: 'allow ${o.allow} deny ${o.deny}'};
+    expect(saved, {
+      '!role-mod': 'allow [Permission.sendMessages] deny []',
+      'everyone': 'allow [] deny [Permission.sendMessages]',
+    }, reason: 'the role allowed to post keeps it');
+  });
+
   testWidgets('a channel is made private from its settings, and a private one adds members', (tester) async {
     RoomSettings channel({required bool private, List<String> roles = const []}) => RoomSettings(
       name: 'plans',
@@ -688,6 +722,8 @@ void settingsTests() {
       linkPreviews: true,
       canChangeLinkPreviews: true,
       canChangeAddress: true,
+      slowMode: 0,
+      canChangeSlowMode: true,
       owner: false,
       creator: false,
     );
@@ -772,6 +808,8 @@ RoomSettings _withOwner(RoomSettings s, {bool owner = true, bool creator = false
   linkPreviews: s.linkPreviews,
   canChangeLinkPreviews: s.canChangeLinkPreviews,
   canChangeAddress: s.canChangeAddress,
+  slowMode: s.slowMode,
+  canChangeSlowMode: s.canChangeSlowMode,
   owner: owner,
   creator: creator,
 );

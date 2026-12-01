@@ -686,6 +686,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Policy dco_decode_policy(dynamic raw);
 
   @protected
+  Posting dco_decode_posting(dynamic raw);
+
+  @protected
   PresenceStatus dco_decode_presence_status(dynamic raw);
 
   @protected
@@ -1535,6 +1538,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Policy sse_decode_policy(SseDeserializer deserializer);
+
+  @protected
+  Posting sse_decode_posting(SseDeserializer deserializer);
 
   @protected
   PresenceStatus sse_decode_presence_status(SseDeserializer deserializer);
@@ -2413,6 +2419,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_policy(Policy self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_posting(Posting self, SseSerializer serializer);
 
   @protected
   void sse_encode_presence_status(PresenceStatus self, SseSerializer serializer);

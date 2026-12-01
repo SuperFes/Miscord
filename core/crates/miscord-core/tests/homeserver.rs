@@ -3823,3 +3823,48 @@ async fn channel_overrides_reach_power_levels() {
     let levels = state_content(session.client(), &channel, "m.room.power_levels").await;
     assert_eq!(levels["events_default"], 0, "{levels}");
 }
+
+/// Slow mode is kept in the channel and holds back members, not
+/// moderators; an announcement channel lets only roles allowed to post.
+#[tokio::test(flavor = "multi_thread")]
+async fn slow_mode_and_announcements_decide_who_posts() {
+    use miscord_core::model::roles::{ChannelOverrides, EVERYONE, Override, Permissions};
+    use miscord_core::servers::Access;
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "slowpoke").await;
+    let member = register(&hs, "chatty").await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let guest = start(&hs, &localpart(&member), &scratch_dir(), true).await;
+    let server_id = session.create_server("Calm", None, Access::Link, true).await.unwrap();
+    let general = session.servers().borrow().servers.iter().find(|s| s.space_id == server_id).unwrap().categories[0]
+        .channels[0]
+        .room_id
+        .clone();
+    session.set_slow_mode(&general, 30).await.unwrap();
+    assert!(session.set_slow_mode(&general, 7 * 3600).await.is_err());
+    assert_eq!(session.room_settings(&general).await.unwrap().slow_mode, 30);
+    let mine = session.posting(&general).await.unwrap();
+    assert!(mine.can_post && mine.exempt);
+
+    let link = session.server_invite_link(&server_id).await.unwrap().unwrap();
+    guest.join_server(&link, &[]).await.unwrap();
+    wait_for(&guest, "the channel", |list| {
+        list.servers.iter().flat_map(|s| s.all_channels()).any(|c| c.room_id == general && c.joined)
+    })
+    .await;
+    let theirs = guest.posting(&general).await.unwrap();
+    assert!(theirs.can_post && !theirs.exempt);
+    assert_eq!(theirs.slow_mode, 30);
+
+    let announcement = ChannelOverrides {
+        overrides: vec![Override { role_id: EVERYONE.into(), allow: Permissions::empty(), deny: Permissions::SEND_MESSAGES }],
+    };
+    session.set_channel_overrides(&server_id, &general, &announcement).await.unwrap();
+    let mut tries = 0;
+    while guest.posting(&general).await.unwrap().can_post {
+        tries += 1;
+        assert!(tries < 100, "the member could still post");
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert!(session.posting(&general).await.unwrap().can_post);
+}

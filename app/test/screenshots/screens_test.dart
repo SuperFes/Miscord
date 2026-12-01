@@ -548,6 +548,8 @@ Future<void> _renderPrivateChannel(WidgetTester tester) async {
       linkPreviews: true,
       canChangeLinkPreviews: true,
       canChangeAddress: true,
+      slowMode: 0,
+      canChangeSlowMode: true,
       owner: true,
       creator: false,
     );

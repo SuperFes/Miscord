@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/clock.dart';
 import 'package:miscord/src/emoji.dart';
 import 'package:miscord/src/rust/api/timeline.dart';
 import 'package:miscord/src/rust/api/timeline_types.dart';
@@ -174,7 +175,7 @@ void main() {
       mentionable: true,
     );
 
-    Future<void> pump(WidgetTester tester) async {
+    Future<void> pump(WidgetTester tester, {bool canPost = true, int slowMode = 0}) async {
       timeline = _Recorder();
       controller = TimelineController(timeline)..roles = const [mods];
       addTearDown(controller.dispose);
@@ -192,6 +193,8 @@ void main() {
                 members: _members,
                 channels: _channels,
                 roles: const [mods],
+                canPost: canPost,
+                slowMode: slowMode,
               ),
             ),
           ),
@@ -220,6 +223,44 @@ void main() {
       await tester.pump();
       expect(timeline.sent, ['hey @Mira look']);
       expect(timeline.drafts.single.mentions, {'@Mira': 'https://matrix.to/#/@mira:example.org'});
+    });
+
+    testWidgets('where we may not post, the box says so', (tester) async {
+      timeline = _Recorder();
+      controller = TimelineController(timeline);
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(extensions: const [MiscordColors.dark]),
+          home: Scaffold(
+            body: Composer(controller: controller, roomName: 'news', onError: (e) => fail(e), canPost: false),
+          ),
+        ),
+      );
+      expect(find.text('You can\'t post in #news. Only some roles can.'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+    });
+
+    testWidgets('slow mode holds the next message back, and counts down', (tester) async {
+      var now = DateTime(2026, 11, 30, 12);
+      clock = () => now;
+      addTearDown(() => clock = DateTime.now);
+      await pump(tester, slowMode: 10);
+      await tester.enterText(find.byType(TextField), 'first');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(timeline.sent, ['first']);
+      expect(find.textContaining('Slow mode is on: you can send again in 0:'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'second');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(timeline.sent, ['first'], reason: 'held back');
+      now = now.add(const Duration(seconds: 11));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.textContaining('Slow mode is on'), findsNothing);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(timeline.sent, ['first', 'second']);
     });
 
     testWidgets('picks a role, which goes with its members and colour', (tester) async {

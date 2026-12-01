@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../clock.dart';
+
 import '../emoji.dart';
 import '../incoming.dart' show stagedShares, takeStagedShare;
 import '../rust/api/timeline_types.dart';
@@ -38,6 +40,8 @@ class Composer extends StatefulWidget {
     this.channels = const [],
     this.canMentionRoom = false,
     this.roles = const [],
+    this.canPost = true,
+    this.slowMode = 0,
   });
 
   final TimelineController controller;
@@ -64,6 +68,12 @@ class Composer extends StatefulWidget {
 
   /// The roles `@` suggests, which we may mention.
   final List<ServerRole> roles;
+
+  /// We may post here; otherwise the box says why not.
+  final bool canPost;
+
+  /// Seconds we wait between messages, 0 for none (or when we're exempt).
+  final int slowMode;
 
   @override
   State<Composer> createState() => _ComposerState();
@@ -139,6 +149,7 @@ class _ComposerState extends State<Composer> {
 
   @override
   void dispose() {
+    _slowTimer?.cancel();
     _c.removeListener(_onControllerChange);
     stagedShares.removeListener(_takeShare);
     _text.dispose();
@@ -266,16 +277,54 @@ class _ComposerState extends State<Composer> {
     setState(() {});
   }
 
-  bool get _canSend => _text.text.trim().isNotEmpty || _c.editing != null || _c.attachments.isNotEmpty;
+  bool get _canSend =>
+      (_text.text.trim().isNotEmpty || _c.editing != null || _c.attachments.isNotEmpty) &&
+      (_c.editing != null || _slowWait == 0);
+
+  /// When we last sent a message here, for slow mode.
+  DateTime? _sentAt;
+  Timer? _slowTimer;
+
+  /// Seconds left before slow mode lets us send again.
+  int get _slowWait {
+    if (widget.slowMode <= 0) return 0;
+    var last = _sentAt;
+    for (final e in _c.entries.reversed) {
+      if (e is TimelineEntry_Event && e.field0.isOwn) {
+        final at = DateTime.fromMillisecondsSinceEpoch(e.field0.timestampMs.toInt());
+        if (last == null || at.isAfter(last)) last = at;
+        break;
+      }
+    }
+    if (last == null) return 0;
+    final left = widget.slowMode - clock().difference(last).inSeconds;
+    return left.clamp(0, widget.slowMode);
+  }
+
+  /// Ticks once a second while slow mode holds us back.
+  void _watchSlowMode() {
+    _slowTimer?.cancel();
+    if (_slowWait == 0) return;
+    _slowTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) return t.cancel();
+      setState(() {});
+      if (_slowWait == 0) t.cancel();
+    });
+  }
 
   Future<void> _send() async {
     final text = _text.text;
     if (!_canSend) return;
+    final edit = _c.editing != null;
     _text.clear();
     _lastEditing = null;
     try {
       await _c.submit(text, mentions: {for (final m in _mentions) m.text: m.href});
       _mentions.clear();
+      if (!edit && widget.slowMode > 0 && mounted) {
+        _sentAt = clock();
+        _watchSlowMode();
+      }
     } on UploadFailed catch (e) {
       if (e.captionLost && _text.text.isEmpty) _text.text = text;
       widget.onError(e.message);
@@ -412,6 +461,52 @@ class _ComposerState extends State<Composer> {
           style: TextStyle(color: c.textMuted),
         ),
       );
+    }
+
+    if (!widget.canPost) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+          decoration: ShapeDecoration(
+            color: c.panel,
+            shape: context.shapes.surface(12).copyWith(side: BorderSide(color: c.border)),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.campaign_rounded, size: 20, color: c.textFaint),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'You can\'t post in ${widget.roomPrefix}${widget.roomName}. Only some roles can.',
+                  style: TextStyle(color: c.textFaint, fontSize: 15),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    final wait = editing == null ? _slowWait : 0;
+    if (banner == null && wait > 0) {
+      banner = Container(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+        decoration: ShapeDecoration(
+          color: c.elevated,
+          shape: context.shapes.corners(const BorderRadius.vertical(top: Radius.circular(11))),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.timer_outlined, size: 16, color: c.textMuted),
+            const SizedBox(width: 8),
+            Text(
+              'Slow mode is on: you can send again in ${wait ~/ 60}:${(wait % 60).toString().padLeft(2, '0')}',
+              style: TextStyle(color: c.textMuted, fontSize: 13),
+            ),
+          ],
+        ),
+      );
+      if (_slowTimer?.isActive != true) _watchSlowMode();
     }
 
     final box = Padding(

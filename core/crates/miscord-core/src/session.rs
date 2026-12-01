@@ -1525,6 +1525,16 @@ impl Session {
         Ok((config, can))
     }
 
+    /// What we may post in a room; see [`crate::servers::Posting`].
+    pub async fn posting(&self, room_id: &str) -> Result<crate::servers::Posting> {
+        Ok(crate::servers::posting(&self.joined_room(room_id)?).await)
+    }
+
+    /// Sets a channel's slow mode: seconds between each person's messages.
+    pub async fn set_slow_mode(&self, room_id: &str, seconds: u32) -> Result<()> {
+        crate::servers::set_slow_mode(&self.joined_room(room_id)?, seconds).await
+    }
+
     /// A channel's permission overrides for roles, and whether we may change
     /// them.
     pub async fn channel_overrides(&self, channel_id: &str) -> Result<(crate::model::roles::ChannelOverrides, bool)> {

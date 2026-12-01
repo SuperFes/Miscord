@@ -64,6 +64,7 @@ categories are subspaces, all with the spec's `m.space.child` and
 | Welcome channel | `com.miscord.server` (state, `""`), beside the accent colour | `{"welcome_channel": "!room:example.org"}`: the channel newcomers land in, joined for them when they join the server even if it isn't `suggested` |
 | Default notifications | `com.miscord.server` (state, `""`), beside the accent colour | `{"default_notifications": "all" \| "mentions"}`: what the server's channels notify members for until they choose a level for the server themselves; Miscord gives channels without a push rule of their own that level as they're joined |
 | Roles | `com.miscord.roles` (state, `""`, in the space) | See below |
+| Slow mode | `com.miscord.channel` (state, `""`, in a channel) | `{"slow_mode": 30}`: seconds between each member's messages, at most 21600. Matrix can't enforce it; Miscord holds back its own users' messages, unless they may delete others' messages or change the channel's settings |
 | Channel overrides | `com.miscord.overrides` (state, `""`, in a channel) | `{"overrides": [{"role_id": "…", "allow": "SEND_MESSAGES", "deny": "ADD_REACTIONS \| CONNECT_VOICE"}]}` |
 | Role room | Room type `com.miscord.role` | A hidden room whose members hold the role |
 

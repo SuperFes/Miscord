@@ -972,7 +972,19 @@ class ChannelRow extends StatelessWidget {
         final color = ch.joined && !muted ? fg : c.textFaint;
         return Row(
           children: [
-            leading ?? ChannelIcon(kind: ch.kind, private: ch.private, color: selected ? fg : c.textFaint),
+            leading ??
+                switch (ch.avatarUrl) {
+                  // A channel with its own icon shows it, small and rounded.
+                  final mxc? => ShapeClip(
+                    shape: context.shapes.icon(20, active: true),
+                    child: MxcImage(
+                      mxc: mxc,
+                      size: 20,
+                      placeholder: ChannelIcon(kind: ch.kind, private: ch.private, color: c.textFaint),
+                    ),
+                  ),
+                  null => ChannelIcon(kind: ch.kind, private: ch.private, color: selected ? fg : c.textFaint),
+                },
             const SizedBox(width: 8),
             Expanded(
               child: Text(

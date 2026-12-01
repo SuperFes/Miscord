@@ -14,6 +14,24 @@ import '../media.dart';
 import 'channel_permissions.dart';
 import 'profile_editor.dart' show AccentPicker, UnsavedBar;
 
+/// Slow modes to pick from, as Discord offers: seconds, and what to call it.
+const slowModeChoices = [
+  (0, 'Off'),
+  (5, '5 seconds'),
+  (10, '10 seconds'),
+  (15, '15 seconds'),
+  (30, '30 seconds'),
+  (60, '1 minute'),
+  (120, '2 minutes'),
+  (300, '5 minutes'),
+  (600, '10 minutes'),
+  (900, '15 minutes'),
+  (1800, '30 minutes'),
+  (3600, '1 hour'),
+  (7200, '2 hours'),
+  (21600, '6 hours'),
+];
+
 /// What a settings page is for, which decides what it offers.
 enum SettingsKind { server, textChannel, voiceChannel, category }
 
@@ -127,6 +145,14 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   /// The category picked for a channel; none for the top of the server.
   String? _category;
 
+  /// A channel's slow mode, in seconds.
+  int _slowMode = 0;
+
+  /// A channel's overrides, when it's in a server: kept as they are, but
+  /// for @everyone's posting, which the announcement switch changes.
+  ChannelOverrides? _overrides;
+  bool _announcement = false;
+
   /// A server's welcome channel; none for its first.
   String? _welcome;
 
@@ -141,6 +167,11 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   List<ServerRole> _serverRoles = const [];
 
   bool get _server => widget.kind == SettingsKind.server;
+  bool get _channel => widget.kind == SettingsKind.textChannel || widget.kind == SettingsKind.voiceChannel;
+
+  /// @everyone may not post: only roles allowed to can.
+  bool get _savedAnnouncement =>
+      _overrides?.overrides.any((o) => o.roleId == 'everyone' && o.deny.contains(Permission.sendMessages)) ?? false;
   bool get _hasTopic => widget.kind != SettingsKind.category;
 
   @override
@@ -169,9 +200,15 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
       final roles = serverId == null || _server
           ? null
           : await widget.client.serverRoles(serverId: serverId).then<ServerRoles?>((r) => r, onError: (_) => null);
+      final overrides = serverId == null || !_channel
+          ? null
+          : await widget.client
+                .channelOverrides(channelId: widget.roomId)
+                .then<ChannelOverrides?>((o) => o, onError: (_) => null);
       if (!mounted) return;
       setState(() {
         _saved = settings;
+        _overrides = overrides;
         _serverRoles = [...?roles?.roles.where((r) => !r.everyone)];
         _reset();
       });
@@ -199,6 +236,8 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     _address.text = _savedAddressName;
     _category = _placed;
     _welcome = saved?.welcomeChannel;
+    _slowMode = saved?.slowMode ?? 0;
+    _announcement = _savedAnnouncement;
     _defaultNotify = saved?.defaultNotify;
   }
 
@@ -239,6 +278,8 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
 
   bool get _tagChanged => _server && !sameTag(_tag, _saved?.tag);
   bool get _welcomeChanged => _server && _welcome != _saved?.welcomeChannel;
+  bool get _slowModeChanged => _textChannel && _slowMode != (_saved?.slowMode ?? 0);
+  bool get _announcementChanged => _overrides != null && _announcement != _savedAnnouncement;
   bool get _defaultNotifyChanged => _server && _defaultNotify != _saved?.defaultNotify;
   bool get _textChannel => widget.kind == SettingsKind.textChannel;
   bool get _previewsChanged => _textChannel && _previews != _saved?.linkPreviews;
@@ -269,6 +310,8 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           _previewsChanged ||
           _addressChanged ||
           _welcomeChanged ||
+          _slowModeChanged ||
+          _announcementChanged ||
           _defaultNotifyChanged ||
           _categoryChanged);
 
@@ -372,6 +415,31 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         failures.add('Address: $e');
       }
     }
+    var slowMode = saved.slowMode;
+    if (_slowModeChanged && await attempt('Slow mode', () => client.setSlowMode(roomId: id, seconds: _slowMode))) {
+      slowMode = _slowMode;
+    }
+    final before = _overrides;
+    if (_announcementChanged && before != null) {
+      final announcement = _announcement;
+      final others = [...before.overrides.where((o) => o.roleId != 'everyone')];
+      final everyone = before.overrides.where((o) => o.roleId == 'everyone').firstOrNull;
+      final deny = {...?everyone?.deny};
+      announcement ? deny.add(Permission.sendMessages) : deny.remove(Permission.sendMessages);
+      final next = [
+        ...others,
+        ChannelOverride(
+          roleId: 'everyone',
+          allow: [...?everyone?.allow.where((p) => p != Permission.sendMessages || !announcement)],
+          deny: deny.toList(),
+        ),
+      ];
+      final ok = await attempt(
+        'Announcement channel',
+        () => client.setChannelOverrides(serverId: widget.serverId!, channelId: id, overrides: next),
+      );
+      if (ok) _overrides = ChannelOverrides(overrides: next, canEdit: before.canEdit);
+    }
     var welcome = saved.welcomeChannel;
     if (_welcomeChanged &&
         await attempt('Welcome channel', () => client.setWelcomeChannel(serverId: id, channelId: _welcome))) {
@@ -421,6 +489,8 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         canChangeLinkPreviews: saved.canChangeLinkPreviews,
         address: address,
         canChangeAddress: saved.canChangeAddress,
+        slowMode: slowMode,
+        canChangeSlowMode: saved.canChangeSlowMode,
         welcomeChannel: welcome,
         defaultNotify: defaultNotify,
         owner: saved.owner,
@@ -507,6 +577,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
             ),
           );
     return [
+      if (_channel) ...[_iconRow(c, saved), gap()],
       if (_server) ...[
         Text(
           'Overview',
@@ -697,6 +768,49 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           ),
         ),
         why(saved.canChangeLinkPreviews),
+        gap(),
+        FieldLabel('Slow mode'),
+        DropdownButtonFormField<int>(
+          initialValue: _slowModeValue,
+          key: ValueKey(('slow', _slowModeValue)),
+          dropdownColor: c.panel,
+          isExpanded: true,
+          items: [
+            for (final (seconds, label) in slowModeChoices)
+              DropdownMenuItem(
+                value: seconds,
+                child: Text(label, style: TextStyle(color: c.text)),
+              ),
+          ],
+          onChanged: saved.canChangeSlowMode && !_saving ? (v) => setState(() => _slowMode = v ?? 0) : null,
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+            'How long everyone waits between messages, unless they can manage messages. Miscord holds it; other '
+            'Matrix apps don\'t know of it.',
+            style: TextStyle(color: c.textFaint, fontSize: 12),
+          ),
+        ),
+        why(saved.canChangeSlowMode),
+        if (_overrides case final overrides?) ...[
+          gap(),
+          SwitchListTile(
+            value: _announcement,
+            onChanged: overrides.canEdit && !_saving ? (v) => setState(() => _announcement = v) : null,
+            tileColor: c.sidebar,
+            secondary: Icon(Icons.campaign_rounded, color: c.textMuted),
+            title: Text(
+              'Announcement channel',
+              style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
+            ),
+            subtitle: Text(
+              'Only roles allowed to post here can, under Role permissions; everyone else reads.',
+              style: TextStyle(color: c.textMuted, fontSize: 12),
+            ),
+          ),
+          why(overrides.canEdit),
+        ],
       ],
       if (_server) ...[
         gap(),
@@ -988,6 +1102,9 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
       ],
     ];
   }
+
+  /// The slow mode picked, as one of [slowModeChoices].
+  int get _slowModeValue => slowModeChoices.any((c) => c.$1 == _slowMode) ? _slowMode : 0;
 
   /// The welcome channel picked, when it's still one of the server's.
   String? get _welcomeValue => widget.welcomeChoices.any((c) => c.$1 == _welcome) ? _welcome : null;

@@ -291,6 +291,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Our own pack, which may have no images yet. Its ID is `user`.
   Future<ImagePack> personalPack();
 
+  /// What we may post in a room: at all, and how often.
+  Future<Posting> posting({required String roomId});
+
   /// Our status as chosen: online, idle or invisible.
   Future<PresenceStatus> presenceStatus();
 
@@ -503,6 +506,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// A server's tag, or `None` to remove it.
   Future<void> setServerTag({required String serverId, ServerTag? tag});
+
+  /// Sets a channel's slow mode: seconds between each person's messages,
+  /// 0 for none.
+  Future<void> setSlowMode({required String roomId, required int seconds});
 
   /// A channel's topic, or a server's description; empty clears it.
   Future<void> setTopic({required String roomId, required String topic});

@@ -468,11 +468,14 @@ gets as close as it can and says what's different.
         stay owners, as Matrix keeps them above everyone
   - [ ] Join messages in the welcome channel, as Discord's system channel
         posts them
-- [ ] **Channel settings**
+- [x] **Channel settings**
   - [x] Name and topic, from the channel's menu or the gear on hover;
         category names too
-  - [ ] Icon, privacy and join rules, slow mode, per-channel permission
-        overrides, announcement-only
+  - [x] Icon (shown in place of `#` in the channel list), slow mode
+        (`com.miscord.channel`, held by Miscord, moderators exempt, with a
+        countdown in the message box), announcement channels (a switch for
+        @everyone's posting override) and role permissions; privacy was
+        already there. Where someone may not post, the message box says so
 - [~] **Roles and permissions**
   - [x] Create, rename, colour, reorder (drag) and delete roles from server
         settings; @everyone's permissions; give and take roles. Roles live
