@@ -15596,10 +15596,12 @@ impl SseDecode for crate::api::calls::PersonVolume {
         let mut var_userId = <String>::sse_decode(deserializer);
         let mut var_volume = <f32>::sse_decode(deserializer);
         let mut var_muted = <bool>::sse_decode(deserializer);
+        let mut var_screenVolume = <f32>::sse_decode(deserializer);
         return crate::api::calls::PersonVolume {
             user_id: var_userId,
             volume: var_volume,
             muted: var_muted,
+            screen_volume: var_screenVolume,
         };
     }
 }
@@ -19342,6 +19344,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::calls::PersonVolume {
             self.user_id.into_into_dart().into_dart(),
             self.volume.into_into_dart().into_dart(),
             self.muted.into_into_dart().into_dart(),
+            self.screen_volume.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -22721,6 +22724,7 @@ impl SseEncode for crate::api::calls::PersonVolume {
         <String>::sse_encode(self.user_id, serializer);
         <f32>::sse_encode(self.volume, serializer);
         <bool>::sse_encode(self.muted, serializer);
+        <f32>::sse_encode(self.screen_volume, serializer);
     }
 }
 

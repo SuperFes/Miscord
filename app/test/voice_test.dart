@@ -106,7 +106,9 @@ class _FakeBackend implements VoiceBackend {
   void setDeafened(bool deafened) => log.add('deafened $deafened');
 
   @override
-  void setPerson(PersonVolume person) => log.add('person ${person.userId} ${person.volume} ${person.muted}');
+  void setPerson(PersonVolume person) => log.add(
+    'person ${person.userId} ${person.volume} ${person.muted}${person.screenVolume == 1 ? '' : ' screen ${person.screenVolume}'}',
+  );
 
   @override
   Future<void> setSettings(VoiceSettings settings) async => log.add('settings ${settings.inputVolume}');
@@ -298,8 +300,15 @@ void main() {
     expect(again.person('@kai:x').volume, 1.5);
     expect(again.person('@kai:x').muted, isTrue);
     expect(again.person('@lena:x').volume, 1);
+    again.setPerson('@lena:x', screenVolume: 0.5);
+    expect(next.log.single, 'person @lena:x 1.0 false screen 0.5');
+    next.log.clear();
+    await pumpEventQueue();
     again.join('!a');
-    expect(next.log.single, 'join !a muted=false deafened=false people=@kai:x');
+    expect(next.log.single, 'join !a muted=false deafened=false people=@kai:x,@lena:x');
+    final third = Voice(_FakeBackend(), ownId: '@me:x');
+    await pumpEventQueue();
+    expect(third.person('@lena:x').screenVolume, 0.5, reason: 'a stream volume is remembered too');
   });
 
   test('speaking shows in calls on screen we\'re not in, while Miscord is in sight', () async {

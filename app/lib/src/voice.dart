@@ -486,6 +486,7 @@ class Voice extends ChangeNotifier {
               userId: key,
               volume: ((value as Map<String, Object?>)['volume'] as num?)?.toDouble() ?? 1,
               muted: value['muted'] as bool? ?? false,
+              screenVolume: (value['screen'] as num?)?.toDouble() ?? 1,
             ),
         };
       }
@@ -629,12 +630,18 @@ class Voice extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// [userId]'s volume for us, and whether we muted them.
-  PersonVolume person(String userId) => _people[userId] ?? PersonVolume(userId: userId, volume: 1, muted: false);
+  /// [userId]'s volume for us, whether we muted them, and their screen's sound's volume.
+  PersonVolume person(String userId) =>
+      _people[userId] ?? PersonVolume(userId: userId, volume: 1, muted: false, screenVolume: 1);
 
-  void setPerson(String userId, {double? volume, bool? muted}) {
+  void setPerson(String userId, {double? volume, bool? muted, double? screenVolume}) {
     final now = person(userId);
-    final next = PersonVolume(userId: userId, volume: volume ?? now.volume, muted: muted ?? now.muted);
+    final next = PersonVolume(
+      userId: userId,
+      volume: volume ?? now.volume,
+      muted: muted ?? now.muted,
+      screenVolume: screenVolume ?? now.screenVolume,
+    );
     _people[userId] = next;
     _backend.setPerson(next);
     _save(
@@ -642,7 +649,8 @@ class Voice extends ChangeNotifier {
         _peopleKey,
         jsonEncode({
           for (final person in _people.values)
-            if (person.volume != 1 || person.muted) person.userId: {'volume': person.volume, 'muted': person.muted},
+            if (person.volume != 1 || person.muted || person.screenVolume != 1)
+              person.userId: {'volume': person.volume, 'muted': person.muted, 'screen': person.screenVolume},
         }),
       ),
     );

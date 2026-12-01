@@ -3344,7 +3344,9 @@ async fn a_screen_is_shared_beside_the_camera() {
     })
     .await
     .expect("bob sees the green screen");
+    assert!(call_b.hearing_screen(&screen.identity), "its sound is heard while it's watched");
     drop(watching);
+    assert!(!call_b.hearing_screen(&screen.identity), "and not once nobody watches");
 
     call_a.stop_screen().await;
     assert!(!call_a.sharing_screen() && call_a.sending_camera());

@@ -184,16 +184,25 @@ class VoiceMemberRow extends StatelessWidget {
   }
 }
 
-/// Someone's volume for us, 0–200%, and muting them, at [position].
+/// Someone's volume for us, 0–200%, and muting them, at [position]; with
+/// their screen's sound's volume while they share one.
 void showPersonVolume(BuildContext context, Voice voice, String userId, Offset position) =>
     showContextMenu(context, position, [PersonVolumeMenu(voice: voice, userId: userId)]);
 
-/// The volume slider and mute, as a menu's contents.
+/// Just the volume of [userId]'s screen's sound, as Discord's stream volume
+/// on a stream: from their screen's tile.
+void showStreamVolume(BuildContext context, Voice voice, String userId, Offset position) =>
+    showContextMenu(context, position, [PersonVolumeMenu(voice: voice, userId: userId, streamOnly: true)]);
+
+/// The volume sliders and mute, as a menu's contents.
 class PersonVolumeMenu extends StatelessWidget {
-  const PersonVolumeMenu({super.key, required this.voice, required this.userId});
+  const PersonVolumeMenu({super.key, required this.voice, required this.userId, this.streamOnly = false});
 
   final Voice voice;
   final String userId;
+
+  /// Only their screen's sound's volume.
+  final bool streamOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -202,61 +211,71 @@ class PersonVolumeMenu extends StatelessWidget {
       listenable: voice,
       builder: (context, _) {
         final person = voice.person(userId);
+        final sharing = voice.videos.any((v) => v.screen && v.userId == userId);
+        Widget slider(String title, double value, ValueChanged<double> onChanged) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: TextStyle(color: c.textMuted, fontSize: 12, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  Text(
+                    '${(value * 100).round()}%',
+                    style: TextStyle(color: c.text, fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+            ),
+            Slider(
+              value: value,
+              max: 2,
+              divisions: 40,
+              label: '${(value * 100).round()}%',
+              semanticFormatterCallback: (v) => '$title ${(v * 100).round()}%',
+              onChanged: onChanged,
+            ),
+          ],
+        );
+        Widget item(String label, VoidCallback onPressed, {Widget? trailing}) => MenuItemButton(
+          closeOnActivate: false,
+          onPressed: onPressed,
+          trailingIcon: trailing,
+          style: MenuItemButton.styleFrom(minimumSize: const Size(200, 36)),
+          child: Text(
+            label,
+            style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+          ),
+        );
+        final stream = slider('Stream volume', person.screenVolume, (v) => voice.setPerson(userId, screenVolume: v));
         return SizedBox(
           width: 240,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'User volume',
-                        style: TextStyle(color: c.textMuted, fontSize: 12, fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                    Text(
-                      '${(person.volume * 100).round()}%',
-                      style: TextStyle(color: c.text, fontSize: 12, fontWeight: FontWeight.w600),
-                    ),
-                  ],
-                ),
-              ),
-              Slider(
-                value: person.volume,
-                max: 2,
-                divisions: 40,
-                label: '${(person.volume * 100).round()}%',
-                semanticFormatterCallback: (v) => '${(v * 100).round()}%',
-                onChanged: (v) => voice.setPerson(userId, volume: v),
-              ),
-              MenuItemButton(
-                closeOnActivate: false,
-                onPressed: () => voice.setPerson(userId, muted: !person.muted),
-                trailingIcon: Icon(
-                  person.muted ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
-                  size: 18,
-                  color: person.muted ? c.accent : c.textMuted,
-                ),
-                style: MenuItemButton.styleFrom(minimumSize: const Size(200, 36)),
-                child: Text(
+              if (!streamOnly) ...[
+                slider('User volume', person.volume, (v) => voice.setPerson(userId, volume: v)),
+                item(
                   'Mute',
-                  style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
-                ),
-              ),
-              if (person.volume != 1)
-                MenuItemButton(
-                  closeOnActivate: false,
-                  onPressed: () => voice.setPerson(userId, volume: 1),
-                  style: MenuItemButton.styleFrom(minimumSize: const Size(200, 36)),
-                  child: Text(
-                    'Reset volume',
-                    style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+                  () => voice.setPerson(userId, muted: !person.muted),
+                  trailing: Icon(
+                    person.muted ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                    size: 18,
+                    color: person.muted ? c.accent : c.textMuted,
                   ),
                 ),
+                if (person.volume != 1) item('Reset volume', () => voice.setPerson(userId, volume: 1)),
+              ],
+              if (streamOnly || sharing) stream,
+              if ((streamOnly || sharing) && person.screenVolume != 1)
+                item('Reset stream volume', () => voice.setPerson(userId, screenVolume: 1)),
             ],
           ),
         );

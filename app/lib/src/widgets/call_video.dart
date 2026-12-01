@@ -12,6 +12,7 @@ import 'avatar.dart' show displayName;
 import '../rust/api/calls.dart';
 import '../theme.dart';
 import '../voice.dart';
+import 'voice_widgets.dart' show showStreamVolume;
 
 /// A texture for video, from the platform ("miscord/video"). [view] is
 /// what the core draws into; [key] gives it back.
@@ -245,6 +246,13 @@ class _CallVideosState extends State<CallVideos> {
       button: true,
       child: GestureDetector(
         onTap: onTap,
+        // Someone else's screen: its sound's volume, as Discord's stream volume.
+        onSecondaryTapUp: own || !video.screen
+            ? null
+            : (details) => showStreamVolume(context, widget.voice, userId, details.globalPosition),
+        onLongPressStart: own || !video.screen
+            ? null
+            : (details) => showStreamVolume(context, widget.voice, userId, details.globalPosition),
         child: Container(
           clipBehavior: Clip.antiAlias,
           decoration: ShapeDecoration(

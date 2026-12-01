@@ -13,6 +13,7 @@ use livekit::webrtc::video_stream::native::NativeVideoStream;
 use tokio::sync::broadcast;
 use tokio::task::JoinHandle;
 
+use crate::audio::WatchedScreens;
 use crate::calls::{Call, is_listener};
 
 /// A decoded frame: RGBA, 4 bytes a pixel, rows one after the other.
@@ -67,22 +68,26 @@ pub struct Video {
 }
 
 /// How many watch each video, by track; the others are turned off at the
-/// server so they cost nothing.
+/// server so they cost nothing. Whose screens are among them, for the mixer
+/// to play their sound.
 #[derive(Default, Clone)]
-pub(crate) struct Watched(Arc<Mutex<HashMap<String, usize>>>);
+pub(crate) struct Watched {
+    tracks: Arc<Mutex<HashMap<String, usize>>>,
+    pub(crate) screens: WatchedScreens,
+}
 
 impl Watched {
     fn is_watched(&self, sid: &str) -> bool {
-        self.0.lock().unwrap().get(sid).is_some_and(|n| *n > 0)
+        self.tracks.lock().unwrap().get(sid).is_some_and(|n| *n > 0)
     }
 
     fn add(&self, sid: &str) {
-        *self.0.lock().unwrap().entry(sid.to_owned()).or_default() += 1;
+        *self.tracks.lock().unwrap().entry(sid.to_owned()).or_default() += 1;
     }
 
     /// One fewer watching; true when nobody is left.
     fn remove(&self, sid: &str) -> bool {
-        let mut watched = self.0.lock().unwrap();
+        let mut watched = self.tracks.lock().unwrap();
         let left = watched.get_mut(sid).map(|n| {
             *n = n.saturating_sub(1);
             *n
@@ -106,12 +111,17 @@ pub struct Watching {
     sid: String,
     watched: Watched,
     publication: Arc<Mutex<Option<RemoteTrackPublication>>>,
+    /// Whose screen it is, once found, when it's a screen.
+    screen_of: Arc<Mutex<Option<String>>>,
     task: JoinHandle<()>,
 }
 
 impl Drop for Watching {
     fn drop(&mut self) {
         self.task.abort();
+        if let Some(participant) = self.screen_of.lock().unwrap().take() {
+            self.watched.screens.remove(&participant);
+        }
         if self.watched.remove(&self.sid)
             && let Some(publication) = self.publication.lock().unwrap().as_ref()
         {
@@ -121,6 +131,11 @@ impl Drop for Watching {
 }
 
 impl Call {
+    /// Whether `participant`'s screen is watched, so its sound is heard.
+    pub fn hearing_screen(&self, participant: &str) -> bool {
+        self.watched.screens.contains(participant)
+    }
+
     /// The cameras and screens shared in the call now, but for muted ones.
     pub fn videos(&self) -> Vec<Video> {
         let mut videos: Vec<Video> = self
@@ -151,18 +166,31 @@ impl Call {
         watched.add(track_sid);
         let publication = Arc::new(Mutex::new(None));
         let found = publication.clone();
+        let screen_of = Arc::new(Mutex::new(None));
+        let screen_found = screen_of.clone();
+        let screens = watched.screens.clone();
+        // A screen's sound is heard from when it's found until it's no longer watched.
+        let hear = move |participant: &str, publication: &RemoteTrackPublication| {
+            if publication.source() == TrackSource::Screenshare {
+                screens.add(participant);
+                *screen_found.lock().unwrap() = Some(participant.to_owned());
+            }
+        };
         let mut events = self.events();
         let livekit_participants = self.livekit().remote_participants();
         let sid = track_sid.to_owned();
         let task = tokio::spawn(async move {
             let lookup = |participants: &HashMap<_, livekit::prelude::RemoteParticipant>| {
-                participants
-                    .values()
-                    .flat_map(|p| p.track_publications().into_values())
-                    .find(|t| t.sid().to_string() == sid)
+                participants.values().find_map(|p| {
+                    let found = p.track_publications().into_values().find(|t| t.sid().to_string() == sid)?;
+                    Some((p.identity().0, found))
+                })
             };
             let mut track: Option<RemoteVideoTrack> = None;
-            if let Some(publication) = lookup(&livekit_participants) {
+            let mut heard = false;
+            if let Some((participant, publication)) = lookup(&livekit_participants) {
+                hear(&participant, &publication);
+                heard = true;
                 publication.set_enabled(true);
                 if let Some(RemoteTrack::Video(t)) = publication.track() {
                     track = Some(t);
@@ -172,9 +200,14 @@ impl Call {
             // Not subscribed yet: wait for it.
             while track.is_none() {
                 match events.recv().await {
-                    Ok(RoomEvent::TrackSubscribed { track: RemoteTrack::Video(t), publication, .. })
-                        if publication.sid().to_string() == sid =>
-                    {
+                    Ok(RoomEvent::TrackSubscribed {
+                        track: RemoteTrack::Video(t),
+                        publication,
+                        participant,
+                    }) if publication.sid().to_string() == sid => {
+                        if !heard {
+                            hear(&participant.identity().0, &publication);
+                        }
                         publication.set_enabled(true);
                         *found.lock().unwrap() = Some(publication);
                         track = Some(t);
@@ -188,6 +221,12 @@ impl Call {
                 on_frame(to_rgba(&frame));
             }
         });
-        Watching { sid: track_sid.to_owned(), watched, publication, task }
+        Watching {
+            sid: track_sid.to_owned(),
+            watched,
+            publication,
+            screen_of,
+            task,
+        }
     }
 }

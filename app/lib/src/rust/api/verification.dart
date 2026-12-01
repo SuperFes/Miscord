@@ -49,7 +49,10 @@ class NewSession {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is NewSession && runtimeType == other.runtimeType && deviceId == other.deviceId && name == other.name;
+      other is NewSession &&
+          runtimeType == other.runtimeType &&
+          deviceId == other.deviceId &&
+          name == other.name;
 }
 
 /// One of the seven emoji to compare.
@@ -67,7 +70,10 @@ class VerificationEmoji {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is VerificationEmoji && runtimeType == other.runtimeType && symbol == other.symbol && name == other.name;
+      other is VerificationEmoji &&
+          runtimeType == other.runtimeType &&
+          symbol == other.symbol &&
+          name == other.name;
 }
 
 @freezed
@@ -84,12 +90,14 @@ sealed class VerificationStep with _$VerificationStep {
   const factory VerificationStep.ready() = VerificationStep_Ready;
 
   /// Compare these with the other side's.
-  const factory VerificationStep.emojis(List<VerificationEmoji> field0) = VerificationStep_Emojis;
+  const factory VerificationStep.emojis(List<VerificationEmoji> field0) =
+      VerificationStep_Emojis;
 
   /// We said they match; waiting for the other side.
   const factory VerificationStep.confirmed() = VerificationStep_Confirmed;
   const factory VerificationStep.done() = VerificationStep_Done;
 
   /// Ended without verifying, and why.
-  const factory VerificationStep.cancelled(String field0) = VerificationStep_Cancelled;
+  const factory VerificationStep.cancelled(String field0) =
+      VerificationStep_Cancelled;
 }

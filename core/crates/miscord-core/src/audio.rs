@@ -14,6 +14,7 @@
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 
 use livekit::webrtc::native::apm::AudioProcessingModule;
 use nnnoiseless::DenoiseState;
@@ -267,6 +268,8 @@ type Queue = VecDeque<i16>;
 struct Person {
     gain: f32,
     muted: bool,
+    /// Their screen's sound, apart from their voice, as Discord's stream volume.
+    screen_gain: f32,
 }
 
 impl Default for Person {
@@ -274,7 +277,47 @@ impl Default for Person {
         Self {
             gain: 1.0,
             muted: false,
+            screen_gain: 1.0,
         }
+    }
+}
+
+/// What a screen's sound is queued under: its participant's, marked.
+const SCREEN: &str = "#screen";
+
+/// The participant whose screen's sound `queue` is, if it is one.
+pub fn screen_of(queue: &str) -> Option<&str> {
+    queue.strip_suffix(SCREEN)
+}
+
+/// The queue a participant's screen's sound goes in.
+pub fn screen_queue(participant: &str) -> String {
+    format!("{participant}{SCREEN}")
+}
+
+/// Whose screens are being watched, by participant, and by how many views:
+/// their sound is only heard then, as Discord plays a stream's sound only
+/// to those watching it.
+#[derive(Debug, Default, Clone)]
+pub struct WatchedScreens(Arc<Mutex<HashMap<String, usize>>>);
+
+impl WatchedScreens {
+    pub fn add(&self, participant: &str) {
+        *self.0.lock().unwrap().entry(participant.to_owned()).or_default() += 1;
+    }
+
+    pub fn remove(&self, participant: &str) {
+        let mut watched = self.0.lock().unwrap();
+        if let Some(n) = watched.get_mut(participant) {
+            *n -= 1;
+            if *n == 0 {
+                watched.remove(participant);
+            }
+        }
+    }
+
+    pub fn contains(&self, participant: &str) -> bool {
+        self.0.lock().unwrap().contains_key(participant)
     }
 }
 
@@ -422,6 +465,8 @@ pub struct Mixer {
     pub volume: f32,
     /// Deafened: nothing is played.
     pub deafened: bool,
+    /// Whose screens are watched; others' screens' sound isn't played.
+    pub screens: WatchedScreens,
 }
 
 impl Default for Mixer {
@@ -436,6 +481,7 @@ impl Default for Mixer {
             sounds: true,
             volume: 1.0,
             deafened: false,
+            screens: WatchedScreens::default(),
         }
     }
 }
@@ -452,6 +498,11 @@ impl Mixer {
     /// How loud `user` plays, 0 to 2, on every device of theirs.
     pub fn set_gain(&mut self, user: &str, gain: f32) {
         self.people.entry(user.to_owned()).or_default().gain = gain.clamp(0.0, 2.0);
+    }
+
+    /// How loud `user`'s screen's sound plays, 0 to 2, while it's watched.
+    pub fn set_screen_gain(&mut self, user: &str, gain: f32) {
+        self.people.entry(user.to_owned()).or_default().screen_gain = gain.clamp(0.0, 2.0);
     }
 
     /// Mutes `user` for us alone.
@@ -488,6 +539,9 @@ impl Mixer {
     /// frame, sample by sample, from whether one is talking in it.
     fn ducking(&mut self) -> [f32; FRAME] {
         let talking = self.queues.iter().any(|(who, queue)| {
+            if screen_of(who).is_some() {
+                return false;
+            }
             let user = user_of(who);
             let heard = self.people.get(user).is_none_or(|p| !p.muted && p.gain > 0.0);
             self.priority.contains(user) && heard && {
@@ -520,7 +574,13 @@ impl Mixer {
             let user = user_of(who);
             let person = self.people.get(user).copied().unwrap_or_default();
             let take = queue.len().min(FRAME);
-            let gain = if person.muted { 0.0 } else { person.gain };
+            // Their screen's sound is its own, and goes, unheard, while nobody watches it.
+            let gain = match screen_of(who) {
+                Some(participant) if self.screens.contains(participant) => person.screen_gain,
+                Some(_) => 0.0,
+                None if person.muted => 0.0,
+                None => person.gain,
+            };
             let ducked = !self.priority.contains(user);
             for (i, s) in queue.drain(..take).enumerate() {
                 sum[i] += f32::from(s) * gain * if ducked { ducks[i] } else { 1.0 };
@@ -683,6 +743,30 @@ mod tests {
         mixer.deafened = true;
         mixer.push("@b:x:D", &[2_000; FRAME]);
         assert_eq!(mixer.mix()[0], 0);
+    }
+
+    #[test]
+    fn a_screens_sound_is_heard_only_while_watched_at_its_own_volume() {
+        let mut mixer = Mixer::default();
+        let frame = |mixer: &mut Mixer| {
+            mixer.push("@a:x:D", &[1_000; FRAME]);
+            mixer.push(&screen_queue("@a:x:D"), &[2_000; FRAME]);
+            mixer.mix()[0]
+        };
+        assert_eq!(frame(&mut mixer), 1_000, "not watched: their voice alone");
+        mixer.screens.add("@a:x:D");
+        assert_eq!(frame(&mut mixer), 3_000);
+        mixer.set_screen_gain("@a:x", 0.5);
+        mixer.set_gain("@a:x", 2.0);
+        assert_eq!(frame(&mut mixer), 3_000, "each at its own volume");
+        mixer.set_muted("@a:x", true);
+        assert_eq!(frame(&mut mixer), 1_000, "muting their voice leaves their screen");
+        mixer.screens.add("@a:x:D");
+        mixer.screens.remove("@a:x:D");
+        assert_eq!(frame(&mut mixer), 1_000, "still watched in another view");
+        mixer.screens.remove("@a:x:D");
+        assert_eq!(frame(&mut mixer), 0);
+        assert!(mixer.queues[&screen_queue("@a:x:D")].is_empty(), "unwatched, it doesn't pile up");
     }
 
     #[test]

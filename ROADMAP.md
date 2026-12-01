@@ -657,7 +657,10 @@ Element Call's in the same rooms, encryption included.
         through PulseAudio / PipeWire, so the call is never sent back;
         sent as the screen's own sound, played apart from the voice
     - [ ] Android (AudioPlaybackCapture, with MediaProjection)
-    - [ ] Its own volume, and only heard while watching, as Discord's
+    - [x] Its own volume, and only heard while watching, as Discord's:
+          Stream volume from the screen's tile (right-click or long-press)
+          and in the person's volume menu while they share, remembered
+          per person; the sound plays only while their screen is shown
 - [x] **Calls in DMs**: 1:1 and group calls, ringing (MatrixRTC call
       notifications), call buttons in the DM header
   - [x] Ringing: MSC4075 out and in, an incoming-call card over every
@@ -821,6 +824,18 @@ config in room state), which a Miscord homeserver would ship.
       "already there"; and an "Add to server" flow for bots (invite, raise
       to the level it needs, open its settings widget), with bots
       publishing their `/` commands for the composer to suggest
+  - [ ] First, a parity survey: go through Discord (and Revolt, Guilded,
+        Slack, TeamSpeak) feature by feature and list where Matrix acts
+        oddly or falls short (history for newcomers below; also the
+        likes of key loss and "unable to decrypt", slow joins of big
+        rooms, no server-side read-only or slow mode, invites per room
+        rather than per server, no per-channel permission overrides, no
+        message search on the server in encrypted rooms, bans not
+        reaching every room of a space, presence cost). For each: fix it
+        in the box's configuration, a module or bot, Miscord itself, or
+        by extending the protocol ourselves (an MSC of our own, with a
+        `com.miscord.*` field meanwhile), so a Miscord server feels as
+        complete as Discord's
   - [ ] Channel history for newcomers: whoever joins a server, whenever,
         reads back through what's been said. Channels say so in their
         history visibility (`shared`, or `world_readable` to read before

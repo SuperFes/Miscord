@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart' show PointerDeviceKind, kSecondaryButton;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/rust/api/calls.dart';
@@ -63,6 +64,9 @@ class _Backend extends Fake implements VoiceBackend {
 
   @override
   Future<void> setScreen(bool on) async => log.add('share screen $on');
+
+  @override
+  void setPerson(PersonVolume person) => log.add('person ${person.userId} screen ${person.screenVolume}');
 
   @override
   Future<void> listenTo(List<String> roomIds) async {}
@@ -167,6 +171,56 @@ void main() {
     expect(find.byType(CallVideoView), findsNothing);
     expect(backend.log, contains('hide 1'));
     expect(textures.log, contains('dispose 1'));
+  });
+
+  testWidgets('someone\'s screen has its own volume, from its tile', (tester) async {
+    final backend = _Backend();
+    final voice = Voice(backend, ownId: '@me:x');
+    addTearDown(voice.dispose);
+    voice.join('!voice');
+    backend.state.add(_call([_camera, _screen]));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: SizedBox(
+            width: 800,
+            child: ListenableBuilder(
+              listenable: voice,
+              builder: (context, _) => CallVideos(voice: voice, textures: _Textures()),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    // A camera has no sound of its own to turn.
+    await tester.tap(find.byKey(const ValueKey('TR_cam')), buttons: kSecondaryButton, kind: PointerDeviceKind.mouse);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Stream volume'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('TR_screen')), buttons: kSecondaryButton, kind: PointerDeviceKind.mouse);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Stream volume'), findsOneWidget);
+    expect(find.text('User volume'), findsNothing, reason: 'only the stream\'s');
+    expect(find.text('100%'), findsOneWidget);
+    final slider = find.byType(Slider);
+    await tester.tapAt(
+      tester.getTopLeft(slider) + Offset(tester.getSize(slider).width / 4, tester.getSize(slider).height / 2),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(backend.log.last, startsWith('person @bo:x screen 0.'));
+    expect(voice.person('@bo:x').screenVolume, lessThan(1));
+    expect(find.text('Reset stream volume'), findsOneWidget);
+    await tester.tap(find.text('Reset stream volume'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(voice.person('@bo:x').screenVolume, 1);
   });
 
   testWidgets('our own camera is a tile of its own, mirrored, while it\'s on', (tester) async {

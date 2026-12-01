@@ -114,6 +114,8 @@ pub struct PersonVolume {
     pub volume: f32,
     /// Muted for us alone.
     pub muted: bool,
+    /// Their screen's sound, 0 to 2, heard while their screen is watched.
+    pub screen_volume: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -363,6 +365,7 @@ async fn start_audio(
         for person in people.values() {
             mixer.set_gain(&person.user_id, person.volume);
             mixer.set_muted(&person.user_id, person.muted);
+            mixer.set_screen_gain(&person.user_id, person.screen_volume);
         }
     }
     Ok(audio)
@@ -801,6 +804,7 @@ impl MiscordClient {
                 let mut mixer = audio.mixer.lock().unwrap();
                 mixer.set_gain(&person.user_id, person.volume);
                 mixer.set_muted(&person.user_id, person.muted);
+                mixer.set_screen_gain(&person.user_id, person.screen_volume);
             }
             active.people.insert(person.user_id.clone(), person);
         }

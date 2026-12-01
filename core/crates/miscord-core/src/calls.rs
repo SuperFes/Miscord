@@ -1241,7 +1241,9 @@ impl CallAudio {
 
         use crate::audio::{Cue, FRAME, InputProcessor, Level, Mixer, RATE, Webrtc};
 
-        let mixer = Arc::new(Mutex::new(Mixer::default()));
+        let mut mixer = Mixer::default();
+        mixer.screens = call.watched.screens.clone();
+        let mixer = Arc::new(Mutex::new(mixer));
         // Hears the speakers to take them back out of the microphone.
         let webrtc = Arc::new(Mutex::new(Webrtc::default()));
         let input_settings = Arc::new(Mutex::new(settings));
@@ -1321,7 +1323,7 @@ impl CallAudio {
         // In: every audio track into the mixer, under its participant; a
         // screen's sound apart from their voice, under the same person.
         let queue_of = |who: &str, source: TrackSource| match source {
-            TrackSource::ScreenshareAudio => format!("{who}#screen"),
+            TrackSource::ScreenshareAudio => crate::audio::screen_queue(who),
             _ => who.to_owned(),
         };
         let mut events = call.events();
