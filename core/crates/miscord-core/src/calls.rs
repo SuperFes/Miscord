@@ -155,6 +155,14 @@ pub fn is_listener(identity: &str) -> bool {
     identity.ends_with(LISTENING)
 }
 
+/// The chime for `identity` connecting to the call or leaving it: none for
+/// a Miscord listening for who speaks, as any does with the call's channel
+/// on screen, since nobody joined.
+fn chime(identity: &str, connected: bool) -> Option<crate::audio::Cue> {
+    use crate::audio::Cue;
+    (!is_listener(identity)).then_some(if connected { Cue::Joined } else { Cue::Left })
+}
+
 /// Watching a call we're not in for who's speaking, as Discord's sidebar
 /// shows for every call. It's connected to the call's media without a
 /// membership and publishes nothing. LiveKit only gauges how loud someone
@@ -1315,7 +1323,7 @@ impl CallAudio {
         use livekit::webrtc::audio_source::{AudioSourceOptions, RtcAudioSource};
         use livekit::webrtc::audio_stream::native::NativeAudioStream;
 
-        use crate::audio::{Cue, FRAME, InputProcessor, Level, Mixer, RATE, Webrtc};
+        use crate::audio::{FRAME, InputProcessor, Level, Mixer, RATE, Webrtc};
 
         let mut mixer = Mixer::default();
         mixer.screens = call.watched.screens.clone();
@@ -1434,8 +1442,16 @@ impl CallAudio {
                         let who = queue_of(&participant.identity().0, publication.source());
                         listening.push(listen(track, who, incoming.clone()));
                     }
-                    Ok(RoomEvent::ParticipantConnected(_)) => incoming.lock().unwrap().cue(Cue::Joined),
-                    Ok(RoomEvent::ParticipantDisconnected(_)) => incoming.lock().unwrap().cue(Cue::Left),
+                    Ok(RoomEvent::ParticipantConnected(p)) => {
+                        if let Some(cue) = chime(&p.identity().0, true) {
+                            incoming.lock().unwrap().cue(cue);
+                        }
+                    }
+                    Ok(RoomEvent::ParticipantDisconnected(p)) => {
+                        if let Some(cue) = chime(&p.identity().0, false) {
+                            incoming.lock().unwrap().cue(cue);
+                        }
+                    }
                     Ok(_) | Err(broadcast::error::RecvError::Lagged(_)) => {}
                     Err(broadcast::error::RecvError::Closed) => break,
                 }
@@ -1536,5 +1552,15 @@ mod tests {
         super::tls();
         // What LiveKit's websocket does first, which panicked without one.
         let _ = rustls::ClientConfig::builder();
+    }
+
+    #[test]
+    fn a_miscord_listening_for_speakers_makes_no_chime() {
+        use crate::audio::Cue;
+        let listener = format!("@me:x:PHONE{}", super::LISTENING);
+        assert_eq!(super::chime(&listener, true), None, "a phone opening with the call on screen");
+        assert_eq!(super::chime(&listener, false), None);
+        assert_eq!(super::chime("@friend:x:LAPTOP", true), Some(Cue::Joined));
+        assert_eq!(super::chime("@friend:x:LAPTOP", false), Some(Cue::Left));
     }
 }
