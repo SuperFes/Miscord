@@ -309,31 +309,100 @@ pub enum EntryDiff {
     Reset { values: Vec<TimelineEntry> },
 }
 
-fn entries(items: impl IntoIterator<Item = Arc<TimelineItem>>, me: &UserId) -> Vec<TimelineEntry> {
-    items.into_iter().map(|i| entry(&i, me)).collect()
+fn entries(items: impl IntoIterator<Item = Arc<TimelineItem>>, me: &UserId, late: Option<&LateEdits>) -> Vec<TimelineEntry> {
+    items.into_iter().map(|i| entry_with(&i, me, late)).collect()
 }
 
-fn diff(diff: VectorDiff<Arc<TimelineItem>>, me: &UserId) -> EntryDiff {
+fn diff(diff: VectorDiff<Arc<TimelineItem>>, me: &UserId, late: Option<&LateEdits>) -> EntryDiff {
+    let entry = |value: &TimelineItem| entry_with(value, me, late);
     match diff {
-        VectorDiff::Append { values } => EntryDiff::Append { values: entries(values, me) },
+        VectorDiff::Append { values } => EntryDiff::Append { values: entries(values, me, late) },
         VectorDiff::Clear => EntryDiff::Clear,
-        VectorDiff::PushFront { value } => EntryDiff::PushFront { value: entry(&value, me) },
-        VectorDiff::PushBack { value } => EntryDiff::PushBack { value: entry(&value, me) },
+        VectorDiff::PushFront { value } => EntryDiff::PushFront { value: entry(&value) },
+        VectorDiff::PushBack { value } => EntryDiff::PushBack { value: entry(&value) },
         VectorDiff::PopFront => EntryDiff::PopFront,
         VectorDiff::PopBack => EntryDiff::PopBack,
-        VectorDiff::Insert { index, value } => EntryDiff::Insert { index: index as u32, value: entry(&value, me) },
-        VectorDiff::Set { index, value } => EntryDiff::Set { index: index as u32, value: entry(&value, me) },
+        VectorDiff::Insert { index, value } => EntryDiff::Insert { index: index as u32, value: entry(&value) },
+        VectorDiff::Set { index, value } => EntryDiff::Set { index: index as u32, value: entry(&value) },
         VectorDiff::Remove { index } => EntryDiff::Remove { index: index as u32 },
         VectorDiff::Truncate { length } => EntryDiff::Truncate { length: length as u32 },
-        VectorDiff::Reset { values } => EntryDiff::Reset { values: entries(values, me) },
+        VectorDiff::Reset { values } => EntryDiff::Reset { values: entries(values, me, late) },
+    }
+}
+
+/// An edit that came by sync to a timeline opened around an older
+/// message: the newest of a message's, by when it was sent.
+struct LateEdit {
+    ts: u64,
+    sender: OwnedUserId,
+    msgtype: MessageType,
+}
+
+/// Edits a timeline opened around an older message hears of but doesn't
+/// hold: new events don't join it, and matrix-sdk-ui (0.20) then shows an
+/// older edit it does hold, as a message's first, over the newer one. Here
+/// they're kept, and the newest shown where it's newer than the SDK's.
+struct LateEdits {
+    edits: std::sync::Mutex<std::collections::HashMap<OwnedEventId, LateEdit>>,
+    /// The message an edit came for.
+    changed: tokio::sync::broadcast::Sender<OwnedEventId>,
+}
+
+impl LateEdits {
+    fn new() -> Self {
+        Self { edits: Default::default(), changed: tokio::sync::broadcast::channel(64).0 }
+    }
+
+    /// Notes `event` if it's an edit newer than any we have of its message.
+    fn note(&self, event: &matrix_sdk::deserialized_responses::TimelineEvent) {
+        use matrix_sdk::ruma::events::room::message::Relation;
+        use matrix_sdk::ruma::events::{AnySyncMessageLikeEvent, SyncMessageLikeEvent};
+
+        let Ok(AnySyncTimelineEvent::MessageLike(AnySyncMessageLikeEvent::RoomMessage(SyncMessageLikeEvent::Original(m)))) =
+            event.raw().deserialize()
+        else {
+            return;
+        };
+        let Some(Relation::Replacement(r)) = m.content.relates_to else { return };
+        let ts: u64 = m.origin_server_ts.0.into();
+        {
+            let mut edits = self.edits.lock().unwrap();
+            if edits.get(&r.event_id).is_some_and(|e| e.ts >= ts) {
+                return;
+            }
+            edits.insert(r.event_id.clone(), LateEdit { ts, sender: m.sender, msgtype: r.new_content.msgtype });
+        }
+        let _ = self.changed.send(r.event_id);
+    }
+
+    /// What `event` says, if we have an edit of it newer than the SDK shows.
+    fn newer(&self, event: &EventTimelineItem) -> Option<EntryContent> {
+        let id = event.event_id()?;
+        let edits = self.edits.lock().unwrap();
+        let edit = edits.get(id).filter(|e| e.sender == event.sender())?;
+        let shown: u64 = event
+            .latest_edit_json()
+            .and_then(|raw| raw.get_field::<matrix_sdk::ruma::MilliSecondsSinceUnixEpoch>("origin_server_ts").ok().flatten())
+            .map_or(0, |ts| ts.0.into());
+        (edit.ts > shown).then(|| message_content(&edit.msgtype, true, false))
     }
 }
 
 /// `me` is the logged-in user, to mark our own reactions.
 pub fn entry(item: &TimelineItem, me: &UserId) -> TimelineEntry {
+    entry_with(item, me, None)
+}
+
+fn entry_with(item: &TimelineItem, me: &UserId, late: Option<&LateEdits>) -> TimelineEntry {
     match item.kind() {
         TimelineItemKind::Event(event) if is_hidden(event.content()) => TimelineEntry::Other,
-        TimelineItemKind::Event(event) => TimelineEntry::Event(Box::new(event_entry(event, me))),
+        TimelineItemKind::Event(event) => {
+            let mut entry = event_entry(event, me);
+            if let Some(content) = late.and_then(|l| l.newer(event)) {
+                entry.content = content;
+            }
+            TimelineEntry::Event(Box::new(entry))
+        }
         TimelineItemKind::Virtual(VirtualTimelineItem::DateDivider(ts)) => {
             TimelineEntry::DateDivider { timestamp_ms: ts.0.into() }
         }
@@ -506,6 +575,98 @@ struct MediaParts<'a> {
     animated: bool,
 }
 
+/// What a message of `msgtype` shows.
+fn message_content(msgtype: &MessageType, edited: bool, emoji_only: bool) -> EntryContent {
+    let text = |body: &str, formatted: Option<&matrix_sdk::ruma::events::room::message::FormattedBody>, emote, notice| {
+        EntryContent::Text {
+            body: body.to_owned(),
+            html: formatted.filter(|f| f.format == MessageFormat::Html).map(|f| f.body.clone()),
+            emote,
+            notice,
+            edited,
+            emoji_only,
+        }
+    };
+    let dims = |w: Option<_>, h: Option<_>| match (w, h) {
+        (Some(w), Some(h)) => Some((u32::try_from(w).unwrap_or(0), u32::try_from(h).unwrap_or(0))),
+        _ => None,
+    };
+    match msgtype {
+        MessageType::Text(t) => text(&t.body, t.formatted.as_ref(), false, false),
+        MessageType::Emote(t) => text(&t.body, t.formatted.as_ref(), true, false),
+        MessageType::Notice(t) => text(&t.body, t.formatted.as_ref(), false, true),
+        MessageType::Image(i) => media(
+            MediaKind::Image,
+            MediaParts {
+                filename: i.filename(),
+                caption: i.caption(),
+                caption_html: i.formatted_caption(),
+                source: &i.source,
+                bytes: i.info.as_ref().and_then(|i| i.size),
+                dims: i.info.as_ref().and_then(|i| dims(i.width, i.height)),
+                mimetype: i.info.as_ref().and_then(|i| i.mimetype.as_deref()),
+                duration: None,
+                thumbnail: i.info.as_ref().and_then(|i| i.thumbnail_source.as_ref()),
+                animated: i.info.as_ref().and_then(|i| i.is_animated) == Some(true),
+            },
+        ),
+        MessageType::Video(v) => media(
+            MediaKind::Video,
+            MediaParts {
+                filename: v.filename(),
+                caption: v.caption(),
+                caption_html: v.formatted_caption(),
+                source: &v.source,
+                bytes: v.info.as_ref().and_then(|i| i.size),
+                dims: v.info.as_ref().and_then(|i| dims(i.width, i.height)),
+                mimetype: v.info.as_ref().and_then(|i| i.mimetype.as_deref()),
+                duration: v.info.as_ref().and_then(|i| i.duration),
+                thumbnail: v.info.as_ref().and_then(|i| i.thumbnail_source.as_ref()),
+                animated: false,
+            },
+        ),
+        MessageType::Audio(a) => media(
+            MediaKind::Audio,
+            MediaParts {
+                filename: a.filename(),
+                caption: a.caption(),
+                caption_html: a.formatted_caption(),
+                source: &a.source,
+                bytes: a.info.as_ref().and_then(|i| i.size),
+                dims: None,
+                mimetype: a.info.as_ref().and_then(|i| i.mimetype.as_deref()),
+                duration: a.info.as_ref().and_then(|i| i.duration),
+                thumbnail: None,
+                animated: false,
+            },
+        ),
+        MessageType::File(f) => media(
+            MediaKind::File,
+            MediaParts {
+                filename: f.filename(),
+                caption: f.caption(),
+                caption_html: f.formatted_caption(),
+                source: &f.source,
+                bytes: f.info.as_ref().and_then(|i| i.size),
+                dims: None,
+                mimetype: f.info.as_ref().and_then(|i| i.mimetype.as_deref()),
+                duration: None,
+                thumbnail: f.info.as_ref().and_then(|i| i.thumbnail_source.as_ref()),
+                animated: false,
+            },
+        ),
+        other => EntryContent::Text {
+            body: other.body().to_owned(),
+            html: None,
+            emote: false,
+            notice: false,
+            edited,
+            emoji_only: false,
+        },
+    }
+}
+
+
 fn media(kind: MediaKind, m: MediaParts<'_>) -> EntryContent {
     EntryContent::Media {
         kind,
@@ -535,96 +696,7 @@ fn media(kind: MediaKind, m: MediaParts<'_>) -> EntryContent {
 fn content(content: &TimelineItemContent, emoji_only: bool, who: &str) -> EntryContent {
     match content {
         TimelineItemContent::MsgLike(m) => match &m.kind {
-            MsgLikeKind::Message(msg) => {
-                let edited = msg.is_edited();
-                let text = |body: &str, formatted: Option<&matrix_sdk::ruma::events::room::message::FormattedBody>, emote, notice| {
-                    EntryContent::Text {
-                        body: body.to_owned(),
-                        html: formatted.filter(|f| f.format == MessageFormat::Html).map(|f| f.body.clone()),
-                        emote,
-                        notice,
-                        edited,
-                        emoji_only,
-                    }
-                };
-                let dims = |w: Option<_>, h: Option<_>| match (w, h) {
-                    (Some(w), Some(h)) => Some((u32::try_from(w).unwrap_or(0), u32::try_from(h).unwrap_or(0))),
-                    _ => None,
-                };
-                match msg.msgtype() {
-                    MessageType::Text(t) => text(&t.body, t.formatted.as_ref(), false, false),
-                    MessageType::Emote(t) => text(&t.body, t.formatted.as_ref(), true, false),
-                    MessageType::Notice(t) => text(&t.body, t.formatted.as_ref(), false, true),
-                    MessageType::Image(i) => media(
-                        MediaKind::Image,
-                        MediaParts {
-                            filename: i.filename(),
-                            caption: i.caption(),
-                            caption_html: i.formatted_caption(),
-                            source: &i.source,
-                            bytes: i.info.as_ref().and_then(|i| i.size),
-                            dims: i.info.as_ref().and_then(|i| dims(i.width, i.height)),
-                            mimetype: i.info.as_ref().and_then(|i| i.mimetype.as_deref()),
-                            duration: None,
-                            thumbnail: i.info.as_ref().and_then(|i| i.thumbnail_source.as_ref()),
-                            animated: i.info.as_ref().and_then(|i| i.is_animated) == Some(true),
-                        },
-                    ),
-                    MessageType::Video(v) => media(
-                        MediaKind::Video,
-                        MediaParts {
-                            filename: v.filename(),
-                            caption: v.caption(),
-                            caption_html: v.formatted_caption(),
-                            source: &v.source,
-                            bytes: v.info.as_ref().and_then(|i| i.size),
-                            dims: v.info.as_ref().and_then(|i| dims(i.width, i.height)),
-                            mimetype: v.info.as_ref().and_then(|i| i.mimetype.as_deref()),
-                            duration: v.info.as_ref().and_then(|i| i.duration),
-                            thumbnail: v.info.as_ref().and_then(|i| i.thumbnail_source.as_ref()),
-                            animated: false,
-                        },
-                    ),
-                    MessageType::Audio(a) => media(
-                        MediaKind::Audio,
-                        MediaParts {
-                            filename: a.filename(),
-                            caption: a.caption(),
-                            caption_html: a.formatted_caption(),
-                            source: &a.source,
-                            bytes: a.info.as_ref().and_then(|i| i.size),
-                            dims: None,
-                            mimetype: a.info.as_ref().and_then(|i| i.mimetype.as_deref()),
-                            duration: a.info.as_ref().and_then(|i| i.duration),
-                            thumbnail: None,
-                            animated: false,
-                        },
-                    ),
-                    MessageType::File(f) => media(
-                        MediaKind::File,
-                        MediaParts {
-                            filename: f.filename(),
-                            caption: f.caption(),
-                            caption_html: f.formatted_caption(),
-                            source: &f.source,
-                            bytes: f.info.as_ref().and_then(|i| i.size),
-                            dims: None,
-                            mimetype: f.info.as_ref().and_then(|i| i.mimetype.as_deref()),
-                            duration: None,
-                            thumbnail: f.info.as_ref().and_then(|i| i.thumbnail_source.as_ref()),
-                            animated: false,
-                        },
-                    ),
-                    other => EntryContent::Text {
-                        body: other.body().to_owned(),
-                        html: None,
-                        emote: false,
-                        notice: false,
-                        edited,
-                        emoji_only: false,
-                    },
-                }
-            }
+            MsgLikeKind::Message(msg) => message_content(msg.msgtype(), msg.is_edited(), emoji_only),
             MsgLikeKind::Sticker(s) => {
                 let c = s.content();
                 EntryContent::Sticker {
@@ -872,6 +944,55 @@ pub struct RoomTimeline {
     /// The last event a channel's read receipt went to, to skip repeats.
     last_read: std::sync::Mutex<Option<OwnedEventId>>,
     privacy: Arc<crate::privacy::Privacy>,
+    /// Opened around an older message: the edits it misses, and what
+    /// listens for them.
+    late: Option<(Arc<LateEdits>, AbortOnDrop)>,
+}
+
+/// Stops a task when dropped.
+struct AbortOnDrop(tokio::task::JoinHandle<()>);
+
+impl Drop for AbortOnDrop {
+    fn drop(&mut self) {
+        self.0.abort();
+    }
+}
+
+/// Listens to `room`'s events for the edits a timeline opened around an
+/// older message misses.
+async fn follow_late_edits(room: &Room) -> Result<(Arc<LateEdits>, AbortOnDrop)> {
+    use matrix_sdk::event_cache::RoomEventCacheUpdate;
+
+    let late = Arc::new(LateEdits::new());
+    let client = room.client();
+    let events = client.event_cache().ok_or_else(|| Error::Timeline("no event cache".into()))?;
+    let (cache, handles) = events.room(room.room_id()).await.map_err(|e| Error::Timeline(e.to_string()))?;
+    let (_, mut updates) = cache.subscribe().await.map_err(|e| Error::Timeline(e.to_string()))?;
+    let noting = late.clone();
+    let task = tokio::spawn(async move {
+        let _handles = handles;
+        loop {
+            match updates.recv().await {
+                Ok(RoomEventCacheUpdate::UpdateTimelineEvents(update)) => {
+                    for d in update.diffs {
+                        match d {
+                            VectorDiff::Append { values } | VectorDiff::Reset { values } => {
+                                values.iter().for_each(|e| noting.note(e))
+                            }
+                            VectorDiff::PushFront { value }
+                            | VectorDiff::PushBack { value }
+                            | VectorDiff::Insert { value, .. }
+                            | VectorDiff::Set { value, .. } => noting.note(&value),
+                            _ => {}
+                        }
+                    }
+                }
+                Ok(_) | Err(RecvError::Lagged(_)) => {}
+                Err(RecvError::Closed) => break,
+            }
+        }
+    });
+    Ok((late, AbortOnDrop(task)))
 }
 
 impl RoomTimeline {
@@ -896,7 +1017,9 @@ impl RoomTimeline {
             num_context_events: 40,
             thread_mode: TimelineEventFocusThreadMode::Automatic { hide_threaded_events: true },
         };
-        Self::build(room, kind, focus, None, true).await
+        let mut timeline = Self::build(room, kind, focus, None, true).await?;
+        timeline.late = Some(follow_late_edits(room).await?);
+        Ok(timeline)
     }
 
     /// The room's pinned messages, oldest first. Pinning and unpinning
@@ -925,6 +1048,7 @@ impl RoomTimeline {
             focused,
             last_read: std::sync::Mutex::new(None),
             privacy: Default::default(),
+            late: None,
         })
     }
 
@@ -937,10 +1061,46 @@ impl RoomTimeline {
 
     /// Current entries plus a stream of batched diffs.
     pub async fn subscribe(&self) -> (Vec<TimelineEntry>, impl Stream<Item = Vec<EntryDiff>> + use<>) {
+        enum Update {
+            Diffs(Vec<VectorDiff<Arc<TimelineItem>>>),
+            Edited(OwnedEventId),
+        }
         let (items, stream) = self.timeline.subscribe().await;
         let me = self.me.clone();
-        let stream = stream.map(move |diffs| diffs.into_iter().map(|d| diff(d, &me)).collect());
-        (entries(items, &self.me), stream)
+        let late = self.late.as_ref().map(|(l, _)| l.clone());
+        let first = entries(items.clone(), &me, late.as_deref());
+        // Edits to messages it has, as they come: the item it's at, again.
+        let edited = futures_util::stream::unfold(late.as_ref().map(|l| l.changed.subscribe()), |rx| async move {
+            let mut rx = rx?;
+            loop {
+                match rx.recv().await {
+                    Ok(id) => return Some((Update::Edited(id), Some(rx))),
+                    Err(RecvError::Lagged(_)) => continue,
+                    Err(RecvError::Closed) => return None,
+                }
+            }
+        });
+        let mut shown = items;
+        let stream = futures_util::stream::select(stream.map(Update::Diffs), edited)
+            .map(move |update| match update {
+                Update::Diffs(diffs) => diffs
+                    .into_iter()
+                    .map(|d| {
+                        if late.is_some() {
+                            d.clone().apply(&mut shown);
+                        }
+                        diff(d, &me, late.as_deref())
+                    })
+                    .collect(),
+                Update::Edited(id) => shown
+                    .iter()
+                    .position(|i| i.as_event().and_then(|e| e.event_id()) == Some(&id))
+                    .map(|index| EntryDiff::Set { index: index as u32, value: entry_with(&shown[index], &me, late.as_deref()) })
+                    .into_iter()
+                    .collect(),
+            })
+            .filter(|diffs: &Vec<EntryDiff>| std::future::ready(!diffs.is_empty()));
+        (first, Box::pin(stream))
     }
 
     /// The room's newest loaded event, in a thread or not.

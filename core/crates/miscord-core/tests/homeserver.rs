@@ -4445,6 +4445,138 @@ async fn a_channel_opened_up_shows_for_everyone_soon() {
     eprintln!("seen after {:?}", started.elapsed());
 }
 
+/// The ID of the message now saying `text`.
+fn original_id(entries: &[miscord_core::timeline::TimelineEntry], text: &str) -> String {
+    use miscord_core::timeline::{EntryContent, ItemId, TimelineEntry};
+    entries
+        .iter()
+        .find_map(|e| match e {
+            TimelineEntry::Event(e) => match (&e.content, &e.id) {
+                (EntryContent::Text { body, .. }, ItemId::Event(id)) if body == text => Some(id.clone()),
+                _ => None,
+            },
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("no message saying {text}"))
+}
+
+/// Applies a timeline's changes to `entries`, as the app does, until `f`
+/// holds.
+async fn follow(
+    stream: &mut (impl futures_util::Stream<Item = Vec<miscord_core::timeline::EntryDiff>> + Unpin),
+    entries: &mut Vec<miscord_core::timeline::TimelineEntry>,
+    case: &str,
+    what: &str,
+    f: &dyn Fn(&[miscord_core::timeline::TimelineEntry]) -> bool,
+) {
+    use futures_util::StreamExt;
+    use miscord_core::timeline::EntryDiff;
+
+    let followed = tokio::time::timeout(WAIT, async {
+        while !f(entries) {
+            for d in stream.next().await.expect("the timeline ended") {
+                match d {
+                    EntryDiff::Append { values } => entries.extend(values),
+                    EntryDiff::Clear => entries.clear(),
+                    EntryDiff::PushFront { value } => entries.insert(0, value),
+                    EntryDiff::PushBack { value } => entries.push(value),
+                    EntryDiff::PopFront => {
+                        entries.remove(0);
+                    }
+                    EntryDiff::PopBack => {
+                        entries.pop();
+                    }
+                    EntryDiff::Insert { index, value } => entries.insert(index as usize, value),
+                    EntryDiff::Set { index, value } => entries[index as usize] = value,
+                    EntryDiff::Remove { index } => {
+                        entries.remove(index as usize);
+                    }
+                    EntryDiff::Truncate { length } => entries.truncate(length as usize),
+                    EntryDiff::Reset { values } => *entries = values,
+                }
+            }
+        }
+    })
+    .await;
+    assert!(followed.is_ok(), "{case}: never showed {what}: {:?}", texts(entries));
+}
+
+/// Edits show in an open channel by themselves, ours and others', in
+/// rooms encrypted or not, under either kind of sync: followed as the app
+/// does, by the timeline's changes rather than reopening it.
+#[tokio::test(flavor = "multi_thread")]
+async fn edits_show_in_an_open_channel() {
+    for sliding in [true, false] {
+        for encrypted in [false, true] {
+            edits_show(sliding, encrypted).await;
+        }
+    }
+}
+
+async fn edits_show(sliding: bool, encrypted: bool) {
+    use matrix_sdk::ruma::events::room::encryption::RoomEncryptionEventContent;
+    use matrix_sdk::ruma::events::room::message::{ReplacementMetadata, RoomMessageEventContentWithoutRelation};
+    use miscord_core::timeline::{EntryContent, TimelineEntry, TimelineKind};
+
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "editor").await;
+    let friend = register(&hs, "reviser").await;
+    let me = owner.user_id().unwrap().to_owned();
+    let shared = create_room(&friend, "drafts", false, std::slice::from_ref(&me)).await;
+    owner.join_room_by_id(&shared).await.unwrap();
+    friend.sync_once(Default::default()).await.unwrap();
+    let room = friend.get_room(&shared).unwrap();
+    if encrypted {
+        room.send_state_event(RoomEncryptionEventContent::with_recommended_defaults()).await.unwrap();
+    }
+
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), sliding).await;
+    wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    friend.sync_once(Default::default()).await.unwrap();
+    let timeline = session.timeline(shared.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    let (mut entries, stream) = timeline.subscribe().await;
+    let mut stream = Box::pin(stream);
+    let case = format!("sliding {sliding}, encrypted {encrypted}");
+    // Theirs.
+    let original = room.send(RoomMessageEventContent::text_plain("their frist draft")).await.unwrap().response.event_id;
+    follow(&mut stream, &mut entries, &case, "their message", &|e| texts(e).contains(&"their frist draft")).await;
+    let fixed = RoomMessageEventContentWithoutRelation::text_plain("their first draft")
+        .make_replacement(ReplacementMetadata::new(original, None));
+    room.send(fixed).await.unwrap();
+    follow(&mut stream, &mut entries, &case, "their edit", &|e| texts(e).contains(&"their first draft")).await;
+
+    // Ours.
+    timeline.send(&Draft::from("my frist draft"), None).await.unwrap();
+    let sent = |e: &[TimelineEntry]| {
+        e.iter().find_map(|e| match e {
+            TimelineEntry::Event(e) if matches!(&e.content, EntryContent::Text { body, .. } if body == "my frist draft") => {
+                matches!(e.id, miscord_core::timeline::ItemId::Event(_)).then(|| e.id.clone())
+            }
+            _ => None,
+        })
+    };
+    follow(&mut stream, &mut entries, &case, "my message, sent", &|e| sent(e).is_some()).await;
+    timeline.edit(&sent(&entries).unwrap(), &Draft::from("my first draft")).await.unwrap();
+    follow(&mut stream, &mut entries, &case, "my edit", &|e| texts(e).contains(&"my first draft") && !texts(e).contains(&"my frist draft"))
+        .await;
+
+    // Opened at an older message, as by Jump: edits still show.
+    let (theirs, mine) = (original_id(&entries, "their first draft"), original_id(&entries, "my first draft"));
+    let focused = session.timeline_around(shared.as_str(), TimelineKind::Standalone, &theirs).await.unwrap();
+    let (mut entries, stream) = focused.subscribe().await;
+    let mut stream = Box::pin(stream);
+    let case = format!("{case}, focused");
+    follow(&mut stream, &mut entries, &case, "the messages", &|e| texts(e).contains(&"my first draft")).await;
+    let fixed = RoomMessageEventContentWithoutRelation::text_plain("their final draft")
+        .make_replacement(ReplacementMetadata::new(theirs.as_str().try_into().unwrap(), None));
+    room.send(fixed).await.unwrap();
+    follow(&mut stream, &mut entries, &case, "their edit", &|e| texts(e).contains(&"their final draft")).await;
+    focused.edit(&miscord_core::timeline::ItemId::Event(mine), &Draft::from("my final draft")).await.unwrap();
+    follow(&mut stream, &mut entries, &case, "my edit", &|e| texts(e).contains(&"my final draft")).await;
+    drop(stream);
+}
+
 /// Notifications for encrypted messages say what they say, the key waited
 /// for when it comes after the message, under either kind of sync.
 #[tokio::test(flavor = "multi_thread")]

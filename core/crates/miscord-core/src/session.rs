@@ -2658,6 +2658,11 @@ impl Session {
     pub async fn timeline_around(&self, room_id: &str, kind: TimelineKind, event_id: &str) -> Result<RoomTimeline> {
         let id = matrix_sdk::ruma::OwnedRoomId::try_from(room_id)?;
         let room = self.client.get_room(&id).ok_or_else(|| Error::UnknownRoom(room_id.to_owned()))?;
+        // As for the live timeline: its edits and reactions come with the
+        // room's messages, which only a subscription brings in full.
+        if let Some(Some(service)) = self.sliding.get() {
+            service.room_list_service().set_room_subscriptions(&[&id]).await;
+        }
         Ok(RoomTimeline::open_around(&room, kind, event_id).await?.with_privacy(self.privacy.clone()))
     }
 
