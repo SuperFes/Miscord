@@ -402,6 +402,41 @@ impl Hierarchy {
     }
 }
 
+/// Where servers' hierarchies are kept between runs: in the state store,
+/// encrypted as the rest of it is, so a server's channels we haven't
+/// joined show at once on starting while they're asked about again.
+const HIERARCHY_STORE_KEY: &[u8] = b"miscord.hierarchies";
+
+#[derive(serde::Serialize, serde::Deserialize)]
+struct StoredHierarchy {
+    signature: Vec<String>,
+    rooms: Vec<RoomSnapshot>,
+    complete: bool,
+    missing: bool,
+}
+
+/// Keeps `cache` for the next run.
+async fn save_hierarchies(client: &Client, cache: &Mutex<HashMap<String, Hierarchy>>) {
+    let stored: HashMap<String, StoredHierarchy> = cache
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|(id, h)| {
+            let stored = StoredHierarchy {
+                signature: h.signature.clone(),
+                rooms: h.rooms.clone(),
+                complete: h.complete,
+                missing: h.missing,
+            };
+            (id.clone(), stored)
+        })
+        .collect();
+    let Ok(bytes) = serde_json::to_vec(&stored) else { return };
+    if let Err(e) = client.state_store().set_custom_value(HIERARCHY_STORE_KEY, bytes).await {
+        warn!("couldn't keep servers' hierarchies: {e}");
+    }
+}
+
 /// Every room and category ID in a server, to notice when it changes.
 fn signature(server: &crate::model::spaces::Server) -> Vec<String> {
     let mut ids: Vec<String> = server
@@ -576,6 +611,7 @@ impl Session {
         let client = Self::build_client(&stored.homeserver, data_dir, store_passphrase, false).await?;
         client.restore_session(session).await?;
         let session = Self::new(client, data_dir);
+        session.load_hierarchies().await;
         session.refresh_servers().await;
         Ok(session)
     }
@@ -1040,6 +1076,33 @@ impl Session {
         }
     }
 
+    /// The hierarchies kept from the last run, as old as can be, so
+    /// they're shown at once and asked about again in the background.
+    async fn load_hierarchies(&self) {
+        let bytes = match self.client.state_store().get_custom_value(HIERARCHY_STORE_KEY).await {
+            Ok(Some(bytes)) => bytes,
+            Ok(None) => return,
+            Err(e) => return warn!("kept hierarchies unavailable: {e}"),
+        };
+        let stored: HashMap<String, StoredHierarchy> = match serde_json::from_slice(&bytes) {
+            Ok(stored) => stored,
+            Err(e) => return warn!("kept hierarchies unreadable: {e}"),
+        };
+        let long_ago = std::time::Instant::now().checked_sub(HIERARCHY_MAX_AGE).unwrap_or_else(std::time::Instant::now);
+        let mut cache = self.hierarchy.lock().unwrap();
+        for (space_id, h) in stored {
+            cache.entry(space_id).or_insert(Hierarchy {
+                signature: h.signature,
+                rooms: h.rooms,
+                complete: h.complete,
+                missing: h.missing,
+                fetched: long_ago,
+                tries: 0,
+                wanted: false,
+            });
+        }
+    }
+
     fn hierarchy_rooms(&self) -> Vec<RoomSnapshot> {
         self.hierarchy.lock().unwrap().values().flat_map(|h| h.rooms.iter().cloned()).collect()
     }
@@ -1157,6 +1220,7 @@ impl Session {
                         }
                     }
                 }
+                save_hierarchies(&client, &cache).await;
                 fetching.store(false, Ordering::SeqCst);
                 ready.notify_one();
             });

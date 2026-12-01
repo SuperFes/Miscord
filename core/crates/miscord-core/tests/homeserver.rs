@@ -5072,9 +5072,19 @@ async fn a_big_servers_channels_all_show_before_joining() {
         add_child(&owner, &space, &channel).await;
     }
     visitor.join_room_by_id(&space).await.unwrap();
-    let session = start(&hs, &localpart(&visitor), &scratch_dir(), true).await;
-    wait_for(&session, "all 45 channels", |list| {
-        list.servers.iter().any(|s| s.space_id == space.as_str() && s.all_channels().count() == 45)
-    })
-    .await;
+    let all = |list: &ServerList| list.servers.iter().any(|s| s.space_id == space.as_str() && s.all_channels().count() == 45);
+    let dir = scratch_dir();
+    let (session, secret) = Session::login(&dir, &hs, &localpart(&visitor), PASSWORD, None).await.unwrap();
+    let session = Arc::new(session);
+    let syncing = session.clone();
+    let sync = tokio::spawn(async move { syncing.sync(|_| {}).await });
+    wait_for(&session, "all 45 channels", all).await;
+
+    // Started again: they're there at once, before any sync or asking.
+    sync.abort();
+    let _ = sync.await;
+    drop(session);
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    let again = Session::restore(&dir, &secret, None).await.unwrap();
+    assert!(all(&again.servers().borrow()), "the kept hierarchy shows the channels on starting");
 }
