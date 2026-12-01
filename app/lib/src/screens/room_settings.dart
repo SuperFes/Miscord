@@ -11,6 +11,7 @@ import '../widgets/ownership.dart';
 import '../widgets/server_setup.dart';
 import '../widgets/server_tags.dart';
 import '../media.dart';
+import 'channel_permissions.dart';
 import 'profile_editor.dart' show AccentPicker, UnsavedBar;
 
 /// What a settings page is for, which decides what it offers.
@@ -650,6 +651,34 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
                 ),
               ),
             ),
+      ],
+      if (widget.kind != SettingsKind.category && widget.serverId != null) ...[
+        gap(),
+        ListTile(
+          tileColor: c.sidebar,
+          shape: context.shapes.surface(8),
+          leading: Icon(Icons.tune_rounded, color: c.textMuted),
+          title: Text('Role permissions', style: TextStyle(color: c.text)),
+          subtitle: Text(
+            'What each role can do here: who can post, react, mention @room and manage messages',
+            style: TextStyle(color: c.textMuted, fontSize: 12),
+          ),
+          trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => ChannelPermissionsScreen(
+                client: widget.client,
+                serverId: widget.serverId!,
+                channelId: widget.roomId,
+                channelName: switch (widget.kind) {
+                  SettingsKind.textChannel => '#${saved.name ?? 'channel'}',
+                  _ => saved.name ?? 'channel',
+                },
+                voice: widget.kind == SettingsKind.voiceChannel,
+              ),
+            ),
+          ),
+        ),
       ],
       if (_textChannel) ...[
         gap(),

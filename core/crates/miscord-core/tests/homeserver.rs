@@ -3785,3 +3785,41 @@ async fn roles_can_be_made_mentionable() {
     assert!(!mentionable(&session.server_roles(&server_id).await.unwrap().0));
     assert!(session.set_role_mentionable(&server_id, "everyone", true).await.is_err());
 }
+
+/// A channel only one role may post in: @everyone is denied sending there
+/// and the role allowed, which its power levels follow; taking the
+/// overrides away opens it again.
+#[tokio::test(flavor = "multi_thread")]
+async fn channel_overrides_reach_power_levels() {
+    use miscord_core::model::roles::{ChannelOverrides, EVERYONE, Override, Permissions};
+    use miscord_core::servers::Access;
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "announcer").await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let server_id = session.create_server("News", None, Access::Invite, true).await.unwrap();
+    let general = session.servers().borrow().servers.iter().find(|s| s.space_id == server_id).unwrap().categories[0]
+        .channels[0]
+        .room_id
+        .clone();
+    let speakers = session.save_role(&server_id, None, "Speakers", None, Permissions::everyone_default()).await.unwrap();
+    let (none, can) = session.channel_overrides(&general).await.unwrap();
+    assert!(none.overrides.is_empty() && can);
+
+    let overrides = ChannelOverrides {
+        overrides: vec![
+            Override { role_id: EVERYONE.into(), allow: Permissions::empty(), deny: Permissions::SEND_MESSAGES },
+            Override { role_id: speakers.clone(), allow: Permissions::SEND_MESSAGES, deny: Permissions::empty() },
+            Override { role_id: "unused".into(), allow: Permissions::empty(), deny: Permissions::empty() },
+        ],
+    };
+    session.set_channel_overrides(&server_id, &general, &overrides).await.unwrap();
+    let (saved, _) = session.channel_overrides(&general).await.unwrap();
+    assert_eq!(saved.overrides.len(), 2, "empty ones are dropped");
+    let channel = owner_room(&session, &general).room_id().to_owned();
+    let levels = state_content(session.client(), &channel, "m.room.power_levels").await;
+    assert_eq!(levels["events_default"], 10, "only Speakers and up post: {levels}");
+
+    session.set_channel_overrides(&server_id, &general, &ChannelOverrides::default()).await.unwrap();
+    let levels = state_content(session.client(), &channel, "m.room.power_levels").await;
+    assert_eq!(levels["events_default"], 0, "{levels}");
+}

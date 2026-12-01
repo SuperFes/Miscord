@@ -1547,6 +1547,26 @@ class FakeClient implements MiscordClient {
   @override
   Future<ServerRoles> serverRoles({required String serverId}) async => serverRolesValue;
 
+  /// A channel's overrides as loaded, and what was saved.
+  ChannelOverrides overridesNow = const ChannelOverrides(overrides: [], canEdit: true);
+  final savedOverrides = <List<ChannelOverride>>[];
+
+  /// What saving overrides warns of.
+  List<OverrideWarning> overrideWarnings = const [];
+
+  @override
+  Future<ChannelOverrides> channelOverrides({required String channelId}) async => overridesNow;
+
+  @override
+  Future<List<OverrideWarning>> setChannelOverrides({
+    required String serverId,
+    required String channelId,
+    required List<ChannelOverride> overrides,
+  }) async {
+    savedOverrides.add(overrides);
+    return overrideWarnings;
+  }
+
   @override
   Future<void> setRoleMentionable({
     required String serverId,

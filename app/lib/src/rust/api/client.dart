@@ -117,6 +117,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Whether we may pin and unpin messages in a room.
   Future<bool> canPin({required String roomId});
 
+  /// A channel's permission overrides for roles, and whether we may change
+  /// them.
+  Future<ChannelOverrides> channelOverrides({required String channelId});
+
   /// Close a DM: it leaves the list until someone writes in it again.
   Future<void> closeDm({required String roomId});
 
@@ -400,6 +404,14 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Changes the sound settings in the call; a new device restarts the sound.
   Future<void> setCallVoiceSettings({required VoiceSettings settings});
+
+  /// Sets a channel's permission overrides, written into its power levels.
+  /// Returns where a role gets a permission anyway, or lacks one.
+  Future<List<OverrideWarning>> setChannelOverrides({
+    required String serverId,
+    required String channelId,
+    required List<ChannelOverride> overrides,
+  });
 
   /// The default for DMs (`direct`) or group rooms and channels; mute
   /// means mentions only.

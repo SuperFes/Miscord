@@ -490,8 +490,12 @@ gets as close as it can and says what's different.
         to the role's members through `m.mentions`, so every client
         notifies them, in the role's colour; a switch on each role, and
         anyone who may mention @room may mention any role
-  - [ ] Per-channel permission overrides (`com.miscord.overrides`, already
-        compiled into power levels; no UI yet)
+  - [x] Per-channel permission overrides, from a channel's settings: for
+        each role, allow, deny or leave each of posting, reacting,
+        connecting, mentioning @room and managing messages and the channel
+        (`com.miscord.overrides`, compiled into the channel's power levels).
+        An announcement channel is @everyone denied posting. The page says
+        where one power level per person lets a role do something anyway
   - [x] Role rooms follow who the server's admins are: when an admin's
         Miscord sees the server's power levels change (in any client), new
         admins are added with the power to hand roles out, and former ones

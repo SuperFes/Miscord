@@ -742,6 +742,64 @@ fn from_flags(flags: roles::Permissions) -> Vec<Permission> {
     PERMISSIONS.iter().filter(|(_, f)| flags.contains(*f)).map(|(p, _)| *p).collect()
 }
 
+/// What a channel changes about a role: permissions it allows and denies
+/// there, over the role's own.
+#[derive(Debug, Clone)]
+pub struct ChannelOverride {
+    pub role_id: String,
+    pub allow: Vec<Permission>,
+    pub deny: Vec<Permission>,
+}
+
+/// A channel's overrides, and whether we may change them.
+#[derive(Debug, Clone)]
+pub struct ChannelOverrides {
+    pub overrides: Vec<ChannelOverride>,
+    pub can_edit: bool,
+}
+
+impl From<(roles::ChannelOverrides, bool)> for ChannelOverrides {
+    fn from((o, can_edit): (roles::ChannelOverrides, bool)) -> Self {
+        Self {
+            overrides: o
+                .overrides
+                .into_iter()
+                .map(|o| ChannelOverride { role_id: o.role_id, allow: from_flags(o.allow), deny: from_flags(o.deny) })
+                .collect(),
+            can_edit,
+        }
+    }
+}
+
+impl From<ChannelOverride> for roles::Override {
+    fn from(o: ChannelOverride) -> Self {
+        Self { role_id: o.role_id, allow: to_flags(&o.allow), deny: to_flags(&o.deny) }
+    }
+}
+
+/// A role that gets a permission in a channel though it's denied it, or
+/// lacks one it's allowed: Matrix gives each person one power level, so a
+/// role can do what the roles below it can.
+#[derive(Debug, Clone)]
+pub struct OverrideWarning {
+    pub role_id: String,
+    pub permission: Permission,
+}
+
+impl OverrideWarning {
+    pub(crate) fn from_warnings(warnings: Vec<roles::Warning>) -> Vec<Self> {
+        warnings
+            .into_iter()
+            .filter_map(|w| match w {
+                roles::Warning::ImpliedPermission { role_id, permission } => {
+                    from_flags(permission).into_iter().next().map(|permission| Self { role_id, permission })
+                }
+                _ => None,
+            })
+            .collect()
+    }
+}
+
 /// One of a server's roles.
 #[derive(Debug, Clone)]
 pub struct ServerRole {

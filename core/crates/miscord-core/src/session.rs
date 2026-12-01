@@ -1525,6 +1525,31 @@ impl Session {
         Ok((config, can))
     }
 
+    /// A channel's permission overrides for roles, and whether we may change
+    /// them.
+    pub async fn channel_overrides(&self, channel_id: &str) -> Result<(crate::model::roles::ChannelOverrides, bool)> {
+        let channel = self.joined_room(channel_id)?;
+        let overrides = crate::roles::fetch_overrides(&self.client, channel.room_id()).await?;
+        let event = matrix_sdk::ruma::events::StateEventType::from(crate::model::roles::OVERRIDES_EVENT_TYPE);
+        let can = channel.power_levels().await.is_ok_and(|l| l.user_can_send_state(channel.own_user_id(), event));
+        Ok((overrides, can))
+    }
+
+    /// Sets a channel's permission overrides and writes them into its power
+    /// levels. Returns the roles that get a permission anyway, or lose one,
+    /// as Matrix has one level per person.
+    pub async fn set_channel_overrides(
+        &self,
+        server_id: &str,
+        channel_id: &str,
+        overrides: &crate::model::roles::ChannelOverrides,
+    ) -> Result<Vec<crate::model::roles::Warning>> {
+        let server = self.joined_room(server_id)?;
+        let channel = self.joined_room(channel_id)?;
+        let config = crate::roles::fetch(&self.client, server.room_id()).await?;
+        crate::roles::set_overrides(&server, &channel, &config, overrides).await
+    }
+
     /// Lets anyone `@mention` a role, or only those who may mention everyone.
     pub async fn set_role_mentionable(&self, server_id: &str, role_id: &str, mentionable: bool) -> Result<()> {
         let server = self.joined_room(server_id)?;

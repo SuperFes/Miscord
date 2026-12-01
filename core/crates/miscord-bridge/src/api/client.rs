@@ -14,7 +14,7 @@ use tokio::task::JoinHandle;
 use futures_util::StreamExt;
 
 use crate::api::types::{
-    AuditEntry, Ban, DownloadProgress, JoinRequest, StreamSource, OwnLinkPreviews,
+    AuditEntry, Ban, ChannelOverride, ChannelOverrides, DownloadProgress, OverrideWarning, JoinRequest, StreamSource, OwnLinkPreviews,
     AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, MutualServer, NameColor, LinkedRoom, NotifyDefaults, NotifyLevel, Permission,
     PresenceStatus, PrivacySettings, Profile, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerProfile, ServerRoles, ServerTag, ServerTagState, SessionEvent, SuperReaction, WearableTag, SignOut,
     SyncStatus, UserCard, UserPresence, to_flags,
@@ -650,6 +650,30 @@ impl MiscordClient {
     pub async fn server_roles(&self, server_id: String) -> anyhow::Result<ServerRoles> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.server_roles(&server_id).await }).await?.into())
+    }
+
+    /// A channel's permission overrides for roles, and whether we may change
+    /// them.
+    pub async fn channel_overrides(&self, channel_id: String) -> anyhow::Result<ChannelOverrides> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.channel_overrides(&channel_id).await }).await?.into())
+    }
+
+    /// Sets a channel's permission overrides, written into its power levels.
+    /// Returns where a role gets a permission anyway, or lacks one.
+    pub async fn set_channel_overrides(
+        &self,
+        server_id: String,
+        channel_id: String,
+        overrides: Vec<ChannelOverride>,
+    ) -> anyhow::Result<Vec<OverrideWarning>> {
+        let session = self.session.clone();
+        let overrides = miscord_core::model::roles::ChannelOverrides {
+            overrides: overrides.into_iter().map(Into::into).collect(),
+        };
+        let warnings =
+            on_runtime(async move { session.set_channel_overrides(&server_id, &channel_id, &overrides).await }).await?;
+        Ok(OverrideWarning::from_warnings(warnings))
     }
 
     /// Lets anyone `@mention` a role, or only those who may mention everyone.

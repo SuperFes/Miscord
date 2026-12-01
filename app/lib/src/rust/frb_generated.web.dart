@@ -364,6 +364,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ChannelKind dco_decode_channel_kind(dynamic raw);
 
   @protected
+  ChannelOverride dco_decode_channel_override(dynamic raw);
+
+  @protected
+  ChannelOverrides dco_decode_channel_overrides(dynamic raw);
+
+  @protected
   DeviceInfo dco_decode_device_info(dynamic raw);
 
   @protected
@@ -439,6 +445,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Channel> dco_decode_list_channel(dynamic raw);
 
   @protected
+  List<ChannelOverride> dco_decode_list_channel_override(dynamic raw);
+
+  @protected
   List<DeviceInfo> dco_decode_list_device_info(dynamic raw);
 
   @protected
@@ -473,6 +482,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<NewSession> dco_decode_list_new_session(dynamic raw);
+
+  @protected
+  List<OverrideWarning> dco_decode_list_override_warning(dynamic raw);
 
   @protected
   List<PackImage> dco_decode_list_pack_image(dynamic raw);
@@ -656,6 +668,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Uint8List? dco_decode_opt_list_prim_u_8_strict(dynamic raw);
+
+  @protected
+  OverrideWarning dco_decode_override_warning(dynamic raw);
 
   @protected
   OwnLinkPreviews dco_decode_own_link_previews(dynamic raw);
@@ -1200,6 +1215,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ChannelKind sse_decode_channel_kind(SseDeserializer deserializer);
 
   @protected
+  ChannelOverride sse_decode_channel_override(SseDeserializer deserializer);
+
+  @protected
+  ChannelOverrides sse_decode_channel_overrides(SseDeserializer deserializer);
+
+  @protected
   DeviceInfo sse_decode_device_info(SseDeserializer deserializer);
 
   @protected
@@ -1275,6 +1296,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Channel> sse_decode_list_channel(SseDeserializer deserializer);
 
   @protected
+  List<ChannelOverride> sse_decode_list_channel_override(SseDeserializer deserializer);
+
+  @protected
   List<DeviceInfo> sse_decode_list_device_info(SseDeserializer deserializer);
 
   @protected
@@ -1309,6 +1333,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<NewSession> sse_decode_list_new_session(SseDeserializer deserializer);
+
+  @protected
+  List<OverrideWarning> sse_decode_list_override_warning(SseDeserializer deserializer);
 
   @protected
   List<PackImage> sse_decode_list_pack_image(SseDeserializer deserializer);
@@ -1492,6 +1519,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Uint8List? sse_decode_opt_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
+  OverrideWarning sse_decode_override_warning(SseDeserializer deserializer);
 
   @protected
   OwnLinkPreviews sse_decode_own_link_previews(SseDeserializer deserializer);
@@ -2062,6 +2092,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_channel_kind(ChannelKind self, SseSerializer serializer);
 
   @protected
+  void sse_encode_channel_override(ChannelOverride self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_channel_overrides(ChannelOverrides self, SseSerializer serializer);
+
+  @protected
   void sse_encode_device_info(DeviceInfo self, SseSerializer serializer);
 
   @protected
@@ -2137,6 +2173,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_channel(List<Channel> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_channel_override(List<ChannelOverride> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_device_info(List<DeviceInfo> self, SseSerializer serializer);
 
   @protected
@@ -2171,6 +2210,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_new_session(List<NewSession> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_override_warning(List<OverrideWarning> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_pack_image(List<PackImage> self, SseSerializer serializer);
@@ -2355,6 +2397,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_list_prim_u_8_strict(Uint8List? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_override_warning(OverrideWarning self, SseSerializer serializer);
 
   @protected
   void sse_encode_own_link_previews(OwnLinkPreviews self, SseSerializer serializer);

@@ -67,6 +67,51 @@ pub async fn fetch(client: &Client, server: &RoomId) -> Result<RolesConfig> {
     }
 }
 
+/// A channel's permission overrides straight from the homeserver; none
+/// when it has no event.
+pub async fn fetch_overrides(client: &Client, room: &RoomId) -> Result<ChannelOverrides> {
+    use matrix_sdk::ruma::api::client::state::get_state_event_for_key;
+    let request = get_state_event_for_key::v3::Request::new(room.to_owned(), OVERRIDES_EVENT_TYPE.into(), String::new());
+    match client.send(request).await {
+        Ok(response) => Ok(serde_json::from_str(response.event_or_content.get()).unwrap_or_default()),
+        Err(e) if e.client_api_error_kind() == Some(&matrix_sdk::ruma::api::error::ErrorKind::NotFound) => {
+            Ok(ChannelOverrides::default())
+        }
+        Err(e) => Err(e.into()),
+    }
+}
+
+/// Saves `channel`'s overrides (dropping empty ones) and writes them, with
+/// `server`'s roles, into its power levels. Returns where a role gets a
+/// permission it's denied, or lacks one it's allowed, because Matrix gives
+/// each person one level.
+pub async fn set_overrides(
+    server: &Room,
+    channel: &Room,
+    config: &RolesConfig,
+    overrides: &ChannelOverrides,
+) -> Result<Vec<miscord_model::roles::Warning>> {
+    let overrides = ChannelOverrides {
+        overrides: overrides
+            .overrides
+            .iter()
+            .filter(|o| !(o.allow.is_empty() && o.deny.is_empty()))
+            .cloned()
+            .collect(),
+    };
+    channel.send_state_event_raw(OVERRIDES_EVENT_TYPE, "", serde_json::to_value(&overrides)?).await?;
+    let keyholders = keyholders(server).await;
+    apply_to_with(config, &keyholders, channel, Some(&overrides)).await?;
+    let touched = overrides.overrides.iter().fold(miscord_model::roles::Permissions::empty(), |acc, o| acc | o.allow | o.deny);
+    let old = read_levels(&stored(channel, "m.room.power_levels").await.unwrap_or_default());
+    Ok(config
+        .compile(&overrides, &old)
+        .warnings
+        .into_iter()
+        .filter(|w| matches!(w, miscord_model::roles::Warning::ImpliedPermission { permission, .. } if touched.intersects(*permission)))
+        .collect())
+}
+
 pub(crate) async fn save(server: &Room, config: &RolesConfig) -> Result<()> {
     server
         .send_state_event_raw(ROLES_EVENT_TYPE, "", serde_json::to_value(config)?)
@@ -381,6 +426,17 @@ fn write_levels(mut content: Content, pl: &PowerLevels) -> Content {
 }
 
 async fn apply_to(config: &RolesConfig, keyholders: &BTreeMap<String, i64>, room: &Room) -> Result<()> {
+    apply_to_with(config, keyholders, room, None).await
+}
+
+/// [`apply_to`], with the channel's overrides as given rather than as the
+/// store has them (which lags behind a change we just made).
+async fn apply_to_with(
+    config: &RolesConfig,
+    keyholders: &BTreeMap<String, i64>,
+    room: &Room,
+    overrides: Option<&ChannelOverrides>,
+) -> Result<()> {
     let Ok(levels) = room.power_levels().await else {
         return Ok(());
     };
@@ -400,9 +456,10 @@ async fn apply_to(config: &RolesConfig, keyholders: &BTreeMap<String, i64>, room
         .collect();
     let content = stored(room, "m.room.power_levels").await.unwrap_or_default();
     let old = read_levels(&content);
-    let overrides: ChannelOverrides = match stored(room, OVERRIDES_EVENT_TYPE).await {
-        Some(c) => serde_json::from_value(Value::Object(c)).unwrap_or_default(),
-        None => ChannelOverrides::default(),
+    let overrides: ChannelOverrides = match (overrides, stored(room, OVERRIDES_EVENT_TYPE).await) {
+        (Some(given), _) => given.clone(),
+        (None, Some(c)) => serde_json::from_value(Value::Object(c)).unwrap_or_default(),
+        (None, None) => ChannelOverrides::default(),
     };
     let mut new = config.compile(&overrides, &old).power_levels;
     if room.is_space() || is_role_room(room) {
