@@ -20,10 +20,11 @@ String _plain(String body) => md.renderToHtml(messageDoc(body: body).blocks).rep
 /// A channel whose one message has [html] for its formatting and a plain
 /// [body] that says something else, as a bridge's might.
 class _FormattedClient extends FakeClient {
-  _FormattedClient(this.body, this.html);
+  _FormattedClient(this.body, this.html, {this.emote = false});
 
   final String body;
-  final String html;
+  final String? html;
+  final bool emote;
 
   @override
   Future<RoomTimeline> openTimeline({required String roomId, required TimelineKind kind, String? thread}) async =>
@@ -41,7 +42,7 @@ class _FormattedClient extends FakeClient {
             content: EntryContent.text(
               body: body,
               html: html,
-              emote: false,
+              emote: emote,
               notice: false,
               edited: false,
               emojiOnly: false,
@@ -99,7 +100,10 @@ TextStyle? _styleOf(WidgetTester tester, String text) {
   }
 
   final editable = _editable(tester, text);
-  visit(editable.widget.controller.buildTextSpan(context: editable.context, withComposing: false), null);
+  visit(
+    editable.widget.controller.buildTextSpan(context: editable.context, withComposing: false),
+    editable.widget.style,
+  );
   return found;
 }
 
@@ -273,6 +277,12 @@ void main() {
     expect(find.text('Release notes: bold move'), findsNothing);
     expect(_styleOf(tester, 'Release notes')?.fontSize, 24);
     expect(_styleOf(tester, 'bold')?.decoration, TextDecoration.underline);
+  });
+
+  testWidgets('an emote is italic throughout, not only its sender\'s name', (tester) async {
+    await _open(tester, _FormattedClient('shakes his head', null, emote: true));
+    // Name and words alike, so drawn as one.
+    expect(_styleOf(tester, 'Kai shakes his head')?.fontStyle, FontStyle.italic);
   });
 
   testWidgets('a spoiler is hidden until tapped', (tester) async {

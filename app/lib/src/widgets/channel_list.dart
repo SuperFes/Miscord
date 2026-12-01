@@ -1019,17 +1019,21 @@ class ChannelRow extends StatelessWidget {
           children: [
             leading ??
                 switch (ch.avatarUrl) {
-                  // A channel with its own icon shows it, small and rounded.
-                  final mxc? => ShapeClip(
-                    shape: context.shapes.icon(20, active: true),
-                    child: MxcImage(
-                      mxc: mxc,
-                      size: 20,
-                      placeholder: ChannelIcon(
-                        kind: ch.kind,
-                        symbol: ch.symbol,
-                        private: ch.private,
-                        color: c.textFaint,
+                  // A channel with its own icon shows it, small and rounded,
+                  // in the glyph's square whatever its shape, so names line up.
+                  final mxc? => SizedBox.square(
+                    dimension: 20,
+                    child: ShapeClip(
+                      shape: context.shapes.icon(20, active: true),
+                      child: MxcImage(
+                        mxc: mxc,
+                        size: 20,
+                        placeholder: ChannelIcon(
+                          kind: ch.kind,
+                          symbol: ch.symbol,
+                          private: ch.private,
+                          color: c.textFaint,
+                        ),
                       ),
                     ),
                   ),

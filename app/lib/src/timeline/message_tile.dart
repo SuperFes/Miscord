@@ -874,7 +874,12 @@ class _Content extends StatelessWidget {
               body: body,
               html: html,
               lead: emote ? name : null,
-              style: notice ? base.copyWith(color: c.textMuted) : base,
+              // An emote is italic throughout, its sender's name and all.
+              style: switch ((notice, emote)) {
+                (true, _) => base.copyWith(color: c.textMuted),
+                (_, true) => base.copyWith(fontStyle: FontStyle.italic),
+                _ => base,
+              },
             ),
             ?edit,
             if (previews.bundled.isNotEmpty || previews.urls.isNotEmpty)

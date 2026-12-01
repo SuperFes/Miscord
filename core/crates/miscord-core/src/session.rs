@@ -233,7 +233,11 @@ pub struct Session {
     client: Client,
     data_dir: PathBuf,
     servers: watch::Sender<ServerList>,
-    hierarchy: Mutex<HashMap<String, Hierarchy>>,
+    hierarchy: Arc<Mutex<HashMap<String, Hierarchy>>>,
+    /// Hierarchies are being asked for, in the background.
+    hierarchy_fetching: Arc<AtomicBool>,
+    /// Some came: the list is built again with them.
+    hierarchy_ready: Arc<tokio::sync::Notify>,
     /// Invites to channels and categories of our servers, being accepted.
     letting_in: Arc<Mutex<std::collections::HashSet<String>>>,
     notification_settings: OnceCell<NotificationSettings>,
@@ -500,7 +504,9 @@ impl Session {
             client,
             data_dir: data_dir.to_owned(),
             servers: watch::Sender::new(ServerList::default()),
-            hierarchy: Mutex::new(HashMap::new()),
+            hierarchy: Arc::new(Mutex::new(HashMap::new())),
+            hierarchy_fetching: Arc::new(AtomicBool::new(false)),
+            hierarchy_ready: Arc::new(tokio::sync::Notify::new()),
             letting_in: Default::default(),
             notification_settings: OnceCell::new(),
             notify: Arc::new(NotifyState {
@@ -1086,7 +1092,7 @@ impl Session {
         let local = local_snapshots(&self.client, self.notification_settings().await).await;
         // Hidden rooms count towards noticing a change, or a new channel
         // nobody's told us about yet would never be looked up.
-        let mut all = build_list(local.clone(), &self.hierarchy_rooms(), &BTreeSet::new());
+        let all = build_list(local.clone(), &self.hierarchy_rooms(), &BTreeSet::new());
 
         // Ask the server about rooms we haven't joined, once per change to a
         // server's room set, so unjoined channels show their real names.
@@ -1098,43 +1104,62 @@ impl Session {
                 .filter(|(id, sig)| cache.get(id).is_none_or(|h| h.stale(sig)))
                 .collect()
         };
-        if !stale.is_empty() {
-            let known: BTreeSet<&str> = local.iter().map(|r| r.room_id.as_str()).collect();
-            for (space_id, sig) in &stale {
-                let (mut rooms, complete) = hierarchy(&self.client, space_id).await.unwrap_or_else(|e| {
-                    warn!(%space_id, "space hierarchy unavailable: {e}");
-                    (Vec::new(), false)
-                });
-                // Not all of it this time: what we knew of the rest stays.
-                if !complete && let Some(before) = self.hierarchy.lock().unwrap().get(space_id) {
-                    let have: BTreeSet<String> = rooms.iter().map(|r| r.room_id.clone()).collect();
-                    rooms.extend(before.rooms.iter().filter(|r| !have.contains(&r.room_id)).cloned());
+        // Asked in the background: a slow homeserver (matrix.org takes a
+        // while over a space on another) holds up neither the list, shown
+        // at once with what's known, nor whatever refreshed it. It's built
+        // again when they come, by [Session::follow_hierarchies].
+        if !stale.is_empty() && !self.hierarchy_fetching.swap(true, Ordering::SeqCst) {
+            let (client, cache, fetching, ready) = (
+                self.client.clone(),
+                self.hierarchy.clone(),
+                self.hierarchy_fetching.clone(),
+                self.hierarchy_ready.clone(),
+            );
+            let local = local.clone();
+            tokio::spawn(async move {
+                let known: BTreeSet<&str> = local.iter().map(|r| r.room_id.as_str()).collect();
+                for (space_id, sig) in &stale {
+                    let (mut rooms, complete) = hierarchy(&client, space_id).await.unwrap_or_else(|e| {
+                        warn!(%space_id, "space hierarchy unavailable: {e}");
+                        (Vec::new(), false)
+                    });
+                    let mut cache = cache.lock().unwrap();
+                    // Not all of it this time: what we knew of the rest stays.
+                    if !complete && let Some(before) = cache.get(space_id) {
+                        let have: BTreeSet<String> = rooms.iter().map(|r| r.room_id.clone()).collect();
+                        rooms.extend(before.rooms.iter().filter(|r| !have.contains(&r.room_id)).cloned());
+                    }
+                    let described: BTreeSet<&str> = rooms.iter().map(|r| r.room_id.as_str()).collect();
+                    let missing =
+                        sig.iter().any(|id| !known.contains(id.as_str()) && !described.contains(id.as_str()));
+                    // Asked again about the same rooms: the next wait is longer.
+                    let tries = cache.get(space_id).filter(|h| &h.signature == sig).map_or(0, |h| h.tries + 1);
+                    let entry = Hierarchy {
+                        signature: sig.clone(),
+                        rooms,
+                        complete,
+                        missing,
+                        fetched: std::time::Instant::now(),
+                        tries,
+                        wanted: false,
+                    };
+                    cache.insert(space_id.clone(), entry);
                 }
-                let described: BTreeSet<&str> = rooms.iter().map(|r| r.room_id.as_str()).collect();
-                let missing = sig.iter().any(|id| !known.contains(id.as_str()) && !described.contains(id.as_str()));
-                let mut cache = self.hierarchy.lock().unwrap();
-                // Asked again about the same rooms: the next wait is longer.
-                let tries = cache.get(space_id).filter(|h| &h.signature == sig).map_or(0, |h| h.tries + 1);
-                let entry = Hierarchy {
-                    signature: sig.clone(),
-                    rooms,
-                    complete,
-                    missing,
-                    fetched: std::time::Instant::now(),
-                    tries,
-                    wanted: false,
-                };
-                cache.insert(space_id.clone(), entry);
-            }
-            all = build_list(local.clone(), &self.hierarchy_rooms(), &BTreeSet::new());
-            // Record the room set as it looks with the hierarchy merged in, so
-            // newly named sub-spaces don't trigger another fetch.
-            let mut cache = self.hierarchy.lock().unwrap();
-            for server in &all.servers {
-                if let Some(h) = cache.get_mut(&server.space_id) {
-                    h.signature = signature(server);
+                {
+                    // Record the room set as it looks with the hierarchy merged
+                    // in, so newly named sub-spaces don't trigger another fetch.
+                    let mut cache = cache.lock().unwrap();
+                    let known: Vec<RoomSnapshot> = cache.values().flat_map(|h| h.rooms.iter().cloned()).collect();
+                    let all = build_list(local, &known, &BTreeSet::new());
+                    for server in &all.servers {
+                        if let Some(h) = cache.get_mut(&server.space_id) {
+                            h.signature = signature(server);
+                        }
+                    }
                 }
-            }
+                fetching.store(false, Ordering::SeqCst);
+                ready.notify_one();
+            });
         }
         let mut list = build_list(local, &self.hierarchy_rooms(), &self.listed_servers());
 
@@ -1195,12 +1220,22 @@ impl Session {
         tokio::select! {
             result = self.sync_inner(&backoff, &on_state) => result,
             () = self.follow_presence() => Ok(()),
+            () = self.follow_hierarchies() => Ok(()),
             () = crate::calls::follow(self.client.clone(), self.calls.clone(), self.rings.clone()) => Ok(()),
             // Finishing would end sync, so it never does.
             () = async {
                 crate::new_sessions::watch(self.client.clone(), self.data_dir.clone(), self.new_sessions.clone()).await;
                 std::future::pending::<()>().await
             } => Ok(()),
+        }
+    }
+
+    /// Builds the list again whenever hierarchies asked for in the
+    /// background come.
+    async fn follow_hierarchies(&self) {
+        loop {
+            self.hierarchy_ready.notified().await;
+            self.refresh_servers().await;
         }
     }
 
@@ -1509,8 +1544,13 @@ impl Session {
     async fn join_suggested(&self, space_id: &str) -> Result<()> {
         let space_id = space_id.to_owned();
 
+        // Its channels, and which are suggested, come with its hierarchy,
+        // asked for in the background once the server is listed.
         let mut servers = self.servers();
-        let wait = servers.wait_for(|list| list.servers.iter().any(|s| s.space_id == space_id));
+        let wait = servers.wait_for(|list| {
+            list.servers.iter().any(|s| s.space_id == space_id)
+                && self.hierarchy.lock().unwrap().contains_key(&space_id)
+        });
         if tokio::time::timeout(JOIN_SYNC_TIMEOUT, wait).await.is_err() {
             warn!(%space_id, "space state didn't arrive in time; skipping auto-join");
             return Ok(());
