@@ -945,6 +945,10 @@ class RoomSettings {
   final bool linkPreviews;
   final bool canChangeLinkPreviews;
 
+  /// Its address, like `#haven:example.org`.
+  final String? address;
+  final bool canChangeAddress;
+
   const RoomSettings({
     this.name,
     this.topic,
@@ -967,6 +971,8 @@ class RoomSettings {
     required this.canChangeLook,
     required this.linkPreviews,
     required this.canChangeLinkPreviews,
+    this.address,
+    required this.canChangeAddress,
   });
 
   @override
@@ -991,7 +997,9 @@ class RoomSettings {
       tag.hashCode ^
       canChangeLook.hashCode ^
       linkPreviews.hashCode ^
-      canChangeLinkPreviews.hashCode;
+      canChangeLinkPreviews.hashCode ^
+      address.hashCode ^
+      canChangeAddress.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1018,7 +1026,9 @@ class RoomSettings {
           tag == other.tag &&
           canChangeLook == other.canChangeLook &&
           linkPreviews == other.linkPreviews &&
-          canChangeLinkPreviews == other.canChangeLinkPreviews;
+          canChangeLinkPreviews == other.canChangeLinkPreviews &&
+          address == other.address &&
+          canChangeAddress == other.canChangeAddress;
 }
 
 class RoomSummary {

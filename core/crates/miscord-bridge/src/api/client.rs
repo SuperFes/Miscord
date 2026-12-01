@@ -783,6 +783,13 @@ impl MiscordClient {
         Ok(bans.into_iter().map(Into::into).collect())
     }
 
+    /// Gives a room or server an address on our homeserver (the name before
+    /// the `:`), or with `None` takes it away; the new address, if any.
+    pub async fn set_address(&self, room_id: String, name: Option<String>) -> anyhow::Result<Option<String>> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_address(&room_id, name.as_deref()).await }).await?)
+    }
+
     /// Turns link previews on or off for everyone in a room.
     pub async fn set_room_link_previews(&self, room_id: String, enabled: bool) -> anyhow::Result<()> {
         let session = self.session.clone();

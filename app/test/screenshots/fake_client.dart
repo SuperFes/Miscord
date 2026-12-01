@@ -1599,6 +1599,7 @@ class FakeClient implements MiscordClient {
     canChangeLook: true,
     linkPreviews: true,
     canChangeLinkPreviews: true,
+    canChangeAddress: true,
   );
 
   @override
@@ -1659,6 +1660,12 @@ class FakeClient implements MiscordClient {
   @override
   Future<void> setServerListed({required String serverId, required bool listed}) async =>
       serverCalls.add('listed $serverId $listed');
+
+  @override
+  Future<String?> setAddress({required String roomId, String? name}) async {
+    serverCalls.add('address $roomId ${name ?? '-'}');
+    return name == null ? null : '#$name:example.org';
+  }
 
   /// Discover searches: (homeserver, term, since).
   final discoverCalls = <(String?, String?, String?)>[];

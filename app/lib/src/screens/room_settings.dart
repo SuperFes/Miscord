@@ -101,6 +101,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   String? _accent;
   final _accentText = TextEditingController();
   final _tagText = TextEditingController();
+  final _address = TextEditingController();
   String? _tagBadge;
   List<String> _tagColors = const [];
   ServerAccess _access = ServerAccess.invite;
@@ -126,7 +127,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   @override
   void initState() {
     super.initState();
-    for (final c in [_name, _topic, _tagText]) {
+    for (final c in [_name, _topic, _tagText, _address]) {
       c.addListener(() => setState(() {}));
     }
     _load();
@@ -138,6 +139,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     _topic.dispose();
     _accentText.dispose();
     _tagText.dispose();
+    _address.dispose();
     super.dispose();
   }
 
@@ -175,6 +177,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     _private = saved?.private ?? false;
     _roles = {...?saved?.roles};
     _previews = saved?.linkPreviews ?? true;
+    _address.text = _savedAddressName;
     _category = _placed;
   }
 
@@ -198,6 +201,20 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     final text = _tagText.text.trim();
     return text.isEmpty ? null : ServerTag(text: text, badge: _tagBadge, colors: _tagColors);
   }
+
+  /// Our homeserver, where addresses are made.
+  String get _homeserver => (widget.client.userId() ?? '').split(':').skip(1).join(':');
+
+  /// The name in the saved address, when it's on our homeserver.
+  String get _savedAddressName {
+    final address = _saved?.address;
+    if (address == null) return '';
+    final i = address.indexOf(':');
+    return address.substring(i + 1) == _homeserver ? address.substring(1, i) : '';
+  }
+
+  String get _addressValue => _address.text.trim().replaceFirst(RegExp('^#'), '').toLowerCase();
+  bool get _addressChanged => _server && _addressValue != _savedAddressName;
 
   bool get _tagChanged => _server && !sameTag(_tag, _saved?.tag);
   bool get _textChannel => widget.kind == SettingsKind.textChannel;
@@ -227,6 +244,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           _privateChanged ||
           _rolesChanged ||
           _previewsChanged ||
+          _addressChanged ||
           _categoryChanged);
 
   Future<void> _save() async {
@@ -320,6 +338,15 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     if (_listedChanged && await attempt('Discover', () => client.setServerListed(serverId: id, listed: _listed))) {
       listed = _listed;
     }
+    var address = saved.address;
+    if (_addressChanged) {
+      final name = _addressValue;
+      try {
+        address = await client.setAddress(roomId: id, name: name.isEmpty ? null : name);
+      } catch (e) {
+        failures.add('Address: $e');
+      }
+    }
     var previews = saved.linkPreviews;
     if (_previewsChanged &&
         await attempt('Link previews', () => client.setRoomLinkPreviews(roomId: id, enabled: _previews))) {
@@ -354,6 +381,8 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         canChangeLook: saved.canChangeLook,
         linkPreviews: previews,
         canChangeLinkPreviews: saved.canChangeLinkPreviews,
+        address: address,
+        canChangeAddress: saved.canChangeAddress,
       );
       _reset();
       _shownBanner = shownBanner;
@@ -708,6 +737,23 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
             style: TextStyle(color: c.textMuted, fontSize: 12),
           ),
         ),
+        gap(),
+        FieldLabel('Address'),
+        TextField(
+          controller: _address,
+          enabled: saved.canChangeAddress && !_saving,
+          autocorrect: false,
+          decoration: InputDecoration(
+            prefixText: '#',
+            suffixText: ':$_homeserver',
+            hintText: 'name',
+            helperText: saved.address != null && _savedAddressName.isEmpty
+                ? 'Now ${saved.address}. Give it one on your homeserver here.'
+                : 'People can join by this address, and the server\'s link uses it. Leave it empty for none.',
+            helperMaxLines: 2,
+          ),
+        ),
+        why(saved.canChangeAddress),
         if (widget.onRoles case final onRoles?) ...[
           gap(),
           ListTile(

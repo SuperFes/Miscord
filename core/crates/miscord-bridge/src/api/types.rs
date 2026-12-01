@@ -651,6 +651,9 @@ pub struct RoomSettings {
     /// Links are previewed here unless people choose otherwise.
     pub link_previews: bool,
     pub can_change_link_previews: bool,
+    /// Its address, like `#haven:example.org`.
+    pub address: Option<String>,
+    pub can_change_address: bool,
 }
 
 impl From<miscord_core::servers::RoomSettings> for RoomSettings {
@@ -677,6 +680,8 @@ impl From<miscord_core::servers::RoomSettings> for RoomSettings {
             can_change_look: s.can_change_look,
             link_previews: s.link_previews,
             can_change_link_previews: s.can_change_link_previews,
+            address: s.address,
+            can_change_address: s.can_change_address,
         }
     }
 }

@@ -3575,3 +3575,57 @@ async fn messages_can_be_reported() {
     timeline.report(&ItemId::Event(sent.response.event_id.to_string()), Some("spam")).await.unwrap();
     assert!(timeline.report(&ItemId::Transaction("txn".into()), None).await.is_err());
 }
+
+/// A server's address: given, shown in its settings, used for its link,
+/// renamed (freeing the old name), refused when another room has it, and
+/// taken away.
+#[tokio::test(flavor = "multi_thread")]
+async fn rooms_get_addresses() {
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "addresser").await;
+    let mine = create_room(&owner, "lobby", true, &[]).await;
+    let other = create_room(&owner, "elsewhere", true, &[]).await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), false).await;
+    wait_for(&session, "the servers", |list| {
+        list.servers.iter().filter(|s| s.space_id == mine.as_str() || s.space_id == other.as_str()).count() == 2
+    })
+    .await;
+    let server = owner.user_id().unwrap().server_name().to_owned();
+    let name = format!("lobby-{}", localpart(&owner));
+
+    let address = session.set_address(mine.as_str(), Some(&format!("#{}", name.to_uppercase()))).await.unwrap();
+    assert_eq!(address.as_deref(), Some(format!("#{name}:{server}").as_str()), "tidied to lower case");
+    let found = owner.resolve_room_alias(<&matrix_sdk::ruma::RoomAliasId>::try_from(address.as_deref().unwrap()).unwrap()).await.unwrap();
+    assert_eq!(found.room_id, mine);
+    tokio::time::timeout(std::time::Duration::from_secs(10), async {
+        loop {
+            if session.room_settings(mine.as_str()).await.unwrap().address == address {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("the settings show the address");
+    assert!(session.room_settings(mine.as_str()).await.unwrap().can_change_address);
+
+    let taken = session.set_address(other.as_str(), Some(&name)).await;
+    assert!(taken.unwrap_err().to_string().contains("taken"));
+    assert!(session.set_address(other.as_str(), Some("no spaces")).await.is_err());
+
+    let renamed = format!("hall-{}", localpart(&owner));
+    tokio::time::timeout(std::time::Duration::from_secs(10), async {
+        while session.room_settings(mine.as_str()).await.unwrap().address != address {
+            tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .unwrap();
+    session.set_address(mine.as_str(), Some(&renamed)).await.unwrap();
+    let old = format!("#{name}:{server}");
+    assert!(
+        owner.resolve_room_alias(<&matrix_sdk::ruma::RoomAliasId>::try_from(old.as_str()).unwrap()).await.is_err(),
+        "the old name is free again"
+    );
+    session.set_address(other.as_str(), Some(&name)).await.expect("so another room can have it");
+}

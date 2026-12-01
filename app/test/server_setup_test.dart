@@ -418,16 +418,16 @@ void settingsTests() {
     await _settingsPage(tester, client, SettingsKind.server);
     expect(tester.getTopLeft(find.byType(UnsavedBar)).dy, greaterThan(1500));
     // Before the unsaved-changes bar comes up over the bottom of the page.
-    await tester.ensureVisible(find.text('Anyone with the link'));
-    await tester.tap(find.text('Anyone with the link'));
+    await tester.ensureVisible(find.text('Change icon'));
+    await tester.tap(find.text('Change icon'));
     await tester.pump();
     await tester.ensureVisible(find.widgetWithText(TextField, 'Nerd Haven'));
     await tester.enterText(find.widgetWithText(TextField, 'Nerd Haven'), 'Nerd Heaven');
     await tester.pump();
-    expect(find.textContaining('Ones that already are stay that way'), findsOneWidget);
-    await tester.ensureVisible(find.text('Change icon'));
-    await tester.tap(find.text('Change icon'));
+    await tester.ensureVisible(find.text('Anyone with the link'));
+    await tester.tap(find.text('Anyone with the link'));
     await tester.pump();
+    expect(find.textContaining('Ones that already are stay that way'), findsOneWidget);
     // The bar slides up first.
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -497,6 +497,18 @@ void settingsTests() {
     expect(client.serverCalls, ['access !haven knock']);
   });
 
+  testWidgets('a server gets an address on our homeserver', (tester) async {
+    final client = FakeClient();
+    await _settingsPage(tester, client, SettingsKind.server);
+    expect(find.text(':example.org'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, 'name'), '#Haven');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Save changes'));
+    await tester.pump();
+    expect(client.serverCalls, ['address !haven haven']);
+  });
+
   testWidgets('reset puts things back', (tester) async {
     final client = FakeClient();
     await _settingsPage(tester, client, SettingsKind.server);
@@ -528,6 +540,7 @@ void settingsTests() {
         canChangeLook: true,
         linkPreviews: true,
         canChangeLinkPreviews: true,
+        canChangeAddress: true,
       );
     await _settingsPage(tester, client, SettingsKind.textChannel, onDelete: () => deleted = true);
     expect(find.text('Who can join'.toUpperCase()), findsNothing);
@@ -564,6 +577,7 @@ void settingsTests() {
       canChangeLook: true,
       linkPreviews: true,
       canChangeLinkPreviews: true,
+      canChangeAddress: true,
     );
     final client = FakeClient()..roomSettingsValue = channel(private: false);
     await _settingsPage(tester, client, SettingsKind.textChannel, serverId: '!haven');

@@ -1889,6 +1889,12 @@ impl Session {
         Ok(())
     }
 
+    /// Gives a room or server an address on our homeserver, or with `None`
+    /// takes it away; the new address, if any.
+    pub async fn set_address(&self, room_id: &str, name: Option<&str>) -> Result<Option<String>> {
+        crate::servers::set_address(&self.joined_room(room_id)?, name).await
+    }
+
     /// Turns link previews on or off for everyone in a room.
     pub async fn set_room_link_previews(&self, room_id: &str, on: bool) -> Result<()> {
         crate::link_preview::set_room_disabled(&self.joined_room(room_id)?, !on).await

@@ -363,6 +363,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// next launch. Re-save it periodically in case tokens rotated.
   String sessionJson();
 
+  /// Gives a room or server an address on our homeserver (the name before
+  /// the `:`), or with `None` takes it away; the new address, if any.
+  Future<String?> setAddress({required String roomId, String? name});
+
   /// The app went out of sight (`away`) or came back; online shows as idle
   /// while it's away.
   Future<void> setAway({required bool away});

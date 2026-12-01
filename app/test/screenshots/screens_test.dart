@@ -547,6 +547,7 @@ Future<void> _renderPrivateChannel(WidgetTester tester) async {
       canChangeLook: true,
       linkPreviews: true,
       canChangeLinkPreviews: true,
+      canChangeAddress: true,
     );
   await tester.pumpWidget(
     MaterialApp(

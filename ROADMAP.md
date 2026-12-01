@@ -447,8 +447,12 @@ gets as close as it can and says what's different.
   - [x] Name, icon, description and who can join (invite-only or anyone
         with the link), with Discord's unsaved-changes bar; fields we
         lack the power level for are greyed out
-  - [ ] Banner, address (alias), welcome/system channel, default
-        notification level, delete the server, hand ownership on
+  - [x] Banner, accent colour and tag
+  - [x] Address (`#name:server`, the canonical alias) on our homeserver:
+        set, renamed (freeing the old name) or taken away; the server's
+        link uses it
+  - [ ] Welcome/system channel, default notification level, delete the
+        server, hand ownership on
 - [ ] **Channel settings**
   - [x] Name and topic, from the channel's menu or the gear on hover;
         category names too

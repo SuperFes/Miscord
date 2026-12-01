@@ -685,6 +685,9 @@ pub struct RoomSettings {
     /// (`org.matrix.room.preview_urls`).
     pub link_previews: bool,
     pub can_change_link_previews: bool,
+    /// Its address, like `#haven:example.org` (`m.room.canonical_alias`).
+    pub address: Option<String>,
+    pub can_change_address: bool,
 }
 
 pub async fn settings(room: &Room) -> Result<RoomSettings> {
@@ -714,7 +717,59 @@ pub async fn settings(room: &Room) -> Result<RoomSettings> {
         can_change_look: can(StateEventType::from(LOOK_EVENT)) && can(StateEventType::from(BANNER_EVENT)),
         link_previews: !crate::link_preview::room_disabled(room).await,
         can_change_link_previews: can(StateEventType::from("org.matrix.room.preview_urls")),
+        address: room.canonical_alias().map(|a| a.to_string()),
+        can_change_address: can(StateEventType::RoomCanonicalAlias),
     })
+}
+
+/// The part of an address before the server: letters, digits, `.`, `_`
+/// and `-`, as people type them into a link.
+pub fn address_name(name: &str) -> Option<String> {
+    let name = name.trim().trim_start_matches('#').to_lowercase();
+    (!name.is_empty()
+        && name.len() <= 64
+        && name.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-')))
+    .then_some(name)
+}
+
+/// Gives the room an address on our homeserver, `#name:server`, or with
+/// `None` takes its address away. The old one leaves the homeserver's
+/// directory where we may take it out, freeing the name, as Discord's
+/// vanity links do. The new address, if any.
+pub async fn set_address(room: &Room, name: Option<&str>) -> Result<Option<String>> {
+    use matrix_sdk::ruma::{OwnedRoomAliasId, RoomAliasId};
+    let client = room.client();
+    let old = room.canonical_alias();
+    let new = match name {
+        Some(name) => {
+            let local = address_name(name).ok_or_else(|| {
+                Error::Invalid("an address is up to 64 letters, digits, dots, dashes and underscores".into())
+            })?;
+            let server = room.own_user_id().server_name();
+            Some(OwnedRoomAliasId::try_from(format!("#{local}:{server}"))?)
+        }
+        None => None,
+    };
+    if new == old {
+        return Ok(new.map(|a| a.to_string()));
+    }
+    if let Some(alias) = &new {
+        match client.resolve_room_alias(alias).await {
+            Ok(found) if found.room_id == room.room_id() => {}
+            Ok(_) => return Err(Error::Invalid(format!("{alias} is taken"))),
+            Err(_) => client.create_room_alias(alias, room.room_id()).await?,
+        }
+    }
+    let alt: Vec<OwnedRoomAliasId> =
+        room.alt_aliases().into_iter().filter(|a| Some(a) != new.as_ref() && Some(a) != old.as_ref()).collect();
+    room.privacy_settings().update_canonical_alias(new.clone(), alt).await?;
+    if let Some(old) = old.filter(|a| a.server_name() == room.own_user_id().server_name()) {
+        let old: &RoomAliasId = &old;
+        if let Err(e) = client.remove_room_alias(old).await {
+            tracing::info!("couldn't take {old} out of the directory: {e}");
+        }
+    }
+    Ok(new.map(|a| a.to_string()))
 }
 
 /// Whether the room is in its homeserver's directory; false when the
