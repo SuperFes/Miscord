@@ -607,8 +607,10 @@ Element Call's in the same rooms, encryption included.
         attenuation: when others speak, when we do, or both, by as much as
         set; each app put back as it was, unless its volume was changed
         meanwhile (PulseAudio / PipeWire)
-  - [ ] Speaking rings in calls you're not in, as Discord shows them
-        (would mean listening in on LiveKit without joining)
+  - [x] Speaking rings in calls you're not in, as Discord shows them:
+        a listener on the call's LiveKit room, with no membership, no
+        media and no keys, while the call is on screen and Miscord is in
+        sight
   - [x] A new key when someone leaves, as Element Call makes one, so they
         can't follow the call after
 - [ ] **Video and screen sharing**

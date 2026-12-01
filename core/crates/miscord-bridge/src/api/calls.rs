@@ -490,6 +490,35 @@ impl MiscordClient {
         Ok(())
     }
 
+    /// Watches who's speaking in the calls in `room_ids`, which we're not
+    /// in, as Discord's sidebar shows them, and stops watching any others.
+    pub async fn listen_to_calls(&self, room_ids: Vec<String>) {
+        let session = self.session();
+        on_runtime(async move { session.listen_to_calls(&room_ids).await }).await;
+    }
+
+    /// Stream who's speaking in the calls [MiscordClient::listen_to_calls]
+    /// watches: everything now, then every change.
+    #[frb(sync)]
+    pub fn watch_call_speakers(&self, sink: StreamSink<Vec<RoomCall>>) {
+        let mut rx = self.session().call_speakers();
+        RUNTIME.spawn(async move {
+            loop {
+                let speakers: Vec<RoomCall> = rx
+                    .borrow_and_update()
+                    .iter()
+                    .map(|(room_id, user_ids)| RoomCall {
+                        room_id: room_id.clone(),
+                        user_ids: user_ids.clone(),
+                    })
+                    .collect();
+                if sink.add(speakers).is_err() || rx.changed().await.is_err() {
+                    break;
+                }
+            }
+        });
+    }
+
     /// Joins the call in `room_id`, leaving any other first, and streams
     /// its state until it ends.
     #[frb(sync)]

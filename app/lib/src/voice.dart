@@ -180,6 +180,11 @@ class VoicePrefs {
 /// What [Voice] asks of the core; a fake in tests.
 abstract interface class VoiceBackend {
   Stream<List<RoomCall>> watchCalls();
+
+  /// Who's speaking in the calls [listenTo] watches, which we're not in.
+  Stream<List<RoomCall>> watchSpeakers();
+  Future<void> listenTo(List<String> roomIds);
+
   Stream<CallState> join(
     String roomId,
     VoiceSettings settings, {
@@ -211,6 +216,12 @@ class RustVoiceBackend implements VoiceBackend {
 
   @override
   Stream<List<RoomCall>> watchCalls() => client.watchCalls();
+
+  @override
+  Stream<List<RoomCall>> watchSpeakers() => client.watchCallSpeakers();
+
+  @override
+  Future<void> listenTo(List<String> roomIds) => client.listenToCalls(roomIds: roomIds);
 
   @override
   Stream<CallState> join(
@@ -266,6 +277,10 @@ class Voice extends ChangeNotifier {
         _calls = {for (final call in calls) call.roomId: call.userIds};
         notifyListeners();
       }, onError: (Object e) => debugPrint('calls: $e'));
+      _speakersSub = _backend.watchSpeakers().listen((speakers) {
+        _speakers = {for (final call in speakers) call.roomId: call.userIds};
+        notifyListeners();
+      }, onError: (Object e) => debugPrint('speakers: $e'));
       _ringsSub = _backend.watchRings().listen((rings) {
         _rings = rings;
         _ringtone();
@@ -274,6 +289,17 @@ class Voice extends ChangeNotifier {
     } catch (e) {
       // Clients without calls, as in tests.
       debugPrint('calls: $e');
+    }
+    try {
+      // Calls we're not in aren't watched while Miscord is out of sight.
+      _lifecycle = AppLifecycleListener(
+        onStateChange: (state) {
+          _foreground = state == AppLifecycleState.resumed || state == AppLifecycleState.inactive;
+          _relisten();
+        },
+      );
+    } catch (e) {
+      debugPrint('lifecycle: $e');
     }
     unawaited(_load());
   }
@@ -296,6 +322,18 @@ class Voice extends ChangeNotifier {
   /// Us.
   final String ownId;
   StreamSubscription<List<RoomCall>>? _callsSub;
+  StreamSubscription<List<RoomCall>>? _speakersSub;
+  AppLifecycleListener? _lifecycle;
+  bool _foreground = true;
+
+  /// Calls on screen, by room, with how many places show each.
+  final Map<String, int> _watched = {};
+
+  /// The calls the core is listening to for who's speaking.
+  Set<String> _listening = const {};
+
+  /// Who's speaking in calls we're not in, by room.
+  Map<String, List<String>> _speakers = const {};
   StreamSubscription<List<IncomingCall>>? _ringsSub;
   List<IncomingCall> _rings = const [];
   bool _ringing = false;
@@ -557,6 +595,53 @@ class Voice extends ChangeNotifier {
     }
   }
 
+  /// Shows who's speaking in [roomId]'s call while it's on screen, as
+  /// Discord's sidebar does for calls we're not in; [unwatchCall] when it
+  /// goes.
+  void watchCall(String roomId) {
+    _watched.update(roomId, (n) => n + 1, ifAbsent: () => 1);
+    _relisten();
+  }
+
+  void unwatchCall(String roomId) {
+    if ((_watched[roomId] ?? 0) <= 1) {
+      _watched.remove(roomId);
+    } else {
+      _watched[roomId] = _watched[roomId]! - 1;
+    }
+    _relisten();
+  }
+
+  /// Listens to the calls on screen that have someone in them, other than
+  /// ours, which speaks for itself.
+  void _relisten() {
+    final ours = roomId;
+    final want = _foreground
+        ? {
+            for (final room in _watched.keys)
+              if (room != ours && (_calls[room]?.isNotEmpty ?? false)) room,
+          }
+        : const <String>{};
+    if (want.length == _listening.length && want.containsAll(_listening)) return;
+    _listening = want;
+    if (want.isEmpty && _speakers.isNotEmpty) _speakers = const {};
+    try {
+      _backend.listenTo(want.toList()).catchError((Object e) => debugPrint('listening: $e'));
+    } catch (e) {
+      debugPrint('listening: $e');
+    }
+  }
+
+  @override
+  void notifyListeners() {
+    _relisten();
+    super.notifyListeners();
+  }
+
+  /// Whether [userId] is speaking in [roomId]'s call, ours or one on screen.
+  bool speakingIn(String roomId, String userId) =>
+      roomId == this.roomId ? speaking(userId) : (_speakers[roomId]?.contains(userId) ?? false);
+
   /// Whether [userId] is speaking in the call we're in.
   bool speaking(String userId) {
     final state = _state;
@@ -584,6 +669,9 @@ class Voice extends ChangeNotifier {
     }
     shortcut?.dispose();
     _callsSub?.cancel();
+    _speakersSub?.cancel();
+    _lifecycle?.dispose();
+    if (_listening.isNotEmpty) unawaited(_backend.listenTo(const []).catchError((Object _) {}));
     _stateSub?.cancel();
     if (roomId != null) {
       unawaited(_backend.leave());

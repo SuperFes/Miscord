@@ -109,9 +109,14 @@ pub async fn livekit_service_url(client: &Client) -> Result<String> {
 /// A LiveKit address and token for the call in `room_id`, from the JWT
 /// service, which learns who we are from an OpenID token.
 async fn sfu_token(client: &Client, service_url: &str, room_id: &str) -> Result<(String, String)> {
+    let device = client.device_id().ok_or(Error::NotLoggedIn)?.to_string();
+    sfu_token_as(client, service_url, room_id, &device).await
+}
+
+/// [`sfu_token`] for a participant named after `device`.
+async fn sfu_token_as(client: &Client, service_url: &str, room_id: &str, device: &str) -> Result<(String, String)> {
     use matrix_sdk::ruma::api::client::account::request_openid_token;
     let user = client.user_id().ok_or(Error::NotLoggedIn)?.to_owned();
-    let device = client.device_id().ok_or(Error::NotLoggedIn)?.to_owned();
     let openid = client.send(request_openid_token::v3::Request::new(user)).await?;
     // The legacy endpoint, as Element Call uses with state-event memberships:
     // the participant it makes is `@user:server:DEVICE`.
@@ -138,6 +143,146 @@ async fn sfu_token(client: &Client, service_url: &str, room_id: &str) -> Result<
     match (json["url"].as_str(), json["jwt"].as_str()) {
         (Some(url), Some(jwt)) => Ok((url.to_owned(), jwt.to_owned())),
         _ => Err(Error::Timeline("the call's token service answered oddly".into())),
+    }
+}
+
+/// After our device in a [`Listener`]'s participant, so it never takes our
+/// place in a call we join, and others can tell it from someone in the call.
+pub const LISTENING: &str = "~listening";
+
+/// A [`Listener`]'s participant, not someone in the call.
+pub fn is_listener(identity: &str) -> bool {
+    identity.ends_with(LISTENING)
+}
+
+/// Watching a call we're not in for who's speaking, as Discord's sidebar
+/// shows for every call. It's connected to the call's media without a
+/// membership and publishes nothing. LiveKit only gauges how loud someone
+/// is for those subscribed to them, so it subscribes to each microphone
+/// but turns it off, and the server sends none of it.
+pub struct Listener {
+    livekit: Arc<livekit::Room>,
+    speaking: watch::Receiver<Vec<String>>,
+    task: JoinHandle<()>,
+}
+
+impl Listener {
+    pub async fn start(room: &Room) -> Result<Self> {
+        let client = room.client();
+        let device = format!("{}{LISTENING}", client.device_id().ok_or(Error::NotLoggedIn)?);
+        let room_id = room.room_id().to_string();
+        let service_url = livekit_service_url(&client).await?;
+        let (url, jwt) = sfu_token_as(&client, &service_url, &room_id, &device).await?;
+        let mut options = RoomOptions::default();
+        options.auto_subscribe = true;
+        tls();
+        let (livekit, mut events) = livekit::Room::connect(&url, &jwt, options)
+            .await
+            .map_err(|e| Error::Timeline(format!("LiveKit: {e}")))?;
+        let livekit = Arc::new(livekit);
+        debug!(%room_id, "listening for who's speaking");
+        let (speakers, speaking) = watch::channel(Vec::new());
+        let watching = livekit.clone();
+        let task = tokio::spawn(async move {
+            while let Some(event) = events.recv().await {
+                match event {
+                    RoomEvent::TrackSubscribed { publication, .. } => publication.set_enabled(false),
+                    // Only those whose speaking changed come with it.
+                    RoomEvent::ActiveSpeakersChanged { .. } | RoomEvent::ParticipantDisconnected(_) => {
+                        let mut users: Vec<String> = watching
+                            .remote_participants()
+                            .values()
+                            .filter(|p| p.is_speaking() && !is_listener(&p.identity().0))
+                            .map(|p| crate::audio::user_of(&p.identity().0).to_owned())
+                            .collect();
+                        users.sort();
+                        users.dedup();
+                        speakers.send_if_modified(|now| {
+                            let changed = *now != users;
+                            *now = users;
+                            changed
+                        });
+                    }
+                    _ => {}
+                }
+            }
+        });
+        Ok(Self { livekit, speaking, task })
+    }
+
+    /// The users speaking now, sorted, and every change.
+    pub fn speaking(&self) -> watch::Receiver<Vec<String>> {
+        self.speaking.clone()
+    }
+
+    pub async fn stop(self) {
+        if let Err(e) = self.livekit.close().await {
+            debug!("couldn't stop listening cleanly: {e}");
+        }
+    }
+}
+
+impl Drop for Listener {
+    fn drop(&mut self) {
+        self.task.abort();
+    }
+}
+
+/// [`Listener`]s on the calls whose speakers are wanted, and who's speaking
+/// in each: a room is there while someone in its call is.
+#[derive(Default)]
+pub struct Listening {
+    listeners: tokio::sync::Mutex<HashMap<String, (Listener, JoinHandle<()>)>>,
+    speaking: watch::Sender<ActiveCalls>,
+}
+
+impl Listening {
+    pub fn subscribe(&self) -> watch::Receiver<ActiveCalls> {
+        self.speaking.subscribe()
+    }
+
+    /// Listens to the calls in `rooms` and no others. One that can't be
+    /// listened to is tried again the next time it's asked for.
+    pub async fn set(self: &Arc<Self>, client: &Client, rooms: &[String]) {
+        let mut listeners = self.listeners.lock().await;
+        let gone: Vec<String> = listeners.keys().filter(|r| !rooms.contains(r)).cloned().collect();
+        for room_id in gone {
+            if let Some((listener, forwarding)) = listeners.remove(&room_id) {
+                forwarding.abort();
+                listener.stop().await;
+            }
+            self.speaking.send_if_modified(|speaking| speaking.remove(&room_id).is_some());
+        }
+        let new = rooms.iter().filter(|r| !listeners.contains_key(*r)).filter_map(|id| {
+            let room = client.get_room(<&matrix_sdk::ruma::RoomId>::try_from(id.as_str()).ok()?)?;
+            Some(async move { (id.clone(), Listener::start(&room).await) })
+        });
+        for (room_id, started) in futures_util::future::join_all(new).await {
+            let listener = match started {
+                Ok(listener) => listener,
+                Err(e) => {
+                    debug!(%room_id, "can't listen for who's speaking: {e}");
+                    continue;
+                }
+            };
+            let mut speaking = listener.speaking();
+            let (this, id) = (Arc::downgrade(self), room_id.clone());
+            let forwarding = tokio::spawn(async move {
+                loop {
+                    let users = speaking.borrow_and_update().clone();
+                    let Some(this) = this.upgrade() else { break };
+                    this.speaking.send_if_modified(|all| match users.is_empty() {
+                        true => all.remove(&id).is_some(),
+                        false => all.insert(id.clone(), users.clone()).as_ref() != Some(&users),
+                    });
+                    drop(this);
+                    if speaking.changed().await.is_err() {
+                        break;
+                    }
+                }
+            });
+            listeners.insert(room_id, (listener, forwarding));
+        }
     }
 }
 
@@ -771,6 +916,7 @@ impl Call {
             .livekit
             .remote_participants()
             .values()
+            .filter(|p| !is_listener(&p.identity().0))
             .map(|p| Participant {
                 identity: p.identity().0,
                 speaking: p.is_speaking(),

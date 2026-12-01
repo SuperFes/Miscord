@@ -1312,6 +1312,17 @@ class FakeClient implements MiscordClient {
   @override
   Stream<List<RoomCall>> watchCalls() => Stream.value(calls);
 
+  /// Who's speaking in calls we're not in.
+  List<RoomCall> callSpeakers = const [
+    RoomCall(roomId: '!hangout', userIds: ['@kai:example.org']),
+  ];
+
+  @override
+  Stream<List<RoomCall>> watchCallSpeakers() => Stream.value(callSpeakers);
+
+  @override
+  Future<void> listenToCalls({required List<String> roomIds}) async {}
+
   @override
   Future<String> enableRecovery({String? passphrase}) async =>
       'EsTj 3yST y93F SLpB jJsz eAXc 2XzA ygD3 w69H fGaN TKBj jXEd';

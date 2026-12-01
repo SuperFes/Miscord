@@ -244,6 +244,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// What a link to a room or alias leads to, joined or not.
   Future<LinkedRoom> linkedRoom({required String room, required List<String> via});
 
+  /// Watches who's speaking in the calls in `room_ids`, which we're not
+  /// in, as Discord's sidebar shows them, and stops watching any others.
+  Future<void> listenToCalls({required List<String> roomIds});
+
   /// Mark a room read up to its newest message.
   Future<void> markRead({required String roomId});
 
@@ -576,6 +580,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Asks `user_id` to verify with us, in our DM with them.
   Future<SessionVerification> verifyUser({required String userId});
+
+  /// Stream who's speaking in the calls [MiscordClient::listen_to_calls]
+  /// watches: everything now, then every change.
+  Stream<List<RoomCall>> watchCallSpeakers();
 
   /// Stream who's in each room's call: everything now, then every change.
   Stream<List<RoomCall>> watchCalls();

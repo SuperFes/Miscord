@@ -12,10 +12,67 @@ import 'notify_menu.dart' show showContextMenu;
 const voicePanelSpace = 57.0;
 
 /// Who's in a voice channel's call, under it in the sidebar: speaking
-/// ones ringed, muted ones marked. Right-click (long-press) someone for
-/// their volume.
+/// ones ringed, in calls we're not in too, muted ones marked. Right-click
+/// (long-press) someone for their volume.
 class VoiceChannelMembers extends StatelessWidget {
   const VoiceChannelMembers({super.key, required this.roomId});
+
+  final String roomId;
+
+  @override
+  Widget build(BuildContext context) => WatchCall(
+    roomId: roomId,
+    child: _VoiceChannelMembers(roomId: roomId),
+  );
+}
+
+/// Has [Voice] watch who's speaking in [roomId]'s call while this is on screen.
+class WatchCall extends StatefulWidget {
+  const WatchCall({super.key, required this.roomId, required this.child});
+
+  final String roomId;
+  final Widget child;
+
+  @override
+  State<WatchCall> createState() => _WatchCallState();
+}
+
+class _WatchCallState extends State<WatchCall> {
+  Voice? _voice;
+  String? _watching;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _watch(VoiceScope.read(context), widget.roomId);
+  }
+
+  @override
+  void didUpdateWidget(WatchCall old) {
+    super.didUpdateWidget(old);
+    _watch(_voice, widget.roomId);
+  }
+
+  void _watch(Voice? voice, String? roomId) {
+    if (voice == _voice && roomId == _watching) return;
+    if (_watching != null) _voice?.unwatchCall(_watching!);
+    _voice = voice;
+    _watching = voice == null ? null : roomId;
+    if (_watching != null) voice!.watchCall(_watching!);
+  }
+
+  @override
+  void dispose() {
+    _watch(null, null);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+class _VoiceChannelMembers extends StatelessWidget {
+  const _VoiceChannelMembers({required this.roomId});
 
   final String roomId;
 
@@ -34,7 +91,7 @@ class VoiceChannelMembers extends StatelessWidget {
           for (final userId in people)
             VoiceMemberRow(
               userId: userId,
-              speaking: ours && voice.speaking(userId),
+              speaking: voice.speakingIn(roomId, userId),
               micOff: ours && voice.micOff(userId),
               deafened: userId == ownId && ours && voice.deafened,
               mutedForUs: userId != ownId && voice.person(userId).muted,
@@ -467,7 +524,12 @@ class VoiceChannelCard extends StatelessWidget {
   static const _faces = 8;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => WatchCall(
+    roomId: roomId,
+    child: Builder(builder: _build),
+  );
+
+  Widget _build(BuildContext context) {
     final voice = VoiceScope.maybeOf(context);
     if (voice == null) return const SizedBox.shrink();
     final c = context.colors;
@@ -523,7 +585,7 @@ class VoiceChannelCard extends StatelessWidget {
                                   .avatar(32)
                                   .copyWith(
                                     side: BorderSide(
-                                      color: ours && voice.speaking(userId) ? c.online : Colors.transparent,
+                                      color: voice.speakingIn(roomId, userId) ? c.online : Colors.transparent,
                                       width: 2,
                                     ),
                                   ),

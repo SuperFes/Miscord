@@ -268,6 +268,8 @@ pub struct Session {
     roles: Arc<crate::roles::RolesCache>,
     super_reactions: broadcast::Sender<crate::super_reactions::SuperReaction>,
     calls: watch::Sender<crate::calls::ActiveCalls>,
+    /// Who's speaking in calls we're not in.
+    listening: Arc<crate::calls::Listening>,
     rings: Arc<crate::calls::Rings>,
     /// The latest verification another session of ours asked for.
     verifications: watch::Sender<Option<crate::verification::Verification>>,
@@ -454,6 +456,7 @@ impl Session {
             }),
             super_reactions: broadcast::Sender::new(64),
             calls: watch::Sender::default(),
+            listening: Default::default(),
             rings: Arc::default(),
             verifications: watch::Sender::new(None),
             new_sessions: watch::Sender::new(Vec::new()),
@@ -612,6 +615,18 @@ impl Session {
     /// Who's in each room's call, kept current while sync runs.
     pub fn calls(&self) -> watch::Receiver<crate::calls::ActiveCalls> {
         self.calls.subscribe()
+    }
+
+    /// Watches who's speaking in the calls in `room_ids`, which we're not
+    /// in, and stops watching any others.
+    pub async fn listen_to_calls(&self, room_ids: &[String]) {
+        self.listening.set(&self.client, room_ids).await;
+    }
+
+    /// Who's speaking in the calls [`Session::listen_to_calls`] watches, by
+    /// room: everything now, then every change.
+    pub fn call_speakers(&self) -> watch::Receiver<crate::calls::ActiveCalls> {
+        self.listening.subscribe()
     }
 
     /// Joins the call in `room_id`: a voice channel's, or a DM's.

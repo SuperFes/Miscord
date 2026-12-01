@@ -17,6 +17,14 @@ class _FakeBackend implements VoiceBackend {
   @override
   Stream<List<RoomCall>> watchCalls() => calls.stream;
 
+  final speakers = StreamController<List<RoomCall>>();
+
+  @override
+  Stream<List<RoomCall>> watchSpeakers() => speakers.stream;
+
+  @override
+  Future<void> listenTo(List<String> roomIds) async => log.add('listen ${(roomIds.toList()..sort()).join(',')}');
+
   @override
   Stream<CallState> join(
     String roomId,
@@ -229,6 +237,41 @@ void main() {
     expect(next.log.single, 'join !a muted=false deafened=false people=@kai:x');
   });
 
+  test('speaking shows in calls on screen we\'re not in, while Miscord is in sight', () async {
+    final backend = _FakeBackend();
+    final voice = Voice(backend, ownId: '@me:x');
+    backend.calls.add([
+      RoomCall(roomId: '!a', userIds: ['@ann:x']),
+      RoomCall(roomId: '!b', userIds: ['@bo:x']),
+    ]);
+    await pumpEventQueue();
+    voice.watchCall('!a');
+    voice.watchCall('!b');
+    voice.watchCall('!empty');
+    voice.watchCall('!b');
+    expect(backend.log, ['listen !a', 'listen !a,!b'], reason: 'calls with someone in them');
+
+    backend.speakers.add([
+      RoomCall(roomId: '!b', userIds: ['@bo:x']),
+    ]);
+    await pumpEventQueue();
+    expect(voice.speakingIn('!b', '@bo:x'), isTrue);
+    expect(voice.speakingIn('!a', '@ann:x'), isFalse);
+
+    // Ours speaks for itself.
+    List<String> listens() => [...backend.log.where((l) => l.startsWith('listen'))];
+    voice.join('!a');
+    expect(listens().last, 'listen !b');
+
+    // Shown twice, gone once: still watched.
+    final before = listens().length;
+    voice.unwatchCall('!b');
+    expect(listens().length, before);
+    voice.unwatchCall('!b');
+    expect(backend.log.last, 'listen ');
+    expect(voice.speakingIn('!b', '@bo:x'), isFalse);
+  });
+
   test('settings are kept and reach a call in progress', () async {
     final backend = _FakeBackend();
     final voice = Voice(backend, ownId: '@me:x');
@@ -251,10 +294,7 @@ void main() {
     final prefs = const VoicePrefs().copyWith(attenuation: 0.6, attenuateMe: true, attenuateOthers: false);
     final back = VoicePrefs.fromJson(prefs.toJson());
     expect(back, prefs);
-    expect(
-      (back.settings.attenuation, back.settings.attenuateOthers, back.settings.attenuateMe),
-      (0.6, false, true),
-    );
+    expect((back.settings.attenuation, back.settings.attenuateOthers, back.settings.attenuateMe), (0.6, false, true));
   });
 
   test('on a phone, the microphone is asked for first and the notification follows the call', () async {

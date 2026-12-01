@@ -173,6 +173,15 @@ Miscord device agrees.
   `io.element.call.encryption_keys` (`keys` and the newer `media_key`, both
   `{index, key}`), and a new one, at the next index of 256, whenever
   someone leaves, used 5 seconds after it's sent, as Element Call does.
+- Who's speaking in calls we're not in, as Discord's sidebar shows, comes
+  from LiveKit. Miscord connects to the call's LiveKit room as
+  `@user:server:DEVICE~listening`, with a token from the JWT service and
+  no `call.member` membership. It publishes nothing, and it subscribes to
+  each microphone with the track turned off, since LiveKit only gauges
+  loudness for subscribers; so no media reaches it, and it holds no keys
+  for an encrypted call. Miscord leaves `~listening` participants out of
+  a call's list, and Element Call only lists participants that have a
+  membership.
 - Ringing in DMs: starting a call where nobody's in it sends
   `org.matrix.msc4075.rtc.notification` ([MSC4075]) with
   `notification_type: "ring"`, a reference to our membership event,

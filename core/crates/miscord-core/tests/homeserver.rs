@@ -3126,6 +3126,101 @@ async fn leaving_an_encrypted_call_changes_the_key() {
     call_b.leave().await.unwrap();
 }
 
+/// Someone not in an encrypted call still sees who's speaking in it, as
+/// Discord's sidebar shows, without showing up in it or hearing it.
+#[tokio::test(flavor = "multi_thread")]
+async fn speaking_shows_to_those_not_in_the_call() {
+    use livekit::options::TrackPublishOptions;
+    use livekit::prelude::{LocalAudioTrack, LocalTrack, TrackSource};
+    use livekit::webrtc::audio_frame::AudioFrame;
+    use livekit::webrtc::audio_source::native::NativeAudioSource;
+    use livekit::webrtc::audio_source::{AudioSourceOptions, RtcAudioSource};
+    use matrix_sdk::ruma::events::room::encryption::RoomEncryptionEventContent;
+    use miscord_core::calls::{self, Call};
+
+    let hs = homeserver_or_skip!();
+    let alice = register(&hs, "speaker").await;
+    let bob = register(&hs, "onlooker").await;
+    let room_id = create_room(&alice, "voice", false, &[bob.user_id().unwrap().to_owned()]).await;
+    bob.join_room_by_id(&room_id).await.unwrap();
+    let alices = alice.get_room(&room_id).unwrap();
+    alices.send_state_event(RoomEncryptionEventContent::with_recommended_defaults()).await.unwrap();
+    {
+        use matrix_sdk::ruma::api::client::state::get_state_event_for_key::v3::Request;
+        use matrix_sdk::ruma::events::StateEventType;
+        let request = Request::new(room_id.clone(), StateEventType::RoomPowerLevels, String::new());
+        let current = alice.send(request).await.unwrap();
+        let mut levels: serde_json::Value = serde_json::from_str(current.event_or_content.get()).unwrap();
+        levels["events"][calls::MEMBER_EVENT] = 0.into();
+        alices.send_state_event_raw("m.room.power_levels", "", levels).await.unwrap();
+    }
+    let a = start(&hs, &localpart(&alice), &scratch_dir(), false).await;
+    let b = start(&hs, &localpart(&bob), &scratch_dir(), false).await;
+    for s in [&a, &b] {
+        wait_for(s, "the room", |list| list.orphans.iter().any(|r| r.room_id == room_id.as_str())).await;
+    }
+    let room = |s: &Session| s.client().get_room(&room_id).unwrap();
+    tokio::time::timeout(WAIT, async {
+        while !room(&a).latest_encryption_state().await.unwrap().is_encrypted() {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("alice sees the room encrypted");
+    let call = Call::join(&room(&a)).await.unwrap();
+    assert!(call.encrypted());
+
+    b.listen_to_calls(&[room_id.to_string()]).await;
+    let mut speakers = b.call_speakers();
+    assert!(speakers.borrow().is_empty(), "nobody's speaking yet");
+
+    let source = NativeAudioSource::new(AudioSourceOptions::default(), 48_000, 1, 100);
+    let track = LocalAudioTrack::create_audio_track("mic", RtcAudioSource::Native(source.clone()));
+    let options = TrackPublishOptions { source: TrackSource::Microphone, ..Default::default() };
+    call.livekit().local_participant().publish_track(LocalTrack::Audio(track), options).await.unwrap();
+    let speak = |loud: bool| {
+        let source = source.clone();
+        tokio::spawn(async move {
+            let mut phase = 0f32;
+            loop {
+                let samples: Vec<i16> = (0..480)
+                    .map(|_| {
+                        phase += 440.0 * std::f32::consts::TAU / 48_000.0;
+                        if loud { (phase.sin() * 12_000.0) as i16 } else { 0 }
+                    })
+                    .collect();
+                let frame =
+                    AudioFrame { data: samples.into(), sample_rate: 48_000, num_channels: 1, samples_per_channel: 480 };
+                if source.capture_frame(&frame).await.is_err() {
+                    break;
+                }
+            }
+        })
+    };
+    let talking = speak(true);
+    let alice_id = alice.user_id().unwrap().to_string();
+    tokio::time::timeout(
+        Duration::from_secs(30),
+        speakers.wait_for(|s| s.get(room_id.as_str()).is_some_and(|users| users == std::slice::from_ref(&alice_id))),
+    )
+    .await
+    .expect("bob sees alice speaking")
+    .unwrap();
+    assert!(call.participants().is_empty(), "bob isn't in alice's call: {:?}", call.participants());
+    assert!(calls::members(&room(&a)).await.len() == 1, "nor in its memberships");
+
+    talking.abort();
+    let quiet = speak(false);
+    tokio::time::timeout(Duration::from_secs(30), speakers.wait_for(|s| !s.contains_key(room_id.as_str())))
+        .await
+        .expect("and stop")
+        .unwrap();
+    quiet.abort();
+
+    b.listen_to_calls(&[]).await;
+    call.leave().await.unwrap();
+}
+
 /// Starting a call in a DM rings the other person until they answer,
 /// decline, or the caller gives up; a declined call doesn't ring again.
 #[tokio::test(flavor = "multi_thread")]
