@@ -449,7 +449,7 @@ gets as close as it can and says what's different.
         invite-only, its address gone, everyone we outrank taken out with a
         reason, then left (no tombstone: that needs a room to point to)
 - [x] Leave a server, its channels with it, from the server menu
-- [~] **Server settings**
+- [x] **Server settings**
   - [x] Name, icon, description and who can join (invite-only or anyone
         with the link), with Discord's unsaved-changes bar; fields we
         lack the power level for are greyed out
@@ -466,8 +466,11 @@ gets as close as it can and says what's different.
   - [x] Transfer ownership to a member (power level 100 everywhere), and
         step down to what your roles give you; creators in room version 12
         stay owners, as Matrix keeps them above everyone
-  - [ ] Join messages in the welcome channel, as Discord's system channel
-        posts them
+  - [x] Join messages in the welcome channel, as Discord's system channel
+        posts them: a greeting for each newcomer (their join, since the
+        welcome channel is joined for them) with "Wave to say hi", which
+        sends a 👋 mentioning them. The Activity feed greets joins the same
+        way
 - [x] **Channel settings**
   - [x] Name and topic, from the channel's menu or the gear on hover;
         category names too

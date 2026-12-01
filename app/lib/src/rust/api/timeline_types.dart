@@ -76,6 +76,9 @@ sealed class EntryContent with _$EntryContent {
   const factory EntryContent.redacted() = EntryContent_Redacted;
   const factory EntryContent.unableToDecrypt({required Undecryptable reason}) = EntryContent_UnableToDecrypt;
   const factory EntryContent.notice({required String text, String? room}) = EntryContent_Notice;
+
+  /// The sender joined.
+  const factory EntryContent.joined() = EntryContent_Joined;
   const factory EntryContent.unsupported({required String description}) = EntryContent_Unsupported;
 }
 
@@ -486,7 +489,14 @@ sealed class TimelineEntry with _$TimelineEntry {
 }
 
 /// What a timeline is for; see `miscord_core::timeline::TimelineKind`.
-enum TimelineKind { standalone, serverChannel, serverActivity }
+enum TimelineKind {
+  standalone,
+  serverChannel,
+  serverActivity,
+
+  /// A server's welcome channel, which shows who joined.
+  welcomeChannel,
+}
 
 /// Why a message couldn't be decrypted; see `miscord_core::timeline::Undecryptable`.
 enum Undecryptable { waiting, beforeJoined, verifyThisSession, noBackup, withheldUnverified, withheld, untrustedSender }

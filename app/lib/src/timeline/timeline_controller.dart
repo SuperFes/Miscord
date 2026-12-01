@@ -56,6 +56,7 @@ bool continuesGroup(TimelineEntry? previous, TimelineEntry current) {
   final b = current.field0;
   if (a.sender != b.sender || b.replyTo != null) return false;
   if (a.content is EntryContent_Notice || b.content is EntryContent_Notice) return false;
+  if (a.content is EntryContent_Joined || b.content is EntryContent_Joined) return false;
   final gap = (b.timestampMs - a.timestampMs).toInt();
   return gap >= 0 && gap < groupWindow.inMilliseconds;
 }

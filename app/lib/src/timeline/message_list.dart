@@ -83,10 +83,14 @@ class MessageList extends StatefulWidget {
     this.pins,
     this.deleteOthers = false,
     this.voice = false,
+    this.onWave,
   });
 
   final TimelineController controller;
   final String roomName;
+
+  /// Waves at someone who joined, from their join line.
+  final void Function(String userId, String name)? onWave;
   final ValueChanged<String> onError;
   final String? Function(String roomId) resolveRoom;
   final Member? Function(String userId)? memberOf;
@@ -451,6 +455,7 @@ class _MessageListState extends State<MessageList> {
     onEdit: _c.edit,
     onDelete: _delete,
     onReport: _report,
+    onWave: widget.onWave,
     onNeedReply: (id) => _guard(() => _c.timeline.fetchReply(eventId: id)),
     roomName: widget.resolveRoom,
     memberOf: widget.memberOf,

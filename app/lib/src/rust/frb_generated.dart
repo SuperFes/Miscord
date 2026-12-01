@@ -7669,6 +7669,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 6:
         return EntryContent_Notice(text: dco_decode_String(raw[1]), room: dco_decode_opt_String(raw[2]));
       case 7:
+        return EntryContent_Joined();
+      case 8:
         return EntryContent_Unsupported(description: dco_decode_String(raw[1]));
       default:
         throw Exception("unreachable");
@@ -10108,6 +10110,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         var var_room = sse_decode_opt_String(deserializer);
         return EntryContent_Notice(text: var_text, room: var_room);
       case 7:
+        return EntryContent_Joined();
+      case 8:
         var var_description = sse_decode_String(deserializer);
         return EntryContent_Unsupported(description: var_description);
       default:
@@ -13134,8 +13138,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_i_32(6, serializer);
         sse_encode_String(text, serializer);
         sse_encode_opt_String(room, serializer);
-      case EntryContent_Unsupported(description: final description):
+      case EntryContent_Joined():
         sse_encode_i_32(7, serializer);
+      case EntryContent_Unsupported(description: final description):
+        sse_encode_i_32(8, serializer);
         sse_encode_String(description, serializer);
     }
   }

@@ -13280,6 +13280,9 @@ impl SseDecode for crate::api::timeline_types::EntryContent {
                 };
             }
             7 => {
+                return crate::api::timeline_types::EntryContent::Joined;
+            }
+            8 => {
                 let mut var_description = <String>::sse_decode(deserializer);
                 return crate::api::timeline_types::EntryContent::Unsupported {
                     description: var_description,
@@ -15600,6 +15603,7 @@ impl SseDecode for crate::api::timeline_types::TimelineKind {
             0 => crate::api::timeline_types::TimelineKind::Standalone,
             1 => crate::api::timeline_types::TimelineKind::ServerChannel,
             2 => crate::api::timeline_types::TimelineKind::ServerActivity,
+            3 => crate::api::timeline_types::TimelineKind::WelcomeChannel,
             _ => unreachable!("Invalid variant for TimelineKind: {}", inner),
         };
     }
@@ -17546,8 +17550,9 @@ impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::EntryContent 
                 room.into_into_dart().into_dart(),
             ]
             .into_dart(),
+            crate::api::timeline_types::EntryContent::Joined => [7.into_dart()].into_dart(),
             crate::api::timeline_types::EntryContent::Unsupported { description } => {
-                [7.into_dart(), description.into_into_dart().into_dart()].into_dart()
+                [8.into_dart(), description.into_into_dart().into_dart()].into_dart()
             }
             _ => {
                 unimplemented!("");
@@ -19322,6 +19327,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::TimelineKind 
             Self::Standalone => 0.into_dart(),
             Self::ServerChannel => 1.into_dart(),
             Self::ServerActivity => 2.into_dart(),
+            Self::WelcomeChannel => 3.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -20314,8 +20320,11 @@ impl SseEncode for crate::api::timeline_types::EntryContent {
                 <String>::sse_encode(text, serializer);
                 <Option<String>>::sse_encode(room, serializer);
             }
-            crate::api::timeline_types::EntryContent::Unsupported { description } => {
+            crate::api::timeline_types::EntryContent::Joined => {
                 <i32>::sse_encode(7, serializer);
+            }
+            crate::api::timeline_types::EntryContent::Unsupported { description } => {
+                <i32>::sse_encode(8, serializer);
                 <String>::sse_encode(description, serializer);
             }
             _ => {
@@ -22098,6 +22107,7 @@ impl SseEncode for crate::api::timeline_types::TimelineKind {
                 crate::api::timeline_types::TimelineKind::Standalone => 0,
                 crate::api::timeline_types::TimelineKind::ServerChannel => 1,
                 crate::api::timeline_types::TimelineKind::ServerActivity => 2,
+                crate::api::timeline_types::TimelineKind::WelcomeChannel => 3,
                 _ => {
                     unimplemented!("");
                 }

@@ -504,6 +504,17 @@ class _RoomViewState extends State<RoomView> {
     }
   }
 
+  /// Says hi to someone who joined: a wave, mentioning them.
+  Future<void> _wave(TimelineController controller, String userId, String name) async {
+    try {
+      await controller.timeline.send(
+        draft: Draft(text: '👋 @$name', mentions: {'@$name': matrixToUrl(userId)}, emotes: const {}, roles: const {}),
+      );
+    } catch (e) {
+      _toast('Couldn\'t wave: $e');
+    }
+  }
+
   /// The roles we may mention: those anyone may, or all of them where we
   /// may mention everyone.
   List<ServerRole> get _mentionableRoles => [
@@ -856,6 +867,9 @@ class _RoomViewState extends State<RoomView> {
                                     onNotLoaded: _openAround,
                                     onJumpToPresent: _backToLive,
                                     onShowProfile: _showProfile,
+                                    onWave: widget.kind == TimelineKind.welcomeChannel && _posting.canPost
+                                        ? (userId, name) => _wave(controller, userId, name)
+                                        : null,
                                     onOpenThread: widget._activity
                                         ? null
                                         : (e) => switch (e.id) {

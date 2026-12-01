@@ -1259,7 +1259,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _OpenRoom(
         roomId: ch.roomId,
         name: ch.name ?? 'channel',
-        kind: TimelineKind.serverChannel,
+        kind: _server?.welcomeChannel == ch.roomId ? TimelineKind.welcomeChannel : TimelineKind.serverChannel,
         voice: ch.kind == ChannelKind.voice,
         topic: ch.topic,
         serverId: _serverId,

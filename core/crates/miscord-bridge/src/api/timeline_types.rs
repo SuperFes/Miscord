@@ -16,6 +16,8 @@ pub enum TimelineKind {
     Standalone,
     ServerChannel,
     ServerActivity,
+    /// A server's welcome channel, which shows who joined.
+    WelcomeChannel,
 }
 
 impl From<TimelineKind> for core::TimelineKind {
@@ -24,6 +26,7 @@ impl From<TimelineKind> for core::TimelineKind {
             TimelineKind::Standalone => Self::Standalone,
             TimelineKind::ServerChannel => Self::ServerChannel,
             TimelineKind::ServerActivity => Self::ServerActivity,
+            TimelineKind::WelcomeChannel => Self::WelcomeChannel,
         }
     }
 }
@@ -120,6 +123,8 @@ pub enum EntryContent {
     Redacted,
     UnableToDecrypt { reason: Undecryptable },
     Notice { text: String, room: Option<String> },
+    /// The sender joined.
+    Joined,
     Unsupported { description: String },
 }
 
@@ -310,6 +315,7 @@ impl From<core::EntryContent> for EntryContent {
             C::Redacted => Self::Redacted,
             C::UnableToDecrypt { reason } => Self::UnableToDecrypt { reason: reason.into() },
             C::Notice { text, room } => Self::Notice { text, room },
+            C::Joined => Self::Joined,
             C::Unsupported { description } => Self::Unsupported { description },
         }
     }

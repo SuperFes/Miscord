@@ -121,6 +121,9 @@ pub enum EntryContent {
     /// that starts with who did it. `room` is a room the change refers to,
     /// such as the channel added to a server, for the UI to name.
     Notice { text: String, room: Option<String> },
+    /// The sender joined, which the UI greets, as Discord's system channel
+    /// does.
+    Joined,
     Unsupported { description: String },
 }
 
@@ -485,6 +488,7 @@ pub(crate) fn summary(content: &TimelineItemContent, who: &str) -> String {
         EntryContent::Redacted => "Message deleted".into(),
         EntryContent::UnableToDecrypt { .. } => "Unable to decrypt".into(),
         EntryContent::Notice { text, .. } => text,
+        EntryContent::Joined => format!("{who} joined"),
         EntryContent::Unsupported { description } => description,
     }
 }
@@ -659,6 +663,9 @@ fn content(content: &TimelineItemContent, emoji_only: bool, who: &str) -> EntryC
                 };
                 return EntryContent::Notice { text, room: None };
             }
+            if matches!(m.change(), Some(MembershipChange::Joined | MembershipChange::InvitationAccepted)) {
+                return EntryContent::Joined;
+            }
             let who = target;
             let what = match m.change() {
                 Some(MembershipChange::Joined | MembershipChange::InvitationAccepted) => "joined",
@@ -820,6 +827,9 @@ pub enum TimelineKind {
     ServerChannel,
     /// A server's space room, shown as its activity feed.
     ServerActivity,
+    /// A server's welcome channel: a channel that shows who joined, as
+    /// Discord's system channel does, but not who left or renamed.
+    WelcomeChannel,
 }
 
 fn is_member_noise(event: &AnySyncTimelineEvent) -> bool {
@@ -838,6 +848,17 @@ fn is_member_noise(event: &AnySyncTimelineEvent) -> bool {
 
 fn server_channel_filter(event: &AnySyncTimelineEvent, rules: &RoomVersionRules) -> bool {
     !is_member_noise(event) && default_event_filter(event, rules)
+}
+
+fn is_join(event: &AnySyncTimelineEvent) -> bool {
+    let AnySyncTimelineEvent::State(AnySyncStateEvent::RoomMember(SyncStateEvent::Original(ev))) = event else {
+        return false;
+    };
+    matches!(ev.membership_change(), MemberChange::Joined | MemberChange::InvitationAccepted)
+}
+
+fn welcome_channel_filter(event: &AnySyncTimelineEvent, rules: &RoomVersionRules) -> bool {
+    (is_join(event) || !is_member_noise(event)) && default_event_filter(event, rules)
 }
 
 /// A room's live timeline.
@@ -894,6 +915,7 @@ impl RoomTimeline {
         let builder = room.timeline_builder().with_focus(focus);
         let builder = match kind {
             TimelineKind::ServerChannel => builder.event_filter(server_channel_filter),
+            TimelineKind::WelcomeChannel => builder.event_filter(welcome_channel_filter),
             TimelineKind::Standalone | TimelineKind::ServerActivity => builder,
         };
         Ok(Self {

@@ -56,7 +56,7 @@ extension EntryContentPatterns on EntryContent {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( EntryContent_Text value)?  text,TResult Function( EntryContent_Media value)?  media,TResult Function( EntryContent_Sticker value)?  sticker,TResult Function( EntryContent_Poll value)?  poll,TResult Function( EntryContent_Redacted value)?  redacted,TResult Function( EntryContent_UnableToDecrypt value)?  unableToDecrypt,TResult Function( EntryContent_Notice value)?  notice,TResult Function( EntryContent_Unsupported value)?  unsupported,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( EntryContent_Text value)?  text,TResult Function( EntryContent_Media value)?  media,TResult Function( EntryContent_Sticker value)?  sticker,TResult Function( EntryContent_Poll value)?  poll,TResult Function( EntryContent_Redacted value)?  redacted,TResult Function( EntryContent_UnableToDecrypt value)?  unableToDecrypt,TResult Function( EntryContent_Notice value)?  notice,TResult Function( EntryContent_Joined value)?  joined,TResult Function( EntryContent_Unsupported value)?  unsupported,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case EntryContent_Text() when text != null:
@@ -66,7 +66,8 @@ return sticker(_that);case EntryContent_Poll() when poll != null:
 return poll(_that);case EntryContent_Redacted() when redacted != null:
 return redacted(_that);case EntryContent_UnableToDecrypt() when unableToDecrypt != null:
 return unableToDecrypt(_that);case EntryContent_Notice() when notice != null:
-return notice(_that);case EntryContent_Unsupported() when unsupported != null:
+return notice(_that);case EntryContent_Joined() when joined != null:
+return joined(_that);case EntryContent_Unsupported() when unsupported != null:
 return unsupported(_that);case _:
   return orElse();
 
@@ -85,7 +86,7 @@ return unsupported(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( EntryContent_Text value)  text,required TResult Function( EntryContent_Media value)  media,required TResult Function( EntryContent_Sticker value)  sticker,required TResult Function( EntryContent_Poll value)  poll,required TResult Function( EntryContent_Redacted value)  redacted,required TResult Function( EntryContent_UnableToDecrypt value)  unableToDecrypt,required TResult Function( EntryContent_Notice value)  notice,required TResult Function( EntryContent_Unsupported value)  unsupported,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( EntryContent_Text value)  text,required TResult Function( EntryContent_Media value)  media,required TResult Function( EntryContent_Sticker value)  sticker,required TResult Function( EntryContent_Poll value)  poll,required TResult Function( EntryContent_Redacted value)  redacted,required TResult Function( EntryContent_UnableToDecrypt value)  unableToDecrypt,required TResult Function( EntryContent_Notice value)  notice,required TResult Function( EntryContent_Joined value)  joined,required TResult Function( EntryContent_Unsupported value)  unsupported,}){
 final _that = this;
 switch (_that) {
 case EntryContent_Text():
@@ -95,7 +96,8 @@ return sticker(_that);case EntryContent_Poll():
 return poll(_that);case EntryContent_Redacted():
 return redacted(_that);case EntryContent_UnableToDecrypt():
 return unableToDecrypt(_that);case EntryContent_Notice():
-return notice(_that);case EntryContent_Unsupported():
+return notice(_that);case EntryContent_Joined():
+return joined(_that);case EntryContent_Unsupported():
 return unsupported(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
@@ -110,7 +112,7 @@ return unsupported(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( EntryContent_Text value)?  text,TResult? Function( EntryContent_Media value)?  media,TResult? Function( EntryContent_Sticker value)?  sticker,TResult? Function( EntryContent_Poll value)?  poll,TResult? Function( EntryContent_Redacted value)?  redacted,TResult? Function( EntryContent_UnableToDecrypt value)?  unableToDecrypt,TResult? Function( EntryContent_Notice value)?  notice,TResult? Function( EntryContent_Unsupported value)?  unsupported,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( EntryContent_Text value)?  text,TResult? Function( EntryContent_Media value)?  media,TResult? Function( EntryContent_Sticker value)?  sticker,TResult? Function( EntryContent_Poll value)?  poll,TResult? Function( EntryContent_Redacted value)?  redacted,TResult? Function( EntryContent_UnableToDecrypt value)?  unableToDecrypt,TResult? Function( EntryContent_Notice value)?  notice,TResult? Function( EntryContent_Joined value)?  joined,TResult? Function( EntryContent_Unsupported value)?  unsupported,}){
 final _that = this;
 switch (_that) {
 case EntryContent_Text() when text != null:
@@ -120,7 +122,8 @@ return sticker(_that);case EntryContent_Poll() when poll != null:
 return poll(_that);case EntryContent_Redacted() when redacted != null:
 return redacted(_that);case EntryContent_UnableToDecrypt() when unableToDecrypt != null:
 return unableToDecrypt(_that);case EntryContent_Notice() when notice != null:
-return notice(_that);case EntryContent_Unsupported() when unsupported != null:
+return notice(_that);case EntryContent_Joined() when joined != null:
+return joined(_that);case EntryContent_Unsupported() when unsupported != null:
 return unsupported(_that);case _:
   return null;
 
@@ -138,7 +141,7 @@ return unsupported(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String body,  String? html,  bool emote,  bool notice,  bool edited,  bool emojiOnly)?  text,TResult Function( MediaKind kind,  String filename,  String? caption,  String? captionHtml,  BigInt? size,  String? sourceJson,  int? width,  int? height,  String? mimetype,  BigInt? durationMs,  String? thumbnailJson,  bool animated)?  media,TResult Function( String body,  String? sourceJson,  int? width,  int? height)?  sticker,TResult Function( String question)?  poll,TResult Function()?  redacted,TResult Function( Undecryptable reason)?  unableToDecrypt,TResult Function( String text,  String? room)?  notice,TResult Function( String description)?  unsupported,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String body,  String? html,  bool emote,  bool notice,  bool edited,  bool emojiOnly)?  text,TResult Function( MediaKind kind,  String filename,  String? caption,  String? captionHtml,  BigInt? size,  String? sourceJson,  int? width,  int? height,  String? mimetype,  BigInt? durationMs,  String? thumbnailJson,  bool animated)?  media,TResult Function( String body,  String? sourceJson,  int? width,  int? height)?  sticker,TResult Function( String question)?  poll,TResult Function()?  redacted,TResult Function( Undecryptable reason)?  unableToDecrypt,TResult Function( String text,  String? room)?  notice,TResult Function()?  joined,TResult Function( String description)?  unsupported,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case EntryContent_Text() when text != null:
 return text(_that.body,_that.html,_that.emote,_that.notice,_that.edited,_that.emojiOnly);case EntryContent_Media() when media != null:
@@ -147,7 +150,8 @@ return sticker(_that.body,_that.sourceJson,_that.width,_that.height);case EntryC
 return poll(_that.question);case EntryContent_Redacted() when redacted != null:
 return redacted();case EntryContent_UnableToDecrypt() when unableToDecrypt != null:
 return unableToDecrypt(_that.reason);case EntryContent_Notice() when notice != null:
-return notice(_that.text,_that.room);case EntryContent_Unsupported() when unsupported != null:
+return notice(_that.text,_that.room);case EntryContent_Joined() when joined != null:
+return joined();case EntryContent_Unsupported() when unsupported != null:
 return unsupported(_that.description);case _:
   return orElse();
 
@@ -166,7 +170,7 @@ return unsupported(_that.description);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String body,  String? html,  bool emote,  bool notice,  bool edited,  bool emojiOnly)  text,required TResult Function( MediaKind kind,  String filename,  String? caption,  String? captionHtml,  BigInt? size,  String? sourceJson,  int? width,  int? height,  String? mimetype,  BigInt? durationMs,  String? thumbnailJson,  bool animated)  media,required TResult Function( String body,  String? sourceJson,  int? width,  int? height)  sticker,required TResult Function( String question)  poll,required TResult Function()  redacted,required TResult Function( Undecryptable reason)  unableToDecrypt,required TResult Function( String text,  String? room)  notice,required TResult Function( String description)  unsupported,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String body,  String? html,  bool emote,  bool notice,  bool edited,  bool emojiOnly)  text,required TResult Function( MediaKind kind,  String filename,  String? caption,  String? captionHtml,  BigInt? size,  String? sourceJson,  int? width,  int? height,  String? mimetype,  BigInt? durationMs,  String? thumbnailJson,  bool animated)  media,required TResult Function( String body,  String? sourceJson,  int? width,  int? height)  sticker,required TResult Function( String question)  poll,required TResult Function()  redacted,required TResult Function( Undecryptable reason)  unableToDecrypt,required TResult Function( String text,  String? room)  notice,required TResult Function()  joined,required TResult Function( String description)  unsupported,}) {final _that = this;
 switch (_that) {
 case EntryContent_Text():
 return text(_that.body,_that.html,_that.emote,_that.notice,_that.edited,_that.emojiOnly);case EntryContent_Media():
@@ -175,7 +179,8 @@ return sticker(_that.body,_that.sourceJson,_that.width,_that.height);case EntryC
 return poll(_that.question);case EntryContent_Redacted():
 return redacted();case EntryContent_UnableToDecrypt():
 return unableToDecrypt(_that.reason);case EntryContent_Notice():
-return notice(_that.text,_that.room);case EntryContent_Unsupported():
+return notice(_that.text,_that.room);case EntryContent_Joined():
+return joined();case EntryContent_Unsupported():
 return unsupported(_that.description);}
 }
 /// A variant of `when` that fallback to returning `null`
@@ -190,7 +195,7 @@ return unsupported(_that.description);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String body,  String? html,  bool emote,  bool notice,  bool edited,  bool emojiOnly)?  text,TResult? Function( MediaKind kind,  String filename,  String? caption,  String? captionHtml,  BigInt? size,  String? sourceJson,  int? width,  int? height,  String? mimetype,  BigInt? durationMs,  String? thumbnailJson,  bool animated)?  media,TResult? Function( String body,  String? sourceJson,  int? width,  int? height)?  sticker,TResult? Function( String question)?  poll,TResult? Function()?  redacted,TResult? Function( Undecryptable reason)?  unableToDecrypt,TResult? Function( String text,  String? room)?  notice,TResult? Function( String description)?  unsupported,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String body,  String? html,  bool emote,  bool notice,  bool edited,  bool emojiOnly)?  text,TResult? Function( MediaKind kind,  String filename,  String? caption,  String? captionHtml,  BigInt? size,  String? sourceJson,  int? width,  int? height,  String? mimetype,  BigInt? durationMs,  String? thumbnailJson,  bool animated)?  media,TResult? Function( String body,  String? sourceJson,  int? width,  int? height)?  sticker,TResult? Function( String question)?  poll,TResult? Function()?  redacted,TResult? Function( Undecryptable reason)?  unableToDecrypt,TResult? Function( String text,  String? room)?  notice,TResult? Function()?  joined,TResult? Function( String description)?  unsupported,}) {final _that = this;
 switch (_that) {
 case EntryContent_Text() when text != null:
 return text(_that.body,_that.html,_that.emote,_that.notice,_that.edited,_that.emojiOnly);case EntryContent_Media() when media != null:
@@ -199,7 +204,8 @@ return sticker(_that.body,_that.sourceJson,_that.width,_that.height);case EntryC
 return poll(_that.question);case EntryContent_Redacted() when redacted != null:
 return redacted();case EntryContent_UnableToDecrypt() when unableToDecrypt != null:
 return unableToDecrypt(_that.reason);case EntryContent_Notice() when notice != null:
-return notice(_that.text,_that.room);case EntryContent_Unsupported() when unsupported != null:
+return notice(_that.text,_that.room);case EntryContent_Joined() when joined != null:
+return joined();case EntryContent_Unsupported() when unsupported != null:
 return unsupported(_that.description);case _:
   return null;
 
@@ -687,6 +693,38 @@ as String?,
 
 
 }
+
+/// @nodoc
+
+
+class EntryContent_Joined extends EntryContent {
+  const EntryContent_Joined(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is EntryContent_Joined);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'EntryContent.joined()';
+}
+
+
+}
+
+
+
 
 /// @nodoc
 

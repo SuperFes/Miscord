@@ -1935,6 +1935,19 @@ async fn servers_are_welcomed_into_handed_on_and_deleted() {
         })
     })
     .await;
+    // The founder's welcome channel shows the heir joining; an ordinary
+    // channel wouldn't.
+    use miscord_core::timeline::{EntryContent, TimelineEntry, TimelineKind};
+    let heir_user = heir.user_id().unwrap().to_string();
+    let joined = |entries: &[TimelineEntry]| {
+        entries.iter().any(|e| matches!(e, TimelineEntry::Event(e) if e.sender == heir_user && e.content == EntryContent::Joined))
+    };
+    let feed = session.timeline(&welcome, TimelineKind::WelcomeChannel, None).await.unwrap();
+    wait_for_entries(&feed, "the heir's join", joined).await;
+    let plain = session.timeline(&welcome, TimelineKind::ServerChannel, None).await.unwrap();
+    let (entries, _) = plain.subscribe().await;
+    assert!(!joined(&entries), "an ordinary channel leaves joins out");
+
     let heir_settings = second.room_settings(&server_id).await.unwrap();
     assert!(!heir_settings.owner);
     assert!(second.delete_server(&server_id).await.is_err());

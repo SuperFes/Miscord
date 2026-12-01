@@ -58,6 +58,7 @@ class MessageActions {
     this.pins,
     this.deleteOthers = false,
     this.onReport,
+    this.onWave,
   });
 
   final void Function(EventEntry event, String key) onReact;
@@ -141,13 +142,18 @@ class MessageActions {
   /// leaves reporting out.
   final ValueChanged<EventEntry>? onReport;
 
+  /// Waves at someone who just joined, from their join line; null leaves
+  /// the button out (outside a welcome channel).
+  final void Function(String userId, String name)? onWave;
+
   /// Whether [event] is someone else's sent message, to report.
   bool canReport(EventEntry event) =>
       onReport != null &&
       !event.isOwn &&
       event.id is ItemId_Event &&
       event.content is! EntryContent_Redacted &&
-      event.content is! EntryContent_Notice;
+      event.content is! EntryContent_Notice &&
+      event.content is! EntryContent_Joined;
 
   /// Whether [event] is one we may delete: our own, or anyone's sent
   /// message when we moderate.
@@ -156,11 +162,12 @@ class MessageActions {
       deleteOthers &&
           event.id is ItemId_Event &&
           event.content is! EntryContent_Redacted &&
-          event.content is! EntryContent_Notice;
+          event.content is! EntryContent_Notice &&
+          event.content is! EntryContent_Joined;
 
   /// [event]'s ID, if it's a sent message that can be pinned and we may.
   String? pinnable(EventEntry event) => switch ((pins?.onPin, event.id, event.sendState, event.content)) {
-    (null, _, _, _) || (_, _, _, EntryContent_Notice() || EntryContent_Redacted()) => null,
+    (null, _, _, _) || (_, _, _, EntryContent_Notice() || EntryContent_Joined() || EntryContent_Redacted()) => null,
     (_, ItemId_Event(:final field0), SendState_Sent(), _) => field0,
     _ => null,
   };
@@ -463,6 +470,23 @@ class _MessageTileState extends State<MessageTile> {
     final e = widget.event;
     final receipts = _receipts();
 
+    if (e.content is EntryContent_Joined) {
+      final name = widget.actions.memberOf?.call(e.sender)?.name ?? displayName(e.sender, e.senderName);
+      final onWave = widget.actions.onWave;
+      return _SystemLine(
+        text: welcomeLine(name, e.timestampMs.toInt()),
+        stamp: formatStamp(context, e.timestampMs),
+        receipts: _receipts(),
+        action: onWave == null || e.isOwn
+            ? null
+            : TextButton.icon(
+                style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                onPressed: () => onWave(e.sender, name),
+                icon: const Text('👋'),
+                label: const Text('Wave to say hi'),
+              ),
+      );
+    }
     if (e.content case EntryContent_Notice(:final text, :final room)) {
       final subject = room == null ? null : widget.actions.roomName(room);
       return _SystemLine(
@@ -952,6 +976,8 @@ class _Content extends StatelessWidget {
         );
       case EntryContent_Notice(:final text):
         return Text(text, style: faint);
+      case EntryContent_Joined():
+        return Text('${displayName(event.sender, event.senderName)} joined', style: faint);
       case EntryContent_Unsupported(:final description):
         return Text(description, style: faint);
     }
@@ -1493,11 +1519,14 @@ class _UploadProgress extends StatelessWidget {
 
 /// Joins, leaves and other state changes: one compact line.
 class _SystemLine extends StatelessWidget {
-  const _SystemLine({required this.text, required this.stamp, this.receipts});
+  const _SystemLine({required this.text, required this.stamp, this.receipts, this.action});
 
   final String text;
   final String stamp;
   final Widget? receipts;
+
+  /// A button under the line, such as a wave for someone who joined.
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -1508,19 +1537,25 @@ class _SystemLine extends StatelessWidget {
         children: [
           SizedBox(width: 58, child: Icon(Icons.arrow_forward_rounded, size: 16, color: c.online)),
           Expanded(
-            child: Text.rich(
-              TextSpan(
-                children: [
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text.rich(
                   TextSpan(
-                    text: text,
-                    style: TextStyle(color: c.textMuted, fontSize: 14),
+                    children: [
+                      TextSpan(
+                        text: text,
+                        style: TextStyle(color: c.textMuted, fontSize: 14),
+                      ),
+                      TextSpan(
+                        text: '  $stamp',
+                        style: TextStyle(color: c.textFaint, fontSize: 11.5),
+                      ),
+                    ],
                   ),
-                  TextSpan(
-                    text: '  $stamp',
-                    style: TextStyle(color: c.textFaint, fontSize: 11.5),
-                  ),
-                ],
-              ),
+                ),
+                ?action,
+              ],
             ),
           ),
           SizedBox(
@@ -1532,6 +1567,23 @@ class _SystemLine extends StatelessWidget {
     );
   }
 }
+
+/// Ways to greet someone who joined, as Discord's system channel varies
+/// them; `{}` is their name.
+const welcomeLines = [
+  '{} joined the server.',
+  'Welcome, {}. Say hi!',
+  '{} just showed up.',
+  '{} hopped in.',
+  'Everyone, welcome {}!',
+  '{} is here.',
+  'Good to see you, {}.',
+  '{} just landed.',
+];
+
+/// The greeting for someone who joined at [seed] (their join's time), the
+/// same each time it's drawn.
+String welcomeLine(String name, int seed) => welcomeLines[seed % welcomeLines.length].replaceFirst('{}', name);
 
 /// A warning about who really sent a message: red to be suspicious of,
 /// grey when it just can't be proven. Says why on hover, or on a tap.
