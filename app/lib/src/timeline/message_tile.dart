@@ -557,17 +557,17 @@ class _MessageTileState extends State<MessageTile> {
           opacity: e.sendState is SendState_Sending ? 0.55 : 1,
           child: switch (MessageShield.shown(e.shield)) {
             null => _Content(event: e, name: name, actions: widget.actions),
-            // Always at the end of what it's about: after a short message,
-            // at the foot of a long one.
+            // In one place on every message, at the right beside its first
+            // line, so a column of them reads at a glance rather than
+            // following each message's length.
             final shield => Row(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.end,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Flexible(
+                Expanded(
                   child: _Content(event: e, name: name, actions: widget.actions),
                 ),
                 Padding(
-                  padding: const EdgeInsets.only(left: 6, bottom: 3),
+                  padding: const EdgeInsets.only(left: 8, top: 3),
                   child: MessageShield(shield: shield, size: 14),
                 ),
               ],
