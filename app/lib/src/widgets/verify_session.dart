@@ -18,6 +18,48 @@ Future<void> verifyWithAnotherDevice(BuildContext context, MiscordClient client)
 );
 
 /// Shown across the top while this session can't read encrypted history.
+/// This session's keys were made anew under the same session ID (as when
+/// its store was lost), so no other session will trust it again, however
+/// it's verified: signing in again, as a new session, is the way out.
+class KeysChangedBanner extends StatelessWidget {
+  const KeysChangedBanner({super.key, required this.onSignInAgain});
+
+  final VoidCallback onSignInAgain;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      width: double.infinity,
+      color: c.mention,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 12,
+        runSpacing: 4,
+        children: [
+          const Text(
+            'This session\'s encryption keys changed, so your other sessions can\'t trust it again. '
+            'Sign in again to start a new session.',
+            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: c.mention,
+              visualDensity: VisualDensity.compact,
+              minimumSize: const Size(0, 36),
+            ),
+            onPressed: onSignInAgain,
+            child: const Text('Sign in again'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class VerifyBanner extends StatelessWidget {
   const VerifyBanner({super.key, required this.client, required this.security});
 

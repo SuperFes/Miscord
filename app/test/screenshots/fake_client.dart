@@ -1364,6 +1364,11 @@ class FakeClient implements MiscordClient {
   @override
   Future<bool> canVouch() async => true;
 
+  bool keysChangedNow = false;
+
+  @override
+  Future<bool> keysChanged() async => keysChangedNow;
+
   @override
   Future<void> setCallVoiceSettings({required VoiceSettings settings}) async {}
 

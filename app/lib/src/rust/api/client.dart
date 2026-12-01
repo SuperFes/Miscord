@@ -229,6 +229,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// channels. Returns its room ID.
   Future<String> joinServer({required String space, required List<String> via});
 
+  /// Whether the server holds other keys for this session than it has, so
+  /// no other session will trust it again: it should sign in anew.
+  Future<bool> keysChanged();
+
   /// Takes someone out of a server and its channels; they can come back
   /// if invited.
   Future<void> kickMember({required String serverId, required String userId, String? reason});

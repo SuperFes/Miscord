@@ -122,6 +122,18 @@ impl SessionVerification {
 }
 
 impl MiscordClient {
+    /// Whether the server holds other keys for this session than it has, so
+    /// no other session will trust it again: it should sign in anew.
+    pub async fn keys_changed(&self) -> bool {
+        let session = self.session();
+        on_runtime(async move { session.keys_changed().await })
+            .await
+            .unwrap_or_else(|e| {
+                tracing::debug!("couldn't compare this session's keys: {e}");
+                false
+            })
+    }
+
     /// Whether this session can vouch for our others: only one holding the
     /// account's keys can, so matching emoji with it verifies them.
     pub async fn can_vouch(&self) -> bool {

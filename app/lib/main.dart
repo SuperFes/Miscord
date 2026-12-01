@@ -132,7 +132,16 @@ class _AuthGateState extends State<AuthGate> {
       if (client != null) _signedIn(client);
     } catch (e) {
       debugPrint('session restore failed: $e');
-      error = e;
+      if ('$e'.contains('encrypted data is missing')) {
+        // Restoring would make new keys under the old session, which no
+        // other session would trust: a new sign-in makes a new one.
+        await _store.clear();
+        _notice =
+            'This device\'s encrypted data was missing, so sign in again: it starts a new session. '
+            'The old one can be signed out from Settings → Sessions.';
+      } else {
+        error = e;
+      }
     }
     if (mounted) {
       setState(() {

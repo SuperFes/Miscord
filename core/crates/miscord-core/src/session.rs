@@ -59,6 +59,12 @@ const SEARCH_INDEX: &str = "search";
 
 /// The SDK's stores that can be fetched again: the timeline and media
 /// caches. They go in the system's cache folder once the app names it.
+/// The store holding a session's own keys, beside the state store.
+const CRYPTO_STORE: &str = "matrix-sdk-crypto.sqlite3";
+
+/// What a sign-in without its store says, which the app recognises.
+pub const STORE_MISSING: &str = "This device's encrypted data is missing: sign in again, as a new session";
+
 const CACHE_STORES: [&str; 2] = ["matrix-sdk-event-cache.sqlite3", "matrix-sdk-media.sqlite3"];
 
 static CACHE_DIR: std::sync::RwLock<Option<PathBuf>> = std::sync::RwLock::new(None);
@@ -137,6 +143,9 @@ pub enum Error {
     Devices(String),
     #[error("{0}")]
     Invalid(String),
+    /// A saved sign-in whose encrypted store is gone: see [`Session::restore`].
+    #[error("{STORE_MISSING}")]
+    StoreMissing,
 }
 
 /// Whether the account has secure backup set up, from this session's view.
@@ -607,6 +616,17 @@ impl Session {
             (None, Some(session)) => session.into(),
             (None, None) => return Err(Error::NotLoggedIn),
         };
+        // A session's own keys are in its crypto store. Restored without it
+        // (lost, or another copy of the app with another data folder but the
+        // same saved sign-in), the client would make new keys under the old
+        // device ID, which every other session rightly refuses to trust
+        // ever after. So it isn't: signing in again makes a new session.
+        // The old one isn't signed out, as its store may well live on
+        // elsewhere, in that other copy.
+        if !data_dir.join("store").join(CRYPTO_STORE).exists() {
+            warn!("the saved sign-in's encrypted store is missing; not restoring it");
+            return Err(Error::StoreMissing);
+        }
         forget_sync_v2_to_device_token(data_dir, store_passphrase).await;
         let client = Self::build_client(&stored.homeserver, data_dir, store_passphrase, false).await?;
         client.restore_session(session).await?;
@@ -2996,6 +3016,30 @@ impl Session {
                 std::future::ready(Some(*state))
             }),
         )
+    }
+
+    /// Whether the server holds other keys for this session's device than
+    /// this session has: its keys were made anew under the same device ID,
+    /// as when its store was lost, and every other session rightly refuses
+    /// them ever after. Signing in again, as a new session, is the way out.
+    pub async fn keys_changed(&self) -> Result<bool> {
+        use matrix_sdk::ruma::api::client::keys::get_keys::v3::Request;
+        let user = self.client.user_id().ok_or(Error::NotLoggedIn)?.to_owned();
+        let device = self.client.device_id().ok_or(Error::NotLoggedIn)?.to_owned();
+        let Some(ours) = self.client.encryption().ed25519_key().await else { return Ok(false) };
+        let mut request = Request::new();
+        request.device_keys.insert(user.clone(), vec![device.clone()]);
+        let response = self.client.send(request).await?;
+        let Some(raw) = response.device_keys.get(&user).and_then(|devices| devices.get(&device)) else {
+            return Ok(false);
+        };
+        let keys: serde_json::Value = serde_json::from_str(raw.json().get())?;
+        let theirs = keys["keys"][format!("ed25519:{device}")].as_str();
+        let changed = theirs.is_some_and(|theirs| theirs != ours);
+        if changed {
+            warn!(%device, "the server holds other keys for this session than it has");
+        }
+        Ok(changed)
     }
 
     /// Whether this session can vouch for our others when verifying them:

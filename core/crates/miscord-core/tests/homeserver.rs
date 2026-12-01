@@ -5088,3 +5088,64 @@ async fn a_big_servers_channels_all_show_before_joining() {
     let again = Session::restore(&dir, &secret, None).await.unwrap();
     assert!(all(&again.servers().borrow()), "the kept hierarchy shows the channels on starting");
 }
+
+/// A saved sign-in whose encrypted store is gone isn't restored: that
+/// would make new keys under the old device ID, which no other session
+/// would trust again. The device is left signed in, in case its store
+/// lives on elsewhere.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_sign_in_without_its_store_asks_to_sign_in_again() {
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "lostkeys").await;
+    let dir = scratch_dir();
+    let (session, secret) = Session::login(&dir, &hs, &localpart(&owner), PASSWORD, None).await.unwrap();
+    let device = session.client().device_id().unwrap().to_owned();
+    drop(session);
+    tokio::time::sleep(Duration::from_millis(300)).await;
+
+    let moved = scratch_dir();
+    let error = Session::restore(&moved, &secret, None).await.err().expect("not restored without its store");
+    assert!(matches!(error, miscord_core::Error::StoreMissing), "{error}");
+    assert_eq!(error.to_string(), miscord_core::session::STORE_MISSING);
+    let devices = owner.devices().await.unwrap().devices;
+    assert!(devices.iter().any(|d| d.device_id == device), "the device isn't signed out");
+
+    // With its store, it opens as before.
+    Session::restore(&dir, &secret, None).await.unwrap();
+}
+
+/// A session whose keys were made anew under the same device ID, as by a
+/// copy of the app with an empty store, finds out, so it can sign in anew.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_session_finds_out_its_keys_changed_under_it() {
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "twokeys").await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), false).await;
+    let device = session.client().device_id().unwrap().to_owned();
+    tokio::time::timeout(WAIT, async {
+        while session.client().encryption().get_own_device().await.ok().flatten().is_none() {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .unwrap();
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    assert!(!session.keys_changed().await.unwrap(), "its own keys, as uploaded");
+
+    // Another client, with an empty store, signs in as the same device.
+    let impostor = Client::builder().homeserver_url(&hs).build().await.unwrap();
+    impostor
+        .matrix_auth()
+        .login_username(owner.user_id().unwrap(), PASSWORD)
+        .device_id(device.as_str())
+        .await
+        .unwrap();
+    impostor.sync_once(Default::default()).await.unwrap();
+    tokio::time::timeout(WAIT, async {
+        while !session.keys_changed().await.unwrap() {
+            tokio::time::sleep(Duration::from_millis(300)).await;
+        }
+    })
+    .await
+    .expect("the session sees the server holds other keys for it");
+}

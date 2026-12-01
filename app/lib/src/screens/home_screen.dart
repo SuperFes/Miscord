@@ -239,6 +239,9 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _serverId;
   _OpenRoom? _room;
 
+  /// The server holds other keys for this session than it has.
+  bool _keysChanged = false;
+
   /// An invite shown in the conversation pane instead of a room.
   String? _inviteId;
 
@@ -276,6 +279,13 @@ class _HomeScreenState extends State<HomeScreen> {
       _newSessionsSub = widget.client.watchNewSessions().listen((sessions) {
         if (mounted) setState(() => _newSessions = sessions);
       });
+      // Keys made anew under this session's ID: it has to sign in again.
+      widget.client.keysChanged().then(
+        (changed) {
+          if (changed && mounted) setState(() => _keysChanged = true);
+        },
+        onError: (Object e) => debugPrint('keys changed: $e'),
+      );
       // Another of our sessions asking to be verified.
       _verificationSub = widget.client.watchVerificationRequests().listen((request) {
         if (!mounted) return;
@@ -1692,7 +1702,9 @@ class _HomeScreenState extends State<HomeScreen> {
                             if (_sync case SyncStatus_Failed(:final message)) _SyncBanner(message: message),
                             if (_sync case SyncStatus_Reconnecting(:final message) when _showReconnecting)
                               _ReconnectingBanner(error: message),
-                            if (_security case final security?
+                            if (_keysChanged)
+                              KeysChangedBanner(onSignInAgain: widget.onLogout)
+                            else if (_security case final security?
                                 when !security.verified && security.recovery != Recovery.unknown)
                               VerifyBanner(client: widget.client, security: security),
                             if (_newSessions.firstOrNull case final session?)
