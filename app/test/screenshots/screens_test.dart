@@ -17,6 +17,7 @@ import 'package:flutter/services.dart' show FontLoader, LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/app_icon.dart';
+import 'package:miscord/src/about.dart';
 import 'package:miscord/src/appearance.dart';
 import 'package:miscord/src/clock.dart';
 import 'package:miscord/src/global_shortcut.dart';
@@ -1240,6 +1241,8 @@ void main() {
     tester.view.physicalSize = const Size(720, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    AppVersion.debugCurrent = const AppVersion(version: '0.9.0', build: '123', platform: 'Linux x64 (6.12.1)');
+    addTearDown(() => AppVersion.debugCurrent = null);
     final appearance = Appearance(const AppearanceSettings());
     await tester.pumpWidget(
       MaterialApp(
@@ -1265,6 +1268,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Privacy'), findsOneWidget);
     expect(find.text('LINK PREVIEWS'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('About'));
+    await tester.pumpAndSettle();
+    expect(find.text('Version 0.9.0 (build 123)'), findsOneWidget);
+    expect(find.text('Open-source licences'), findsOneWidget);
   });
 
   testWidgets('links and previews', _renderLinks);

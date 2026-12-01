@@ -624,6 +624,11 @@ Element Call's in the same rooms, encryption included.
 - [ ] Accessibility (screen readers, contrast, scaling) and translations
 - [x] Release builds: AppImage (x86_64, aarch64) and signed Android APKs,
       drafted as a GitHub release from a `v*` tag
+- [x] Settings → About: the version (also at the foot of Settings, with
+      the system, to copy into a report), links to the release notes, the
+      source and issues, and every open-source licence: Flutter's and the
+      Dart packages', the Rust crates' and the C libraries in LiveKit's
+      WebRTC (`scripts/rust-licenses.py`), the Inter font and emoji data
 - [ ] What's new: a card on the first launch after an update, and the
       notes for this version in Settings → About. Bundled with the app (no
       fetch), written once and used for the GitHub release too

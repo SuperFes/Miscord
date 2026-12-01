@@ -16,7 +16,9 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 0.1.0+1
+# Releases and CI builds set their own (see ../.github/version.sh); this is
+# for builds made by hand, which About calls a development build.
+version: 0.0.0-dev+1
 
 environment:
   sdk: ^3.14.0
@@ -63,6 +65,7 @@ dependencies:
   share_plus: ^13.3.1
   html: ^0.15.7
   highlight: ^0.7.0
+  package_info_plus: ^10.2.2
 
 dev_dependencies:
   flutter_test:
@@ -95,6 +98,10 @@ flutter:
   # made from the artwork in ../assets.
   assets:
     - assets/app-icons/
+    # For Settings → About → Open-source licences. rust.json is made by
+    # ../scripts/rust-licenses.py; miscord.txt is ../LICENSE.
+    - assets/licenses/
+    - assets/fonts/Inter-LICENSE.txt
 
   # Inter, SIL Open Font License (assets/fonts/Inter-LICENSE.txt).
   fonts:

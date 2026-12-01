@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 
+import 'src/about.dart';
 import 'src/appearance.dart';
 import 'src/desktop_theme.dart';
 import 'src/dirs.dart';
@@ -32,6 +33,7 @@ Future<void> main(List<String> args) async {
   // A push woke the app to fetch a message; there's no window to show.
   if (args.contains('--unifiedpush-bg')) return;
   MediaKit.ensureInitialized();
+  registerLicenses();
   unawaited(clearMediaFiles());
   unawaited(loadSpelling());
   unawaited(IncomingHub.instance.start());

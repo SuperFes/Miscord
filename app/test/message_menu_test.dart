@@ -106,14 +106,14 @@ void main() {
         }
         await tester.tap(find.text('Delete'));
         for (var i = 0; i < 5; i++) {
-        await tester.pump(const Duration(milliseconds: 200));
-      }
+          await tester.pump(const Duration(milliseconds: 200));
+        }
         expect(find.text('Delete message?'), findsOneWidget);
         await tester.enterText(find.byType(TextField).last, 'spam');
         await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
         for (var i = 0; i < 5; i++) {
-        await tester.pump(const Duration(milliseconds: 200));
-      }
+          await tester.pump(const Duration(milliseconds: 200));
+        }
         expect(FakeTimeline.redacted, [(r'$shipit', 'spam')]);
       },
     );

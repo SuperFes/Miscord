@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../about.dart';
 import '../app_icon.dart';
 import '../upload_settings.dart';
 import '../appearance.dart';
@@ -159,6 +160,13 @@ class SettingsScreen extends StatelessWidget {
           subtitle: 'The log, to send along when something goes wrong',
           onTap: () => _open(context, 'Troubleshooting', [const LogSection()]),
         ),
+        _LinkTile(
+          icon: Icons.info_outline_rounded,
+          title: 'About',
+          subtitle: 'Version, source code, release notes and open-source licences',
+          onTap: () => _open(context, 'About', [const AboutSection()]),
+        ),
+        const VersionFooter(),
       ],
     );
   }

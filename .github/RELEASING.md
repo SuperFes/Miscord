@@ -9,6 +9,11 @@
 
 ## Cutting a release
 
+If `core/Cargo.lock` changed since the last release, refresh the Rust
+licences shown under Settings → About first (a test fails when they're
+behind): build the Rust library once, then run `scripts/rust-licenses.py`
+and commit `app/assets/licenses/rust.json`.
+
 ```sh
 git tag -s v0.1.0 -m "Miscord 0.1.0"   # or -a if you don't sign tags
 git push origin v0.1.0
