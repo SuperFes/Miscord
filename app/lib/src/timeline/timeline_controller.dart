@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import '../upload_settings.dart';
 import '../rust/api/timeline.dart';
 import '../rust/api/timeline_types.dart';
+import '../rust/api/types.dart' show ServerRole;
+import 'autocomplete.dart' show roleLink;
 import 'emotes.dart';
 import 'uploads.dart';
 
@@ -244,6 +246,9 @@ class TimelineController extends ChangeNotifier {
 
   /// Sends [text], the Markdown as typed, with the [mentions] picked in it
   /// (what was typed for each → its `matrix.to` link).
+  /// The server's roles, for the role mentions a message picks.
+  List<ServerRole> roles = const [];
+
   Future<void> submit(String text, {Map<String, String> mentions = const {}}) async {
     final edit = editing != null;
     await _submit(text.trim(), mentions);
@@ -257,7 +262,15 @@ class TimelineController extends ChangeNotifier {
     this.editing = null;
     this.replyingTo = null;
     notifyListeners();
-    final draft = Draft(text: text, mentions: mentions, emotes: text.contains(':') ? emoticonUrls(packs) : const {});
+    final draft = Draft(
+      text: text,
+      mentions: mentions,
+      emotes: text.contains(':') ? emoticonUrls(packs) : const {},
+      roles: {
+        for (final r in roles)
+          if (mentions.containsValue('$roleLink${r.id}')) r.id: RoleMention(color: r.color, members: r.members),
+      },
+    );
     if (editing != null) {
       if (text.isEmpty) {
         await timeline.redact(item: editing.id);

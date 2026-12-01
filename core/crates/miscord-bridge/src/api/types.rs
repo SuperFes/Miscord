@@ -754,6 +754,8 @@ pub struct ServerRole {
     pub members: Vec<String>,
     /// `@everyone`: every member has it, and it has only permissions.
     pub everyone: bool,
+    /// Anyone may `@mention` it.
+    pub mentionable: bool,
 }
 
 /// A server's roles, most senior first and `@everyone` last.
@@ -773,6 +775,7 @@ impl From<(roles::RolesConfig, bool)> for ServerRoles {
             permissions: from_flags(r.permissions),
             members: config.holders(&r.id),
             everyone: false,
+            mentionable: r.mentionable,
         };
         let mut list: Vec<ServerRole> = config.senior_first().into_iter().map(role).collect();
         let everyone = config.role(roles::EVERYONE).map_or_else(roles::Permissions::everyone_default, |r| r.permissions);
@@ -783,6 +786,7 @@ impl From<(roles::RolesConfig, bool)> for ServerRoles {
             permissions: from_flags(everyone),
             members: Vec::new(),
             everyone: true,
+            mentionable: false,
         });
         Self { roles: list, can_manage }
     }

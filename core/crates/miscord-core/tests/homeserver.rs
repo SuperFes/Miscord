@@ -3765,3 +3765,23 @@ async fn messages_are_purged_and_the_audit_log_lists_it() {
     })
     .await;
 }
+
+/// A role made mentionable says so in the server's roles, and stops once
+/// it's turned off; `@everyone` can't be.
+#[tokio::test(flavor = "multi_thread")]
+async fn roles_can_be_made_mentionable() {
+    use miscord_core::model::roles::Permissions;
+    use miscord_core::servers::Access;
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "pinger").await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let server_id = session.create_server("Pings", None, Access::Invite, false).await.unwrap();
+    let role = session.save_role(&server_id, None, "Raiders", None, Permissions::everyone_default()).await.unwrap();
+    let mentionable = |config: &miscord_core::model::roles::RolesConfig| config.role(&role).unwrap().mentionable;
+    assert!(!mentionable(&session.server_roles(&server_id).await.unwrap().0));
+    session.set_role_mentionable(&server_id, &role, true).await.unwrap();
+    assert!(mentionable(&session.server_roles(&server_id).await.unwrap().0));
+    session.set_role_mentionable(&server_id, &role, false).await.unwrap();
+    assert!(!mentionable(&session.server_roles(&server_id).await.unwrap().0));
+    assert!(session.set_role_mentionable(&server_id, "everyone", true).await.is_err());
+}

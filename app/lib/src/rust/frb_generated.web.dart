@@ -134,6 +134,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Map<String, String> dco_decode_Map_String_String_None(dynamic raw);
 
   @protected
+  Map<String, RoleMention> dco_decode_Map_String_role_mention_None(dynamic raw);
+
+  @protected
   MessageSearch dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(dynamic raw);
 
   @protected
@@ -499,6 +502,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Reaction> dco_decode_list_reaction(dynamic raw);
 
   @protected
+  List<(String, RoleMention)> dco_decode_list_record_string_role_mention(dynamic raw);
+
+  @protected
   List<(String, String)> dco_decode_list_record_string_string(dynamic raw);
 
   @protected
@@ -694,6 +700,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Reaction dco_decode_reaction(dynamic raw);
 
   @protected
+  (String, RoleMention) dco_decode_record_string_role_mention(dynamic raw);
+
+  @protected
   (String, String) dco_decode_record_string_string(dynamic raw);
 
   @protected
@@ -704,6 +713,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ReplyPreview dco_decode_reply_preview(dynamic raw);
+
+  @protected
+  RoleMention dco_decode_role_mention(dynamic raw);
 
   @protected
   RoomCall dco_decode_room_call(dynamic raw);
@@ -942,6 +954,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Map<String, String> sse_decode_Map_String_String_None(SseDeserializer deserializer);
+
+  @protected
+  Map<String, RoleMention> sse_decode_Map_String_role_mention_None(SseDeserializer deserializer);
 
   @protected
   MessageSearch sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
@@ -1323,6 +1338,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Reaction> sse_decode_list_reaction(SseDeserializer deserializer);
 
   @protected
+  List<(String, RoleMention)> sse_decode_list_record_string_role_mention(SseDeserializer deserializer);
+
+  @protected
   List<(String, String)> sse_decode_list_record_string_string(SseDeserializer deserializer);
 
   @protected
@@ -1518,6 +1536,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Reaction sse_decode_reaction(SseDeserializer deserializer);
 
   @protected
+  (String, RoleMention) sse_decode_record_string_role_mention(SseDeserializer deserializer);
+
+  @protected
   (String, String) sse_decode_record_string_string(SseDeserializer deserializer);
 
   @protected
@@ -1528,6 +1549,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ReplyPreview sse_decode_reply_preview(SseDeserializer deserializer);
+
+  @protected
+  RoleMention sse_decode_role_mention(SseDeserializer deserializer);
 
   @protected
   RoomCall sse_decode_room_call(SseDeserializer deserializer);
@@ -1780,6 +1804,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_Map_String_String_None(Map<String, String> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_Map_String_role_mention_None(Map<String, RoleMention> self, SseSerializer serializer);
 
   @protected
   void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
@@ -2173,6 +2200,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_reaction(List<Reaction> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_record_string_role_mention(List<(String, RoleMention)> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_record_string_string(List<(String, String)> self, SseSerializer serializer);
 
   @protected
@@ -2369,6 +2399,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_reaction(Reaction self, SseSerializer serializer);
 
   @protected
+  void sse_encode_record_string_role_mention((String, RoleMention) self, SseSerializer serializer);
+
+  @protected
   void sse_encode_record_string_string((String, String) self, SseSerializer serializer);
 
   @protected
@@ -2379,6 +2412,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_reply_preview(ReplyPreview self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_role_mention(RoleMention self, SseSerializer serializer);
 
   @protected
   void sse_encode_room_call(RoomCall self, SseSerializer serializer);

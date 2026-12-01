@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart' show TapGestureRecognizer;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
+import 'message_body.dart' show roleTarget;
 
 /// Draws `mention` elements as Discord's tinted `@name` / `#channel` pills,
 /// naming people and channels as we know them now; tapping one opens it.
@@ -19,6 +20,7 @@ class MentionBuilder extends MarkdownElementBuilder {
 
   /// What a mention of [target] shows, given the link [text].
   String label(String target, String text) {
+    if (target.startsWith(roleTarget)) return text.startsWith('@') ? text : '@$text';
     if (target.startsWith('@')) {
       return '@${userName?.call(target) ?? (text.startsWith('@') ? text.substring(1) : text)}';
     }
@@ -34,7 +36,13 @@ class MentionBuilder extends MarkdownElementBuilder {
     TextStyle? parentStyle,
   ) {
     final target = element.attributes['target'] ?? '';
-    final onTap = this.onTap;
+    final role = target.startsWith(roleTarget);
+    // A role's pill is in its colour; anything else, the accent.
+    final tint = switch (element.attributes['color']) {
+      final hex? when role => Color(int.parse('ff$hex', radix: 16)),
+      _ => colors.accent,
+    };
+    final onTap = role ? null : this.onTap;
     // A span, not a widget around one, so the pill stays in its line.
     return Text.rich(
       TextSpan(
@@ -43,8 +51,8 @@ class MentionBuilder extends MarkdownElementBuilder {
             ? null
             : (TapGestureRecognizer()..onTap = () => onTap(target)),
         style: (parentStyle ?? const TextStyle()).copyWith(
-          color: Color.lerp(colors.accent, colors.text, 0.55),
-          backgroundColor: colors.accent.withValues(alpha: 0.28),
+          color: Color.lerp(tint, colors.text, role ? 0.25 : 0.55),
+          backgroundColor: tint.withValues(alpha: 0.28),
           fontWeight: FontWeight.w600,
         ),
       ),

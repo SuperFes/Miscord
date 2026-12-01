@@ -652,6 +652,12 @@ impl MiscordClient {
         Ok(on_runtime(async move { session.server_roles(&server_id).await }).await?.into())
     }
 
+    /// Lets anyone `@mention` a role, or only those who may mention everyone.
+    pub async fn set_role_mentionable(&self, server_id: String, role_id: String, mentionable: bool) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_role_mentionable(&server_id, &role_id, mentionable).await }).await?)
+    }
+
     /// Creates a role (no `role_id`) at the bottom, or changes one. Returns its ID.
     pub async fn save_role(
         &self,

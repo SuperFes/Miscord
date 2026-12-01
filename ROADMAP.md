@@ -486,7 +486,10 @@ gets as close as it can and says what's different.
   - [x] Give roles from the member list (right-click → Roles) and the
         profile card (its ROLES section: "+" to add, click a role to take
         it away), for those who may manage roles
-  - [ ] Mentionable roles (`@Moderator`)
+  - [x] Mentionable roles (`@Moderator`): suggested after `@` and sent
+        to the role's members through `m.mentions`, so every client
+        notifies them, in the role's colour; a switch on each role, and
+        anyone who may mention @room may mention any role
   - [ ] Per-channel permission overrides (`com.miscord.overrides`, already
         compiled into power levels; no UI yet)
   - [x] Role rooms follow who the server's admins are: when an admin's

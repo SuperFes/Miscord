@@ -118,6 +118,26 @@ void main() {
     expect(users('', may: false).whereType<RoomMentionSuggestion>(), isEmpty);
   });
 
+  test('roles we may mention come before people, coloured, with how many they notify', () {
+    const mods = ServerRole(
+      id: '!mods',
+      name: 'Moderators',
+      color: '#3ba55d',
+      permissions: [],
+      members: ['@kai:example.org', '@mira:example.org'],
+      everyone: false,
+      mentionable: true,
+    );
+    final found = suggestionsFor(const Trigger(TriggerKind.user, 0, 'mo'), members: _members, roles: const [mods]);
+    expect((found.first as RoleSuggestion).role.id, '!mods');
+    final picked = PickedMention.role(mods);
+    expect((picked.text, picked.href), ('@Moderators', 'miscord-role:!mods'));
+    expect(
+      suggestionsFor(const Trigger(TriggerKind.user, 0, 'mi'), members: _members, roles: const [mods]).first,
+      isA<UserSuggestion>(),
+    );
+  });
+
   test('channels match by name', () {
     final found = suggestionsFor(const Trigger(TriggerKind.channel, 0, 'dev'), channels: _channels);
     expect((found.single as ChannelSuggestion).channel.name, 'miscord-dev');
@@ -144,9 +164,19 @@ void main() {
     late _Recorder timeline;
     late TimelineController controller;
 
+    const mods = ServerRole(
+      id: '!mods',
+      name: 'Moderators',
+      color: '#3ba55d',
+      permissions: [],
+      members: ['@kai:example.org', '@mira:example.org'],
+      everyone: false,
+      mentionable: true,
+    );
+
     Future<void> pump(WidgetTester tester) async {
       timeline = _Recorder();
-      controller = TimelineController(timeline);
+      controller = TimelineController(timeline)..roles = const [mods];
       addTearDown(controller.dispose);
       await tester.pumpWidget(
         MaterialApp(
@@ -161,6 +191,7 @@ void main() {
                 onError: (e) => fail(e),
                 members: _members,
                 channels: _channels,
+                roles: const [mods],
               ),
             ),
           ),
@@ -189,6 +220,23 @@ void main() {
       await tester.pump();
       expect(timeline.sent, ['hey @Mira look']);
       expect(timeline.drafts.single.mentions, {'@Mira': 'https://matrix.to/#/@mira:example.org'});
+    });
+
+    testWidgets('picks a role, which goes with its members and colour', (tester) async {
+      await pump(tester);
+      await tester.enterText(find.byType(TextField), 'help @mod');
+      await tester.pump();
+      expect(find.text('Notify the 2 people with this role'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(timeline.sent, ['help @Moderators']);
+      final draft = timeline.drafts.single;
+      expect(draft.mentions, {'@Moderators': 'miscord-role:!mods'});
+      expect(draft.roles.keys, ['!mods']);
+      expect(draft.roles['!mods']!.members, mods.members);
+      expect(draft.roles['!mods']!.color, '#3ba55d');
     });
 
     testWidgets('Ctrl+B bolds what\'s selected, sent as Markdown', (tester) async {

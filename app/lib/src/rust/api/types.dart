@@ -1358,6 +1358,9 @@ class ServerRole {
   /// `@everyone`: every member has it, and it has only permissions.
   final bool everyone;
 
+  /// Anyone may `@mention` it.
+  final bool mentionable;
+
   const ServerRole({
     required this.id,
     required this.name,
@@ -1365,11 +1368,18 @@ class ServerRole {
     required this.permissions,
     required this.members,
     required this.everyone,
+    required this.mentionable,
   });
 
   @override
   int get hashCode =>
-      id.hashCode ^ name.hashCode ^ color.hashCode ^ permissions.hashCode ^ members.hashCode ^ everyone.hashCode;
+      id.hashCode ^
+      name.hashCode ^
+      color.hashCode ^
+      permissions.hashCode ^
+      members.hashCode ^
+      everyone.hashCode ^
+      mentionable.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1381,7 +1391,8 @@ class ServerRole {
           color == other.color &&
           permissions == other.permissions &&
           members == other.members &&
-          everyone == other.everyone;
+          everyone == other.everyone &&
+          mentionable == other.mentionable;
 }
 
 /// A server's roles, most senior first and `@everyone` last.

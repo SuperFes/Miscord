@@ -71,6 +71,12 @@ class EmojiSuggestion extends Suggestion {
   final Emoji emoji;
 }
 
+/// A role, whose members a mention notifies.
+class RoleSuggestion extends Suggestion {
+  const RoleSuggestion(this.role);
+  final ServerRole role;
+}
+
 /// `@room`, which notifies everyone in the room: Discord's `@everyone`.
 class RoomMentionSuggestion extends Suggestion {
   const RoomMentionSuggestion();
@@ -92,6 +98,10 @@ const commands = [
   CommandSuggestion('unflip', '/unflip message', 'Adds ┬─┬ノ( º _ ºノ)'),
   CommandSuggestion('spoiler', '/spoiler message', 'Hides the whole message until it\'s tapped'),
 ];
+
+/// What a picked role mention links to, before the role's ID; the core
+/// makes it a mention of the role's members.
+const roleLink = 'miscord-role:';
 
 /// The words that bring up [RoomMentionSuggestion]: Matrix's and Discord's.
 const _roomMentionWords = ['room', 'everyone', 'here'];
@@ -119,6 +129,7 @@ List<Suggestion> suggestionsFor(
   List<Member> members = const [],
   List<Channel> channels = const [],
   List<PackImage> emoticons = const [],
+  List<ServerRole> roles = const [],
   bool canMentionRoom = false,
 }) {
   final q = trigger.query.toLowerCase();
@@ -148,9 +159,16 @@ List<Suggestion> suggestionsFor(
         if (rank != null) ranked.add((rank, m));
       }
       final room = canMentionRoom && _roomMentionWords.any((w) => w.startsWith(q));
+      final rankedRoles = <(int, ServerRole)>[
+        for (final r in roles)
+          if (_matchRank(r.name, q) case final rank?) (rank, r),
+      ];
+      final matchedRoles = [for (final r in _best(rankedRoles).take(3)) RoleSuggestion(r)];
+      final left = maxSuggestions - matchedRoles.length - (room ? 1 : 0);
       return [
         if (room) const RoomMentionSuggestion(),
-        for (final m in _best(ranked).take(room ? maxSuggestions - 1 : maxSuggestions)) UserSuggestion(m),
+        ...matchedRoles,
+        for (final m in _best(ranked).take(left)) UserSuggestion(m),
       ];
     case TriggerKind.channel:
       final ranked = <(int, Channel)>[];
@@ -180,6 +198,8 @@ class PickedMention {
   final String href;
 
   factory PickedMention.user(Member m) => PickedMention('@${m.name}', 'https://matrix.to/#/${m.userId}');
+
+  factory PickedMention.role(ServerRole r) => PickedMention('@${r.name}', '$roleLink${r.id}');
 
   factory PickedMention.channel(Channel ch) {
     final via = ch.via.take(3).map((s) => 'via=${Uri.encodeQueryComponent(s)}').join('&');
@@ -301,6 +321,18 @@ class _SuggestionRow extends StatelessWidget {
         SizedBox(width: 24, child: Center(child: EmojiGlyph(emoji.emoji, size: 20))),
         Text(':${emoji.shortcodes.first}:', maxLines: 1, overflow: TextOverflow.ellipsis, style: main),
         emoji.name,
+      ),
+      RoleSuggestion(:final role) => (
+        Icon(Icons.shield_rounded, size: 20, color: parseHexColor(role.color) ?? c.textFaint),
+        Text(
+          '@${role.name}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: main.copyWith(color: parseHexColor(role.color)),
+        ),
+        role.members.length == 1
+            ? 'Notify the 1 person with this role'
+            : 'Notify the ${role.members.length} people with this role',
       ),
       RoomMentionSuggestion() => (
         Icon(Icons.campaign_rounded, size: 20, color: c.textFaint),

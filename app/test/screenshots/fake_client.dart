@@ -321,6 +321,7 @@ const sampleRoles = ServerRoles(
       permissions: [..._basics, Permission.mentionEveryone, Permission.manageMessages, Permission.kick],
       members: ['@kai:example.org', me],
       everyone: false,
+      mentionable: true,
     ),
     ServerRole(
       id: '!role-dev',
@@ -329,6 +330,7 @@ const sampleRoles = ServerRoles(
       permissions: _basics,
       members: ['@lena:example.org'],
       everyone: false,
+      mentionable: false,
     ),
     ServerRole(
       id: '!role-host',
@@ -337,8 +339,16 @@ const sampleRoles = ServerRoles(
       permissions: [..._basics, Permission.mentionEveryone],
       members: ['@theo:example.org', '@uma:example.org'],
       everyone: false,
+      mentionable: false,
     ),
-    ServerRole(id: 'everyone', name: '@everyone', permissions: _basics, members: [], everyone: true),
+    ServerRole(
+      id: 'everyone',
+      name: '@everyone',
+      permissions: _basics,
+      members: [],
+      everyone: true,
+      mentionable: false,
+    ),
   ],
   canManage: true,
 );
@@ -1536,6 +1546,13 @@ class FakeClient implements MiscordClient {
 
   @override
   Future<ServerRoles> serverRoles({required String serverId}) async => serverRolesValue;
+
+  @override
+  Future<void> setRoleMentionable({
+    required String serverId,
+    required String roleId,
+    required bool mentionable,
+  }) async => serverCalls.add('mentionable $roleId $mentionable');
 
   @override
   Future<String> saveRole({

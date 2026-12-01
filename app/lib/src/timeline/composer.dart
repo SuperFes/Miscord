@@ -37,6 +37,7 @@ class Composer extends StatefulWidget {
     this.members = const [],
     this.channels = const [],
     this.canMentionRoom = false,
+    this.roles = const [],
   });
 
   final TimelineController controller;
@@ -60,6 +61,9 @@ class Composer extends StatefulWidget {
 
   /// Whether `@` also suggests `@room`, which we may notify.
   final bool canMentionRoom;
+
+  /// The roles `@` suggests, which we may mention.
+  final List<ServerRole> roles;
 
   @override
   State<Composer> createState() => _ComposerState();
@@ -181,6 +185,7 @@ class _ComposerState extends State<Composer> {
             channels: widget.channels,
             emoticons: emoticonsOf(_c.packs),
             canMentionRoom: widget.canMentionRoom,
+            roles: widget.roles,
           );
     if (trigger != _trigger) _selected = 0;
     _trigger = trigger;
@@ -201,6 +206,10 @@ class _ComposerState extends State<Composer> {
         insert = mention.text;
       case ChannelSuggestion(:final channel):
         final mention = PickedMention.channel(channel);
+        _mentions.add(mention);
+        insert = mention.text;
+      case RoleSuggestion(:final role):
+        final mention = PickedMention.role(role);
         _mentions.add(mention);
         insert = mention.text;
       case RoomMentionSuggestion():

@@ -103,12 +103,18 @@ it.
       "color": "#3ba55d",
       "position": 2,
       "permissions": "MANAGE_MESSAGES | KICK",
-      "room": "!roleroom:example.org"
+      "room": "!roleroom:example.org",
+      "mentionable": true
     }
   ],
   "members": { "@sam:example.org": ["mods"] }
 }
 ```
+
+`mentionable` (false when missing) lets anyone `@mention` the role;
+otherwise only those who may mention `@room` can. Matrix has no role
+mentions, so a mention of one lists the role's members in `m.mentions`
+(below), which every client notifies.
 
 Permissions are any of `SEND_MESSAGES`, `ADD_REACTIONS`, `CONNECT_VOICE`,
 `MANAGE_MESSAGES`, `MANAGE_CHANNELS`, `MENTION_EVERYONE`, `INVITE`, `KICK`,
@@ -137,6 +143,7 @@ Miscord device agrees.
 
 | What | Where | Format |
 |---|---|---|
+| Role mention | The HTML body, and `m.mentions` | `<span data-miscord-role="!roleroom:example.org" data-mx-color="#3ba55d">@Moderators</span>`: the role's ID and colour; other clients show coloured `@Moderators`, Miscord a pill. The plain body has `@Moderators`, and `m.mentions.user_ids` the role's members |
 | Super reaction | `com.miscord.super` in an `m.reaction`'s content, beside `m.relates_to` | `true`. Every client counts it as the ordinary reaction it is; Miscord bursts the emoji on screen as it arrives and gives the reaction a sparkle |
 
 ## Also from the spec and proposals

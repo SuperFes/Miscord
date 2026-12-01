@@ -67,7 +67,7 @@ pub async fn fetch(client: &Client, server: &RoomId) -> Result<RolesConfig> {
     }
 }
 
-async fn save(server: &Room, config: &RolesConfig) -> Result<()> {
+pub(crate) async fn save(server: &Room, config: &RolesConfig) -> Result<()> {
     server
         .send_state_event_raw(ROLES_EVENT_TYPE, "", serde_json::to_value(config)?)
         .await?;
@@ -534,6 +534,7 @@ mod tests {
             position: 1,
             permissions: Permissions::empty(),
             room: Some(room.into()),
+            mentionable: false,
         }
     }
 

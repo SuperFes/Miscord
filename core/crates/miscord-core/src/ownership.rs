@@ -151,6 +151,7 @@ mod tests {
             position: 1,
             permissions: Permissions::KICK,
             room: None,
+            mentionable: false,
         });
         config.members.insert("@old:x".into(), vec!["mods".into()]);
         assert_eq!(role_level(&config, "@old:x"), 10);

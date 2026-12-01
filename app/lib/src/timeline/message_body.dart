@@ -6,6 +6,7 @@ import 'package:markdown/markdown.dart' as md;
 import 'package:material_ui/material_ui.dart';
 
 import '../links.dart';
+import 'autocomplete.dart' show roleLink;
 import '../theme.dart';
 
 /// A message's text, ready to draw, from whichever body it has: the HTML
@@ -159,6 +160,9 @@ const _blockTags = {
   'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'pre', 'ul', 'ol', 'li', 'hr', 'table', 'details',
   'summary', 'caption', 'dl', 'dt', 'dd',
 };
+
+/// What a role mention's `target` starts with, before the role's ID.
+const roleTarget = 'role:';
 
 final _space = RegExp(r'\s+');
 final _atRoom = RegExp(r'(?<![\w@#])@room(?![\w:])');
@@ -369,6 +373,12 @@ class _Converter {
       case 'spoiler':
         final inner = children(linkify: linkify);
         return inner.isEmpty ? const [] : [md.Element('spoiler', inner)..attributes['reason'] = ''];
+      case 'span' when (n.attributes['data-miscord-role'] ?? '').isNotEmpty:
+        // A role mention, a pill in the role's colour.
+        final role = n.attributes['data-miscord-role']!;
+        final mention = md.Element.text('mention', n.text.trim())..attributes['target'] = '$roleTarget$role';
+        if (_hex(n.attributes['data-mx-color']) case final color?) mention.attributes['color'] = color;
+        return [mention];
       case 'span' || 'font':
         var inner = children(linkify: linkify);
         if (inner.isEmpty) return const [];
@@ -688,6 +698,11 @@ class _MarkdownWriter {
       case 'mention':
         final target = n.attributes['target']!;
         if (target == '@room') return '@room';
+        if (target.startsWith(roleTarget)) {
+          final text = n.textContent;
+          mentions[text] = '$roleLink${target.substring(roleTarget.length)}';
+          return text;
+        }
         final sigil = target.startsWith('@') ? '@' : '#';
         final text = n.textContent;
         final typed = text.startsWith(sigil) ? text : '$sigil$text';

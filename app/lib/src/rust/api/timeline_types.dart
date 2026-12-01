@@ -12,7 +12,7 @@ import 'types.dart';
 part 'timeline_types.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `all`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 /// What the composer sends: Markdown as it was typed, the mentions picked
 /// in it (what was typed for each → its `matrix.to` link), and the custom
@@ -22,12 +22,16 @@ class Draft {
   final Map<String, String> mentions;
   final Map<String, String> emotes;
 
-  const Draft({required this.text, required this.mentions, required this.emotes});
+  /// The roles a mention may name, by ID: a mention picked as
+  /// `miscord-role:<id>` notifies the role's members.
+  final Map<String, RoleMention> roles;
+
+  const Draft({required this.text, required this.mentions, required this.emotes, required this.roles});
 
   static Future<Draft> default_() => RustLib.instance.api.crateApiTimelineTypesDraftDefault();
 
   @override
-  int get hashCode => text.hashCode ^ mentions.hashCode ^ emotes.hashCode;
+  int get hashCode => text.hashCode ^ mentions.hashCode ^ emotes.hashCode ^ roles.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -36,7 +40,8 @@ class Draft {
           runtimeType == other.runtimeType &&
           text == other.text &&
           mentions == other.mentions &&
-          emotes == other.emotes;
+          emotes == other.emotes &&
+          roles == other.roles;
 }
 
 @freezed
@@ -292,6 +297,24 @@ class ReplyPreview {
           sender == other.sender &&
           senderName == other.senderName &&
           body == other.body;
+}
+
+/// A role that may be mentioned: its colour and who has it.
+class RoleMention {
+  final String? color;
+  final List<String> members;
+
+  const RoleMention({this.color, required this.members});
+
+  static Future<RoleMention> default_() => RustLib.instance.api.crateApiTimelineTypesRoleMentionDefault();
+
+  @override
+  int get hashCode => color.hashCode ^ members.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RoleMention && runtimeType == other.runtimeType && color == other.color && members == other.members;
 }
 
 /// A room's own packs, and whether we may change them.

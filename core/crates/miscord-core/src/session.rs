@@ -1525,6 +1525,21 @@ impl Session {
         Ok((config, can))
     }
 
+    /// Lets anyone `@mention` a role, or only those who may mention everyone.
+    pub async fn set_role_mentionable(&self, server_id: &str, role_id: &str, mentionable: bool) -> Result<()> {
+        let server = self.joined_room(server_id)?;
+        let mut config = crate::roles::fetch(&self.client, server.room_id()).await?;
+        let role = config
+            .roles
+            .iter_mut()
+            .find(|r| r.id == role_id && r.id != crate::model::roles::EVERYONE)
+            .ok_or_else(|| Error::Invalid(format!("no role {role_id}")))?;
+        role.mentionable = mentionable;
+        crate::roles::save(&server, &config).await?;
+        self.roles.set(server_id, config);
+        Ok(())
+    }
+
     /// Saves a server's roles and writes them into the power levels of its
     /// categories, the channels we're in and its role rooms.
     async fn store_roles(&self, server_id: &str, config: &crate::model::roles::RolesConfig) -> Result<()> {
@@ -1592,6 +1607,7 @@ impl Session {
                     position: 0,
                     permissions,
                     room: None,
+                    mentionable: false,
                 });
                 EVERYONE.to_owned()
             }
@@ -1609,6 +1625,7 @@ impl Session {
                     position: 1,
                     permissions,
                     room: Some(id.clone()),
+                    mentionable: false,
                 });
                 id
             }

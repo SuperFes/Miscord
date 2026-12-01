@@ -259,7 +259,9 @@ class _RoomViewState extends State<RoomView> {
         timeline.dispose();
         return;
       }
-      final controller = TimelineController(timeline, focused: around != null)..packs = _packs;
+      final controller = TimelineController(timeline, focused: around != null)
+        ..packs = _packs
+        ..roles = _mentionableRoles;
       if (around != null) controller.onSent = _backToLive;
       setState(() {
         _controller = controller;
@@ -315,7 +317,10 @@ class _RoomViewState extends State<RoomView> {
     }
     try {
       final everyone = await widget.client.canMentionRoom(roomId: roomId);
-      if (mounted && widget.roomId == roomId) setState(() => _canMentionRoom = everyone);
+      if (mounted && widget.roomId == roomId) {
+        setState(() => _canMentionRoom = everyone);
+        _controller?.roles = _mentionableRoles;
+      }
     } catch (e) {
       debugPrint('@room in $roomId: $e');
     }
@@ -492,6 +497,13 @@ class _RoomViewState extends State<RoomView> {
     }
   }
 
+  /// The roles we may mention: those anyone may, or all of them where we
+  /// may mention everyone.
+  List<ServerRole> get _mentionableRoles => [
+    for (final r in _roles?.roles ?? const <ServerRole>[])
+      if (!r.everyone && r.members.isNotEmpty && (r.mentionable || _canMentionRoom)) r,
+  ];
+
   void _toast(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
@@ -500,7 +512,10 @@ class _RoomViewState extends State<RoomView> {
   Future<void> _loadRoles(String roomId, String serverId) async {
     try {
       final roles = await widget.client.serverRoles(serverId: serverId);
-      if (mounted && widget.roomId == roomId) setState(() => _roles = roles);
+      if (mounted && widget.roomId == roomId) {
+        setState(() => _roles = roles);
+        _controller?.roles = _mentionableRoles;
+      }
     } catch (e) {
       debugPrint('roles of $serverId: $e');
     }
@@ -854,6 +869,7 @@ class _RoomViewState extends State<RoomView> {
                                   members: _memberById.values.toList(),
                                   channels: widget.channels,
                                   canMentionRoom: _canMentionRoom,
+                                  roles: _mentionableRoles,
                                 ),
                                 TypingIndicator(controller: controller, memberOf: (userId) => _memberById[userId]),
                               ],

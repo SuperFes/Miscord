@@ -242,6 +242,15 @@ void main() {
     });
   });
 
+  test('a role mention edits as it was picked', () {
+    final edit = editableText(
+      body: 'ping @Moderators',
+      html: 'ping <span data-miscord-role="!mods" data-mx-color="#3ba55d">@Moderators</span>',
+    );
+    expect(edit.text, 'ping @Moderators');
+    expect(edit.mentions, {'@Moderators': 'miscord-role:!mods'});
+  });
+
   test('an edit keeps blocks, and text that only looks like Markdown', () {
     expect(
       editableText(

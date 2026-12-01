@@ -468,11 +468,29 @@ pub struct Draft {
     pub text: String,
     pub mentions: HashMap<String, String>,
     pub emotes: HashMap<String, String>,
+    /// The roles a mention may name, by ID: a mention picked as
+    /// `miscord-role:<id>` notifies the role's members.
+    pub roles: HashMap<String, RoleMention>,
+}
+
+/// A role that may be mentioned: its colour and who has it.
+#[derive(Debug, Clone, Default)]
+pub struct RoleMention {
+    pub color: Option<String>,
+    pub members: Vec<String>,
 }
 
 impl From<Draft> for miscord_core::compose::Draft {
     fn from(d: Draft) -> Self {
-        Self { text: d.text, mentions: d.mentions.into_iter().collect(), emotes: d.emotes.into_iter().collect() }
+        let roles = d
+            .roles
+            .into_iter()
+            .map(|(id, r)| {
+                let members = r.members.iter().filter_map(|m| m.as_str().try_into().ok()).collect();
+                (id, miscord_core::compose::RoleMention { color: r.color, members })
+            })
+            .collect();
+        Self { text: d.text, mentions: d.mentions.into_iter().collect(), emotes: d.emotes.into_iter().collect(), roles }
     }
 }
 

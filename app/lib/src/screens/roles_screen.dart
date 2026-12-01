@@ -358,6 +358,7 @@ class _RoleEditorState extends State<RoleEditor> {
   final _name = TextEditingController();
   final _colorText = TextEditingController();
   String? _color;
+  bool _mentionable = false;
   late Set<Permission> _permissions;
   bool _saving = false;
 
@@ -398,6 +399,7 @@ class _RoleEditorState extends State<RoleEditor> {
     _name.text = _saved.name;
     _color = _saved.color;
     _colorText.text = _color ?? '';
+    _mentionable = _saved.mentionable;
     _permissions = _saved.permissions.toSet();
   }
 
@@ -408,6 +410,7 @@ class _RoleEditorState extends State<RoleEditor> {
   bool get _dirty =>
       (!_everyone && _nameValue.isNotEmpty && _nameValue != _saved.name) ||
       (!_everyone && _color != _saved.color) ||
+      (!_everyone && _mentionable != _saved.mentionable) ||
       !_samePermissions;
   bool get _samePermissions =>
       _permissions.length == _saved.permissions.length && _permissions.containsAll(_saved.permissions);
@@ -427,6 +430,9 @@ class _RoleEditorState extends State<RoleEditor> {
         color: _color,
         permissions: permissions,
       );
+      if (!_everyone && _mentionable != _saved.mentionable) {
+        await widget.client.setRoleMentionable(serverId: widget.serverId, roleId: _saved.id, mentionable: _mentionable);
+      }
       if (!mounted) return;
       setState(() {
         _saved = ServerRole(
@@ -436,6 +442,7 @@ class _RoleEditorState extends State<RoleEditor> {
           permissions: permissions,
           members: _saved.members,
           everyone: _everyone,
+          mentionable: _mentionable,
         );
         _reset();
       });
@@ -467,6 +474,7 @@ class _RoleEditorState extends State<RoleEditor> {
     permissions: r.permissions,
     members: members,
     everyone: r.everyone,
+    mentionable: r.mentionable,
   );
 
   Future<void> _addMembers() async {
@@ -553,6 +561,15 @@ class _RoleEditorState extends State<RoleEditor> {
                         text: _colorText,
                         noneLabel: 'No colour',
                         onChanged: (hex) => setState(() => _color = hex),
+                      ),
+                      const SizedBox(height: 20),
+                      _PermissionSwitch(
+                        title: 'Allow anyone to @mention this role',
+                        subtitle:
+                            'Mentioning it notifies everyone who has it. People who can mention @room can mention '
+                            'any role.',
+                        value: _mentionable,
+                        onChanged: edit ? (on) => setState(() => _mentionable = on) : null,
                       ),
                       const SizedBox(height: 28),
                     ],

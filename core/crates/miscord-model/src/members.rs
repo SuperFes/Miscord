@@ -143,8 +143,8 @@ mod tests {
     fn miscord_roles_win_over_power_levels() {
         let config = RolesConfig {
             roles: vec![
-                Role { id: "dev".into(), name: "Developer".into(), color: Some("#3ba55d".into()), position: 2, permissions: Permissions::empty(), room: None },
-                Role { id: "vip".into(), name: "VIP".into(), color: None, position: 5, permissions: Permissions::empty(), room: None },
+                Role { id: "dev".into(), name: "Developer".into(), color: Some("#3ba55d".into()), position: 2, permissions: Permissions::empty(), room: None, mentionable: false },
+                Role { id: "vip".into(), name: "VIP".into(), color: None, position: 5, permissions: Permissions::empty(), room: None, mentionable: false },
             ],
             members: BTreeMap::from([("@a:x".to_string(), vec!["dev".to_string(), "vip".to_string()])]),
         };

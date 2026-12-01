@@ -8,6 +8,9 @@
 //!   body, and mentioned people go into `m.mentions` so their clients
 //!   notify them. A `matrix.to` link written out by hand counts the same.
 //! - `@room` as a word notifies everyone (where the sender may).
+//! - A role picked in the composer (`@Moderators`, its link [`ROLE`] and
+//!   the role's ID) notifies its members, who go into `m.mentions`; the
+//!   HTML body has it in the role's colour, as a `data-miscord-role` span.
 //! - `:shortcode:`s of the custom emoji passed in become inline images.
 //! - As on Discord, `||text||` is a spoiler, and `__text__` is underlined
 //!   rather than bold. A spoiler's text stays out of the plain body, which
@@ -38,17 +41,30 @@ const MATRIX_TO: &str = "https://matrix.to/#/";
 /// link to its text).
 const SPOILER_FALLBACK: &str = "[Spoiler]";
 
+/// The link a picked role mention has in place of a `matrix.to` one,
+/// before its ID.
+pub const ROLE: &str = "miscord-role:";
+
 /// Mentions picked in the composer: what was typed for each (`@Mira`,
-/// `#general`) → its `matrix.to` link.
+/// `#general`) → its `matrix.to` link, or [`ROLE`] and a role's ID.
 pub type Picked = BTreeMap<String, String>;
 
+/// A role that may be mentioned: its colour and who has it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct RoleMention {
+    pub color: Option<String>,
+    pub members: Vec<OwnedUserId>,
+}
+
 /// What the composer sends: Markdown as it was typed, the mentions picked
-/// in it, and the custom emoji it may use.
+/// in it, the custom emoji it may use, and the roles its mentions may name
+/// (ID → role).
 #[derive(Debug, Clone, Default)]
 pub struct Draft {
     pub text: String,
     pub mentions: Picked,
     pub emotes: Emotes,
+    pub roles: BTreeMap<String, RoleMention>,
 }
 
 impl From<&str> for Draft {
@@ -60,14 +76,14 @@ impl From<&str> for Draft {
 impl Draft {
     /// Message content for the draft, plus who it mentions.
     pub fn content(&self) -> (TextMessageEventContent, Mentions) {
-        compose(&self.text, &self.mentions, &self.emotes)
+        compose(&self.text, &self.mentions, &self.emotes, &self.roles)
     }
 
     /// The draft as a message: its command carried out, so `/me` makes an
     /// emote; plus who it mentions.
     pub fn message(&self) -> (MessageType, Mentions) {
         let (emote, text) = command(&self.text);
-        let (content, mentions) = compose(&text, &self.mentions, &self.emotes);
+        let (content, mentions) = compose(&text, &self.mentions, &self.emotes, &self.roles);
         let message = if emote {
             let mut emote = EmoteMessageEventContent::plain(content.body);
             emote.formatted = content.formatted;
@@ -104,9 +120,14 @@ fn command(text: &str) -> (bool, Cow<'_, str>) {
     }
 }
 
-fn compose(text: &str, picked: &Picked, emotes: &Emotes) -> (TextMessageEventContent, Mentions) {
+fn compose(
+    text: &str,
+    picked: &Picked,
+    emotes: &Emotes,
+    roles: &BTreeMap<String, RoleMention>,
+) -> (TextMessageEventContent, Mentions) {
     let parsed = parse(text);
-    let found = find(text, &parsed, picked, emotes);
+    let found = find(text, &parsed, picked, emotes, roles);
     let mut content = TextMessageEventContent::plain(found.body(text));
     content.formatted = html(text, &found.apply(text, parsed)).map(FormattedBody::html);
     let mut mentions = Mentions::with_user_ids(found.users);
@@ -164,7 +185,13 @@ struct Found {
 /// Finds mentions, emoji, spoilers and `@room` in the text that's written as
 /// it is (not escaped, nor in code), a block (paragraph, heading, table
 /// cell…) at a time, and `matrix.to` links written out by hand.
-fn find(text: &str, events: &[(Event, Range<usize>)], picked: &Picked, emotes: &Emotes) -> Found {
+fn find(
+    text: &str,
+    events: &[(Event, Range<usize>)],
+    picked: &Picked,
+    emotes: &Emotes,
+    roles: &BTreeMap<String, RoleMention>,
+) -> Found {
     let mut found = Found::default();
     let mut blocks: Vec<Vec<Range<usize>>> = vec![Vec::new()];
     let mut in_code = false;
@@ -218,10 +245,24 @@ fn find(text: &str, events: &[(Event, Range<usize>)], picked: &Picked, emotes: &
                     && word_edge(i, true)
                     && word_edge(i + typed.len(), false)
             }) {
+                let range = i..i + typed.len();
+                if let Some(id) = href.strip_prefix(ROLE) {
+                    // A role keeps its `@`, in its colour; its members are
+                    // the ones mentioned.
+                    if let Some(role) = roles.get(id) {
+                        found.cuts.push(Cut { range, html: role_html(id, role, typed) });
+                        for member in &role.members {
+                            if !found.users.contains(member) {
+                                found.users.push(member.clone());
+                            }
+                        }
+                    }
+                    i += typed.len();
+                    continue;
+                }
                 // A person by their plain name, as other clients expect; a
                 // channel keeps its `#`.
                 let label = typed.strip_prefix('@').unwrap_or(typed);
-                let range = i..i + typed.len();
                 found.cuts.push(Cut { range: range.clone(), html: link_html(href, label) });
                 found.plain.push((range, label.to_owned()));
                 found.add_user(href);
@@ -389,6 +430,16 @@ fn link_html(href: &str, label: &str) -> String {
     format!("<a href=\"{}\">{}</a>", escape_html(href), escape_html(label))
 }
 
+/// A role mention: `@Name` in the role's colour, which other clients show,
+/// marked with the role's ID for Miscord.
+fn role_html(id: &str, role: &RoleMention, typed: &str) -> String {
+    let color = match &role.color {
+        Some(c) if crate::servers::valid_color(c) => format!(" data-mx-color=\"{c}\""),
+        _ => String::new(),
+    };
+    format!("<span data-miscord-role=\"{}\"{color}>{}</span>", escape_html(id), escape_html(typed))
+}
+
 /// A custom emoji, `:shortcode:` as its `alt`.
 fn emote_html(alt: &str, url: &str) -> String {
     let alt = escape_html(alt);
@@ -418,7 +469,11 @@ mod tests {
     use super::*;
 
     fn plain(text: &str) -> (TextMessageEventContent, Mentions) {
-        compose(text, &Picked::new(), &Emotes::new())
+        compose(text, &Picked::new(), &Emotes::new(), &BTreeMap::new())
+    }
+
+    fn user(id: &str) -> OwnedUserId {
+        OwnedUserId::try_from(id).unwrap()
     }
 
     fn html_of(content: TextMessageEventContent) -> String {
@@ -433,7 +488,7 @@ mod tests {
             ("@Sam Smith".to_owned(), "https://matrix.to/#/@smith:example.org".to_owned()),
             ("#general".to_owned(), "https://matrix.to/#/!abc:x?via=x".to_owned()),
         ]);
-        let (content, mentions) = compose("hey @Mira and @Sam Smith, see #general", &picked, &Emotes::new());
+        let (content, mentions) = compose("hey @Mira and @Sam Smith, see #general", &picked, &Emotes::new(), &BTreeMap::new());
         assert_eq!(content.body, "hey Mira and Sam Smith, see #general");
         assert_eq!(
             html_of(content),
@@ -450,13 +505,13 @@ mod tests {
     #[test]
     fn picked_mentions_in_code_or_words_stay_as_typed() {
         let picked = Picked::from([("@Mira".to_owned(), "https://matrix.to/#/@mira:example.org".to_owned())]);
-        let (content, mentions) = compose("`@Mira` and x@Mirage", &picked, &Emotes::new());
+        let (content, mentions) = compose("`@Mira` and x@Mirage", &picked, &Emotes::new(), &BTreeMap::new());
         assert_eq!(content.body, "`@Mira` and x@Mirage");
         assert!(!html_of(content).contains("<a "));
         assert!(mentions.user_ids.is_empty());
         // Names with Markdown in them are found all the same.
         let picked = Picked::from([("@[Bot] Kai".to_owned(), "https://matrix.to/#/@kai:x".to_owned())]);
-        let (content, _) = compose("ask @[Bot] Kai", &picked, &Emotes::new());
+        let (content, _) = compose("ask @[Bot] Kai", &picked, &Emotes::new(), &BTreeMap::new());
         assert_eq!(content.body, "ask [Bot] Kai");
         assert_eq!(html_of(content), "ask <a href=\"https://matrix.to/#/@kai:x\">[Bot] Kai</a>");
     }
@@ -492,21 +547,21 @@ mod tests {
     #[test]
     fn custom_emoji_go_into_the_html_body() {
         let emotes = Emotes::from([("blobcat".to_owned(), "mxc://x/cat".to_owned())]);
-        let (content, _) = compose("hi :blobcat: <3 `:blobcat:` :nope: 10:30:00", &Picked::new(), &emotes);
+        let (content, _) = compose("hi :blobcat: <3 `:blobcat:` :nope: 10:30:00", &Picked::new(), &emotes, &BTreeMap::new());
         assert_eq!(content.body, "hi :blobcat: <3 `:blobcat:` :nope: 10:30:00");
         assert_eq!(
             html_of(content),
             "hi <img data-mx-emoticon height=\"32\" src=\"mxc://x/cat\" alt=\":blobcat:\" title=\":blobcat:\" /> \
              &lt;3 <code>:blobcat:</code> :nope: 10:30:00"
         );
-        let (content, _) = compose("no emoji here", &Picked::new(), &emotes);
+        let (content, _) = compose("no emoji here", &Picked::new(), &emotes, &BTreeMap::new());
         assert!(content.formatted.is_none(), "unused emotes leave plain messages plain");
     }
 
     #[test]
     fn spoilers_are_hidden_in_the_body() {
         let picked = Picked::from([("@Mira".to_owned(), "https://matrix.to/#/@mira:x".to_owned())]);
-        let (content, _) = compose("Alice ||lived happily|| in the movie, ||**the end** for @Mira||", &picked, &Emotes::new());
+        let (content, _) = compose("Alice ||lived happily|| in the movie, ||**the end** for @Mira||", &picked, &Emotes::new(), &BTreeMap::new());
         assert_eq!(content.body, "Alice [Spoiler] in the movie, [Spoiler]");
         assert_eq!(
             html_of(content),
@@ -541,6 +596,38 @@ mod tests {
             let ruma = TextMessageEventContent::markdown(text).formatted.map(|f| f.body);
             assert_eq!(ours, ruma, "{text}");
         }
+    }
+
+    #[test]
+    fn roles_mention_their_members() {
+        let mods = RoleMention {
+            color: Some("#3ba55d".into()),
+            members: vec![user("@kai:x"), user("@mira:x")],
+        };
+        let draft = Draft {
+            text: "hey @Moderators, and @Kai".into(),
+            mentions: [
+                ("@Moderators".to_owned(), format!("{ROLE}mods")),
+                ("@Kai".to_owned(), format!("{MATRIX_TO}@kai:x")),
+            ]
+            .into(),
+            roles: [("mods".to_owned(), mods)].into(),
+            ..Draft::default()
+        };
+        let (content, mentions) = draft.content();
+        assert_eq!(content.body, "hey @Moderators, and Kai");
+        assert_eq!(
+            content.formatted.unwrap().body,
+            "hey <span data-miscord-role=\"mods\" data-mx-color=\"#3ba55d\">@Moderators</span>, and \
+             <a href=\"https://matrix.to/#/@kai:x\">Kai</a>"
+        );
+        assert_eq!(mentions.user_ids.into_iter().collect::<Vec<_>>(), [user("@kai:x"), user("@mira:x")]);
+
+        // A role we know nothing of stays as it was typed.
+        let unknown = Draft { roles: Default::default(), ..draft };
+        let (content, mentions) = unknown.content();
+        assert!(content.body.starts_with("hey @Moderators,"));
+        assert_eq!(mentions.user_ids.len(), 1);
     }
 
     #[test]

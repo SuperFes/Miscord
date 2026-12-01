@@ -452,6 +452,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required bool has,
   });
 
+  /// Lets anyone `@mention` a role, or only those who may mention everyone.
+  Future<void> setRoleMentionable({required String serverId, required String roleId, required bool mentionable});
+
   /// A server's or channel's icon from picture bytes, or none to remove it.
   Future<void> setRoomIcon({required String roomId, Uint8List? data, required String filename});
 

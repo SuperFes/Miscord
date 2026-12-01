@@ -256,7 +256,7 @@ Future<void> answerNotification(
     );
     try {
       await timeline.send(
-        draft: Draft(text: reply, mentions: const {}, emotes: const {}),
+        draft: Draft(text: reply, mentions: const {}, emotes: const {}, roles: const {}),
       );
     } finally {
       timeline.dispose();

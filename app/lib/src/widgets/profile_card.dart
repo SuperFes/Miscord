@@ -269,6 +269,7 @@ ServerRoles _withMember(ServerRoles roles, String roleId, String userId, bool ha
               permissions: r.permissions,
               members: has ? ({...r.members, userId}.toList()..sort()) : [...r.members.where((m) => m != userId)],
               everyone: r.everyone,
+              mentionable: r.mentionable,
             ),
   ],
 );

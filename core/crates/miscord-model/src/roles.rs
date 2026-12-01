@@ -66,6 +66,10 @@ pub struct Role {
     /// The role's hidden room, which its members are in.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub room: Option<String>,
+    /// Anyone may `@mention` it, notifying its members; otherwise only
+    /// those who may mention everyone can.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub mentionable: bool,
 }
 
 /// Content of the `com.miscord.roles` state event.
@@ -150,6 +154,7 @@ impl RolesConfig {
             position: 0,
             permissions: Permissions::everyone_default(),
             room: None,
+            mentionable: false,
         });
         roles.insert(0, everyone);
         roles
@@ -340,7 +345,7 @@ mod tests {
     use super::*;
 
     fn role(id: &str, position: u32, permissions: Permissions) -> Role {
-        Role { id: id.into(), name: id.into(), color: None, position, permissions, room: None }
+        Role { id: id.into(), name: id.into(), color: None, position, permissions, room: None, mentionable: false }
     }
 
     fn community() -> RolesConfig {
