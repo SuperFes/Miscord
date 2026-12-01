@@ -50,7 +50,7 @@ import 'package:miscord/src/timeline/threads.dart';
 import 'package:miscord/src/timeline/timeline_controller.dart';
 import 'package:miscord/src/timeline/uploads.dart';
 import 'package:miscord/src/rust/api/types.dart'
-    show DeviceInfo, NotifyLevel, RoomSettings, ServerProfile, SuperReaction;
+    show DeviceInfo, NotifyLevel, Recovery, RoomSettings, ServerProfile, SuperReaction;
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/themes.dart';
 import 'package:miscord/src/timeline/search.dart';
@@ -1235,6 +1235,37 @@ void main() {
   testWidgets('channel menu: mark read, mute, notification level', _renderChannelMenu);
 
   testWidgets('settings: notifications when closed', _renderSettings);
+
+  testWidgets('settings: grouped into pages', (tester) async {
+    tester.view.physicalSize = const Size(720, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final appearance = Appearance(const AppearanceSettings());
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: _theme(),
+        home: AppearanceScope(
+          appearance: appearance,
+          child: SettingsScreen(
+            client: FakeClient(),
+            voice: Voice(_NoVoice(), ownId: me),
+            recovery: Recovery.enabled,
+            onEditProfile: () {},
+            onManageEmoji: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/settings_home.png'));
+
+    // A page's own section doesn't repeat its title under the app bar.
+    await tester.tap(find.text('Privacy'));
+    await tester.pumpAndSettle();
+    expect(find.text('Privacy'), findsOneWidget);
+    expect(find.text('LINK PREVIEWS'), findsOneWidget);
+  });
 
   testWidgets('links and previews', _renderLinks);
 

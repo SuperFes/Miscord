@@ -153,6 +153,8 @@ void main() {
   testWidgets('settings lead to sessions, and to the account page when there is one', (tester) async {
     final client = FakeClient()..accountPageUrl = 'https://account.example.org/';
     await _show(tester, SettingsScreen(client: client));
+    await tester.tap(find.text('Account & security'));
+    await tester.pumpAndSettle();
     expect(find.text('Account'), findsOneWidget);
     await tester.tap(find.text('Sessions'));
     await tester.pumpAndSettle();

@@ -56,12 +56,128 @@ class SettingsScreen extends StatelessWidget {
   /// Verifies this session, offered on the Sessions page.
   final VoidCallback? onVerify;
 
+  /// Opens a page of settings under this one.
+  static void _open(BuildContext context, String title, List<Widget> children) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => SettingsPage(title: title, children: children),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final appearance = AppearanceScope.maybeOf(context);
+    final client = this.client;
+    final recovery = this.recovery;
+    return SettingsPage(
+      title: 'Settings',
+      children: [
+        _sectionHeading(context, 'User settings', small: true),
+        if (onEditProfile case final onEdit?)
+          _LinkTile(
+            icon: Icons.badge_outlined,
+            title: 'Profile',
+            subtitle: 'Name, avatar, banner, accent colour, status and about me',
+            onTap: onEdit,
+          ),
+        if (onManageEmoji case final onEmoji?)
+          _LinkTile(
+            icon: Icons.emoji_emotions_outlined,
+            title: 'Your emoji',
+            subtitle: 'Custom emoji and stickers you can use in every room',
+            onTap: onEmoji,
+          ),
+        _LinkTile(
+          icon: Icons.shield_outlined,
+          title: 'Account & security',
+          subtitle: 'Where you\'re signed in, secure backup, email and password',
+          onTap: () => _open(context, 'Account & security', [
+            _LinkTile(
+              icon: Icons.devices_rounded,
+              title: 'Sessions',
+              subtitle: 'Where you\'re signed in: verify, rename or sign out',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => SessionsScreen(client: client, onVerify: onVerify),
+                ),
+              ),
+            ),
+            if (recovery case final recovery? when recovery != Recovery.unknown)
+              _LinkTile(
+                icon: Icons.key_rounded,
+                title: 'Secure backup',
+                subtitle: recovery == Recovery.disabled
+                    ? 'Off: set it up to keep your encrypted messages when you sign in somewhere new'
+                    : 'On. Make a new recovery key if you lost yours or think someone else has it',
+                onTap: () => showDialog<void>(
+                  context: context,
+                  barrierDismissible: false,
+                  builder: (_) => RecoveryDialog(client: client, replacing: recovery != Recovery.disabled),
+                ),
+              ),
+            _AccountPageTile(client: client),
+          ]),
+        ),
+        const SizedBox(height: 16),
+        _sectionHeading(context, 'App settings', small: true),
+        if (appearance != null)
+          _LinkTile(
+            icon: Icons.palette_outlined,
+            title: 'Appearance',
+            subtitle: 'Theme, accent colour, app icon, shapes, chat font and accessibility',
+            onTap: () => _open(context, 'Appearance', [AppearanceSection(appearance: appearance)]),
+          ),
+        _LinkTile(
+          icon: Icons.notifications_none_rounded,
+          title: 'Notifications',
+          subtitle: 'How they arrive while Miscord is closed, defaults, keywords and quiet hours',
+          onTap: () => _open(context, 'Notifications', [NotificationSettings(client: client)]),
+        ),
+        _LinkTile(
+          icon: Icons.visibility_off_outlined,
+          title: 'Privacy',
+          subtitle: 'Typing, read receipts and link previews',
+          onTap: () => _open(context, 'Privacy', [PrivacySection(client: client)]),
+        ),
+        if (voice case final voice?)
+          _LinkTile(
+            icon: Icons.headset_mic_outlined,
+            title: 'Voice & Audio',
+            subtitle: 'Microphone and speakers, volumes, mic test and noise suppression',
+            onTap: () =>
+                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => VoiceSettingsScreen(voice: voice))),
+          ),
+        _LinkTile(
+          icon: Icons.chat_bubble_outline_rounded,
+          title: 'Messages',
+          subtitle: 'Uploads, and spelling and grammar in the message box',
+          onTap: () =>
+              _open(context, 'Messages', [const UploadSection(), const SizedBox(height: 32), const SpellingSection()]),
+        ),
+        _LinkTile(
+          icon: Icons.bug_report_outlined,
+          title: 'Troubleshooting',
+          subtitle: 'The log, to send along when something goes wrong',
+          onTap: () => _open(context, 'Troubleshooting', [const LogSection()]),
+        ),
+      ],
+    );
+  }
+}
+
+/// A page of settings: [children] in one column, as wide as reads well.
+/// A section's heading that only repeats the page's [title] is left out.
+class SettingsPage extends StatelessWidget {
+  const SettingsPage({super.key, required this.title, required this.children});
+
+  final String title;
+  final List<Widget> children;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     return Scaffold(
       backgroundColor: c.chat,
-      appBar: AppBar(backgroundColor: c.sidebar, foregroundColor: c.text, title: const Text('Settings')),
+      appBar: AppBar(backgroundColor: c.sidebar, foregroundColor: c.text, title: Text(title)),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -71,77 +187,24 @@ class SettingsScreen extends StatelessWidget {
           // jolting the scroll.
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (onEditProfile case final onEdit?)
-                  _LinkTile(
-                    icon: Icons.badge_outlined,
-                    title: 'Profile',
-                    subtitle: 'Name, avatar, banner, accent colour, status and about me',
-                    onTap: onEdit,
-                  ),
-                if (onManageEmoji case final onEmoji?)
-                  _LinkTile(
-                    icon: Icons.emoji_emotions_outlined,
-                    title: 'Your emoji',
-                    subtitle: 'Custom emoji and stickers you can use in every room',
-                    onTap: onEmoji,
-                  ),
-                _LinkTile(
-                  icon: Icons.devices_rounded,
-                  title: 'Sessions',
-                  subtitle: 'Where you\'re signed in: verify, rename or sign out',
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => SessionsScreen(client: client, onVerify: onVerify),
-                    ),
-                  ),
-                ),
-                if (recovery case final recovery? when recovery != Recovery.unknown)
-                  _LinkTile(
-                    icon: Icons.key_rounded,
-                    title: 'Secure backup',
-                    subtitle: recovery == Recovery.disabled
-                        ? 'Off: set it up to keep your encrypted messages when you sign in somewhere new'
-                        : 'On. Make a new recovery key if you lost yours or think someone else has it',
-                    onTap: () => showDialog<void>(
-                      context: context,
-                      barrierDismissible: false,
-                      builder: (_) => RecoveryDialog(client: client, replacing: recovery != Recovery.disabled),
-                    ),
-                  ),
-                _AccountPageTile(client: client),
-                if (voice case final voice?)
-                  _LinkTile(
-                    icon: Icons.headset_mic_outlined,
-                    title: 'Voice & Audio',
-                    subtitle: 'Microphone and speakers, volumes, mic test and noise suppression',
-                    onTap: () =>
-                        Navigator.of(context)
-                            .push(MaterialPageRoute<void>(builder: (_) => VoiceSettingsScreen(voice: voice))),
-                  ),
-                if (AppearanceScope.maybeOf(context) case final appearance?) ...[
-                  const SizedBox(height: 8),
-                  AppearanceSection(appearance: appearance),
-                  const SizedBox(height: 32),
-                ],
-                NotificationSettings(client: client),
-                const SizedBox(height: 32),
-                PrivacySection(client: client),
-                const SizedBox(height: 32),
-                const UploadSection(),
-                const SizedBox(height: 32),
-                const SpellingSection(),
-                const SizedBox(height: 32),
-                const LogSection(),
-              ],
+            child: _PageTitle(
+              title: title,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
             ),
           ),
         ),
       ),
     );
   }
+}
+
+class _PageTitle extends InheritedWidget {
+  const _PageTitle({required this.title, required super.child});
+
+  final String title;
+
+  @override
+  bool updateShouldNotify(_PageTitle old) => title != old.title;
 }
 
 /// How notifications arrive while Miscord is closed, and where the
@@ -1477,7 +1540,7 @@ class _LinkTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         tileColor: c.sidebar,
         shape: context.shapes.surface(),
@@ -1530,7 +1593,15 @@ class _AccountPageTileState extends State<_AccountPageTile> {
   }
 }
 
-Widget _sectionHeading(BuildContext context, String text, {bool small = false}) => Padding(
+Widget _sectionHeading(BuildContext context, String text, {bool small = false}) {
+  // Already the page's title.
+  if (!small && context.dependOnInheritedWidgetOfExactType<_PageTitle>()?.title == text) {
+    return const SizedBox.shrink();
+  }
+  return _headingText(context, text, small: small);
+}
+
+Widget _headingText(BuildContext context, String text, {bool small = false}) => Padding(
   padding: const EdgeInsets.only(bottom: 8),
   child: Text(
     small ? text.toUpperCase() : text,
