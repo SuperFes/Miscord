@@ -211,6 +211,33 @@ jobs:
           get https://github.com/media-kit/libmpv-win32-video-build/releases/download/2023-09-24/mpv-dev-x86_64-20230924-git-652a1dd.7z mpv-dev-x86_64-20230924-git-652a1dd.7z
           get https://github.com/alexmercerind/flutter-windows-ANGLE-OpenGL-ES/releases/download/v1.0.1/ANGLE.7z ANGLE.7z
 
+      # LiveKit's WebRTC unpacks deep inside cargokit's build folder, where
+      # its longest header paths pass Windows' 260 characters and the
+      # compiler can't open them; unpacked here instead, at a short path.
+      # Its version is the one the locked webrtc-sys-build asks for.
+      - name: WebRTC version
+        id: webrtc
+        run: |
+          cd ../core
+          cargo fetch --locked --quiet
+          version=$(grep -A1 '^name = "webrtc-sys-build"$' Cargo.lock | sed -n 's/^version = "\(.*\)"$/\1/p')
+          tag=$(sed -n 's/^pub const WEBRTC_TAG: &str = "\(.*\)";$/\1/p' ~/.cargo/registry/src/*/webrtc-sys-build-$version/src/lib.rs | head -1)
+          [[ -n $tag ]] || { echo "::error::No WEBRTC_TAG in webrtc-sys-build $version"; exit 1; }
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: WebRTC cache
+        uses: actions/cache@v6
+        with:
+          path: C:\lkw
+          key: webrtc-windows-${{ steps.webrtc.outputs.tag }}
+      - name: WebRTC
+        run: |
+          if [[ ! -f /c/lkw/win-x64-release/webrtc.ninja ]]; then
+            curl --fail --location --retry 5 --retry-all-errors --silent --show-error -o "$RUNNER_TEMP/webrtc.zip" \
+              "https://github.com/livekit/rust-sdks/releases/download/${{ steps.webrtc.outputs.tag }}/webrtc-win-x64-release.zip"
+            7z x -y -o'C:\lkw' "$RUNNER_TEMP/webrtc.zip" > /dev/null
+          fi
+          echo 'LK_CUSTOM_WEBRTC=C:\lkw\win-x64-release' >> "$GITHUB_ENV"
+
       - run: flutter config --no-analytics --enable-windows-desktop
       - run: flutter build windows --release --build-name "${{ steps.version.outputs.build_name }}" --build-number "${{ github.run_number }}"
 
