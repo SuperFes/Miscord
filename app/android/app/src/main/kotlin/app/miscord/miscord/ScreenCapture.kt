@@ -1,15 +1,23 @@
 package app.miscord.miscord
 
+import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.PixelFormat
 import android.graphics.Point
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioPlaybackCaptureConfiguration
+import android.media.AudioRecord
 import android.media.ImageReader
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
+import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
@@ -18,12 +26,14 @@ import android.view.Display
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 /**
  * "miscord/screen": sharing the screen in calls. "start" asks Android's
  * permission (which also picks the whole screen or one app, from Android
  * 14) and answers true once capturing, false when turned down; "stop"
- * stops. Dart hears "ended" when Android stops it, as from the status
+ * stops. "sound" (true or false) records the phone's sound to go with
+ * it, or stops. Dart hears "ended" when Android stops it, as from the status
  * bar's chip. Capturing needs [CallService] running as a mediaProjection
  * service, so it happens there, in [ScreenCapture].
  */
@@ -43,6 +53,15 @@ class Screens(private val activity: Activity, engine: FlutterEngine) {
                     starting = null
                     CallService.unshare(activity)
                     result.success(null)
+                }
+                "sound" -> {
+                    if (call.arguments == true) {
+                        val error = ScreenCapture.startSound(activity)
+                        if (error == null) result.success(null) else result.error("sound", error, null)
+                    } else {
+                        ScreenSound.stop()
+                        result.success(null)
+                    }
                 }
                 else -> result.notImplemented()
             }
@@ -228,7 +247,14 @@ object ScreenCapture {
         handler?.postDelayed(::stillness, STILL_MS)
     }
 
+    /** Records the phone's sound along with the screen; why not, when it can't. */
+    fun startSound(context: Context): String? {
+        val projection = projection ?: return "The screen isn't shared"
+        return ScreenSound.start(context, projection)
+    }
+
     fun stop() {
+        ScreenSound.stop()
         unregister?.invoke()
         unregister = null
         display?.release()
@@ -265,4 +291,92 @@ object ScreenCapture {
 
     @JvmStatic
     private external fun forget()
+}
+
+/**
+ * The phone's sound, recorded with the screen's MediaProjection (Android
+ * 10's AudioPlaybackCapture): what media, games and other apps play,
+ * where they allow it. The call itself plays as voice communication,
+ * which Android never captures, so it isn't sent back. Each 10 ms goes to
+ * Rust (miscord_bridge's screen_sound.rs), which sends it once Dart has
+ * the call listening.
+ */
+object ScreenSound {
+    private const val RATE = 48_000
+    private const val FRAME_BYTES = RATE / 100 * 2
+
+    private var record: AudioRecord? = null
+    private var thread: Thread? = null
+
+    @Volatile
+    private var running = false
+
+    @SuppressLint("MissingPermission")
+    fun start(context: Context, projection: MediaProjection): String? {
+        stop()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return "Sharing the phone's sound needs Android 10"
+        if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            return "Miscord isn't allowed to record sound"
+        }
+        val config = AudioPlaybackCaptureConfiguration.Builder(projection)
+            .addMatchingUsage(AudioAttributes.USAGE_MEDIA)
+            .addMatchingUsage(AudioAttributes.USAGE_GAME)
+            .addMatchingUsage(AudioAttributes.USAGE_UNKNOWN)
+            .build()
+        val format = AudioFormat.Builder()
+            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+            .setSampleRate(RATE)
+            .setChannelMask(AudioFormat.CHANNEL_IN_MONO)
+            .build()
+        val least = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+        val record = try {
+            AudioRecord.Builder()
+                .setAudioFormat(format)
+                .setBufferSizeInBytes(maxOf(least, FRAME_BYTES * 8))
+                .setAudioPlaybackCaptureConfig(config)
+                .build()
+        } catch (e: Exception) {
+            return "The phone's sound can't be recorded: ${e.message}"
+        }
+        if (record.state != AudioRecord.STATE_INITIALIZED) {
+            record.release()
+            return "The phone's sound can't be recorded"
+        }
+        try {
+            record.startRecording()
+        } catch (e: IllegalStateException) {
+            record.release()
+            return "The phone's sound can't be recorded: ${e.message}"
+        }
+        this.record = record
+        running = true
+        thread = Thread({
+            val buffer = ByteBuffer.allocateDirect(FRAME_BYTES).order(ByteOrder.nativeOrder())
+            while (running) {
+                buffer.clear()
+                val read = record.read(buffer, FRAME_BYTES, AudioRecord.READ_BLOCKING)
+                if (read > 0) heard(buffer, read) else if (read < 0) break
+            }
+        }, "screen-sound").also { it.start() }
+        return null
+    }
+
+    fun stop() {
+        running = false
+        val record = record ?: return
+        this.record = null
+        // Stopping ends a blocked read.
+        try {
+            record.stop()
+        } catch (e: IllegalStateException) {
+            // Never started.
+        }
+        thread?.join(500)
+        thread = null
+        record.release()
+    }
+
+    // Rust's side.
+    @JvmStatic
+    private external fun heard(buffer: ByteBuffer, bytes: Int)
 }

@@ -7,7 +7,7 @@ import 'package:miscord/src/screens/settings_screen.dart';
 import 'package:miscord/src/theme.dart';
 
 void main() {
-  testWidgets('the log goes to "Share to" as a file named for today', (tester) async {
+  testWidgets('the log goes to "Share to" as a file named for the device and the moment', (tester) async {
     final dir = Directory.systemTemp.createTempSync('miscord-log');
     addTearDown(() => dir.deleteSync(recursive: true));
     final log = File('${dir.path}/miscord.log')..writeAsStringSync('joining the call\n');
@@ -29,8 +29,13 @@ void main() {
     final share = got.single as IncomingShare;
     final now = DateTime.now();
     final day = '${now.year}-${'${now.month}'.padLeft(2, '0')}-${'${now.day}'.padLeft(2, '0')}';
-    expect(share.files.single.name, 'miscord-log-$day.txt');
+    expect(share.files.single.name, matches(RegExp('^miscord-log-linux-$day-\\d{6}\\.txt\$')));
     expect(String.fromCharCodes(share.files.single.bytes!), 'joining the call\n');
     expect(share.roomId, isNull, reason: 'the picker asks where');
+  });
+
+  test('logs saved on different devices or a moment apart don\'t share a name', () {
+    expect(logFileName('android', DateTime(2026, 12, 1, 9, 5, 7)), 'miscord-log-android-2026-12-01-090507.txt');
+    expect(logFileName('linux', DateTime(2026, 12, 1, 9, 5, 8)), 'miscord-log-linux-2026-12-01-090508.txt');
   });
 }

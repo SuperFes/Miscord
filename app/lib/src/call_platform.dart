@@ -115,6 +115,16 @@ class AndroidScreens {
     _channel.invokeMethod<void>('stop').catchError((Object e) => debugPrint('screen: $e'));
   }
 
+  /// Records the phone's sound to go with the screen, or stops; throws
+  /// why when it can't, as before Android 10.
+  Future<void> sound(bool on) async {
+    try {
+      await _channel.invokeMethod<void>('sound', on);
+    } on PlatformException catch (e) {
+      throw ScreenSoundUnavailable(e.message ?? e.code);
+    }
+  }
+
   void _end(ScreenEvent? last) {
     final events = _events;
     _events = null;
@@ -122,6 +132,16 @@ class AndroidScreens {
     if (last != null) events.add(last);
     unawaited(events.close());
   }
+}
+
+/// Why the phone's sound can't go with the screen, as it said.
+class ScreenSoundUnavailable implements Exception {
+  const ScreenSoundUnavailable(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
 }
 
 /// Why the camera can't be used, as the phone said.

@@ -326,7 +326,22 @@ class RustVoiceBackend implements VoiceBackend {
   Future<List<SoundApp>> soundApps() => screen.soundApps();
 
   @override
-  Future<void> setScreenSound(ScreenSound sound) => client.setScreenSound(sound: sound);
+  Future<void> setScreenSound(ScreenSound sound) async {
+    final android = _androidScreens;
+    if (android == null) return client.setScreenSound(sound: sound);
+    // The core listens first, then the phone records into it.
+    if (sound is ScreenSound_None) {
+      await android.sound(false);
+      return client.setScreenSound(sound: sound);
+    }
+    await client.setScreenSound(sound: sound);
+    try {
+      await android.sound(true);
+    } catch (_) {
+      await client.setScreenSound(sound: const ScreenSound.none());
+      rethrow;
+    }
+  }
 
   @override
   Stream<List<RoomCall>> watchSpeakers() => client.watchCallSpeakers();

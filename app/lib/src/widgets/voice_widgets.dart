@@ -451,9 +451,10 @@ class _ScreenButtonState extends State<ScreenButton> {
 
   Future<void> _pressed() async {
     final voice = widget.voice;
-    if (voice.screenOn || !Platform.isLinux) return voice.setScreen(!voice.screenOn);
+    if (voice.screenOn || !(Platform.isLinux || Platform.isAndroid)) return voice.setScreen(!voice.screenOn);
     if (_menu.isOpen) return _menu.close();
-    final apps = await voice.soundApps();
+    // A phone shares all its sound or none.
+    final apps = Platform.isAndroid ? const <SoundApp>[] : await voice.soundApps();
     if (!mounted) return;
     setState(() => _apps = apps);
     _menu.open();
@@ -487,7 +488,11 @@ class _ScreenButtonState extends State<ScreenButton> {
           ),
         ),
         item(Icons.volume_off_rounded, 'Without sound', const ScreenSound.none()),
-        item(Icons.volume_up_rounded, 'With all sound', const ScreenSound.everything()),
+        item(
+          Icons.volume_up_rounded,
+          Platform.isAndroid ? 'With the phone\'s sound' : 'With all sound',
+          const ScreenSound.everything(),
+        ),
         if (_apps.isNotEmpty) const Divider(height: 8),
         for (final app in _apps) item(Icons.music_note_rounded, 'With ${app.name}', ScreenSound.app(name: app.name)),
       ],
@@ -652,9 +657,18 @@ class CallBar extends StatelessWidget {
 /// At the top of a voice channel's chat: who's in its call, speaking ones
 /// ringed, and joining, moving here or leaving.
 class VoiceChannelCard extends StatelessWidget {
-  const VoiceChannelCard({super.key, required this.roomId, required this.name, this.dm = false});
+  const VoiceChannelCard({
+    super.key,
+    required this.roomId,
+    required this.name,
+    this.dm = false,
+    this.canConnect = true,
+  });
 
   final String roomId;
+
+  /// We have a role with Connect; without, the card says so instead of offering to join.
+  final bool canConnect;
 
   /// A DM's call: shown only while there is one, and called a call.
   final bool dm;
@@ -710,6 +724,13 @@ class VoiceChannelCard extends StatelessWidget {
                   title,
                   style: TextStyle(color: ours ? c.online : c.text, fontWeight: FontWeight.w700),
                 ),
+                if (!canConnect && !ours) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    'You need a role with the Connect permission to join. Ask a moderator for one.',
+                    style: TextStyle(color: c.textMuted, fontSize: 13),
+                  ),
+                ],
                 if (people.isNotEmpty) ...[
                   const SizedBox(height: 6),
                   Wrap(
@@ -761,6 +782,16 @@ class VoiceChannelCard extends StatelessWidget {
               ),
               onPressed: voice.leave,
               child: const Text('Leave'),
+            )
+          else if (!canConnect)
+            Tooltip(
+              message: 'Needs the Connect permission',
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+                onPressed: null,
+                icon: const Icon(Icons.lock_rounded, size: 16),
+                label: const Text('Join voice'),
+              ),
             )
           else
             FilledButton(

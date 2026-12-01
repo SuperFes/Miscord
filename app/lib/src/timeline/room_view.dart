@@ -163,7 +163,7 @@ class _RoomViewState extends State<RoomView> {
   bool _canMentionRoom = false;
 
   /// What we may post here; everything until we hear otherwise.
-  Posting _posting = const Posting(canPost: true, slowMode: 0, exempt: true);
+  Posting _posting = const Posting(canPost: true, slowMode: 0, exempt: true, canConnect: true);
   bool _canDeleteOthers = false;
   StreamSubscription<List<String>>? _pinsSub;
   bool _pinsOpen = false;
@@ -311,7 +311,7 @@ class _RoomViewState extends State<RoomView> {
       _pins = const [];
       _canPin = false;
       _canMentionRoom = false;
-      _posting = const Posting(canPost: true, slowMode: 0, exempt: true);
+      _posting = const Posting(canPost: true, slowMode: 0, exempt: true, canConnect: true);
       _canDeleteOthers = false;
     });
     if (widget._activity) return;
@@ -870,7 +870,11 @@ class _RoomViewState extends State<RoomView> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               if (widget.voice)
-                                VoiceChannelCard(roomId: widget.roomId, name: widget.name)
+                                VoiceChannelCard(
+                                  roomId: widget.roomId,
+                                  name: widget.name,
+                                  canConnect: _posting.canConnect,
+                                )
                               else if (widget.direct || widget.group)
                                 VoiceChannelCard(roomId: widget.roomId, name: widget.name, dm: true),
                               if (widget.voice || widget.direct || widget.group) RoomCallVideos(roomId: widget.roomId),

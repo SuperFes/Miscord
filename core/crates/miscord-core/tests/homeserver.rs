@@ -4846,3 +4846,167 @@ async fn encrypted_notifications(sliding: bool) {
     expected.sort();
     assert_eq!(bodies, expected, "sliding {sliding}");
 }
+
+/// Reading on one device clears the unread count on the others: the read
+/// receipt is the account's, whichever device sent it. Encrypted or not,
+/// with several messages waiting, as after a while away.
+async fn reading_anywhere_clears_unreads_everywhere(encrypted: bool) {
+    use miscord_core::timeline::TimelineKind;
+
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "twodevices").await;
+    let friend = register(&hs, "chatty").await;
+    let me = owner.user_id().unwrap().to_owned();
+    let shared = create_room(&friend, "everywhere", false, std::slice::from_ref(&me)).await;
+    owner.join_room_by_id(&shared).await.unwrap();
+    friend.sync_once(Default::default()).await.unwrap();
+    let room = friend.get_room(&shared).unwrap();
+    if encrypted {
+        room.enable_encryption().await.unwrap();
+    }
+    let unread = |n: u64| {
+        let shared = shared.clone();
+        move |list: &ServerList| list.orphans.iter().any(|r| r.room_id == shared.as_str() && r.unread.notifications == n)
+    };
+    let desktop = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let phone = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    for s in [&desktop, &phone] {
+        wait_for(s, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
+    }
+    friend.sync_once(Default::default()).await.unwrap();
+    for n in 1..=5 {
+        room.send(RoomMessageEventContent::text_plain(format!("message {n}"))).await.unwrap();
+    }
+    wait_for(&desktop, "the desktop's count", unread(5)).await;
+    wait_for(&phone, "the phone's count", unread(5)).await;
+
+    let channel = desktop.timeline(shared.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    channel.mark_read().await.unwrap();
+    wait_for(&desktop, "the desktop to clear", unread(0)).await;
+    wait_for(&phone, "the phone to clear by itself", unread(0)).await;
+
+    // And from a room's menu, the other way round.
+    room.send(RoomMessageEventContent::text_plain("one more")).await.unwrap();
+    wait_for(&desktop, "the desktop's new count", unread(1)).await;
+    phone.mark_read(shared.as_str()).await.unwrap();
+    wait_for(&desktop, "the desktop to clear by itself", unread(0)).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn reading_anywhere_clears_unreads_everywhere_unencrypted() {
+    reading_anywhere_clears_unreads_everywhere(false).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn reading_anywhere_clears_unreads_everywhere_encrypted() {
+    reading_anywhere_clears_unreads_everywhere(true).await;
+}
+
+/// A voice channel whose permissions don't mention calls (made by another
+/// client, or an older Miscord) needs a moderator to join, as the server
+/// sees it: we say so rather than fail, and one of us who may change its
+/// permissions opens it to everyone by joining, as Miscord makes them.
+#[tokio::test(flavor = "multi_thread")]
+async fn joining_a_voice_channel_needs_connect_and_old_ones_are_opened() {
+    use miscord_core::calls::{Call, NO_CONNECT};
+
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "voiceowner").await;
+    let guest = register(&hs, "voiceguest").await;
+    let mut request = CreateRoom::new();
+    request.name = Some("Vox".to_owned());
+    request.invite = vec![guest.user_id().unwrap().to_owned()];
+    let mut content = CreationContent::new();
+    content.room_type = Some(RoomType::from("org.matrix.msc3417.call"));
+    request.creation_content = Some(Raw::new(&content).unwrap());
+    let vox = owner.create_room(request).await.unwrap().room_id().to_owned();
+    guest.join_room_by_id(&vox).await.unwrap();
+
+    let a = start(&hs, &localpart(&owner), &scratch_dir(), false).await;
+    let b = start(&hs, &localpart(&guest), &scratch_dir(), false).await;
+    for s in [&a, &b] {
+        wait_for(s, "the channel", |list| list.orphans.iter().any(|r| r.room_id == vox.as_str())).await;
+    }
+    assert!(!b.posting(vox.as_str()).await.unwrap().can_connect, "the server would refuse them");
+    assert!(a.posting(vox.as_str()).await.unwrap().can_connect);
+    let refused = Call::join(&b.client().get_room(&vox).unwrap()).await.err().expect("refused");
+    assert_eq!(refused.to_string(), NO_CONNECT);
+
+    let call = Call::join(&a.client().get_room(&vox).unwrap()).await.unwrap();
+    call.leave().await.unwrap();
+    tokio::time::timeout(WAIT, async {
+        while !b.posting(vox.as_str()).await.unwrap().can_connect {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("the owner joining opened it to everyone");
+    let call = Call::join(&b.client().get_room(&vox).unwrap()).await.unwrap();
+    call.leave().await.unwrap();
+}
+
+/// As on a phone verified by the recovery key: it has the account's keys
+/// from the backup, so a newer session it matches emoji with is verified.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_session_verified_by_recovery_key_vouches_for_the_next() {
+    use futures_util::StreamExt;
+    use miscord_core::verification::Step;
+
+    let hs = homeserver_or_skip!();
+    let user = register(&hs, "recovered").await;
+    let name = localpart(&user);
+    let verified = |session: Arc<Session>, what: &'static str| async move {
+        tokio::time::timeout(WAIT, async {
+            let mut security = Box::pin(session.security());
+            while let Some(s) = security.next().await {
+                if s.verified {
+                    return;
+                }
+            }
+        })
+        .await
+        .unwrap_or_else(|_| panic!("{what}"));
+    };
+    let first = start(&hs, &name, &scratch_dir(), true).await;
+    verified(first.clone(), "the first session sets up cross-signing").await;
+    let key = first.enable_recovery(None).await.unwrap();
+    let phone = start(&hs, &name, &scratch_dir(), true).await;
+    phone.recover(&key).await.unwrap();
+    verified(phone.clone(), "the recovery key verifies the phone").await;
+    first.client().logout().await.ok();
+
+    let desktop = start(&hs, &name, &scratch_dir(), true).await;
+    let mut asked = phone.verification_requests();
+    for (session, other) in [(&desktop, &phone), (&phone, &desktop)] {
+        let device = other.client().device_id().unwrap().to_owned();
+        tokio::time::timeout(WAIT, async {
+            while session.client().encryption().get_device(user.user_id().unwrap(), &device).await.unwrap().is_none() {
+                tokio::time::sleep(Duration::from_millis(300)).await;
+            }
+        })
+        .await
+        .expect("both sessions know each other");
+    }
+    let ours = tokio::time::timeout(WAIT, async {
+        loop {
+            if let Ok(v) = desktop.verify_this_session().await {
+                return v;
+            }
+            tokio::time::sleep(Duration::from_millis(500)).await;
+        }
+    })
+    .await
+    .expect("the request goes out");
+    tokio::time::timeout(WAIT, asked.wait_for(Option::is_some)).await.expect("the phone is asked").unwrap();
+    let theirs = asked.borrow().clone().unwrap();
+    theirs.accept().await.unwrap();
+    for v in [&ours, &theirs] {
+        tokio::time::timeout(WAIT, v.steps().wait_for(|s| matches!(s, Step::Emojis(_)))).await.expect("emoji").unwrap();
+    }
+    ours.confirm().await.unwrap();
+    theirs.confirm().await.unwrap();
+    for v in [&ours, &theirs] {
+        tokio::time::timeout(WAIT, v.steps().wait_for(|s| *s == Step::Done)).await.expect("done").unwrap();
+    }
+    verified(desktop, "the phone vouches for the desktop").await;
+}

@@ -39,3 +39,27 @@ pub extern "system" fn Java_app_miscord_miscord_CallService_hangUp<'caller>(
 ) {
     crate::api::calls::hang_up_from_android();
 }
+
+/// `ScreenSound.heard(buffer, bytes)`: the phone's sound, recorded while
+/// the screen is shared, 48 kHz mono 16-bit in a direct ByteBuffer.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_miscord_miscord_ScreenSound_heard<'caller>(
+    env: EnvUnowned<'caller>,
+    _class: JObject<'caller>,
+    buffer: JObject<'caller>,
+    bytes: jni::sys::jint,
+) {
+    let raw = env.as_raw();
+    // SAFETY: a direct ByteBuffer of the recorder's, valid for this call,
+    // allocated by Java and so aligned for its shorts.
+    let samples = unsafe {
+        let functions = &**raw;
+        let address = (functions.v1_4.GetDirectBufferAddress)(raw, buffer.as_raw());
+        let len = (functions.v1_4.GetDirectBufferCapacity)(raw, buffer.as_raw());
+        if address.is_null() || bytes <= 0 || i64::from(bytes) > len {
+            return;
+        }
+        std::slice::from_raw_parts(address.cast::<i16>(), bytes as usize / 2)
+    };
+    crate::screen_sound::heard(samples);
+}

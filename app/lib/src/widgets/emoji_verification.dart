@@ -216,10 +216,11 @@ class _EmojiVerificationDialogState extends State<EmojiVerificationDialog> {
       ),
       (_, VerificationStep_Done()) when _trusted == false => (
         text(
-          'The emoji matched, but your other session couldn\'t vouch for this one: it doesn\'t hold your '
-          'account\'s keys itself, which happens when it was set up by matching emoji too, or before your keys '
-          'were made. Verify with your recovery key instead (Element calls it the Security Key), here or on that '
-          'session; after that, matching emoji works between them.',
+          'The emoji matched, but this session still isn\'t trusted. Your other session vouches for it only if it '
+          'holds your account\'s keys: a session verified with the recovery key does, one verified by matching '
+          'emoji doesn\'t. If yours was verified with the key, make sure both are on the latest Miscord and try '
+          'again, and send the logs from both (Settings → Troubleshooting) if it still fails. Verifying here with your '
+          'recovery key (Element calls it the Security Key) always works.',
         ),
         [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
       ),

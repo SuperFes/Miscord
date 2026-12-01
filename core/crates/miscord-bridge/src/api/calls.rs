@@ -636,8 +636,9 @@ impl MiscordClient {
         .await
     }
 
-    /// Sends `sound` with our screen in the call, in place of any sent;
-    /// only on Linux for now.
+    /// Sends `sound` with our screen in the call, in place of any sent: on
+    /// Linux any app's, on Android all of the phone's, which the app
+    /// records itself once this is listening.
     pub async fn set_screen_sound(&self, sound: crate::api::screen::ScreenSound) -> anyhow::Result<()> {
         let call = match ACTIVE.lock().unwrap().as_ref() {
             Some(active) => active.call.clone(),
@@ -655,7 +656,19 @@ impl MiscordClient {
                 };
                 call.share_screen_sound(which).await?;
             }
-            #[cfg(not(target_os = "linux"))]
+            #[cfg(target_os = "android")]
+            match sound {
+                crate::api::screen::ScreenSound::None => call.stop_screen_sound().await,
+                crate::api::screen::ScreenSound::Everything => {
+                    let (frames, listening) = crate::screen_sound::listen();
+                    call.share_sound(frames, Box::new(listening)).await?;
+                }
+                crate::api::screen::ScreenSound::App { .. } => {
+                    call.stop_screen_sound().await;
+                    anyhow::bail!("Only all of the phone's sound can be shared");
+                }
+            }
+            #[cfg(not(any(target_os = "linux", target_os = "android")))]
             {
                 call.stop_screen_sound().await;
                 if sound != crate::api::screen::ScreenSound::None {

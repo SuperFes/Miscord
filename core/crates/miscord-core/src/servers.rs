@@ -30,7 +30,7 @@ use serde_json::json;
 use crate::session::{Error, Result};
 
 /// The room type of a new voice channel: an MSC3417 call room.
-const VOICE_ROOM_TYPE: &str = "org.matrix.msc3417.call";
+pub(crate) const VOICE_ROOM_TYPE: &str = "org.matrix.msc3417.call";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ChannelKind {
@@ -973,14 +973,17 @@ pub struct Posting {
     pub exempt: bool,
     /// Timed out until then (ms since the epoch), so we can't post.
     pub timed_out_until: Option<u64>,
+    /// We may join its call: a role with Connect, as Discord's.
+    pub can_connect: bool,
 }
 
 pub async fn posting(room: &Room) -> Posting {
     let me = room.own_user_id();
     let Ok(levels) = room.power_levels().await else {
-        return Posting { can_post: true, ..Posting::default() };
+        return Posting { can_post: true, can_connect: true, ..Posting::default() };
     };
     Posting {
+        can_connect: !matches!(crate::calls::connect(room, &levels, me), crate::calls::Connect::Denied),
         can_post: levels.user_can_send_message(me, matrix_sdk::ruma::events::MessageLikeEventType::RoomMessage),
         slow_mode: slow_mode(room).await,
         exempt: levels.user_can_redact_event_of_other(me)

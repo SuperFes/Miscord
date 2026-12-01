@@ -340,6 +340,72 @@ pub async fn members(room: &Room) -> Vec<(OwnedUserId, OwnedDeviceId)> {
 /// earliest to join first.
 pub type ActiveCalls = BTreeMap<String, Vec<String>>;
 
+/// Whether `user` may be in `room`'s call, which is whether they may send
+/// a membership: unset in its power levels, that's moderators only, as
+/// for any state. A voice channel without it (made before Miscord set it,
+/// or by another client) is opened to everyone, as Miscord makes them, by
+/// whoever of us may change its permissions, when they join.
+pub(crate) enum Connect {
+    Allowed,
+    /// Allowed once we've opened it to everyone.
+    Opens,
+    Denied,
+}
+
+pub(crate) fn connect(room: &Room, levels: &matrix_sdk::ruma::events::room::power_levels::RoomPowerLevels, user: &matrix_sdk::ruma::UserId) -> Connect {
+    use matrix_sdk::ruma::events::{StateEventType, TimelineEventType};
+    let unset = !levels.events.contains_key(&TimelineEventType::from(MEMBER_EVENT));
+    let voice = room.room_type().is_some_and(|t| t.to_string() == crate::servers::VOICE_ROOM_TYPE);
+    if unset && voice && levels.user_can_send_state(user, StateEventType::RoomPowerLevels) {
+        Connect::Opens
+    } else if levels.user_can_send_state(user, StateEventType::from(MEMBER_EVENT)) {
+        Connect::Allowed
+    } else {
+        Connect::Denied
+    }
+}
+
+/// Why we can't join a call, as people are told.
+pub const NO_CONNECT: &str = "You don't have permission to join this call: it needs a role with Connect";
+
+async fn may_join(room: &Room, user: &matrix_sdk::ruma::UserId) -> Result<()> {
+    let Ok(levels) = room.power_levels().await else { return Ok(()) };
+    match connect(room, &levels, user) {
+        Connect::Allowed => Ok(()),
+        Connect::Opens => {
+            match open_voice_to_everyone(room).await {
+                Ok(()) => info!(room_id = %room.room_id(), "opened the voice channel's call to everyone"),
+                Err(e) => warn!(room_id = %room.room_id(), "couldn't open the voice channel's call to everyone: {e}"),
+            }
+            Ok(())
+        }
+        Connect::Denied => Err(Error::Invalid(NO_CONNECT.to_owned())),
+    }
+}
+
+/// Lets everyone send call memberships in `room`, at its default level.
+async fn open_voice_to_everyone(room: &Room) -> Result<()> {
+    use matrix_sdk::deserialized_responses::RawAnySyncOrStrippedState;
+    use matrix_sdk::ruma::events::StateEventType;
+    let Some(RawAnySyncOrStrippedState::Sync(raw)) = room.get_state_event(StateEventType::RoomPowerLevels, "").await?
+    else {
+        return Ok(());
+    };
+    let mut event: serde_json::Value = serde_json::from_str(raw.json().get())?;
+    let content = event["content"].take();
+    let mut content = match content {
+        serde_json::Value::Object(map) => map,
+        _ => return Ok(()),
+    };
+    let everyone = content.get("users_default").cloned().unwrap_or(json!(0));
+    let events = content.entry("events").or_insert_with(|| json!({}));
+    if let Some(events) = events.as_object_mut() {
+        events.insert(MEMBER_EVENT.to_owned(), everyone);
+    }
+    room.send_state_event_raw("m.room.power_levels", "", serde_json::Value::Object(content)).await?;
+    Ok(())
+}
+
 /// How often memberships are looked at again, for ones that expired
 /// without anyone saying so.
 const CALLS_SWEEP: Duration = Duration::from_secs(30);
@@ -726,6 +792,7 @@ impl Call {
         let device = client.device_id().ok_or(Error::NotLoggedIn)?.to_string();
         let room_id = room.room_id().to_string();
         info!(%room_id, "joining the call");
+        may_join(room, &user).await?;
         let service_url = livekit_service_url(&client)
             .await
             .inspect_err(|e| warn!(%room_id, "no LiveKit service for the call: {e}"))?;

@@ -1572,7 +1572,7 @@ class FakeClient implements MiscordClient {
   }) async => serverCalls.add('timeout $serverId $userId ${minutes}m');
 
   /// What we may post, as rooms report it.
-  Posting postingNow = const Posting(canPost: true, slowMode: 0, exempt: false);
+  Posting postingNow = const Posting(canPost: true, slowMode: 0, exempt: false, canConnect: true);
 
   @override
   Future<Posting> posting({required String roomId}) async => postingNow;

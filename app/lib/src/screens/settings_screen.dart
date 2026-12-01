@@ -1429,17 +1429,24 @@ class _SpellingSectionState extends State<SpellingSection> {
 /// The log, for sending along with a problem: in a message, from any
 /// device; through the share sheet on phones; or found in its folder on
 /// desktops.
+/// What a log is called when it's sent or saved.
+@visibleForTesting
+String logFileName(String platform, DateTime now) {
+  String two(int n) => '$n'.padLeft(2, '0');
+  return 'miscord-log-$platform-${now.year}-${two(now.month)}-${two(now.day)}-'
+      '${two(now.hour)}${two(now.minute)}${two(now.second)}.txt';
+}
+
 class LogSection extends StatelessWidget {
   const LogSection({super.key, this.path});
 
   /// Where the log is; by default, where Miscord keeps it.
   final String? path;
 
-  /// The log as a file to attach, named for today.
+  /// The log as a file to attach, named for the device and the moment, so
+  /// saved logs don't replace each other: `miscord-log-android-2026-12-01-114512.txt`.
   static Future<PendingUpload> _attachment(String path) async {
-    final now = DateTime.now();
-    String two(int n) => '$n'.padLeft(2, '0');
-    final name = 'miscord-log-${now.year}-${two(now.month)}-${two(now.day)}.txt';
+    final name = logFileName(Platform.operatingSystem, DateTime.now());
     return PendingUpload.bytes(await File(path).readAsBytes(), name: name);
   }
 

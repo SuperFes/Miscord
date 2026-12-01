@@ -281,7 +281,8 @@ impl RolesConfig {
         let manage_channels = pl.state_default;
         let manage_roles = required(Permissions::MANAGE_ROLES, event(existing, "m.room.power_levels"));
         let reactions = required(Permissions::ADD_REACTIONS, existing.events.get("m.reaction").copied().unwrap_or(existing.events_default));
-        let voice = required(Permissions::CONNECT_VOICE, existing.events.get(CALL_MEMBER_EVENT).copied().unwrap_or(0));
+        // Unset, a membership is like any state: moderators only.
+        let voice = required(Permissions::CONNECT_VOICE, event(existing, CALL_MEMBER_EVENT));
         pl.events.insert("m.reaction".into(), reactions);
         pl.events.insert(CALL_MEMBER_EVENT.into(), voice);
         pl.events.insert("m.room.name".into(), manage_channels);

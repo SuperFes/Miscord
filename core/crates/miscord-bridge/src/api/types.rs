@@ -805,11 +805,19 @@ pub struct Posting {
     pub exempt: bool,
     /// Timed out until then (ms since the epoch), so we can't post.
     pub timed_out_until: Option<u64>,
+    /// We may join its call: a role with Connect, as Discord's.
+    pub can_connect: bool,
 }
 
 impl From<miscord_core::servers::Posting> for Posting {
     fn from(p: miscord_core::servers::Posting) -> Self {
-        Self { can_post: p.can_post, slow_mode: p.slow_mode, exempt: p.exempt, timed_out_until: p.timed_out_until }
+        Self {
+            can_post: p.can_post,
+            slow_mode: p.slow_mode,
+            exempt: p.exempt,
+            timed_out_until: p.timed_out_until,
+            can_connect: p.can_connect,
+        }
     }
 }
 

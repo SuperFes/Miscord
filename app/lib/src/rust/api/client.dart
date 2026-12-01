@@ -32,20 +32,16 @@ Future<MiscordClient> login({
   storePassphrase: storePassphrase,
 );
 
-Future<MiscordClient> restore({
-  required String dataDir,
-  required String sessionJson,
-  String? storePassphrase,
-}) => RustLib.instance.api.crateApiClientRestore(
-  dataDir: dataDir,
-  sessionJson: sessionJson,
-  storePassphrase: storePassphrase,
-);
+Future<MiscordClient> restore({required String dataDir, required String sessionJson, String? storePassphrase}) =>
+    RustLib.instance.api.crateApiClientRestore(
+      dataDir: dataDir,
+      sessionJson: sessionJson,
+      storePassphrase: storePassphrase,
+    );
 
 /// Puts the message and media caches in `dir`, the system's cache folder.
 /// Call once at startup, before restoring or signing in.
-void setCacheDir({required String dir}) =>
-    RustLib.instance.api.crateApiClientSetCacheDir(dir: dir);
+void setCacheDir({required String dir}) => RustLib.instance.api.crateApiClientSetCacheDir(dir: dir);
 
 /// Delete local data without telling the server, for a saved session that
 /// can't be opened. The next sign-in starts clean.
@@ -53,8 +49,7 @@ Future<void> forgetLocalData({required String dataDir}) =>
     RustLib.instance.api.crateApiClientForgetLocalData(dataDir: dataDir);
 
 /// Log out on the server and delete local data. The client is unusable afterwards.
-Future<void> logout({required MiscordClient client}) =>
-    RustLib.instance.api.crateApiClientLogout(client: client);
+Future<void> logout({required MiscordClient client}) => RustLib.instance.api.crateApiClientLogout(client: client);
 
 /// Where this device's log is kept, for a tester to send; none until
 /// there's one.
@@ -62,8 +57,7 @@ String? logFilePath() => RustLib.instance.api.crateApiClientLogFilePath();
 
 /// Keeps the log in `dir` from now on: phones, whose apps only know their
 /// own folder once they've started, say where.
-void setLogDir({required String dir}) =>
-    RustLib.instance.api.crateApiClientSetLogDir(dir: dir);
+void setLogDir({required String dir}) => RustLib.instance.api.crateApiClientSetLogDir(dir: dir);
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MiscordClient>>
 abstract class MiscordClient implements RustOpaqueInterface {
@@ -75,10 +69,7 @@ abstract class MiscordClient implements RustOpaqueInterface {
   Future<String?> accountPage({required AccountPage page});
 
   /// Adds people to a private channel or category.
-  Future<void> addMembers({
-    required String roomId,
-    required List<String> userIds,
-  });
+  Future<void> addMembers({required String roomId, required List<String> userIds});
 
   /// Upload a picture into a pack under `shortcode`.
   Future<void> addPackImage({
@@ -91,20 +82,11 @@ abstract class MiscordClient implements RustOpaqueInterface {
   });
 
   /// Lets someone who asked to join a server in, or turns them away.
-  Future<void> answerJoinRequest({
-    required String serverId,
-    required String userId,
-    required bool accept,
-  });
+  Future<void> answerJoinRequest({required String serverId, required String userId, required bool accept});
 
   /// Drags a channel or category within its server: into `category` (the
   /// server itself when `None`), just before `before`, or last.
-  Future<void> arrange({
-    required String serverId,
-    required String itemId,
-    String? category,
-    String? before,
-  });
+  Future<void> arrange({required String serverId, required String itemId, String? category, String? before});
 
   /// A message attachment from its `source_json`, decrypted if needed.
   /// `max_size` asks for a thumbnail instead of the whole file.
@@ -120,11 +102,7 @@ abstract class MiscordClient implements RustOpaqueInterface {
   Future<List<MessageNotification>> backgroundCheck();
 
   /// Bans someone from a server and its channels.
-  Future<void> banMember({
-    required String serverId,
-    required String userId,
-    String? reason,
-  });
+  Future<void> banMember({required String serverId, required String userId, String? reason});
 
   Future<List<Ban>> bans({required String serverId});
 
@@ -148,11 +126,7 @@ abstract class MiscordClient implements RustOpaqueInterface {
   Future<void> closeDm({required String roomId});
 
   /// A new category; only people added to it see it when `private`.
-  Future<String> createCategory({
-    required String serverId,
-    required String name,
-    required bool private,
-  });
+  Future<String> createCategory({required String serverId, required String name, required bool private});
 
   /// A new channel in a server, inside `category` or loose at the top.
   Future<String> createChannel({
@@ -181,17 +155,11 @@ abstract class MiscordClient implements RustOpaqueInterface {
   Future<void> declineInvite({required String roomId, required bool block});
 
   /// Deletes a category; its channels move to the top of the server.
-  Future<void> deleteCategory({
-    required String serverId,
-    required String categoryId,
-  });
+  Future<void> deleteCategory({required String serverId, required String categoryId});
 
   /// Takes a channel out of its server for everyone, and leaves it.
   /// `parent` is its category, or the server.
-  Future<void> deleteChannel({
-    required String parent,
-    required String channelId,
-  });
+  Future<void> deleteChannel({required String parent, required String channelId});
 
   Future<void> deleteRole({required String serverId, required String roleId});
 
@@ -204,11 +172,7 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Public servers matching `term` from `homeserver`'s directory (ours
   /// when none), from `since` of an earlier page.
-  Future<DiscoverPage> discover({
-    String? homeserver,
-    String? term,
-    String? since,
-  });
+  Future<DiscoverPage> discover({String? homeserver, String? term, String? since});
 
   /// Take a mention out of the inbox.
   Future<void> dismissMention({required String eventId});
@@ -221,10 +185,7 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Downloads a whole attachment, decrypted, to `path`, reporting how far
   /// it's got; the stream ends once it's written, or with the error.
-  Stream<DownloadProgress> downloadAttachment({
-    required String sourceJson,
-    required String path,
-  });
+  Stream<DownloadProgress> downloadAttachment({required String sourceJson, required String path});
 
   Future<void> editProfile({required ProfileEdit edit});
 
@@ -234,11 +195,7 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Makes someone an owner of a server; with `step_down`, we keep only
   /// what our roles give us.
-  Future<void> handOverServer({
-    required String serverId,
-    required String userId,
-    required bool stepDown,
-  });
+  Future<void> handOverServer({required String serverId, required String userId, required bool stepDown});
 
   /// `view` stops showing its video.
   void hideVideo({required BigInt view});
@@ -246,10 +203,7 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// The custom emoji and sticker packs usable in a room.
   Future<List<ImagePack>> imagePacks({required String roomId});
 
-  Future<void> inviteToServer({
-    required String serverId,
-    required List<String> userIds,
-  });
+  Future<void> inviteToServer({required String serverId, required List<String> userIds});
 
   /// Joins the call in `room_id`, leaving any other first, and streams
   /// its state until it ends.
@@ -273,11 +227,7 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Takes someone out of a server and its channels; they can come back
   /// if invited.
-  Future<void> kickMember({
-    required String serverId,
-    required String userId,
-    String? reason,
-  });
+  Future<void> kickMember({required String serverId, required String userId, String? reason});
 
   /// Asks to join a server that takes knocks.
   Future<void> knock({required String space, required List<String> via});
@@ -296,10 +246,7 @@ abstract class MiscordClient implements RustOpaqueInterface {
   Future<LinkPreview?> linkPreview({required String url});
 
   /// What a link to a room or alias leads to, joined or not.
-  Future<LinkedRoom> linkedRoom({
-    required String room,
-    required List<String> via,
-  });
+  Future<LinkedRoom> linkedRoom({required String room, required List<String> via});
 
   /// Watches who's speaking in the calls in `room_ids`, which we're not
   /// in, as Discord's sidebar shows them, and stops watching any others.
@@ -329,21 +276,14 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// A room's pinned messages, oldest first, kept up to date as they're
   /// pinned and unpinned.
-  Future<RoomTimeline> openPinnedTimeline({
-    required String roomId,
-    required TimelineKind kind,
-  });
+  Future<RoomTimeline> openPinnedTimeline({required String roomId, required TimelineKind kind});
 
   /// A joined room's threads. Keep the handle while the list is on screen.
   Future<ThreadList> openThreads({required String roomId});
 
   /// Open a joined room's timeline, or with `thread` (a root event ID) one
   /// thread's. Keep the handle while it's on screen.
-  Future<RoomTimeline> openTimeline({
-    required String roomId,
-    required TimelineKind kind,
-    String? thread,
-  });
+  Future<RoomTimeline> openTimeline({required String roomId, required TimelineKind kind, String? thread});
 
   /// A room's history around `event_id`, for a message too old to scroll
   /// back to in the live timeline. New messages don't arrive in it.
@@ -390,10 +330,7 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Verify this session with the recovery key or passphrase.
   Future<void> recover({required String key});
 
-  Future<void> removePackImage({
-    required String packId,
-    required String shortcode,
-  });
+  Future<void> removePackImage({required String packId, required String shortcode});
 
   /// Stop pushes to `pushkey`.
   Future<void> removePusher({required String pushkey});
@@ -407,10 +344,7 @@ abstract class MiscordClient implements RustOpaqueInterface {
   Future<void> reopenDm({required String roomId});
 
   /// Puts a server's roles in order, most senior first.
-  Future<void> reorderRoles({
-    required String serverId,
-    required List<String> seniorFirst,
-  });
+  Future<void> reorderRoles({required String serverId, required List<String> seniorFirst});
 
   /// A new recovery key (and passphrase, when given); the old ones stop
   /// working.
@@ -427,10 +361,7 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Downloads a whole attachment, decrypted, to `path`. Parent folders
   /// are created; an existing file is replaced.
-  Future<void> saveAttachment({
-    required String sourceJson,
-    required String path,
-  });
+  Future<void> saveAttachment({required String sourceJson, required String path});
 
   /// Creates a role (no `role_id`) at the bottom, or changes one. Returns its ID.
   Future<String> saveRole({
@@ -444,11 +375,7 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Search messages in `room_ids`, or in every joined room when it's
   /// empty: encrypted rooms from what this device has seen, the others
   /// from the server too.
-  MessageSearch searchMessages({
-    required String query,
-    required List<String> roomIds,
-    required SearchFilters filters,
-  });
+  MessageSearch searchMessages({required String query, required List<String> roomIds, required SearchFilters filters});
 
   /// People to message, from the homeserver's user directory.
   Future<List<Profile>> searchUsers({required String term});
@@ -517,19 +444,13 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// The default for DMs (`direct`) or group rooms and channels; mute
   /// means mentions only.
-  Future<void> setDefaultNotifyLevel({
-    required bool direct,
-    required NotifyLevel level,
-  });
+  Future<void> setDefaultNotifyLevel({required bool direct, required NotifyLevel level});
 
   /// The words that notify like a mention.
   Future<void> setNotifyKeywords({required List<String> keywords});
 
   /// When a room notifies: every message, mentions only, or never.
-  Future<void> setNotifyLevel({
-    required String roomId,
-    required NotifyLevel level,
-  });
+  Future<void> setNotifyLevel({required String roomId, required NotifyLevel level});
 
   /// Link previews on or off in a room just for this user, or none to go
   /// by their settings and the room's.
@@ -539,11 +460,7 @@ abstract class MiscordClient implements RustOpaqueInterface {
   void setPersonVolume({required PersonVolume person});
 
   /// Pin a message, or with `pinned` false unpin it.
-  Future<void> setPinned({
-    required String roomId,
-    required String eventId,
-    required bool pinned,
-  });
+  Future<void> setPinned({required String roomId, required String eventId, required bool pinned});
 
   /// Chooses our status, for every device.
   Future<void> setPresenceStatus({required PresenceStatus status});
@@ -562,19 +479,11 @@ abstract class MiscordClient implements RustOpaqueInterface {
   });
 
   /// Upload a new avatar or banner, or remove it when `data` is `None`.
-  Future<void> setProfileImage({
-    required ProfileImage which,
-    Uint8List? data,
-    required String filename,
-  });
+  Future<void> setProfileImage({required ProfileImage which, Uint8List? data, required String filename});
 
   /// Have the homeserver push to `pushkey` (a UnifiedPush endpoint)
   /// through the Matrix gateway at `gateway_url`. Pushes carry only IDs.
-  Future<void> setPusher({
-    required String pushkey,
-    required String gatewayUrl,
-    required String deviceName,
-  });
+  Future<void> setPusher({required String pushkey, required String gatewayUrl, required String deviceName});
 
   /// Gives people a role, or takes it away.
   Future<void> setRoleMembers({
@@ -585,79 +494,50 @@ abstract class MiscordClient implements RustOpaqueInterface {
   });
 
   /// Lets anyone `@mention` a role, or only those who may mention everyone.
-  Future<void> setRoleMentionable({
-    required String serverId,
-    required String roleId,
-    required bool mentionable,
-  });
+  Future<void> setRoleMentionable({required String serverId, required String roleId, required bool mentionable});
 
   /// A server's or channel's icon from picture bytes, or none to remove it.
-  Future<void> setRoomIcon({
-    required String roomId,
-    Uint8List? data,
-    required String filename,
-  });
+  Future<void> setRoomIcon({required String roomId, Uint8List? data, required String filename});
 
   /// Turns link previews on or off for everyone in a room.
-  Future<void> setRoomLinkPreviews({
-    required String roomId,
-    required bool enabled,
-  });
+  Future<void> setRoomLinkPreviews({required String roomId, required bool enabled});
 
   /// Shares our screen in the call, or takes it out. It has to be
   /// captured, with [crate::api::screen::capture_screen] or Android's own.
   Future<void> setScreen({required bool sharing});
 
-  /// Sends `sound` with our screen in the call, in place of any sent;
-  /// only on Linux for now.
+  /// Sends `sound` with our screen in the call, in place of any sent: on
+  /// Linux any app's, on Android all of the phone's, which the app
+  /// records itself once this is listening.
   Future<void> setScreenSound({required ScreenSound sound});
 
   /// A server's accent colour as `#rrggbb`, or none for the app's own.
   Future<void> setServerAccent({required String serverId, String? color});
 
   /// Who can join a server: invitees only, or anyone with its link.
-  Future<void> setServerAccess({
-    required String serverId,
-    required ServerAccess access,
-  });
+  Future<void> setServerAccess({required String serverId, required ServerAccess access});
 
   /// A server's banner from picture bytes, or none to remove it.
-  Future<void> setServerBanner({
-    required String serverId,
-    Uint8List? data,
-    required String filename,
-  });
+  Future<void> setServerBanner({required String serverId, Uint8List? data, required String filename});
 
   /// What a server's channels notify members for until they choose: all
   /// or mentions, or `None` for their account's default.
-  Future<void> setServerDefaultNotify({
-    required String serverId,
-    NotifyLevel? level,
-  });
+  Future<void> setServerDefaultNotify({required String serverId, NotifyLevel? level});
 
   /// Lists a server in our homeserver's directory, for Discover, or not.
-  Future<void> setServerListed({
-    required String serverId,
-    required bool listed,
-  });
+  Future<void> setServerListed({required String serverId, required bool listed});
 
   /// Our name colour in one server alone, over our profile's; `None` goes
   /// back to the profile's.
   Future<void> setServerNameColor({required String spaceId, NameColor? color});
 
   /// Set every joined channel of a server to `level`.
-  Future<void> setServerNotifyLevel({
-    required String spaceId,
-    required NotifyLevel level,
-  });
+  Future<void> setServerNotifyLevel({required String spaceId, required NotifyLevel level});
 
   /// How we look in one server: a nickname, avatar, bio and banner of its
   /// own over our profile's. Pictures are `mxc://` URIs from
   /// [`Self::upload_picture`]; an empty profile goes back to our own.
-  Future<void> setServerProfile({
-    required String spaceId,
-    required ServerProfile profile,
-  });
+  Future<void> setServerProfile({required String spaceId, required ServerProfile profile});
 
   /// A server's tag, or `None` to remove it.
   Future<void> setServerTag({required String serverId, ServerTag? tag});
@@ -681,10 +561,7 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Signs sessions out. Without a password this may come back asking for
   /// one, or with the account page to finish on.
-  Future<SignOut> signOutDevices({
-    required List<String> deviceIds,
-    String? password,
-  });
+  Future<SignOut> signOutDevices({required List<String> deviceIds, String? password});
 
   /// Whether a soft logout can be answered with a password, rather than
   /// signing in through the browser again.
@@ -704,20 +581,11 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Image bytes for an `mxc://` URI (an avatar or server icon), scaled
   /// by the server to about `size` pixels square. Cached locally. With
   /// `animated`, an animated picture's thumbnail moves too.
-  Future<Uint8List> thumbnail({
-    required String mxc,
-    required int size,
-    required bool animated,
-  });
+  Future<Uint8List> thumbnail({required String mxc, required int size, required bool animated});
 
   /// Times someone out of a server for `minutes`: they can read but not
   /// post, react or join a call. 0 lifts it.
-  Future<void> timeoutMember({
-    required String serverId,
-    required String userId,
-    required int minutes,
-    String? reason,
-  });
+  Future<void> timeoutMember({required String serverId, required String userId, required int minutes, String? reason});
 
   /// Follows these people's presence (the ones on screen), instead of
   /// whoever was followed before.
@@ -727,20 +595,14 @@ abstract class MiscordClient implements RustOpaqueInterface {
   Future<void> unbanMember({required String serverId, required String userId});
 
   /// Uploads image bytes, giving their `mxc://` URI.
-  Future<String> uploadPicture({
-    required List<int> data,
-    required String filename,
-  });
+  Future<String> uploadPicture({required List<int> data, required String filename});
 
   /// Someone's profile card, fetched from their server.
   Future<UserCard> userCard({required String userId});
 
   /// Someone's profile card as a server shows it: the bio and banner they
   /// set for that server over their profile's.
-  Future<UserCard> userCardIn({
-    required String userId,
-    required String serverId,
-  });
+  Future<UserCard> userCardIn({required String userId, required String serverId});
 
   String? userId();
 

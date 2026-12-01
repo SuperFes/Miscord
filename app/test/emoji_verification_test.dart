@@ -79,7 +79,7 @@ void main() {
     again.controller.add(const VerificationStep.done());
     await tester.pump();
     await tester.pump(EmojiVerificationDialog.trustWait);
-    expect(find.textContaining('couldn\'t vouch for this one'), findsOneWidget);
+    expect(find.textContaining('still isn\'t trusted'), findsOneWidget);
     expect(find.textContaining('recovery key'), findsOneWidget);
   });
 

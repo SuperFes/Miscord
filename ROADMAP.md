@@ -656,7 +656,10 @@ Element Call's in the same rooms, encryption included.
         of the apps playing), each of its streams recorded on its own
         through PulseAudio / PipeWire, so the call is never sent back;
         sent as the screen's own sound, played apart from the voice
-    - [ ] Android (AudioPlaybackCapture, with MediaProjection)
+    - [~] Android (AudioPlaybackCapture, with MediaProjection): the screen
+          button asks without or with the phone's sound (Android 10 on);
+          media, games and other apps that allow it, never the call; built,
+          not yet tried on a phone
     - [x] Its own volume, and only heard while watching, as Discord's:
           Stream volume from the screen's tile (right-click or long-press)
           and in the person's volume menu while they share, remembered

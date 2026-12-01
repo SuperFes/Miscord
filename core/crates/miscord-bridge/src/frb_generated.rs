@@ -15625,11 +15625,13 @@ impl SseDecode for crate::api::types::Posting {
         let mut var_slowMode = <u32>::sse_decode(deserializer);
         let mut var_exempt = <bool>::sse_decode(deserializer);
         let mut var_timedOutUntil = <Option<u64>>::sse_decode(deserializer);
+        let mut var_canConnect = <bool>::sse_decode(deserializer);
         return crate::api::types::Posting {
             can_post: var_canPost,
             slow_mode: var_slowMode,
             exempt: var_exempt,
             timed_out_until: var_timedOutUntil,
+            can_connect: var_canConnect,
         };
     }
 }
@@ -19384,6 +19386,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::Posting {
             self.slow_mode.into_into_dart().into_dart(),
             self.exempt.into_into_dart().into_dart(),
             self.timed_out_until.into_into_dart().into_dart(),
+            self.can_connect.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -22743,6 +22746,7 @@ impl SseEncode for crate::api::types::Posting {
         <u32>::sse_encode(self.slow_mode, serializer);
         <bool>::sse_encode(self.exempt, serializer);
         <Option<u64>>::sse_encode(self.timed_out_until, serializer);
+        <bool>::sse_encode(self.can_connect, serializer);
     }
 }
 

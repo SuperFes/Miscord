@@ -46,7 +46,19 @@ impl Call {
         let capture = crate::audio_devices::record_apps(which, move |frame| {
             let _ = frames.send(*frame);
         })?;
-        let sent = publish_sound(self, received, Box::new(capture)).await?;
+        self.share_sound(received, Box::new(capture)).await
+    }
+
+    /// Sends `frames` as our screen's sound, in place of any sent, keeping
+    /// `capture`, whatever records them, until it's taken out: as Android
+    /// records the phone's sound itself.
+    pub async fn share_sound(
+        &self,
+        frames: tokio::sync::mpsc::UnboundedReceiver<[i16; FRAME]>,
+        capture: Box<dyn Send + Sync>,
+    ) -> Result<()> {
+        self.stop_screen_sound().await;
+        let sent = publish_sound(self, frames, capture).await?;
         *self.screen_sound.lock().unwrap() = Some(sent);
         Ok(())
     }
@@ -70,7 +82,6 @@ pub(crate) struct SentSound {
 }
 
 /// Sends `frames` in `call` as our screen's sound, keeping `capture`.
-#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 async fn publish_sound(
     call: &Call,
     mut frames: tokio::sync::mpsc::UnboundedReceiver<[i16; FRAME]>,

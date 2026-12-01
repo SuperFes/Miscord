@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart' hide Brightness;
 import 'package:flutter_rust_bridge/flutter_rust_bridge.dart' show AnyhowException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:miscord/src/call_platform.dart';
@@ -9,7 +10,9 @@ import 'package:miscord/src/global_shortcut.dart';
 import 'package:miscord/src/rust/api/calls.dart';
 import 'package:miscord/src/rust/api/camera.dart';
 import 'package:miscord/src/rust/api/screen.dart';
+import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/voice.dart';
+import 'package:miscord/src/widgets/voice_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeBackend implements VoiceBackend {
@@ -676,5 +679,31 @@ void main() {
     await pumpEventQueue();
     expect(voice.screenShared, isFalse);
     expect(backend.log, isNot(contains('share screen true')));
+  });
+
+  testWidgets('a voice channel says what joining needs, rather than failing to', (tester) async {
+    final voice = Voice(_FakeBackend(), ownId: '@me:x');
+    addTearDown(voice.dispose);
+    Future<void> card({required bool canConnect}) => tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: VoiceScope(
+            voice: voice,
+            child: VoiceChannelCard(roomId: '!vox', name: 'Vox', canConnect: canConnect),
+          ),
+        ),
+      ),
+    );
+    ButtonStyleButton join() => tester.widget<ButtonStyleButton>(
+      find.ancestor(of: find.text('Join voice'), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton)),
+    );
+    await card(canConnect: false);
+    expect(find.textContaining('Connect permission'), findsOneWidget);
+    expect(join().onPressed, isNull);
+
+    await card(canConnect: true);
+    expect(find.textContaining('Connect permission'), findsNothing);
+    expect(join().onPressed, isNotNull);
   });
 }
