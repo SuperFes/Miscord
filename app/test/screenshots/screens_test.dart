@@ -670,7 +670,10 @@ class _FormattedClient extends FakeClient {
             id: const ItemId.event(r'$formatted'),
             sender: '@kai:example.org',
             senderName: 'Kai',
-            timestampMs: BigInt.from(DateTime(2026, 11, 30, 18, 5).millisecondsSinceEpoch),
+            // Today, so the golden's timestamp doesn't change with the date.
+            timestampMs: BigInt.from(
+              DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day, 18, 5).millisecondsSinceEpoch,
+            ),
             isOwn: false,
             editable: false,
             canReply: true,
