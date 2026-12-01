@@ -1547,12 +1547,23 @@ impl Session {
     pub async fn posting(&self, room_id: &str) -> Result<crate::servers::Posting> {
         let mut posting = crate::servers::posting(&self.joined_room(room_id)?).await;
         let me = self.client.user_id().map(|u| u.to_string()).unwrap_or_default();
-        let server = self.servers.borrow().servers.iter().find_map(|s| {
-            (s.space_id == room_id || s.all_channels().any(|c| c.room_id == room_id)).then(|| s.space_id.clone())
-        });
+        let server = self.server_of(room_id);
         posting.timed_out_until =
             server.and_then(|s| self.roles.get(&s)).and_then(|c| c.timed_out(&me, crate::model::roles::now_ms()));
         Ok(posting)
+    }
+
+    /// The server `room_id` is, or is a channel of.
+    fn server_of(&self, room_id: &str) -> Option<String> {
+        self.servers.borrow().servers.iter().find_map(|s| {
+            (s.space_id == room_id || s.all_channels().any(|c| c.room_id == room_id)).then(|| s.space_id.clone())
+        })
+    }
+
+    /// Who lowers everyone else in `room_id`'s calls while they talk: the
+    /// server's priority speakers, from what's synced. None outside servers.
+    pub fn priority_speakers(&self, room_id: &str) -> Vec<String> {
+        self.server_of(room_id).and_then(|s| self.roles.get(&s)).map(|c| c.priority_speakers()).unwrap_or_default()
     }
 
     /// Times someone out of a server for `minutes`, as Discord does: they

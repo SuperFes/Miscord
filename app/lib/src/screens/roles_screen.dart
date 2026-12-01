@@ -14,6 +14,10 @@ const permissionInfo = <Permission, (String, String)>{
   Permission.sendMessages: ('Send messages', 'Post in text channels.'),
   Permission.addReactions: ('Add reactions', 'React to messages with emoji.'),
   Permission.connectVoice: ('Connect', 'Join voice channels.'),
+  Permission.prioritySpeaker: (
+    'Priority speaker',
+    'Everyone else in a call is turned down while they talk. Administrator doesn\'t bring it.',
+  ),
   Permission.invite: ('Create invite', 'Invite new people to the server.'),
   Permission.mentionEveryone: ('Mention @room', 'Notify everyone in a channel at once.'),
   Permission.manageMessages: ('Manage messages', 'Delete other people\'s messages.'),
@@ -583,7 +587,8 @@ class _RoleEditorState extends State<RoleEditor> {
                     ),
                     const SizedBox(height: 8),
                     for (final entry in permissionInfo.entries)
-                      if (!_everyone || entry.key != Permission.administrator)
+                      if (!_everyone ||
+                          (entry.key != Permission.administrator && entry.key != Permission.prioritySpeaker))
                         _PermissionSwitch(
                           title: entry.value.$1,
                           subtitle: entry.value.$2,

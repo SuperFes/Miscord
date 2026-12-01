@@ -891,6 +891,10 @@ enum Permission {
 
   /// Everything, including what Miscord doesn't list.
   administrator,
+
+  /// Lowers everyone else in a call while they talk; Administrator
+  /// doesn't bring it.
+  prioritySpeaker,
 }
 
 /// What we may post in a room: whether at all, and how long to wait

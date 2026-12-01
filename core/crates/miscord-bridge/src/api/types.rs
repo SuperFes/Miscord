@@ -726,9 +726,12 @@ pub enum Permission {
     ManageRoles,
     /// Everything, including what Miscord doesn't list.
     Administrator,
+    /// Lowers everyone else in a call while they talk; Administrator
+    /// doesn't bring it.
+    PrioritySpeaker,
 }
 
-const PERMISSIONS: [(Permission, roles::Permissions); 11] = [
+const PERMISSIONS: [(Permission, roles::Permissions); 12] = [
     (Permission::SendMessages, roles::Permissions::SEND_MESSAGES),
     (Permission::AddReactions, roles::Permissions::ADD_REACTIONS),
     (Permission::ConnectVoice, roles::Permissions::CONNECT_VOICE),
@@ -740,6 +743,7 @@ const PERMISSIONS: [(Permission, roles::Permissions); 11] = [
     (Permission::Ban, roles::Permissions::BAN),
     (Permission::ManageRoles, roles::Permissions::MANAGE_ROLES),
     (Permission::Administrator, roles::Permissions::ADMINISTRATOR),
+    (Permission::PrioritySpeaker, roles::Permissions::PRIORITY_SPEAKER),
 ];
 
 pub(crate) fn to_flags(permissions: &[Permission]) -> roles::Permissions {

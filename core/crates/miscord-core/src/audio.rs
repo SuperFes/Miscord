@@ -12,7 +12,7 @@
 //! moments don't crackle. Short chimes for joining, leaving, muting and
 //! deafening are mixed in over the call.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use livekit::webrtc::native::apm::AudioProcessingModule;
@@ -389,11 +389,31 @@ impl Ringtone {
     }
 }
 
+/// What everyone else is lowered to while a priority speaker talks: about
+/// −12 dB, so they're still heard under them.
+const DUCKED: f32 = 0.25;
+/// A frame from a priority speaker louder than this (RMS, about −40 dBFS)
+/// is them talking.
+const TALKING_RMS: f32 = 330.0;
+/// Others stay lowered this long after a priority speaker stops, so short
+/// pauses between words don't bring them back up.
+const DUCK_HOLD_FRAMES: u32 = 40;
+/// How much the lowering moves a sample: down in about 30 ms, back up in
+/// about 400 ms.
+const DUCK_DOWN: f32 = (1.0 - DUCKED) / (RATE as f32 * 0.03);
+const DUCK_UP: f32 = (1.0 - DUCKED) / (RATE as f32 * 0.4);
+
 /// Mixes everyone in the call into what the speakers play.
 #[derive(Debug)]
 pub struct Mixer {
     queues: HashMap<String, Queue>,
     people: HashMap<String, Person>,
+    /// Users who lower everyone else while they talk.
+    priority: HashSet<String>,
+    /// How far everyone but priority speakers is lowered now, 1 to [`DUCKED`].
+    duck: f32,
+    /// Frames left before they're brought back up.
+    duck_hold: u32,
     /// Chimes still to play.
     cues: Queue,
     /// Chimes are played; off, [`Mixer::cue`] does nothing.
@@ -409,6 +429,9 @@ impl Default for Mixer {
         Self {
             queues: HashMap::new(),
             people: HashMap::new(),
+            priority: HashSet::new(),
+            duck: 1.0,
+            duck_hold: 0,
             cues: Queue::new(),
             sounds: true,
             volume: 1.0,
@@ -436,6 +459,12 @@ impl Mixer {
         self.people.entry(user.to_owned()).or_default().muted = muted;
     }
 
+    /// Who the priority speakers are, as Discord's permission: while one
+    /// talks, everyone else is lowered.
+    pub fn set_priority(&mut self, users: impl IntoIterator<Item = String>) {
+        self.priority = users.into_iter().collect();
+    }
+
     /// Plays `cue` over the call, even deafened, as Discord does.
     pub fn cue(&mut self, cue: Cue) {
         if !self.sounds {
@@ -455,15 +484,46 @@ impl Mixer {
         self.queues.remove(who);
     }
 
+    /// How far everyone but priority speakers is lowered over the next
+    /// frame, sample by sample, from whether one is talking in it.
+    fn ducking(&mut self) -> [f32; FRAME] {
+        let talking = self.queues.iter().any(|(who, queue)| {
+            let user = user_of(who);
+            let heard = self.people.get(user).is_none_or(|p| !p.muted && p.gain > 0.0);
+            self.priority.contains(user) && heard && {
+                let take = queue.len().min(FRAME);
+                let power: f32 = queue.iter().take(take).map(|&s| f32::from(s).powi(2)).sum();
+                take > 0 && (power / take as f32).sqrt() > TALKING_RMS
+            }
+        });
+        if talking {
+            self.duck_hold = DUCK_HOLD_FRAMES;
+        } else {
+            self.duck_hold = self.duck_hold.saturating_sub(1);
+        }
+        let target = if self.duck_hold > 0 { DUCKED } else { 1.0 };
+        std::array::from_fn(|_| {
+            self.duck = if self.duck > target {
+                (self.duck - DUCK_DOWN).max(target)
+            } else {
+                (self.duck + DUCK_UP).min(target)
+            };
+            self.duck
+        })
+    }
+
     /// The next 10 ms to play.
     pub fn mix(&mut self) -> [i16; FRAME] {
+        let ducks = self.ducking();
         let mut sum = [0f32; FRAME];
         for (who, queue) in &mut self.queues {
-            let person = self.people.get(user_of(who)).copied().unwrap_or_default();
+            let user = user_of(who);
+            let person = self.people.get(user).copied().unwrap_or_default();
             let take = queue.len().min(FRAME);
             let gain = if person.muted { 0.0 } else { person.gain };
+            let ducked = !self.priority.contains(user);
             for (i, s) in queue.drain(..take).enumerate() {
-                sum[i] += f32::from(s) * gain;
+                sum[i] += f32::from(s) * gain * if ducked { ducks[i] } else { 1.0 };
             }
         }
         let volume = if self.deafened { 0.0 } else { self.volume };
@@ -623,6 +683,44 @@ mod tests {
         mixer.deafened = true;
         mixer.push("@b:x:D", &[2_000; FRAME]);
         assert_eq!(mixer.mix()[0], 0);
+    }
+
+    #[test]
+    fn a_priority_speaker_lowers_everyone_else_smoothly() {
+        let mut mixer = Mixer::default();
+        mixer.set_priority(["@boss:x".to_string()]);
+        let frame = |mixer: &mut Mixer, boss: i16| {
+            mixer.push("@a:x:D", &[2_000; FRAME]);
+            mixer.push("@boss:x:D", &[boss; FRAME]);
+            mixer.mix()
+        };
+        assert_eq!(frame(&mut mixer, 0)[FRAME - 1], 2_000, "nobody lowered while they're quiet");
+
+        let mut heard = Vec::new();
+        for _ in 0..10 {
+            heard.extend(frame(&mut mixer, 1_000));
+        }
+        let lowered = 2_000.0 * DUCKED + 1_000.0;
+        assert_eq!(heard.last().copied(), Some(lowered as i16), "the others go down under them");
+        let steepest = heard.windows(2).map(|w| (w[0] - w[1]).abs()).max().unwrap();
+        assert!(steepest < 10, "lowered gradually, steepest step {steepest}");
+
+        // A short pause between words: still lowered.
+        for _ in 0..20 {
+            frame(&mut mixer, 0);
+        }
+        assert_eq!(frame(&mut mixer, 0)[0], (2_000.0 * DUCKED) as i16);
+        // Done talking: back up, slowly.
+        let after: Vec<i16> = (0..80).flat_map(|_| frame(&mut mixer, 0)).collect();
+        assert_eq!(after.last().copied(), Some(2_000));
+        assert!(after[FRAME * 25] < 2_000, "not back up at once");
+
+        // Muted for us, they don't lower anyone.
+        mixer.set_muted("@boss:x", true);
+        for _ in 0..10 {
+            frame(&mut mixer, 1_000);
+        }
+        assert_eq!(frame(&mut mixer, 1_000)[0], 2_000);
     }
 
     #[test]

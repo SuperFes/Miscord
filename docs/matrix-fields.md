@@ -126,7 +126,12 @@ mentions, so a mention of one lists the role's members in `m.mentions`
 
 Permissions are any of `SEND_MESSAGES`, `ADD_REACTIONS`, `CONNECT_VOICE`,
 `MANAGE_MESSAGES`, `MANAGE_CHANNELS`, `MENTION_EVERYONE`, `INVITE`, `KICK`,
-`BAN`, `MANAGE_ROLES` and `ADMINISTRATOR`, joined with `|`.
+`BAN`, `MANAGE_ROLES`, `ADMINISTRATOR` and `PRIORITY_SPEAKER`, joined with
+`|`.
+
+`PRIORITY_SPEAKER` has no power level behind it. Miscord turns everyone
+else in a call down while someone with it talks, on each listener's side.
+`ADMINISTRATOR` doesn't bring it, and it means nothing on `@everyone`.
 
 Roles are a layer on top of power levels, never a replacement: an admin's
 Miscord compiles them into each room's `m.room.power_levels`, so every client

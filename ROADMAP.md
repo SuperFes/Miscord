@@ -600,7 +600,11 @@ Element Call's in the same rooms, encryption included.
   - [x] Echo cancellation and automatic gain (WebRTC's audio processing,
         hearing what the mixer plays); phones use their own echo cancelling
   - [x] Per-person volume (0–200%) and mute just for you, remembered
-  - [ ] Lowering others while someone speaks; priority speaker
+  - [x] Priority speaker, a role permission as Discord's: everyone else
+        in the call is turned down while they talk, and comes back up
+        gently after
+  - [ ] Lowering other apps while someone speaks, as Discord's
+        attenuation (PipeWire)
   - [ ] Speaking rings in calls you're not in, as Discord shows them
         (would mean listening in on LiveKit without joining)
   - [x] A new key when someone leaves, as Element Call makes one, so they

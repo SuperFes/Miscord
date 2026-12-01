@@ -15,6 +15,8 @@ use miscord_core::calls::Call;
 #[cfg(voice)]
 use miscord_core::calls::CallAudio;
 
+use miscord_core::session::Session;
+
 use crate::api::client::{on_runtime, MiscordClient, RUNTIME};
 use crate::frb_generated::StreamSink;
 
@@ -170,6 +172,7 @@ const STATE_EVERY: Duration = Duration::from_millis(100);
 /// The call we're in.
 struct Active {
     call: Arc<Call>,
+    session: Arc<Session>,
     #[cfg(voice)]
     audio: Option<CallAudio>,
     settings: VoiceSettings,
@@ -345,11 +348,19 @@ fn state_of(active: &Active) -> CallState {
 fn pump() -> tokio::task::JoinHandle<()> {
     RUNTIME.spawn(async move {
         let mut last: Option<CallState> = None;
-        loop {
+        for tick in 0u64.. {
             tokio::time::sleep(STATE_EVERY).await;
             let (state, sink) = {
                 let guard = ACTIVE.lock().unwrap();
                 let Some(active) = guard.as_ref() else { break };
+                // Roles change rarely; once a second keeps up with them.
+                #[cfg(voice)]
+                if let (0, Some(audio)) = (tick % 10, &active.audio) {
+                    let priority = active.session.priority_speakers(&active.call.room_id());
+                    audio.mixer.lock().unwrap().set_priority(priority);
+                }
+                #[cfg(not(voice))]
+                let _ = tick;
                 (state_of(active), active.sink.clone())
             };
             if last.as_ref() != Some(&state) {
@@ -471,6 +482,7 @@ impl MiscordClient {
             let audio_error = Some("Voice isn't available on this device yet".to_owned());
             let active = Active {
                 call,
+                session,
                 #[cfg(voice)]
                 audio,
                 settings,

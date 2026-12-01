@@ -61,6 +61,9 @@ bitflags! {
         const MANAGE_ROLES     = 1 << 9;
         /// Power level 100: everything, including things Miscord doesn't model.
         const ADMINISTRATOR    = 1 << 10;
+        /// Others in a call are lowered while they speak. Miscord's own:
+        /// it's not in power levels, and Administrator doesn't bring it.
+        const PRIORITY_SPEAKER = 1 << 11;
     }
 }
 
@@ -345,6 +348,22 @@ impl RolesConfig {
         self.members.get(user_id).is_some_and(|ids| ids.iter().any(|id| id == role_id))
     }
 
+    /// Who has a role with [`Permissions::PRIORITY_SPEAKER`], sorted. It's
+    /// left out of `@everyone`, where it would lower nobody.
+    pub fn priority_speakers(&self) -> Vec<String> {
+        let roles: Vec<&str> = self
+            .roles
+            .iter()
+            .filter(|r| r.id != EVERYONE && r.permissions.contains(Permissions::PRIORITY_SPEAKER))
+            .map(|r| r.id.as_str())
+            .collect();
+        self.members
+            .iter()
+            .filter(|(_, ids)| ids.iter().any(|id| roles.contains(&id.as_str())))
+            .map(|(u, _)| u.clone())
+            .collect()
+    }
+
     /// Who has a role, sorted.
     pub fn holders(&self, role_id: &str) -> Vec<String> {
         self.members.iter().filter(|(_, ids)| ids.iter().any(|id| id == role_id)).map(|(u, _)| u.clone()).collect()
@@ -541,5 +560,16 @@ mod tests {
         cfg.timeouts.clear();
         let plain = cfg.compile_at(&ChannelOverrides::default(), &held, now).power_levels;
         assert!(!plain.users.contains_key("@troll:x"));
+    }
+
+    #[test]
+    fn priority_speakers_are_given_it_by_a_role_not_by_administrator() {
+        let mut cfg = community();
+        assert!(cfg.priority_speakers().is_empty(), "admins aren't priority speakers by default");
+        cfg.roles.iter_mut().find(|r| r.id == "mod").unwrap().permissions |= Permissions::PRIORITY_SPEAKER;
+        cfg.roles.iter_mut().find(|r| r.id == EVERYONE).unwrap().permissions |= Permissions::PRIORITY_SPEAKER;
+        assert_eq!(cfg.priority_speakers(), ["@bob:x"]);
+        let levels = cfg.compile(&ChannelOverrides::default(), &PowerLevels::default()).power_levels;
+        assert_eq!(levels, community().compile(&ChannelOverrides::default(), &PowerLevels::default()).power_levels);
     }
 }
