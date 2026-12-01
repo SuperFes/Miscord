@@ -482,7 +482,7 @@ gets as close as it can and says what's different.
         countdown in the message box), announcement channels (a switch for
         @everyone's posting override) and role permissions; privacy was
         already there. Where someone may not post, the message box says so
-- [~] **Roles and permissions**
+- [x] **Roles and permissions**
   - [x] Create, rename, colour, reorder (drag) and delete roles from server
         settings; @everyone's permissions; give and take roles. Roles live
         in `com.miscord.roles`, and Miscord writes them into
@@ -549,8 +549,9 @@ gets as close as it can and says what's different.
       in our homeserver's directory, or another's; search, join, or ask to
       join servers that take knocks. "Show in Discover" in server settings
       lists a server, where the homeserver allows it
-  - [ ] Categories and featured servers, as Discord's Discover has
-- [ ] Emoji and stickers per server (done, see Discord feel)
+  - [ ] Categories and featured servers, as Discord's Discover has (needs
+        a directory we curate, so it waits for our own homeserver)
+- [x] Emoji and stickers per server (done, see Discord feel)
 
 ## 4. Voice and video
 
