@@ -1493,9 +1493,10 @@ class FakeClient implements MiscordClient {
     List<int>? icon,
     required String iconName,
     required ServerAccess access,
-    required bool starter,
+    required ServerTemplate template,
   }) async {
-    serverCalls.add('create $name ${access.name}${icon == null ? '' : ' $iconName'}');
+    final from = template == ServerTemplate.starter ? '' : ' from ${template.name}';
+    serverCalls.add('create $name ${access.name}${icon == null ? '' : ' $iconName'}$from');
     return madeServer;
   }
 

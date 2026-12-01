@@ -14,7 +14,7 @@ use tokio::task::JoinHandle;
 use futures_util::StreamExt;
 
 use crate::api::types::{
-    AuditEntry, Ban, ChannelOverride, ChannelOverrides, DownloadProgress, OverrideWarning, Posting, JoinRequest, StreamSource, OwnLinkPreviews,
+    AuditEntry, Ban, ServerTemplate, ChannelOverride, ChannelOverrides, DownloadProgress, OverrideWarning, Posting, JoinRequest, StreamSource, OwnLinkPreviews,
     AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, MutualServer, NameColor, LinkedRoom, NotifyDefaults, NotifyLevel, Permission,
     PresenceStatus, PrivacySettings, Profile, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerProfile, ServerRoles, ServerTag, ServerTagState, SessionEvent, SuperReaction, WearableTag, SignOut,
     SyncStatus, UserCard, UserPresence, to_flags,
@@ -601,11 +601,11 @@ impl MiscordClient {
         icon: Option<Vec<u8>>,
         icon_name: String,
         access: ServerAccess,
-        starter: bool,
+        template: ServerTemplate,
     ) -> anyhow::Result<String> {
         let session = self.session.clone();
         Ok(on_runtime(async move {
-            session.create_server(&name, icon.map(|d| (d, icon_name)), access.into(), starter).await
+            session.create_server_from(&name, icon.map(|d| (d, icon_name)), access.into(), template.into()).await
         })
         .await?)
     }

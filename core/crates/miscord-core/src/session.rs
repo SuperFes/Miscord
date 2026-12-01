@@ -1384,8 +1384,22 @@ impl Session {
         access: crate::servers::Access,
         starter: bool,
     ) -> Result<String> {
-        let id = crate::servers::create_server(&self.client, name, icon, access, starter).await?.to_string();
-        let channels = if starter { crate::servers::starter_channels() } else { 0 };
+        use crate::servers::Template;
+        let template = if starter { Template::Starter } else { Template::Empty };
+        self.create_server_from(name, icon, access, template).await
+    }
+
+    /// Creates a server laid out as `template`, and returns its ID once it's
+    /// in the server list with its channels.
+    pub async fn create_server_from(
+        &self,
+        name: &str,
+        icon: Option<(Vec<u8>, String)>,
+        access: crate::servers::Access,
+        template: crate::servers::Template,
+    ) -> Result<String> {
+        let id = crate::servers::create_server(&self.client, name, icon, access, template).await?.to_string();
+        let channels = template.channels();
         self.wait_for_server(&id, |s| s.all_channels().filter(|c| c.joined).count() >= channels).await;
         Ok(id)
     }

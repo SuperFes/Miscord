@@ -750,6 +750,38 @@ fn from_flags(flags: roles::Permissions) -> Vec<Permission> {
     PERMISSIONS.iter().filter(|(_, f)| flags.contains(*f)).map(|(p, _)| *p).collect()
 }
 
+/// What a new server starts with, as Discord's templates.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ServerTemplate {
+    /// No channels at all.
+    Empty,
+    /// `#general` and a voice channel.
+    Starter,
+    Gaming,
+    Friends,
+    Study,
+    Club,
+    Creators,
+    Community,
+    Developers,
+}
+
+impl From<ServerTemplate> for miscord_core::servers::Template {
+    fn from(t: ServerTemplate) -> Self {
+        match t {
+            ServerTemplate::Empty => Self::Empty,
+            ServerTemplate::Starter => Self::Starter,
+            ServerTemplate::Gaming => Self::Gaming,
+            ServerTemplate::Friends => Self::Friends,
+            ServerTemplate::Study => Self::Study,
+            ServerTemplate::Club => Self::Club,
+            ServerTemplate::Creators => Self::Creators,
+            ServerTemplate::Community => Self::Community,
+            ServerTemplate::Developers => Self::Developers,
+        }
+    }
+}
+
 /// What we may post in a room: whether at all, and how long to wait
 /// between messages.
 #[derive(Debug, Clone, Copy)]

@@ -90,6 +90,19 @@ Future<String?> showAddServerDialog(
 
 enum _Step { choose, create, join }
 
+/// The templates a server can start from: a name, an icon and what's in
+/// it, as the core lays them out.
+const serverTemplates = <ServerTemplate, (String, IconData, String)>{
+  ServerTemplate.starter: ('Create my own', Icons.add_home_work_outlined, '#general and a voice channel'),
+  ServerTemplate.gaming: ('Gaming', Icons.sports_esports_outlined, '#clips-and-highlights, #looking-for-group, squads'),
+  ServerTemplate.friends: ('Friends', Icons.favorite_outline_rounded, '#memes, #plans and a movie night'),
+  ServerTemplate.study: ('Study group', Icons.menu_book_outlined, '#homework-help, #resources, study rooms'),
+  ServerTemplate.club: ('Club', Icons.groups_outlined, '#announcements, #events, a meeting room'),
+  ServerTemplate.creators: ('Artists and creators', Icons.palette_outlined, '#showcase, #feedback, #collabs, a studio'),
+  ServerTemplate.community: ('Local community', Icons.location_city_outlined, '#introductions, #events, a town hall'),
+  ServerTemplate.developers: ('Developers', Icons.code_rounded, '#help, #showcase, pairing and standup'),
+};
+
 class AddServerDialog extends StatefulWidget {
   const AddServerDialog({super.key, required this.client, required this.ownerName, this.pickImage = pickPicture});
 
@@ -108,6 +121,7 @@ class _AddServerDialogState extends State<AddServerDialog> {
   late final _name = TextEditingController(text: '${widget.ownerName}\'s server');
   final _address = TextEditingController();
   var _access = ServerAccess.invite;
+  var _template = ServerTemplate.starter;
   (Uint8List, String)? _icon;
   bool _working = false;
   String? _error;
@@ -151,7 +165,7 @@ class _AddServerDialogState extends State<AddServerDialog> {
         icon: _icon?.$1,
         iconName: _icon?.$2 ?? '',
         access: _access,
-        starter: true,
+        template: _template,
       ),
       'Couldn\'t create the server',
     );
@@ -178,7 +192,11 @@ class _AddServerDialogState extends State<AddServerDialog> {
     subtitle: switch (_step) {
       _Step.choose =>
         'Your server is where you and your friends hang out. Make your own, or join one you\'ve been sent.',
-      _Step.create => 'Give your new server a personality with a name and an icon.',
+      _Step.create => switch (serverTemplates[_template]) {
+        (final title, _, final channels) when _template != ServerTemplate.starter =>
+          '$title: $channels. Give it a name and an icon.',
+        _ => 'Give your new server a personality with a name and an icon.',
+      },
       _Step.join => 'Enter an invite link or a server\'s address.',
     },
     error: _error,
@@ -209,9 +227,12 @@ class _AddServerDialogState extends State<AddServerDialog> {
           icon: Icons.add_home_work_outlined,
           title: 'Create my own',
           subtitle: 'Starts with #general and a voice channel',
-          onTap: () => _go(_Step.create),
+          onTap: () {
+            _template = ServerTemplate.starter;
+            _go(_Step.create);
+          },
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
         Text(
           'Have an invite already?',
           textAlign: TextAlign.center,
@@ -219,6 +240,26 @@ class _AddServerDialogState extends State<AddServerDialog> {
         ),
         const SizedBox(height: 8),
         FilledButton.tonal(onPressed: () => _go(_Step.join), child: const Text('Join a server')),
+        const SizedBox(height: 20),
+        Text(
+          'START FROM A TEMPLATE',
+          style: TextStyle(color: c.textMuted, fontSize: 12, fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 8),
+        for (final MapEntry(key: template, value: (title, icon, channels)) in serverTemplates.entries)
+          if (template != ServerTemplate.starter)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: ChoiceTile(
+                icon: icon,
+                title: title,
+                subtitle: channels,
+                onTap: () {
+                  _template = template;
+                  _go(_Step.create);
+                },
+              ),
+            ),
       ],
     );
   }

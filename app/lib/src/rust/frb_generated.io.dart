@@ -785,6 +785,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ServerTagState dco_decode_server_tag_state(dynamic raw);
 
   @protected
+  ServerTemplate dco_decode_server_template(dynamic raw);
+
+  @protected
   SessionEvent dco_decode_session_event(dynamic raw);
 
   @protected
@@ -1637,6 +1640,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ServerTagState sse_decode_server_tag_state(SseDeserializer deserializer);
+
+  @protected
+  ServerTemplate sse_decode_server_template(SseDeserializer deserializer);
 
   @protected
   SessionEvent sse_decode_session_event(SseDeserializer deserializer);
@@ -2518,6 +2524,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_server_tag_state(ServerTagState self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_server_template(ServerTemplate self, SseSerializer serializer);
 
   @protected
   void sse_encode_session_event(SessionEvent self, SseSerializer serializer);

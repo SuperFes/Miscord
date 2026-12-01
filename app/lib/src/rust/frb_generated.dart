@@ -185,7 +185,7 @@ abstract class RustLibApi extends BaseApi {
     Uint8List? icon,
     required String iconName,
     required ServerAccess access,
-    required bool starter,
+    required ServerTemplate template,
   });
 
   Future<void> crateApiClientMiscordClientDeclineCall({required MiscordClient that, required String roomId});
@@ -1637,7 +1637,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     Uint8List? icon,
     required String iconName,
     required ServerAccess access,
-    required bool starter,
+    required ServerTemplate template,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -1651,12 +1651,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_opt_list_prim_u_8_strict(icon, serializer);
           sse_encode_String(iconName, serializer);
           sse_encode_server_access(access, serializer);
-          sse_encode_bool(starter, serializer);
+          sse_encode_server_template(template, serializer);
           pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 25, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_String, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiClientMiscordClientCreateServerConstMeta,
-        argValues: [that, name, icon, iconName, access, starter],
+        argValues: [that, name, icon, iconName, access, template],
         apiImpl: this,
       ),
     );
@@ -1664,7 +1664,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiClientMiscordClientCreateServerConstMeta => const TaskConstMeta(
     debugName: "MiscordClient_create_server",
-    argNames: ["that", "name", "icon", "iconName", "access", "starter"],
+    argNames: ["that", "name", "icon", "iconName", "access", "template"],
   );
 
   @override
@@ -8875,6 +8875,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ServerTemplate dco_decode_server_template(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return ServerTemplate.values[raw as int];
+  }
+
+  @protected
   SessionEvent dco_decode_session_event(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     switch (raw[0]) {
@@ -11804,6 +11810,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ServerTemplate sse_decode_server_template(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return ServerTemplate.values[inner];
+  }
+
+  @protected
   SessionEvent sse_decode_session_event(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -14432,6 +14445,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_server_template(ServerTemplate self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
   void sse_encode_session_event(SessionEvent self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     switch (self) {
@@ -14964,14 +14983,14 @@ class MiscordClientImpl extends RustOpaque implements MiscordClient {
     Uint8List? icon,
     required String iconName,
     required ServerAccess access,
-    required bool starter,
+    required ServerTemplate template,
   }) => RustLib.instance.api.crateApiClientMiscordClientCreateServer(
     that: this,
     name: name,
     icon: icon,
     iconName: iconName,
     access: access,
-    starter: starter,
+    template: template,
   );
 
   /// Says no to the call ringing in `room_id`; the caller is told.

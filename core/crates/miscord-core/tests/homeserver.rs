@@ -3881,3 +3881,30 @@ async fn slow_mode_and_announcements_decide_who_posts() {
     }
     assert!(session.posting(&general).await.unwrap().can_post);
 }
+
+/// A server from a template has its channels, its welcome channel set and
+/// its announcements for admins to post in.
+#[tokio::test(flavor = "multi_thread")]
+async fn servers_start_from_templates() {
+    use miscord_core::servers::{Access, Template};
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "templater").await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let id = session.create_server_from("Town", None, Access::Link, Template::Community).await.unwrap();
+    let server = session.servers().borrow().servers.iter().find(|s| s.space_id == id).cloned().unwrap();
+    let names: Vec<_> = server.all_channels().filter_map(|c| c.name.clone()).collect();
+    assert_eq!(names.len(), Template::Community.channels(), "{names:?}");
+    assert_eq!(server.categories[0].name.as_deref(), Some("Information"));
+    let named = |name: &str| server.all_channels().find(|c| c.name.as_deref() == Some(name)).unwrap().room_id.clone();
+    let settings = session.room_settings(&id).await.unwrap();
+    assert_eq!(settings.welcome_channel, Some(named("welcome")));
+    let announcements = owner_room(&session, &named("announcements")).room_id().to_owned();
+    let levels = state_content(session.client(), &announcements, "m.room.power_levels").await;
+    assert!(levels["events_default"].as_i64().unwrap() > 0, "members only read: {levels}");
+    let general = owner_room(&session, &named("general")).room_id().to_owned();
+    assert_eq!(state_content(session.client(), &general, "m.room.power_levels").await["events_default"], 0);
+
+    let empty = session.create_server_from("Blank", None, Access::Invite, Template::Empty).await.unwrap();
+    let blank = session.servers().borrow().servers.iter().find(|s| s.space_id == empty).cloned().unwrap();
+    assert_eq!(blank.all_channels().count(), 0);
+}

@@ -1499,7 +1499,7 @@ fn wire__crate__api__client__MiscordClient_create_server_impl(
             let api_icon = <Option<Vec<u8>>>::sse_decode(&mut deserializer);
             let api_icon_name = <String>::sse_decode(&mut deserializer);
             let api_access = <crate::api::types::ServerAccess>::sse_decode(&mut deserializer);
-            let api_starter = <bool>::sse_decode(&mut deserializer);
+            let api_template = <crate::api::types::ServerTemplate>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| async move {
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
@@ -1527,7 +1527,7 @@ fn wire__crate__api__client__MiscordClient_create_server_impl(
                             api_icon,
                             api_icon_name,
                             api_access,
-                            api_starter,
+                            api_template,
                         )
                         .await?;
                         std::result::Result::Ok(output_ok)
@@ -15285,6 +15285,25 @@ impl SseDecode for crate::api::types::ServerTagState {
     }
 }
 
+impl SseDecode for crate::api::types::ServerTemplate {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::types::ServerTemplate::Empty,
+            1 => crate::api::types::ServerTemplate::Starter,
+            2 => crate::api::types::ServerTemplate::Gaming,
+            3 => crate::api::types::ServerTemplate::Friends,
+            4 => crate::api::types::ServerTemplate::Study,
+            5 => crate::api::types::ServerTemplate::Club,
+            6 => crate::api::types::ServerTemplate::Creators,
+            7 => crate::api::types::ServerTemplate::Community,
+            8 => crate::api::types::ServerTemplate::Developers,
+            _ => unreachable!("Invalid variant for ServerTemplate: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for crate::api::types::SessionEvent {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -18963,6 +18982,34 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::ServerTagState>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::ServerTemplate {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Empty => 0.into_dart(),
+            Self::Starter => 1.into_dart(),
+            Self::Gaming => 2.into_dart(),
+            Self::Friends => 3.into_dart(),
+            Self::Study => 4.into_dart(),
+            Self::Club => 5.into_dart(),
+            Self::Creators => 6.into_dart(),
+            Self::Community => 7.into_dart(),
+            Self::Developers => 8.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::types::ServerTemplate
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::ServerTemplate>
+    for crate::api::types::ServerTemplate
+{
+    fn into_into_dart(self) -> crate::api::types::ServerTemplate {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::types::SessionEvent {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
@@ -21852,6 +21899,29 @@ impl SseEncode for crate::api::types::ServerTagState {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <Option<crate::api::types::ServerTag>>::sse_encode(self.tag, serializer);
         <bool>::sse_encode(self.wearing, serializer);
+    }
+}
+
+impl SseEncode for crate::api::types::ServerTemplate {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::types::ServerTemplate::Empty => 0,
+                crate::api::types::ServerTemplate::Starter => 1,
+                crate::api::types::ServerTemplate::Gaming => 2,
+                crate::api::types::ServerTemplate::Friends => 3,
+                crate::api::types::ServerTemplate::Study => 4,
+                crate::api::types::ServerTemplate::Club => 5,
+                crate::api::types::ServerTemplate::Creators => 6,
+                crate::api::types::ServerTemplate::Community => 7,
+                crate::api::types::ServerTemplate::Developers => 8,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
     }
 }
 

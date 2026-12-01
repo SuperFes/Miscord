@@ -421,8 +421,10 @@ gets as close as it can and says what's different.
         to the server is all anyone needs
   - [x] Categories (sub-spaces) and text or voice channels, from the
         server menu and each category's "+"
-  - [ ] Templates beyond the starter layout (gaming group, study group,
-        club), as Discord offers
+  - [x] Templates beyond the starter layout, as Discord offers: gaming,
+        friends, study group, club, artists and creators, local community
+        and developers. Their #welcome becomes the welcome channel, and
+        #announcements is for admins to post in
 - [ ] **Organize**
   - [x] Drag and drop channels and categories into order (`order` on
         `m.space.child`, one new key between neighbours when it can), and

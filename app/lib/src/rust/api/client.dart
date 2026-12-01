@@ -144,7 +144,7 @@ abstract class MiscordClient implements RustOpaqueInterface {
     Uint8List? icon,
     required String iconName,
     required ServerAccess access,
-    required bool starter,
+    required ServerTemplate template,
   });
 
   /// Says no to the call ringing in `room_id`; the caller is told.

@@ -73,6 +73,30 @@ void main() {
     expect(find.text('Message #welcome'), findsOneWidget);
   });
 
+  testWidgets('a server can start from a template', (tester) async {
+    tester.view.physicalSize = const Size(900, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final client = FakeClient();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: AddServerDialog(client: client, ownerName: 'Sam'),
+        ),
+      ),
+    );
+    expect(find.text('START FROM A TEMPLATE'), findsOneWidget);
+    await tester.ensureVisible(find.text('Study group'));
+    await tester.pump();
+    await tester.tap(find.text('Study group'));
+    await tester.pump();
+    expect(find.textContaining('Study group: #homework-help'), findsOneWidget);
+    await tester.tap(find.text('Create'));
+    await tester.pump();
+    expect(client.serverCalls, ['create Sam\'s server invite from study']);
+  });
+
   testWidgets('an icon goes along with the new server', (tester) async {
     final client = FakeClient();
     await tester.pumpWidget(

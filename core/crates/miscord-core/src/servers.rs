@@ -50,15 +50,115 @@ pub enum Access {
     Knock,
 }
 
-/// Discord's starter layout: a category of text channels and one of voice.
-const STARTER: &[(&str, &[(&str, ChannelKind)])] = &[
-    ("Text Channels", &[("general", ChannelKind::Text)]),
-    ("Voice Channels", &[("General", ChannelKind::Voice)]),
-];
+/// What a new server starts with, as Discord's templates.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Template {
+    /// Nothing: no channels at all.
+    Empty,
+    /// Discord's own: `#general` and a voice channel.
+    Starter,
+    Gaming,
+    Friends,
+    Study,
+    Club,
+    Creators,
+    Community,
+    Developers,
+}
+
+/// A template channel: its name, kind, and what it's for.
+type Planned = (&'static str, ChannelKind, Purpose);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Purpose {
+    Chat,
+    /// Where newcomers land: the server's welcome channel.
+    Welcome,
+    /// Only admins post.
+    Announcements,
+}
+
+use ChannelKind::{Text, Voice};
+use Purpose::{Announcements, Chat, Welcome};
+
+impl Template {
+    /// Its categories and their channels, in order.
+    fn layout(self) -> &'static [(&'static str, &'static [Planned])] {
+        match self {
+            Self::Empty => &[],
+            Self::Starter => &[
+                ("Text Channels", &[("general", Text, Chat)]),
+                ("Voice Channels", &[("General", Voice, Chat)]),
+            ],
+            Self::Gaming => &[
+                ("Text Channels", &[
+                    ("general", Text, Chat),
+                    ("clips-and-highlights", Text, Chat),
+                    ("looking-for-group", Text, Chat),
+                ]),
+                ("Voice Channels", &[("Lobby", Voice, Chat), ("Squad 1", Voice, Chat), ("Squad 2", Voice, Chat)]),
+            ],
+            Self::Friends => &[
+                ("Text Channels", &[("general", Text, Chat), ("memes", Text, Chat), ("plans", Text, Chat)]),
+                ("Voice Channels", &[("Hangout", Voice, Chat), ("Movie Night", Voice, Chat)]),
+            ],
+            Self::Study => &[
+                ("Information", &[("welcome", Text, Welcome), ("resources", Text, Chat)]),
+                ("Text Channels", &[
+                    ("general", Text, Chat),
+                    ("homework-help", Text, Chat),
+                    ("session-planning", Text, Chat),
+                    ("off-topic", Text, Chat),
+                ]),
+                ("Voice Channels", &[("Lounge", Voice, Chat), ("Study Room 1", Voice, Chat), ("Study Room 2", Voice, Chat)]),
+            ],
+            Self::Club => &[
+                ("Information", &[("welcome", Text, Welcome), ("announcements", Text, Announcements)]),
+                ("Text Channels", &[("general", Text, Chat), ("events", Text, Chat), ("ideas", Text, Chat)]),
+                ("Voice Channels", &[("Meeting Room", Voice, Chat), ("Lounge", Voice, Chat)]),
+            ],
+            Self::Creators => &[
+                ("Information", &[("welcome", Text, Welcome), ("announcements", Text, Announcements)]),
+                ("Text Channels", &[
+                    ("general", Text, Chat),
+                    ("showcase", Text, Chat),
+                    ("feedback", Text, Chat),
+                    ("collabs", Text, Chat),
+                ]),
+                ("Voice Channels", &[("Lounge", Voice, Chat), ("Studio", Voice, Chat)]),
+            ],
+            Self::Community => &[
+                ("Information", &[("welcome", Text, Welcome), ("announcements", Text, Announcements)]),
+                ("Text Channels", &[
+                    ("general", Text, Chat),
+                    ("introductions", Text, Chat),
+                    ("events", Text, Chat),
+                    ("off-topic", Text, Chat),
+                ]),
+                ("Voice Channels", &[("Lounge", Voice, Chat), ("Town Hall", Voice, Chat)]),
+            ],
+            Self::Developers => &[
+                ("Information", &[("welcome", Text, Welcome), ("announcements", Text, Announcements)]),
+                ("Text Channels", &[
+                    ("general", Text, Chat),
+                    ("help", Text, Chat),
+                    ("showcase", Text, Chat),
+                    ("off-topic", Text, Chat),
+                ]),
+                ("Voice Channels", &[("Pairing", Voice, Chat), ("Standup", Voice, Chat)]),
+            ],
+        }
+    }
+
+    /// How many channels a server made from it starts with.
+    pub fn channels(self) -> usize {
+        self.layout().iter().map(|(_, channels)| channels.len()).sum()
+    }
+}
 
 /// How many channels a new server starts with.
 pub fn starter_channels() -> usize {
-    STARTER.iter().map(|(_, channels)| channels.len()).sum()
+    Template::Starter.channels()
 }
 
 fn own_server(client: &Client) -> Result<OwnedServerName> {
@@ -71,14 +171,14 @@ fn admin_only_events<T>() -> Result<Raw<T>> {
     Ok(Raw::new(&json!({ "events_default": 100 }))?.cast_unchecked())
 }
 
-/// Creates a server, with the starter layout when `starter` is set.
-/// Returns its space ID.
+/// Creates a server laid out as `template`: its welcome channel set, and
+/// its announcement channels for admins to post in. Returns its space ID.
 pub async fn create_server(
     client: &Client,
     name: &str,
     icon: Option<(Vec<u8>, String)>,
     access: Access,
-    starter: bool,
+    template: Template,
 ) -> Result<OwnedRoomId> {
     let mut request = CreateRoom::new();
     request.name = Some(name.trim().to_owned());
@@ -104,19 +204,26 @@ pub async fn create_server(
             .push(InitialStateEvent::with_empty_state_key(avatar).to_raw_any());
     }
     let space = client.create_room(request).await?;
-    if starter {
-        for (category, channels) in STARTER {
-            let category = create_category(client, space.room_id(), category, false).await?;
-            for (channel, kind) in *channels {
-                create_channel(
-                    client,
-                    Some(space.room_id()),
-                    &category,
-                    channel,
-                    *kind,
-                    access != Access::Link,
-                )
-                .await?;
+    for (category, channels) in template.layout() {
+        let category = create_category(client, space.room_id(), category, false).await?;
+        for (channel, kind, purpose) in *channels {
+            let room =
+                create_channel(client, Some(space.room_id()), &category, channel, *kind, access != Access::Link).await?;
+            match purpose {
+                Chat => {}
+                Welcome => {
+                    set_welcome_channel(&space, Some(room.room_id())).await?;
+                }
+                Announcements => {
+                    let everyone_reads = miscord_model::roles::ChannelOverrides {
+                        overrides: vec![miscord_model::roles::Override {
+                            role_id: miscord_model::roles::EVERYONE.into(),
+                            allow: miscord_model::roles::Permissions::empty(),
+                            deny: miscord_model::roles::Permissions::SEND_MESSAGES,
+                        }],
+                    };
+                    crate::roles::set_overrides(&space, &room, &Default::default(), &everyone_reads).await?;
+                }
             }
         }
     }
