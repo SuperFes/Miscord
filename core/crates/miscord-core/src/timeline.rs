@@ -1136,6 +1136,21 @@ impl RoomTimeline {
         self.timeline.redact(&item.try_into()?, reason).await.map_err(|e| Error::Timeline(e.to_string()))
     }
 
+    /// Reports a message to the homeserver's admins, with a reason for them.
+    pub async fn report(&self, item: &ItemId, reason: Option<&str>) -> Result<()> {
+        let ItemId::Event(event_id) = item else {
+            return Err(Error::Timeline("the message hasn't been sent yet".into()));
+        };
+        let event_id = matrix_sdk::ruma::OwnedEventId::try_from(event_id.as_str())
+            .map_err(|e| Error::Timeline(e.to_string()))?;
+        self.timeline
+            .room()
+            .report_content(event_id, reason.map(str::to_owned))
+            .await
+            .map(|_| ())
+            .map_err(|e| Error::Timeline(e.to_string()))
+    }
+
     /// Load the event a reply points at, so its preview fills in.
     pub async fn fetch_reply(&self, event_id: &str) -> Result<()> {
         self.timeline

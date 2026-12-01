@@ -879,6 +879,14 @@ class FakeTimeline implements RoomTimeline {
   @override
   Future<void> setTyping({required bool typing}) async {}
 
+  /// Messages reported, as (event ID, reason).
+  static final reported = <(String, String?)>[];
+
+  @override
+  Future<void> report({required ItemId item, String? reason}) async {
+    if (item case ItemId_Event(:final field0)) reported.add((field0, reason));
+  }
+
   /// Messages deleted, as (event ID, reason).
   static final redacted = <(String, String?)>[];
 

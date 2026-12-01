@@ -57,6 +57,7 @@ class MessageActions {
     this.packs = const [],
     this.pins,
     this.deleteOthers = false,
+    this.onReport,
   });
 
   final void Function(EventEntry event, String key) onReact;
@@ -135,6 +136,18 @@ class MessageActions {
 
   /// Whether we may delete others' messages, as moderators do.
   final bool deleteOthers;
+
+  /// Reports someone else's message to the homeserver's admins; null
+  /// leaves reporting out.
+  final ValueChanged<EventEntry>? onReport;
+
+  /// Whether [event] is someone else's sent message, to report.
+  bool canReport(EventEntry event) =>
+      onReport != null &&
+      !event.isOwn &&
+      event.id is ItemId_Event &&
+      event.content is! EntryContent_Redacted &&
+      event.content is! EntryContent_Notice;
 
   /// Whether [event] is one we may delete: our own, or anyone's sent
   /// message when we moderate.
@@ -408,6 +421,12 @@ class _MessageTileState extends State<MessageTile> {
                   title: const Text('Copy text'),
                   onTap: () => run(() => Clipboard.setData(ClipboardData(text: body))),
                 ),
+              if (a.canReport(e))
+                ListTile(
+                  leading: Icon(Icons.flag_outlined, color: context.colors.mention),
+                  title: Text('Report message', style: TextStyle(color: context.colors.mention)),
+                  onTap: () => run(() => a.onReport!(e)),
+                ),
               if (a.canDelete(e))
                 ListTile(
                   leading: Icon(Icons.delete_rounded, color: context.colors.mention),
@@ -675,7 +694,7 @@ class _MessageTileState extends State<MessageTile> {
               Positioned(
                 right: 16,
                 top: widget.grouped || compact ? -14 : 0,
-                child: _HoverBar(event: e, actions: widget.actions, onPicking: _setPicking),
+                child: _HoverBar(event: e, actions: widget.actions, onPicking: _setPicking, onMore: _showSheet),
               ),
           ],
         ),
@@ -1108,11 +1127,14 @@ class _ReactionChip extends StatelessWidget {
 
 /// Floating action bar shown on hover, top-right of the message.
 class _HoverBar extends StatelessWidget {
-  const _HoverBar({required this.event, required this.actions, this.onPicking});
+  const _HoverBar({required this.event, required this.actions, this.onPicking, this.onMore});
 
   final EventEntry event;
   final MessageActions actions;
   final ValueChanged<bool>? onPicking;
+
+  /// Opens the whole message menu.
+  final VoidCallback? onMore;
 
   @override
   Widget build(BuildContext context) {
@@ -1170,6 +1192,7 @@ class _HoverBar extends StatelessWidget {
                   : button(pinIcon, 'Pin message', () => actions.togglePin(event)),
             if (actions.canDelete(event))
               button(Icons.delete_rounded, 'Delete', () => actions.onDelete(event), color: c.mention),
+            if (onMore case final onMore?) button(Icons.more_horiz_rounded, 'More', onMore),
           ],
         ),
       ),

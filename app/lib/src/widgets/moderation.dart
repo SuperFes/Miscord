@@ -80,12 +80,30 @@ Future<String?> confirmMessageDeletion(BuildContext context, {required String na
   ),
 );
 
+/// Asks before reporting a message [name] sent to the homeserver's admins,
+/// with a reason for them. The reason ('' for none), or null.
+Future<String?> confirmReport(BuildContext context, {required String name}) => showDialog<String>(
+  context: context,
+  builder: (_) => _ReasonDialog(
+    title: 'Report message?',
+    subtitle: 'Your homeserver\'s admins get the message and your reason. $name isn\'t told who reported it.',
+    action: 'Report',
+    helper: 'Only the admins see it',
+  ),
+);
+
 class _ReasonDialog extends StatefulWidget {
-  const _ReasonDialog({required this.title, required this.subtitle, required this.action});
+  const _ReasonDialog({
+    required this.title,
+    required this.subtitle,
+    required this.action,
+    this.helper = 'They and the room see it',
+  });
 
   final String title;
   final String subtitle;
   final String action;
+  final String helper;
 
   @override
   State<_ReasonDialog> createState() => _ReasonDialogState();
@@ -108,7 +126,7 @@ class _ReasonDialogState extends State<_ReasonDialog> {
       controller: _reason,
       autofocus: true,
       maxLength: 200,
-      decoration: const InputDecoration(labelText: 'Reason (optional)', helperText: 'They and the room see it'),
+      decoration: InputDecoration(labelText: 'Reason (optional)', helperText: widget.helper),
       onSubmitted: (_) => Navigator.pop(context, _reason.text),
     ),
     actions: [

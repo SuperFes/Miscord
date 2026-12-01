@@ -118,4 +118,47 @@ void main() {
       },
     );
   }
+
+  testWidgets('others\' messages can be reported from the menu, opened by More on desktop', (tester) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    FakeTimeline.reported.clear();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark).copyWith(platform: TargetPlatform.linux),
+        home: HomeScreen(
+          client: FakeClient(),
+          media: FixtureMedia(),
+          onSessionChanged: () {},
+          onLogout: () {},
+          initialServer: '!haven',
+          initialRoom: '!miscord',
+        ),
+      ),
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await gesture.addPointer(location: tester.getCenter(find.textContaining('ship it', findRichText: true).first));
+    await tester.pump();
+    await tester.tap(find.byTooltip('More'));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    await tester.tap(find.text('Report message'));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.text('Report message?'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, 'scam');
+    await tester.tap(find.widgetWithText(FilledButton, 'Report'));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(FakeTimeline.reported, [(r'$shipit', 'scam')]);
+    expect(find.textContaining('Reported to your homeserver'), findsOneWidget);
+    await gesture.removePointer();
+  });
 }

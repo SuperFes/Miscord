@@ -7,7 +7,7 @@ import '../links.dart';
 import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
-import '../widgets/moderation.dart' show confirmMessageDeletion;
+import '../widgets/moderation.dart' show confirmMessageDeletion, confirmReport;
 import 'message_tile.dart';
 import 'pins.dart';
 import 'timeline_controller.dart';
@@ -420,6 +420,24 @@ class _MessageListState extends State<MessageList> {
     await _guard(() => _c.timeline.redact(item: e.id, reason: reason.trim().isEmpty ? null : reason.trim()));
   }
 
+  /// Reports someone's message to the homeserver's admins, after asking
+  /// why.
+  Future<void> _report(EventEntry e) async {
+    final reason = await confirmReport(context, name: e.senderName ?? e.sender);
+    if (reason == null) return;
+    try {
+      await _c.timeline.report(item: e.id, reason: reason.trim().isEmpty ? null : reason.trim());
+    } catch (err) {
+      widget.onError('Couldn\'t report that message: $err');
+      return;
+    }
+    if (mounted) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        const SnackBar(content: Text('Reported to your homeserver\'s admins. Thanks for letting them know.')),
+      );
+    }
+  }
+
   MessageActions get _actions => MessageActions(
     onReact: (e, key) => _guard(() => _c.timeline.toggleReaction(item: e.id, key: key)),
     onSuperReact: switch (SuperReactionScope.maybeOf(context)) {
@@ -432,6 +450,7 @@ class _MessageListState extends State<MessageList> {
     onReply: _c.replyTo,
     onEdit: _c.edit,
     onDelete: _delete,
+    onReport: _report,
     onNeedReply: (id) => _guard(() => _c.timeline.fetchReply(eventId: id)),
     roomName: widget.resolveRoom,
     memberOf: widget.memberOf,

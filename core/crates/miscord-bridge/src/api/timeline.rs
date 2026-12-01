@@ -293,6 +293,12 @@ impl RoomTimeline {
         Ok(on_runtime(async move { inner.redact(&item.into(), reason.as_deref()).await }).await?)
     }
 
+    /// Reports a message to the homeserver's admins.
+    pub async fn report(&self, item: ItemId, reason: Option<String>) -> anyhow::Result<()> {
+        let inner = self.inner.clone();
+        Ok(on_runtime(async move { inner.report(&item.into(), reason.as_deref()).await }).await?)
+    }
+
     pub async fn fetch_reply(&self, event_id: String) -> anyhow::Result<()> {
         let inner = self.inner.clone();
         Ok(on_runtime(async move { inner.fetch_reply(&event_id).await }).await?)

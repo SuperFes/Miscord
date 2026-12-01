@@ -480,11 +480,11 @@ gets as close as it can and says what's different.
         an optional reason, for those we outrank; out of the server and
         every category and channel we're in. Bans listed in server settings,
         to lift
-- [ ] **Invites**
+- [x] **Invites**
   - [x] Invite people directly from the server menu; a matrix.to link to
         copy for servers anyone can join; join by a link or an address
         from the rail's "+"
-  - [ ] A preview-and-join screen for links, knock requests to accept or
+  - [x] A preview-and-join screen for links, knock requests to accept or
         refuse, and switching a server between invite-only and open
 - [ ] **Moderation**: delete others' messages (and in bulk), pins by
       moderators, reports; every action listed in the Activity feed as an
@@ -493,6 +493,8 @@ gets as close as it can and says what's different.
         (Discord's Manage Messages role permission), after asking, with a
         reason to give
   - [x] Pins by moderators (the room's pinned-events power)
+  - [x] Report a message to the homeserver's admins, with a reason, from
+        the message menu (now also behind "More" on the hover bar)
 - [x] **Discover**: the rail's compass browses public servers (spaces)
       in our homeserver's directory, or another's; search, join, or ask to
       join servers that take knocks. "Show in Discover" in server settings

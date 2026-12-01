@@ -40,6 +40,9 @@ abstract class RoomTimeline implements RustOpaqueInterface {
   /// Takes the link previews off one of our messages.
   Future<void> removePreviews({required ItemId item});
 
+  /// Reports a message to the homeserver's admins.
+  Future<void> report({required ItemId item, String? reason});
+
   /// Send what was written, optionally replying to `reply_to` (an event ID).
   Future<void> send({required Draft draft, String? replyTo});
 

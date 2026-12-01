@@ -3549,3 +3549,29 @@ async fn a_new_session_is_verified_by_another_client() {
     .await
     .expect("the new session is verified");
 }
+
+/// Reporting someone's message reaches the homeserver: a real event is
+/// taken, one that isn't sent yet is refused before asking.
+#[tokio::test(flavor = "multi_thread")]
+async fn messages_can_be_reported() {
+    use miscord_core::timeline::{ItemId, TimelineKind};
+
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "reporter").await;
+    let friend = register(&hs, "reported").await;
+    let shared = create_room(&owner, "reports", false, &[friend.user_id().unwrap().to_owned()]).await;
+    friend.join_room_by_id(&shared).await.unwrap();
+    friend.sync_once(Default::default()).await.unwrap();
+    let sent = friend
+        .get_room(&shared)
+        .unwrap()
+        .send(matrix_sdk::ruma::events::room::message::RoomMessageEventContent::text_plain("buy my coins"))
+        .await
+        .unwrap();
+
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), false).await;
+    wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
+    let timeline = session.timeline(shared.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    timeline.report(&ItemId::Event(sent.response.event_id.to_string()), Some("spam")).await.unwrap();
+    assert!(timeline.report(&ItemId::Transaction("txn".into()), None).await.is_err());
+}
