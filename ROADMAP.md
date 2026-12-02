@@ -212,7 +212,10 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
   - [x] Server colours meet yours: a server's accent is pulled towards the
         theme, its channel list fades from the server's colour into your
         profile's, and the user panel's edge runs from one to the other
-  - [ ] Sync appearance across devices in `com.miscord.*` account data
+  - [x] Sync appearance across devices in `com.miscord.appearance`
+        account data: theme, accent, shapes, chat font, saturation and
+        reduce motion follow the account; text size, density and spacing
+        stay with each device, which suit its screen
 - [x] **Profile cards**: click a name, avatar or member for a popover (a
       sheet on phones) with banner, accent-tinted card, pronouns, status,
       about me, role, local time and a "Message" button. Extended profile

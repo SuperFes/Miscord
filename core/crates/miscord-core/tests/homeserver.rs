@@ -560,6 +560,38 @@ async fn notes_are_ours_alone_and_time_zones_are_shared_when_chosen() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn settings_one_device_changes_reach_the_others() {
+    let hs = homeserver_or_skip!();
+    let me = register(&hs, "styler").await;
+    let laptop = start(&hs, &localpart(&me), &scratch_dir(), true).await;
+    let phone = start(&hs, &localpart(&me), &scratch_dir(), true).await;
+    const KIND: &str = "com.miscord.appearance";
+
+    let (now, mut changes) = phone.account_settings(KIND).await;
+    assert_eq!(now, None);
+    laptop.set_account_settings(KIND, r#"{"theme":"miscord-light","updated_ts":1}"#).await.unwrap();
+    let (kind, json) = tokio::time::timeout(Duration::from_secs(20), async {
+        loop {
+            match changes.recv().await {
+                Ok(change) if change.0 == KIND => break change,
+                _ => continue,
+            }
+        }
+    })
+    .await
+    .expect("the change to reach the other device");
+    assert_eq!(kind, KIND);
+    let value: serde_json::Value = serde_json::from_str(&json).unwrap();
+    assert_eq!(value["theme"], "miscord-light");
+    let (now, _) = phone.account_settings(KIND).await;
+    assert!(now.unwrap().contains("miscord-light"));
+
+    // Only Miscord's own, and only objects.
+    assert!(laptop.set_account_settings("m.direct", "{}").await.is_err());
+    assert!(laptop.set_account_settings(KIND, "[1]").await.is_err());
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn profile_card_fields_round_trip() {
     use miscord_core::profiles::{NameColor, ProfileEdit, ProfileImage, Status};
 

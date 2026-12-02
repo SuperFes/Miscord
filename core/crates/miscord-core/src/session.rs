@@ -36,6 +36,9 @@ use crate::timeline::{RoomTimeline, TimelineKind};
 use matrix_sdk::event_cache::SearchBackfillStrategy;
 use matrix_sdk::search_index::SearchIndexStoreKind;
 
+/// Account data types of Miscord's own settings, which our devices share.
+const SETTINGS_PREFIX: &str = "com.miscord.";
+
 pub(crate) const DEVICE_NAME: &str = "Miscord";
 const JOIN_SYNC_TIMEOUT: Duration = Duration::from_secs(30);
 /// How long the sync loop waits after a failed request, doubling up to the
@@ -280,6 +283,9 @@ pub struct Session {
     looks: Arc<crate::servers::LookCache>,
     roles: Arc<crate::roles::RolesCache>,
     super_reactions: broadcast::Sender<crate::super_reactions::SuperReaction>,
+    /// Miscord's own settings in account data as they change, from any of
+    /// our devices: (type, content as JSON).
+    settings_changes: broadcast::Sender<(String, String)>,
     calls: watch::Sender<crate::calls::ActiveCalls>,
     /// Who's speaking in calls we're not in.
     listening: Arc<crate::calls::Listening>,
@@ -630,6 +636,7 @@ impl Session {
                 describing: tokio::sync::watch::Sender::new(0),
             }),
             super_reactions: broadcast::Sender::new(64),
+            settings_changes: broadcast::Sender::new(16),
             calls: watch::Sender::default(),
             listening: Default::default(),
             rings: Arc::default(),
@@ -835,6 +842,40 @@ impl Session {
 
     pub fn super_reactions(&self) -> broadcast::Receiver<crate::super_reactions::SuperReaction> {
         self.super_reactions.subscribe()
+    }
+
+    /// Miscord's settings of type `kind` (`com.miscord.*`) in our account
+    /// data, as JSON, as last synced; and every change from now on, from
+    /// any of our devices.
+    pub async fn account_settings(&self, kind: &str) -> (Option<String>, broadcast::Receiver<(String, String)>) {
+        let changes = self.settings_changes.subscribe();
+        let now = self
+            .client
+            .account()
+            .account_data_raw(matrix_sdk::ruma::events::GlobalAccountDataEventType::from(kind))
+            .await
+            .ok()
+            .flatten()
+            .map(|raw| raw.json().get().to_owned());
+        (now, changes)
+    }
+
+    /// Keeps Miscord's settings of type `kind` in our account data, for our
+    /// other devices; only `com.miscord.*` types.
+    pub async fn set_account_settings(&self, kind: &str, json: &str) -> Result<()> {
+        if !kind.starts_with(SETTINGS_PREFIX) {
+            return Err(Error::Invalid(format!("{kind} isn't Miscord's")));
+        }
+        let content: serde_json::Value = serde_json::from_str(json)?;
+        if !content.is_object() {
+            return Err(Error::Invalid("settings are a JSON object".into()));
+        }
+        let raw = matrix_sdk::ruma::serde::Raw::new(&content)?.cast_unchecked();
+        self.client
+            .account()
+            .set_account_data_raw(matrix_sdk::ruma::events::GlobalAccountDataEventType::from(kind), raw)
+            .await?;
+        Ok(())
     }
 
     /// Messages that should notify, as they arrive. Only live ones: what the
@@ -1462,6 +1503,20 @@ impl Session {
                 roles.handle_event(room.room_id(), event.json().get());
                 if let Some(config) = roles.power_levels_changed(room.room_id(), event.json().get()) {
                     tokio::spawn(crate::roles::follow_power_levels(room, config));
+                }
+            }
+        });
+        // Our settings, as another device of ours changes them.
+        let settings = self.settings_changes.clone();
+        self.client.add_event_handler(move |event: Raw<matrix_sdk::ruma::events::AnyGlobalAccountDataEvent>| {
+            let settings = settings.clone();
+            async move {
+                let Ok(Some(kind)) = event.get_field::<String>("type") else { return };
+                if !kind.starts_with(SETTINGS_PREFIX) {
+                    return;
+                }
+                if let Ok(Some(content)) = event.get_field::<serde_json::Value>("content") {
+                    let _ = settings.send((kind, content.to_string()));
                 }
             }
         });

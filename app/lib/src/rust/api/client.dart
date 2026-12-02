@@ -506,6 +506,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// next launch. Re-save it periodically in case tokens rotated.
   String sessionJson();
 
+  /// Keeps Miscord's settings of type `kind` in our account data, for our
+  /// other devices.
+  Future<void> setAccountSettings({required String kind, required String json});
+
   /// Gives a room or server an address on our homeserver (the name before
   /// the `:`), or with `None` takes it away; the new address, if any.
   Future<String?> setAddress({required String roomId, String? name});
@@ -790,6 +794,12 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Asks `user_id` to verify with us, in our DM with them.
   Future<SessionVerification> verifyUser({required String userId});
 
+  /// Presence heard so far, then batches of changes as they come.
+  /// Miscord's settings of type `kind` (`com.miscord.*`) in our account
+  /// data, as JSON: what's there now, if anything, then each change any
+  /// of our devices makes.
+  Stream<String> watchAccountSettings({required String kind});
+
   /// Stream who's speaking in the calls [MiscordClient::listen_to_calls]
   /// watches: everything now, then every change.
   Stream<List<RoomCall>> watchCallSpeakers();
@@ -808,7 +818,6 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Stream a room's pinned event IDs: the current ones first, then each change.
   Stream<List<String>> watchPins({required String roomId});
 
-  /// Presence heard so far, then batches of changes as they come.
   Stream<List<UserPresence>> watchPresence();
 
   /// Stream the calls ringing us: now, then every change.

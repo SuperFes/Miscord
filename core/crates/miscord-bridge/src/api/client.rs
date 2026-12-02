@@ -282,6 +282,39 @@ impl MiscordClient {
 
     /// Presence heard so far, then batches of changes as they come.
     #[frb(sync)]
+    /// Miscord's settings of type `kind` (`com.miscord.*`) in our account
+    /// data, as JSON: what's there now, if anything, then each change any
+    /// of our devices makes.
+    pub fn watch_account_settings(&self, kind: String, sink: StreamSink<String>) {
+        let session = self.session.clone();
+        RUNTIME.spawn(async move {
+            let (now, mut rx) = session.account_settings(&kind).await;
+            if let Some(now) = now {
+                if sink.add(now).is_err() {
+                    return;
+                }
+            }
+            loop {
+                match rx.recv().await {
+                    Ok((changed, json)) if changed == kind => {
+                        if sink.add(json).is_err() {
+                            break;
+                        }
+                    }
+                    Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
+                    Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
+                }
+            }
+        });
+    }
+
+    /// Keeps Miscord's settings of type `kind` in our account data, for our
+    /// other devices.
+    pub async fn set_account_settings(&self, kind: String, json: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_account_settings(&kind, &json).await }).await?)
+    }
+
     pub fn watch_presence(&self, sink: StreamSink<Vec<UserPresence>>) {
         let (now, mut rx) = self.session.presence_changes();
         RUNTIME.spawn(async move {

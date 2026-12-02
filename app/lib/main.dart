@@ -6,6 +6,7 @@ import 'package:media_kit/media_kit.dart';
 
 import 'src/about.dart';
 import 'src/appearance.dart';
+import 'src/appearance_sync.dart';
 import 'src/desktop_theme.dart';
 import 'src/dirs.dart';
 import 'src/background.dart';
@@ -165,12 +166,21 @@ class _AuthGateState extends State<AuthGate> {
   @override
   void dispose() {
     _sessionSub?.cancel();
+    _appearanceSync?.dispose();
     super.dispose();
   }
+
+  /// The look following the account across our devices.
+  AppearanceSync? _appearanceSync;
 
   void _signedIn(MiscordClient client) {
     _client = client;
     _notice = null;
+    _appearanceSync?.dispose();
+    _appearanceSync = switch (AppearanceScope.maybeOf(context)) {
+      final appearance? => AppearanceSync(appearance, ClientAccountSettings(client, AppearanceSync.kind)),
+      null => null,
+    };
     _sessionSub?.cancel();
     _sessionSub = client.watchSession().listen((event) {
       switch (event) {
@@ -195,6 +205,8 @@ class _AuthGateState extends State<AuthGate> {
     if (client == null) return;
     _sessionSub?.cancel();
     _sessionSub = null;
+    _appearanceSync?.dispose();
+    _appearanceSync = null;
     setState(() {
       _client = null;
       _notice = notice;

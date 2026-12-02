@@ -302,6 +302,69 @@ class Appearance extends ValueNotifier<AppearanceSettings> {
   Future<void> setSaturation(double saturation) =>
       _saveDouble(value.copyWith(saturation: saturation), _saturationKey, saturation);
 
+  /// What follows the account to our other devices: the look, not what
+  /// suits one screen (text size, density, spacing stay with the device).
+  Map<String, Object?> get synced {
+    final v = value;
+    return {
+      'theme': v.theme,
+      'dark_theme': v.darkTheme,
+      'light_theme': v.lightTheme,
+      'accent': v.accent == AccentSource.custom && v.customAccent != null ? hexColor(v.customAccent!) : v.accent.name,
+      'shape': v.shape.name,
+      'chat_font': v.chatFont.name,
+      'saturation': v.saturation,
+      'reduce_motion': v.reduceMotion,
+    };
+  }
+
+  /// Takes on what another device of ours chose (see [synced]); anything
+  /// unknown here, such as a theme file this device hasn't got, stays as
+  /// it is.
+  Future<void> applySynced(Map<String, Object?> json) async {
+    final known = {for (final t in themes) t.id};
+    String? theme(Object? id) => id is String && (id == syncTheme || known.contains(id)) ? id : null;
+    final accent = json['accent'];
+    final custom = accent is String ? parseHexColor(accent) : null;
+    final source = custom != null ? AccentSource.custom : AccentSource.values.asNameMap()[accent];
+    final saturation = json['saturation'];
+    final reduceMotion = json['reduce_motion'];
+    final v = value;
+    final next = AppearanceSettings(
+      theme: theme(json['theme']) ?? v.theme,
+      darkTheme: theme(json['dark_theme']) ?? v.darkTheme,
+      lightTheme: theme(json['light_theme']) ?? v.lightTheme,
+      accent: source ?? v.accent,
+      customAccent: custom ?? v.customAccent,
+      shape: ShapeStyle.values.asNameMap()[json['shape']] ?? v.shape,
+      chatFont: ChatFont.values.asNameMap()[json['chat_font']] ?? v.chatFont,
+      saturation: saturation is num ? saturation.toDouble().clamp(0, 1) : v.saturation,
+      reduceMotion: reduceMotion is bool ? reduceMotion : v.reduceMotion,
+      chatTextSize: v.chatTextSize,
+      density: v.density,
+      groupSpacing: v.groupSpacing,
+    );
+    value = next;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_themeKey, next.theme);
+      await prefs.setString(_darkThemeKey, next.darkTheme);
+      await prefs.setString(_lightThemeKey, next.lightTheme);
+      await prefs.setString(
+        _accentKey,
+        next.accent == AccentSource.custom && next.customAccent != null
+            ? hexColor(next.customAccent!)
+            : next.accent.name,
+      );
+      await prefs.setString(_shapeKey, next.shape.name);
+      await prefs.setString(_chatFontKey, next.chatFont.name);
+      await prefs.setDouble(_saturationKey, next.saturation);
+      await prefs.setBool(_reduceMotionKey, next.reduceMotion);
+    } catch (e) {
+      debugPrint('save appearance: $e');
+    }
+  }
+
   Future<void> _saveDouble(AppearanceSettings settings, String key, double saved) async {
     value = settings;
     try {
