@@ -299,6 +299,12 @@ pub fn choose(modes: &[Mode]) -> Option<Mode> {
 #[cfg(target_os = "linux")]
 pub use self::v4l2::{CameraDevice, Capturing, cameras, capture};
 
+#[cfg(windows)]
+#[path = "camera_windows.rs"]
+mod msmf;
+#[cfg(windows)]
+pub use self::msmf::{CameraDevice, Capturing, cameras, capture};
+
 #[cfg(target_os = "linux")]
 mod v4l2 {
     use std::sync::Arc;

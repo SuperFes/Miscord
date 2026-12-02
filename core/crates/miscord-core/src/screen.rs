@@ -162,10 +162,12 @@ pub fn to_i420(data: &[u8], width: u32, height: u32, stride: u32, order: Order) 
     if (w, h) == (width, height) { buffer } else { buffer.scale(w as i32, h as i32) }
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", windows))]
 pub use desktop::{Event, Sharing, share};
 
-#[cfg(target_os = "linux")]
+/// WebRTC's capturer: on Wayland through the desktop's portal, on X11 and
+/// Windows the first screen.
+#[cfg(any(target_os = "linux", windows))]
 mod desktop {
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::{Arc, Mutex};
@@ -221,7 +223,7 @@ mod desktop {
         let thread = std::thread::Builder::new()
             .name("screen".into())
             .spawn(move || {
-                // On Wayland anything, through the portal; on X11 a screen.
+                // On Wayland anything, through the portal; on X11 and Windows a screen.
                 let (mut capturer, source) = match capturer(DesktopCaptureSourceType::Generic) {
                     Some(capturer) => (capturer, None),
                     None => match capturer(DesktopCaptureSourceType::Screen) {

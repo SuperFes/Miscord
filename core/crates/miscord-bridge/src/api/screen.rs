@@ -3,9 +3,9 @@
 //! Android the app's MediaProjection code captures and hands the frames
 //! in; these only show them.
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", windows))]
 use std::sync::atomic::{AtomicU64, Ordering};
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", windows))]
 use std::sync::{LazyLock, Mutex};
 
 use flutter_rust_bridge::frb;
@@ -58,11 +58,11 @@ pub fn sound_apps() -> Vec<SoundApp> {
     Vec::new()
 }
 
-/// Capturing, on Linux, with the number it was started as: frames go to
+/// Capturing, on Linux and Windows, with the number it was started as: frames go to
 /// [SCREEN] until it's dropped.
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", windows))]
 static SHARING: LazyLock<Mutex<Option<(u64, miscord_core::screen::Sharing)>>> = LazyLock::new(Default::default);
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", windows))]
 static STARTS: AtomicU64 = AtomicU64::new(0);
 
 /// Starts capturing the screen, in place of any being captured. On
@@ -70,7 +70,7 @@ static STARTS: AtomicU64 = AtomicU64::new(0);
 /// starts and ends; on Android the app captures and this does nothing.
 #[frb(sync)]
 pub fn capture_screen(events: StreamSink<ScreenEvent>) {
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", windows))]
     {
         use miscord_core::screen::Event;
 
@@ -102,7 +102,7 @@ pub fn capture_screen(events: StreamSink<ScreenEvent>) {
             }
         }
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(not(any(target_os = "linux", windows)))]
     {
         #[cfg(not(target_os = "android"))]
         let _ = events.add(ScreenEvent::Failed {
@@ -116,7 +116,7 @@ pub fn capture_screen(events: StreamSink<ScreenEvent>) {
 /// Stops capturing the screen.
 #[frb(sync)]
 pub fn stop_capturing_screen() {
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", windows))]
     {
         // Let go of elsewhere: this may be GTK's thread, which the
         // portal's goodbyes might wait on.

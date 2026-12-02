@@ -3,7 +3,7 @@
 //! [crate::api::client::MiscordClient::set_camera]. On Android the
 //! app's Camera2 code films and hands the frames in; these only show them.
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", windows))]
 use std::sync::{LazyLock, Mutex};
 
 use flutter_rust_bridge::frb;
@@ -19,13 +19,13 @@ pub struct CameraDevice {
     pub name: String,
 }
 
-/// Filming, on Linux: frames go to [CAMERA] until it's dropped.
-#[cfg(target_os = "linux")]
+/// Filming, on Linux and Windows: frames go to [CAMERA] until it's dropped.
+#[cfg(any(target_os = "linux", windows))]
 static CAPTURING: LazyLock<Mutex<Option<miscord_core::camera::Capturing>>> = LazyLock::new(Default::default);
 
 /// The cameras there are; on Android the app asks Camera2 instead.
 pub async fn cameras() -> Vec<CameraDevice> {
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", windows))]
     {
         tokio::task::spawn_blocking(miscord_core::camera::cameras)
             .await
@@ -34,14 +34,14 @@ pub async fn cameras() -> Vec<CameraDevice> {
             .map(|c| CameraDevice { id: c.id, name: c.name })
             .collect()
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(not(any(target_os = "linux", windows)))]
     Vec::new()
 }
 
 /// Starts filming with the camera `id` (the first when `None`), in place of
 /// one filming already. On Android the app films; this does nothing.
 pub async fn start_camera(id: Option<String>) -> anyhow::Result<()> {
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", windows))]
     {
         // The old one goes first: it might be the same camera.
         let old = CAPTURING.lock().unwrap().take();
@@ -56,7 +56,7 @@ pub async fn start_camera(id: Option<String>) -> anyhow::Result<()> {
         let _ = id;
         Ok(())
     }
-    #[cfg(not(any(target_os = "linux", target_os = "android")))]
+    #[cfg(not(any(target_os = "linux", target_os = "android", windows)))]
     {
         let _ = id;
         anyhow::bail!("Cameras aren't available on this device yet")
@@ -66,7 +66,7 @@ pub async fn start_camera(id: Option<String>) -> anyhow::Result<()> {
 /// Stops filming.
 #[frb(sync)]
 pub fn stop_camera() {
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", windows))]
     {
         let old = CAPTURING.lock().unwrap().take();
         drop(old);

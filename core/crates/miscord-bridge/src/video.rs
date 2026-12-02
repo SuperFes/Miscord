@@ -3,7 +3,7 @@
 //! The platform's side makes the texture and a view for it here, then Dart
 //! says which video it shows ([crate::api::calls]). On Linux the texture
 //! pulls the newest frame through [miscord_video_view_frame] when told one
-//! is ready; on Android frames are drawn straight into the texture's
+//! is ready, as on Windows; on Android frames are drawn straight into the texture's
 //! `Surface`.
 
 use std::collections::HashMap;
@@ -115,9 +115,9 @@ impl View {
     }
 }
 
-/// Linux: a view for a texture that calls `ready(user_data)`, from any
+/// Linux and Windows: a view for a texture that calls `ready(user_data)`, from any
 /// thread, when a frame is waiting; it takes it with [miscord_video_view_frame].
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", windows))]
 #[unsafe(no_mangle)]
 pub extern "C" fn miscord_video_view_new(
     ready: extern "C" fn(*mut std::ffi::c_void),
@@ -137,12 +137,12 @@ pub extern "C" fn miscord_video_view_new(
     add(Box::new(move |_| ready.call()))
 }
 
-/// Linux: the newest frame of `view`, RGBA, valid until the next call or
+/// Linux and Windows: the newest frame of `view`, RGBA, valid until the next call or
 /// until the view is freed. False when there's been none yet.
 ///
 /// # Safety
 /// The out pointers must be valid to write.
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", windows))]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn miscord_video_view_frame(
     view: u64,
@@ -166,8 +166,8 @@ pub unsafe extern "C" fn miscord_video_view_frame(
     true
 }
 
-/// Linux: the texture is gone; nothing will call `ready` after this.
-#[cfg(target_os = "linux")]
+/// Linux and Windows: the texture is gone; nothing will call `ready` after this.
+#[cfg(any(target_os = "linux", windows))]
 #[unsafe(no_mangle)]
 pub extern "C" fn miscord_video_view_free(view: u64) {
     remove(view);

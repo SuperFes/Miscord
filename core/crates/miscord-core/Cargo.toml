@@ -47,6 +47,16 @@ libpulse-simple-binding = "2.29"
 v4l = "0.14"
 zune-jpeg = "0.5"
 
+# Microphones and speakers on Windows: WASAPI, through cpal.
+[target.'cfg(windows)'.dependencies]
+cpal = "0.16"
+# Cameras: Media Foundation.
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Media_MediaFoundation",
+    "Win32_System_Com",
+] }
+
 # Microphones and speakers on Android: AAudio, opened for voice calls
 # (echo cancellation, routing) from Android 9.
 [target.'cfg(target_os = "android")'.dependencies]

@@ -76,10 +76,13 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
   /// Android's microphone permission, refused.
   bool _micRefused = false;
 
-  bool get _supported => widget.supported ?? (Platform.isLinux || Platform.isAndroid);
+  bool get _supported => widget.supported ?? (Platform.isLinux || Platform.isAndroid || Platform.isWindows);
 
   /// Android routes the sound itself: nothing to pick.
-  bool get _pickDevices => widget.supported ?? Platform.isLinux;
+  bool get _pickDevices => widget.supported ?? (Platform.isLinux || Platform.isWindows);
+
+  /// Turning other apps down, through PulseAudio / PipeWire: Linux alone so far.
+  bool get _attenuates => widget.supported ?? Platform.isLinux;
 
   @override
   void initState() {
@@ -328,7 +331,7 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                       onChanged: (on) => _set(prefs.copyWith(autoGain: on)),
                     ),
                     // PulseAudio and PipeWire let other apps be turned down; phones duck for calls themselves.
-                    if (_pickDevices) ...[
+                    if (_attenuates) ...[
                       const SizedBox(height: 24),
                       _heading(context, 'Attenuation', small: true),
                       Text(
