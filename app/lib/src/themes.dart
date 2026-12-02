@@ -218,9 +218,10 @@ Color serverColor(Color server, MiscordColors theme) => harmonize(server, theme.
 /// its channel list, fading out, and yours coming in at the bottom, where
 /// you sit in the user panel.
 ///
-/// Two plain fades rather than one gradient through four stops: on some
-/// Linux GPUs that one jumped to its last colour an eighth of the way down,
-/// leaving a hard band under the server's colour.
+/// Each fade is drawn in two-colour pieces rather than one gradient through
+/// many stops: on some Linux GPUs a four-stop gradient jumped to its last
+/// colour an eighth of the way down, leaving a hard band under the server's
+/// colour.
 class FlairWash extends CustomPainter {
   const FlairWash(this.server, this.you);
 
@@ -229,25 +230,42 @@ class FlairWash extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    void fade(Rect rect, Color from, Color to) => canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [from, to],
-        ).createShader(rect),
-    );
-    fade(
-      Rect.fromLTWH(0, 0, size.width, size.height * 0.45),
-      server.withValues(alpha: 0.16),
-      server.withValues(alpha: 0),
-    );
-    fade(
-      Rect.fromLTRB(0, size.height * 0.6, size.width, size.height),
-      you.withValues(alpha: 0),
-      you.withValues(alpha: 0.14),
-    );
+    // Each fade eases out to nothing (smoothstep) rather than ramping
+    // linearly, which leaves a visible edge where the ramp stops. The curve
+    // is drawn as short two-colour pieces, as two stops render everywhere.
+    void fade(double top, double bottom, Color color, double alpha, {required bool down}) {
+      const pieces = 16;
+      double at(double t) {
+        final u = down ? 1 - t : t;
+        return alpha * u * u * (3 - 2 * u);
+      }
+
+      for (var i = 0; i < pieces; i++) {
+        final rect = Rect.fromLTRB(
+          0,
+          top + (bottom - top) * i / pieces,
+          size.width,
+          top + (bottom - top) * (i + 1) / pieces,
+        );
+        canvas.drawRect(
+          rect,
+          Paint()
+            // Unsmoothed, so neighbouring pieces meet without a seam.
+            ..isAntiAlias = false
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                color.withValues(alpha: at(i / pieces)),
+                color.withValues(alpha: at((i + 1) / pieces)),
+              ],
+            ).createShader(rect),
+        );
+      }
+    }
+
+    fade(0, size.height * 0.7, server, 0.16, down: true);
+    fade(size.height * 0.55, size.height, you, 0.14, down: false);
   }
 
   @override
