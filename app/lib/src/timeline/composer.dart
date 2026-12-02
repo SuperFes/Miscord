@@ -86,7 +86,20 @@ class Composer extends StatefulWidget {
   State<Composer> createState() => _ComposerState();
 }
 
-class _ComposerState extends State<Composer> {
+/// What shortcuts from outside the box do to it.
+abstract interface class ComposerHandle {
+  /// Focuses the box and types [text] where the cursor is.
+  void type(String text);
+
+  /// Opens the file picker to attach files.
+  void upload();
+}
+
+/// The box last focused, or the newest shown, for typing into from anywhere
+/// and Ctrl+Shift+U; null with none.
+final activeComposer = ValueNotifier<ComposerHandle?>(null);
+
+class _ComposerState extends State<Composer> implements ComposerHandle {
   final _text = SpellingController();
   final _focus = FocusNode();
   EventEntry? _lastEditing;
@@ -117,6 +130,8 @@ class _ComposerState extends State<Composer> {
     _c.addListener(_onControllerChange);
     _text.addListener(_onTextChange);
     _focus.addListener(_updateSuggestions);
+    _focus.addListener(_becomeActive);
+    activeComposer.value = this;
     stagedShares.addListener(_takeShare);
     _takeShare();
   }
@@ -156,6 +171,7 @@ class _ComposerState extends State<Composer> {
 
   @override
   void dispose() {
+    if (identical(activeComposer.value, this)) activeComposer.value = null;
     _slowTimer?.cancel();
     _c.removeListener(_onControllerChange);
     stagedShares.removeListener(_takeShare);
@@ -339,6 +355,22 @@ class _ComposerState extends State<Composer> {
       _text.text = text;
       widget.onError('$e');
     }
+  }
+
+  void _becomeActive() {
+    if (_focus.hasFocus) activeComposer.value = this;
+  }
+
+  @override
+  void type(String text) {
+    if (!mounted || !widget.canPost || widget.timedOutUntil != null) return;
+    _insert(text);
+  }
+
+  @override
+  void upload() {
+    if (!mounted || !widget.canPost || widget.timedOutUntil != null) return;
+    _pick();
   }
 
   Future<void> _pick() async {

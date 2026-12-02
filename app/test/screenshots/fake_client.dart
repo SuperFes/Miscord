@@ -1969,6 +1969,15 @@ class FakeClient implements MiscordClient {
   @override
   Future<void> dismissMention({required String eventId}) async => dismissed.add(eventId);
 
+  /// Rooms and servers marked read, in order.
+  final markedRead = <String>[];
+
+  @override
+  Future<void> markRead({required String roomId}) async => markedRead.add(roomId);
+
+  @override
+  Future<void> markServerRead({required String spaceId}) async => markedRead.add(spaceId);
+
   @override
   void dispose() {}
 

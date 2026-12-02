@@ -341,9 +341,13 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
       conversation for the server and channel list (it follows the finger),
       left from the list to go back, left in a conversation for the member
       list, which slides in from the right; Android's back goes to the list
-- [~] **Quick switcher** (Ctrl+K, and the Find box on Home): channels, DMs and
-      servers by name, initials, `#`/`@`/`*` to narrow, recent places first;
-      more keyboard shortcuts throughout to come
+- [x] **Quick switcher** (Ctrl+K, and the Find box on Home): channels, DMs and
+      servers by name, initials, `#`/`@`/`*` to narrow, recent places first
+- [x] **Keyboard shortcuts**, Discord's: Alt+↑/↓ through channels (Shift
+      for unread, Ctrl+Shift for mentions), Ctrl+Alt+↑/↓ through servers,
+      Escape marks a channel read (Shift+Escape its server), Ctrl+P pins,
+      Ctrl+Shift+U upload, Ctrl+Shift+M/D mute and deafen, typing anywhere
+      starts a message, and Ctrl+/ lists them all
 - [x] **Server banner** above the channel list, Armada-style
 - [ ] **Server look**
   - [x] Banner (in MSC4221's room banner event) and accent colour (which

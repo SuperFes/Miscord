@@ -910,7 +910,12 @@ class _RoomViewState extends State<RoomView> {
         final searchOpen = column && _searchOpen && thread == null && !threadsOpen && !pinsOpen;
         final membersOpen = column && _showMembers && thread == null && !threadsOpen && !pinsOpen && !searchOpen;
         return CallbackShortcuts(
-          bindings: {if (!widget._activity) const SingleActivator(LogicalKeyboardKey.keyF, control: true): _openSearch},
+          bindings: {
+            if (!widget._activity) ...{
+              const SingleActivator(LogicalKeyboardKey.keyF, control: true): _openSearch,
+              const SingleActivator(LogicalKeyboardKey.keyP, control: true): _togglePins,
+            },
+          },
           child: Container(
             color: c.chat,
             child: Column(
