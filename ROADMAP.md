@@ -685,7 +685,8 @@ Element Call's in the same rooms, encryption included.
       play it through a chosen output device, send the mic through RNNoise;
       Synapse + LiveKit + lk-jwt-service in Docker for the tests;
       `examples/voice.rs` to try it from a terminal
-  - [ ] Try it against a real Element Call
+  - [x] Tried against a real Element: Miscord joins Element's call and
+        Element joins Miscord's (2026-12-02)
   - [x] Microphone and speakers on Android
 - [x] **Voice channels** on MatrixRTC: joining (`m.call.member`, the
       server's LiveKit focus, a token from its JWT service, a delayed leave
