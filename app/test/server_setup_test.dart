@@ -347,6 +347,35 @@ void main() {
     expect(client.serverCalls, ['add !miscord @lena:example.org']);
   });
 
+  testWidgets('people are invited to a channel, with a link that lands in it', (tester) async {
+    final client = FakeClient()..inviteLink = 'https://matrix.to/#/!haven:example.org?via=example.org';
+    await _open(tester, client);
+    await tester.tap(find.text('ask-for-help'), buttons: kSecondaryButton);
+    await _settle(tester);
+    await tester.tap(find.text('Invite people'));
+    await _settle(tester);
+    expect(find.text('Invite friends to #ask-for-help'), findsOneWidget);
+    expect(find.text('OR SEND A LINK TO #ASK-FOR-HELP'), findsOneWidget);
+    expect(
+      find.text('https://matrix.to/#/!haven:example.org?via=example.org&com.miscord.channel=%21help'),
+      findsOneWidget,
+    );
+    await tester.enterText(_field, 'lena');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Invite'));
+    await tester.pump();
+    expect(find.text('Invited'), findsOneWidget);
+    expect(client.serverCalls, ['invite !haven !help @lena:example.org']);
+  });
+
+  testWidgets('without the power to invite, a channel offers no invites', (tester) async {
+    await _open(tester, _NoInvitesClient());
+    await tester.tap(find.text('ask-for-help'), buttons: kSecondaryButton);
+    await _settle(tester);
+    expect(find.text('Invite people'), findsNothing);
+  });
+
   testWidgets('public channels have no lock and no Add members', (tester) async {
     final client = FakeClient();
     await _open(tester, client);
@@ -354,6 +383,40 @@ void main() {
     await _settle(tester);
     expect(find.text('Add members'), findsNothing);
   });
+}
+
+/// Nerd Haven for a member who may not invite anyone.
+class _NoInvitesClient extends FakeClient {
+  @override
+  Stream<ServerList> watchServers() {
+    final haven = sampleServers.servers.first;
+    return Stream.value(
+      ServerList(
+        servers: [
+          Server(
+            spaceId: haven.spaceId,
+            name: haven.name,
+            avatarUrl: haven.avatarUrl,
+            channels: haven.channels,
+            categories: haven.categories,
+            unread: haven.unread,
+            muted: haven.muted,
+            canManage: false,
+            canInvite: false,
+            shareable: haven.shareable,
+            joinRequests: 0,
+            bannerUrl: haven.bannerUrl,
+            accentColor: haven.accentColor,
+          ),
+          ...sampleServers.servers.skip(1),
+        ],
+        orphans: sampleServers.orphans,
+        directMessages: sampleServers.directMessages,
+        closedDirectMessages: sampleServers.closedDirectMessages,
+        invites: sampleServers.invites,
+      ),
+    );
+  }
 }
 
 /// A 1×1 transparent PNG.

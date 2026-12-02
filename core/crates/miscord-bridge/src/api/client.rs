@@ -805,6 +805,18 @@ impl MiscordClient {
         Ok(on_runtime(async move { session.invite_to_server(&server_id, &user_ids).await }).await?)
     }
 
+    /// Invites people to a server's channel, and to the server when they
+    /// aren't in it; accepting either brings them into both.
+    pub async fn invite_to_channel(
+        &self,
+        server_id: String,
+        room_id: String,
+        user_ids: Vec<String>,
+    ) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.invite_to_channel(&server_id, &room_id, &user_ids).await }).await?)
+    }
+
     /// What a server's or channel's settings page shows.
     pub async fn room_settings(&self, room_id: String) -> anyhow::Result<RoomSettings> {
         let session = self.session.clone();
@@ -1030,6 +1042,13 @@ impl MiscordClient {
     pub async fn server_invite_link(&self, server_id: String) -> anyhow::Result<Option<String>> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.server_invite_link(&server_id).await }).await?)
+    }
+
+    /// The server's link, landing in one of its channels in Miscord; none
+    /// when the server is invite-only.
+    pub async fn channel_invite_link(&self, server_id: String, room_id: String) -> anyhow::Result<Option<String>> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.channel_invite_link(&server_id, &room_id).await }).await?)
     }
 
     /// Asks to join a server that takes knocks.

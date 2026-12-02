@@ -519,6 +519,25 @@ pub async fn invite_link(server: &Room) -> Result<Option<String>> {
     Ok(Some(server.matrix_to_permalink().await?.to_string()))
 }
 
+/// The query parameter naming the channel a server's link lands in.
+pub const CHANNEL_PARAM: &str = "com.miscord.channel";
+
+/// A server's link, `server_link`, landing in `channel`: a channel only the
+/// server's members may join can't be previewed or joined from its own
+/// link by anyone else, so it's the server's, which other clients open as
+/// is, with the channel for Miscord to open once in.
+pub fn channel_link(server_link: &str, channel: &str) -> String {
+    let encoded: String = channel
+        .bytes()
+        .map(|b| match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => (b as char).to_string(),
+            _ => format!("%{b:02X}"),
+        })
+        .collect();
+    let sep = if server_link.contains('?') { '&' } else { '?' };
+    format!("{server_link}{sep}{CHANNEL_PARAM}={encoded}")
+}
+
 /// The state event with what Matrix has no field for: a server's accent
 /// colour. Other clients ignore it. Older Miscords kept the banner here too.
 pub const LOOK_EVENT: &str = "com.miscord.server";
@@ -1143,6 +1162,18 @@ pub fn parse_address(input: &str) -> Result<(OwnedRoomOrAliasId, Vec<OwnedServer
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_channel_link_is_its_servers_with_the_channel() {
+        assert_eq!(
+            super::channel_link("https://matrix.to/#/!srv:hs.org?via=hs.org", "!chan:hs.org"),
+            "https://matrix.to/#/!srv:hs.org?via=hs.org&com.miscord.channel=%21chan%3Ahs.org"
+        );
+        assert_eq!(
+            super::channel_link("https://matrix.to/#/%23arcade:hs.org", "!c"),
+            "https://matrix.to/#/%23arcade:hs.org?com.miscord.channel=%21c"
+        );
+    }
+
     #[test]
     fn banners_come_from_the_proposal_then_older_miscords() {
         let content = |v: serde_json::Value| v.as_object().unwrap().clone();

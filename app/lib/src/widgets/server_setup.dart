@@ -23,6 +23,7 @@ class ServerActions {
     required this.editCategory,
     this.arrange,
     this.addMembers,
+    this.inviteToChannel,
     this.serverProfile,
     this.joinRequests,
     this.share,
@@ -56,6 +57,10 @@ class ServerActions {
 
   /// Adds people to the private channel or category [roomId], called [name].
   final void Function(Server server, String roomId, String name)? addMembers;
+
+  /// Invites people to [channel], landing them in it: to the server first,
+  /// for those not in it.
+  final void Function(Server server, Channel channel)? inviteToChannel;
 
   /// Edits how you look in the server.
   final void Function(Server server)? serverProfile;
@@ -634,6 +639,21 @@ Future<void> showAddMembersDialog(
   builder: (_) => InviteDialog(client: client, server: server, roomId: roomId, roomName: name),
 );
 
+/// Invites people to [channel] of [server], and to the server when they
+/// aren't in it, with a link that lands in the channel when the server has
+/// one.
+Future<void> showChannelInviteDialog(BuildContext context, MiscordClient client, Server server, Channel channel) =>
+    showDialog<void>(
+      context: context,
+      builder: (_) => InviteDialog(
+        client: client,
+        server: server,
+        roomId: channel.roomId,
+        roomName: channel.kind == ChannelKind.text ? '#${channel.name ?? 'channel'}' : channel.name ?? 'the channel',
+        channel: true,
+      ),
+    );
+
 /// Invites people to a room or group DM outside any server, [roomId],
 /// called [name], and offers its link when anyone may join with it.
 Future<void> showRoomInviteDialog(
@@ -653,8 +673,10 @@ class InviteDialog extends StatefulWidget {
     this.server,
     this.roomId,
     this.roomName,
+    this.channel = false,
     this.debounce = const Duration(milliseconds: 300),
-  }) : assert(server != null || roomId != null);
+  }) : assert(server != null || roomId != null),
+       assert(!channel || (server != null && roomId != null));
 
   final MiscordClient client;
 
@@ -666,6 +688,10 @@ class InviteDialog extends StatefulWidget {
   /// them to the server; or, without a server, a room to invite them to.
   final String? roomId;
   final String? roomName;
+
+  /// [roomId] is a channel of [server] to invite people to, rather than a
+  /// private one to add them to.
+  final bool channel;
   final Duration debounce;
 
   @override
@@ -679,12 +705,16 @@ class _InviteDialogState extends State<InviteDialog> with UserSearch {
   final _failed = <String, String>{};
 
   /// Adding people to a private channel or category, not inviting them.
-  bool get _adding => widget.server != null && widget.roomId != null;
+  bool get _adding => widget.server != null && widget.roomId != null && !widget.channel;
 
   /// Where an invite takes people: the server, or the room outside one.
   String get _target => widget.server?.spaceId ?? widget.roomId!;
 
-  late final Future<String?> _link = _adding ? Future.value() : widget.client.serverInviteLink(serverId: _target);
+  late final Future<String?> _link = _adding
+      ? Future.value()
+      : widget.channel
+      ? widget.client.channelInviteLink(serverId: _target, roomId: widget.roomId!)
+      : widget.client.serverInviteLink(serverId: _target);
   bool _copied = false;
 
   @override
@@ -701,6 +731,8 @@ class _InviteDialogState extends State<InviteDialog> with UserSearch {
     try {
       if (widget.server == null || _adding) {
         await widget.client.addMembers(roomId: widget.roomId!, userIds: [p.userId]);
+      } else if (widget.channel) {
+        await widget.client.inviteToChannel(serverId: _target, roomId: widget.roomId!, userIds: [p.userId]);
       } else {
         await widget.client.inviteToServer(serverId: _target, userIds: [p.userId]);
       }
@@ -769,7 +801,13 @@ class _InviteDialogState extends State<InviteDialog> with UserSearch {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  FieldLabel(widget.server == null ? 'Or send its link' : 'Or send a server invite link'),
+                  FieldLabel(
+                    widget.server == null
+                        ? 'Or send its link'
+                        : widget.channel
+                        ? 'Or send a link to $name'
+                        : 'Or send a server invite link',
+                  ),
                   Container(
                     padding: const EdgeInsets.only(left: 12),
                     decoration: ShapeDecoration(color: c.elevated, shape: context.shapes.field()),

@@ -159,16 +159,23 @@ List<FoundLink> findLinks(String text) {
   return found;
 }
 
+/// The query parameter naming the channel a server's link lands in, which
+/// other clients ignore, opening the server.
+const channelParam = 'com.miscord.channel';
+
 /// The matrix.to address for a user ID, room ID or alias, with an optional
-/// event and `via` servers.
-String matrixToUrl(String id, {String? eventId, List<String> via = const []}) {
+/// event and `via` servers, and for a server, the [channel] to land in.
+String matrixToUrl(String id, {String? eventId, List<String> via = const [], String? channel}) {
   String enc(String s) =>
       Uri.encodeComponent(s)
           .replaceAll('%40', '@')
           .replaceAll('%3A', ':')
           .replaceAll('%21', '!')
           .replaceAll('%24', r'$');
-  final query = via.map((s) => 'via=${Uri.encodeQueryComponent(s)}').join('&');
+  final query = [
+    for (final s in via) 'via=${Uri.encodeQueryComponent(s)}',
+    if (channel != null) '$channelParam=${Uri.encodeQueryComponent(channel)}',
+  ].join('&');
   return 'https://matrix.to/#/${enc(id)}${eventId == null ? '' : '/${enc(eventId)}'}${query.isEmpty ? '' : '?$query'}';
 }
 
@@ -217,7 +224,7 @@ enum MatrixKind { user, room, alias }
 
 /// A Matrix user, room or event, from a `matrix:` URI or a matrix.to link.
 class MatrixLink extends LinkTarget {
-  const MatrixLink(super.href, {required this.kind, required this.id, this.eventId, this.via = const []});
+  const MatrixLink(super.href, {required this.kind, required this.id, this.eventId, this.via = const [], this.channel});
 
   final MatrixKind kind;
 
@@ -228,8 +235,11 @@ class MatrixLink extends LinkTarget {
   final String? eventId;
   final List<String> via;
 
+  /// For a server's link, the channel to land in once in it.
+  final String? channel;
+
   /// The same place as a matrix.to link, which any browser can open.
-  String get matrixTo => matrixToUrl(id, eventId: eventId, via: via);
+  String get matrixTo => matrixToUrl(id, eventId: eventId, via: via, channel: channel);
 
   static MatrixKind? _kindOf(String id) => switch (id.isEmpty ? '' : id[0]) {
     '@' => MatrixKind.user,
@@ -255,6 +265,15 @@ class MatrixLink extends LinkTarget {
       if (pair.startsWith('via=') && pair.length > 4) _decode(pair.substring(4).replaceAll('+', ' ')),
   ];
 
+  static String? _channel(String query) {
+    for (final pair in query.split('&')) {
+      if (!pair.startsWith('$channelParam=')) continue;
+      final id = _decode(pair.substring(channelParam.length + 1));
+      if (id.startsWith('!') && _validId(id)) return id;
+    }
+    return null;
+  }
+
   /// Reads `https://matrix.to/#/<id>[/<event>][?via=…]` and
   /// `matrix:u/<user>`, `matrix:r/<alias>`, `matrix:roomid/<room>[/e/<event>][?via=…]`
   /// (with the older `user/`, `room/` and `event/` spellings). Anything
@@ -271,7 +290,7 @@ class MatrixLink extends LinkTarget {
       final kind = _kindOf(parts[0]);
       if (kind == null || !_validId(parts[0])) return null;
       final event = parts.length > 1 && parts[1].startsWith(r'$') ? parts[1] : null;
-      return MatrixLink(href, kind: kind, id: parts[0], eventId: event, via: _via(query));
+      return MatrixLink(href, kind: kind, id: parts[0], eventId: event, via: _via(query), channel: _channel(query));
     }
     if (lower.startsWith('matrix:')) {
       var rest = href.substring(7);
@@ -295,7 +314,14 @@ class MatrixLink extends LinkTarget {
         if (type != 'e' && type != 'event') return null;
         event = '\$${parts[3]}';
       }
-      return MatrixLink(href, kind: kind, id: '$sigil${parts[1]}', eventId: event, via: _via(query));
+      return MatrixLink(
+        href,
+        kind: kind,
+        id: '$sigil${parts[1]}',
+        eventId: event,
+        via: _via(query),
+        channel: _channel(query),
+      );
     }
     return null;
   }

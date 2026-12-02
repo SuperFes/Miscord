@@ -11,18 +11,21 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `eq`, `fmt`
 
 /// The cameras there are; on Android the app asks Camera2 instead.
-Future<List<CameraDevice>> cameras() => RustLib.instance.api.crateApiCameraCameras();
+Future<List<CameraDevice>> cameras() =>
+    RustLib.instance.api.crateApiCameraCameras();
 
 /// Starts filming with the camera `id` (the first when `None`), in place of
 /// one filming already. On Android the app films; this does nothing.
-Future<void> startCamera({String? id}) => RustLib.instance.api.crateApiCameraStartCamera(id: id);
+Future<void> startCamera({String? id}) =>
+    RustLib.instance.api.crateApiCameraStartCamera(id: id);
 
 /// Stops filming.
 void stopCamera() => RustLib.instance.api.crateApiCameraStopCamera();
 
 /// Shows our camera on `view`, as we see ourselves, replacing what it
 /// showed. `sizes` hears its frames' size whenever it changes.
-Stream<VideoSize> showCamera({required BigInt view}) => RustLib.instance.api.crateApiCameraShowCamera(view: view);
+Stream<VideoSize> showCamera({required BigInt view}) =>
+    RustLib.instance.api.crateApiCameraShowCamera(view: view);
 
 /// A camera to pick.
 class CameraDevice {
@@ -37,5 +40,8 @@ class CameraDevice {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is CameraDevice && runtimeType == other.runtimeType && id == other.id && name == other.name;
+      other is CameraDevice &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name;
 }

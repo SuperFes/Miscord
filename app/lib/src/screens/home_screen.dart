@@ -961,6 +961,9 @@ class _HomeScreenState extends State<HomeScreen> {
     switch (link.kind) {
       case MatrixKind.user:
         _showUser(link.id);
+      // A server's link landing in a channel, once we're in the server.
+      case _ when link.channel != null && _knows(link.channel!):
+        _openAt(link.channel!);
       case MatrixKind.room when _knows(link.id):
         _openAt(link.id, eventId: link.eventId);
       case _:
@@ -1017,8 +1020,10 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
     if (!mounted) return;
+    // A server's link may land in one of its channels.
+    final channel = room.space ? link.channel : null;
     if (_knows(room.roomId)) {
-      _openAt(room.roomId, eventId: link.eventId);
+      _openAt(channel != null && _knows(channel) ? channel : room.roomId, eventId: link.eventId);
       return;
     }
     final join = await showDialog<bool>(
@@ -1037,7 +1042,7 @@ class _HomeScreenState extends State<HomeScreen> {
       } else {
         await widget.client.joinRoom(room: link.id, via: link.via);
       }
-      _joining = (room: room.roomId, event: link.eventId);
+      _joining = channel != null ? (room: channel, event: null) : (room: room.roomId, event: link.eventId);
       _openJoined();
     } catch (e) {
       _toast('Couldn\'t join ${room.name ?? link.id}: $e');
@@ -1451,6 +1456,7 @@ class _HomeScreenState extends State<HomeScreen> {
     share: (server) => shareServer(context, widget.client, server),
     addMembers: (server, roomId, name) =>
         showAddMembersDialog(context, widget.client, server, roomId: roomId, name: name),
+    inviteToChannel: (server, channel) => showChannelInviteDialog(context, widget.client, server, channel),
     serverProfile: (server) async {
       await showServerProfileDialog(context, widget.client, server);
       if (mounted) setState(() => _membersVersion++);

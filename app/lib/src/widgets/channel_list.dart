@@ -321,6 +321,10 @@ class _ChannelListState extends State<ChannelList> {
               ? null
               : () => notify.linkPreviews!(ch.roomId, '#${ch.name ?? ch.roomId}'),
         ),
+      if (ch.joined && !ch.private && s.canInvite && actions?.inviteToChannel != null) ...[
+        if (notify != null) menuDivider(context),
+        menuItem(context, 'Invite people', Icons.person_add_alt_1_rounded, () => actions!.inviteToChannel!(s, ch)),
+      ],
       if (deletable) ...[
         if (notify != null && ch.joined) menuDivider(context),
         if (ch.joined)

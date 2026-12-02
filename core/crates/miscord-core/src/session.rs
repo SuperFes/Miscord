@@ -462,6 +462,75 @@ fn signature(server: &crate::model::spaces::Server) -> Vec<String> {
 /// Joins a channel or category we were added to; a category's channels
 /// that its members join come along. Whether it's a category is for the
 /// caller to say: a room just joined doesn't know its type until it syncs.
+/// Whether `user` is in `room` or invited to it, asking the homeserver
+/// when the members haven't been loaded.
+async fn in_or_invited(room: &matrix_sdk::Room, user: &matrix_sdk::ruma::UserId) -> bool {
+    use matrix_sdk::ruma::events::room::member::MembershipState;
+    let member = match room.get_member_no_sync(user).await {
+        Ok(Some(m)) => Some(m),
+        _ => room.get_member(user).await.ok().flatten(),
+    };
+    member.is_some_and(|m| matches!(m.membership(), MembershipState::Join | MembershipState::Invite))
+}
+
+/// The rooms a restricted join rule lets the members of in.
+fn allowed_rooms(rule: Option<&matrix_sdk::ruma::room::JoinRuleSummary>) -> Vec<matrix_sdk::ruma::OwnedRoomId> {
+    use matrix_sdk::ruma::room::JoinRuleSummary;
+    match rule {
+        Some(JoinRuleSummary::Restricted(r) | JoinRuleSummary::KnockRestricted(r)) => r.allowed_room_ids.clone(),
+        _ => Vec::new(),
+    }
+}
+
+/// A joined room's parents (`m.space.parent`) and the rooms its join rule
+/// lets in, fresh from the homeserver: sync may not have brought a room
+/// just joined yet. With the servers to reach each through.
+async fn parents(
+    client: &Client,
+    room_id: &matrix_sdk::ruma::RoomId,
+) -> Result<Vec<(matrix_sdk::ruma::OwnedRoomId, Vec<OwnedServerName>)>> {
+    use matrix_sdk::ruma::api::client::state::get_state_events;
+    let state = client.send(get_state_events::v3::Request::new(room_id.to_owned())).await?.room_state;
+    let mut found: Vec<(matrix_sdk::ruma::OwnedRoomId, Vec<OwnedServerName>)> = Vec::new();
+    for event in state {
+        let Ok(Some(kind)) = event.get_field::<String>("type") else { continue };
+        match kind.as_str() {
+            "m.space.parent" => {
+                let Ok(Some(key)) = event.get_field::<String>("state_key") else { continue };
+                let Ok(id) = matrix_sdk::ruma::OwnedRoomId::try_from(key) else { continue };
+                #[derive(Deserialize)]
+                struct Parent {
+                    #[serde(default)]
+                    via: Vec<OwnedServerName>,
+                }
+                let via = event.get_field::<Parent>("content").ok().flatten().map(|p| p.via).unwrap_or_default();
+                if !found.iter().any(|(f, _)| *f == id) {
+                    found.push((id, via));
+                }
+            }
+            "m.room.join_rules" => {
+                #[derive(Deserialize)]
+                struct Allow {
+                    room_id: Option<matrix_sdk::ruma::OwnedRoomId>,
+                }
+                #[derive(Deserialize)]
+                struct Rules {
+                    #[serde(default)]
+                    allow: Vec<Allow>,
+                }
+                let rules = event.get_field::<Rules>("content").ok().flatten();
+                for id in rules.into_iter().flat_map(|r| r.allow).filter_map(|a| a.room_id) {
+                    if !found.iter().any(|(f, _)| *f == id) {
+                        found.push((id, Vec::new()));
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(found)
+}
+
 pub(crate) async fn let_in(client: &Client, room_id: &str, category: bool) -> Result<()> {
     let room_id = matrix_sdk::ruma::OwnedRoomId::try_from(room_id)?;
     client.join_room_by_id(&room_id).await?;
@@ -2360,6 +2429,25 @@ impl Session {
         Ok(())
     }
 
+    /// Invites people to one of a server's channels, landing them in it:
+    /// whoever isn't in the server yet is invited to it too, and accepting
+    /// either invite brings them into both (see [`Session::accept_invite`],
+    /// and [`Session::let_in`] for a channel of a server joined first).
+    pub async fn invite_to_channel(&self, server_id: &str, room_id: &str, users: &[String]) -> Result<()> {
+        let server = self.joined_room(server_id)?;
+        let channel = self.joined_room(room_id)?;
+        for user in users {
+            let user = OwnedUserId::try_from(user.as_str())?;
+            if !in_or_invited(&server, &user).await {
+                server.invite_user_by_id(&user).await?;
+            }
+            if !in_or_invited(&channel, &user).await {
+                channel.invite_user_by_id(&user).await?;
+            }
+        }
+        Ok(())
+    }
+
     /// What a server's or channel's settings page shows.
     pub async fn room_settings(&self, room_id: &str) -> Result<crate::servers::RoomSettings> {
         let room = self.joined_room(room_id)?;
@@ -2634,6 +2722,14 @@ impl Session {
         crate::servers::invite_link(&self.joined_room(server_id)?).await
     }
 
+    /// A link that lands anyone who may join the server in one of its
+    /// channels, as a Discord channel invite does; see
+    /// [`crate::servers::channel_link`].
+    pub async fn channel_invite_link(&self, server_id: &str, room_id: &str) -> Result<Option<String>> {
+        let link = crate::servers::invite_link(&self.joined_room(server_id)?).await?;
+        Ok(link.map(|l| crate::servers::channel_link(&l, room_id)))
+    }
+
     /// Asks to join a server that takes knocks; its admins let us in.
     pub async fn knock(&self, space: &str, via: &[String]) -> Result<()> {
         let (id, mut servers) = crate::servers::parse_address(space)?;
@@ -2680,9 +2776,49 @@ impl Session {
         }
         if space {
             self.join_suggested(room_id).await?;
+        } else if !direct {
+            // Invited to a channel along with its server: into the server too.
+            match self.servers_above(room.room_id()).await {
+                Ok(above) => {
+                    let invited = |id: &matrix_sdk::ruma::OwnedRoomId| {
+                        self.client.get_room(id).filter(|r| r.state() == matrix_sdk::RoomState::Invited)
+                    };
+                    if let Some(server) = above.iter().find_map(|(id, _)| invited(id)) {
+                        server.join().await?;
+                        self.join_suggested(server.room_id().as_str()).await?;
+                    }
+                }
+                Err(e) => warn!(%room_id, "couldn't look for its server: {e}"),
+            }
         }
         self.refresh_servers().await;
         Ok(())
+    }
+
+    /// The spaces a room is in, or lets in the members of, and theirs in
+    /// turn: a channel's category, then its server. Nearest first.
+    async fn servers_above(
+        &self,
+        room_id: &matrix_sdk::ruma::RoomId,
+    ) -> Result<Vec<(matrix_sdk::ruma::OwnedRoomId, Vec<OwnedServerName>)>> {
+        let mut found = parents(&self.client, room_id).await?;
+        // A category we're not in tells who it lets in through its preview.
+        let mut i = 0;
+        while i < found.len() && found.len() < 8 {
+            let (id, via) = found[i].clone();
+            i += 1;
+            let joined = self.client.get_room(&id).is_some_and(|r| r.state() == matrix_sdk::RoomState::Joined);
+            if joined || i > 4 {
+                continue;
+            }
+            let Ok(preview) = self.client.get_room_preview(<&matrix_sdk::ruma::RoomOrAliasId>::from(&*id), via.clone()).await else { continue };
+            for above in allowed_rooms(preview.join_rule.as_ref()) {
+                if !found.iter().any(|(f, _)| *f == above) {
+                    found.push((above, via.clone()));
+                }
+            }
+        }
+        Ok(found)
     }
 
     /// Decline an invite; with `block`, also ignore whoever sent it, so

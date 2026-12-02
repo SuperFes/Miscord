@@ -1758,6 +1758,51 @@ async fn private_channels_and_categories_are_for_people_added() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn inviting_to_a_channel_brings_people_into_its_server_too() {
+    use miscord_core::servers::{Access, ChannelKind};
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "host").await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let server_id = session.create_server("Arcade", None, Access::Link, false).await.unwrap();
+    let lobby = session.create_channel(&server_id, None, "lobby", ChannelKind::Text, false).await.unwrap();
+    let games = session.create_category(&server_id, "Games", false).await.unwrap();
+    let chess = session.create_channel(&server_id, Some(&games), "chess", ChannelKind::Text, false).await.unwrap();
+    let server = |list: &ServerList| list.servers.iter().find(|s| s.space_id == server_id).cloned();
+    let joined = |list: &ServerList, id: &str| server(list).is_some_and(|s| s.all_channels().any(|c| c.room_id == id && c.joined));
+
+    // Accepting the channel's invite first: into the server, and the channel.
+    let first = register(&hs, "first").await;
+    let first_id = first.user_id().unwrap().to_string();
+    let a = start(&hs, &localpart(&first), &scratch_dir(), true).await;
+    session.invite_to_channel(&server_id, &chess, std::slice::from_ref(&first_id)).await.unwrap();
+    wait_for(&a, "both invites", |list| {
+        list.invites.iter().any(|i| i.room_id == server_id) && list.invites.iter().any(|i| i.room_id == chess)
+    })
+    .await;
+    a.accept_invite(&chess).await.unwrap();
+    wait_for(&a, "the server, with the channel joined", |list| joined(list, &chess)).await;
+    wait_for(&a, "no invites left", |list| list.invites.is_empty()).await;
+    // Inviting someone already there is nothing to do.
+    session.invite_to_channel(&server_id, &chess, std::slice::from_ref(&first_id)).await.unwrap();
+
+    // Accepting the server's first: the channel's follows by itself.
+    let second = register(&hs, "second").await;
+    let b = start(&hs, &localpart(&second), &scratch_dir(), true).await;
+    session.invite_to_channel(&server_id, &lobby, &[second.user_id().unwrap().to_string()]).await.unwrap();
+    wait_for(&b, "both invites", |list| {
+        list.invites.iter().any(|i| i.room_id == server_id) && list.invites.iter().any(|i| i.room_id == lobby)
+    })
+    .await;
+    b.accept_invite(&server_id).await.unwrap();
+    wait_for(&b, "the channel they were invited to", |list| joined(list, &lobby)).await;
+    wait_for(&b, "no invites left", |list| list.invites.is_empty()).await;
+
+    // A channel's link is its server's, naming the channel.
+    let link = session.channel_invite_link(&server_id, &chess).await.unwrap().unwrap();
+    assert!(link.contains(&format!("com.miscord.channel={}", chess.replace('!', "%21").replace(':', "%3A"))));
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn roles_open_private_channels_and_give_power() {
     use miscord_core::model::roles::Permissions;
     use miscord_core::servers::{Access, ChannelKind};

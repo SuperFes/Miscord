@@ -1672,6 +1672,17 @@ class FakeClient implements MiscordClient {
   @override
   Future<String?> serverInviteLink({required String serverId}) async => inviteLink;
 
+  @override
+  Future<void> inviteToChannel({
+    required String serverId,
+    required String roomId,
+    required List<String> userIds,
+  }) async => serverCalls.add('invite $serverId $roomId ${userIds.join(',')}');
+
+  @override
+  Future<String?> channelInviteLink({required String serverId, required String roomId}) async =>
+      inviteLink == null ? null : '$inviteLink&com.miscord.channel=${Uri.encodeQueryComponent(roomId)}';
+
   /// What settings pages load; Nerd Haven by default, ours to change.
   RoomSettings roomSettingsValue = const RoomSettings(
     name: 'Nerd Haven',

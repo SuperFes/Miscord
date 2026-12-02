@@ -110,6 +110,12 @@ void main() {
       expect(MatrixLink.parse('https://matrix.to/#/@mira:example.org')!.kind, MatrixKind.user);
       expect(MatrixLink.parse('https://matrix.to/#/!room:example.org')!.kind, MatrixKind.room);
       expect(MatrixLink.parse('https://matrix.to/#/!hash_without_server?via=a.org')!.id, '!hash_without_server');
+      // A server's link landing in one of its channels, as Miscord makes them.
+      final landing = MatrixLink.parse('https://matrix.to/#/!srv:a.org?via=a.org&com.miscord.channel=%21chan%3Aa.org')!;
+      expect((landing.id, landing.channel), ('!srv:a.org', '!chan:a.org'));
+      expect(landing.via, ['a.org']);
+      expect(MatrixLink.parse(landing.matrixTo)!.channel, '!chan:a.org');
+      expect(MatrixLink.parse('https://matrix.to/#/!srv:a.org?com.miscord.channel=%40someone')!.channel, isNull);
       expect(MatrixLink.parse('matrix:roomid/hash_without_server')!.id, '!hash_without_server');
       expect(MatrixLink.parse('https://matrix.to/#/@nocolon'), isNull);
       expect(MatrixLink.parse('https://matrix.to/'), isNull);
