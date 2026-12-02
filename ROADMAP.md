@@ -586,6 +586,10 @@ gets as close as it can and says what's different.
         countdown in the message box), announcement channels (a switch for
         @everyone's posting override) and role permissions; privacy was
         already there. Where someone may not post, the message box says so
+  - [x] Leave a channel from its menu (and a room under Other rooms): one
+        anyone can join stays listed to join again and goes at once;
+        a private one, or a room that would vanish, asks first; its call
+        is left too
 - [x] **Roles and permissions**
   - [x] Create, rename, colour, reorder (drag) and delete roles from server
         settings; @everyone's permissions; give and take roles. Roles live

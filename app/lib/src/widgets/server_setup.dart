@@ -24,6 +24,7 @@ class ServerActions {
     this.arrange,
     this.addMembers,
     this.inviteToChannel,
+    this.leaveChannel,
     this.serverProfile,
     this.joinRequests,
     this.share,
@@ -65,6 +66,9 @@ class ServerActions {
   /// Invites people to [channel], landing them in it: to the server first,
   /// for those not in it.
   final void Function(Server server, Channel channel)? inviteToChannel;
+
+  /// Leaves [channel], which stays listed to join again (unless private).
+  final void Function(Server server, Channel channel)? leaveChannel;
 
   /// Edits how you look in the server.
   final void Function(Server server)? serverProfile;

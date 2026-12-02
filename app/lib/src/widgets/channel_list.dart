@@ -357,6 +357,10 @@ class _ChannelListState extends State<ChannelList> {
         if (notify != null) menuDivider(context),
         menuItem(context, 'Invite people', Icons.person_add_alt_1_rounded, () => actions!.inviteToChannel!(s, ch)),
       ],
+      if (ch.joined && actions?.leaveChannel != null) ...[
+        if (notify != null) menuDivider(context),
+        menuItem(context, 'Leave channel', Icons.logout_rounded, () => actions!.leaveChannel!(s, ch), danger: true),
+      ],
       if (deletable) ...[
         if (notify != null && ch.joined) menuDivider(context),
         if (ch.joined)

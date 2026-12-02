@@ -4828,6 +4828,36 @@ async fn channels_are_listed_with_symbols_and_joined_as_set() {
     .await;
 }
 
+/// Leaving one channel of a server keeps the server, and the channel stays
+/// listed, not joined, to join again.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_channel_left_stays_listed_to_join_again() {
+    use miscord_core::servers::{Access, ChannelKind};
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "packkeeper").await;
+    let guest = register(&hs, "packleaver").await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let second = start(&hs, &localpart(&guest), &scratch_dir(), true).await;
+    let server_id = session.create_server("Stickers", None, Access::Link, true).await.unwrap();
+    let category = session.servers().borrow().servers.iter().find(|s| s.space_id == server_id).unwrap().categories[0]
+        .space_id
+        .clone();
+    let stickers =
+        session.create_channel(&server_id, Some(&category), "stickers", ChannelKind::Text, false).await.unwrap();
+    let channel = |list: &ServerList, id: &str| {
+        list.servers.iter().find(|s| s.space_id == server_id).and_then(|s| s.all_channels().find(|c| c.room_id == id).cloned())
+    };
+    let link = session.server_invite_link(&server_id).await.unwrap().unwrap();
+    second.join_server(&link, &[]).await.unwrap();
+    wait_for(&second, "the stickers channel joined", |list| channel(list, &stickers).is_some_and(|c| c.joined)).await;
+
+    second.leave_room(&stickers).await.unwrap();
+    wait_for(&second, "the stickers channel listed, not joined, in the server still", |list| {
+        channel(list, &stickers).is_some_and(|c| !c.joined)
+    })
+    .await;
+}
+
 /// A channel only one role may post in: @everyone is denied sending there
 /// and the role allowed, which its power levels follow; taking the
 /// overrides away opens it again.

@@ -837,6 +837,33 @@ class _HomeScreenState extends State<HomeScreen> {
     },
   );
 
+  /// Leaves a channel or room, and its call if we're in it. One that stays
+  /// [listed] to join again goes at once; otherwise we ask first, since
+  /// coming back takes an invite.
+  Future<void> _leaveRoom(String roomId, String name, {required bool listed, bool channel = true}) async {
+    if (!listed) {
+      final sure = await confirmDanger(
+        context,
+        title: 'Leave $name',
+        body: channel
+            ? 'Are you sure you want to leave $name? It\'s private, so you\'ll need to be added again to come back.'
+            : 'Are you sure you want to leave $name? It goes from your list, and unless anyone can join it, '
+                  'you\'ll need a new invite to come back.',
+        action: channel ? 'Leave channel' : 'Leave room',
+      );
+      if (!sure || !mounted) return;
+    }
+    if (_voice.roomId == roomId) await _voice.leave();
+    try {
+      await widget.client.leaveRoom(roomId: roomId);
+    } catch (e) {
+      _toast('Couldn\'t leave: $e');
+      return;
+    }
+    _leaveIfOpen(roomId);
+    if (listed) _toast('Left $name. It\'s still in the list to join again.');
+  }
+
   /// Shuts the conversation pane if [roomId] is what's in it.
   void _leaveIfOpen(String roomId) {
     if (!mounted || _room?.roomId != roomId) return;
@@ -1701,6 +1728,11 @@ class _HomeScreenState extends State<HomeScreen> {
     addMembers: (server, roomId, name) =>
         showAddMembersDialog(context, widget.client, server, roomId: roomId, name: name),
     inviteToChannel: (server, channel) => showChannelInviteDialog(context, widget.client, server, channel),
+    leaveChannel: (server, channel) => _leaveRoom(
+      channel.roomId,
+      channel.kind == ChannelKind.text ? '#${channel.name ?? 'channel'}' : channel.name ?? 'the channel',
+      listed: !channel.private,
+    ),
     serverProfile: (server) async {
       await showServerProfileDialog(context, widget.client, server);
       if (mounted) setState(() => _membersVersion++);
@@ -2198,6 +2230,7 @@ class _HomeScreenState extends State<HomeScreen> {
       onFind: _quickSwitcher,
       notify: _notify,
       dmActions: _dmActions,
+      onLeaveRoom: (room) => _leaveRoom(room.roomId, room.name ?? 'this room', listed: false, channel: false),
       onAddPeople: (room) =>
           showRoomInviteDialog(context, widget.client, roomId: room.roomId, name: room.name ?? room.roomId),
     );

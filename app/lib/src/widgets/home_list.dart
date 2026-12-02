@@ -31,6 +31,7 @@ class HomeList extends StatelessWidget {
     this.onFind,
     this.dmActions,
     this.onAddPeople,
+    this.onLeaveRoom,
   });
 
   final ServerList list;
@@ -61,6 +62,9 @@ class HomeList extends StatelessWidget {
 
   /// Invites people to a room or group DM; not offered without it.
   final ValueChanged<RoomSummary>? onAddPeople;
+
+  /// Leaves one of the other rooms; not offered without it.
+  final ValueChanged<RoomSummary>? onLeaveRoom;
 
   @override
   Widget build(BuildContext context) {
@@ -183,6 +187,22 @@ class HomeList extends StatelessWidget {
       onLinkPreviews: notify.linkPreviews == null ? null : () => notify.linkPreviews!(r.roomId, r.name ?? r.roomId),
     ),
     if (dmActions case final actions? when noun == 'conversation') ...dmMenuItems(context, r, actions),
+    if (onLeaveRoom case final leave? when noun == 'room') ...[
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Divider(height: 1, color: context.colors.border),
+      ),
+      MenuItemButton(
+        onPressed: () => leave(r),
+        leadingIcon: const SizedBox(width: 18),
+        trailingIcon: Icon(Icons.logout_rounded, size: 18, color: context.colors.mention),
+        style: MenuItemButton.styleFrom(minimumSize: const Size(220, 36)),
+        child: Text(
+          'Leave room',
+          style: TextStyle(color: context.colors.mention, fontWeight: FontWeight.w500),
+        ),
+      ),
+    ],
   ]);
 }
 

@@ -170,6 +170,26 @@ void main() {
     expect(client.serverCalls, ['category !haven Events']);
   });
 
+  testWidgets('a channel can be left: at once when it stays listed, asking first when it\'s private', (tester) async {
+    final client = FakeClient();
+    await _open(tester, client);
+    await tester.tap(find.text('showcase'), buttons: kSecondaryButton);
+    await _settle(tester);
+    await tester.tap(find.text('Leave channel'));
+    await _settle(tester);
+    expect(client.dmCalls, ['leave !showcase']);
+    expect(find.textContaining('Left #showcase'), findsOneWidget);
+
+    await tester.tap(find.text('miscord-dev'), buttons: kSecondaryButton);
+    await _settle(tester);
+    await tester.tap(find.text('Leave channel'));
+    await _settle(tester);
+    expect(find.textContaining('you\'ll need to be added again'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Leave channel'));
+    await _settle(tester);
+    expect(client.dmCalls, ['leave !showcase', 'leave !miscord']);
+  });
+
   testWidgets('deleting a channel or category asks first', (tester) async {
     final client = FakeClient();
     await _open(tester, client);
