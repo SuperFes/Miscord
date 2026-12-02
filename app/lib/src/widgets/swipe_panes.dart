@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../timeline/swipe_to_reply.dart' show LongSwipeLeft;
+
 /// Something that happens, for widgets that listen for it: a swipe asking
 /// for the member list.
 class Pulse extends ChangeNotifier {
@@ -17,7 +19,8 @@ const _sidePanelSwipe = 0.2;
 /// and channel list. Swipe right to slide it away to the list, left from the
 /// list to bring it back; it follows the finger. A swipe left in the
 /// conversation calls [onSwipeLeft] (the member list), unless it starts on
-/// a message, which takes it to reply (see SwipeToReply). Both sides keep
+/// a message, where a short one replies and only a long one gets there (see
+/// SwipeToReply). Both sides keep
 /// their state while hidden.
 class SwipePanes extends StatefulWidget {
   const SwipePanes({
@@ -146,7 +149,10 @@ class _SwipePanesState extends State<SwipePanes> with SingleTickerProviderStateM
                               if (t < 1) BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 12),
                             ],
                           ),
-                          child: Focus(focusNode: _chatFocus, child: chat),
+                          child: Focus(
+                            focusNode: _chatFocus,
+                            child: LongSwipeLeft(onSwipe: widget.onSwipeLeft, child: chat),
+                          ),
                         ),
                       ),
                     ),

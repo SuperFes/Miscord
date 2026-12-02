@@ -10,6 +10,7 @@ void main() {
   ) async {
     var replies = 0;
     var panes = 0.0;
+    var members = 0;
     await tester.pumpWidget(
       MaterialApp(
         theme: buildTheme(Brightness.dark),
@@ -17,10 +18,13 @@ void main() {
           // The phone's panes, which take horizontal swipes too.
           body: GestureDetector(
             onHorizontalDragUpdate: (d) => panes += d.primaryDelta ?? 0,
-            child: Center(
-              child: SwipeToReply(
-                onReply: () => replies++,
-                child: const SizedBox(width: 400, height: 60, child: Text('hello there')),
+            child: LongSwipeLeft(
+              onSwipe: () => members++,
+              child: Center(
+                child: SwipeToReply(
+                  onReply: () => replies++,
+                  child: const SizedBox(width: 400, height: 60, child: Text('hello there')),
+                ),
               ),
             ),
           ),
@@ -48,6 +52,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(replies, 1);
     expect(panes, greaterThan(100), reason: 'a swipe right is the panes\'');
+
+    // A long one is for the member list, as anywhere else.
+    await tester.drag(find.text('hello there'), const Offset(-250, 0));
+    await tester.pumpAndSettle();
+    expect((replies, members), (1, 1));
 
     panes = 0;
     await tester.drag(find.text('hello there'), const Offset(-200, 0), kind: PointerDeviceKind.mouse);
