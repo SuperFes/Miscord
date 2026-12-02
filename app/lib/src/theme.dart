@@ -1,3 +1,5 @@
+import 'emoji_style.dart';
+
 import 'dart:ui' show lerpDouble;
 
 import 'package:material_ui/material_ui.dart';
@@ -414,11 +416,6 @@ extension MiscordTheme on BuildContext {
 
   MiscordShapes get shapes => Theme.of(this).extension<MiscordShapes>() ?? const MiscordShapes(ShapeStyle.rounded);
 }
-
-/// The colour emoji fonts, Linux's and Android's, Windows' and Apple's:
-/// named, or Windows draws some emoji (❤️) from a plain symbol font, in one
-/// colour.
-const emojiFonts = ['Noto Color Emoji', 'Segoe UI Emoji', 'Apple Color Emoji'];
 
 ThemeData buildTheme(Brightness brightness, {ShapeStyle shape = ShapeStyle.rounded, MiscordColors? colors}) {
   final shapes = MiscordShapes(shape);

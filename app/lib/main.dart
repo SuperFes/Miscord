@@ -10,6 +10,7 @@ import 'src/appearance_sync.dart';
 import 'src/desktop_theme.dart';
 import 'src/dirs.dart';
 import 'src/emoji_font.dart';
+import 'src/emoji_style.dart';
 import 'src/background.dart';
 import 'src/last_place.dart';
 import 'src/media.dart';
@@ -46,6 +47,7 @@ Future<void> main(List<String> args) async {
   unawaited(clearMediaFiles());
   unawaited(loadSpelling());
   unawaited(loadAndroidEmojiFont());
+  unawaited(loadEmojiStyle());
   unawaited(loadGifSettings());
   unawaited(loadCodeCardSettings());
   unawaited(loadOpenFolders());
@@ -67,7 +69,8 @@ class MiscordApp extends StatelessWidget {
   Widget build(BuildContext context) => AppearanceScope(
     appearance: appearance,
     child: ListenableBuilder(
-      listenable: appearance,
+      // A new emoji style is a new font fallback, in the theme.
+      listenable: Listenable.merge([appearance, emojiStyleFamily]),
       builder: (context, _) {
         final themes = appearance.build();
         return MaterialApp(

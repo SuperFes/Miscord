@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'emoji_style.dart';
 import 'theme.dart';
 import 'updates.dart';
 import 'whats_new.dart';
@@ -84,6 +85,10 @@ void registerLicenses() {
     yield LicenseEntryWithLineBreaks(['Miscord'], await rootBundle.loadString('assets/licenses/miscord.txt'));
     yield LicenseEntryWithLineBreaks(['Inter (font)'], await rootBundle.loadString('assets/fonts/Inter-LICENSE.txt'));
     yield LicenseEntryWithLineBreaks(['emojibase-data'], await rootBundle.loadString('assets/licenses/emojibase.txt'));
+    // The emoji styles there are to download.
+    for (final style in EmojiStyle.values) {
+      if (style.credit case final credit?) yield LicenseEntryWithLineBreaks(['${style.label} emoji'], credit);
+    }
     final rust = jsonDecode(await rootBundle.loadString('assets/licenses/rust.json')) as List<Object?>;
     for (final entry in rust.cast<Map<String, Object?>>()) {
       final crates = (entry['crates']! as List<Object?>).cast<String>();

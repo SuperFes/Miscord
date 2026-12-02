@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +8,7 @@ import '../emoji.dart';
 import '../media.dart';
 import '../recent_emoji.dart';
 import '../rust/api/timeline_types.dart';
+import '../emoji_style.dart';
 import '../theme.dart';
 
 /// The picker's sections for Unicode's groups, in order, with their icons.
@@ -576,14 +578,27 @@ class EmojiGlyph extends LeafRenderObjectWidget {
 
   static final _cache = <(String, double), TextPainter>{};
 
-  // No font family: emoji come from the system's emoji font either way.
-  static TextPainter _layout(String emoji, double size) => _cache[(emoji, size)] ??= TextPainter(
-    text: TextSpan(
-      text: emoji,
-      style: TextStyle(fontSize: size, height: 1.2, fontFamilyFallback: emojiFonts),
-    ),
-    textDirection: TextDirection.ltr,
-  )..layout();
+  /// The fonts [_cache] was laid out with: a new emoji style lays out again.
+  static List<String> _cachedFonts = const [];
+
+  // No font family: emoji come from the emoji fonts either way.
+  static TextPainter _layout(String emoji, double size) {
+    final fonts = emojiFonts;
+    if (!listEquals(fonts, _cachedFonts)) {
+      for (final painter in _cache.values) {
+        painter.dispose();
+      }
+      _cache.clear();
+      _cachedFonts = fonts;
+    }
+    return _cache[(emoji, size)] ??= TextPainter(
+      text: TextSpan(
+        text: emoji,
+        style: TextStyle(fontSize: size, height: 1.2, fontFamilyFallback: emojiFonts),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+  }
 
   /// Lays out the picker's emoji a few after each frame, in its order, so
   /// even the first scroll through it is quick. Takes a few seconds, early on.

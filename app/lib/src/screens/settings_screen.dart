@@ -12,6 +12,7 @@ import '../app_icon.dart';
 import '../upload_settings.dart';
 import '../appearance.dart';
 import '../dirs.dart';
+import '../emoji_style.dart';
 import '../incoming.dart';
 import '../timeline/uploads.dart' show PendingUpload;
 import '../themes.dart';
@@ -893,6 +894,8 @@ class _AppearanceSectionState extends State<AppearanceSection> {
               ),
           ],
         ),
+        const SizedBox(height: 16),
+        const EmojiStyleSetting(),
         const SizedBox(height: 12),
         _SliderSetting(
           label: 'Chat text size',
@@ -1812,3 +1815,94 @@ String distributorName(String package) => switch (package) {
   'org.unifiedpush.distributor.sunup' => 'Sunup',
   _ => package.split('.').last,
 };
+
+/// Appearance → Emoji: the device's own, or a set downloaded when picked.
+/// Says so when the device's own aren't in colour.
+class EmojiStyleSetting extends StatefulWidget {
+  const EmojiStyleSetting({super.key});
+
+  @override
+  State<EmojiStyleSetting> createState() => _EmojiStyleSettingState();
+}
+
+class _EmojiStyleSettingState extends State<EmojiStyleSetting> {
+  /// Whether the device's own emoji come out in colour; null until known.
+  bool? _systemInColour;
+
+  @override
+  void initState() {
+    super.initState();
+    if (emojiStyle.value == EmojiStyle.system) _check();
+  }
+
+  Future<void> _check() async {
+    try {
+      final colour = await emojiInColour();
+      if (mounted) setState(() => _systemInColour = colour);
+    } catch (e) {
+      debugPrint('emoji colour: $e');
+    }
+  }
+
+  Future<void> _pick(EmojiStyle style) async {
+    try {
+      await setEmojiStyle(style);
+      if (style == EmojiStyle.system) await _check();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t get those emoji: $e')));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return ListenableBuilder(
+      listenable: Listenable.merge([emojiStyle, emojiDownload]),
+      builder: (context, _) {
+        final picked = emojiStyle.value;
+        final progress = emojiDownload.value;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Emoji',
+              style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              'How emoji look to you. Others see their own choice. Sets other than your device\'s are downloaded '
+              'when picked.',
+              style: TextStyle(color: c.textMuted, fontSize: 13),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final style in EmojiStyle.values)
+                  ChoiceChip(
+                    label: Text(style == EmojiStyle.system ? style.label : '${style.label} · ${style.megabytes} MB'),
+                    selected: picked == style,
+                    onSelected: progress != null ? null : (_) => _pick(style),
+                  ),
+              ],
+            ),
+            if (progress != null) ...[
+              const SizedBox(height: 8),
+              LinearProgressIndicator(value: progress, color: c.accent, backgroundColor: c.elevated),
+            ],
+            if (picked == EmojiStyle.system && _systemInColour == false) ...[
+              const SizedBox(height: 8),
+              Text(
+                'This device\'s emoji aren\'t all in colour here. Pick a set above to fix that.',
+                style: TextStyle(color: c.textMuted, fontSize: 13),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
