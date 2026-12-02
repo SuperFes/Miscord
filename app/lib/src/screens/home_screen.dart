@@ -283,6 +283,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// A thread to open in the room already open, from the channel list.
   final _threadRequests = ValueNotifier<ThreadRequest?>(null);
+  final _shownThread = ValueNotifier<ShownThread?>(null);
   static final _noFolders = ValueNotifier(const <ServerFolder>[]);
 
   @override
@@ -838,6 +839,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _folders?.dispose();
     _followed?.dispose();
     _threadRequests.dispose();
+    _shownThread.dispose();
     _stopIncoming?.call();
     _placeGiveUp?.cancel();
     if (_positionsTimer != null) _savePositionsNow();
@@ -1754,6 +1756,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               onBack: back,
                               followed: _followed,
                               threadRequests: _threadRequests,
+                              shownThread: _shownThread,
                             );
 
                       final inChat = mobile && _mobileChat && (room != null || invite != null);
@@ -1930,6 +1933,7 @@ class _HomeScreenState extends State<HomeScreen> {
         actions: _serverActions,
         flair: parseHexColor(_card?.accentColor),
         followed: _followed,
+        shownThread: _shownThread,
         onOpenThread: (channel, rootId, title) => _openFollowedThread(channel.roomId, rootId, title),
         onActivity: () => _openRoom(
           _OpenRoom(
@@ -1982,11 +1986,13 @@ class _Conversation extends StatelessWidget {
     this.membersVersion = 0,
     this.followed,
     this.threadRequests,
+    this.shownThread,
   });
 
   final MiscordClient client;
   final FollowedThreads? followed;
   final ValueListenable<ThreadRequest?>? threadRequests;
+  final ValueNotifier<ShownThread?>? shownThread;
   final Listenable? membersSwipe;
   final ValueChanged<String>? onOpenServer;
   final ValueChanged<String>? onAuditLog;
@@ -2042,6 +2048,7 @@ class _Conversation extends StatelessWidget {
       reveal: room.reveal,
       followed: followed,
       threadRequests: threadRequests,
+      shownThread: shownThread,
       onOpenMessage: onOpenMessage,
       membersSwipe: membersSwipe,
       onOpenServer: onOpenServer,

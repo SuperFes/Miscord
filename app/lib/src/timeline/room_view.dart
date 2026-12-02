@@ -60,6 +60,7 @@ class RoomView extends StatefulWidget {
     this.reveal,
     this.followed,
     this.threadRequests,
+    this.shownThread,
     this.onOpenMessage,
     this.membersSwipe,
     this.onOpenServer,
@@ -109,6 +110,9 @@ class RoomView extends StatefulWidget {
 
   /// Threads to open, from the channel list: those for this room open here.
   final ValueListenable<ThreadRequest?>? threadRequests;
+
+  /// Set to the thread open beside the channel, for the channel list.
+  final ValueNotifier<ShownThread?>? shownThread;
 
   /// A message to scroll to: in [openThread] when there is one, else in the channel.
   final Reveal? reveal;
@@ -740,6 +744,21 @@ class _RoomViewState extends State<RoomView> {
     );
   }
 
+  /// Tells the channel list which thread is beside the channel, after this
+  /// frame, as it may be building too.
+  void _showThread(String? rootId) {
+    final notifier = widget.shownThread;
+    if (notifier == null) return;
+    final shown = rootId == null ? null : (roomId: widget.roomId, rootId: rootId);
+    if (shown == _shown) return;
+    _shown = shown;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) notifier.value = shown;
+    });
+  }
+
+  ShownThread? _shown;
+
   /// Open a thread beside the channel, or as its own page on a phone.
   void _openThread(String rootId, String title, {bool fromList = false, Reveal? reveal}) {
     if (_wide) {
@@ -884,6 +903,7 @@ class _RoomViewState extends State<RoomView> {
         final column = constraints.maxWidth >= _memberColumnMinWidth;
         _wide = column;
         final thread = column ? _thread : null;
+        _showThread(thread?.rootId);
         final threadsOpen = column && _threadsOpen && thread == null;
         final pinsOpen = column && _pinsOpen && thread == null && !threadsOpen;
         // An opened thread goes over the results; closing it shows them again.

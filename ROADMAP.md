@@ -264,7 +264,7 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
         as Discord's: on a line branching from the channel, bold with
         replies we haven't read, with mentions counted; those without a
         reply in a week drop out. Clicking one opens it beside the channel
-  - [ ] Highlight the open thread among them
+  - [x] Highlight the open thread among them
 - [x] **Pinned messages** (`m.room.pinned_events`) with a header button: a
       panel of pins, newest first, with Jump and Unpin; pin from the message
       menu (with Undo) when the room's permissions allow

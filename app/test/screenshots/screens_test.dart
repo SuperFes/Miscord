@@ -1031,6 +1031,9 @@ void main() {
       },
     );
     expect(find.byType(ThreadPanel), findsOneWidget);
+    // The open one is highlighted, the other not.
+    final rows = tester.widgetList<FollowedThreadRow>(find.byType(FollowedThreadRow));
+    expect({for (final r in rows) r.thread.rootId: r.active}, {r'$lena-icon': false, r'$release': true});
   });
 
   testWidgets('desktop: pinned messages', (tester) async {

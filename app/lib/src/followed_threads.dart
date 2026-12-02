@@ -161,6 +161,9 @@ class _Room {
 
 /// A thread to open, as from the channel list; whichever view of its room
 /// is showing opens it, once.
+/// The thread open beside its channel, for the channel list to highlight.
+typedef ShownThread = ({String roomId, String rootId});
+
 class ThreadRequest {
   ThreadRequest(this.roomId, this.rootId, this.title);
 

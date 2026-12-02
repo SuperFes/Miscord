@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -32,6 +33,7 @@ class ChannelList extends StatefulWidget {
     this.actions,
     this.flair,
     this.followed,
+    this.shownThread,
     this.onOpenThread,
   });
 
@@ -39,6 +41,9 @@ class ChannelList extends StatefulWidget {
 
   /// The threads we follow, listed under their channels.
   final FollowedThreads? followed;
+
+  /// The thread open beside its channel, whose row is highlighted.
+  final ValueListenable<ShownThread?>? shownThread;
 
   /// Opens a followed thread: its channel, its root and title.
   final void Function(Channel channel, String rootId, String title)? onOpenThread;
@@ -379,10 +384,11 @@ class _ChannelListState extends State<ChannelList> {
         ],
       ),
       _ when followed != null && ch.joined && !_arranging => ListenableBuilder(
-        listenable: followed,
+        listenable: Listenable.merge([followed, widget.shownThread]),
         builder: (context, _) {
           final threads = followed.of(ch.roomId);
           if (threads.isEmpty) return row;
+          final shown = widget.shownThread?.value;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -391,6 +397,8 @@ class _ChannelListState extends State<ChannelList> {
                 FollowedThreadRow(
                   thread: t,
                   last: i == threads.length - 1,
+                  // Not once the channel's gone, which leaves its thread said.
+                  active: widget.selected == ch.roomId && shown?.roomId == ch.roomId && shown?.rootId == t.rootId,
                   onTap: () => widget.onOpenThread?.call(ch, t.rootId, t.title),
                 ),
             ],
@@ -938,11 +946,15 @@ class RowShell extends StatefulWidget {
     required this.onTap,
     required this.builder,
     this.unread = false,
+    this.active = false,
     this.onMenu,
     this.height = 34,
   });
 
   final bool selected;
+
+  /// Open alongside what's selected: greyed, as hovering, not in the accent.
+  final bool active;
   final bool unread;
   final VoidCallback onTap;
 
@@ -963,7 +975,7 @@ class _RowShellState extends State<RowShell> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final foreground = widget.selected ? c.onAccent : (widget.unread || _hover ? c.text : c.textMuted);
+    final foreground = widget.selected ? c.onAccent : (widget.unread || widget.active || _hover ? c.text : c.textMuted);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 1),
       child: MouseRegion(
@@ -982,7 +994,11 @@ class _RowShellState extends State<RowShell> {
                 height: widget.height,
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 decoration: ShapeDecoration(
-                  color: widget.selected ? c.accent : (_hover ? c.hover : Colors.transparent),
+                  color: widget.selected
+                      ? c.accent
+                      : widget.active
+                      ? c.selected
+                      : (_hover ? c.hover : Colors.transparent),
                   shape: context.shapes.control(),
                   shadows: widget.selected
                       ? [BoxShadow(color: c.accent.withValues(alpha: 0.35), blurRadius: 12, offset: const Offset(0, 2))]
@@ -1166,14 +1182,23 @@ class ChannelIcon extends StatelessWidget {
 
 /// A thread we follow, under its channel, as Discord's: a line branching
 /// from the channel, its name bold while it has replies we haven't read,
-/// and a mention count.
+/// and a mention count. Highlighted while it's open beside the channel.
 class FollowedThreadRow extends StatelessWidget {
-  const FollowedThreadRow({super.key, required this.thread, required this.last, required this.onTap});
+  const FollowedThreadRow({
+    super.key,
+    required this.thread,
+    required this.last,
+    required this.onTap,
+    this.active = false,
+  });
 
   final FollowedThread thread;
 
   /// The channel's last, where its line ends.
   final bool last;
+
+  /// Open beside the channel.
+  final bool active;
   final VoidCallback onTap;
 
   @override
@@ -1192,6 +1217,7 @@ class FollowedThreadRow extends StatelessWidget {
         Expanded(
           child: RowShell(
             selected: false,
+            active: active,
             height: 30,
             onTap: onTap,
             builder: (fg, hover) => Row(
@@ -1202,7 +1228,7 @@ class FollowedThreadRow extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: news.unread || hover ? c.text : c.textMuted,
+                      color: news.unread || active || hover ? c.text : c.textMuted,
                       fontSize: 14,
                       fontWeight: news.unread ? FontWeight.w600 : FontWeight.w500,
                     ),
