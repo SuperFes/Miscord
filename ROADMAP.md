@@ -357,6 +357,9 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
       conversation for the server and channel list (it follows the finger),
       left from the list to go back, left in a conversation for the member
       list, which slides in from the right; Android's back goes to the list
+  - [x] Swipe a message left to reply, as Discord's phone app: it follows
+        the finger, a reply arrow fills once it's far enough (with a tick);
+        touch only, and a swipe left off a message still opens the members
 - [x] **Quick switcher** (Ctrl+K, and the Find box on Home): channels, DMs and
       servers by name, initials, `#`/`@`/`*` to narrow, recent places first
 - [x] **Keyboard shortcuts**, Discord's: Alt+↑/↓ through channels (Shift

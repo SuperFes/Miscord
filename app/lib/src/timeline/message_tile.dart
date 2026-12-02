@@ -24,6 +24,7 @@ import '../widgets/server_tags.dart';
 import '../links.dart';
 import 'attachments.dart';
 import 'emotes.dart';
+import 'swipe_to_reply.dart';
 import 'code_block.dart';
 import 'message_body.dart';
 import 'link_preview.dart';
@@ -783,6 +784,8 @@ class _MessageTileState extends State<MessageTile> {
           ),
       ],
     );
+    // On a touch screen, a swipe left replies.
+    if (e.canReply) tile = SwipeToReply(onReply: () => widget.actions.onReply(e), child: tile);
     if (look.chatFont != ChatFont.inter) {
       tile = DefaultTextStyle.merge(
         style: TextStyle(fontFamily: look.chatFont.family),

@@ -16,7 +16,8 @@ const _sidePanelSwipe = 0.2;
 /// The phone layout, Discord-style: the conversation lies over the server
 /// and channel list. Swipe right to slide it away to the list, left from the
 /// list to bring it back; it follows the finger. A swipe left in the
-/// conversation calls [onSwipeLeft] (the member list). Both sides keep
+/// conversation calls [onSwipeLeft] (the member list), unless it starts on
+/// a message, which takes it to reply (see SwipeToReply). Both sides keep
 /// their state while hidden.
 class SwipePanes extends StatefulWidget {
   const SwipePanes({
