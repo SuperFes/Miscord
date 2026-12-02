@@ -10,6 +10,7 @@ import '../appearance_sync.dart' show ClientAccountSettings;
 import '../followed_threads.dart';
 import '../server_folders.dart';
 import '../shortcuts.dart';
+import 'server_guide.dart';
 import '../updates.dart';
 import '../whats_new.dart';
 import '../background.dart';
@@ -97,7 +98,12 @@ class _OpenRoom {
     this.thread,
     this.reveal,
     this.mentions = false,
+    this.guide = false,
   });
+
+  /// A server's guide; [roomId] is the server's ID.
+  const _OpenRoom.guide(String server)
+    : this(roomId: server, name: 'Server Guide', kind: TimelineKind.standalone, serverId: server, guide: true);
 
   /// The mentions inbox for a server, or for everything; [roomId] is the
   /// server's ID or [_allMentions].
@@ -119,6 +125,7 @@ class _OpenRoom {
   /// A message to scroll to.
   final Reveal? reveal;
   final bool mentions;
+  final bool guide;
 }
 
 /// [_OpenRoom.roomId] of the inbox covering every room.
@@ -522,6 +529,8 @@ class _HomeScreenState extends State<HomeScreen> {
     switch (place.view) {
       case PlaceView.mentions:
         _openRoom(_OpenRoom.mentions(server ?? _allMentions));
+      case PlaceView.guide when server != null:
+        _openRoom(_OpenRoom.guide(server));
       case PlaceView.activity when server != null:
         _openRoom(_OpenRoom(roomId: server, name: 'Activity', kind: TimelineKind.serverActivity, serverId: server));
       case PlaceView.room when place.room != null:
@@ -549,6 +558,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final room = _room;
     final view = switch (room) {
       _OpenRoom(mentions: true) => PlaceView.mentions,
+      _OpenRoom(guide: true) => PlaceView.guide,
       _OpenRoom(kind: TimelineKind.serverActivity) => PlaceView.activity,
       _ => PlaceView.room,
     };
@@ -1088,9 +1098,17 @@ class _HomeScreenState extends State<HomeScreen> {
       _openAt(channel != null && _knows(channel) ? channel : room.roomId, eventId: link.eventId);
       return;
     }
+    // A server's splash and tagline, if its homeserver shows them to us.
+    final look = room.space
+        ? await widget.client
+              .serverLook(serverId: room.roomId)
+              .timeout(const Duration(seconds: 3))
+              .then<ServerLook?>((l) => l, onError: (Object _) => null)
+        : null;
+    if (!mounted) return;
     final join = await showDialog<bool>(
       context: context,
-      builder: (_) => LinkedRoomDialog(room: room, address: link.id),
+      builder: (_) => LinkedRoomDialog(room: room, address: link.id, look: look),
     );
     if (join != true || !mounted) return;
     try {
@@ -1267,7 +1285,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _openRoom(_OpenRoom room) {
     _settlePlace();
-    if (!room.mentions && room.kind != TimelineKind.serverActivity) _visited(room.roomId);
+    if (!room.mentions && !room.guide && room.kind != TimelineKind.serverActivity) _visited(room.roomId);
     setState(() {
       _room = room;
       _inviteId = null;
@@ -1406,7 +1424,7 @@ class _HomeScreenState extends State<HomeScreen> {
       if (server == null) return KeyEventResult.ignored;
       _notify.markServerRead(server);
     } else {
-      if (room.mentions || room.kind == TimelineKind.serverActivity) return KeyEventResult.ignored;
+      if (room.mentions || room.guide || room.kind == TimelineKind.serverActivity) return KeyEventResult.ignored;
       _notify.markRead(room.roomId);
     }
     return KeyEventResult.handled;
@@ -1554,6 +1572,10 @@ class _HomeScreenState extends State<HomeScreen> {
   void _openJoinedServer(String id) {
     _openServer(id);
     final server = _server;
+    if (server != null && server.hasGuide) {
+      _openRoom(_OpenRoom.guide(id));
+      return;
+    }
     final joined = server?.channels.followedBy(server.categories.expand((c) => c.channels)).where((c) => c.joined);
     final welcome = joined?.where((c) => c.roomId == server?.welcomeChannel).firstOrNull;
     final text = welcome ?? joined?.where((c) => c.kind == ChannelKind.text).firstOrNull ?? joined?.firstOrNull;
@@ -1578,7 +1600,22 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Server? _serverById(String id) => _list?.servers.where((s) => s.spaceId == id).firstOrNull;
+
+  /// Edits [server]'s guide, then shows it.
+  Future<void> _editGuide(Server server) async {
+    final saved = await Navigator.of(context).push<bool>(
+      mediaRoute<bool>(
+        context,
+        cache: _media,
+        (_) => ServerGuideEditor(client: widget.client, server: server),
+      ),
+    );
+    if (saved == true && mounted && _serverId == server.spaceId) _openRoom(_OpenRoom.guide(server.spaceId));
+  }
+
   late final ServerActions _serverActions = ServerActions(
+    editGuide: _editGuide,
     joinRequests: (server) => showJoinRequestsDialog(context, widget.client, server),
     settings: (server) => _settingsPage(
       server.spaceId,
@@ -1854,6 +1891,18 @@ class _HomeScreenState extends State<HomeScreen> {
                                   onAccept: () => _acceptInvite(invite),
                                   onDecline: ({required block}) => _declineInvite(invite, block: block),
                                   onBack: back,
+                                  look: () => widget.client.serverLook(serverId: invite.roomId),
+                                )
+                              : room != null && room.guide && _serverById(room.roomId) != null
+                              ? ServerGuideView(
+                                  key: ValueKey('guide:${room.roomId}'),
+                                  client: widget.client,
+                                  server: _serverById(room.roomId)!,
+                                  onOpenChannel: _openChannel,
+                                  onEdit: _serverById(room.roomId)!.canManage
+                                      ? () => _editGuide(_serverById(room.roomId)!)
+                                      : null,
+                                  onBack: back,
                                 )
                               : room != null && room.mentions
                               ? MentionsInbox(
@@ -2051,9 +2100,12 @@ class _HomeScreenState extends State<HomeScreen> {
     if (server != null) {
       final activity = _room?.kind == TimelineKind.serverActivity && _room?.roomId == server.spaceId;
       final mentions = (_room?.mentions ?? false) && _room?.roomId == server.spaceId;
+      final guide = (_room?.guide ?? false) && _room?.roomId == server.spaceId;
       return ChannelList(
         server: server,
-        selected: activity || mentions ? null : _room?.roomId,
+        selected: activity || mentions || guide ? null : _room?.roomId,
+        guideSelected: guide,
+        onGuide: () => _openRoom(_OpenRoom.guide(server.spaceId)),
         onSelect: _openChannel,
         activitySelected: activity,
         mentionsSelected: mentions,

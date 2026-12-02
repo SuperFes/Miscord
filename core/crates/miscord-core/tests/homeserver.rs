@@ -5521,3 +5521,51 @@ async fn gifs_go_as_links_and_show_as_gifs() {
     let described = miscord_core::notifications::describe_message(&room, &raw).await.unwrap();
     assert_eq!(described.body, "Hello (GIF)");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn servers_greet_newcomers_with_a_guide() {
+    use miscord_core::servers::{Access, ChannelKind, GuideChannel, ServerGuide};
+    const PNG: &[u8] = include_bytes!("../../../../app/test/fixtures/avatar0.png");
+    let hs = homeserver_or_skip!();
+    let host = register(&hs, "host").await;
+    let newcomer = register(&hs, "newcomer").await;
+    let session = start(&hs, &localpart(&host), &scratch_dir(), true).await;
+    let second = start(&hs, &localpart(&newcomer), &scratch_dir(), true).await;
+    let server = |list: &ServerList, id: &str| list.servers.iter().find(|s| s.space_id == id).cloned();
+    let server_id = session.create_server("Greenhouse", None, Access::Link, true).await.unwrap();
+    let intro = session.create_channel(&server_id, None, "introductions", ChannelKind::Text, true).await.unwrap();
+
+    session.set_server_tagline(&server_id, Some("  Plants and the people who love them ")).await.unwrap();
+    assert!(session.set_server_tagline(&server_id, Some(&"x".repeat(121))).await.is_err());
+    session.set_server_splash(&server_id, Some((PNG.to_vec(), "splash.png".into()))).await.unwrap();
+    let guide = ServerGuide {
+        welcome: Some("Welcome in!".into()),
+        rules: vec!["Be kind".into(), " ".into()],
+        channels: vec![GuideChannel { room_id: intro.clone(), note: Some("Say hello".into()) }],
+    };
+    session.set_server_guide(&server_id, Some(guide)).await.unwrap();
+
+    let settings = session.room_settings(&server_id).await.unwrap();
+    assert_eq!(settings.tagline.as_deref(), Some("Plants and the people who love them"));
+    assert!(settings.splash_url.as_deref().is_some_and(|u| u.starts_with("mxc://")));
+    let saved = settings.guide.unwrap();
+    assert_eq!(saved.rules, ["Be kind"]);
+    assert_eq!(saved.channels, [GuideChannel { room_id: intro.clone(), note: Some("Say hello".into()) }]);
+    wait_for(&session, "the guide in the list", |list| {
+        server(list, &server_id).is_some_and(|s| s.has_guide && s.tagline.is_some())
+    })
+    .await;
+
+    // A newcomer sees it all once in.
+    let link = session.server_invite_link(&server_id).await.unwrap().unwrap();
+    second.join_server(&link, &[]).await.unwrap();
+    wait_for(&second, "the server's guide", |list| server(list, &server_id).is_some_and(|s| s.has_guide)).await;
+    let look = second.server_look(&server_id).await;
+    assert_eq!(look.guide.and_then(|g| g.welcome).as_deref(), Some("Welcome in!"));
+    assert_eq!(look.tagline.as_deref(), Some("Plants and the people who love them"));
+
+    // An empty guide is none.
+    session.set_server_guide(&server_id, Some(ServerGuide::default())).await.unwrap();
+    assert_eq!(session.room_settings(&server_id).await.unwrap().guide, None);
+    wait_for(&session, "the guide gone", |list| server(list, &server_id).is_some_and(|s| !s.has_guide)).await;
+}

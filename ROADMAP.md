@@ -349,17 +349,22 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
       Ctrl+Shift+U upload, Ctrl+Shift+M/D mute and deafen, typing anywhere
       starts a message, and Ctrl+/ lists them all
 - [x] **Server banner** above the channel list, Armada-style
-- [ ] **Server look**
+- [~] **Server look**
   - [x] Banner (in MSC4221's room banner event) and accent colour (which
         tints the channel list, in a `com.miscord.server` state event), set
         from server settings. Sliding sync doesn't bring custom state, so
         they're fetched once per server and then followed from sync and our
         own changes
-  - [ ] Splash for invites and a tagline (invite previews only carry
-        standard state, so these need a room summary or a fetch on join)
-      and a "server guide" welcome page (rules, starter channels, roles to
-      pick), kept in a `com.miscord.server` state event on the space so any
-      Miscord sees it; other clients ignore it
+  - [x] Splash for invites and a tagline, in `com.miscord.server`: shown
+        on server invites and matrix.to links when the homeserver lets us
+        read the server's state (members, or anyone if it's world-readable;
+        invite previews only carry standard state)
+  - [x] Server Guide, Discord's welcome page: a welcome, rules and starter
+        channels with a line each, kept in `com.miscord.server` so any
+        Miscord sees it; a row atop the channel list, where newcomers land,
+        set up from the server menu
+  - [ ] Roles to pick in the guide (members can't give themselves roles:
+        needs a bot, or a role room anyone may join)
 - [ ] **Apps in servers, Root-style**: Root ships built-in apps (Raid
       Planner, Task Tracker, a sticker wall) and lets communities write their
       own in JavaScript. Matrix widgets (MSC2762/MSC2764, what Element Call

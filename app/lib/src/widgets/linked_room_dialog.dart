@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../media.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import 'avatar.dart';
@@ -7,9 +8,12 @@ import 'avatar.dart';
 /// A room or server a link leads to, with a button to join it (or ask to);
 /// pops true to join.
 class LinkedRoomDialog extends StatelessWidget {
-  const LinkedRoomDialog({super.key, required this.room, required this.address});
+  const LinkedRoomDialog({super.key, required this.room, required this.address, this.look});
 
   final LinkedRoom room;
+
+  /// A server's splash and tagline, when its homeserver lets us see them.
+  final ServerLook? look;
 
   /// The link's room ID or alias, shown when the room has no name.
   final String address;
@@ -19,13 +23,31 @@ class LinkedRoomDialog extends StatelessWidget {
     final c = context.colors;
     final name = room.name ?? address;
     final members = room.members.toInt();
+    final splash = look?.splashUrl ?? look?.bannerUrl;
     return AlertDialog(
       backgroundColor: c.sidebar,
+      clipBehavior: Clip.antiAlias,
+      contentPadding: splash == null ? null : const EdgeInsets.fromLTRB(24, 0, 24, 16),
       content: SizedBox(
         width: 400,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (splash != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: OverflowBox(
+                  maxWidth: 448,
+                  minWidth: 448,
+                  maxHeight: 120,
+                  minHeight: 120,
+                  child: MxcImage(
+                    mxc: splash,
+                    size: 480,
+                    placeholder: ColoredBox(color: c.elevated),
+                  ),
+                ),
+              ),
             Avatar(
               userId: room.roomId,
               name: name,
@@ -39,6 +61,15 @@ class LinkedRoomDialog extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(color: c.text, fontSize: 20, fontWeight: FontWeight.w700),
             ),
+            if (look?.tagline case final tagline?)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(
+                  tagline,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: c.textMuted, fontWeight: FontWeight.w500),
+                ),
+              ),
             const SizedBox(height: 4),
             Text(
               '${room.space ? 'Server' : 'Room'} · $members ${members == 1 ? 'member' : 'members'}',

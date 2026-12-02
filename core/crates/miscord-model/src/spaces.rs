@@ -194,6 +194,12 @@ pub struct Server {
     pub accent_color: Option<String>,
     /// The channel newcomers land in, and are joined to.
     pub welcome_channel: Option<String>,
+    /// A line under its name, on its guide and invites.
+    #[serde(default)]
+    pub tagline: Option<String>,
+    /// It has a server guide for newcomers.
+    #[serde(default)]
+    pub has_guide: bool,
     /// Where the user put it in their server list; see [`SPACE_ORDER_EVENT`].
     #[serde(default)]
     pub order: Option<String>,
@@ -378,6 +384,8 @@ impl<'a> Index<'a> {
             banner_url: space.banner_url.clone(),
             accent_color: space.accent_color.clone(),
             welcome_channel: None,
+            tagline: None,
+            has_guide: false,
             order: space.space_order.clone(),
         }
     }

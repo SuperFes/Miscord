@@ -397,6 +397,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SearchFilters dco_decode_box_autoadd_search_filters(dynamic raw);
 
   @protected
+  ServerGuide dco_decode_box_autoadd_server_guide(dynamic raw);
+
+  @protected
   ServerProfile dco_decode_box_autoadd_server_profile(dynamic raw);
 
   @protected
@@ -493,6 +496,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double dco_decode_f_32(dynamic raw);
 
   @protected
+  GuideChannel dco_decode_guide_channel(dynamic raw);
+
+  @protected
   int dco_decode_i_32(dynamic raw);
 
   @protected
@@ -557,6 +563,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<DeviceInfo> dco_decode_list_device_info(dynamic raw);
+
+  @protected
+  List<GuideChannel> dco_decode_list_guide_channel(dynamic raw);
 
   @protected
   List<ImagePack> dco_decode_list_image_pack(dynamic raw);
@@ -750,6 +759,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ReplyPreview? dco_decode_opt_box_autoadd_reply_preview(dynamic raw);
 
   @protected
+  ServerGuide? dco_decode_opt_box_autoadd_server_guide(dynamic raw);
+
+  @protected
   ServerTag? dco_decode_opt_box_autoadd_server_tag(dynamic raw);
 
   @protected
@@ -894,7 +906,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ServerAccess dco_decode_server_access(dynamic raw);
 
   @protected
+  ServerGuide dco_decode_server_guide(dynamic raw);
+
+  @protected
   ServerList dco_decode_server_list(dynamic raw);
+
+  @protected
+  ServerLook dco_decode_server_look(dynamic raw);
 
   @protected
   ServerProfile dco_decode_server_profile(dynamic raw);
@@ -1379,6 +1397,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  ServerGuide sse_decode_box_autoadd_server_guide(SseDeserializer deserializer);
+
+  @protected
   ServerProfile sse_decode_box_autoadd_server_profile(
     SseDeserializer deserializer,
   );
@@ -1489,6 +1510,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double sse_decode_f_32(SseDeserializer deserializer);
 
   @protected
+  GuideChannel sse_decode_guide_channel(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_i_32(SseDeserializer deserializer);
 
   @protected
@@ -1559,6 +1583,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<DeviceInfo> sse_decode_list_device_info(SseDeserializer deserializer);
+
+  @protected
+  List<GuideChannel> sse_decode_list_guide_channel(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<ImagePack> sse_decode_list_image_pack(SseDeserializer deserializer);
@@ -1788,6 +1817,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  ServerGuide? sse_decode_opt_box_autoadd_server_guide(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ServerTag? sse_decode_opt_box_autoadd_server_tag(
     SseDeserializer deserializer,
   );
@@ -1950,7 +1984,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ServerAccess sse_decode_server_access(SseDeserializer deserializer);
 
   @protected
+  ServerGuide sse_decode_server_guide(SseDeserializer deserializer);
+
+  @protected
   ServerList sse_decode_server_list(SseDeserializer deserializer);
+
+  @protected
+  ServerLook sse_decode_server_look(SseDeserializer deserializer);
 
   @protected
   ServerProfile sse_decode_server_profile(SseDeserializer deserializer);
@@ -2525,6 +2565,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_server_guide(
+    ServerGuide self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_server_profile(
     ServerProfile self,
     SseSerializer serializer,
@@ -2663,6 +2709,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_f_32(double self, SseSerializer serializer);
 
   @protected
+  void sse_encode_guide_channel(GuideChannel self, SseSerializer serializer);
+
+  @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
 
   @protected
@@ -2746,6 +2795,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_device_info(
     List<DeviceInfo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_guide_channel(
+    List<GuideChannel> self,
     SseSerializer serializer,
   );
 
@@ -3048,6 +3103,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_server_guide(
+    ServerGuide? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_server_tag(
     ServerTag? self,
     SseSerializer serializer,
@@ -3240,7 +3301,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_server_access(ServerAccess self, SseSerializer serializer);
 
   @protected
+  void sse_encode_server_guide(ServerGuide self, SseSerializer serializer);
+
+  @protected
   void sse_encode_server_list(ServerList self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_server_look(ServerLook self, SseSerializer serializer);
 
   @protected
   void sse_encode_server_profile(ServerProfile self, SseSerializer serializer);

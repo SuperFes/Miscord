@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../media.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import '../timeline/room_view.dart' show RoomHeader;
@@ -9,12 +10,22 @@ import '../widgets/home_list.dart';
 /// An invite opened in the conversation pane: what it's for, who sent it,
 /// and accept / decline / block.
 class InviteView extends StatefulWidget {
-  const InviteView({super.key, required this.invite, required this.onAccept, required this.onDecline, this.onBack});
+  const InviteView({
+    super.key,
+    required this.invite,
+    required this.onAccept,
+    required this.onDecline,
+    this.onBack,
+    this.look,
+  });
 
   final Invite invite;
   final Future<void> Function() onAccept;
   final Future<void> Function({required bool block}) onDecline;
   final VoidCallback? onBack;
+
+  /// A server's splash and tagline, when its homeserver lets us see them.
+  final Future<ServerLook> Function()? look;
 
   @override
   State<InviteView> createState() => _InviteViewState();
@@ -22,6 +33,19 @@ class InviteView extends StatefulWidget {
 
 class _InviteViewState extends State<InviteView> {
   bool _busy = false;
+  ServerLook? _look;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.invite.isServer) {
+      final look = widget.look;
+      if (look == null) return;
+      Future.sync(look).then((look) {
+        if (mounted) setState(() => _look = look);
+      }, onError: (Object e) => debugPrint('invite look: $e'));
+    }
+  }
 
   Future<void> _run(Future<void> Function() action) async {
     setState(() => _busy = true);
@@ -45,6 +69,7 @@ class _InviteViewState extends State<InviteView> {
         ? 'to a direct message'
         : 'to join a room';
     final blockLabel = inviter == null ? null : 'Decline and block $inviter';
+    final splash = _look?.splashUrl ?? _look?.bannerUrl;
     return Container(
       color: c.chat,
       child: Column(
@@ -57,7 +82,8 @@ class _InviteViewState extends State<InviteView> {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 420),
                   child: Container(
-                    padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
+                    clipBehavior: Clip.antiAlias,
+                    padding: EdgeInsets.fromLTRB(24, splash == null ? 28 : 0, 24, 20),
                     decoration: ShapeDecoration(
                       color: c.sidebar,
                       shape: context.shapes.surface(16).copyWith(side: BorderSide(color: c.border)),
@@ -65,7 +91,35 @@ class _InviteViewState extends State<InviteView> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        InviteAvatar(invite: invite, size: 88),
+                        if (splash != null)
+                          // The server's splash across the top, its icon over the bottom edge.
+                          SizedBox(
+                            height: 164,
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Positioned(
+                                  left: -24,
+                                  right: -24,
+                                  top: 0,
+                                  height: 120,
+                                  child: MxcImage(
+                                    mxc: splash,
+                                    size: 480,
+                                    placeholder: ColoredBox(color: c.elevated),
+                                  ),
+                                ),
+                                Positioned(
+                                  left: 0,
+                                  right: 0,
+                                  top: 76,
+                                  child: Center(child: InviteAvatar(invite: invite, size: 88)),
+                                ),
+                              ],
+                            ),
+                          )
+                        else
+                          InviteAvatar(invite: invite, size: 88),
                         const SizedBox(height: 16),
                         Text(
                           inviter == null ? 'You were invited $what' : '$inviter invited you $what',
@@ -78,6 +132,15 @@ class _InviteViewState extends State<InviteView> {
                           textAlign: TextAlign.center,
                           style: TextStyle(color: c.text, fontSize: 22, fontWeight: FontWeight.w800),
                         ),
+                        if (_look?.tagline case final tagline?)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(
+                              tagline,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: c.textMuted, fontWeight: FontWeight.w500),
+                            ),
+                          ),
                         if (invite.inviterId case final id? when invite.isDirect)
                           Padding(
                             padding: const EdgeInsets.only(top: 2),

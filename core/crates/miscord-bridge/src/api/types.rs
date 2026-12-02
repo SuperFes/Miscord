@@ -190,6 +190,7 @@ pub struct Category {
 }
 
 #[derive(Debug, Clone)]
+#[frb(non_opaque)]
 pub struct Server {
     pub space_id: String,
     pub name: Option<String>,
@@ -213,6 +214,11 @@ pub struct Server {
     pub accent_color: Option<String>,
     /// The channel newcomers land in, and are joined to.
     pub welcome_channel: Option<String>,
+    /// A line under its name, on its guide and invites.
+    pub tagline: Option<String>,
+    /// It has a server guide for newcomers.
+    #[frb(default = false)]
+    pub has_guide: bool,
 }
 
 /// The newest message in a DM.
@@ -387,6 +393,8 @@ impl From<spaces::Server> for Server {
             banner_url: s.banner_url,
             accent_color: s.accent_color,
             welcome_channel: s.welcome_channel,
+            tagline: s.tagline,
+            has_guide: s.has_guide,
         }
     }
 }
@@ -503,6 +511,69 @@ impl From<miscord_core::servers::ServerTag> for ServerTag {
 impl From<ServerTag> for miscord_core::servers::ServerTag {
     fn from(t: ServerTag) -> Self {
         Self { text: t.text, badge: t.badge, colors: t.colors }
+    }
+}
+
+/// A server's welcome page, Discord's "Server Guide": a welcome, its rules
+/// and the channels to start in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ServerGuide {
+    /// A few lines of welcome, in Markdown.
+    pub welcome: Option<String>,
+    pub rules: Vec<String>,
+    pub channels: Vec<GuideChannel>,
+}
+
+/// A channel to start in, with a line saying what it's for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GuideChannel {
+    pub room_id: String,
+    pub note: Option<String>,
+}
+
+impl From<miscord_core::servers::ServerGuide> for ServerGuide {
+    fn from(g: miscord_core::servers::ServerGuide) -> Self {
+        Self {
+            welcome: g.welcome,
+            rules: g.rules,
+            channels: g.channels.into_iter().map(|c| GuideChannel { room_id: c.room_id, note: c.note }).collect(),
+        }
+    }
+}
+
+impl From<ServerGuide> for miscord_core::servers::ServerGuide {
+    fn from(g: ServerGuide) -> Self {
+        Self {
+            welcome: g.welcome,
+            rules: g.rules,
+            channels: g
+                .channels
+                .into_iter()
+                .map(|c| miscord_core::servers::GuideChannel { room_id: c.room_id, note: c.note })
+                .collect(),
+        }
+    }
+}
+
+/// How a server looks to newcomers: on its invites and its guide.
+#[derive(Debug, Clone)]
+pub struct ServerLook {
+    pub banner_url: Option<String>,
+    pub splash_url: Option<String>,
+    pub accent_color: Option<String>,
+    pub tagline: Option<String>,
+    pub guide: Option<ServerGuide>,
+}
+
+impl From<miscord_core::servers::Look> for ServerLook {
+    fn from(l: miscord_core::servers::Look) -> Self {
+        Self {
+            banner_url: l.banner_url,
+            splash_url: l.splash_url,
+            accent_color: l.accent_color,
+            tagline: l.tagline,
+            guide: l.guide.map(Into::into),
+        }
     }
 }
 
@@ -692,6 +763,11 @@ pub struct RoomSettings {
     /// Servers only: what its channels notify members for until they
     /// choose (all or mentions); `None` for their account's default.
     pub default_notify: Option<NotifyLevel>,
+    /// Servers only: the line under its name on its invites and guide, the
+    /// picture behind them, and its guide.
+    pub tagline: Option<String>,
+    pub splash_url: Option<String>,
+    pub guide: Option<ServerGuide>,
     /// We're an owner, who may delete it and hand it on.
     pub owner: bool,
     /// We created it in a room version that keeps creators above everyone,
@@ -729,6 +805,9 @@ impl From<miscord_core::servers::RoomSettings> for RoomSettings {
             can_change_slow_mode: s.can_change_slow_mode,
             welcome_channel: s.welcome_channel,
             default_notify: s.default_notify.map(Into::into),
+            tagline: s.tagline,
+            splash_url: s.splash_url,
+            guide: s.guide.map(Into::into),
             owner: s.owner,
             creator: s.creator,
         }

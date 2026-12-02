@@ -10,7 +10,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'types.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `from_flags`, `from_warnings`, `to_flags`, `visible`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 /// A page of the account's website.
 enum AccountPage { account, sessions }
@@ -375,6 +375,25 @@ class DownloadProgress {
           received == other.received &&
           total == other.total &&
           done == other.done;
+}
+
+/// A channel to start in, with a line saying what it's for.
+class GuideChannel {
+  final String roomId;
+  final String? note;
+
+  const GuideChannel({required this.roomId, this.note});
+
+  @override
+  int get hashCode => roomId.hashCode ^ note.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is GuideChannel &&
+          runtimeType == other.runtimeType &&
+          roomId == other.roomId &&
+          note == other.note;
 }
 
 /// A room, DM or server someone invited us to.
@@ -1240,6 +1259,12 @@ class RoomSettings {
   /// choose (all or mentions); `None` for their account's default.
   final NotifyLevel? defaultNotify;
 
+  /// Servers only: the line under its name on its invites and guide, the
+  /// picture behind them, and its guide.
+  final String? tagline;
+  final String? splashUrl;
+  final ServerGuide? guide;
+
   /// We're an owner, who may delete it and hand it on.
   final bool owner;
 
@@ -1275,6 +1300,9 @@ class RoomSettings {
     required this.canChangeSlowMode,
     this.welcomeChannel,
     this.defaultNotify,
+    this.tagline,
+    this.splashUrl,
+    this.guide,
     required this.owner,
     required this.creator,
   });
@@ -1308,6 +1336,9 @@ class RoomSettings {
       canChangeSlowMode.hashCode ^
       welcomeChannel.hashCode ^
       defaultNotify.hashCode ^
+      tagline.hashCode ^
+      splashUrl.hashCode ^
+      guide.hashCode ^
       owner.hashCode ^
       creator.hashCode;
 
@@ -1343,6 +1374,9 @@ class RoomSettings {
           canChangeSlowMode == other.canChangeSlowMode &&
           welcomeChannel == other.welcomeChannel &&
           defaultNotify == other.defaultNotify &&
+          tagline == other.tagline &&
+          splashUrl == other.splashUrl &&
+          guide == other.guide &&
           owner == other.owner &&
           creator == other.creator;
 }
@@ -1449,6 +1483,12 @@ class Server {
   /// The channel newcomers land in, and are joined to.
   final String? welcomeChannel;
 
+  /// A line under its name, on its guide and invites.
+  final String? tagline;
+
+  /// It has a server guide for newcomers.
+  final bool hasGuide;
+
   const Server({
     required this.spaceId,
     this.name,
@@ -1464,6 +1504,8 @@ class Server {
     this.bannerUrl,
     this.accentColor,
     this.welcomeChannel,
+    this.tagline,
+    this.hasGuide = false,
   });
 
   @override
@@ -1481,7 +1523,9 @@ class Server {
       joinRequests.hashCode ^
       bannerUrl.hashCode ^
       accentColor.hashCode ^
-      welcomeChannel.hashCode;
+      welcomeChannel.hashCode ^
+      tagline.hashCode ^
+      hasGuide.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1501,7 +1545,9 @@ class Server {
           joinRequests == other.joinRequests &&
           bannerUrl == other.bannerUrl &&
           accentColor == other.accentColor &&
-          welcomeChannel == other.welcomeChannel;
+          welcomeChannel == other.welcomeChannel &&
+          tagline == other.tagline &&
+          hasGuide == other.hasGuide;
 }
 
 /// Who can join a new server.
@@ -1514,6 +1560,33 @@ enum ServerAccess {
 
   /// Anyone may ask to join, and those who may invite let them in.
   knock,
+}
+
+/// A server's welcome page, Discord's "Server Guide": a welcome, its rules
+/// and the channels to start in.
+class ServerGuide {
+  /// A few lines of welcome, in Markdown.
+  final String? welcome;
+  final List<String> rules;
+  final List<GuideChannel> channels;
+
+  const ServerGuide({
+    this.welcome,
+    required this.rules,
+    required this.channels,
+  });
+
+  @override
+  int get hashCode => welcome.hashCode ^ rules.hashCode ^ channels.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ServerGuide &&
+          runtimeType == other.runtimeType &&
+          welcome == other.welcome &&
+          rules == other.rules &&
+          channels == other.channels;
 }
 
 class ServerList {
@@ -1556,6 +1629,42 @@ class ServerList {
           directMessages == other.directMessages &&
           closedDirectMessages == other.closedDirectMessages &&
           invites == other.invites;
+}
+
+/// How a server looks to newcomers: on its invites and its guide.
+class ServerLook {
+  final String? bannerUrl;
+  final String? splashUrl;
+  final String? accentColor;
+  final String? tagline;
+  final ServerGuide? guide;
+
+  const ServerLook({
+    this.bannerUrl,
+    this.splashUrl,
+    this.accentColor,
+    this.tagline,
+    this.guide,
+  });
+
+  @override
+  int get hashCode =>
+      bannerUrl.hashCode ^
+      splashUrl.hashCode ^
+      accentColor.hashCode ^
+      tagline.hashCode ^
+      guide.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ServerLook &&
+          runtimeType == other.runtimeType &&
+          bannerUrl == other.bannerUrl &&
+          splashUrl == other.splashUrl &&
+          accentColor == other.accentColor &&
+          tagline == other.tagline &&
+          guide == other.guide;
 }
 
 /// How we look in one server, over our profile; anything unset comes from

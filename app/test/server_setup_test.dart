@@ -438,7 +438,7 @@ Future<void> _settingsPage(
   ChannelPlaces? places,
   List<(String, String)> welcomeChoices = const [],
 }) async {
-  tester.view.physicalSize = const Size(900, 1500);
+  tester.view.physicalSize = const Size(900, 2100);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(

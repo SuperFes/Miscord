@@ -16,7 +16,7 @@ use futures_util::StreamExt;
 use crate::api::types::{
     AuditEntry, Ban, ServerTemplate, ChannelOverride, ChannelOverrides, DownloadProgress, OverrideWarning, Posting, JoinRequest, StreamSource, OwnLinkPreviews,
     AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, MutualServer, NameColor, LinkedRoom, NotifyDefaults, NotifyLevel, Permission,
-    PresenceStatus, PrivacySettings, Profile, RecentEmoji, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerProfile, ServerRoles, ServerTag, ServerTagState, SessionEvent, SuperReaction, WearableTag, SignOut,
+    PresenceStatus, PrivacySettings, Profile, RecentEmoji, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerGuide, ServerLook, ServerProfile, ServerRoles, ServerTag, ServerTagState, SessionEvent, SuperReaction, WearableTag, SignOut,
     SyncStatus, UserCard, UserPresence, to_flags,
 };
 use crate::frb_generated::StreamSink;
@@ -1029,6 +1029,36 @@ impl MiscordClient {
     pub async fn set_welcome_channel(&self, server_id: String, channel_id: Option<String>) -> anyhow::Result<()> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.set_welcome_channel(&server_id, channel_id.as_deref()).await }).await?)
+    }
+
+    /// The line under a server's name on its invites and guide, or none.
+    pub async fn set_server_tagline(&self, server_id: String, tagline: Option<String>) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_server_tagline(&server_id, tagline.as_deref()).await }).await?)
+    }
+
+    /// The picture behind a server's invites and guide, or none.
+    pub async fn set_server_splash(
+        &self,
+        server_id: String,
+        data: Option<Vec<u8>>,
+        filename: String,
+    ) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_server_splash(&server_id, data.map(|d| (d, filename))).await }).await?)
+    }
+
+    /// A server's guide for newcomers, or none.
+    pub async fn set_server_guide(&self, server_id: String, guide: Option<ServerGuide>) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_server_guide(&server_id, guide.map(Into::into)).await }).await?)
+    }
+
+    /// How a server looks to newcomers: ours, or one we're invited or linked
+    /// to (empty unless its homeserver lets us see).
+    pub async fn server_look(&self, server_id: String) -> anyhow::Result<ServerLook> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.server_look(&server_id).await }).await.into())
     }
 
     /// What a server's channels notify members for until they choose: all

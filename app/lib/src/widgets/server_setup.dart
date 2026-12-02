@@ -27,9 +27,13 @@ class ServerActions {
     this.serverProfile,
     this.joinRequests,
     this.share,
+    this.editGuide,
   });
 
   final void Function(Server server) invite;
+
+  /// Edits the server's guide for newcomers.
+  final void Function(Server server)? editGuide;
 
   /// Hands on the link of a server anyone can join or ask to.
   final void Function(Server server)? share;

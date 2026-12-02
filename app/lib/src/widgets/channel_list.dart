@@ -27,6 +27,8 @@ class ChannelList extends StatefulWidget {
     required this.onActivity,
     this.mentionsSelected = false,
     this.onMentions,
+    this.guideSelected = false,
+    this.onGuide,
     this.onSearch,
     this.notify,
     this.onEmoji,
@@ -55,6 +57,10 @@ class ChannelList extends StatefulWidget {
   final bool activitySelected;
   final VoidCallback onActivity;
   final bool mentionsSelected;
+
+  /// Opens the server's guide; no row without it, or when it has none.
+  final VoidCallback? onGuide;
+  final bool guideSelected;
 
   /// Opens the server's mentions; no shortcut without it.
   final VoidCallback? onMentions;
@@ -185,6 +191,13 @@ class _ChannelListState extends State<ChannelList> {
             ),
             children: [
               if (s.bannerUrl case final banner?) ServerBanner(mxc: banner),
+              if (widget.onGuide case final onGuide? when s.hasGuide)
+                ShortcutRow(
+                  icon: Icons.signpost_outlined,
+                  label: 'Server Guide',
+                  selected: widget.guideSelected,
+                  onTap: onGuide,
+                ),
               ShortcutRow(
                 icon: Icons.notifications_none_rounded,
                 label: 'Activity',
@@ -461,6 +474,9 @@ Server rearrange(Server s, String item, {String? into, String? before}) {
     joinRequests: s.joinRequests,
     bannerUrl: s.bannerUrl,
     accentColor: s.accentColor,
+    welcomeChannel: s.welcomeChannel,
+    tagline: s.tagline,
+    hasGuide: s.hasGuide,
   );
 
   if (s.categories.where((c) => c.spaceId == item).firstOrNull case final category?) {
@@ -772,6 +788,8 @@ class ServerHeader extends StatelessWidget {
           item(Icons.add_circle_outline_rounded, 'Create channel', () => actions.createChannel(server, null)),
           item(Icons.create_new_folder_outlined, 'Create category', () => actions.createCategory(server)),
           if (onArrange case final onArrange?) item(Icons.swap_vert_rounded, 'Arrange channels', onArrange),
+          if (actions.editGuide case final editGuide?)
+            item(Icons.signpost_outlined, 'Server guide', () => editGuide(server)),
           item(Icons.settings_rounded, 'Server settings', () => actions.settings(server)),
         ],
         if (actions != null && (server.canInvite || server.canManage)) menuDivider(context),

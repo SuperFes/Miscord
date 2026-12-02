@@ -562,6 +562,131 @@ pub struct Look {
     /// What the server's channels notify for, for members who haven't
     /// chosen for the server: every message or mentions only.
     pub default_notify: Option<NotifyLevel>,
+    /// A line under its name on invites and its guide, as Discord's.
+    pub tagline: Option<String>,
+    /// A wide picture behind its invites and guide (Discord's invite
+    /// splash), `mxc://`.
+    pub splash_url: Option<String>,
+    /// Discord's server guide: what newcomers see first.
+    pub guide: Option<ServerGuide>,
+}
+
+/// Longest tagline, in characters.
+pub const TAGLINE_MAX: usize = 120;
+
+/// A server's welcome page, Discord's "Server Guide": a welcome, its rules
+/// and the channels to start in. Kept under `guide` in [`LOOK_EVENT`].
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ServerGuide {
+    /// A few lines of welcome, in Markdown.
+    pub welcome: Option<String>,
+    pub rules: Vec<String>,
+    /// Where to start, each with a line saying what it's for.
+    pub channels: Vec<GuideChannel>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GuideChannel {
+    pub room_id: String,
+    pub note: Option<String>,
+}
+
+/// Limits on a guide, as Discord's: its welcome, each rule and each
+/// channel's note, in characters, and how many rules and channels.
+pub const GUIDE_WELCOME_MAX: usize = 1000;
+pub const GUIDE_RULE_MAX: usize = 300;
+pub const GUIDE_RULES_MAX: usize = 20;
+pub const GUIDE_NOTE_MAX: usize = 100;
+pub const GUIDE_CHANNELS_MAX: usize = 8;
+
+/// [`text`] trimmed, when it's there and no longer than `max` characters.
+fn short_text(text: &str, max: usize) -> Option<String> {
+    let text = text.trim();
+    (!text.is_empty() && text.chars().count() <= max).then(|| text.to_owned())
+}
+
+impl ServerGuide {
+    /// A guide from our event's JSON: what's too long or isn't text just
+    /// goes, and a guide with nothing in it is none.
+    pub fn from_json(value: &serde_json::Value) -> Option<Self> {
+        let welcome = value.get("welcome").and_then(|w| w.as_str()).and_then(|w| short_text(w, GUIDE_WELCOME_MAX));
+        let rules: Vec<String> = value
+            .get("rules")
+            .and_then(|r| r.as_array())
+            .map(|r| r.iter().filter_map(|r| r.as_str()).filter_map(|r| short_text(r, GUIDE_RULE_MAX)).collect())
+            .unwrap_or_default();
+        let channels: Vec<GuideChannel> = value
+            .get("channels")
+            .and_then(|c| c.as_array())
+            .map(|c| {
+                c.iter()
+                    .filter_map(|c| {
+                        let room_id = c.get("room_id")?.as_str().filter(|id| RoomId::parse(*id).is_ok())?.to_owned();
+                        let note = c.get("note").and_then(|n| n.as_str()).and_then(|n| short_text(n, GUIDE_NOTE_MAX));
+                        Some(GuideChannel { room_id, note })
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let guide = Self {
+            welcome,
+            rules: rules.into_iter().take(GUIDE_RULES_MAX).collect(),
+            channels: channels.into_iter().take(GUIDE_CHANNELS_MAX).collect(),
+        };
+        (!guide.is_empty()).then_some(guide)
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.welcome.is_none() && self.rules.is_empty() && self.channels.is_empty()
+    }
+
+    pub fn to_json(&self) -> serde_json::Value {
+        let mut guide = json!({
+            "rules": self.rules,
+            "channels": self.channels.iter().map(|c| {
+                let mut channel = json!({ "room_id": c.room_id });
+                if let Some(note) = &c.note {
+                    channel["note"] = note.clone().into();
+                }
+                channel
+            }).collect::<Vec<_>>(),
+        });
+        if let Some(welcome) = &self.welcome {
+            guide["welcome"] = welcome.clone().into();
+        }
+        guide
+    }
+
+    /// The guide tidied (blank rules and notes dropped), or why it can't be one.
+    pub fn checked(&self) -> Result<Self> {
+        let too_long = |what: &str, max: usize| Error::Invalid(format!("{what} can be {max} characters at most"));
+        let welcome = match self.welcome.as_deref().map(str::trim).filter(|w| !w.is_empty()) {
+            Some(w) => Some(short_text(w, GUIDE_WELCOME_MAX).ok_or_else(|| too_long("The welcome", GUIDE_WELCOME_MAX))?),
+            None => None,
+        };
+        let mut rules = Vec::new();
+        for rule in self.rules.iter().map(|r| r.trim()).filter(|r| !r.is_empty()) {
+            rules.push(short_text(rule, GUIDE_RULE_MAX).ok_or_else(|| too_long("A rule", GUIDE_RULE_MAX))?);
+        }
+        if rules.len() > GUIDE_RULES_MAX {
+            return Err(Error::Invalid(format!("A guide has {GUIDE_RULES_MAX} rules at most")));
+        }
+        let mut channels = Vec::new();
+        for c in &self.channels {
+            RoomId::parse(&c.room_id).map_err(|_| Error::Invalid(format!("{} isn't a channel", c.room_id)))?;
+            let note = match c.note.as_deref().map(str::trim).filter(|n| !n.is_empty()) {
+                Some(n) => Some(short_text(n, GUIDE_NOTE_MAX).ok_or_else(|| too_long("A channel's note", GUIDE_NOTE_MAX))?),
+                None => None,
+            };
+            if !channels.iter().any(|g: &GuideChannel| g.room_id == c.room_id) {
+                channels.push(GuideChannel { room_id: c.room_id.clone(), note });
+            }
+        }
+        if channels.len() > GUIDE_CHANNELS_MAX {
+            return Err(Error::Invalid(format!("A guide has {GUIDE_CHANNELS_MAX} channels at most")));
+        }
+        Ok(Self { welcome, rules, channels })
+    }
 }
 
 /// A server's short tag and badge, which its members may wear beside their
@@ -667,6 +792,9 @@ impl LookParts {
                 Some("mentions") => Some(NotifyLevel::Mentions),
                 _ => None,
             },
+            tagline: text(LOOK_EVENT, "tagline").and_then(|t| short_text(&t, TAGLINE_MAX)),
+            splash_url: mxc(text(LOOK_EVENT, "splash")),
+            guide: self.get(LOOK_EVENT).and_then(|ours| ours.get("guide")).and_then(ServerGuide::from_json),
         }
     }
 }
@@ -861,6 +989,36 @@ pub async fn set_default_notify(room: &Room, level: Option<NotifyLevel>) -> Resu
     set_look_field(room, "default_notifications", level.map(Into::into)).await
 }
 
+/// The line under the server's name on invites and its guide, or none.
+/// Returns the look's events as they now are.
+pub async fn set_tagline(room: &Room, tagline: Option<&str>) -> Result<LookParts> {
+    let tagline = match tagline.map(str::trim).filter(|t| !t.is_empty()) {
+        Some(t) => Some(
+            short_text(t, TAGLINE_MAX)
+                .ok_or_else(|| Error::Invalid(format!("a tagline can be {TAGLINE_MAX} characters at most")))?,
+        ),
+        None => None,
+    };
+    set_look_field(room, "tagline", tagline.map(Into::into)).await
+}
+
+/// The picture behind the server's invites and guide, from picture bytes,
+/// or none. Returns the look's events as they now are.
+pub async fn set_splash(client: &Client, room: &Room, splash: Option<(Vec<u8>, String)>) -> Result<LookParts> {
+    let url = match splash {
+        Some((data, filename)) => Some(crate::media::upload_picture(client, data, &filename).await?.to_string()),
+        None => None,
+    };
+    set_look_field(room, "splash", url.map(Into::into)).await
+}
+
+/// The server's guide, or none (an empty one is none). Returns the look's
+/// events as they now are.
+pub async fn set_guide(room: &Room, guide: Option<&ServerGuide>) -> Result<LookParts> {
+    let guide = guide.map(ServerGuide::checked).transpose()?.filter(|g| !g.is_empty());
+    set_look_field(room, "guide", guide.map(|g| g.to_json())).await
+}
+
 /// What a server's or channel's settings page shows, and what we may change.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct RoomSettings {
@@ -905,6 +1063,9 @@ pub struct RoomSettings {
     /// Servers only: see [`Look`].
     pub welcome_channel: Option<String>,
     pub default_notify: Option<NotifyLevel>,
+    pub tagline: Option<String>,
+    pub splash_url: Option<String>,
+    pub guide: Option<ServerGuide>,
     /// We're an owner (power level 100, or a creator), who may delete it
     /// and hand it on.
     pub owner: bool,
@@ -946,6 +1107,9 @@ pub async fn settings(room: &Room) -> Result<RoomSettings> {
         can_change_slow_mode: can(StateEventType::from(CHANNEL_EVENT)),
         welcome_channel: look.welcome_channel,
         default_notify: look.default_notify,
+        tagline: look.tagline,
+        splash_url: look.splash_url,
+        guide: look.guide,
         owner: crate::ownership::is_owner(room).await,
         creator: levels.as_ref().is_some_and(|l| l.for_user(me) == UserPowerLevel::Infinite),
     })
@@ -1191,6 +1355,56 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn guides_keep_what_fits() {
+        let content = |v: serde_json::Value| v.as_object().unwrap().clone();
+        let mut parts = LookParts::default();
+        parts.set(
+            LOOK_EVENT,
+            content(json!({
+                "tagline": "  A place for nerds  ",
+                "splash": "https://not/mxc",
+                "guide": {
+                    "welcome": "Hi!",
+                    "rules": ["Be kind", "", 7, "x".repeat(GUIDE_RULE_MAX + 1)],
+                    "channels": [{ "room_id": "!a:x", "note": "Say hi" }, { "room_id": "nope" }],
+                },
+            })),
+        );
+        let look = parts.look();
+        assert_eq!(look.tagline.as_deref(), Some("A place for nerds"));
+        assert_eq!(look.splash_url, None);
+        let guide = look.guide.unwrap();
+        assert_eq!(guide.welcome.as_deref(), Some("Hi!"));
+        assert_eq!(guide.rules, ["Be kind"]);
+        assert_eq!(guide.channels, [GuideChannel { room_id: "!a:x".into(), note: Some("Say hi".into()) }]);
+        assert_eq!(ServerGuide::from_json(&guide.to_json()), Some(guide));
+
+        // Nothing in it is no guide.
+        parts.set(LOOK_EVENT, content(json!({ "guide": { "rules": [" "] } })));
+        assert_eq!(parts.look().guide, None);
+    }
+
+    #[test]
+    fn guides_are_checked_before_saving() {
+        let guide = ServerGuide {
+            welcome: Some("  ".into()),
+            rules: vec![" Be kind ".into(), "".into()],
+            channels: vec![
+                GuideChannel { room_id: "!a:x".into(), note: Some(" ".into()) },
+                GuideChannel { room_id: "!a:x".into(), note: None },
+            ],
+        };
+        let checked = guide.checked().unwrap();
+        assert_eq!(checked.welcome, None);
+        assert_eq!(checked.rules, ["Be kind"]);
+        assert_eq!(checked.channels, [GuideChannel { room_id: "!a:x".into(), note: None }]);
+        let long = ServerGuide { rules: vec!["x".repeat(GUIDE_RULE_MAX + 1)], ..Default::default() };
+        assert!(long.checked().is_err());
+        let bad = ServerGuide { channels: vec![GuideChannel { room_id: "x".into(), note: None }], ..Default::default() };
+        assert!(bad.checked().is_err());
+    }
 
     #[test]
     fn tags_are_short_and_tidy() {

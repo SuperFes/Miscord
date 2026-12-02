@@ -495,6 +495,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// A link anyone can join the server with; none when it's invite-only.
   Future<String?> serverInviteLink({required String serverId});
 
+  /// How a server looks to newcomers: ours, or one we're invited or linked
+  /// to (empty unless its homeserver lets us see).
+  Future<ServerLook> serverLook({required String serverId});
+
   /// The name colour we picked for a server, if any.
   Future<NameColor?> serverNameColor({required String spaceId});
 
@@ -682,6 +686,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
     NotifyLevel? level,
   });
 
+  /// A server's guide for newcomers, or none.
+  Future<void> setServerGuide({required String serverId, ServerGuide? guide});
+
   /// Lists a server in our homeserver's directory, for Discover, or not.
   Future<void> setServerListed({
     required String serverId,
@@ -706,8 +713,18 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required ServerProfile profile,
   });
 
+  /// The picture behind a server's invites and guide, or none.
+  Future<void> setServerSplash({
+    required String serverId,
+    Uint8List? data,
+    required String filename,
+  });
+
   /// A server's tag, or `None` to remove it.
   Future<void> setServerTag({required String serverId, ServerTag? tag});
+
+  /// The line under a server's name on its invites and guide, or none.
+  Future<void> setServerTagline({required String serverId, String? tagline});
 
   /// Sets a channel's slow mode: seconds between each person's messages,
   /// 0 for none.

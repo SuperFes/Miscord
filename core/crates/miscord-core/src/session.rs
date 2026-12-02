@@ -1457,6 +1457,8 @@ impl Session {
                 server.banner_url = look.banner_url;
                 server.accent_color = look.accent_color;
                 server.welcome_channel = look.welcome_channel;
+                server.tagline = look.tagline;
+                server.has_guide = look.guide.is_some();
             }
         }
 
@@ -2728,6 +2730,50 @@ impl Session {
         self.looks.set(server_id, look);
         self.refresh_servers().await;
         Ok(())
+    }
+
+    /// The line under a server's name on its invites and guide, or `None`.
+    pub async fn set_server_tagline(&self, server_id: &str, tagline: Option<&str>) -> Result<()> {
+        let look = crate::servers::set_tagline(&self.joined_room(server_id)?, tagline).await?;
+        self.looks.set(server_id, look);
+        self.refresh_servers().await;
+        Ok(())
+    }
+
+    /// The picture behind a server's invites and guide, from picture bytes,
+    /// or `None` to remove it.
+    pub async fn set_server_splash(&self, server_id: &str, splash: Option<(Vec<u8>, String)>) -> Result<()> {
+        let look = crate::servers::set_splash(&self.client, &self.joined_room(server_id)?, splash).await?;
+        self.looks.set(server_id, look);
+        self.refresh_servers().await;
+        Ok(())
+    }
+
+    /// A server's guide for newcomers, or `None` (or an empty one) for none.
+    pub async fn set_server_guide(&self, server_id: &str, guide: Option<crate::servers::ServerGuide>) -> Result<()> {
+        let look = crate::servers::set_guide(&self.joined_room(server_id)?, guide.as_ref()).await?;
+        self.looks.set(server_id, look);
+        self.refresh_servers().await;
+        Ok(())
+    }
+
+    /// A server's look: ours from what sync keeps, or one we're invited to or
+    /// were linked to from its homeserver, which tells only members unless
+    /// the server is readable by anyone; then it's empty.
+    pub async fn server_look(&self, server_id: &str) -> crate::servers::Look {
+        if let Some(look) = self.looks.get(server_id) {
+            return look;
+        }
+        let Ok(id) = matrix_sdk::ruma::OwnedRoomId::try_from(server_id) else {
+            return Default::default();
+        };
+        match crate::servers::fetch_look(&self.client, &id).await {
+            Ok(parts) => parts.look(),
+            Err(e) => {
+                tracing::debug!("look of {server_id}: {e}");
+                Default::default()
+            }
+        }
     }
 
     /// What a server's channels notify its members for until they choose:

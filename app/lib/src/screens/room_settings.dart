@@ -149,6 +149,8 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   final _topic = TextEditingController();
   _Icon? _icon;
   _Icon? _banner;
+  _Icon? _splash;
+  final _tagline = TextEditingController();
   String? _accent;
   final _accentText = TextEditingController();
   final _tagText = TextEditingController();
@@ -203,7 +205,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   @override
   void initState() {
     super.initState();
-    for (final c in [_name, _topic, _tagText, _address]) {
+    for (final c in [_name, _topic, _tagText, _address, _tagline]) {
       c.addListener(() => setState(() {}));
     }
     _load();
@@ -215,6 +217,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     _topic.dispose();
     _accentText.dispose();
     _tagText.dispose();
+    _tagline.dispose();
     _address.dispose();
     super.dispose();
   }
@@ -249,6 +252,8 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     _topic.text = saved?.topic ?? '';
     _icon = null;
     _banner = null;
+    _splash = null;
+    _tagline.text = saved?.tagline ?? '';
     _accent = saved?.accentColor;
     _accentText.text = _accent ?? '';
     _tagText.text = saved?.tag?.text ?? '';
@@ -283,6 +288,8 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   bool get _accessChanged => _server && _access != _savedAccess;
   bool get _listedChanged => _server && _listed != _saved?.listed;
   bool get _accentChanged => _server && _accent != _saved?.accentColor;
+  String? get _taglineValue => _tagline.text.trim().isEmpty ? null : _tagline.text.trim();
+  bool get _taglineChanged => _server && _taglineValue != _saved?.tagline;
 
   /// The tag as set on the page; none while it has no letters.
   ServerTag? get _tag {
@@ -332,6 +339,8 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           _accessChanged ||
           _listedChanged ||
           _banner != null ||
+          _splash != null ||
+          _taglineChanged ||
           _accentChanged ||
           _tagChanged ||
           _privateChanged ||
@@ -409,6 +418,27 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           shownBanner = null;
         }
       case null:
+    }
+    var splashUrl = saved.splashUrl;
+    var shownSplash = _shownSplash;
+    switch (_splash) {
+      case final _NewIcon splash:
+        final ok = await attempt(
+          'Invite splash',
+          () => client.setServerSplash(serverId: id, data: splash.bytes, filename: splash.filename),
+        );
+        if (ok) shownSplash = splash;
+      case _NoIcon():
+        if (await attempt('Invite splash', () => client.setServerSplash(serverId: id, data: null, filename: ''))) {
+          splashUrl = null;
+          shownSplash = null;
+        }
+      case null:
+    }
+    var tagline = saved.tagline;
+    final newTagline = _taglineValue;
+    if (_taglineChanged && await attempt('Tagline', () => client.setServerTagline(serverId: id, tagline: newTagline))) {
+      tagline = newTagline;
     }
     var accent = saved.accentColor;
     if (_accentChanged && await attempt('Accent colour', () => client.setServerAccent(serverId: id, color: _accent))) {
@@ -533,11 +563,15 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         canChangeSlowMode: saved.canChangeSlowMode,
         welcomeChannel: welcome,
         defaultNotify: defaultNotify,
+        tagline: tagline,
+        splashUrl: splashUrl,
+        guide: saved.guide,
         owner: saved.owner,
         creator: saved.creator,
       );
       _reset();
       _shownBanner = shownBanner;
+      _shownSplash = shownSplash;
       _shownIcon = shownIcon;
     });
     if (failures.isNotEmpty) {
@@ -549,6 +583,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   /// settings loaded before it don't have its address.
   _NewIcon? _shownIcon;
   _NewIcon? _shownBanner;
+  _NewIcon? _shownSplash;
 
   Future<void> _chooseIcon() async {
     final picked = await widget.pickImage();
@@ -558,6 +593,11 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   Future<void> _chooseBanner() async {
     final picked = await widget.pickImage();
     if (picked != null && mounted) setState(() => _banner = _NewIcon(picked.$1, picked.$2));
+  }
+
+  Future<void> _chooseSplash() async {
+    final picked = await widget.pickImage();
+    if (picked != null && mounted) setState(() => _splash = _NewIcon(picked.$1, picked.$2));
   }
 
   String get _title => switch (widget.kind) {
@@ -888,8 +928,48 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
       if (_server) ...[
         gap(),
         FieldLabel('Banner'),
-        _bannerRow(c, saved),
+        _wideRow(
+          c,
+          saved,
+          shown: _banner ?? _shownBanner,
+          url: saved.bannerUrl,
+          hint: 'Shown above the channels',
+          noun: 'banner',
+          choose: _chooseBanner,
+          remove: () => setState(() => _banner = _NoIcon()),
+        ),
         why(saved.canChangeLook),
+        gap(),
+        FieldLabel('Tagline'),
+        Text(
+          'A line under the server\'s name on its invites and guide.',
+          style: TextStyle(color: c.textMuted, fontSize: 13),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _tagline,
+          enabled: saved.canChangeLook && !_saving,
+          maxLength: 120,
+          decoration: const InputDecoration(hintText: 'What the server is about, in a line'),
+        ),
+        gap(),
+        FieldLabel('Invite splash'),
+        Text(
+          'Behind the server\'s guide, and its invites and links when anyone can read the server (Matrix shows '
+          'others nothing more of a server they aren\'t in).',
+          style: TextStyle(color: c.textMuted, fontSize: 13),
+        ),
+        const SizedBox(height: 8),
+        _wideRow(
+          c,
+          saved,
+          shown: _splash ?? _shownSplash,
+          url: saved.splashUrl,
+          hint: 'Shown behind invites',
+          noun: 'splash',
+          choose: _chooseSplash,
+          remove: () => setState(() => _splash = _NoIcon()),
+        ),
         gap(),
         FieldLabel('Accent colour'),
         Text(
@@ -1211,14 +1291,24 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     if (mounted) setState(() => _saving = false);
   }
 
-  Widget _bannerRow(MiscordColors c, RoomSettings saved) {
-    final shown = _banner ?? _shownBanner;
-    final hasBanner = shown is _NewIcon || (shown is! _NoIcon && saved.bannerUrl != null);
+  /// A wide picture of the server's, [shown] as picked here or at [url],
+  /// with buttons to change and remove it.
+  Widget _wideRow(
+    MiscordColors c,
+    RoomSettings saved, {
+    required _Icon? shown,
+    required String? url,
+    required String hint,
+    required String noun,
+    required VoidCallback choose,
+    required VoidCallback remove,
+  }) {
+    final hasPicture = shown is _NewIcon || (shown is! _NoIcon && url != null);
     final allowed = saved.canChangeLook && !_saving;
     final picture = switch (shown) {
       _NewIcon(:final bytes) => Image.memory(bytes, fit: BoxFit.cover),
       _NoIcon() => null,
-      null => switch (saved.bannerUrl) {
+      null => switch (url) {
         final url? => MxcImage(
           mxc: url,
           size: 480,
@@ -1248,7 +1338,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
                   ),
                   child: Center(
                     child: Text(
-                      'Shown above the channels',
+                      hint,
                       style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontWeight: FontWeight.w600),
                     ),
                   ),
@@ -1261,14 +1351,10 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           children: [
             FilledButton.tonal(
               style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
-              onPressed: allowed ? _chooseBanner : null,
-              child: Text(hasBanner ? 'Change banner' : 'Upload banner'),
+              onPressed: allowed ? choose : null,
+              child: Text(hasPicture ? 'Change $noun' : 'Upload $noun'),
             ),
-            if (hasBanner)
-              TextButton(
-                onPressed: allowed ? () => setState(() => _banner = _NoIcon()) : null,
-                child: const Text('Remove'),
-              ),
+            if (hasPicture) TextButton(onPressed: allowed ? remove : null, child: const Text('Remove')),
           ],
         ),
       ],
