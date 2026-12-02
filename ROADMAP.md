@@ -810,6 +810,63 @@ Element Call's in the same rooms, encryption included.
   - [ ] Ringing while Miscord is closed: a full-screen call notification
         on Android, from a push
   - [ ] Video calls
+- [ ] **Game-night quality**, for servers that have the bandwidth (today
+      the microphone is mono at Opus's speech default with silence
+      suppression, a screen 1080p30 at 3 Mbps, all fixed in code)
+  - [ ] Quality per voice channel, as Discord's bitrate: voice quality and
+        stream quality in channel settings, kept in the channel's state so
+        every client follows it; the server's admins set the ceiling (in
+        `com.miscord.server`), since it's their bandwidth. Element still
+        joins, sending at its own quality
+  - [ ] Voice up to 64–128 kbps, with redundant packets (Opus RED) so
+        loss doesn't break it up
+  - [ ] Stereo for a screen's sound, so a game's audio arrives as it plays
+  - [ ] Music / high-fidelity mode: no noise suppression, automatic gain
+        or silence suppression (they mangle music and game audio), stereo
+        and a high bitrate, for streaming a game or playing an instrument
+  - [ ] A Go Live picker on the screen button: 720p30, 1080p60, 1440p60 or
+        the source, the bitrate scaled to match (up to what the channel
+        allows, 10–15 Mbps on a home server)
+  - [ ] VP9 / AV1 with scalable layers for screens (much sharper at the
+        same bitrate, and one stream serves every viewer's connection);
+        hardware H.264 where the graphics card has it
+  - [ ] Cameras sent at several sizes at once (simulcast) and asked for
+        at the size shown, so a small tile downloads a small picture
+  - [ ] Shorter playback buffering on streams, so watching someone play
+        feels live
+- [ ] **Going live**, with LiveKit's ingress and egress services on the
+      server (shipped in the box)
+  - [ ] Stream from OBS into a voice channel: a channel's stream key
+        (WHIP, which OBS 30+ sends natively, or RTMP), the stream shown as
+        a screen tile everyone can watch. Streamers keep their scenes,
+        overlays and alerts, and can send the same to Twitch at once
+  - [ ] Send a voice channel's call to Twitch or YouTube (RTMP out), for
+        game nights, tournaments and community events
+  - [ ] Recording a session to a file on the server, said plainly to
+        everyone in the call while it records
+  - [ ] Clips: save the last 30 seconds of a stream, posted to the
+        channel's chat, as Discord's clips
+  - [ ] Stage channels: speakers and an audience, hands raised to speak,
+        for events and announcements
+  - [ ] Watch together: a video played in sync for everyone in the call,
+        play, pause and seeking shared over the call's data channel, each
+        viewer streaming it themselves (so it's never re-encoded or sent
+        through someone's upload)
+    - [ ] Jellyfin first: sign in to a Jellyfin server in Settings, pick
+          from its library in the call (posters, seasons, resume points),
+          subtitles and audio tracks each viewer's own; viewers without
+          an account on it get a link the host's server allows for the
+          session. Jellyfin's own SyncPlay to look at for doing the same
+    - [ ] Other open sources: PeerTube, a plain video link, a file
+          uploaded to the room
+    - [ ] Plex, if someone asks for it
+  - [ ] Live captions from a speech-to-text model run on the server, so no
+        audio leaves it; opt-in per server, off by default
+- [ ] **For gamers**
+  - [ ] An overlay over full-screen games: a small always-on-top strip of
+        who's speaking, from the pop-out window
+  - [ ] Positional voice for games that support it, as Mumble's
+  - [ ] Push-to-talk from any app on Windows (a global hotkey)
 
 ## 5. Accounts and security
 
