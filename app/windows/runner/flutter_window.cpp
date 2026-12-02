@@ -35,8 +35,10 @@ bool FlutterWindow::OnCreate() {
   VideoTexturesRegister(flutter_controller_->engine());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
+  incoming_ = std::make_unique<Incoming>(flutter_controller_->engine());
   for (const std::string& arg : GetCommandLineArguments()) {
     if (arg == "--hidden") start_hidden_ = true;
+    incoming_->Link(arg);
   }
   HWND window = GetHandle();
   tray_ = std::make_unique<TrayIcon>(
@@ -152,6 +154,7 @@ void FlutterWindow::SetBadge(const flutter::EncodableMap* badge) {
 void FlutterWindow::OnDestroy() {
   // Before the engine: the tray's channel goes with it.
   tray_ = nullptr;
+  incoming_ = nullptr;
   if (badge_ != nullptr) {
     DestroyIcon(badge_);
     badge_ = nullptr;
@@ -182,6 +185,18 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
     if (std::optional<LRESULT> handled =
             tray_->HandleMessage(message, wparam, lparam)) {
       return *handled;
+    }
+  }
+  // Another launch: show the window, and open its link if it had one.
+  if (message == WM_COPYDATA) {
+    const auto* data = reinterpret_cast<const COPYDATASTRUCT*>(lparam);
+    if (data != nullptr && data->dwData == kLinkData) {
+      ShowWindowRaised();
+      if (incoming_ && data->cbData > 0 && data->lpData != nullptr) {
+        incoming_->Link(std::string(static_cast<const char*>(data->lpData),
+                                    data->cbData));
+      }
+      return TRUE;
     }
   }
   // Closing the window while the tray has Miscord only hides it.

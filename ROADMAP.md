@@ -874,8 +874,12 @@ Element Call's in the same rooms, encryption included.
         running one) and Android, matrix.to too on Android (once allowed
         under "Open by default"); a room we're not in shows its preview to
         join or knock
-  - [ ] Deep links on Windows (the `matrix` scheme in the registry, and one
-        instance at a time) and macOS
+  - [x] Deep links on Windows: `matrix:` registered for the user at
+        start (unless another app has it), one Miscord at a time (another
+        launch hands its link over and brings the window forward), and a
+        link it was opened with
+    - [ ] Tried on a real Windows
+  - [ ] Deep links on macOS
 - [x] Share to Miscord from other apps on Android: text, links and files
       go to a "Share to" picker (recent conversations first, then a search)
       and wait in that conversation's message box to add to and send; the

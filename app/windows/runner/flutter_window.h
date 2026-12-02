@@ -8,6 +8,7 @@
 
 #include <memory>
 
+#include "incoming.h"
 #include "tray_icon.h"
 
 #include "win32_window.h"
@@ -38,6 +39,7 @@ class FlutterWindow : public Win32Window {
   // on the taskbar button.
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> window_channel_;
   std::unique_ptr<TrayIcon> tray_;
+  std::unique_ptr<Incoming> incoming_;
 
   // Closing the window hides it, while the tray has Miscord.
   bool close_to_tray_ = false;

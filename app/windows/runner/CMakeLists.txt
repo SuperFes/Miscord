@@ -10,6 +10,7 @@ add_executable(${BINARY_NAME} WIN32
   "flutter_window.cpp"
   "video_texture.cpp"
   "tray_icon.cpp"
+  "incoming.cpp"
   "main.cpp"
   "utils.cpp"
   "win32_window.cpp"
