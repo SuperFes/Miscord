@@ -133,6 +133,14 @@ impl MiscordClient {
         let inner = on_runtime(async move { session.threads(&room_id) }).await?;
         Ok(ThreadList { inner: Arc::new(inner) })
     }
+
+    /// When we last read a room (milliseconds), by our newest read receipt
+    /// covering `thread`: that thread's own with a root, or the unthreaded
+    /// one, which covers the whole room. `None` when there's none we know.
+    pub async fn read_at(&self, room_id: String, thread: Option<String>) -> anyhow::Result<Option<u64>> {
+        let session = self.session();
+        Ok(on_runtime(async move { session.read_at(&room_id, thread.as_deref()).await }).await?)
+    }
 }
 
 #[frb(opaque)]

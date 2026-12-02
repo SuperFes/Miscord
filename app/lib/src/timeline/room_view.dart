@@ -24,6 +24,7 @@ import 'composer.dart';
 import 'message_list.dart';
 import 'pins.dart';
 import 'search.dart';
+import 'thread_reads.dart';
 import 'threads.dart';
 import 'timeline_controller.dart';
 import 'typing.dart';
@@ -129,6 +130,9 @@ class _RoomViewState extends State<RoomView> {
 
   TimelineController? _controller;
 
+  /// Which of this room's threads have replies we haven't read.
+  ThreadReads? _threadReads;
+
   /// The room [_controller] is for, and the message it was opened around.
   String? _controllerRoom;
   String? _around;
@@ -227,6 +231,7 @@ class _RoomViewState extends State<RoomView> {
     widget.membersSwipe?.removeListener(_swipedForMembers);
     _pinsSub?.cancel();
     _controller?.dispose();
+    _threadReads?.close();
     super.dispose();
   }
 
@@ -242,6 +247,15 @@ class _RoomViewState extends State<RoomView> {
       _pinsOpen = false;
       _packs = const [];
     });
+    _threadReads?.close();
+    _threadReads = ThreadReads(
+      readAt: (thread) => widget.client.readAt(roomId: roomId, thread: thread),
+      me: widget.client.userId(),
+      mentions: () async => [
+        for (final m in await widget.client.mentions())
+          if (m.message.roomId == roomId) m,
+      ],
+    );
     _watchPins(roomId);
     _loadMembers(roomId);
     _loadPacks(roomId);
@@ -663,6 +677,7 @@ class _RoomViewState extends State<RoomView> {
     packs: _packs,
     pins: _pinActions,
     deleteOthers: _canDeleteOthers,
+    reads: _threadReads,
   );
 
   Widget _threadList({required VoidCallback onClose, required void Function(String rootId, String title) onOpen}) =>
@@ -674,6 +689,7 @@ class _RoomViewState extends State<RoomView> {
         memberOf: _memberOf,
         onClose: onClose,
         onOpen: onOpen,
+        reads: _threadReads,
       );
 
   void _push(Widget Function(BuildContext page) build) {
@@ -927,6 +943,7 @@ class _RoomViewState extends State<RoomView> {
                                     onNotLoaded: _openAround,
                                     onJumpToPresent: _backToLive,
                                     onShowProfile: _showProfile,
+                                    threadReads: _threadReads,
                                     onWave: widget.kind == TimelineKind.welcomeChannel && _posting.canPost
                                         ? (userId, name) => _wave(controller, userId, name)
                                         : null,

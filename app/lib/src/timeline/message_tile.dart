@@ -30,6 +30,7 @@ import 'open_link.dart' as open_link;
 import 'mentions.dart';
 import 'receipts.dart';
 import 'pins.dart';
+import 'thread_reads.dart';
 import 'threads.dart';
 import 'uploads.dart';
 import 'super_reactions.dart';
@@ -51,6 +52,7 @@ class MessageActions {
     this.onMatrixLink,
     this.onShowEvent,
     this.onOpenThread,
+    this.threadReads,
     this.onShowProfile,
     this.linkPreviews = false,
     this.bundledPreviews = false,
@@ -89,6 +91,9 @@ class MessageActions {
 
   /// Open the thread a message starts, or start one. Null inside a thread.
   final ValueChanged<EventEntry>? onOpenThread;
+
+  /// Which threads have replies we haven't read, for their chips.
+  final ThreadReads? threadReads;
 
   /// Show someone's profile card beside where they were clicked.
   final void Function(String userId, Offset at)? onShowProfile;
@@ -610,10 +615,17 @@ class _MessageTileState extends State<MessageTile> {
         if (e.thread case final thread? when widget.actions.onOpenThread != null)
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: ThreadChip(
-              thread: thread,
-              memberOf: widget.actions.memberOf,
-              onTap: () => widget.actions.onOpenThread!(e),
+            child: ListenableBuilder(
+              listenable: widget.actions.threadReads ?? const _Never(),
+              builder: (context, _) => ThreadChip(
+                thread: thread,
+                news: switch ((widget.actions.threadReads, _eventId)) {
+                  (final reads?, final root?) => reads.of(root, thread.latest),
+                  _ => null,
+                },
+                memberOf: widget.actions.memberOf,
+                onTap: () => widget.actions.onOpenThread!(e),
+              ),
             ),
           ),
       ],
@@ -1686,4 +1698,15 @@ class MessageShield extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A listenable that never changes, for builders with nothing to follow.
+class _Never implements Listenable {
+  const _Never();
+
+  @override
+  void addListener(VoidCallback listener) {}
+
+  @override
+  void removeListener(VoidCallback listener) {}
 }

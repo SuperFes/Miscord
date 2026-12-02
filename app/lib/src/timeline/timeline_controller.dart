@@ -153,6 +153,15 @@ class TimelineController extends ChangeNotifier {
   /// was sent; the live one should take over.
   VoidCallback? onSent;
 
+  /// Called once what's on screen has been marked read.
+  VoidCallback? onRead;
+
+  /// Sends the read receipt for what's on screen.
+  Future<void> markRead() async {
+    await timeline.markRead();
+    onRead?.call();
+  }
+
   /// Set when loading history failed; automatic loading stops until the
   /// user scrolls up again.
   bool paginationFailed = false;

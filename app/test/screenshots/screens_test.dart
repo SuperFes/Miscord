@@ -985,7 +985,16 @@ void main() {
   });
 
   testWidgets('desktop: thread list', (tester) async {
-    await _render(tester, const Size(1440, 900), 'threads_desktop.png', then: (t) => t.tap(find.byTooltip('Threads')));
+    // Read before Mira's newest reply in Lena's thread, so it's new there
+    // and under Lena's message.
+    final client = FakeClient()..readAts['!miscord'] = sampleThreads.first.latest!.timestampMs.toInt() - 60000;
+    await _render(
+      tester,
+      const Size(1440, 900),
+      'threads_desktop.png',
+      client: client,
+      then: (t) => t.tap(find.byTooltip('Threads')),
+    );
   });
 
   testWidgets('desktop: pinned messages', (tester) async {

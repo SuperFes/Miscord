@@ -487,6 +487,60 @@ async fn threads_have_their_own_timeline() {
     }
 }
 
+/// When we last read a channel and each of its threads comes back from
+/// our own receipts, for the threads' unread dots: over sliding sync and
+/// plain sync both.
+#[tokio::test(flavor = "multi_thread")]
+async fn reads_of_channels_and_threads_are_known() {
+    use matrix_sdk::ruma::events::relation::Thread;
+    use matrix_sdk::ruma::events::room::message::Relation;
+    use miscord_core::timeline::TimelineKind;
+
+    let hs = homeserver_or_skip!();
+    for sliding in [false, true] {
+        let owner = register(&hs, "reader").await;
+        let friend = register(&hs, "friend").await;
+        let me = owner.user_id().unwrap().to_owned();
+        let shared = create_room(&friend, "reads", false, &[me]).await;
+        owner.join_room_by_id(&shared).await.unwrap();
+        friend.sync_once(Default::default()).await.unwrap();
+        let room = friend.get_room(&shared).unwrap();
+        let root = room.send(RoomMessageEventContent::text_plain("thread root")).await.unwrap().response.event_id;
+        let mut reply = RoomMessageEventContent::text_plain("in the thread");
+        reply.relates_to = Some(Relation::Thread(Thread::plain(root.clone(), root.clone())));
+        room.send(reply).await.unwrap();
+        // Not the reply: a sync carries one receipt of ours per event and
+        // type, so the channel's on the same event would hide the thread's
+        // (it covers the thread anyway).
+        room.send(RoomMessageEventContent::text_plain("in the channel")).await.unwrap();
+
+        let session = start(&hs, &localpart(&owner), &scratch_dir(), sliding).await;
+        wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
+        assert_eq!(session.read_at(shared.as_str(), Some(root.as_str())).await.unwrap(), None);
+
+        let thread = session.timeline(shared.as_str(), TimelineKind::Standalone, Some(root.as_str())).await.unwrap();
+        wait_for_entries(&thread, "the reply", |e| texts(e).contains(&"in the thread")).await;
+        thread.mark_read().await.unwrap();
+        let channel = session.timeline(shared.as_str(), TimelineKind::Standalone, None).await.unwrap();
+        wait_for_entries(&channel, "the channel", |e| texts(e).contains(&"in the channel")).await;
+        channel.mark_read().await.unwrap();
+
+        let deadline = tokio::time::Instant::now() + WAIT;
+        loop {
+            let thread_read = session.read_at(shared.as_str(), Some(root.as_str())).await.unwrap();
+            let channel_read = session.read_at(shared.as_str(), None).await.unwrap();
+            if thread_read.is_some() && channel_read.is_some() {
+                break;
+            }
+            assert!(
+                tokio::time::Instant::now() < deadline,
+                "reads never came back (sliding: {sliding}): thread {thread_read:?}, channel {channel_read:?}"
+            );
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    }
+}
+
 /// Reading a channel clears its unread count, even when the newest message
 /// is a thread reply the server counts but the channel doesn't show.
 #[tokio::test(flavor = "multi_thread")]

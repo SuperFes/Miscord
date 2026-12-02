@@ -3218,6 +3218,30 @@ impl Session {
         Ok(crate::threads::ThreadList::new(room))
     }
 
+    /// When we last read a room, by the newest of our read receipts there
+    /// (public or private) that covers `thread`: with a thread root, that
+    /// thread's own receipt; without, the unthreaded receipt, which covers
+    /// the whole room, threads included. `None` when there's none we know.
+    pub async fn read_at(&self, room_id: &str, thread: Option<&str>) -> Result<Option<u64>> {
+        use matrix_sdk::ruma::events::receipt::{ReceiptThread, ReceiptType};
+        let id = matrix_sdk::ruma::OwnedRoomId::try_from(room_id)?;
+        let room = self.client.get_room(&id).ok_or_else(|| Error::UnknownRoom(room_id.to_owned()))?;
+        let me = self.client.user_id().ok_or(Error::NotLoggedIn)?;
+        let thread = match thread {
+            Some(root) => ReceiptThread::Thread(matrix_sdk::ruma::OwnedEventId::try_from(root)?),
+            None => ReceiptThread::Unthreaded,
+        };
+        let mut newest = None;
+        for kind in [ReceiptType::Read, ReceiptType::ReadPrivate] {
+            if let Some((_, receipt)) = room.load_user_receipt(kind, &thread, me).await?
+                && let Some(ts) = receipt.ts
+            {
+                newest = newest.max(Some(u64::from(ts.0)));
+            }
+        }
+        Ok(newest)
+    }
+
     /// Whether this session can read encrypted history, updated as it changes.
     pub fn security(&self) -> impl Stream<Item = Security> + use<> {
         let encryption = self.client.encryption();

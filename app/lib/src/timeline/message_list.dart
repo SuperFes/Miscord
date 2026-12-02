@@ -14,6 +14,7 @@ import 'message_tile.dart';
 import 'pins.dart';
 import 'timeline_controller.dart';
 import 'super_reactions.dart';
+import 'thread_reads.dart';
 
 /// Where someone was reading in a channel: a message, and how far its
 /// bottom edge sat above the bottom of the list.
@@ -77,6 +78,7 @@ class MessageList extends StatefulWidget {
     this.onMatrixLink,
     this.memoryKey,
     this.onOpenThread,
+    this.threadReads,
     this.onShowProfile,
     this.inThread = false,
     this.reveal,
@@ -105,6 +107,9 @@ class MessageList extends StatefulWidget {
 
   /// Open or start a message's thread; null leaves threads out.
   final ValueChanged<EventEntry>? onOpenThread;
+
+  /// Which threads have replies we haven't read, for their chips.
+  final ThreadReads? threadReads;
 
   /// Show someone's profile card beside where they were clicked.
   final void Function(String userId, Offset at)? onShowProfile;
@@ -252,7 +257,7 @@ class _MessageListState extends State<MessageList> {
     // next read, and isn't worth an error.
     _readTimer = Timer(
       const Duration(milliseconds: 800),
-      () => _c.timeline.markRead().catchError((Object e) => debugPrint('read receipt: $e')),
+      () => _c.markRead().catchError((Object e) => debugPrint('read receipt: $e')),
     );
   }
 
@@ -469,6 +474,7 @@ class _MessageListState extends State<MessageList> {
     onMatrixLink: widget.onMatrixLink,
     onShowEvent: _showEvent,
     onOpenThread: widget.onOpenThread,
+    threadReads: widget.threadReads,
     onShowProfile: widget.onShowProfile,
     linkPreviews: _c.previewsAllowed,
     bundledPreviews: _c.bundledPreviewsAllowed,

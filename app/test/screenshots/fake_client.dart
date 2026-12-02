@@ -1912,6 +1912,17 @@ class FakeClient implements MiscordClient {
       if (e case TimelineEntry_Event(field0: EventEntry(id: ItemId_Event(:final field0))) when pins.contains(field0)) e,
   ]);
 
+  /// When each room (`room`) or thread (`room/root`) was last read, in
+  /// milliseconds.
+  final readAts = <String, int>{};
+
+  @override
+  Future<BigInt?> readAt({required String roomId, String? thread}) async =>
+      switch (readAts[thread == null ? roomId : '$roomId/$thread']) {
+        final ms? => BigInt.from(ms),
+        null => null,
+      };
+
   /// Mentions taken out of the inbox, by event ID.
   final dismissed = <String>[];
 

@@ -250,7 +250,11 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
       page on a phone), and a thread list per channel from the header
   - [x] Notifications for thread replies open the thread, not just the
         channel
-  - [ ] Unread and mention dots on threads and in the thread list
+  - [x] Unread and mention dots on threads and in the thread list: NEW,
+        or a red mention count, on a thread's chip and its row in the list
+        (read ones greyed there), from our read receipts. Reading a channel
+        reads its threads from the next time it opens, so replies that come
+        in while it's on screen stay new until their thread is opened
   - [ ] Follow / unfollow threads (MSC4306 thread subscriptions), so
         followed threads notify like Discord's
 - [x] **Pinned messages** (`m.room.pinned_events`) with a header button: a

@@ -10,9 +10,11 @@ import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import '../widgets/avatar.dart';
+import '../widgets/server_rail.dart' show MentionBadge;
 import 'composer.dart';
 import 'message_list.dart';
 import 'pins.dart';
+import 'thread_reads.dart';
 import 'timeline_controller.dart';
 import 'typing.dart';
 
@@ -47,9 +49,12 @@ String threadTitle(EventEntry root) {
 
 /// Under a message that starts a thread: the reply count and the newest reply.
 class ThreadChip extends StatelessWidget {
-  const ThreadChip({super.key, required this.thread, required this.onTap, this.memberOf});
+  const ThreadChip({super.key, required this.thread, required this.onTap, this.memberOf, this.news});
 
   final ThreadSummary thread;
+
+  /// What it has that we haven't read, if that's known.
+  final ThreadNews? news;
   final VoidCallback onTap;
   final Member? Function(String userId)? memberOf;
 
@@ -57,6 +62,8 @@ class ThreadChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final latest = thread.latest;
+    final unread = news?.unread ?? false;
+    final mentions = news?.mentions ?? 0;
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 480),
       child: Material(
@@ -84,6 +91,16 @@ class ThreadChip extends StatelessWidget {
                       style: TextStyle(color: c.accent, fontWeight: FontWeight.w600, fontSize: 13),
                     ),
                     Icon(Icons.chevron_right_rounded, size: 16, color: c.accent),
+                    if (mentions > 0) ...[
+                      const SizedBox(width: 4),
+                      Semantics(
+                        label: 'Unread mentions',
+                        child: MentionBadge(count: mentions),
+                      ),
+                    ] else if (unread) ...[
+                      const SizedBox(width: 4),
+                      const NewRepliesPill(),
+                    ],
                   ],
                 ),
                 if (latest != null) ...[const SizedBox(height: 4), _LatestLine(event: latest, memberOf: memberOf)],
@@ -224,11 +241,15 @@ class ThreadPanel extends StatefulWidget {
     this.reveal,
     this.pins,
     this.deleteOthers = false,
+    this.reads,
   });
 
   final MiscordClient client;
   final String roomId;
   final String rootId;
+
+  /// The channel's thread reads, told when this one's been read.
+  final ThreadReads? reads;
 
   /// The room's pinned messages, for the message menu.
   final PinActions? pins;
@@ -301,7 +322,11 @@ class _ThreadPanelState extends State<ThreadPanel> {
         timeline.dispose();
         return;
       }
-      setState(() => _controller = TimelineController(timeline)..packs = widget.packs);
+      setState(
+        () => _controller = TimelineController(timeline)
+          ..packs = widget.packs
+          ..onRead = () => widget.reads?.read(rootId),
+      );
     } catch (e) {
       if (mounted && widget.rootId == rootId) setState(() => _error = e);
     }
@@ -373,11 +398,15 @@ class ThreadListPanel extends StatefulWidget {
     required this.onOpen,
     required this.onClose,
     this.memberOf,
+    this.reads,
   });
 
   final MiscordClient client;
   final String roomId;
   final String roomName;
+
+  /// Which threads have replies we haven't read.
+  final ThreadReads? reads;
 
   /// Called with the root's event ID and the thread's title.
   final void Function(String rootId, String title) onOpen;
@@ -502,28 +531,32 @@ class _ThreadListPanelState extends State<ThreadListPanel> {
           if (!_loading && !_end && n.metrics.extentAfter < 300) _more();
           return false;
         },
-        child: ListView.builder(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          itemCount: _items.length + (_end ? 0 : 1),
-          itemBuilder: (context, i) {
-            if (i == _items.length) {
-              return Padding(
-                padding: const EdgeInsets.all(16),
-                child: Center(
-                  child: SizedBox.square(
-                    dimension: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: c.textFaint),
+        child: ListenableBuilder(
+          listenable: widget.reads ?? Listenable.merge(const []),
+          builder: (context, _) => ListView.builder(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            itemCount: _items.length + (_end ? 0 : 1),
+            itemBuilder: (context, i) {
+              if (i == _items.length) {
+                return Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Center(
+                    child: SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: c.textFaint),
+                    ),
                   ),
-                ),
+                );
+              }
+              final item = _items[i];
+              return _ThreadRow(
+                item: item,
+                news: widget.reads?.of(item.root.eventId, item.latest),
+                memberOf: widget.memberOf,
+                onTap: () => widget.onOpen(item.root.eventId, _title(item.root.body)),
               );
-            }
-            final item = _items[i];
-            return _ThreadRow(
-              item: item,
-              memberOf: widget.memberOf,
-              onTap: () => widget.onOpen(item.root.eventId, _title(item.root.body)),
-            );
-          },
+            },
+          ),
         ),
       );
     }
@@ -546,9 +579,10 @@ String _title(String body) {
 }
 
 class _ThreadRow extends StatelessWidget {
-  const _ThreadRow({required this.item, required this.onTap, this.memberOf});
+  const _ThreadRow({required this.item, required this.onTap, this.memberOf, this.news});
 
   final ThreadItem item;
+  final ThreadNews? news;
   final VoidCallback onTap;
   final Member? Function(String userId)? memberOf;
 
@@ -557,6 +591,8 @@ class _ThreadRow extends StatelessWidget {
     final c = context.colors;
     final root = item.root;
     final latest = item.latest;
+    final unread = news?.unread ?? false;
+    final mentions = news?.mentions ?? 0;
     final member = memberOf?.call(root.sender);
     final name = displayName(root.sender, member?.name ?? root.senderName);
     return Padding(
@@ -572,11 +608,32 @@ class _ThreadRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  _title(root.body),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: c.text, fontWeight: FontWeight.w600, fontSize: 15),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _title(root.body),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: unread ? c.text : c.textMuted,
+                          fontWeight: unread ? FontWeight.w700 : FontWeight.w600,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ),
+                    if (mentions > 0) ...[
+                      const SizedBox(width: 8),
+                      Semantics(
+                        label: 'Unread mentions',
+                        child: MentionBadge(count: mentions),
+                      ),
+                    ] else if (unread) ...[
+                      const SizedBox(width: 8),
+                      const NewRepliesPill(),
+                    ],
+                  ],
                 ),
                 const SizedBox(height: 6),
                 Row(
@@ -602,6 +659,30 @@ class _ThreadRow extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "NEW", on a thread with replies we haven't read.
+class NewRepliesPill extends StatelessWidget {
+  const NewRepliesPill({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Semantics(
+      label: 'New replies',
+      excludeSemantics: true,
+      child: Container(
+        height: 16,
+        padding: const EdgeInsets.symmetric(horizontal: 5),
+        alignment: Alignment.center,
+        decoration: ShapeDecoration(color: c.mention, shape: context.shapes.control(4)),
+        child: const Text(
+          'NEW',
+          style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.4),
         ),
       ),
     );
