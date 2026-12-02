@@ -1589,6 +1589,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 onAddServer: _addServer,
                                 onDiscover: _discover,
                                 actions: _serverActions,
+                                onMoveServer: (id, before) => widget.client.moveServer(serverId: id, before: before),
                               ),
                               Expanded(
                                 child: Container(

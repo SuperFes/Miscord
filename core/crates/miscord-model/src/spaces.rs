@@ -128,6 +128,10 @@ pub struct RoomSnapshot {
     /// channel's @everyone may not.
     #[serde(default)]
     pub announcement: bool,
+    /// Joined spaces: where the user put it among their servers, from the
+    /// space's room account data ([`SPACE_ORDER_EVENT`]).
+    #[serde(default)]
+    pub space_order: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -190,6 +194,9 @@ pub struct Server {
     pub accent_color: Option<String>,
     /// The channel newcomers land in, and are joined to.
     pub welcome_channel: Option<String>,
+    /// Where the user put it in their server list; see [`SPACE_ORDER_EVENT`].
+    #[serde(default)]
+    pub order: Option<String>,
 }
 
 impl Server {
@@ -371,6 +378,7 @@ impl<'a> Index<'a> {
             banner_url: space.banner_url.clone(),
             accent_color: space.accent_color.clone(),
             welcome_channel: None,
+            order: space.space_order.clone(),
         }
     }
 
@@ -401,8 +409,8 @@ fn sum_unread(channels: &[Channel]) -> UnreadCounts {
 ///
 /// A joined space is a server when no other joined space lists it as a
 /// child. Spaces only reachable through a cycle are promoted to servers so
-/// they never silently disappear. Servers are returned sorted by room ID;
-/// the user's own server ordering is a client preference layered on top.
+/// they never silently disappear. Servers come in the order the user put
+/// them in (see [`SPACE_ORDER_EVENT`]), the rest after, by room ID.
 pub fn build_servers(rooms: &[RoomSnapshot]) -> Vec<Server> {
     build_servers_hiding(rooms, &BTreeSet::new())
 }
@@ -445,8 +453,99 @@ pub fn build_servers_hiding(rooms: &[RoomSnapshot], complete: &BTreeSet<String>)
         covered.extend(index.reachable(&[id]));
         servers.push(index.server(space));
     }
-    servers.sort_by(|a, b| a.space_id.cmp(&b.space_id));
+    servers.sort_by(server_order);
     servers
+}
+
+/// Room account data on a space, as Element keeps it (MSC3230): `order`, a
+/// string compared as the spec's `m.space.child` orders are, places it
+/// among the user's top-level spaces, the ones without one after.
+pub const SPACE_ORDER_EVENT: &str = "org.matrix.msc3230.space_order";
+
+fn server_order(a: &Server, b: &Server) -> Ordering {
+    match (valid_order(&a.order), valid_order(&b.order)) {
+        (Some(x), Some(y)) => x.cmp(y),
+        (Some(_), None) => Ordering::Less,
+        (None, Some(_)) => Ordering::Greater,
+        (None, None) => Ordering::Equal,
+    }
+    .then_with(|| a.space_id.cmp(&b.space_id))
+}
+
+/// The lowest and highest characters an order may use, and one past.
+const ORDER_MIN: u8 = 0x20;
+const ORDER_END: u8 = 0x7f;
+
+/// An order string after `lo` (or the very first, without one) and before
+/// `hi` (or anything after); none when there's no room between them in
+/// the 50 characters the spec allows.
+pub fn order_between(lo: Option<&str>, hi: Option<&str>) -> Option<String> {
+    let lo = lo.unwrap_or("").as_bytes();
+    let mut hi = hi.map(str::as_bytes);
+    if let Some(h) = hi
+        && h <= lo
+    {
+        return None;
+    }
+    let mut out = Vec::new();
+    for i in 0..50 {
+        let l = lo.get(i).copied().unwrap_or(ORDER_MIN);
+        let h = match hi {
+            // Equal to `hi` so far and it's run out: nothing fits before it.
+            Some(h) => *h.get(i)?,
+            None => ORDER_END,
+        };
+        if h > l + 1 {
+            out.push(l + (h - l) / 2);
+            return String::from_utf8(out).ok();
+        }
+        out.push(l);
+        if h > l {
+            // Below `hi` from here on; only `lo` is left to stay above.
+            hi = None;
+        }
+    }
+    None
+}
+
+/// `n` orders, evenly spread and increasing, for starting afresh.
+fn spread_orders(n: usize) -> Vec<String> {
+    let span = 95usize * 95;
+    (1..=n)
+        .map(|k| {
+            let v = k * span / (n + 1);
+            let chars = [ORDER_MIN + (v / 95) as u8, ORDER_MIN + (v % 95) as u8];
+            let used = if chars[1] == ORDER_MIN { 1 } else { 2 };
+            String::from_utf8(chars[..used].to_vec()).expect("printable ASCII")
+        })
+        .collect()
+}
+
+/// The orders to write so `moved` lands just before `before` (last, when
+/// `None`) among `servers`, as listed: one when it fits between its new
+/// neighbours, otherwise every server's that changes, afresh.
+pub fn server_order_changes(servers: &[Server], moved: &str, before: Option<&str>) -> Vec<(String, String)> {
+    let mut list: Vec<(&str, Option<&str>)> = servers
+        .iter()
+        .filter(|s| s.space_id != moved)
+        .map(|s| (s.space_id.as_str(), valid_order(&s.order)))
+        .collect();
+    let at = before.and_then(|b| list.iter().position(|(id, _)| *id == b)).unwrap_or(list.len());
+    let prev = at.checked_sub(1).map(|i| list[i].1);
+    let next = list.get(at).map(|(_, order)| *order);
+    // The ones without an order go last anyway, so they bound nothing.
+    if prev.is_none_or(|p| p.is_some())
+        && let Some(order) = order_between(prev.flatten(), next.flatten())
+    {
+        return vec![(moved.to_owned(), order)];
+    }
+    let old: Option<&str> = servers.iter().find(|s| s.space_id == moved).and_then(|s| valid_order(&s.order));
+    list.insert(at, (moved, old));
+    list.iter()
+        .zip(spread_orders(list.len()))
+        .filter(|((_, current), fresh)| *current != Some(fresh.as_str()))
+        .map(|((id, _), fresh)| ((*id).to_owned(), fresh))
+        .collect()
 }
 
 /// Joined, non-DM, non-space rooms that no joined space contains.
@@ -498,6 +597,76 @@ mod tests {
 
     fn ids(channels: &[Channel]) -> Vec<&str> {
         channels.iter().map(|c| c.room_id.as_str()).collect()
+    }
+
+    fn ordered(id: &str, order: Option<&str>) -> RoomSnapshot {
+        RoomSnapshot { space_order: order.map(Into::into), ..space(id, &[]) }
+    }
+
+    fn server_ids(servers: &[Server]) -> Vec<&str> {
+        servers.iter().map(|s| s.space_id.as_str()).collect()
+    }
+
+    /// Applies `changes` to `servers` and lists them again.
+    fn after(servers: &[Server], changes: &[(String, String)]) -> Vec<String> {
+        let rooms: Vec<RoomSnapshot> = servers
+            .iter()
+            .map(|s| {
+                let order = changes.iter().find(|(id, _)| *id == s.space_id).map(|(_, o)| o.as_str());
+                ordered(&s.space_id, order.or(s.order.as_deref()))
+            })
+            .collect();
+        server_ids(&build_servers(&rooms)).into_iter().map(Into::into).collect()
+    }
+
+    #[test]
+    fn servers_go_in_the_users_order_then_the_rest_by_id() {
+        let servers = build_servers(&[
+            ordered("!a", None),
+            ordered("!b", Some("m")),
+            ordered("!c", Some("c")),
+            ordered("!d", Some("bad\u{7f}")),
+            ordered("!e", None),
+        ]);
+        assert_eq!(server_ids(&servers), ["!c", "!b", "!a", "!d", "!e"]);
+    }
+
+    #[test]
+    fn an_order_fits_between_its_neighbours() {
+        assert_eq!(order_between(None, None).as_deref(), Some("O"));
+        assert_eq!(order_between(Some("a"), Some("c")).as_deref(), Some("b"));
+        let tight = order_between(Some("a"), Some("b")).unwrap();
+        assert!("a" < tight.as_str() && tight.as_str() < "b", "{tight}");
+        let first = order_between(None, Some("!")).unwrap();
+        assert!(first.as_str() < "!" && !first.ends_with(' '), "{first:?}");
+        assert_eq!(order_between(None, Some(" ")), None, "nothing goes before the lowest");
+        assert_eq!(order_between(Some("b"), Some("a")), None);
+        let last = order_between(Some("~~"), None).unwrap();
+        assert!(last.as_str() > "~~");
+    }
+
+    #[test]
+    fn moving_a_server_writes_one_order_when_it_fits() {
+        let servers = build_servers(&[ordered("!a", Some("a")), ordered("!b", Some("c")), ordered("!c", Some("e"))]);
+        let changes = server_order_changes(&servers, "!c", Some("!b"));
+        assert_eq!(changes.len(), 1);
+        assert_eq!(after(&servers, &changes), ["!a", "!c", "!b"]);
+        let changes = server_order_changes(&servers, "!a", None);
+        assert_eq!(changes.len(), 1);
+        assert_eq!(after(&servers, &changes), ["!b", "!c", "!a"]);
+        let changes = server_order_changes(&servers, "!c", Some("!a"));
+        assert_eq!(after(&servers, &changes), ["!c", "!a", "!b"]);
+    }
+
+    #[test]
+    fn moving_among_unordered_servers_orders_them_all() {
+        let servers = build_servers(&[ordered("!a", None), ordered("!b", None), ordered("!c", None)]);
+        let changes = server_order_changes(&servers, "!c", Some("!b"));
+        assert_eq!(after(&servers, &changes), ["!a", "!c", "!b"]);
+        // First among unordered ones needs only its own.
+        let changes = server_order_changes(&servers, "!c", Some("!a"));
+        assert_eq!(changes.len(), 1);
+        assert_eq!(after(&servers, &changes), ["!c", "!a", "!b"]);
     }
 
     #[test]

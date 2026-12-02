@@ -206,7 +206,17 @@ pub async fn snapshot(room: &Room, settings: &NotificationSettings) -> RoomSnaps
         banner_url: look.banner_url,
         accent_color: look.accent_color,
         announcement: joined && kind != RoomKind::Space && !is_direct && announcement(room).await,
+        space_order: if kind == RoomKind::Space && joined { space_order(room).await } else { None },
     }
+}
+
+/// Where the user put a space among their servers (MSC3230), from its
+/// room account data.
+async fn space_order(room: &Room) -> Option<String> {
+    use matrix_sdk::ruma::events::RoomAccountDataEventType;
+    let raw = room.account_data(RoomAccountDataEventType::from(crate::model::spaces::SPACE_ORDER_EVENT)).await.ok()??;
+    let content: serde_json::Value = raw.get_field("content").ok()??;
+    content.get("order")?.as_str().map(str::to_owned)
 }
 
 /// How many people are asking to join, as far as we've synced.
@@ -427,6 +437,7 @@ pub async fn hierarchy(client: &Client, space_id: &str) -> Result<(Vec<RoomSnaps
                 banner_url: None,
                 accent_color: None,
                 announcement: false,
+                space_order: None,
             });
         }
         match response.next_batch {

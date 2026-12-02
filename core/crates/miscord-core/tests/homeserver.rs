@@ -1758,6 +1758,36 @@ async fn private_channels_and_categories_are_for_people_added() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn servers_keep_the_order_theyre_dragged_into_on_every_device() {
+    use miscord_core::servers::Access;
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "sorter").await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let mut made = Vec::new();
+    for name in ["One", "Two", "Three"] {
+        made.push(session.create_server(name, None, Access::Invite, false).await.unwrap());
+    }
+    let order = |list: &ServerList| list.servers.iter().map(|s| s.space_id.clone()).collect::<Vec<_>>();
+    wait_for(&session, "all three servers", |list| list.servers.len() == 3).await;
+    let start_order = order(&session.servers().borrow());
+
+    // The last to the front, then the new front to the end.
+    let (first, last) = (start_order[0].clone(), start_order[2].clone());
+    session.move_server(&last, Some(&first)).await.unwrap();
+    let want = vec![last.clone(), start_order[0].clone(), start_order[1].clone()];
+    assert_eq!(order(&session.servers().borrow()), want);
+    session.move_server(&last, None).await.unwrap();
+    assert_eq!(order(&session.servers().borrow()), start_order);
+    session.move_server(&start_order[1], Some(&first)).await.unwrap();
+    let want = vec![start_order[1].clone(), start_order[0].clone(), start_order[2].clone()];
+    assert_eq!(order(&session.servers().borrow()), want);
+
+    // Another device signing in sees them the same way.
+    let other = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    wait_for(&other, "the same order", |list| order(list) == want).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn inviting_to_a_channel_brings_people_into_its_server_too() {
     use miscord_core::servers::{Access, ChannelKind};
     let hs = homeserver_or_skip!();

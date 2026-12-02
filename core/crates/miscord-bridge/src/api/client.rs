@@ -765,6 +765,13 @@ impl MiscordClient {
         Ok(on_runtime(async move { session.add_members(&room_id, &user_ids).await }).await?)
     }
 
+    /// Drags a server in the server list to just before `before`, or last;
+    /// kept in the account, so every device agrees.
+    pub async fn move_server(&self, server_id: String, before: Option<String>) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.move_server(&server_id, before.as_deref()).await }).await?)
+    }
+
     /// Drags a channel or category within its server: into `category` (the
     /// server itself when `None`), just before `before`, or last.
     pub async fn arrange(

@@ -341,6 +341,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// The mentions inbox, newest first.
   Future<List<Mention>> mentions();
 
+  /// Drags a server in the server list to just before `before`, or last;
+  /// kept in the account, so every device agrees.
+  Future<void> moveServer({required String serverId, String? before});
+
   /// The servers we share with someone, for their profile.
   Future<List<MutualServer>> mutualServers({required String userId});
 

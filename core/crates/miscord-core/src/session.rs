@@ -2248,6 +2248,36 @@ impl Session {
         Ok(())
     }
 
+    /// Drags a server in the server list to just before `before`, or last.
+    /// The order is the user's, in each server's room account data as
+    /// Element keeps it, so every device and Element agree.
+    pub async fn move_server(&self, server_id: &str, before: Option<&str>) -> Result<()> {
+        use matrix_sdk::ruma::events::RoomAccountDataEventType;
+        let changes = {
+            let servers = self.servers.borrow();
+            crate::model::spaces::server_order_changes(&servers.servers, server_id, before)
+        };
+        for (id, order) in &changes {
+            let raw = matrix_sdk::ruma::serde::Raw::new(&serde_json::json!({ "order": order }))?.cast_unchecked();
+            self.joined_room(id)?
+                .set_account_data_raw(RoomAccountDataEventType::from(crate::model::spaces::SPACE_ORDER_EVENT), raw)
+                .await?;
+        }
+        let in_place = |list: &ServerList| {
+            let ids: Vec<&str> = list.servers.iter().map(|s| s.space_id.as_str()).collect();
+            let at = ids.iter().position(|id| *id == server_id);
+            match before {
+                Some(b) => at.is_some_and(|i| ids.get(i + 1) == Some(&b)),
+                None => at.is_some_and(|i| i + 1 == ids.len()),
+            }
+        };
+        let mut servers = self.servers();
+        if tokio::time::timeout(JOIN_SYNC_TIMEOUT, servers.wait_for(in_place)).await.is_err() {
+            warn!(%server_id, "the new server order didn't come back in time");
+        }
+        Ok(())
+    }
+
     /// Drags a channel or category within its server: into `category` (the
     /// server itself when `None`), just before `before`, or last.
     pub async fn arrange(
