@@ -249,6 +249,12 @@ jobs:
           fi
           echo 'LK_CUSTOM_WEBRTC=C:\lkw\win-x64-release' >> "$GITHUB_ENV"
 
+      # The Rust core checked first: Flutter's build hides Cargo's errors.
+      - name: Check the Rust core
+        working-directory: core
+        run: cargo check --locked -p miscord_bridge
+        env:
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
       - run: flutter config --no-analytics --enable-windows-desktop
       - run: flutter build windows --release --build-name "${{ steps.version.outputs.build_name }}" --build-number "${{ github.run_number }}" --dart-define=KLIPY_KEY="${{ secrets.KLIPY_KEY }}" --dart-define=GIPHY_KEY="${{ secrets.GIPHY_KEY }}" --dart-define=GIFBOX_KEY="${{ secrets.GIFBOX_KEY }}"
         env:
