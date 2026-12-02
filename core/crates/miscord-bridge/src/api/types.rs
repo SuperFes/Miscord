@@ -1565,3 +1565,87 @@ pub struct DownloadProgress {
     /// Written to its file: the last report.
     pub done: bool,
 }
+
+/// A card for a link to code; see `miscord_core::code_links`.
+#[derive(Debug, Clone)]
+pub struct CodeCard {
+    pub url: String,
+    /// "GitHub", "GitLab", "Codeberg".
+    pub forge: String,
+    pub repo: String,
+    pub kind: CodeCardKind,
+    pub number: Option<u32>,
+    /// An issue's or pull request's title, a commit's first line, a file's path.
+    pub title: String,
+    pub state: Option<CodeCardState>,
+    pub author: Option<String>,
+    pub labels: Vec<CodeLabel>,
+    pub comments: Option<u32>,
+    pub created_ms: Option<u64>,
+    pub additions: Option<u32>,
+    pub deletions: Option<u32>,
+    pub short_sha: Option<String>,
+    /// File links: the first line's number, and the lines.
+    pub first_line: Option<u32>,
+    pub lines: Vec<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CodeCardKind {
+    Issue,
+    PullRequest,
+    Commit,
+    Lines,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CodeCardState {
+    Open,
+    Draft,
+    Merged,
+    Closed,
+    /// Closed without being done.
+    NotPlanned,
+}
+
+#[derive(Debug, Clone)]
+pub struct CodeLabel {
+    pub name: String,
+    /// `#rrggbb`, when the forge gives one.
+    pub color: Option<String>,
+}
+
+impl From<miscord_core::code_links::CodeCard> for CodeCard {
+    fn from(c: miscord_core::code_links::CodeCard) -> Self {
+        use miscord_core::code_links::{CardKind as K, CardState as S};
+        Self {
+            url: c.url,
+            forge: c.forge,
+            repo: c.repo,
+            kind: match c.kind {
+                K::Issue => CodeCardKind::Issue,
+                K::PullRequest => CodeCardKind::PullRequest,
+                K::Commit => CodeCardKind::Commit,
+                K::Lines => CodeCardKind::Lines,
+            },
+            number: c.number.and_then(|n| u32::try_from(n).ok()),
+            title: c.title,
+            state: c.state.map(|s| match s {
+                S::Open => CodeCardState::Open,
+                S::Draft => CodeCardState::Draft,
+                S::Merged => CodeCardState::Merged,
+                S::Closed => CodeCardState::Closed,
+                S::NotPlanned => CodeCardState::NotPlanned,
+            }),
+            author: c.author,
+            labels: c.labels.into_iter().map(|l| CodeLabel { name: l.name, color: l.color }).collect(),
+            comments: c.comments,
+            created_ms: c.created_ms,
+            additions: c.additions,
+            deletions: c.deletions,
+            short_sha: c.short_sha,
+            first_line: c.first_line,
+            lines: c.lines,
+        }
+    }
+}

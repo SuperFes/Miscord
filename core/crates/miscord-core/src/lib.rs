@@ -18,6 +18,7 @@ pub mod call_video;
 pub mod camera;
 pub mod screen;
 pub mod calls;
+pub mod code_links;
 pub mod compose;
 pub mod audit;
 pub mod devices;

@@ -606,6 +606,14 @@ impl MiscordClient {
 
     /// OpenGraph data for an `http(s)` URL, fetched by the homeserver.
     /// `None` when there's nothing to show or for other kinds of link.
+    /// The card for a link to code (an issue, pull request, commit or lines
+    /// of a file on GitHub, GitLab or Codeberg); none for other links. The
+    /// forge is asked straight from this device.
+    pub async fn code_card(&self, url: String) -> Option<crate::api::types::CodeCard> {
+        let session = self.session.clone();
+        on_runtime(async move { session.code_card(&url).await }).await.map(Into::into)
+    }
+
     pub async fn link_preview(&self, url: String) -> anyhow::Result<Option<LinkPreview>> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.link_preview(&url).await }).await?.map(Into::into))

@@ -510,6 +510,37 @@ final sampleThreads = [
 ];
 
 /// Nerd Haven's emoji, and a sticker pack.
+/// Cards for the links to code in the sample messages.
+const sampleCodeCards = <String, CodeCard>{
+  'https://github.com/matrix-org/matrix-spec-proposals/pull/2312': CodeCard(
+    url: 'https://github.com/matrix-org/matrix-spec-proposals/pull/2312',
+    forge: 'GitHub',
+    repo: 'matrix-org/matrix-spec-proposals',
+    kind: CodeCardKind.pullRequest,
+    number: 2312,
+    title: 'MSC2312: Matrix URI scheme proposal',
+    state: CodeCardState.merged,
+    labels: [CodeLabel(name: 'proposal', color: '#0e8a16')],
+    lines: [],
+  ),
+  'https://github.com/example/miscord/pull/42': CodeCard(
+    url: 'https://github.com/example/miscord/pull/42',
+    forge: 'GitHub',
+    repo: 'example/miscord',
+    kind: CodeCardKind.pullRequest,
+    number: 42,
+    title: 'Member list: group by role, then by presence',
+    state: CodeCardState.open,
+    author: 'mira',
+    labels: [
+      CodeLabel(name: 'ui', color: '#a371f7'),
+      CodeLabel(name: 'needs review', color: '#fbca04'),
+    ],
+    comments: 3,
+    lines: [],
+  ),
+};
+
 const samplePacks = [
   ImagePack(
     id: '!haven|m.room.image_pack|',
@@ -2108,6 +2139,9 @@ class FixtureMedia implements MediaLoader {
 
   @override
   Future<LinkPreview?> linkPreview(String url) async => samplePreviews[url];
+
+  @override
+  Future<CodeCard?> codeCard(String url) async => sampleCodeCards[url];
 
   @override
   Future<StreamSource?> stream(String sourceJson) async => null;

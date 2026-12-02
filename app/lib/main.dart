@@ -24,6 +24,7 @@ import 'src/screens/login_screen.dart';
 import 'src/session_store.dart';
 import 'src/incoming.dart';
 import 'src/gifs.dart';
+import 'src/timeline/code_cards.dart' show loadCodeCardSettings;
 import 'src/server_folders.dart' show loadOpenFolders;
 import 'src/spelling.dart';
 import 'src/theme.dart';
@@ -41,6 +42,7 @@ Future<void> main(List<String> args) async {
   unawaited(clearMediaFiles());
   unawaited(loadSpelling());
   unawaited(loadGifSettings());
+  unawaited(loadCodeCardSettings());
   unawaited(loadOpenFolders());
   unawaited(IncomingHub.instance.start());
   final desktop = DesktopTheme();

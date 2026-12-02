@@ -34,6 +34,7 @@ import 'pins.dart';
 import 'thread_reads.dart';
 import 'threads.dart';
 import 'uploads.dart';
+import 'code_cards.dart';
 import 'super_reactions.dart';
 
 /// Reactions offered in the hover bar and long-press sheet.
@@ -110,21 +111,35 @@ class MessageActions {
   final ValueChanged<EventEntry>? onRemovePreviews;
 
   /// The previews [event] shows: the ones its sender bundled, or else the
-  /// pages it links to, fetched by the homeserver.
-  ({List<LinkPreview> bundled, List<String> urls}) previewsOf(EventEntry event) {
-    const none = (bundled: <LinkPreview>[], urls: <String>[]);
+  /// pages it links to, fetched by the homeserver; and its links to code,
+  /// which get cards of their own instead.
+  ({List<LinkPreview> bundled, List<String> urls, List<String> code}) previewsOf(EventEntry event) {
+    const none = (bundled: <LinkPreview>[], urls: <String>[], code: <String>[]);
     if (event.content case EntryContent_Text(:final body, :final html)) {
-      if (event.bundledPreviews case final bundled?) {
-        return bundledPreviews ? (bundled: bundled, urls: const []) : none;
-      }
-      if (!linkPreviews) return none;
-      return (
-        bundled: const [],
-        urls: previewUrls(
-          body,
-          extra: messageDoc(body: body, html: html).links,
-        ),
+      final links = previewUrls(
+        body,
+        extra: messageDoc(body: body, html: html).links,
       );
+      final code = codeCardsEnabled.value
+          ? [
+              for (final url in links)
+                if (isCodeLink(url)) url,
+            ]
+          : const <String>[];
+      bool notCode(String url) => !code.contains(url);
+      if (event.bundledPreviews case final bundled?) {
+        return (
+          bundled: bundledPreviews
+              ? [
+                  for (final p in bundled)
+                    if (notCode(p.url)) p,
+                ]
+              : const [],
+          urls: const [],
+          code: code,
+        );
+      }
+      return (bundled: const [], urls: linkPreviews ? links.where(notCode).toList() : const [], code: code);
     }
     return none;
   }
@@ -908,6 +923,8 @@ class _Content extends StatelessWidget {
               },
             ),
             ?edit,
+            if (previews.code.isNotEmpty)
+              CodeCards(urls: previews.code, onOpen: (url) => actions.openLink(context, url)),
             if (previews.bundled.isNotEmpty || previews.urls.isNotEmpty)
               LinkPreviews(
                 urls: previews.urls,

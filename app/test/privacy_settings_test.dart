@@ -26,6 +26,8 @@ void main() {
     expect(client.privacySettings.typing, isTrue);
 
     await tester.tap(find.text('Show when you\'re typing'));
+    await tester.ensureVisible(find.text('Everywhere'));
+    await tester.pump();
     await tester.tap(find.text('Everywhere'));
     await tester.pump();
     expect(

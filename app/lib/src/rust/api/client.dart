@@ -171,6 +171,13 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Close a DM: it leaves the list until someone writes in it again.
   Future<void> closeDm({required String roomId});
 
+  /// OpenGraph data for an `http(s)` URL, fetched by the homeserver.
+  /// `None` when there's nothing to show or for other kinds of link.
+  /// The card for a link to code (an issue, pull request, commit or lines
+  /// of a file on GitHub, GitLab or Codeberg); none for other links. The
+  /// forge is asked straight from this device.
+  Future<CodeCard?> codeCard({required String url});
+
   /// A new category; only people added to it see it when `private`.
   Future<String> createCategory({
     required String serverId,
@@ -327,8 +334,6 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Leaves a server and all its channels.
   Future<void> leaveServer({required String serverId});
 
-  /// OpenGraph data for an `http(s)` URL, fetched by the homeserver.
-  /// `None` when there's nothing to show or for other kinds of link.
   Future<LinkPreview?> linkPreview({required String url});
 
   /// What a link to a room or alias leads to, joined or not.

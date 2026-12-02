@@ -264,6 +264,8 @@ pub struct Session {
     sliding: OnceCell<Option<Arc<SyncService>>>,
     /// Image packs fetched from the server, for rooms sync doesn't bring them for.
     packs: crate::emotes::PackCache,
+    /// Cards for links to code, kept a while.
+    code_cards: crate::code_links::CodeCards,
     /// The background sweep that fills the search index has started.
     search_sweep: AtomicBool,
     /// Whether our profile's old field names have been moved this session.
@@ -690,6 +692,7 @@ impl Session {
             retry: tokio::sync::Notify::new(),
             sliding: OnceCell::new(),
             packs: Default::default(),
+            code_cards: Default::default(),
             search_sweep: AtomicBool::new(false),
             profile_moved: AtomicBool::new(false),
             privacy: Arc::new(crate::privacy::Privacy::load(data_dir)),
@@ -3302,6 +3305,12 @@ impl Session {
     /// Where to add images in a room that has no pack yet.
     pub fn new_room_pack_id(&self, room_id: &str) -> Result<String> {
         Ok(crate::emotes::new_room_pack_id(&matrix_sdk::ruma::OwnedRoomId::try_from(room_id)?))
+    }
+
+    /// The card for a link to code (an issue, pull request, commit or lines
+    /// of a file on GitHub, GitLab or Codeberg); none for other links.
+    pub async fn code_card(&self, url: &str) -> Option<crate::code_links::CodeCard> {
+        self.code_cards.card(url).await
     }
 
     pub async fn personal_pack(&self) -> crate::emotes::Pack {

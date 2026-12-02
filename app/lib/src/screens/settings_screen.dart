@@ -25,6 +25,7 @@ import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../quiet_hours.dart';
 import '../rust/api/spelling.dart';
+import '../timeline/code_cards.dart' show codeCardsEnabled, setCodeCardsEnabled;
 import '../gifs.dart';
 import '../spelling.dart';
 import '../theme.dart';
@@ -1264,6 +1265,19 @@ class _PrivacySectionState extends State<PrivacySection> {
             subtitle: detail(
               'Search GIFs and stickers, and see the ones others send. What you search for goes to KLIPY, and '
               'KLIPY sees your device\'s address when GIFs load. Turned off, GIFs show as links.',
+            ),
+          ),
+        ),
+        ValueListenableBuilder(
+          valueListenable: codeCardsEnabled,
+          builder: (context, on, _) => SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: on,
+            onChanged: (on) => setCodeCardsEnabled(on),
+            title: title('Cards for links to code'),
+            subtitle: detail(
+              'Issues, pull requests, commits and lines of code on GitHub, GitLab and Codeberg show as cards. '
+              'Miscord asks the site about each link itself, so it sees your device\'s address and the link.',
             ),
           ),
         ),

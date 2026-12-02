@@ -344,6 +344,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool dco_decode_box_autoadd_bool(dynamic raw);
 
   @protected
+  CodeCard dco_decode_box_autoadd_code_card(dynamic raw);
+
+  @protected
+  CodeCardState dco_decode_box_autoadd_code_card_state(dynamic raw);
+
+  @protected
   Draft dco_decode_box_autoadd_draft(dynamic raw);
 
   @protected
@@ -470,6 +476,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ChannelOverrides dco_decode_channel_overrides(dynamic raw);
 
   @protected
+  CodeCard dco_decode_code_card(dynamic raw);
+
+  @protected
+  CodeCardKind dco_decode_code_card_kind(dynamic raw);
+
+  @protected
+  CodeCardState dco_decode_code_card_state(dynamic raw);
+
+  @protected
+  CodeLabel dco_decode_code_label(dynamic raw);
+
+  @protected
   DeviceInfo dco_decode_device_info(dynamic raw);
 
   @protected
@@ -558,6 +576,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ChannelOverride> dco_decode_list_channel_override(dynamic raw);
+
+  @protected
+  List<CodeLabel> dco_decode_list_code_label(dynamic raw);
 
   @protected
   List<DeviceInfo> dco_decode_list_device_info(dynamic raw);
@@ -743,6 +764,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   bool? dco_decode_opt_box_autoadd_bool(dynamic raw);
+
+  @protected
+  CodeCard? dco_decode_opt_box_autoadd_code_card(dynamic raw);
+
+  @protected
+  CodeCardState? dco_decode_opt_box_autoadd_code_card_state(dynamic raw);
 
   @protected
   Draft? dco_decode_opt_box_autoadd_draft(dynamic raw);
@@ -1351,6 +1378,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool sse_decode_box_autoadd_bool(SseDeserializer deserializer);
 
   @protected
+  CodeCard sse_decode_box_autoadd_code_card(SseDeserializer deserializer);
+
+  @protected
+  CodeCardState sse_decode_box_autoadd_code_card_state(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   Draft sse_decode_box_autoadd_draft(SseDeserializer deserializer);
 
   @protected
@@ -1499,6 +1534,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ChannelOverrides sse_decode_channel_overrides(SseDeserializer deserializer);
 
   @protected
+  CodeCard sse_decode_code_card(SseDeserializer deserializer);
+
+  @protected
+  CodeCardKind sse_decode_code_card_kind(SseDeserializer deserializer);
+
+  @protected
+  CodeCardState sse_decode_code_card_state(SseDeserializer deserializer);
+
+  @protected
+  CodeLabel sse_decode_code_label(SseDeserializer deserializer);
+
+  @protected
   DeviceInfo sse_decode_device_info(SseDeserializer deserializer);
 
   @protected
@@ -1593,6 +1640,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ChannelOverride> sse_decode_list_channel_override(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<CodeLabel> sse_decode_list_code_label(SseDeserializer deserializer);
 
   @protected
   List<DeviceInfo> sse_decode_list_device_info(SseDeserializer deserializer);
@@ -1810,6 +1860,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   bool? sse_decode_opt_box_autoadd_bool(SseDeserializer deserializer);
+
+  @protected
+  CodeCard? sse_decode_opt_box_autoadd_code_card(SseDeserializer deserializer);
+
+  @protected
+  CodeCardState? sse_decode_opt_box_autoadd_code_card_state(
+    SseDeserializer deserializer,
+  );
 
   @protected
   Draft? sse_decode_opt_box_autoadd_draft(SseDeserializer deserializer);
@@ -2506,6 +2564,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_code_card(
+    CodeCard self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_code_card_state(
+    CodeCardState self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_draft(Draft self, SseSerializer serializer);
 
   @protected
@@ -2716,6 +2786,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_code_card(CodeCard self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_code_card_kind(CodeCardKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_code_card_state(CodeCardState self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_code_label(CodeLabel self, SseSerializer serializer);
+
+  @protected
   void sse_encode_device_info(DeviceInfo self, SseSerializer serializer);
 
   @protected
@@ -2823,6 +2905,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_channel_override(
     List<ChannelOverride> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_code_label(
+    List<CodeLabel> self,
     SseSerializer serializer,
   );
 
@@ -3114,6 +3202,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_bool(bool? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_code_card(
+    CodeCard? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_code_card_state(
+    CodeCardState? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_box_autoadd_draft(Draft? self, SseSerializer serializer);

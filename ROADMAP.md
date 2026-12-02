@@ -891,10 +891,13 @@ Matrix ecosystem. **[C]** works in the client alone; **[B]** needs a bot or
 bridge (matrix-hookshot does GitHub/GitLab/Jira/RSS/webhooks, with its
 config in room state), which a Miscord homeserver would ship.
 
-- [ ] **Link cards for code** [C]: GitHub/GitLab/Codeberg/Forgejo issues,
-      PRs and commits as cards (state colour, author, labels, checks), and
-      `#L10-L20` file links as highlighted snippets from the raw file
-      (cached: GitHub's API allows 60 unauthenticated requests an hour)
+- [x] **Link cards for code** [C]: GitHub/GitLab/Codeberg issues, PRs and
+      commits as cards (state colour, author, labels, comments, +/− for
+      commits), and `#L10-L20` file links as highlighted snippets from the
+      raw file; asked from the device, kept 10 minutes, backing off when
+      GitHub's 60 an hour run out; a switch in Settings → Privacy
+  - [ ] CI checks on pull requests (another request per card), and
+        self-hosted GitLab and Forgejo (which hosts to trust?)
 - [ ] **Linked accounts on profiles** [C]: GitHub, Steam, Mastodon, Twitch,
       a website, in MSC4133 profile fields (Matrix 1.16); a ✓ when the
       other side links back (the MXID in a gist, bio or `rel=me`)

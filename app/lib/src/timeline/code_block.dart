@@ -32,7 +32,7 @@ class CodeBlockBuilder extends MarkdownElementBuilder {
     final code = element.children?.whereType<md.Element>().firstOrNull;
     final language = code?.attributes['class']?.replaceFirst('language-', '');
     final text = element.textContent.replaceFirst(RegExp(r'\n$'), '');
-    final palette = Theme.of(context).brightness == Brightness.dark ? _dark : _light;
+    final palette = codePalette(context);
     final span = TextSpan(style: style, children: highlightCode(text, language, palette));
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -41,6 +41,10 @@ class CodeBlockBuilder extends MarkdownElementBuilder {
     );
   }
 }
+
+/// The colours code is drawn in, for the theme's brightness.
+Map<String, Color> codePalette(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark ? _dark : _light;
 
 /// [code] as spans coloured by [language] from [palette], or as it is when
 /// there's no language or it isn't known.

@@ -29,6 +29,9 @@ abstract class MediaLoader {
 
   /// What the homeserver found at an `http(s)` [url], if anything.
   Future<LinkPreview?> linkPreview(String url);
+
+  /// The card for a link to code; null for other links.
+  Future<CodeCard?> codeCard(String url) async => null;
 }
 
 class ClientMediaLoader implements MediaLoader {
@@ -58,6 +61,9 @@ class ClientMediaLoader implements MediaLoader {
 
   @override
   Future<LinkPreview?> linkPreview(String url) => client.linkPreview(url: url);
+
+  @override
+  Future<CodeCard?> codeCard(String url) => client.codeCard(url: url);
 }
 
 /// Folder for attachments downloaded to play or open in another app. They
@@ -204,6 +210,22 @@ class MediaCache {
     });
     _previews[url] = future;
     if (_previews.length > _capacity) _previews.remove(_previews.keys.first);
+    return future;
+  }
+
+  final _codeCards = <String, Future<CodeCard?>>{};
+
+  /// A link's code card, asked for once per run (the core keeps them a
+  /// while longer, and asks the forge again after).
+  Future<CodeCard?> codeCard(String url) {
+    final hit = _codeCards.remove(url);
+    if (hit != null) return _codeCards[url] = hit;
+    final future = loader.codeCard(url).catchError((Object e) {
+      debugPrint('code card $url failed: $e');
+      return null;
+    });
+    _codeCards[url] = future;
+    if (_codeCards.length > _capacity) _codeCards.remove(_codeCards.keys.first);
     return future;
   }
 

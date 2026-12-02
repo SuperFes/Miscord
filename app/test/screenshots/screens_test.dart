@@ -37,6 +37,7 @@ import 'package:miscord/src/rust/api/timeline.dart' show RoomTimeline;
 import 'package:miscord/src/rust/api/timeline_types.dart';
 import 'package:miscord/src/screens/discover_screen.dart';
 import 'package:miscord/src/screens/emoji_manager.dart';
+import 'package:miscord/src/timeline/code_cards.dart';
 import 'package:miscord/src/screens/home_screen.dart';
 import 'package:miscord/src/screens/login_screen.dart';
 import 'package:miscord/src/screens/profile_editor.dart';
@@ -55,7 +56,17 @@ import 'package:miscord/src/timeline/threads.dart';
 import 'package:miscord/src/timeline/timeline_controller.dart';
 import 'package:miscord/src/timeline/uploads.dart';
 import 'package:miscord/src/rust/api/types.dart'
-    show DeviceInfo, NotifyLevel, Recovery, RoomSettings, ServerProfile, SuperReaction;
+    show
+        CodeCard,
+        CodeCardKind,
+        CodeCardState,
+        CodeLabel,
+        DeviceInfo,
+        NotifyLevel,
+        Recovery,
+        RoomSettings,
+        ServerProfile,
+        SuperReaction;
 import 'package:miscord/src/server_folders.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/themes.dart';
@@ -729,6 +740,76 @@ class _FormattedClient extends FakeClient {
       ]);
 }
 
+/// Cards for links to code: a pull request, a commit, a closed issue and
+/// lines of a file.
+Future<void> _renderCodeCards(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(600, 640);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final cards = [
+    sampleCodeCards['https://github.com/example/miscord/pull/42']!,
+    const CodeCard(
+      url: 'https://codeberg.org/example/miscord/commit/abcdef1',
+      forge: 'Codeberg',
+      repo: 'example/miscord',
+      kind: CodeCardKind.commit,
+      title: 'Ease the server colour out over the channel list',
+      author: 'sam',
+      additions: 42,
+      deletions: 7,
+      shortSha: 'abcdef1',
+      labels: [],
+      lines: [],
+    ),
+    const CodeCard(
+      url: 'https://gitlab.com/example/miscord/-/issues/7',
+      forge: 'GitLab',
+      repo: 'example/miscord',
+      kind: CodeCardKind.issue,
+      number: 7,
+      title: 'Emoji picker forgets the skin tone',
+      state: CodeCardState.closed,
+      author: 'kai',
+      labels: [CodeLabel(name: 'bug')],
+      comments: 1,
+      lines: [],
+    ),
+    const CodeCard(
+      url: 'https://github.com/example/miscord/blob/main/core/src/lib.rs#L10-L14',
+      forge: 'GitHub',
+      repo: 'example/miscord',
+      kind: CodeCardKind.lines,
+      title: 'core/src/lib.rs',
+      firstLine: 10,
+      lines: [
+        '/// Where the user was last time.',
+        'pub fn restore(dir: &Path) -> Option<Place> {',
+        '    let bytes = std::fs::read(dir.join("place.json")).ok()?;',
+        '    serde_json::from_slice(&bytes).ok()',
+        '}',
+      ],
+      labels: [],
+    ),
+  ];
+  await tester.pumpWidget(
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: _theme(),
+      home: Builder(
+        builder: (context) => Scaffold(
+          backgroundColor: context.colors.chat,
+          body: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [for (final card in cards) CodeCardView(card: card, onOpen: (_) {})],
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/code_cards.png'));
+}
+
 void main() {
   setUpAll(_loadFonts);
   // An hour after the sample messages' 10:00, for "5m ago" and the like.
@@ -738,6 +819,8 @@ void main() {
   });
 
   testWidgets('login: browser sign-in offered', _renderLogin);
+
+  testWidgets('cards for links to code', _renderCodeCards);
 
   testWidgets('desktop: server, channel, members', (tester) async {
     await _render(tester, const Size(1440, 900), 'home_desktop.png');

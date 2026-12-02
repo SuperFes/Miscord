@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:miscord/src/media.dart';
-import 'package:miscord/src/rust/api/types.dart' show LinkPreview, StreamSource;
+import 'package:miscord/src/rust/api/types.dart' show CodeCard, LinkPreview, StreamSource;
 
 /// Reports progress when told to, and finishes when told to.
 class _SlowMedia implements MediaLoader {
@@ -24,6 +24,9 @@ class _SlowMedia implements MediaLoader {
 
   @override
   Future<LinkPreview?> linkPreview(String url) async => null;
+
+  @override
+  Future<CodeCard?> codeCard(String url) async => null;
 
   @override
   Future<StreamSource?> stream(String sourceJson) async => null;
