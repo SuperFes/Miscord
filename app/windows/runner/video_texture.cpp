@@ -156,8 +156,8 @@ void on_call(const flutter::MethodCall<flutter::EncodableValue>& call,
     const auto* arg = call.arguments();
     int64_t key = -1;
     if (arg != nullptr) {
-      if (const auto* small = std::get_if<int32_t>(arg)) key = *small;
-      if (const auto* big = std::get_if<int64_t>(arg)) key = *big;
+      if (const auto* narrow = std::get_if<int32_t>(arg)) key = *narrow;
+      if (const auto* wide = std::get_if<int64_t>(arg)) key = *wide;
     }
     std::shared_ptr<Texture> texture;
     {
