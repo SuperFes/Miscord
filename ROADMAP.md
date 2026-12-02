@@ -310,6 +310,13 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
         it), and upload many pictures at once, saved as one change
   - [x] Animated custom emoji, moving while their message or picker cell
         is hovered (see Extras)
+  - [ ] Bring in packs from elsewhere: "Add to my emoji" on a pack a
+        room or server shows (Element's, Cinny's, FluffyChat's packs on any
+        homeserver, copied into your personal pack or one of your
+        servers, pictures re-used by their mxc: links rather than
+        uploaded again), a pack's link pasted in, a sticker or emoji in a
+        message saved on its own, and a folder or zip of pictures
+        (Discord-export style) as a new pack
 - [x] **GIF picker**, like Discord's: a GIF button beside stickers and emoji
       with GIFs and stickers from KLIPY (Tenor's API closed on 30 June 2026;
       GIPHY's production keys need approval and payment), browsed by
@@ -394,6 +401,15 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
         RSVPs, a reminder notification
   - [ ] Bots with commands: `/` suggests the commands bots in the room
         offer (MSC4332), and their replies with buttons
+  - [ ] Custom actions, to be designed. Client side: your own `/`
+        commands and quick actions (a message template, a snippet, a
+        status change, opening a link with the message filled in),
+        kept in account data so they follow you, and in the message
+        menu ("Translate", "Copy as quote", "Open on GitHub"). Server
+        side: actions a server's admins add for everyone, shown in the
+        channel's menu or `/` list, that post a message, call a webhook
+        or ask a bot (MSC4332's commands), with a permission saying
+        who may use them
 
 - [ ] **Extras, free for everyone.** What Discord sells as Nitro and Armada
       hands out as Ultra (behind a joke $0 checkout), Miscord just has: no
@@ -463,8 +479,14 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
           and saturation for the whole app, in Appearance
   - [ ] Translucent, frosted sidebars with the desktop showing through, as
         the NED editor does
-  - [ ] Custom notification and call sounds, and a soundboard for voice
-        channels
+  - [ ] Sound schemes: a few built-in sets of Miscord's sounds (message,
+        mention, join, leave, mute, deafen, call ringing), e.g. a soft
+        one, a crisp one, a retro one and none at all, picked in
+        Notifications with a preview of each, and any one sound swapped
+        for a file of your own
+  - [ ] A soundboard for voice channels, and an entrance sound: a short
+        clip of your own (from the soundboard) everyone hears as you join
+        a voice channel, as Discord's; each listener can turn others' off
   - [ ] Upload size, message length and stream quality are the
         homeserver's limits, shown as such, never a paywall
 
@@ -710,7 +732,27 @@ Element Call's in the same rooms, encryption included.
       disconnect) with what went wrong said there; elsewhere on desktop,
       a pop-out in a corner (dragged aside) shows the call's screen or
       camera, or who's in it, with its controls and the way back
-  - [ ] A pop-out window of its own, outside Miscord's
+  - [ ] Everything at hand in the call, as Discord's carets: a small
+        chevron beside the microphone opens the input and output device
+        and their volumes (with the live meter), one beside the camera
+        picks the camera; hovering a tile shows a speaker icon that opens
+        that person's volume (remembered between calls, as now) and a
+        screen tile's opens its sound's. Right-click keeps working, and
+        Settings → Voice & Video keeps the full set
+  - [x] Pop the call out into a window of its own, as Discord's: Pop out
+        in the call's controls and the corner pop-out, the call filling a
+        window (its size remembered) while its channel says so with Show
+        it / Bring it back and the controls; closing the window, Back into
+        Miscord or leaving the call brings it back. Flutter's experimental
+        windowing, turned on at startup on Linux under Wayland (tried on a
+        headless Weston); Miscord's own shortcuts leave the window's keys
+        alone, but for mute and deafen
+    - [ ] X11: on Xvfb the second window's GL context wouldn't start (it
+          stayed black), so the button isn't offered there; try a real
+          X11 session
+    - [ ] Windows and macOS (Flutter's windowing has them; their engines
+          and runners to check)
+    - [ ] Seen on a real desktop with a real call
 - [ ] **Video and screen sharing**
   - [x] Remote video drawn from Rust into Flutter textures: on Linux a
         pixel-buffer texture that takes the newest frame, on Android

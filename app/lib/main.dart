@@ -27,10 +27,13 @@ import 'src/gifs.dart';
 import 'src/timeline/code_cards.dart' show loadCodeCardSettings;
 import 'src/server_folders.dart' show loadOpenFolders;
 import 'src/spelling.dart';
+import 'src/call_window.dart';
 import 'src/theme.dart';
 import 'src/tray.dart';
 
 Future<void> main(List<String> args) async {
+  // Before the binding starts, which looks once for windowing.
+  CallWindow.enable();
   WidgetsFlutterBinding.ensureInitialized();
   await RustLib.init();
   await useDirs();
@@ -44,6 +47,7 @@ Future<void> main(List<String> args) async {
   unawaited(loadGifSettings());
   unawaited(loadCodeCardSettings());
   unawaited(loadOpenFolders());
+  unawaited(CallWindow.instance.loadSize());
   unawaited(IncomingHub.instance.start());
   final desktop = DesktopTheme();
   unawaited(desktop.start());

@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind, kSecondaryButton;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/call_window.dart';
 import 'package:miscord/src/rust/api/calls.dart';
 import 'package:miscord/src/rust/api/screen.dart';
 import 'package:miscord/src/theme.dart';
@@ -457,5 +458,68 @@ void main() {
     await tester.tap(find.byTooltip('Disconnect'));
     await tester.pump();
     expect(backend.log, contains('leave'));
+  });
+
+  testWidgets('a call pops out into a window of its own, and comes back', (tester) async {
+    final window = CallWindow.instance
+      ..supported = true
+      ..fake = true;
+    addTearDown(() {
+      window
+        ..bringBack()
+        ..supported = false
+        ..fake = false;
+    });
+    final backend = _Backend();
+    final voice = Voice(backend, ownId: '@me:x');
+    addTearDown(voice.dispose);
+    voice.join('!voice');
+    backend.state.add(_call(const []));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: SizedBox(
+            width: 900,
+            child: ListenableBuilder(
+              listenable: voice,
+              builder: (context, _) => CallStage(voice: voice, roomId: '!voice', textures: _Textures()),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('me'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Pop out'));
+    await tester.pump();
+    expect(window.isOpen, isTrue);
+    expect(find.text('The call is in its own window'), findsOneWidget);
+    expect(find.text('me'), findsNothing, reason: 'its tiles are in the window');
+    await tester.tap(find.byTooltip('Mute'));
+    await tester.pump();
+    expect(voice.muted, isTrue, reason: 'the controls stay at hand');
+
+    await tester.tap(find.text('Bring it back'));
+    await tester.pump();
+    expect(window.isOpen, isFalse);
+    expect(find.text('me'), findsOneWidget);
+
+    // What the window itself shows: the call filling it, and the way back.
+    window.popOut('Vox · Miscord');
+    await tester.pumpWidget(
+      SizedBox(
+        width: 640,
+        height: 400,
+        child: CallWindowView(voice: voice, theme: buildTheme(Brightness.dark), place: 'Vox'),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('me'), findsOneWidget);
+    expect(find.byTooltip('Pop out'), findsNothing);
+    await tester.tap(find.byTooltip('Back into Miscord'));
+    await tester.pump();
+    expect(window.isOpen, isFalse);
   });
 }

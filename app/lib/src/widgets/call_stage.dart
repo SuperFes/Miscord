@@ -6,6 +6,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../call_window.dart';
 import '../profiles.dart';
 import '../rust/api/calls.dart';
 import '../theme.dart';
@@ -40,11 +41,19 @@ class CallStage extends StatefulWidget {
     required this.roomId,
     this.textures = const VideoTextures(),
     this.sizes,
+    this.inWindow = false,
+    this.place,
   });
 
   final Voice voice;
   final String roomId;
   final VideoTextures textures;
+
+  /// In the call's own window, filling it; see [CallWindow].
+  final bool inWindow;
+
+  /// The call's channel and server, for its window's title.
+  final String? place;
 
   /// Where the height it's dragged to is kept; the app's, unless a test's.
   final PanelSizes? sizes;
@@ -65,6 +74,7 @@ class _CallStageState extends State<CallStage> {
   void initState() {
     super.initState();
     _sizes.addListener(_resized);
+    CallWindow.instance.addListener(_resized);
   }
 
   @override
@@ -79,8 +89,11 @@ class _CallStageState extends State<CallStage> {
   @override
   void dispose() {
     _sizes.removeListener(_resized);
+    CallWindow.instance.removeListener(_resized);
     super.dispose();
   }
+
+  void _popOut() => CallWindow.instance.popOut(callWindowTitle(widget.place));
 
   List<_Tile> _tiles() {
     final voice = widget.voice;
@@ -102,6 +115,9 @@ class _CallStageState extends State<CallStage> {
     final voice = widget.voice;
     if (voice.roomId != widget.roomId) return const SizedBox.shrink();
     final c = context.colors;
+    final window = CallWindow.instance;
+    final fill = widget.inWindow;
+    if (!fill && window.isOpen) return _PoppedOut(voice: voice, onShow: _popOut);
     final tiles = _tiles();
     final focused = tiles.where((t) => t.key == _focused).firstOrNull;
     final video = tiles.any((t) => t.own || t.video != null);
@@ -109,23 +125,24 @@ class _CallStageState extends State<CallStage> {
       if (voice.cameraError case final e?) 'Camera: $e',
       if (voice.screenError case final e?) 'Screen: $e',
       if (voice.screenSoundError case final e?) 'Screen\'s sound: $e',
+      if (window.error case final e? when !fill) 'Couldn\'t open a window for the call: $e',
     ];
     // Dragged to a share of the window, it keeps it; otherwise it takes
     // what it needs, up to a share that leaves the chat room.
-    final window = MediaQuery.sizeOf(context).height;
+    final height = MediaQuery.sizeOf(context).height;
     final sizes = _sizes;
     final chosen = sizes.chosen(Panel.call);
     return Container(
       key: _box,
       color: c.chat,
-      height: chosen == null ? null : window * chosen,
-      constraints: chosen == null ? BoxConstraints(maxHeight: window * (video ? 0.6 : 0.4)) : null,
+      height: fill || chosen == null ? null : height * chosen,
+      constraints: !fill && chosen == null ? BoxConstraints(maxHeight: height * (video ? 0.6 : 0.4)) : null,
       child: Column(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Flexible(
-            fit: chosen == null ? FlexFit.loose : FlexFit.tight,
+            fit: fill || chosen != null ? FlexFit.tight : FlexFit.loose,
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
               child: focused != null
@@ -136,7 +153,11 @@ class _CallStageState extends State<CallStage> {
                   : _grid(context, tiles),
             ),
           ),
-          _Controls(voice: voice),
+          _Controls(
+            voice: voice,
+            onPopOut: fill || !window.supported ? null : _popOut,
+            onBringBack: fill ? window.bringBack : null,
+          ),
           if (errors.isNotEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -146,13 +167,14 @@ class _CallStageState extends State<CallStage> {
                 style: TextStyle(color: c.warning, fontSize: 13),
               ),
             ),
-          PanelEdge(
-            panel: Panel.call,
-            edge: AxisDirection.down,
-            scale: window,
-            sizes: sizes,
-            measure: () => (_box.currentContext?.size?.height ?? 0) / window,
-          ),
+          if (!fill)
+            PanelEdge(
+              panel: Panel.call,
+              edge: AxisDirection.down,
+              scale: height,
+              sizes: sizes,
+              measure: () => (_box.currentContext?.size?.height ?? 0) / height,
+            ),
         ],
       ),
     );
@@ -292,9 +314,15 @@ class _CallStageState extends State<CallStage> {
 /// The call's controls, as Discord's bar under a voice channel: microphone,
 /// deafen, camera, screen and leaving.
 class _Controls extends StatelessWidget {
-  const _Controls({required this.voice});
+  const _Controls({required this.voice, this.onPopOut, this.onBringBack});
 
   final Voice voice;
+
+  /// Into a window of its own, where calls can.
+  final VoidCallback? onPopOut;
+
+  /// From its window back into Miscord.
+  final VoidCallback? onBringBack;
 
   @override
   Widget build(BuildContext context) {
@@ -330,6 +358,22 @@ class _Controls extends StatelessWidget {
             ),
           ),
           if (connected) ...[round(CameraButton(voice: voice)), round(ScreenButton(voice: voice))],
+          if (onPopOut case final popOut?)
+            round(
+              IconButton(
+                tooltip: 'Pop out',
+                onPressed: popOut,
+                icon: Icon(Icons.open_in_new_rounded, color: c.text),
+              ),
+            ),
+          if (onBringBack case final back?)
+            round(
+              IconButton(
+                tooltip: 'Back into Miscord',
+                onPressed: back,
+                icon: Icon(Icons.close_fullscreen_rounded, color: c.text),
+              ),
+            ),
           round(
             IconButton(
               tooltip: 'Disconnect',
@@ -344,6 +388,73 @@ class _Controls extends StatelessWidget {
   }
 }
 
+/// The call's window's title.
+String callWindowTitle(String? place) => place == null ? 'Call · Miscord' : '$place · Miscord';
+
+/// Where the call was, while it's in its own window: saying so, a way to it
+/// and back, and the controls.
+class _PoppedOut extends StatelessWidget {
+  const _PoppedOut({required this.voice, required this.onShow});
+
+  final Voice voice;
+  final VoidCallback onShow;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      color: c.chat,
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.open_in_new_rounded, size: 18, color: c.textMuted),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text('The call is in its own window', style: TextStyle(color: c.textMuted)),
+              ),
+              const SizedBox(width: 12),
+              TextButton(onPressed: onShow, child: const Text('Show it')),
+              TextButton(onPressed: CallWindow.instance.bringBack, child: const Text('Bring it back')),
+            ],
+          ),
+          _Controls(voice: voice),
+        ],
+      ),
+    );
+  }
+}
+
+/// What the call's own window shows: the call, filling it, in Miscord's
+/// look.
+class CallWindowView extends StatelessWidget {
+  const CallWindowView({super.key, required this.voice, required this.theme, this.place});
+
+  final Voice voice;
+  final ThemeData theme;
+  final String? place;
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    debugShowCheckedModeBanner: false,
+    title: callWindowTitle(place),
+    theme: theme,
+    home: ListenableBuilder(
+      listenable: voice,
+      builder: (context, _) => Material(
+        color: context.colors.chat,
+        child: switch (voice.roomId) {
+          final roomId? => CallStage(voice: voice, roomId: roomId, inWindow: true, place: place),
+          null => const SizedBox.shrink(),
+        },
+      ),
+    ),
+  );
+}
+
 /// The call, kept in a corner while we look elsewhere, as Discord's
 /// pop-out: what's being shown (a screen, a camera, or who's there), its
 /// controls, and a way back. Dragged by its top to wherever it's least in
@@ -354,6 +465,7 @@ class CallPopOut extends StatefulWidget {
     required this.voice,
     required this.place,
     required this.onOpen,
+    this.onPopOut,
     this.textures = const VideoTextures(),
   });
 
@@ -364,6 +476,9 @@ class CallPopOut extends StatefulWidget {
 
   /// Back to the call's channel.
   final VoidCallback onOpen;
+
+  /// Into a window of its own, where calls can.
+  final VoidCallback? onPopOut;
   final VideoTextures textures;
 
   @override
@@ -434,6 +549,13 @@ class _CallPopOutState extends State<CallPopOut> {
                               style: TextStyle(color: c.text, fontSize: 13, fontWeight: FontWeight.w600),
                             ),
                           ),
+                          if (widget.onPopOut case final popOut?)
+                            IconButton(
+                              tooltip: 'Pop out',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: popOut,
+                              icon: Icon(Icons.open_in_new_rounded, size: 18, color: c.textMuted),
+                            ),
                           IconButton(
                             tooltip: 'Back to the call',
                             visualDensity: VisualDensity.compact,

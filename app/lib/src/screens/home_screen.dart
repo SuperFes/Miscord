@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' hide Category;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../call_window.dart';
 import '../about.dart' show AppVersion;
 import '../appearance_sync.dart' show ClientAccountSettings;
 import '../followed_threads.dart';
@@ -70,7 +71,7 @@ import '../widgets/server_setup.dart';
 import '../widgets/share_picker.dart';
 import '../widgets/swipe_panes.dart';
 import '../widgets/user_panel.dart';
-import '../widgets/call_stage.dart' show CallPopOut;
+import '../widgets/call_stage.dart' show CallPopOut, CallWindowView, callWindowTitle;
 import '../widgets/voice_widgets.dart';
 import '../voice.dart';
 import '../widgets/emoji_verification.dart';
@@ -1345,6 +1346,12 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mac && keys.isControlPressed) return false;
     final alt = keys.isAltPressed;
     final shift = keys.isShiftPressed;
+    // The call's own window has the keyboard: only muting and deafening
+    // reach across to it.
+    if (CallWindow.instance.focused &&
+        !(mod && shift && (key == LogicalKeyboardKey.keyM || key == LogicalKeyboardKey.keyD))) {
+      return false;
+    }
     final vertical = switch (key) {
       LogicalKeyboardKey.arrowUp => -1,
       LogicalKeyboardKey.arrowDown => 1,
@@ -2038,14 +2045,35 @@ class _HomeScreenState extends State<HomeScreen> {
                                       if (!mobile)
                                         Positioned.fill(
                                           child: ListenableBuilder(
-                                            listenable: _voice,
-                                            builder: (context, _) => switch (_voice.roomId) {
-                                              final callRoom? when _room?.roomId != callRoom => CallPopOut(
-                                                voice: _voice,
-                                                place: _callPlace(callRoom),
-                                                onOpen: () => _openCall(callRoom),
-                                              ),
-                                              _ => const SizedBox.shrink(),
+                                            listenable: Listenable.merge([_voice, CallWindow.instance]),
+                                            builder: (context, _) {
+                                              final window = CallWindow.instance;
+                                              final callRoom = _voice.roomId;
+                                              final place = callRoom == null ? null : _callPlace(callRoom);
+                                              // Its window goes with the call.
+                                              if (callRoom == null && window.isOpen) {
+                                                WidgetsBinding.instance.addPostFrameCallback((_) => window.bringBack());
+                                              }
+                                              window.setTitle(callWindowTitle(place));
+                                              return CallWindowAnchor(
+                                                builder: (_) => CallWindowView(
+                                                  voice: _voice,
+                                                  theme: Theme.of(context),
+                                                  place: place,
+                                                ),
+                                                child: switch (callRoom) {
+                                                  final callRoom? when _room?.roomId != callRoom && !window.isOpen =>
+                                                    CallPopOut(
+                                                      voice: _voice,
+                                                      place: place!,
+                                                      onOpen: () => _openCall(callRoom),
+                                                      onPopOut: window.supported
+                                                          ? () => window.popOut(callWindowTitle(place))
+                                                          : null,
+                                                    ),
+                                                  _ => const SizedBox.shrink(),
+                                                },
+                                              );
                                             },
                                           ),
                                         ),
