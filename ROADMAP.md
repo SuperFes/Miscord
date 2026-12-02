@@ -19,7 +19,7 @@ they add for day-to-day use. `[x]` is done, `[~]` is started or partial.
 - [x] E2EE: key backup download, recovery key / passphrase verification
 - [x] Avatars, server icons, inline images with full-size viewer
 - [x] Member list grouped by role, role badges, role-coloured names
-- [x] Emoji picker (curated set), add-reaction chip
+- [x] Emoji picker, add-reaction chip
 - [x] Desktop and phone layouts; Linux and Android builds
 - [x] Sample-data screenshot tests (`app/test/screenshots`)
 
@@ -328,7 +328,11 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
   - [x] A GIF is its title in notifications, search and the DM list
         ("Wave (GIF)", or "Sent a GIF"), not the link
 - [~] **Searchable emoji picker** with names, skin tones and recently used
-      (names and search are in `emoji.dart`; the picker doesn't use them yet)
+  - [x] Every emoji in one scrolling list, Unicode's groups after the
+        server's own, with a rail jumping to each and showing where you are
+  - [x] Search by name, shortcode or tag; Enter picks the first
+  - [ ] Skin tones
+  - [ ] Recently used, first
 - [x] **Swipe gestures on phones**, Discord-style: swipe right in a
       conversation for the server and channel list (it follows the finger),
       left from the list to go back, left in a conversation for the member

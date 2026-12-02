@@ -1,71 +1,32 @@
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../emoji.dart';
 import '../media.dart';
 import '../rust/api/timeline_types.dart';
 import '../theme.dart';
 
-/// A curated emoji set by category. Not the full Unicode list: enough for
-/// everyday reactions until we ship a searchable picker with names.
-const emojiCategories = <(IconData, String, List<String>)>[
-  (
-    Icons.emoji_emotions_outlined,
-    'Smileys',
-    [
-      '😀', '😃', '😄', '😁', '😆', '😅', '🤣', '😂', '🙂', '🙃', '😉', '😊', '😇', '🥰', '😍', '🤩', //
-      '😘', '😗', '😚', '😋', '😛', '😜', '🤪', '😝', '🤑', '🤗', '🤭', '🤫', '🤔', '🤐', '🤨', '😐', //
-      '😑', '😶', '😏', '😒', '🙄', '😬', '😮‍💨', '🤥', '😌', '😔', '😪', '🤤', '😴', '😷', '🤒', '🤕', //
-      '🤢', '🤮', '🥵', '🥶', '🥴', '😵', '🤯', '🤠', '🥳', '😎', '🤓', '🧐', '😕', '😟', '🙁', '😮', //
-      '😯', '😲', '😳', '🥺', '😦', '😧', '😨', '😰', '😥', '😢', '😭', '😱', '😖', '😣', '😞', '😓', //
-      '😩', '😫', '🥱', '😤', '😡', '😠', '🤬', '😈', '👿', '💀', '☠️', '💩', '🤡', '👻', '👽', '🤖',
-    ],
-  ),
-  (
-    Icons.waving_hand_outlined,
-    'People',
-    [
-      '👋', '🤚', '🖐️', '✋', '🖖', '👌', '🤌', '🤏', '✌️', '🤞', '🤟', '🤘', '🤙', '👈', '👉', '👆', //
-      '👇', '☝️', '👍', '👎', '✊', '👊', '🤛', '🤜', '👏', '🙌', '👐', '🤲', '🤝', '🙏', '✍️', '💪', //
-      '🧠', '👀', '👁️', '👅', '👄', '🫶', '🙋', '🙆', '🙅', '🤷', '🤦', '💁', '🙇', '🧑‍💻', '🧙', '🥷',
-    ],
-  ),
-  (
-    Icons.favorite_border_rounded,
-    'Symbols',
-    [
-      '❤️', '🧡', '💛', '💚', '💙', '💜', '🖤', '🤍', '🤎', '💔', '❣️', '💕', '💞', '💓', '💗', '💖', //
-      '💘', '💝', '💯', '💢', '💥', '💫', '💦', '💨', '🕳️', '💬', '💭', '💤', '✅', '❌', '❓', '❗', //
-      '⚠️', '🚫', '⭐', '🌟', '✨', '⚡', '🔥', '🎵', '➕', '➖', '✔️', '🔴', '🟢', '🔵', '🟡', '🟣',
-    ],
-  ),
-  (
-    Icons.pets_outlined,
-    'Nature',
-    [
-      '🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼', '🐨', '🐯', '🦁', '🐮', '🐷', '🐸', '🐵', '🙈', //
-      '🙉', '🙊', '🐔', '🐧', '🐦', '🦆', '🦅', '🦉', '🐺', '🐗', '🐴', '🦄', '🐝', '🐛', '🦋', '🐌', //
-      '🐢', '🐍', '🦖', '🐙', '🦀', '🐬', '🐳', '🦈', '🌵', '🌲', '🌴', '🍀', '🍁', '🌸', '🌻', '🌈',
-    ],
-  ),
-  (
-    Icons.local_pizza_outlined,
-    'Food',
-    [
-      '🍏', '🍎', '🍐', '🍊', '🍋', '🍌', '🍉', '🍇', '🍓', '🫐', '🍒', '🍑', '🥭', '🍍', '🥥', '🥝', //
-      '🍅', '🥑', '🌶️', '🌽', '🥕', '🥐', '🍞', '🧀', '🥚', '🍳', '🥓', '🍔', '🍟', '🍕', '🌭', '🌮', //
-      '🍜', '🍣', '🍩', '🍪', '🎂', '🍰', '🍫', '🍿', '☕', '🍵', '🧃', '🍺', '🍻', '🍷', '🥃', '🧉',
-    ],
-  ),
-  (
-    Icons.sports_esports_outlined,
-    'Activities',
-    [
-      '⚽', '🏀', '🏈', '⚾', '🎾', '🏐', '🎱', '🏓', '🥊', '🎯', '🎮', '🕹️', '🎲', '🧩', '♟️', '🎨', //
-      '🎬', '🎤', '🎧', '🎸', '🎹', '🥁', '🎉', '🎊', '🎈', '🎁', '🏆', '🥇', '🥈', '🥉', '🏅', '🎖️', //
-      '💻', '🖥️', '⌨️', '🖱️', '📱', '🔋', '💾', '📷', '🔍', '💡', '📚', '✏️', '📌', '🔒', '🔑', '🚀',
-    ],
-  ),
+/// The picker's sections for Unicode's groups, in order, with their icons.
+const emojiGroupTabs = <(EmojiGroup, IconData, String)>[
+  (EmojiGroup.smileys, Icons.emoji_emotions_outlined, 'Smileys & Emotion'),
+  (EmojiGroup.people, Icons.waving_hand_outlined, 'People & Body'),
+  (EmojiGroup.nature, Icons.pets_outlined, 'Animals & Nature'),
+  (EmojiGroup.food, Icons.local_pizza_outlined, 'Food & Drink'),
+  (EmojiGroup.travel, Icons.directions_car_outlined, 'Travel & Places'),
+  (EmojiGroup.activities, Icons.sports_esports_outlined, 'Activities'),
+  (EmojiGroup.objects, Icons.lightbulb_outline_rounded, 'Objects'),
+  (EmojiGroup.symbols, Icons.favorite_border_rounded, 'Symbols'),
+  (EmojiGroup.flags, Icons.flag_outlined, 'Flags'),
 ];
+
+final Map<EmojiGroup, List<Emoji>> _byGroup = () {
+  final groups = {for (final g in EmojiGroup.values) g: <Emoji>[]};
+  for (final e in allEmoji) {
+    groups[e.group]!.add(e);
+  }
+  return groups;
+}();
 
 /// Wraps [builder]'s button in a popup emoji grid. Picking keeps the popup
 /// open unless [closeOnPick] is set.
@@ -132,124 +93,298 @@ class EmojiGrid extends StatefulWidget {
   State<EmojiGrid> createState() => _EmojiGridState();
 }
 
+/// One run of the picker's list: a custom pack, or a Unicode group.
+class _Section {
+  const _Section(this.name, this.icon, this.count);
+
+  final String name;
+  final Widget icon;
+  final int count;
+}
+
 class _EmojiGridState extends State<EmojiGrid> {
-  int _category = 0;
+  static const _columns = 8;
+  static const _headerHeight = 30.0;
+  static const _gridPadding = 6.0;
+
+  final _scroll = ScrollController();
+  final _search = TextEditingController();
+
+  final _searchFocus = FocusNode();
+
+  /// Escape closes the picker, as it would without the field. Caught before
+  /// the focused widgets get it, as the field keeps it from the menu.
+  bool _escape(KeyEvent event) {
+    if (event is! KeyDownEvent || event.logicalKey != LogicalKeyboardKey.escape || !_searchFocus.hasFocus) {
+      return false;
+    }
+    final menu = MenuController.maybeOf(context);
+    if (menu == null) return false;
+    menu.close();
+    return true;
+  }
+
+  int _current = 0;
+  double _cell = 38;
+
+  /// Where each section starts in the list, from the cell size.
+  List<double> _starts = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_scrolled);
+    HardwareKeyboard.instance.addHandler(_escape);
+    _search.addListener(
+      () => setState(() {
+        // The list comes back from the top.
+        if (_search.text.isNotEmpty) _current = 0;
+      }),
+    );
+  }
+
+  @override
+  void dispose() {
+    HardwareKeyboard.instance.removeHandler(_escape);
+    _scroll.dispose();
+    _search.dispose();
+    _searchFocus.dispose();
+    super.dispose();
+  }
 
   List<ImagePack> get _packs => [
     for (final p in widget.packs)
       if (p.images.any((i) => i.emoticon)) p,
   ];
 
+  void _scrolled() {
+    final offset = _scroll.offset;
+    var current = 0;
+    for (final (i, start) in _starts.indexed) {
+      if (start <= offset + 0.5) current = i;
+    }
+    if (current != _current) setState(() => _current = current);
+  }
+
+  void _jump(int section) {
+    if (_search.text.isNotEmpty) _search.clear();
+    setState(() => _current = section);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scroll.hasClients || section >= _starts.length) return;
+      _scroll.jumpTo(_starts[section].clamp(0, _scroll.position.maxScrollExtent));
+      _current = section;
+    });
+  }
+
+  bool get _touch => switch (Theme.of(context).platform) {
+    TargetPlatform.android || TargetPlatform.iOS => true,
+    _ => false,
+  };
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final packs = _packs;
-    final tabs = packs.length + emojiCategories.length;
-    final selected = _category.clamp(0, tabs - 1);
-    final pack = selected < packs.length ? packs[selected] : null;
-    final label = pack?.name ?? emojiCategories[selected - packs.length].$2;
+    final query = _search.text.trim().toLowerCase();
 
-    Widget tab(int i, String name, Widget icon) => Expanded(
-      child: Tooltip(
-        message: name,
+    final sections = [
+      for (final p in packs)
+        _Section(
+          p.name,
+          SizedBox.square(
+            dimension: 22,
+            child: ShapeClip(
+              shape: context.shapes.surface(5),
+              child: MxcImage(
+                mxc: p.avatarUrl ?? p.images.firstWhere((i) => i.emoticon).url,
+                size: 22,
+                fit: BoxFit.contain,
+                placeholder: Icon(Icons.emoji_emotions_outlined, size: 20, color: c.textFaint),
+              ),
+            ),
+          ),
+          p.images.where((i) => i.emoticon).length,
+        ),
+      for (final (group, icon, name) in emojiGroupTabs) _Section(name, Icon(icon, size: 20), _byGroup[group]!.length),
+    ];
+    final current = query.isEmpty ? _current.clamp(0, sections.length - 1) : -1;
+
+    Widget tab(int i) {
+      final s = sections[i];
+      final on = i == current;
+      return Tooltip(
+        message: s.name,
         child: InkWell(
           customBorder: context.shapes.control(6),
-          onTap: () => setState(() => _category = i),
+          onTap: () => _jump(i),
           child: Container(
-            height: 34,
+            height: 30,
+            margin: const EdgeInsets.only(bottom: 2),
             alignment: Alignment.center,
-            decoration: ShapeDecoration(color: i == selected ? c.selected : null, shape: context.shapes.control(6)),
-            child: icon,
+            decoration: ShapeDecoration(color: on ? c.selected : null, shape: context.shapes.control(6)),
+            child: IconTheme.merge(
+              data: IconThemeData(color: on ? c.text : c.textFaint),
+              child: s.icon,
+            ),
+          ),
+        ),
+      );
+    }
+
+    Widget imageCell(PackImage image) => Tooltip(
+      message: ':${image.shortcode}:',
+      waitDuration: const Duration(milliseconds: 400),
+      child: InkWell(
+        customBorder: context.shapes.control(6),
+        onTap: () => widget.onPickImage?.call(image),
+        child: Padding(
+          padding: const EdgeInsets.all(5),
+          child: HoverPlay(
+            child: MxcImage(mxc: image.url, size: 28, fit: BoxFit.contain, placeholder: const SizedBox.shrink()),
           ),
         ),
       ),
     );
 
+    Widget emojiCell(Emoji e) => Tooltip(
+      message: ':${e.shortcodes.first}:',
+      waitDuration: const Duration(milliseconds: 400),
+      child: InkWell(
+        customBorder: context.shapes.control(6),
+        onTap: () => widget.onPick(e.emoji),
+        child: Center(child: EmojiGlyph(e.emoji, size: 24)),
+      ),
+    );
+
+    SliverGrid grid(int count, Widget Function(int) cell) => SliverGrid(
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: _columns),
+      delegate: SliverChildBuilderDelegate((context, i) => cell(i), childCount: count),
+    );
+
+    Widget header(String name) => Container(
+      height: _headerHeight,
+      color: c.elevated,
+      alignment: Alignment.centerLeft,
+      padding: const EdgeInsets.only(left: 6),
+      child: Text(
+        name.toUpperCase(),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(color: c.textFaint, fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 0.5),
+      ),
+    );
+
+    // Searching: what matches, custom emoji first, with Enter taking the first.
+    final matchedImages = query.isEmpty
+        ? const <PackImage>[]
+        : [
+            for (final p in packs)
+              for (final i in p.images)
+                if (i.emoticon && i.shortcode.toLowerCase().contains(query.replaceAll(':', ''))) i,
+          ];
+    final matchedEmoji = query.isEmpty ? const <Emoji>[] : searchEmoji(query.replaceAll(':', ''), limit: 400);
+
+    void pickFirst() {
+      if (matchedImages.isNotEmpty) {
+        widget.onPickImage?.call(matchedImages.first);
+      } else if (matchedEmoji.isNotEmpty) {
+        widget.onPick(matchedEmoji.first.emoji);
+      }
+    }
+
+    final list = LayoutBuilder(
+      builder: (context, constraints) {
+        _cell = (constraints.maxWidth - 2 * _gridPadding) / _columns;
+        final starts = <double>[];
+        var at = 0.0;
+        for (final s in sections) {
+          starts.add(at);
+          at += _headerHeight + (s.count / _columns).ceil() * _cell;
+        }
+        _starts = starts;
+        if (query.isNotEmpty && matchedImages.isEmpty && matchedEmoji.isEmpty) {
+          return Center(
+            child: Text('No emoji match that.', style: TextStyle(color: c.textMuted)),
+          );
+        }
+        return CustomScrollView(
+          // The menu around it scrolls too; both claiming the primary
+          // controller breaks its scrollbar on phones.
+          primary: false,
+          controller: query.isEmpty ? _scroll : null,
+          key: ValueKey(query.isEmpty),
+          slivers: [
+            if (query.isNotEmpty)
+              SliverPadding(
+                padding: const EdgeInsets.all(_gridPadding),
+                sliver: grid(
+                  matchedImages.length + matchedEmoji.length,
+                  (i) => i < matchedImages.length
+                      ? imageCell(matchedImages[i])
+                      : emojiCell(matchedEmoji[i - matchedImages.length]),
+                ),
+              )
+            else ...[
+              for (final (i, s) in sections.indexed)
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: _gridPadding),
+                  sliver: SliverMainAxisGroup(
+                    slivers: [
+                      PinnedHeaderSliver(child: header(s.name)),
+                      if (i < packs.length)
+                        () {
+                          final images = packs[i].images.where((i) => i.emoticon).toList();
+                          return grid(images.length, (j) => imageCell(images[j]));
+                        }()
+                      else
+                        () {
+                          final emoji = _byGroup[emojiGroupTabs[i - packs.length].$1]!;
+                          return grid(emoji.length, (j) => emojiCell(emoji[j]));
+                        }(),
+                    ],
+                  ),
+                ),
+              const SliverToBoxAdapter(child: SizedBox(height: _gridPadding)),
+            ],
+          ],
+        );
+      },
+    );
+
     return SizedBox(
       width: 352,
-      height: 340,
+      height: 400,
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
-            child: Row(
-              children: [
-                for (final (i, p) in packs.indexed)
-                  tab(
-                    i,
-                    p.name,
-                    SizedBox.square(
-                      dimension: 22,
-                      child: ShapeClip(
-                        shape: context.shapes.surface(5),
-                        child: MxcImage(
-                          mxc: p.avatarUrl ?? p.images.firstWhere((i) => i.emoticon).url,
-                          size: 22,
-                          fit: BoxFit.contain,
-                          placeholder: Icon(Icons.emoji_emotions_outlined, size: 20, color: c.textFaint),
-                        ),
-                      ),
-                    ),
-                  ),
-                for (final (i, (icon, name, _)) in emojiCategories.indexed)
-                  tab(
-                    packs.length + i,
-                    name,
-                    Icon(icon, size: 20, color: packs.length + i == selected ? c.text : c.textFaint),
-                  ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                label.toUpperCase(),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: c.textFaint, fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 0.5),
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+            child: TextField(
+              controller: _search,
+              focusNode: _searchFocus,
+              autofocus: !_touch,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => pickFirst(),
+              decoration: InputDecoration(
+                isDense: true,
+                hintText: 'Find the perfect emoji',
+                prefixIcon: Icon(Icons.search_rounded, color: c.textFaint, size: 20),
               ),
             ),
           ),
           Expanded(
-            child: GridView.count(
-              // The menu around it scrolls too; both claiming the primary
-              // controller breaks its scrollbar on phones.
-              primary: false,
-              crossAxisCount: 8,
-              padding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
-              children: pack != null
-                  ? [
-                      for (final image in pack.images.where((i) => i.emoticon))
-                        Tooltip(
-                          message: ':${image.shortcode}:',
-                          waitDuration: const Duration(milliseconds: 400),
-                          child: InkWell(
-                            customBorder: context.shapes.control(6),
-                            onTap: () => widget.onPickImage?.call(image),
-                            child: Padding(
-                              padding: const EdgeInsets.all(6),
-                              child: HoverPlay(
-                                child: MxcImage(
-                                  mxc: image.url,
-                                  size: 28,
-                                  fit: BoxFit.contain,
-                                  placeholder: const SizedBox.shrink(),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                    ]
-                  : [
-                      for (final e in emojiCategories[selected - packs.length].$3)
-                        InkWell(
-                          customBorder: context.shapes.control(6),
-                          onTap: () => widget.onPick(e),
-                          child: Center(child: EmojiGlyph(e, size: 24)),
-                        ),
-                    ],
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  width: 42,
+                  child: ListView(
+                    primary: false,
+                    padding: const EdgeInsets.fromLTRB(6, 4, 0, 6),
+                    children: [for (var i = 0; i < sections.length; i++) tab(i)],
+                  ),
+                ),
+                Expanded(child: list),
+              ],
             ),
           ),
         ],
@@ -285,13 +420,13 @@ class EmojiGlyph extends LeafRenderObjectWidget {
     textDirection: TextDirection.ltr,
   )..layout();
 
-  /// Lays out the picker's emoji a few after each frame, so even the first
-  /// look at a category is quick. Takes a few dozen frames, early on.
+  /// Lays out the picker's emoji a few after each frame, in its order, so
+  /// even the first scroll through it is quick. Takes a few seconds, early on.
   static void warmUp({double size = 24}) {
-    final pending = [for (final (_, _, emoji) in emojiCategories) ...emoji];
+    final pending = [for (final e in allEmoji) e.emoji];
     final scheduler = SchedulerBinding.instance;
     void next(Duration _) {
-      final count = pending.length < 8 ? pending.length : 8;
+      final count = pending.length < 12 ? pending.length : 12;
       for (final e in pending.take(count)) {
         _layout(e, size);
       }
