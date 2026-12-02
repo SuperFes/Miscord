@@ -1036,7 +1036,7 @@ async fn packs_can_be_managed() {
     // Enabled everywhere, the member has them in a room outside the server.
     let elsewhere = create_room(&member, "elsewhere", false, &[]).await;
     viewer.set_pack_everywhere(&pack_id, true).await.unwrap();
-    assert_eq!(viewer.packs_enabled_everywhere().await, [pack_id.clone()]);
+    assert_eq!(viewer.packs_enabled_everywhere().await, std::slice::from_ref(&pack_id));
     let deadline = tokio::time::Instant::now() + WAIT;
     while !viewer.image_packs(elsewhere.as_str()).await.is_ok_and(|p| p.iter().any(|p| p.id == pack_id)) {
         assert!(tokio::time::Instant::now() < deadline, "the pack never reached other rooms");
