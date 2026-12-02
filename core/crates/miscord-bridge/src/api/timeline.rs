@@ -8,7 +8,7 @@ use miscord_core::threads::ThreadList as CoreThreadList;
 use miscord_core::timeline::{RoomTimeline as CoreTimeline, Upload};
 
 use crate::api::client::{on_runtime, MiscordClient, RUNTIME};
-use crate::api::timeline_types::{Draft, ExternalGif, ImagePack, ItemId, PackImage, RoomPacks, ThreadItem, TimelineDiff, TimelineKind, UploadOptions};
+use crate::api::timeline_types::{Draft, ExternalGif, ImagePack, ItemId, NewPackImage, PackImage, PackImageFailure, RoomPacks, ThreadItem, TimelineDiff, TimelineKind, UploadOptions};
 use crate::frb_generated::StreamSink;
 
 #[frb(opaque)]
@@ -125,6 +125,51 @@ impl MiscordClient {
     pub async fn remove_pack_image(&self, pack_id: String, shortcode: String) -> anyhow::Result<()> {
         let session = self.session();
         Ok(on_runtime(async move { session.remove_pack_image(&pack_id, &shortcode).await }).await?)
+    }
+
+    /// Uploads several pictures into a pack at once, saving it once. Returns
+    /// those that couldn't be added.
+    pub async fn add_pack_images(
+        &self,
+        pack_id: String,
+        images: Vec<NewPackImage>,
+        emoticon: bool,
+        sticker: bool,
+    ) -> anyhow::Result<Vec<PackImageFailure>> {
+        let session = self.session();
+        let images = images.into_iter().map(|i| (i.shortcode, i.data, i.filename)).collect();
+        let failed = on_runtime(async move { session.add_pack_images(&pack_id, images, emoticon, sticker).await }).await?;
+        Ok(failed.into_iter().map(|(shortcode, error)| PackImageFailure { shortcode, error }).collect())
+    }
+
+    /// Gives a pack's image a new shortcode.
+    pub async fn rename_pack_image(&self, pack_id: String, old: String, new: String) -> anyhow::Result<()> {
+        let session = self.session();
+        Ok(on_runtime(async move { session.rename_pack_image(&pack_id, &old, &new).await }).await?)
+    }
+
+    /// A pack's name, or none for its room's.
+    pub async fn set_pack_name(&self, pack_id: String, name: Option<String>) -> anyhow::Result<()> {
+        let session = self.session();
+        Ok(on_runtime(async move { session.set_pack_name(&pack_id, name.as_deref()).await }).await?)
+    }
+
+    /// A pack's icon from picture bytes, or none for its room's.
+    pub async fn set_pack_icon(&self, pack_id: String, data: Option<Vec<u8>>, filename: String) -> anyhow::Result<()> {
+        let session = self.session();
+        Ok(on_runtime(async move { session.set_pack_icon(&pack_id, data.map(|d| (d, filename))).await }).await?)
+    }
+
+    /// The room packs we enabled in every room, by ID.
+    pub async fn packs_enabled_everywhere(&self) -> Vec<String> {
+        let session = self.session();
+        on_runtime(async move { session.packs_enabled_everywhere().await }).await
+    }
+
+    /// Makes a room's pack usable in every room of ours, or only its own.
+    pub async fn set_pack_everywhere(&self, pack_id: String, enabled: bool) -> anyhow::Result<()> {
+        let session = self.session();
+        Ok(on_runtime(async move { session.set_pack_everywhere(&pack_id, enabled).await }).await?)
     }
 
     /// A joined room's threads. Keep the handle while the list is on screen.

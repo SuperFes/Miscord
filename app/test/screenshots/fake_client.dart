@@ -1569,6 +1569,43 @@ class FakeClient implements MiscordClient {
     required bool sticker,
   }) async => added.add((packId, shortcode, emoticon, sticker));
 
+  /// Pack changes other than adding one picture, as "rename pack old new".
+  final packCalls = <String>[];
+
+  /// Packs used in all our rooms.
+  Set<String> everywhere = {};
+
+  @override
+  Future<List<String>> packsEnabledEverywhere() async => everywhere.toList();
+
+  @override
+  Future<void> setPackEverywhere({required String packId, required bool enabled}) async {
+    packCalls.add('everywhere $packId $enabled');
+    enabled ? everywhere.add(packId) : everywhere.remove(packId);
+  }
+
+  @override
+  Future<List<PackImageFailure>> addPackImages({
+    required String packId,
+    required List<NewPackImage> images,
+    required bool emoticon,
+    required bool sticker,
+  }) async {
+    packCalls.add('add $packId ${images.map((i) => i.shortcode).join(',')}');
+    return const [];
+  }
+
+  @override
+  Future<void> renamePackImage({required String packId, required String old, required String new_}) async =>
+      packCalls.add('rename $packId $old $new_');
+
+  @override
+  Future<void> setPackName({required String packId, String? name}) async => packCalls.add('name $packId $name');
+
+  @override
+  Future<void> setPackIcon({required String packId, List<int>? data, required String filename}) async =>
+      packCalls.add('icon $packId ${data == null ? 'none' : filename}');
+
   @override
   Future<List<Profile>> searchUsers({required String term}) async => [
     for (final p in sampleProfiles)

@@ -419,23 +419,65 @@ pub async fn add_image(
     filename: &str,
     wanted: (bool, bool),
 ) -> Result<()> {
-    let shortcode = shortcode.trim().trim_matches(':');
+    let failed = add_images(client, cache, pack_id, vec![(shortcode.to_owned(), data, filename.to_owned())], wanted).await?;
+    match failed.into_iter().next() {
+        Some((_, why)) => Err(Error::Media(why)),
+        None => Ok(()),
+    }
+}
+
+/// Uploads several images into a pack at once, each under its shortcode
+/// (replacing any there), and saves the pack once. Returns those that
+/// couldn't be added, with why; the rest are in.
+pub async fn add_images(
+    client: &Client,
+    cache: &PackCache,
+    pack_id: &str,
+    images: Vec<(String, Vec<u8>, String)>,
+    wanted: (bool, bool),
+) -> Result<Vec<(String, String)>> {
+    let target = target(client, pack_id).await?;
+    let mut content = stored_content(client, &target, cache).await;
+    // Only say how an image is used when it differs from the pack's default.
+    let pack_usage = usage(content.get("pack").and_then(|p| p.get("usage"))).unwrap_or((true, true));
+    let mut added = Vec::new();
+    let mut failed = Vec::new();
+    for (shortcode, data, filename) in images {
+        let shortcode = shortcode.trim().trim_matches(':').to_owned();
+        match uploaded(client, &shortcode, data, &filename, wanted, pack_usage).await {
+            Ok(image) => added.push((shortcode, image)),
+            Err(e) => failed.push((shortcode, e.to_string())),
+        }
+    }
+    if added.is_empty() {
+        return Ok(failed);
+    }
+    if !content.get("images").is_some_and(Value::is_object) {
+        content["images"] = serde_json::json!({});
+    }
+    for (shortcode, image) in added {
+        content["images"][shortcode] = image;
+    }
+    store(client, &target, content, cache).await?;
+    Ok(failed)
+}
+
+/// An image uploaded, as a pack lists it.
+async fn uploaded(
+    client: &Client,
+    shortcode: &str,
+    data: Vec<u8>,
+    filename: &str,
+    wanted: (bool, bool),
+    pack_usage: (bool, bool),
+) -> Result<Value> {
     if !valid_shortcode(shortcode) {
         return Err(Error::Media(format!(":{shortcode}: can only have letters, numbers, _, - and +")));
     }
-    let target = PackTarget::from_id(client, pack_id).await.ok_or_else(|| Error::Media(format!("unknown pack {pack_id}")))?;
     let dims = imagesize::blob_size(&data).ok();
-    let mime = match imagesize::image_type(&data) {
-        Ok(imagesize::ImageType::Png) => mime::IMAGE_PNG,
-        Ok(imagesize::ImageType::Jpeg) => mime::IMAGE_JPEG,
-        Ok(imagesize::ImageType::Gif) => mime::IMAGE_GIF,
-        Ok(imagesize::ImageType::Webp) => "image/webp".parse().map_err(|_| Error::Media("webp".into()))?,
-        _ => return Err(Error::Media(format!("{filename} isn't a PNG, JPEG, GIF or WebP picture"))),
-    };
+    let mime = picture_mime(&data, filename)?;
     let size = data.len();
     let url = client.media().upload(&mime, data, None).await?.content_uri;
-
-    let mut content = stored_content(client, &target, cache).await;
     let mut image = serde_json::json!({
         "url": url.to_string(),
         "body": shortcode,
@@ -445,21 +487,158 @@ pub async fn add_image(
         image["info"]["w"] = d.width.into();
         image["info"]["h"] = d.height.into();
     }
-    // Only say how an image is used when it differs from the pack's default.
-    let pack_usage = usage(content.get("pack").and_then(|p| p.get("usage"))).unwrap_or((true, true));
     if wanted != pack_usage {
-        let list: Vec<&str> = [(wanted.0, "emoticon"), (wanted.1, "sticker")].iter().filter(|(on, _)| *on).map(|(_, u)| *u).collect();
+        let list: Vec<&str> =
+            [(wanted.0, "emoticon"), (wanted.1, "sticker")].iter().filter(|(on, _)| *on).map(|(_, u)| *u).collect();
         image["usage"] = list.into();
     }
-    if !content.get("images").is_some_and(Value::is_object) {
-        content["images"] = serde_json::json!({});
+    Ok(image)
+}
+
+fn picture_mime(data: &[u8], filename: &str) -> Result<mime::Mime> {
+    match imagesize::image_type(data) {
+        Ok(imagesize::ImageType::Png) => Ok(mime::IMAGE_PNG),
+        Ok(imagesize::ImageType::Jpeg) => Ok(mime::IMAGE_JPEG),
+        Ok(imagesize::ImageType::Gif) => Ok(mime::IMAGE_GIF),
+        Ok(imagesize::ImageType::Webp) => "image/webp".parse().map_err(|_| Error::Media("webp".into())),
+        _ => Err(Error::Media(format!("{filename} isn't a PNG, JPEG, GIF or WebP picture"))),
     }
-    content["images"][shortcode] = image;
+}
+
+async fn target(client: &Client, pack_id: &str) -> Result<PackTarget> {
+    PackTarget::from_id(client, pack_id).await.ok_or_else(|| Error::Media(format!("unknown pack {pack_id}")))
+}
+
+/// Gives an image a new shortcode, keeping everything else about it.
+pub async fn rename_image(client: &Client, cache: &PackCache, pack_id: &str, old: &str, new: &str) -> Result<()> {
+    let new = new.trim().trim_matches(':');
+    if !valid_shortcode(new) {
+        return Err(Error::Media(format!(":{new}: can only have letters, numbers, _, - and +")));
+    }
+    if new == old {
+        return Ok(());
+    }
+    let target = target(client, pack_id).await?;
+    let mut content = stored_content(client, &target, cache).await;
+    let images = content.get_mut("images").and_then(Value::as_object_mut).ok_or_else(|| Error::Media("the pack is empty".into()))?;
+    if images.contains_key(new) {
+        return Err(Error::Media(format!(":{new}: is taken in this pack")));
+    }
+    let mut image = images.remove(old).ok_or_else(|| Error::Media(format!(":{old}: isn't in this pack")))?;
+    // Its description follows when it was just the old shortcode.
+    if image.get("body").and_then(Value::as_str).is_none_or(|b| b == old) {
+        image["body"] = new.into();
+    }
+    images.insert(new.to_owned(), image);
     store(client, &target, content, cache).await
 }
 
+/// A pack's name, or none for its room's.
+pub async fn set_pack_name(client: &Client, cache: &PackCache, pack_id: &str, name: Option<&str>) -> Result<()> {
+    let name = name.map(str::trim).filter(|n| !n.is_empty());
+    if name.is_some_and(|n| n.chars().count() > 100) {
+        return Err(Error::Media("a pack's name can be 100 characters at most".into()));
+    }
+    set_pack_meta(client, cache, pack_id, "display_name", name.map(Into::into)).await
+}
+
+/// A pack's icon from picture bytes, or none for its room's.
+pub async fn set_pack_icon(
+    client: &Client,
+    cache: &PackCache,
+    pack_id: &str,
+    icon: Option<(Vec<u8>, String)>,
+) -> Result<()> {
+    let url = match icon {
+        Some((data, filename)) => {
+            let mime = picture_mime(&data, &filename)?;
+            Some(client.media().upload(&mime, data, None).await?.content_uri.to_string())
+        }
+        None => None,
+    };
+    set_pack_meta(client, cache, pack_id, "avatar_url", url.map(Into::into)).await
+}
+
+/// One field of a pack's `pack` object set, or taken out.
+async fn set_pack_meta(client: &Client, cache: &PackCache, pack_id: &str, key: &str, value: Option<Value>) -> Result<()> {
+    let target = target(client, pack_id).await?;
+    let mut content = stored_content(client, &target, cache).await;
+    if !content.get("pack").is_some_and(Value::is_object) {
+        content["pack"] = serde_json::json!({});
+    }
+    let meta = content["pack"].as_object_mut().expect("just made an object");
+    match value {
+        Some(v) => meta.insert(key.to_owned(), v),
+        None => meta.remove(key),
+    };
+    store(client, &target, content, cache).await
+}
+
+/// The account data listing packs enabled in every room, for a pack's event type.
+fn enabled_rooms_type(event_type: &str) -> &'static str {
+    if event_type == ROOM_PACK { ENABLED_ROOMS } else { LEGACY_ENABLED_ROOMS }
+}
+
+/// Account data from the homeserver, which has our own writes before sync
+/// brings them back; the store's when it can't be asked.
+async fn fresh_account_data(client: &Client, event_type: &str) -> Option<Value> {
+    match client.account().fetch_account_data(GlobalAccountDataEventType::from(event_type)).await {
+        Ok(raw) => serde_json::from_str(raw?.json().get()).ok(),
+        Err(_) => account_data(client, event_type).await,
+    }
+}
+
+/// The room packs we enabled in every room, by [`Pack::id`], as the
+/// homeserver has them now.
+pub async fn enabled_everywhere(client: &Client) -> HashSet<String> {
+    let mut ids = HashSet::new();
+    for (rooms_type, pack_type) in [(ENABLED_ROOMS, ROOM_PACK), (LEGACY_ENABLED_ROOMS, LEGACY_ROOM_PACK)] {
+        let Some(rooms) = fresh_account_data(client, rooms_type).await.and_then(|c| c.get("rooms").cloned()) else {
+            continue;
+        };
+        for (room, keys) in rooms.as_object().into_iter().flatten() {
+            let Ok(room) = OwnedRoomId::try_from(room.as_str()) else { continue };
+            for key in keys.as_object().into_iter().flat_map(|k| k.keys()) {
+                ids.insert(pack_id(&room, pack_type, key));
+            }
+        }
+    }
+    ids
+}
+
+/// Makes a room's pack usable in every room, or only its own again, as
+/// Element and Cinny do (`m.image_pack.rooms`, or MSC2545's list for its packs).
+pub async fn set_enabled_everywhere(client: &Client, pack_id: &str, on: bool) -> Result<()> {
+    let PackTarget::Room { room_id, event_type, state_key } = target(client, pack_id).await? else {
+        return Err(Error::Media("your own emoji are already usable everywhere".into()));
+    };
+    let rooms_type = enabled_rooms_type(&event_type);
+    let mut content =
+        fresh_account_data(client, rooms_type).await.filter(Value::is_object).unwrap_or_else(|| serde_json::json!({}));
+    if !content.get("rooms").is_some_and(Value::is_object) {
+        content["rooms"] = serde_json::json!({});
+    }
+    let rooms = content["rooms"].as_object_mut().expect("just made an object");
+    let keys = rooms.entry(room_id.to_string()).or_insert_with(|| serde_json::json!({}));
+    if !keys.is_object() {
+        *keys = serde_json::json!({});
+    }
+    let keys = keys.as_object_mut().expect("just made an object");
+    if on {
+        keys.insert(state_key, serde_json::json!({}));
+    } else {
+        keys.remove(&state_key);
+        if keys.is_empty() {
+            rooms.remove(room_id.as_str());
+        }
+    }
+    let raw = matrix_sdk::ruma::serde::Raw::new(&content).map_err(|e| Error::Media(e.to_string()))?.cast_unchecked();
+    client.account().set_account_data_raw(GlobalAccountDataEventType::from(rooms_type), raw).await?;
+    Ok(())
+}
+
 pub async fn remove_image(client: &Client, cache: &PackCache, pack_id: &str, shortcode: &str) -> Result<()> {
-    let target = PackTarget::from_id(client, pack_id).await.ok_or_else(|| Error::Media(format!("unknown pack {pack_id}")))?;
+    let target = target(client, pack_id).await?;
     let mut content = stored_content(client, &target, cache).await;
     if let Some(images) = content.get_mut("images").and_then(Value::as_object_mut) {
         images.remove(shortcode);

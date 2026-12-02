@@ -305,8 +305,9 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
   - [x] Manage packs: upload emoji and stickers to a server (for those
         allowed to change its state) or your personal pack, and remove them,
         from the server menu and Settings → Your emoji
-  - [ ] Rename emoji, edit a pack's name and icon, enable a pack everywhere,
-        bulk upload
+  - [x] Rename emoji, edit a pack's name and icon, use a server's pack in
+        all your rooms (`m.image_pack.rooms`, as Element and Cinny keep
+        it), and upload many pictures at once, saved as one change
   - [x] Animated custom emoji, moving while their message or picker cell
         is hovered (see Extras)
 - [x] **GIF picker**, like Discord's: a GIF button beside stickers and emoji

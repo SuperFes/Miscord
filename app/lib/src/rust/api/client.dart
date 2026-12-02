@@ -90,6 +90,15 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required bool sticker,
   });
 
+  /// Uploads several pictures into a pack at once, saving it once. Returns
+  /// those that couldn't be added.
+  Future<List<PackImageFailure>> addPackImages({
+    required String packId,
+    required List<NewPackImage> images,
+    required bool emoticon,
+    required bool sticker,
+  });
+
   /// Says which app and system this session is, for the account's
   /// sessions lists (ours and Element's).
   Future<void> announceClient({required String version, required String os});
@@ -390,6 +399,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// The user's own choice of link previews in a room.
   Future<OwnLinkPreviews> ownLinkPreviews({required String roomId});
 
+  /// The room packs we enabled in every room, by ID.
+  Future<List<String>> packsEnabledEverywhere();
+
   /// Our own pack, which may have no images yet. Its ID is `user`.
   Future<ImagePack> personalPack();
 
@@ -442,6 +454,13 @@ abstract class MiscordClient implements RustOpaqueInterface {
   Future<void> removePusher({required String pushkey});
 
   Future<void> renameDevice({required String deviceId, required String name});
+
+  /// Gives a pack's image a new shortcode.
+  Future<void> renamePackImage({
+    required String packId,
+    required String old,
+    required String new_,
+  });
 
   /// Rename a room, such as a group DM; empty goes back to listing members.
   Future<void> renameRoom({required String roomId, required String name});
@@ -594,6 +613,22 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Link previews on or off in a room just for this user, or none to go
   /// by their settings and the room's.
   Future<void> setOwnLinkPreviews({required String roomId, bool? enabled});
+
+  /// Makes a room's pack usable in every room of ours, or only its own.
+  Future<void> setPackEverywhere({
+    required String packId,
+    required bool enabled,
+  });
+
+  /// A pack's icon from picture bytes, or none for its room's.
+  Future<void> setPackIcon({
+    required String packId,
+    Uint8List? data,
+    required String filename,
+  });
+
+  /// A pack's name, or none for its room's.
+  Future<void> setPackName({required String packId, String? name});
 
   /// How loud `person` is for us, in the call now and when they come back.
   void setPersonVolume({required PersonVolume person});

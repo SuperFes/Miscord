@@ -12,7 +12,7 @@ import 'types.dart';
 part 'timeline_types.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `all`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 /// What the composer sends: Markdown as it was typed, the mentions picked
 /// in it (what was typed for each → its `matrix.to` link), and the custom
@@ -280,6 +280,31 @@ sealed class ItemId with _$ItemId {
 
 enum MediaKind { image, video, audio, file }
 
+/// A picture to add to a pack, under a shortcode.
+class NewPackImage {
+  final String shortcode;
+  final Uint8List data;
+  final String filename;
+
+  const NewPackImage({
+    required this.shortcode,
+    required this.data,
+    required this.filename,
+  });
+
+  @override
+  int get hashCode => shortcode.hashCode ^ data.hashCode ^ filename.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is NewPackImage &&
+          runtimeType == other.runtimeType &&
+          shortcode == other.shortcode &&
+          data == other.data &&
+          filename == other.filename;
+}
+
 /// A custom emoji or sticker from a pack.
 class PackImage {
   final String shortcode;
@@ -322,6 +347,25 @@ class PackImage {
           height == other.height &&
           emoticon == other.emoticon &&
           sticker == other.sticker;
+}
+
+/// A picture that couldn't be added to a pack, and why.
+class PackImageFailure {
+  final String shortcode;
+  final String error;
+
+  const PackImageFailure({required this.shortcode, required this.error});
+
+  @override
+  int get hashCode => shortcode.hashCode ^ error.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PackImageFailure &&
+          runtimeType == other.runtimeType &&
+          shortcode == other.shortcode &&
+          error == other.error;
 }
 
 class Reaction {

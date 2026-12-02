@@ -487,6 +487,21 @@ impl From<miscord_core::emotes::Pack> for ImagePack {
     }
 }
 
+/// A picture to add to a pack, under a shortcode.
+#[derive(Debug, Clone)]
+pub struct NewPackImage {
+    pub shortcode: String,
+    pub data: Vec<u8>,
+    pub filename: String,
+}
+
+/// A picture that couldn't be added to a pack, and why.
+#[derive(Debug, Clone)]
+pub struct PackImageFailure {
+    pub shortcode: String,
+    pub error: String,
+}
+
 /// A room's own packs, and whether we may change them.
 #[derive(Debug, Clone)]
 pub struct RoomPacks {

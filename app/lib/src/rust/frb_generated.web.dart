@@ -598,6 +598,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<MutualServer> dco_decode_list_mutual_server(dynamic raw);
 
   @protected
+  List<NewPackImage> dco_decode_list_new_pack_image(dynamic raw);
+
+  @protected
   List<NewSession> dco_decode_list_new_session(dynamic raw);
 
   @protected
@@ -605,6 +608,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<PackImage> dco_decode_list_pack_image(dynamic raw);
+
+  @protected
+  List<PackImageFailure> dco_decode_list_pack_image_failure(dynamic raw);
 
   @protected
   List<Permission> dco_decode_list_permission(dynamic raw);
@@ -717,6 +723,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   NameColor dco_decode_name_color(dynamic raw);
 
   @protected
+  NewPackImage dco_decode_new_pack_image(dynamic raw);
+
+  @protected
   NewSession dco_decode_new_session(dynamic raw);
 
   @protected
@@ -808,6 +817,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PackImage dco_decode_pack_image(dynamic raw);
+
+  @protected
+  PackImageFailure dco_decode_pack_image_failure(dynamic raw);
 
   @protected
   Permission dco_decode_permission(dynamic raw);
@@ -1629,6 +1641,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<NewPackImage> sse_decode_list_new_pack_image(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<NewSession> sse_decode_list_new_session(SseDeserializer deserializer);
 
   @protected
@@ -1638,6 +1655,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<PackImage> sse_decode_list_pack_image(SseDeserializer deserializer);
+
+  @protected
+  List<PackImageFailure> sse_decode_list_pack_image_failure(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<Permission> sse_decode_list_permission(SseDeserializer deserializer);
@@ -1768,6 +1790,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   NameColor sse_decode_name_color(SseDeserializer deserializer);
 
   @protected
+  NewPackImage sse_decode_new_pack_image(SseDeserializer deserializer);
+
+  @protected
   NewSession sse_decode_new_session(SseDeserializer deserializer);
 
   @protected
@@ -1887,6 +1912,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PackImage sse_decode_pack_image(SseDeserializer deserializer);
+
+  @protected
+  PackImageFailure sse_decode_pack_image_failure(SseDeserializer deserializer);
 
   @protected
   Permission sse_decode_permission(SseDeserializer deserializer);
@@ -2864,6 +2892,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_new_pack_image(
+    List<NewPackImage> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_new_session(
     List<NewSession> self,
     SseSerializer serializer,
@@ -2878,6 +2912,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_pack_image(
     List<PackImage> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_pack_image_failure(
+    List<PackImageFailure> self,
     SseSerializer serializer,
   );
 
@@ -3050,6 +3090,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_name_color(NameColor self, SseSerializer serializer);
 
   @protected
+  void sse_encode_new_pack_image(NewPackImage self, SseSerializer serializer);
+
+  @protected
   void sse_encode_new_session(NewSession self, SseSerializer serializer);
 
   @protected
@@ -3202,6 +3245,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_pack_image(PackImage self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_pack_image_failure(
+    PackImageFailure self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_permission(Permission self, SseSerializer serializer);

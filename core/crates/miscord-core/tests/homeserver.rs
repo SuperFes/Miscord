@@ -1004,6 +1004,46 @@ async fn packs_can_be_managed() {
         assert!(tokio::time::Instant::now() < deadline, "personal pack never updated");
         tokio::time::sleep(Duration::from_millis(300)).await;
     }
+
+    // Several at once, one bad; renamed; a name and icon for the pack.
+    let pack_id = packs[0].id.clone();
+    let failed = admin
+        .add_pack_images(
+            &pack_id,
+            vec![
+                ("cat".into(), PNG.to_vec(), "cat.png".into()),
+                ("dog".into(), PNG.to_vec(), "dog.png".into()),
+                ("junk".into(), b"nope".to_vec(), "junk.txt".into()),
+            ],
+            true,
+            false,
+        )
+        .await
+        .unwrap();
+    assert_eq!(failed.iter().map(|(code, _)| code.as_str()).collect::<Vec<_>>(), ["junk"]);
+    admin.rename_pack_image(&pack_id, "cat", "kitty").await.unwrap();
+    assert!(admin.rename_pack_image(&pack_id, "dog", "kitty").await.is_err(), "taken");
+    admin.set_pack_name(&pack_id, Some("Haven pets")).await.unwrap();
+    admin.set_pack_icon(&pack_id, Some((PNG.to_vec(), "icon.png".into()))).await.unwrap();
+    let (packs, _) = admin.room_packs(space.as_str()).await.unwrap();
+    let pack = &packs[0];
+    assert_eq!(pack.name, "Haven pets");
+    assert!(pack.avatar_url.as_deref().is_some_and(|u| u.starts_with("mxc://")));
+    let codes: Vec<_> = pack.images.iter().map(|i| i.shortcode.as_str()).collect();
+    assert_eq!(codes, ["dog", "kitty", "wave"]);
+    assert_eq!(pack.images.iter().find(|i| i.shortcode == "kitty").unwrap().body.as_deref(), Some("kitty"));
+
+    // Enabled everywhere, the member has them in a room outside the server.
+    let elsewhere = create_room(&member, "elsewhere", false, &[]).await;
+    viewer.set_pack_everywhere(&pack_id, true).await.unwrap();
+    assert_eq!(viewer.packs_enabled_everywhere().await, [pack_id.clone()]);
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while !viewer.image_packs(elsewhere.as_str()).await.is_ok_and(|p| p.iter().any(|p| p.id == pack_id)) {
+        assert!(tokio::time::Instant::now() < deadline, "the pack never reached other rooms");
+        tokio::time::sleep(Duration::from_millis(300)).await;
+    }
+    viewer.set_pack_everywhere(&pack_id, false).await.unwrap();
+    assert!(viewer.packs_enabled_everywhere().await.is_empty());
 }
 
 async fn wait_for_mentions(

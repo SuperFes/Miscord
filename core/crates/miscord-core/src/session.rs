@@ -3326,6 +3326,38 @@ impl Session {
         crate::emotes::remove_image(&self.client, &self.packs, pack_id, shortcode).await
     }
 
+    /// Uploads several pictures into a pack at once; see [`crate::emotes::add_images`].
+    pub async fn add_pack_images(
+        &self,
+        pack_id: &str,
+        images: Vec<(String, Vec<u8>, String)>,
+        emoticon: bool,
+        sticker: bool,
+    ) -> Result<Vec<(String, String)>> {
+        crate::emotes::add_images(&self.client, &self.packs, pack_id, images, (emoticon, sticker)).await
+    }
+
+    pub async fn rename_pack_image(&self, pack_id: &str, old: &str, new: &str) -> Result<()> {
+        crate::emotes::rename_image(&self.client, &self.packs, pack_id, old, new).await
+    }
+
+    pub async fn set_pack_name(&self, pack_id: &str, name: Option<&str>) -> Result<()> {
+        crate::emotes::set_pack_name(&self.client, &self.packs, pack_id, name).await
+    }
+
+    pub async fn set_pack_icon(&self, pack_id: &str, icon: Option<(Vec<u8>, String)>) -> Result<()> {
+        crate::emotes::set_pack_icon(&self.client, &self.packs, pack_id, icon).await
+    }
+
+    /// The room packs we enabled in every room, by ID.
+    pub async fn packs_enabled_everywhere(&self) -> Vec<String> {
+        crate::emotes::enabled_everywhere(&self.client).await.into_iter().collect()
+    }
+
+    pub async fn set_pack_everywhere(&self, pack_id: &str, on: bool) -> Result<()> {
+        crate::emotes::set_enabled_everywhere(&self.client, pack_id, on).await
+    }
+
     /// The spaces a room is in, closest first: its category, then its server.
     fn spaces_containing(&self, room_id: &str) -> Vec<matrix_sdk::ruma::OwnedRoomId> {
         let list = self.servers.borrow();
