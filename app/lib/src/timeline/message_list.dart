@@ -493,6 +493,19 @@ class _MessageListState extends State<MessageList> {
           itemCount: entries.length + 1,
           itemBuilder: (context, i) {
             if (i == entries.length) {
+              if (_c.paginationFailed && !_c.reachedStart) {
+                // Not a spinner forever: say so, and offer another go.
+                return Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text('Couldn\'t load older messages', style: TextStyle(color: c.textMuted, fontSize: 13)),
+                      TextButton(onPressed: () => _guard(_c.loadOlder), child: const Text('Retry')),
+                    ],
+                  ),
+                );
+              }
               return _c.reachedStart
                   ? const SizedBox(height: 8)
                   : Padding(

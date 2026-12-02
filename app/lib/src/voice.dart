@@ -565,18 +565,18 @@ class Voice extends ChangeNotifier {
             if (state.roomId != roomId) return;
             _state = state;
             if (state.phase == CallPhase.ended || state.phase == CallPhase.failed) {
-              platform?.ended();
               _cameraOff();
               _screenOff();
+              platform?.ended();
             }
             _ringtone();
             notifyListeners();
           },
           onError: (Object e) {
             _state = _ended(roomId, CallPhase.failed, '$e');
-            platform?.ended();
             _cameraOff();
             _screenOff();
+            platform?.ended();
             notifyListeners();
           },
         );
@@ -610,9 +610,11 @@ class Voice extends ChangeNotifier {
     _stateSub?.cancel();
     _stateSub = null;
     _state = null;
-    platform?.ended();
+    // Sharing stops first: on Android, asking the call's service to stop
+    // sharing after it's gone would start it again.
     _cameraOff();
     _screenOff();
+    platform?.ended();
     _ringtone();
     notifyListeners();
     await _backend.leave();

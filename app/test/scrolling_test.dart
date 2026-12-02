@@ -87,7 +87,58 @@ class _Timeline implements RoomTimeline {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// A short room whose history can't be fetched at first.
+class _Unreachable extends _Timeline {
+  var fails = true;
+  var tries = 0;
+
+  @override
+  Stream<List<TimelineDiff>> watch() {
+    _diffs.add([
+      TimelineDiff.reset(values: [for (var i = _total - 3; i < _total; i++) _message(i)]),
+    ]);
+    return _diffs.stream;
+  }
+
+  @override
+  Future<bool> paginateBack({required int count}) async {
+    tries++;
+    if (fails) throw Exception('offline');
+    return true;
+  }
+}
+
 void main() {
+  testWidgets('history that won\'t load says so, with a retry, instead of spinning forever', (tester) async {
+    final timeline = _Unreachable();
+    final errors = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: MessageList(
+            controller: TimelineController(timeline),
+            roomName: 'general',
+            onError: errors.add,
+            resolveRoom: (_) => null,
+            memoryKey: '!room/unreachable',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Couldn\'t load older messages'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(timeline.tries, 1, reason: 'no retrying in a loop by itself');
+    expect(errors, hasLength(1));
+
+    timeline.fails = false;
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(find.text('Couldn\'t load older messages'), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsNothing, reason: 'the start was reached');
+  });
+
   late TimelineController controller;
 
   Future<void> show(WidgetTester tester, {String memory = '!room/normal'}) async {

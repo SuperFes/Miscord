@@ -37,6 +37,7 @@ class CallService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_HANG_UP) {
+            inCall = false
             hangUp()
             stopSelf()
             return START_NOT_STICKY
@@ -90,6 +91,7 @@ class CallService : Service() {
 
     // Swiped away from the recent apps: nobody is left to hang up.
     override fun onTaskRemoved(rootIntent: Intent?) {
+        inCall = false
         hangUp()
         stopSelf()
     }
@@ -212,8 +214,17 @@ class CallService : Service() {
             AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
         ) + WIRED + AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
 
+        /**
+         * In a call: between [start] and [stop] (or a hang-up from the
+         * notification). After it, the service is going or gone, and asking
+         * it for anything would start it again, notification and all.
+         */
+        @Volatile
+        private var inCall = false
+
         /** Shows the call in [place], e.g. "General / My Server". */
         fun start(context: Context, place: String) {
+            inCall = true
             context.startForegroundService(Intent(context, CallService::class.java).putExtra(EXTRA_PLACE, place))
         }
 
@@ -228,12 +239,15 @@ class CallService : Service() {
         }
 
         fun unshare(context: Context) {
-            if (ScreenCapture.capturing) {
-                context.startService(Intent(context, CallService::class.java).setAction(ACTION_UNSHARE))
-            }
+            if (!ScreenCapture.capturing) return
+            // The call is over: stop capturing here rather than wake the
+            // service, which would bring back "Voice connected".
+            if (!inCall) return ScreenCapture.stop()
+            context.startService(Intent(context, CallService::class.java).setAction(ACTION_UNSHARE))
         }
 
         fun stop(context: Context) {
+            inCall = false
             context.stopService(Intent(context, CallService::class.java))
         }
     }
