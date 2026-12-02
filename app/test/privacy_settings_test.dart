@@ -1,9 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/gifs.dart';
 import 'package:miscord/src/rust/api/types.dart';
 import 'package:miscord/src/screens/settings_screen.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/timeline/timeline_controller.dart';
+
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'screenshots/fake_client.dart';
 
@@ -36,5 +39,43 @@ void main() {
     );
     // Open rooms check their link previews again.
     expect(privacyVersion.value, version + 3);
+  });
+
+  testWidgets('with keys for more than one, the GIF search can be picked', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final keys = gifKeys;
+    addTearDown(() {
+      gifKeys = keys;
+      chosenGifProvider.value = null;
+    });
+    Future<void> show() async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.dark),
+          home: Scaffold(
+            body: ListView(children: [PrivacySection(client: FakeClient())]),
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    gifKeys = {GifProvider.klipy: 'K', GifProvider.giphy: '', GifProvider.gifbox: ''};
+    await show();
+    expect(find.text('GIFs from KLIPY'), findsOneWidget);
+    expect(find.byKey(const ValueKey('gif-provider')), findsNothing, reason: 'nothing to pick from');
+
+    gifKeys = {GifProvider.klipy: 'K', GifProvider.giphy: 'G', GifProvider.gifbox: ''};
+    await tester.pumpWidget(const SizedBox());
+    await show();
+    expect(find.text('GIFs'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('gif-provider')));
+    await tester.tap(find.byKey(const ValueKey('gif-provider')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('GIPHY').last);
+    await tester.pumpAndSettle();
+    expect(chosenGifProvider.value, GifProvider.giphy);
+    expect((await SharedPreferences.getInstance()).getString('gif_provider'), 'giphy');
+    expect(find.textContaining('goes to GIPHY.'), findsOneWidget);
   });
 }

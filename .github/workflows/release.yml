@@ -76,7 +76,7 @@ jobs:
           restore-keys: rust-linux-${{ runner.arch }}-
 
       - run: flutter config --no-analytics --enable-linux-desktop
-      - run: flutter build linux --release --build-name "${{ steps.version.outputs.build_name }}" --build-number "${{ github.run_number }}" --dart-define=KLIPY_KEY="${{ secrets.KLIPY_KEY }}"
+      - run: flutter build linux --release --build-name "${{ steps.version.outputs.build_name }}" --build-number "${{ github.run_number }}" --dart-define=KLIPY_KEY="${{ secrets.KLIPY_KEY }}" --dart-define=GIPHY_KEY="${{ secrets.GIPHY_KEY }}" --dart-define=GIFBOX_KEY="${{ secrets.GIFBOX_KEY }}"
       - run: linux/packaging/build-appimage.sh "${{ steps.version.outputs.version }}"
 
       - uses: actions/upload-artifact@v7
@@ -144,10 +144,12 @@ jobs:
           MISCORD_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           MISCORD_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           KLIPY_KEY: ${{ secrets.KLIPY_KEY }}
+          GIPHY_KEY: ${{ secrets.GIPHY_KEY }}
+          GIFBOX_KEY: ${{ secrets.GIFBOX_KEY }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          # GIF search; without the secret, the build has none.
-          args=(--release --build-name "${{ steps.version.outputs.build_name }}" --build-number "$GITHUB_RUN_NUMBER" --dart-define=KLIPY_KEY="$KLIPY_KEY")
+          # GIF searches; each one's secret missing leaves it out.
+          args=(--release --build-name "${{ steps.version.outputs.build_name }}" --build-number "$GITHUB_RUN_NUMBER" --dart-define=KLIPY_KEY="$KLIPY_KEY" --dart-define=GIPHY_KEY="$GIPHY_KEY" --dart-define=GIFBOX_KEY="$GIFBOX_KEY")
           # One APK per CPU, small downloads; and one for every CPU, for
           # anyone who doesn't know which they have.
           flutter build apk "${args[@]}" --split-per-abi
@@ -241,7 +243,7 @@ jobs:
           echo 'LK_CUSTOM_WEBRTC=C:\lkw\win-x64-release' >> "$GITHUB_ENV"
 
       - run: flutter config --no-analytics --enable-windows-desktop
-      - run: flutter build windows --release --build-name "${{ steps.version.outputs.build_name }}" --build-number "${{ github.run_number }}" --dart-define=KLIPY_KEY="${{ secrets.KLIPY_KEY }}"
+      - run: flutter build windows --release --build-name "${{ steps.version.outputs.build_name }}" --build-number "${{ github.run_number }}" --dart-define=KLIPY_KEY="${{ secrets.KLIPY_KEY }}" --dart-define=GIPHY_KEY="${{ secrets.GIPHY_KEY }}" --dart-define=GIFBOX_KEY="${{ secrets.GIFBOX_KEY }}"
         env:
           # LiveKit's WebRTC is built against the static C runtime, so the
           # Rust library (and the C and C++ it compiles) must be too.

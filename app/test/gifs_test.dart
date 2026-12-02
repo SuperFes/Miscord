@@ -8,6 +8,7 @@ import 'package:miscord/src/rust/api/timeline_types.dart';
 import 'package:miscord/src/screens/home_screen.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/timeline/message_tile.dart' show ExternalGifView;
+import 'package:miscord/src/widgets/gif_picker.dart';
 
 import 'screenshots/fake_client.dart';
 
@@ -28,7 +29,18 @@ Map<String, Object?> _item(String slug, {int w = 498, int h = 280, String type =
 }
 
 class _Search implements GifSearch {
+  _Search({this.stickers = true});
+
   final asked = <String>[];
+
+  @override
+  String get name => 'KLIPY';
+
+  @override
+  String get credit => 'Powered by KLIPY';
+
+  @override
+  final bool stickers;
 
   GifPage _page(String prefix, int page) => GifPage([
     for (var i = 0; i < 4; i++)
@@ -147,6 +159,147 @@ void main() {
     });
   });
 
+  group('GIPHY', () {
+    Map<String, Object?> rendition(String id, String name, int w, int h) => {
+      'url': 'https://media2.giphy.com/media/$id/$name.gif?cid=x&ct=g',
+      'webp': 'https://media2.giphy.com/media/$id/$name.webp?cid=x&ct=g',
+      'width': '$w',
+      'height': '$h',
+    };
+    Map<String, Object?> item(String id) => {
+      'type': 'gif',
+      'id': id,
+      'slug': 'happy-$id',
+      'title': 'Happy Dance GIF by Someone',
+      'images': {
+        'fixed_width_small': rendition(id, '100w', 100, 56),
+        'fixed_width': rendition(id, '200w', 200, 112),
+        'downsized': rendition(id, 'giphy-downsized', 480, 270),
+        'original': rendition(id, 'giphy', 480, 270),
+      },
+    };
+
+    test('a result gives a small WebP, a WebP to show and a downsized GIF link, titled plainly', () {
+      final found = parseGiphyGif(item('abc'), sticker: false)!;
+      expect(found.slug, 'abc');
+      expect(found.preview, 'https://media2.giphy.com/media/abc/100w.webp?cid=x&ct=g');
+      expect((found.previewWidth, found.previewHeight), (100, 56));
+      expect(found.gif.url, 'https://media2.giphy.com/media/abc/200w.webp?cid=x&ct=g');
+      expect(found.gif.link, 'https://media2.giphy.com/media/abc/giphy-downsized.gif?cid=x&ct=g');
+      expect((found.gif.width, found.gif.height, found.gif.title), (200, 112, 'Happy Dance'));
+      final elsewhere = item('x')
+        ..['images'] = {
+          'fixed_width': {'url': 'https://evil.example/x.gif', 'width': '1', 'height': '1'},
+        };
+      expect(parseGiphyGif(elsewhere, sticker: false), isNull, reason: 'only GIPHY\'s own files');
+    });
+
+    test('pages are offsets, and only the words and a rating go with a search', () async {
+      final asked = <Uri>[];
+      final giphy = Giphy(
+        'KEY',
+        get: (uri) async {
+          asked.add(uri);
+          return jsonEncode({
+            'data': [item('a'), item('b')],
+            'pagination': {'total_count': 100, 'count': 30, 'offset': 30},
+          });
+        },
+      );
+      final page = await giphy.search(GifKind.stickers, ' cat ', page: 2);
+      expect(page.items.map((i) => i.slug), ['a', 'b']);
+      expect(page.items.first.gif.sticker, isTrue);
+      expect(page.more, isTrue);
+      expect(asked.single.toString(), startsWith('https://api.giphy.com/v1/stickers/search?'));
+      expect(asked.single.queryParameters, {
+        'api_key': 'KEY',
+        'q': 'cat',
+        'limit': '${Giphy.perPage}',
+        'offset': '${Giphy.perPage}',
+        'rating': Giphy.rating,
+      });
+      expect(await giphy.categories(GifKind.stickers), isEmpty);
+    });
+  });
+
+  group('Gifbox', () {
+    Map<String, Object?> format(String id, String name, int w, int h) => {
+      'url': 'https://media.gifbox.me/$id/$name',
+      'dims': [w, h],
+      'size': 1,
+    };
+    Map<String, Object?> result(String id) => {
+      'id': id,
+      'title': '',
+      'content_description': 'A cat waving',
+      'media_formats': {
+        'tinygif': format(id, 'tiny.gif', 120, 90),
+        'gif': format(id, 'full.gif', 480, 360),
+        'mediumgif': format(id, 'medium.gif', 320, 240),
+      },
+    };
+
+    test('a Tenor-shaped result gives a tiny preview, the medium GIF and its description', () {
+      final found = parseTenorGif(result('7'))!;
+      expect(found.preview, 'https://media.gifbox.me/7/tiny.gif');
+      expect(found.gif.url, 'https://media.gifbox.me/7/medium.gif');
+      expect(found.gif.link, 'https://media.gifbox.me/7/medium.gif');
+      expect((found.gif.width, found.gif.height, found.gif.title), (320, 240, 'A cat waving'));
+      expect(
+        parseTenorGif({
+          'id': '8',
+          'media_formats': {'mp4': format('8', 'v.mp4', 1, 1)},
+        }),
+        isNull,
+      );
+    });
+
+    test('pages follow the cursor each one hands back', () async {
+      final asked = <Uri>[];
+      final gifbox = Gifbox(
+        'KEY',
+        get: (uri) async {
+          asked.add(uri);
+          return jsonEncode({
+            'results': [result('${asked.length}')],
+            'next': asked.length == 1 ? 'CURSOR' : '',
+          });
+        },
+      );
+      expect(gifbox.stickers, isFalse);
+      final first = await gifbox.search(GifKind.gifs, 'cat');
+      expect(first.more, isTrue);
+      final second = await gifbox.search(GifKind.gifs, 'cat', page: 2);
+      expect(second.more, isFalse);
+      expect(asked.first.toString(), startsWith('https://compat.gifbox.me/v2/search?'));
+      expect(asked.first.queryParameters, {
+        'key': 'KEY',
+        'q': 'cat',
+        'limit': '${Gifbox.perPage}',
+        'contentfilter': Gifbox.contentFilter,
+      });
+      expect(asked.last.queryParameters['pos'], 'CURSOR');
+      expect((await gifbox.search(GifKind.gifs, 'dog', page: 2)).items, isEmpty, reason: 'no cursor for it');
+    });
+  });
+
+  test('the search is the picked provider while the build has its key, or the first it has', () {
+    final keys = gifKeys;
+    addTearDown(() {
+      gifKeys = keys;
+      chosenGifProvider.value = null;
+    });
+    gifKeys = {GifProvider.klipy: '', GifProvider.giphy: 'G', GifProvider.gifbox: 'B'};
+    expect(availableGifProviders, [GifProvider.giphy, GifProvider.gifbox]);
+    expect(gifSearch(), isA<Giphy>());
+    chosenGifProvider.value = GifProvider.gifbox;
+    expect(gifSearch(), isA<Gifbox>());
+    chosenGifProvider.value = GifProvider.klipy;
+    expect(gifSearch(), isA<Giphy>(), reason: 'no KLIPY key in this build');
+    gifKeys = {for (final p in GifProvider.values) p: ''};
+    expect(gifSearch(), isNull);
+  });
+
   testWidgets('the GIF button browses, searches and sends what is picked', (tester) async {
     tester.view.physicalSize = const Size(1440, 900);
     tester.view.devicePixelRatio = 1;
@@ -199,6 +352,22 @@ void main() {
     expect(timeline.sent.single.sticker, isTrue);
     expect(find.text('Powered by KLIPY'), findsNothing, reason: 'closed once picked');
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the picker names its provider, and has no stickers tab when it has none', (tester) async {
+    final search = _Search(stickers: false);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: GifPicker(search: search, onPick: (_) {}),
+        ),
+      ),
+    );
+    await _settle(tester);
+    expect(find.byKey(const ValueKey('kind:gifs')), findsOneWidget);
+    expect(find.byKey(const ValueKey('kind:stickers')), findsNothing);
+    expect(find.text('Search KLIPY'), findsOneWidget);
   });
 
   testWidgets('a sent GIF shows at its size, or as its link when GIFs are off', (tester) async {

@@ -1255,18 +1255,45 @@ class _PrivacySectionState extends State<PrivacySection> {
           title: title('Show when you\'re typing'),
           subtitle: detail('Others see "typing…" while you write a message.'),
         ),
-        ValueListenableBuilder(
-          valueListenable: gifsEnabled,
-          builder: (context, on, _) => SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: on,
-            onChanged: (on) => setGifsEnabled(on),
-            title: title('GIFs from KLIPY'),
-            subtitle: detail(
-              'Search GIFs and stickers, and see the ones others send. What you search for goes to KLIPY, and '
-              'KLIPY sees your device\'s address when GIFs load. Turned off, GIFs show as links.',
-            ),
-          ),
+        ListenableBuilder(
+          listenable: Listenable.merge([gifsEnabled, chosenGifProvider]),
+          builder: (context, _) {
+            final on = gifsEnabled.value;
+            final provider = gifProvider;
+            final available = availableGifProviders;
+            final what = provider == null
+                ? 'See the GIFs others send.'
+                : 'Search GIFs and stickers, and see the ones others send. What you search for goes to '
+                      '${provider.label}.';
+
+            return Column(
+              children: [
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: on,
+                  onChanged: (on) => setGifsEnabled(on),
+                  title: title(available.length == 1 ? 'GIFs from ${provider!.label}' : 'GIFs'),
+                  subtitle: detail(
+                    '$what The site a GIF comes from sees your device\'s address when it loads. Turned off, GIFs '
+                    'show as links.',
+                  ),
+                ),
+                if (on && provider != null && available.length > 1)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: title('Search GIFs on'),
+                    trailing: DropdownButton<GifProvider>(
+                      key: const ValueKey('gif-provider'),
+                      value: provider,
+                      onChanged: (p) {
+                        if (p != null) setGifProvider(p);
+                      },
+                      items: [for (final p in available) DropdownMenuItem(value: p, child: Text(p.label))],
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
         ValueListenableBuilder(
           valueListenable: codeCardsEnabled,

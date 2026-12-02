@@ -324,11 +324,16 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
       without one there's no GIF button
   - [ ] Favourites, as Discord's star on a GIF, kept in account data (only
         the links, if the provider's terms allow even that). Low priority
-  - [ ] Other providers behind the same `GifSearch`: Gifbox (gifbox.me,
-        Stoat's replacement for Tenor, said to speak Tenor's old API; check
-        its key, terms and whether it allows uploading copies) and GIPHY
-        (production keys need approval and payment, and its search is
-        weaker). Maybe a choice in Settings → Privacy
+  - [x] Other providers behind the same `GifSearch`, in case KLIPY goes the
+        way of Tenor: GIPHY (stickers too; "Powered By GIPHY", rating
+        pg-13, offsets for pages) and Gifbox (gifbox.me, Stoat's, through
+        its Tenor-v2-shaped API: no stickers, cursors for pages). Each
+        comes with its own build key (`GIPHY_KEY`, `GIFBOX_KEY` secrets);
+        with more than one, Settings → Privacy picks the search. GIPHY's
+        files (`*.giphy.com`) and Gifbox's (`*.gifbox.me`) show inline
+        beside KLIPY's, whoever sent them
+    - [ ] Tried with real keys: GIPHY's beta key, and Gifbox's media host
+          and formats (its docs don't name them; `media.gifbox.me` exists)
   - [x] A GIF is its title in notifications, search and the DM list
         ("Wave (GIF)", or "Sent a GIF"), not the link
 - [x] **Searchable emoji picker** with names, skin tones and recently used

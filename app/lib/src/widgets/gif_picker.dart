@@ -182,7 +182,10 @@ class _GifPickerState extends State<GifPicker> {
             padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
             child: Row(
               children: [
-                for (final (kind, label) in const [(GifKind.gifs, 'GIFs'), (GifKind.stickers, 'Stickers')])
+                for (final (kind, label) in [
+                  (GifKind.gifs, 'GIFs'),
+                  if (widget.search.stickers) (GifKind.stickers, 'Stickers'),
+                ])
                   Padding(
                     padding: const EdgeInsets.only(right: 4),
                     child: TextButton(
@@ -212,8 +215,8 @@ class _GifPickerState extends State<GifPicker> {
               },
               style: TextStyle(color: c.text, fontSize: 14),
               decoration: InputDecoration(
-                // KLIPY asks for this wording.
-                hintText: 'Search KLIPY',
+                // KLIPY and GIPHY ask for this wording.
+                hintText: 'Search ${widget.search.name}',
                 hintStyle: TextStyle(color: c.textFaint),
                 isDense: true,
                 filled: true,
@@ -244,7 +247,7 @@ class _GifPickerState extends State<GifPicker> {
             child: Align(
               alignment: Alignment.centerRight,
               child: Text(
-                'Powered by KLIPY',
+                widget.search.credit,
                 style: TextStyle(color: c.textFaint, fontSize: 11, fontWeight: FontWeight.w600),
               ),
             ),
@@ -298,7 +301,7 @@ class _GifPickerState extends State<GifPicker> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('Couldn\'t reach KLIPY', style: TextStyle(color: c.textMuted)),
+              Text('Couldn\'t reach ${widget.search.name}', style: TextStyle(color: c.textMuted)),
               const SizedBox(height: 6),
               TextButton(onPressed: _load, child: const Text('Retry')),
             ],
