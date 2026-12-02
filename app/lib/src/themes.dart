@@ -217,17 +217,42 @@ Color serverColor(Color server, MiscordColors theme) => harmonize(server, theme.
 /// Where a server's flair meets yours: the server's colour at the top of
 /// its channel list, fading out, and yours coming in at the bottom, where
 /// you sit in the user panel.
-LinearGradient flairWash(Color server, Color you) => LinearGradient(
-  begin: Alignment.topCenter,
-  end: Alignment.bottomCenter,
-  colors: [
-    server.withValues(alpha: 0.16),
-    server.withValues(alpha: 0),
-    you.withValues(alpha: 0),
-    you.withValues(alpha: 0.14),
-  ],
-  stops: const [0, 0.45, 0.6, 1],
-);
+///
+/// Two plain fades rather than one gradient through four stops: on some
+/// Linux GPUs that one jumped to its last colour an eighth of the way down,
+/// leaving a hard band under the server's colour.
+class FlairWash extends CustomPainter {
+  const FlairWash(this.server, this.you);
+
+  final Color server;
+  final Color you;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    void fade(Rect rect, Color from, Color to) => canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [from, to],
+        ).createShader(rect),
+    );
+    fade(
+      Rect.fromLTWH(0, 0, size.width, size.height * 0.45),
+      server.withValues(alpha: 0.16),
+      server.withValues(alpha: 0),
+    );
+    fade(
+      Rect.fromLTRB(0, size.height * 0.6, size.width, size.height),
+      you.withValues(alpha: 0),
+      you.withValues(alpha: 0.14),
+    );
+  }
+
+  @override
+  bool shouldRepaint(FlairWash old) => old.server != server || old.you != you;
+}
 
 /// How far apart two colours' hues are, in degrees (0 to 180).
 double hueDistance(Color a, Color b) {

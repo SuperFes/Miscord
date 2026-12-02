@@ -133,8 +133,8 @@ class _ChannelListState extends State<ChannelList> {
         extensions: [c.withAccent(accent), context.shapes],
         colorScheme: theme.colorScheme.copyWith(primary: accent),
       ),
-      child: DecoratedBox(
-        decoration: BoxDecoration(gradient: flairWash(accent, widget.flair ?? c.accent)),
+      child: CustomPaint(
+        painter: FlairWash(accent, widget.flair ?? c.accent),
         child: Builder(builder: _list),
       ),
     );
