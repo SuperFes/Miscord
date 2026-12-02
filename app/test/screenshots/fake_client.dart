@@ -916,6 +916,12 @@ class FakeTimeline implements RoomTimeline {
   /// Super reactions sent, as (event ID, key).
   static final superSent = <(String, String)>[];
 
+  /// What [superReactions] finds in the event cache.
+  static var kept = <SuperReaction>[];
+
+  @override
+  Future<List<SuperReaction>> superReactions() async => kept;
+
   @override
   Future<void> sendSuperReaction({required ItemId item, required String key}) async {
     if (item case ItemId_Event(:final field0)) superSent.add((field0, key));

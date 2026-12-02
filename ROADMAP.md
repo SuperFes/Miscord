@@ -443,9 +443,9 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
         everyone using Miscord (`com.miscord.super` in the reaction, from
         the hover bar's sparkle or the phone menu; joining in on one makes
         yours super too; no burst with reduced motion)
-    - [ ] Remember which reactions were super after a restart (the
-          SDK's timeline drops reaction content; look them up in the
-          event cache)
+    - [x] Remember which reactions were super after a restart (the
+          SDK's timeline drops reaction content, so each message's
+          reactions are looked up in the event cache, quietly)
   - [ ] App icons: pick Miscord's icon on the launcher (Android activity
         aliases) and the window (desktop)
   - [x] Chat font, text size, message density (cozy/compact), saturation and

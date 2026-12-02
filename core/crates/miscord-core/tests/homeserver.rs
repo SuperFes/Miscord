@@ -2797,6 +2797,27 @@ async fn super_reactions_burst_and_count() {
         })
     })
     .await;
+
+    // Another session opening the room later, as after a restart, has only
+    // the reactions sync brings, and the event cache still knows which are
+    // super; an ordinary reaction isn't.
+    let plain = serde_json::json!({ "m.relates_to": { "rel_type": "m.annotation", "event_id": message, "key": "👍" } });
+    room.send_raw("m.reaction", plain).await.unwrap();
+    let later = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    wait_for(&later, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
+    let reopened = later.timeline(shared.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    wait_for_entries(&reopened, "both reactions", |entries| {
+        entries.iter().any(|e| match e {
+            TimelineEntry::Event(e) => e.reactions.len() == 2,
+            _ => false,
+        })
+    })
+    .await;
+    let found = reopened.super_reactions().await;
+    assert_eq!(
+        found.iter().map(|r| (r.event_id.as_str(), r.key.as_str(), r.sender.as_str())).collect::<Vec<_>>(),
+        [(message.as_str(), "🎉", me.as_str())]
+    );
 }
 
 /// Link previews in a room follow the user's own choice for it first, then

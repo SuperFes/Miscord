@@ -661,6 +661,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SsoProvider> dco_decode_list_sso_provider(dynamic raw);
 
   @protected
+  List<SuperReaction> dco_decode_list_super_reaction(dynamic raw);
+
+  @protected
   List<TextIssue> dco_decode_list_text_issue(dynamic raw);
 
   @protected
@@ -1695,6 +1698,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<SsoProvider> sse_decode_list_sso_provider(SseDeserializer deserializer);
+
+  @protected
+  List<SuperReaction> sse_decode_list_super_reaction(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<TextIssue> sse_decode_list_text_issue(SseDeserializer deserializer);
@@ -2955,6 +2963,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_sso_provider(
     List<SsoProvider> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_super_reaction(
+    List<SuperReaction> self,
     SseSerializer serializer,
   );
 

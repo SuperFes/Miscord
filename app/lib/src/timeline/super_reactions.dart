@@ -15,6 +15,7 @@ class SuperReactions {
   final String me;
 
   final _bursts = StreamController<SuperReaction>.broadcast();
+  final _remembered = StreamController<Set<String>>.broadcast();
 
   /// Event ID to the keys reacted with as super, with who by.
   final _seen = <String, Map<String, Set<String>>>{};
@@ -29,13 +30,29 @@ class SuperReactions {
     if (senders.add(reaction.sender)) _bursts.add(reaction);
   }
 
+  /// The messages whose reactions [remember] found super, to redraw.
+  Stream<Set<String>> get remembered => _remembered.stream;
+
+  /// Notes super reactions sent earlier, which the timeline doesn't keep
+  /// (as after a restart), without bursting them.
+  void remember(Iterable<SuperReaction> reactions) {
+    final changed = <String>{};
+    for (final r in reactions) {
+      if (_seen.putIfAbsent(r.eventId, () => {}).putIfAbsent(r.key, () => {}).add(r.sender)) changed.add(r.eventId);
+    }
+    if (changed.isNotEmpty) _remembered.add(changed);
+  }
+
   /// Our own, burst straight away rather than once the server has it.
   void sent(String eventId, String key) => add(SuperReaction(roomId: '', eventId: eventId, key: key, sender: me));
 
   /// Whether anyone reacted to [eventId] with [key] as a super reaction.
   bool isSuper(String eventId, String key) => _seen[eventId]?[key]?.isNotEmpty ?? false;
 
-  void dispose() => _bursts.close();
+  void dispose() {
+    _bursts.close();
+    _remembered.close();
+  }
 }
 
 class SuperReactionScope extends InheritedWidget {
@@ -45,6 +62,10 @@ class SuperReactionScope extends InheritedWidget {
 
   static SuperReactions? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<SuperReactionScope>()?.reactions;
+
+  /// The store, without depending on it (outside a build).
+  static SuperReactions? read(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<SuperReactionScope>()?.reactions;
 
   @override
   bool updateShouldNotify(SuperReactionScope oldWidget) => oldWidget.reactions != reactions;

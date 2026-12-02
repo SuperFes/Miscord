@@ -964,6 +964,8 @@ pub struct RoomTimeline {
     focused: bool,
     /// The last event a channel's read receipt went to, to skip repeats.
     last_read: std::sync::Mutex<Option<OwnedEventId>>,
+    /// Super reactions found per message, with how many reactions it had then.
+    supers: std::sync::Mutex<std::collections::HashMap<OwnedEventId, (usize, Vec<crate::super_reactions::SuperReaction>)>>,
     privacy: Arc<crate::privacy::Privacy>,
     /// The threads we follow: replying in one follows it.
     follows: Option<Arc<crate::thread_follows::ThreadFollows>>,
@@ -1070,6 +1072,7 @@ impl RoomTimeline {
             thread,
             focused,
             last_read: std::sync::Mutex::new(None),
+            supers: Default::default(),
             privacy: Default::default(),
             follows: None,
             late: None,
@@ -1402,6 +1405,37 @@ impl RoomTimeline {
             }
             Err(e) => Err(Error::Timeline(e.to_string())),
         }
+    }
+
+    /// The super reactions on the messages loaded, from the event cache, as
+    /// the timeline doesn't keep them: so they stay super after a restart.
+    /// Only messages whose reactions changed since the last call are looked
+    /// at again.
+    pub async fn super_reactions(&self) -> Vec<crate::super_reactions::SuperReaction> {
+        let room = self.timeline.room();
+        let mut wanted = Vec::new();
+        for item in self.timeline.items().await.iter() {
+            let Some(event) = item.as_event() else { continue };
+            let Some(id) = event.event_id() else { continue };
+            let count: usize = event.reactions().values().map(|senders| senders.len()).sum();
+            if count > 0 {
+                wanted.push((id.to_owned(), count));
+            }
+        }
+        let mut found = Vec::new();
+        for (id, count) in wanted {
+            let cached = self.supers.lock().unwrap().get(&id).filter(|(n, _)| *n == count).map(|(_, s)| s.clone());
+            let supers = match cached {
+                Some(supers) => supers,
+                None => {
+                    let supers = crate::super_reactions::kept_for(room, &id).await;
+                    self.supers.lock().unwrap().insert(id, (count, supers.clone()));
+                    supers
+                }
+            };
+            found.extend(supers);
+        }
+        found
     }
 
     /// Reacts with `key` as a super reaction, which Miscord shows off with a

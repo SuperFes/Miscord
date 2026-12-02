@@ -265,6 +265,7 @@ class _MessageTileState extends State<MessageTile> {
 
   bool _requestedReply = false;
   StreamSubscription<SuperReaction>? _bursts;
+  StreamSubscription<Set<String>>? _remembered;
   SuperReactions? _supers;
 
   /// Super reactions bursting over the message now: an ID, the emoji and
@@ -304,6 +305,10 @@ class _MessageTileState extends State<MessageTile> {
     if (supers == _supers) return;
     _supers = supers;
     _bursts?.cancel();
+    _remembered?.cancel();
+    _remembered = supers?.remembered.listen((ids) {
+      if (mounted && ids.contains(_eventId)) setState(() {});
+    });
     _bursts = supers?.bursts.listen((r) {
       if (r.eventId != _eventId || !mounted) return;
       // Less motion: the reaction's sparkle shows it without the burst.
@@ -318,6 +323,7 @@ class _MessageTileState extends State<MessageTile> {
   @override
   void dispose() {
     _bursts?.cancel();
+    _remembered?.cancel();
     super.dispose();
   }
 

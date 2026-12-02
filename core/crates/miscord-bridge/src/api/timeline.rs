@@ -308,6 +308,13 @@ impl RoomTimeline {
         Ok(on_runtime(async move { inner.toggle_reaction(&item.into(), &key).await }).await?)
     }
 
+    /// The super reactions on the messages loaded, which the timeline itself
+    /// doesn't keep: so they stay super after a restart.
+    pub async fn super_reactions(&self) -> Vec<crate::api::types::SuperReaction> {
+        let inner = self.inner.clone();
+        on_runtime(async move { inner.super_reactions().await }).await.into_iter().map(Into::into).collect()
+    }
+
     /// Reacts with `key` as a super reaction, shown off with a burst.
     pub async fn send_super_reaction(&self, item: ItemId, key: String) -> anyhow::Result<()> {
         let inner = self.inner.clone();

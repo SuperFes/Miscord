@@ -26,6 +26,23 @@ void main() {
     expect(supers.isSuper(r'$other', '🎉'), isFalse);
   });
 
+  test('super reactions from before are remembered without bursting', () async {
+    final supers = SuperReactions('@me:example.org');
+    final bursts = <String>[];
+    final redraw = <Set<String>>[];
+    supers.bursts.listen((r) => bursts.add(r.key));
+    supers.remembered.listen(redraw.add);
+    const old = SuperReaction(roomId: '!r', eventId: r'$m', key: '🎉', sender: '@ash:example.org');
+    supers.remember([old]);
+    supers.remember([old]);
+    await Future<void>.delayed(Duration.zero);
+    expect(bursts, isEmpty);
+    expect(redraw, [
+      {r'$m'},
+    ]);
+    expect(supers.isSuper(r'$m', '🎉'), isTrue);
+  });
+
   Future<FakeClient> open(WidgetTester tester) async {
     tester.view.physicalSize = const Size(1440, 900);
     tester.view.devicePixelRatio = 1;
@@ -49,6 +66,18 @@ void main() {
     }
     return client;
   }
+
+  testWidgets('reactions that were super stay so when the channel opens again', (tester) async {
+    FakeTimeline.kept = [
+      const SuperReaction(roomId: '!miscord', eventId: r'$shipit', key: '🚀', sender: '@kai:example.org'),
+    ];
+    addTearDown(() => FakeTimeline.kept = []);
+    await open(tester);
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pump();
+    expect(find.byTooltip(RegExp(r'^Super reaction · ')), findsOneWidget);
+    expect(find.byType(SuperBurst), findsNothing);
+  });
 
   testWidgets('a super reaction bursts over its message and its reaction sparkles', (tester) async {
     final client = await open(tester);

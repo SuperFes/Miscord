@@ -75,6 +75,10 @@ abstract class RoomTimeline implements RustOpaqueInterface {
   /// Whether we're typing. Cheap to call often; repeats aren't sent.
   Future<void> setTyping({required bool typing});
 
+  /// The super reactions on the messages loaded, which the timeline itself
+  /// doesn't keep: so they stay super after a restart.
+  Future<List<SuperReaction>> superReactions();
+
   Future<void> toggleReaction({required ItemId item, required String key});
 
   /// Stream of diffs; the first is always a `Reset` with the current entries.

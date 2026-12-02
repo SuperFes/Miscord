@@ -29,11 +29,16 @@ pub struct SuperReaction {
 /// at `now_ms`.
 pub fn parse(room_id: &str, json: &str, now_ms: u64) -> Option<SuperReaction> {
     let event: Value = serde_json::from_str(json).ok()?;
-    if event["type"] != "m.reaction" || event["content"][SUPER] != true {
-        return None;
-    }
     let sent = event["origin_server_ts"].as_u64()?;
     if now_ms.saturating_sub(sent) > FRESH_MS {
+        return None;
+    }
+    from_event(room_id, &event)
+}
+
+/// The super reaction a reaction event is, however old.
+pub fn from_event(room_id: &str, event: &Value) -> Option<SuperReaction> {
+    if event["type"] != "m.reaction" || event["content"][SUPER] != true {
         return None;
     }
     let relates = &event["content"]["m.relates_to"];
@@ -46,6 +51,22 @@ pub fn parse(room_id: &str, json: &str, now_ms: u64) -> Option<SuperReaction> {
         key: relates["key"].as_str()?.to_owned(),
         sender: event["sender"].as_str()?.to_owned(),
     })
+}
+
+/// The super reactions to `message` among the reactions the event cache
+/// has kept for it: the timeline drops what reactions say beyond their key,
+/// so after a restart this is how we know which were super.
+pub async fn kept_for(room: &Room, message: &matrix_sdk::ruma::EventId) -> Vec<SuperReaction> {
+    use matrix_sdk::ruma::events::relation::RelationType;
+    let client = room.client();
+    let Some(cache) = client.event_cache() else { return Vec::new() };
+    let Ok((cache, _handles)) = cache.room(room.room_id()).await else { return Vec::new() };
+    let related = cache.find_event_relations(message, Some(vec![RelationType::Annotation])).await.unwrap_or_default();
+    related
+        .iter()
+        .filter_map(|e| serde_json::from_str::<Value>(e.raw().json().get()).ok())
+        .filter_map(|e| from_event(room.room_id().as_str(), &e))
+        .collect()
 }
 
 /// A super reaction's content.

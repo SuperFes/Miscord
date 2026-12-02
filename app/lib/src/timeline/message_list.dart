@@ -204,6 +204,7 @@ class _MessageListState extends State<MessageList> {
   @override
   void dispose() {
     _readTimer?.cancel();
+    _superTimer?.cancel();
     _flashTimer?.cancel();
     _c.removeListener(_onChange);
     _scroll.dispose();
@@ -225,7 +226,27 @@ class _MessageListState extends State<MessageList> {
     _away.value = _scroll.offset > _scroll.position.viewportDimension;
   }
 
+  Timer? _superTimer;
+
+  /// Looks up which reactions are super once the timeline settles: the
+  /// timeline itself forgets, as after a restart.
+  void _findSupers() {
+    _superTimer?.cancel();
+    _superTimer = Timer(const Duration(milliseconds: 600), () async {
+      if (!mounted) return;
+      final supers = SuperReactionScope.read(context);
+      if (supers == null) return;
+      try {
+        final found = await _c.timeline.superReactions();
+        if (mounted) supers.remember(found);
+      } catch (e) {
+        debugPrint('super reactions: $e');
+      }
+    });
+  }
+
   void _onChange() {
+    _findSupers();
     // Not enough history to fill the screen yet: keep loading.
     if (_c.entries.length < 30 && !_c.reachedStart && !_c.paginationFailed) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _guard(_c.loadOlder));
