@@ -306,8 +306,13 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
       it all off, and GIFs then show as links. The key comes from the build
       (`--dart-define=KLIPY_KEY`, the `KLIPY_KEY` secret in releases);
       without one there's no GIF button
-  - [ ] Favourites, kept in account data (only the links, if KLIPY's terms
-        allow even that)
+  - [ ] Favourites, as Discord's star on a GIF, kept in account data (only
+        the links, if the provider's terms allow even that). Low priority
+  - [ ] Other providers behind the same `GifSearch`: Gifbox (gifbox.me,
+        Stoat's replacement for Tenor, said to speak Tenor's old API; check
+        its key, terms and whether it allows uploading copies) and GIPHY
+        (production keys need approval and payment, and its search is
+        weaker). Maybe a choice in Settings → Privacy
   - [ ] "Sent a GIF" in notifications and the channel list, not the link
 - [~] **Searchable emoji picker** with names, skin tones and recently used
       (names and search are in `emoji.dart`; the picker doesn't use them yet)
