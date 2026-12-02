@@ -766,14 +766,14 @@ Element Call's in the same rooms, encryption included.
         pixel-buffer texture that takes the newest frame, on Android
         straight into the texture's Surface; tiles in the call's chat,
         one tapped to fill the space; a video is only sent while shown
-    - [ ] Seen on a real screen, Linux and Android
+    - [x] Seen on a real screen, Linux and Android (2026-12-02)
   - [x] Camera, with a device picker: on Linux V4L2 read directly (the
         biggest mode up to 720p at a smooth rate, JPEG unpacked when
         that's what's fast), on Android Camera2 handing each frame to
         Rust; the camera button in the voice panel and the phone's call
         bar, ourselves mirrored among the tiles, and Test Video in
         Voice & Video
-    - [ ] Filmed on a real camera, Linux and Android
+    - [x] Filmed on a real camera, Linux and Android (2026-12-02)
     - [ ] Android: the camera through the background (a camera-type
           foreground service); for now it stops there and comes back
   - [x] Screen sharing, as Discord's Share Your Screen, up to 1080p at
@@ -782,10 +782,12 @@ Element Call's in the same rooms, encryption included.
         X11 the first screen), on Android MediaProjection through the
         call's foreground service (whole screen or one app from Android
         14), turned with the phone; our own screen among the call's tiles
-    - [ ] Shared for real: KDE's and GNOME's portals, an X11 session, a
-          phone
-    - [ ] Windows and macOS (WebRTC's capturer is there; video textures
-          aren't yet)
+    - [x] Shared for real on Linux and a phone (2026-12-02); GNOME's
+          portal and an X11 session still to see
+    - [ ] Windows and macOS: video drawn in the window (a pixel-buffer
+          texture behind "miscord/video" in the runner), screen sharing
+          (WebRTC's capturer, ungated from Linux) and the camera (Media
+          Foundation); none of it is there yet, so Windows has voice only
   - [x] An app's sound along with its screen, on Linux: the screen
         button asks whose first (none, everything but Miscord's, or one
         of the apps playing), each of its streams recorded on its own
