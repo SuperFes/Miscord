@@ -466,7 +466,15 @@ gets as close as it can and says what's different.
         on phones as for channels ("Arrange servers" in a server's menu),
         kept per account so every device agrees (MSC3230's
         `org.matrix.msc3230.space_order`, as Element keeps it)
-  - [ ] Discord's server folders on the rail
+  - [x] Discord's server folders on the rail: drop a server on another to
+        make one, drag servers in, out and within, and folders as a whole.
+        Closed, a folder shows its first four servers on its colour, with
+        their unread dot and mentions together; open, a column behind its
+        servers. Named and coloured in Folder settings, ungrouped from its
+        menu, "Remove from folder" in a server's; one server left is no
+        folder. Kept in account data (`com.miscord.server_folders`), placed
+        where its first server is in MSC3230's order, so Element agrees on
+        the order; which are open is each device's own
   - [x] Private channels and categories (invite-only join rules), shown
         with a lock; who can see them follows who can join. A private
         category's channels are for its members, and follow it when it

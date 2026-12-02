@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../about.dart' show AppVersion;
+import '../appearance_sync.dart' show ClientAccountSettings;
+import '../server_folders.dart';
 import '../updates.dart';
 import '../whats_new.dart';
 import '../background.dart';
@@ -271,11 +273,20 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Those that came before the room list, to open once it has.
   final _incomingWaiting = <Incoming>[];
 
+  /// Servers grouped on the rail, as the account keeps them.
+  ServerFolders? _folders;
+  static final _noFolders = ValueNotifier(const <ServerFolder>[]);
+
   @override
   void initState() {
     super.initState();
     EmojiGlyph.warmUp();
     _serverId = widget.initialServer;
+    try {
+      _folders = ServerFolders(ClientAccountSettings(widget.client, ServerFolders.kind));
+    } catch (e) {
+      debugPrint('server folders: $e');
+    }
     try {
       _superSub = widget.client.watchSuperReactions().listen(_supers.add);
       _newSessionsSub = widget.client.watchNewSessions().listen((sessions) {
@@ -808,6 +819,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    _folders?.dispose();
     _stopIncoming?.call();
     _placeGiveUp?.cancel();
     if (_positionsTimer != null) _savePositionsNow();
@@ -1576,20 +1588,25 @@ class _HomeScreenState extends State<HomeScreen> {
                         children: [
                           Row(
                             children: [
-                              ServerRail(
-                                servers: _list?.servers ?? const [],
-                                directMessages: _list?.directMessages ?? const [],
-                                invites: _list?.invites.length ?? 0,
-                                selected: _serverId,
-                                onSelect: (id) {
-                                  _settlePlace();
-                                  setState(() => _serverId = id);
-                                },
-                                onOpenDm: _openHomeRoom,
-                                onAddServer: _addServer,
-                                onDiscover: _discover,
-                                actions: _serverActions,
-                                onMoveServer: (id, before) => widget.client.moveServer(serverId: id, before: before),
+                              ValueListenableBuilder(
+                                valueListenable: _folders ?? _noFolders,
+                                builder: (context, folders, _) => ServerRail(
+                                  servers: _list?.servers ?? const [],
+                                  folders: folders,
+                                  onFoldersChanged: _folders?.change,
+                                  directMessages: _list?.directMessages ?? const [],
+                                  invites: _list?.invites.length ?? 0,
+                                  selected: _serverId,
+                                  onSelect: (id) {
+                                    _settlePlace();
+                                    setState(() => _serverId = id);
+                                  },
+                                  onOpenDm: _openHomeRoom,
+                                  onAddServer: _addServer,
+                                  onDiscover: _discover,
+                                  actions: _serverActions,
+                                  onMoveServer: (id, before) => widget.client.moveServer(serverId: id, before: before),
+                                ),
                               ),
                               Expanded(
                                 child: Container(

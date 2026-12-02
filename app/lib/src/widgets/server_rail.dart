@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../media.dart';
 import '../rust/api/types.dart';
+import '../server_folders.dart';
 import '../theme.dart';
 import 'avatar.dart' show userColor;
+import 'folder_settings.dart';
 import 'home_list.dart' show dmBadgeCount;
 import 'server_setup.dart' show ServerActions, sharesLinks;
 
@@ -26,9 +28,16 @@ class ServerRail extends StatefulWidget {
     this.onDiscover,
     this.actions,
     this.onMoveServer,
+    this.folders = const [],
+    this.onFoldersChanged,
   });
 
   final List<Server> servers;
+
+  /// Servers grouped into folders, and how to keep a change to them; no
+  /// folders made without it.
+  final List<ServerFolder> folders;
+  final Future<void> Function(List<ServerFolder> folders)? onFoldersChanged;
 
   /// Puts a server just before another in the list, or last when `before`
   /// is null: dragged with the mouse, or in "Arrange servers" on a phone.
@@ -70,49 +79,124 @@ class _ServerRailState extends State<ServerRail> {
 
   bool get _canDrag => widget.onMoveServer != null && (_desktop || _arranging);
 
+  bool get _canFold => widget.onFoldersChanged != null;
+
   List<Server> get _servers {
     final moved = _moved;
     if (moved == null) return widget.servers;
     final byId = {for (final s in widget.servers) s.spaceId: s};
-    return [
-      for (final id in moved) ?byId[id],
-      ...widget.servers.where((s) => !moved.contains(s.spaceId)),
-    ];
+    return [for (final id in moved) ?byId[id], ...widget.servers.where((s) => !moved.contains(s.spaceId))];
   }
 
-  /// Drops [dragged] just before [before], or last.
-  Future<void> _drop(String dragged, String? before) async {
-    final ids = [for (final s in _servers) s.spaceId];
-    final next = [...ids]..remove(dragged);
+  void _toast(String text) => ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(text)));
+
+  /// Puts [ids] together, in turn, just before [before] in the order, or
+  /// last.
+  Future<void> _move(List<String> ids, String? before) async {
+    final order = [for (final s in _servers) s.spaceId];
+    final next = [...order]..removeWhere(ids.contains);
     final at = before == null ? next.length : next.indexOf(before);
     if (at < 0) return;
-    next.insert(at, dragged);
-    if (listEquals(next, ids)) return;
+    next.insertAll(at, ids);
+    if (listEquals(next, order)) return;
     setState(() => _moved = next);
     try {
-      await widget.onMoveServer!(dragged, before);
+      for (final id in ids) {
+        await widget.onMoveServer!(id, before);
+      }
     } catch (e) {
-      if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('Couldn\'t move it: $e')));
+      if (mounted) _toast('Couldn\'t move it: $e');
     } finally {
       if (mounted && identical(_moved, next)) setState(() => _moved = null);
     }
   }
 
-  void _menu(BuildContext context, Server server, Offset at) {
-    final actions = widget.actions;
-    final share = actions?.share;
-    final items = [
-      if (actions != null && server.canInvite)
-        ('Invite people', Icons.person_add_alt_1_rounded, () => actions.invite(server)),
-      if (share != null && server.shareable)
-        (
-          sharesLinks(context) ? 'Share server' : 'Copy server link',
-          sharesLinks(context) ? Icons.share_rounded : Icons.link_rounded,
-          () => share(server),
-        ),
-      if (!_desktop && widget.onMoveServer != null)
-        ('Arrange servers', Icons.swap_vert_rounded, () => setState(() => _arranging = true)),
-    ];
+  Future<void> _fold(List<ServerFolder> folders) async {
+    try {
+      await widget.onFoldersChanged!(folders);
+    } catch (e) {
+      if (mounted) _toast('Couldn\'t change the folder: $e');
+    }
+  }
+
+  /// What [dragged] is: its servers, as the order has them.
+  List<String> _draggedIds(Object dragged, List<RailItem> items) => switch (dragged) {
+    final String server => [server],
+    final ServerFolder f => [
+      for (final i in items)
+        if (i case RailFolder(:final folder, :final inOrder) when folder.id == f.id) ...inOrder,
+    ],
+    _ => const [],
+  };
+
+  /// Where [ids] go to land beside the item keyed [key]: before it, or
+  /// before the one after it, as the rail is without them.
+  String? _beside(List<String> ids, List<ServerFolder> folders, String key, {required bool above}) {
+    final rest = railItems([..._servers.where((s) => !ids.contains(s.spaceId))], folders);
+    final at = rest.indexWhere((i) => i.key == key);
+    if (at < 0) return null;
+    return above ? rest[at].anchor : rest.elementAtOrNull(at + 1)?.anchor;
+  }
+
+  /// Something dropped on the rail's item [key]: above it, below it, or
+  /// into it (into a folder, or into a new one with a server).
+  void _dropOn(Object dragged, String key, _Zone zone) {
+    final folders = widget.folders;
+    final items = railItems(_servers, folders);
+    final ids = _draggedIds(dragged, items);
+    final target = items.where((i) => i.key == key).firstOrNull;
+    if (ids.isEmpty || target == null) return;
+    if (zone == _Zone.into && dragged is String && _canFold) {
+      switch (target) {
+        case RailServer(:final server) when server.spaceId != dragged:
+          final next = foldersMerging(folders, dragged, server.spaceId);
+          _fold(next);
+          // Just after it, so the folder's where it was.
+          _move(ids, _beside(ids, next, 'folder:${folderOf(next, server.spaceId)!.id}', above: false));
+        case RailFolder(:final folder):
+          final next = foldersWithServerIn(folders, dragged, folder.id);
+          _fold(next);
+          _move(ids, _beside(ids, next, key, above: true));
+        case RailServer():
+      }
+      return;
+    }
+    if (target is RailFolder && dragged is ServerFolder && target.folder.id == dragged.id) return;
+    if (target is RailServer && dragged == target.server.spaceId) return;
+    final next = dragged is String && folderOf(folders, dragged) != null ? foldersWithout(folders, dragged) : folders;
+    if (!identical(next, folders)) _fold(next);
+    _move(ids, _beside(ids, next, key, above: zone == _Zone.above));
+  }
+
+  /// A server dropped beside [member], one of [folder]'s, while it's open.
+  void _dropInFolder(String dragged, ServerFolder folder, String member, {required bool above}) {
+    if (dragged == member) return;
+    final listed = [...folder.servers]..remove(dragged);
+    final at = listed.indexOf(member);
+    final before = above ? member : listed.elementAtOrNull(at + 1);
+    final next = foldersWithServerIn(widget.folders, dragged, folder.id, before: before);
+    _fold(next);
+    _move([dragged], _beside([dragged], next, 'folder:${folder.id}', above: true));
+  }
+
+  /// Takes [server] out of its folder, to just after it.
+  void _outOfFolder(Server server) {
+    final next = foldersWithout(widget.folders, server.spaceId);
+    final folder = folderOf(widget.folders, server.spaceId);
+    _fold(next);
+    if (folder == null || widget.onMoveServer == null) return;
+    // The folder may be gone with it; then it stays where the folder was.
+    final key = folderOf(next, folder.servers.firstWhere((id) => id != server.spaceId))?.id;
+    if (key != null) _move([server.spaceId], _beside([server.spaceId], next, 'folder:$key', above: false));
+  }
+
+  Future<void> _folderSettings(RailFolder f) async {
+    final changed = await showFolderSettings(context, f.folder, servers: _folderNames(f));
+    if (changed == null || changed == f.folder || !mounted) return;
+    await _fold([for (final x in widget.folders) x.id == changed.id ? changed : x]);
+  }
+
+  void _showMenu(BuildContext context, Offset at, List<(String, IconData, VoidCallback)> items) {
     if (items.isEmpty) return;
     final c = context.colors;
     showMenu<void>(
@@ -127,7 +211,7 @@ class _ServerRailState extends State<ServerRail> {
               children: [
                 Icon(icon, size: 18, color: c.textMuted),
                 const SizedBox(width: 12),
-                Text(label, style: TextStyle(color: c.text)),
+                Flexible(child: Text(label, style: TextStyle(color: c.text))),
               ],
             ),
           ),
@@ -135,30 +219,83 @@ class _ServerRailState extends State<ServerRail> {
     );
   }
 
+  (String, IconData, VoidCallback)? get _arrangeItem => !_desktop && widget.onMoveServer != null
+      ? ('Arrange servers', Icons.swap_vert_rounded, () => setState(() => _arranging = true))
+      : null;
+
+  void _menu(BuildContext context, Server server, Offset at) {
+    final actions = widget.actions;
+    final share = actions?.share;
+    _showMenu(context, at, [
+      if (actions != null && server.canInvite)
+        ('Invite people', Icons.person_add_alt_1_rounded, () => actions.invite(server)),
+      if (share != null && server.shareable)
+        (
+          sharesLinks(context) ? 'Share server' : 'Copy server link',
+          sharesLinks(context) ? Icons.share_rounded : Icons.link_rounded,
+          () => share(server),
+        ),
+      if (_canFold && folderOf(widget.folders, server.spaceId) != null)
+        ('Remove from folder', Icons.drive_file_move_rtl_outlined, () => _outOfFolder(server)),
+      ?_arrangeItem,
+    ]);
+  }
+
+  void _folderMenu(BuildContext context, RailFolder f, Offset at) => _showMenu(context, at, [
+    if (_canFold) ...[
+      ('Folder settings', Icons.edit_outlined, () => _folderSettings(f)),
+      ('Ungroup folder', Icons.folder_off_outlined, () => _fold([...widget.folders.where((x) => x.id != f.folder.id)])),
+    ],
+    ?_arrangeItem,
+  ]);
+
   /// A server's picture, or its initials.
-  Widget _picture(Server s) => SizedBox.expand(
+  Widget _picture(Server s, {double size = 48, double fontSize = 16}) => SizedBox.expand(
     child: HoverPlay(
       child: MxcImage(
         mxc: s.avatarUrl,
-        size: 48,
+        size: size,
         placeholder: Center(
-          child: Text(initials(s.name ?? s.spaceId), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+          child: Text(
+            initials(s.name ?? s.spaceId),
+            style: TextStyle(fontWeight: FontWeight.w700, fontSize: fontSize),
+          ),
         ),
       ),
     ),
   );
 
-  Widget _server(Server s, String? next) {
+  String _folderNames(RailFolder f) => f.servers.map((s) => s.name ?? s.spaceId).join(', ');
+
+  Color _folderColor(ServerFolder f) => f.color == null ? context.colors.accent : Color(0xFF000000 | f.color!);
+
+  /// A closed folder: its first four servers, small, on its colour.
+  Widget _folderPicture(RailFolder f) {
     final c = context.colors;
-    final icon = RailIcon(
-      tooltip: s.name ?? s.spaceId,
-      selected: widget.selected == s.spaceId,
-      unread: s.unread.hasUnread || s.unread.notifications > BigInt.zero,
-      mentions: s.unread.highlights.toInt(),
-      onTap: _arranging ? () {} : () => widget.onSelect(s.spaceId),
-      onMenu: _arranging ? null : (at) => _menu(context, s, at),
-      child: _picture(s),
+    return ColoredBox(
+      color: Color.alphaBlend(_folderColor(f.folder).withValues(alpha: 0.3), c.elevated),
+      child: Padding(
+        padding: const EdgeInsets.all(6),
+        child: Wrap(
+          spacing: 4,
+          runSpacing: 4,
+          children: [
+            for (final s in f.servers.take(4))
+              ShapeClip(
+                shape: context.shapes.icon(16, active: true),
+                child: SizedBox.square(
+                  dimension: 16,
+                  child: ColoredBox(color: c.sidebar, child: _picture(s, size: 16, fontSize: 7)),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
+  }
+
+  /// [icon], to be dragged as [data] while arranging.
+  Widget _draggable(Object data, Widget icon, Widget picture) {
     if (!_canDrag) return icon;
     final feedback = Material(
       color: Colors.transparent,
@@ -166,43 +303,123 @@ class _ServerRailState extends State<ServerRail> {
         shape: context.shapes.icon(48, active: true),
         child: SizedBox.square(
           dimension: 48,
-          child: ColoredBox(color: c.sidebar, child: _picture(s)),
+          child: ColoredBox(color: context.colors.sidebar, child: picture),
         ),
       ),
     );
     final dragged = Opacity(opacity: 0.4, child: icon);
-    final draggable = _arranging
+    return _arranging
         // A short press picks it up; a swipe still scrolls the rail.
-        ? LongPressDraggable<String>(
-            data: s.spaceId,
+        ? LongPressDraggable<Object>(
+            data: data,
             delay: const Duration(milliseconds: 150),
             dragAnchorStrategy: pointerDragAnchorStrategy,
             feedback: Transform.translate(offset: const Offset(-24, -48), child: feedback),
             childWhenDragging: dragged,
             child: icon,
           )
-        : Draggable<String>(
-            data: s.spaceId,
+        : Draggable<Object>(
+            data: data,
             dragAnchorStrategy: pointerDragAnchorStrategy,
             feedback: Transform.translate(offset: const Offset(-24, -24), child: feedback),
             childWhenDragging: dragged,
             child: icon,
           );
-    return _ServerDrop(
-      key: ValueKey(s.spaceId),
-      onDrop: (dragged, above) {
-        if (dragged == s.spaceId) return;
-        _drop(dragged, above ? s.spaceId : next);
-      },
-      child: draggable,
-    );
+  }
+
+  Widget _serverIcon(Server s) => RailIcon(
+    tooltip: s.name ?? s.spaceId,
+    selected: widget.selected == s.spaceId,
+    unread: s.unread.hasUnread || s.unread.notifications > BigInt.zero,
+    mentions: s.unread.highlights.toInt(),
+    onTap: _arranging ? () {} : () => widget.onSelect(s.spaceId),
+    onMenu: _arranging ? null : (at) => _menu(context, s, at),
+    child: _picture(s),
+  );
+
+  /// One of the rail's top-level items, servers and folders.
+  Widget _item(RailItem item) {
+    final canDrag = _canDrag;
+    switch (item) {
+      case RailServer(:final server):
+        final tile = _draggable(server.spaceId, _serverIcon(server), _picture(server));
+        if (!canDrag) return tile;
+        return _DropZone(
+          key: ValueKey(item.key),
+          canInto: (d) => _canFold && d is String && d != server.spaceId,
+          onDrop: (d, zone) => _dropOn(d, item.key, zone),
+          child: tile,
+        );
+      case RailFolder(:final folder, :final servers):
+        final open = openFolders.value.contains(folder.id);
+        final color = _folderColor(folder);
+        final unread = servers.any((s) => s.unread.hasUnread || s.unread.notifications > BigInt.zero);
+        final mentions = servers.fold(0, (n, s) => n + s.unread.highlights.toInt());
+        final head = RailIcon(
+          key: ValueKey('folder:${folder.id}'),
+          tooltip: folder.name ?? _folderNames(item),
+          selected: !open && servers.any((s) => s.spaceId == widget.selected),
+          unread: !open && unread,
+          mentions: open ? 0 : mentions,
+          onTap: _arranging ? () {} : () => setFolderOpen(folder.id, !open),
+          onMenu: _arranging ? null : (at) => _folderMenu(context, item, at),
+          child: open
+              ? ColoredBox(
+                  color: context.colors.elevated,
+                  child: Icon(Icons.folder_rounded, size: 26, color: color),
+                )
+              : SizedBox.expand(child: _folderPicture(item)),
+        );
+        Widget top = _draggable(folder, head, _folderPicture(item));
+        if (canDrag) {
+          top = _DropZone(
+            key: ValueKey(item.key),
+            canInto: (d) => _canFold && d is String && !folder.servers.contains(d),
+            onDrop: (d, zone) => _dropOn(d, item.key, zone),
+            child: top,
+          );
+        }
+        if (!open) return top;
+        return Stack(
+          children: [
+            Positioned(
+              top: 4,
+              bottom: 4,
+              left: 12,
+              right: 12,
+              child: DecoratedBox(
+                decoration: ShapeDecoration(
+                  color: color.withValues(alpha: 0.18),
+                  shape: context.shapes.icon(48, active: true),
+                ),
+              ),
+            ),
+            Column(
+              children: [
+                top,
+                for (final s in servers)
+                  if (canDrag)
+                    _DropZone(
+                      key: ValueKey('in:${s.spaceId}'),
+                      canInto: (_) => false,
+                      accepts: (d) => d is String,
+                      onDrop: (d, zone) => _dropInFolder(d as String, folder, s.spaceId, above: zone == _Zone.above),
+                      child: _draggable(s.spaceId, _serverIcon(s), _picture(s)),
+                    )
+                  else
+                    _serverIcon(s),
+              ],
+            ),
+          ],
+        );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final ServerRail(:selected, :invites, :onSelect, :directMessages, :onOpenDm, :onAddServer, :onDiscover) = widget;
-    final servers = _servers;
+    final items = railItems(_servers, widget.folders);
     return Container(
       width: 72,
       color: c.rail,
@@ -244,36 +461,39 @@ class _ServerRailState extends State<ServerRail> {
             child: SizedBox(width: 32, child: Divider(height: 1, thickness: 2, color: c.elevated)),
           ),
           Expanded(
-            child: ListView(
-              padding: EdgeInsets.zero,
-              children: [
-                if (_arranging)
+            child: ValueListenableBuilder(
+              valueListenable: openFolders,
+              builder: (context, _, _) => ListView(
+                padding: EdgeInsets.zero,
+                children: [
+                  if (_arranging)
+                    RailIcon(
+                      tooltip: 'Done arranging',
+                      selected: false,
+                      accentIdle: true,
+                      onTap: () => setState(() => _arranging = false),
+                      child: const Icon(Icons.check_rounded, size: 26),
+                    ),
+                  for (final item in items) _item(item),
                   RailIcon(
-                    tooltip: 'Done arranging',
+                    tooltip: 'Add a server',
                     selected: false,
                     accentIdle: true,
-                    onTap: () => setState(() => _arranging = false),
-                    child: const Icon(Icons.check_rounded, size: 26),
+                    onTap: onAddServer,
+                    child: const Icon(Icons.add_rounded, size: 26),
                   ),
-                for (final (i, s) in servers.indexed) _server(s, servers.elementAtOrNull(i + 1)?.spaceId),
-                RailIcon(
-                  tooltip: 'Add a server',
-                  selected: false,
-                  accentIdle: true,
-                  onTap: onAddServer,
-                  child: const Icon(Icons.add_rounded, size: 26),
-                ),
-                if (onDiscover case final onDiscover?)
-                  RailIcon(
-                    tooltip: 'Discover',
-                    selected: false,
-                    accentIdle: true,
-                    onTap: onDiscover,
-                    child: const Icon(Icons.explore_outlined, size: 24),
-                  ),
-                // Room for the floating user panel that overlaps the rail's foot.
-                const SizedBox(height: 72),
-              ],
+                  if (onDiscover case final onDiscover?)
+                    RailIcon(
+                      tooltip: 'Discover',
+                      selected: false,
+                      accentIdle: true,
+                      onTap: onDiscover,
+                      child: const Icon(Icons.explore_outlined, size: 24),
+                    ),
+                  // Room for the floating user panel that overlaps the rail's foot.
+                  const SizedBox(height: 72),
+                ],
+              ),
             ),
           ),
         ],
@@ -282,57 +502,88 @@ class _ServerRailState extends State<ServerRail> {
   }
 }
 
-/// A server icon things can be dropped on: above its middle goes before
-/// it, below after, with a line where it'll land.
-class _ServerDrop extends StatefulWidget {
-  const _ServerDrop({super.key, required this.onDrop, required this.child});
+/// Where on an icon something dropped goes.
+enum _Zone { above, into, below }
 
-  final void Function(String dragged, bool above) onDrop;
+/// A rail icon things can be dropped on: its top quarter goes before it,
+/// its bottom quarter after, and its middle into it when [canInto] says
+/// so (else halves), shown with a line or a ring.
+class _DropZone extends StatefulWidget {
+  const _DropZone({super.key, required this.onDrop, required this.canInto, this.accepts, required this.child});
+
+  final void Function(Object dragged, _Zone zone) onDrop;
+  final bool Function(Object dragged) canInto;
+
+  /// What can be dropped here at all; anything, when null.
+  final bool Function(Object dragged)? accepts;
   final Widget child;
 
   @override
-  State<_ServerDrop> createState() => _ServerDropState();
+  State<_DropZone> createState() => _DropZoneState();
 }
 
-class _ServerDropState extends State<_ServerDrop> {
-  bool? _above;
+class _DropZoneState extends State<_DropZone> {
+  _Zone? _zone;
 
-  bool _side(Offset pointer) {
+  _Zone _at(Object data, Offset pointer) {
     final box = context.findRenderObject()! as RenderBox;
-    return box.globalToLocal(pointer).dy < box.size.height / 2;
+    final y = box.globalToLocal(pointer).dy / box.size.height;
+    if (!widget.canInto(data)) return y < 0.5 ? _Zone.above : _Zone.below;
+    return y < 0.25
+        ? _Zone.above
+        : y > 0.75
+        ? _Zone.below
+        : _Zone.into;
   }
 
   @override
-  Widget build(BuildContext context) => DragTarget<String>(
+  Widget build(BuildContext context) => DragTarget<Object>(
+    onWillAcceptWithDetails: (d) => widget.accepts?.call(d.data) ?? true,
     onMove: (d) {
-      final above = _side(d.offset);
-      if (above != _above) setState(() => _above = above);
+      final zone = _at(d.data, d.offset);
+      if (zone != _zone) setState(() => _zone = zone);
     },
-    onLeave: (_) => setState(() => _above = null),
+    onLeave: (_) => setState(() => _zone = null),
     onAcceptWithDetails: (d) {
-      final above = _side(d.offset);
-      setState(() => _above = null);
-      widget.onDrop(d.data, above);
+      final zone = _at(d.data, d.offset);
+      setState(() => _zone = null);
+      widget.onDrop(d.data, zone);
     },
-    builder: (context, candidates, _) => Stack(
-      clipBehavior: Clip.none,
-      children: [
-        widget.child,
-        if (_above case final above? when candidates.isNotEmpty)
-          Positioned(
-            left: 16,
-            right: 16,
-            top: above ? 0 : null,
-            bottom: above ? null : 0,
-            height: 3,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(color: context.colors.accent, borderRadius: BorderRadius.circular(2)),
+    builder: (context, candidates, _) {
+      final c = context.colors;
+      return Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.center,
+        children: [
+          widget.child,
+          if (candidates.isNotEmpty)
+            switch (_zone) {
+              _Zone.into => IgnorePointer(
+                child: Container(
+                  width: 56,
+                  height: 56,
+                  decoration: ShapeDecoration(
+                    shape: context.shapes.icon(56, active: true).copyWith(side: BorderSide(color: c.accent, width: 3)),
+                  ),
+                ),
               ),
-            ),
-          ),
-      ],
-    ),
+              final zone? => Positioned(
+                left: 16,
+                right: 16,
+                top: zone == _Zone.above ? 0 : null,
+                bottom: zone == _Zone.above ? null : 0,
+                height: 3,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(color: c.accent, borderRadius: BorderRadius.circular(2)),
+                  ),
+                ),
+              ),
+              null => const SizedBox.shrink(),
+            },
+        ],
+      );
+    },
   );
 }
 

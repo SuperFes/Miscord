@@ -55,6 +55,7 @@ import 'package:miscord/src/timeline/timeline_controller.dart';
 import 'package:miscord/src/timeline/uploads.dart';
 import 'package:miscord/src/rust/api/types.dart'
     show DeviceInfo, NotifyLevel, Recovery, RoomSettings, ServerProfile, SuperReaction;
+import 'package:miscord/src/server_folders.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/themes.dart';
 import 'package:miscord/src/timeline/search.dart';
@@ -726,6 +727,17 @@ void main() {
 
   testWidgets('desktop: server, channel, members', (tester) async {
     await _render(tester, const Size(1440, 900), 'home_desktop.png');
+  });
+
+  testWidgets('desktop: server folders, one closed and one open', (tester) async {
+    openFolders.value = {'open'};
+    addTearDown(() => openFolders.value = const {});
+    final client = FakeClient()
+      ..accountSettings[ServerFolders.kind] = encodeFolders(const [
+        ServerFolder(id: 'open', servers: ['!haven', '!rust']),
+        ServerFolder(id: 'closed', name: 'Hobbies', color: 0x3ba55d, servers: ['!art', '!hike', '!book']),
+      ]);
+    await _render(tester, const Size(1440, 900), 'server_folders.png', client: client);
   });
 
   testWidgets('desktop: a message formatted in HTML', (tester) async {

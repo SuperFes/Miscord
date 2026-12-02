@@ -1304,6 +1304,18 @@ class FakeClient implements MiscordClient {
   @override
   Stream<ServerList> watchServers() => Stream.value(sampleServers);
 
+  /// Miscord's settings in the account's data, by type, as JSON.
+  final accountSettings = <String, String>{};
+
+  @override
+  Stream<String> watchAccountSettings({required String kind}) => switch (accountSettings[kind]) {
+    final json? => Stream.value(json),
+    null => const Stream.empty(),
+  };
+
+  @override
+  Future<void> setAccountSettings({required String kind, required String json}) async => accountSettings[kind] = json;
+
   /// Who's in each room's call.
   List<RoomCall> calls = const [
     RoomCall(roomId: '!hangout', userIds: ['@kai:example.org', '@lena:example.org']),
