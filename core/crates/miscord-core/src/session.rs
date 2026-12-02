@@ -1423,6 +1423,9 @@ impl Session {
     /// Keeps our presence as chosen, and asks after the people on screen
     /// every so often.
     async fn follow_presence(&self) {
+        if let Err(e) = crate::profiles::follow_time_zone(&self.client).await {
+            debug!("couldn't bring our time zone up to date: {e}");
+        }
         loop {
             self.clear_expired_status().await;
             if let Err(e) = self.presence.apply(&self.client).await {
@@ -3328,6 +3331,16 @@ impl Session {
     }
 
     /// Someone's profile card: name, avatar and the extended fields.
+    /// Our private note about someone; see [`crate::notes`].
+    pub async fn note(&self, user_id: &str) -> Option<String> {
+        crate::notes::note(&self.client, user_id).await
+    }
+
+    /// Keeps our private note about someone; blank removes it.
+    pub async fn set_note(&self, user_id: &str, text: &str) -> Result<()> {
+        crate::notes::set_note(&self.client, user_id, text).await
+    }
+
     pub async fn user_card(&self, user_id: &str) -> Result<crate::profiles::UserCard> {
         let user_id = matrix_sdk::ruma::OwnedUserId::try_from(user_id)?;
         let mut card = crate::profiles::fetch(&self.client, &user_id).await?;

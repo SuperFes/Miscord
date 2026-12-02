@@ -528,6 +528,38 @@ async fn reading_a_channel_clears_thread_replies_too() {
 /// Everything on a profile card round-trips through the server, and other
 /// people see it.
 #[tokio::test(flavor = "multi_thread")]
+async fn notes_are_ours_alone_and_time_zones_are_shared_when_chosen() {
+    use miscord_core::profiles::ProfileEdit;
+    let hs = homeserver_or_skip!();
+    let me = register(&hs, "noter").await;
+    let them = register(&hs, "noted").await;
+    let their_id = them.user_id().unwrap().to_string();
+    let (session, _) = Session::login(&scratch_dir(), &hs, &localpart(&me), PASSWORD, None).await.unwrap();
+
+    assert_eq!(session.note(&their_id).await, None);
+    session.set_note(&their_id, "  Met at the meetup  ").await.unwrap();
+    assert_eq!(session.note(&their_id).await.as_deref(), Some("Met at the meetup"));
+    // Another device of ours has it; it's in our account, not theirs.
+    let (other, _) = Session::login(&scratch_dir(), &hs, &localpart(&me), PASSWORD, None).await.unwrap();
+    assert_eq!(other.note(&their_id).await.as_deref(), Some("Met at the meetup"));
+    let long = "x".repeat(400);
+    session.set_note(&their_id, &long).await.unwrap();
+    assert_eq!(session.note(&their_id).await.map(|n| n.len()), Some(miscord_core::notes::NOTE_MAX));
+    session.set_note(&their_id, " ").await.unwrap();
+    assert_eq!(session.note(&their_id).await, None);
+
+    // The time zone, only once chosen, and gone again when not.
+    let my_id = me.user_id().unwrap().to_string();
+    assert_eq!(session.user_card(&my_id).await.unwrap().time_zone, None);
+    if let Some(here) = miscord_core::profiles::device_time_zone() {
+        session.edit_profile(ProfileEdit::ShareTimeZone(true)).await.unwrap();
+        assert_eq!(session.user_card(&my_id).await.unwrap().time_zone, Some(here));
+        session.edit_profile(ProfileEdit::ShareTimeZone(false)).await.unwrap();
+        assert_eq!(session.user_card(&my_id).await.unwrap().time_zone, None);
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn profile_card_fields_round_trip() {
     use miscord_core::profiles::{NameColor, ProfileEdit, ProfileImage, Status};
 

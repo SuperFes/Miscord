@@ -451,6 +451,18 @@ impl MiscordClient {
         Ok(on_runtime(async move { session.profile().await }).await?.into())
     }
 
+    /// Our private note about someone, only ours to see.
+    pub async fn note(&self, user_id: String) -> anyhow::Result<Option<String>> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.note(&user_id).await }).await)
+    }
+
+    /// Keeps our private note about someone; blank removes it.
+    pub async fn set_note(&self, user_id: String, text: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_note(&user_id, &text).await }).await?)
+    }
+
     /// Someone's profile card, fetched from their server.
     pub async fn user_card(&self, user_id: String) -> anyhow::Result<UserCard> {
         let session = self.session.clone();

@@ -1672,6 +1672,16 @@ class FakeClient implements MiscordClient {
   @override
   Future<String?> serverInviteLink({required String serverId}) async => inviteLink;
 
+  /// Our private notes about people, by user ID.
+  final notes = <String, String>{};
+
+  @override
+  Future<String?> note({required String userId}) async => notes[userId];
+
+  @override
+  Future<void> setNote({required String userId, required String text}) async =>
+      text.trim().isEmpty ? notes.remove(userId) : notes[userId] = text.trim();
+
   @override
   Future<void> inviteToChannel({
     required String serverId,

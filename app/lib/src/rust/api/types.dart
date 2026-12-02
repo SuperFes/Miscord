@@ -1099,6 +1099,10 @@ sealed class ProfileEdit with _$ProfileEdit {
   const factory ProfileEdit.nameColor([NameColor? field0]) =
       ProfileEdit_NameColor;
   const factory ProfileEdit.status([UserStatus? field0]) = ProfileEdit_Status;
+
+  /// Shows this device's time zone on our profile, kept up to date, or not.
+  const factory ProfileEdit.shareTimeZone(bool field0) =
+      ProfileEdit_ShareTimeZone;
 }
 
 enum ProfileImage { avatar, banner }

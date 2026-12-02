@@ -62,6 +62,7 @@ class _DmProfilePanelState extends State<DmProfilePanel> {
             user: widget.user,
             load: () => widget.client.userCard(userId: widget.user.userId),
             panel: true,
+            notes: ClientNotes(widget.client),
           ),
           if (mutual != null && mutual.isNotEmpty)
             Container(

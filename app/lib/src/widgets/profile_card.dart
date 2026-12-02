@@ -69,6 +69,7 @@ Future<void> showProfileCard(
       onEdit: closing(onEdit),
       // Someone else's card: whether we've verified them, and verifying.
       loadVerified: onMessage == null ? null : () => client.userVerified(userId: user.userId),
+      notes: onMessage == null ? null : ClientNotes(client),
       onVerify: onMessage == null
           ? null
           : closing(
@@ -157,9 +158,13 @@ class ProfileCard extends StatefulWidget {
     this.onEdit,
     this.loadVerified,
     this.onVerify,
+    this.notes,
   });
 
   final KnownUser user;
+
+  /// Our private note about them; none on our own card.
+  final NoteStore? notes;
 
   /// Whether we've verified them; null when they have nothing to verify.
   final Future<bool?> Function()? loadVerified;
@@ -252,6 +257,122 @@ class _ProfileCardState extends State<ProfileCard> {
       onVerify: widget.onVerify,
       roles: _roles,
       onSetRole: widget.setRole == null || _roles?.canManage != true ? null : _setRole,
+      note: switch (widget.notes) {
+        final notes? => NoteField(key: ValueKey(widget.user.userId), userId: widget.user.userId, notes: notes),
+        null => null,
+      },
+    );
+  }
+}
+
+/// Where our private notes about people are kept.
+abstract interface class NoteStore {
+  Future<String?> load(String userId);
+  Future<void> save(String userId, String text);
+}
+
+/// Notes in our account, through the client.
+class ClientNotes implements NoteStore {
+  const ClientNotes(this.client);
+
+  final MiscordClient client;
+
+  @override
+  Future<String?> load(String userId) => client.note(userId: userId);
+
+  @override
+  Future<void> save(String userId, String text) => client.setNote(userId: userId, text: text);
+}
+
+/// Our note about someone, as Discord's: written straight on the card,
+/// kept when the field is left, for nobody but us.
+class NoteField extends StatefulWidget {
+  const NoteField({super.key, required this.userId, required this.notes});
+
+  final String userId;
+  final NoteStore notes;
+
+  /// As long as notes are kept.
+  static const max = 256;
+
+  @override
+  State<NoteField> createState() => _NoteFieldState();
+}
+
+class _NoteFieldState extends State<NoteField> {
+  final _text = TextEditingController();
+  final _focus = FocusNode();
+
+  /// What's kept, to save only changes.
+  String _saved = '';
+  bool _loaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() {
+      if (!_focus.hasFocus) _save();
+    });
+    widget.notes
+        .load(widget.userId)
+        .then((note) {
+          if (!mounted || _focus.hasFocus) return;
+          setState(() {
+            _saved = note ?? '';
+            _text.text = _saved;
+            _loaded = true;
+          });
+        })
+        .catchError((Object e) {
+          debugPrint('note about ${widget.userId}: $e');
+          if (mounted) setState(() => _loaded = true);
+        });
+  }
+
+  Future<void> _save() async {
+    final text = _text.text.trim();
+    if (!_loaded || text == _saved) return;
+    final before = _saved;
+    _saved = text;
+    try {
+      await widget.notes.save(widget.userId, text);
+    } catch (e) {
+      _saved = before;
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('Couldn\'t keep the note: $e')));
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    // Closed while writing: keep it all the same (only what changed is).
+    _save();
+    _focus.dispose();
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return TextField(
+      controller: _text,
+      focusNode: _focus,
+      enabled: _loaded,
+      minLines: 1,
+      maxLines: 4,
+      maxLength: NoteField.max,
+      buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null,
+      style: TextStyle(color: c.text, fontSize: 13),
+      decoration: InputDecoration(
+        isDense: true,
+        filled: false,
+        hintText: 'Click to add a note',
+        hintStyle: TextStyle(color: c.textFaint, fontSize: 13),
+        border: InputBorder.none,
+        contentPadding: const EdgeInsets.symmetric(vertical: 4),
+      ),
     );
   }
 }
@@ -293,7 +414,11 @@ class ProfileCardView extends StatelessWidget {
     this.onSetRole,
     this.banner,
     this.avatar,
+    this.note,
   });
+
+  /// Our private note about them, to read and write.
+  final Widget? note;
 
   /// Whether we've verified them; null when unknown or not for them.
   final bool? verified;
@@ -398,6 +523,7 @@ class ProfileCardView extends StatelessWidget {
             style: TextStyle(color: c.text, fontSize: 14),
           ),
         ),
+      if (note case final note?) section('NOTE (ONLY YOU CAN SEE IT)', note),
     ];
 
     // An open card plays its animated avatar and banner.

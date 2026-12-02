@@ -348,6 +348,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// The servers we share with someone, for their profile.
   Future<List<MutualServer>> mutualServers({required String userId});
 
+  /// Our private note about someone, only ours to see.
+  Future<String?> note({required String userId});
+
   /// What DMs and group rooms notify for by default, and keywords.
   Future<NotifyDefaults> notifyDefaults();
 
@@ -548,6 +551,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required bool direct,
     required NotifyLevel level,
   });
+
+  /// Keeps our private note about someone; blank removes it.
+  Future<void> setNote({required String userId, required String text});
 
   /// The words that notify like a mention.
   Future<void> setNotifyKeywords({required List<String> keywords});

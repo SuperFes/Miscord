@@ -596,6 +596,26 @@ pub enum ProfileEdit {
     /// Each side `#rrggbb`; `None`, or both sides empty, clears it.
     NameColor(Option<NameColor>),
     Status(Option<Status>),
+    /// Shows this device's time zone on our profile (`m.tz`), kept up to
+    /// date as we travel ([`follow_time_zone`]), or stops showing it.
+    ShareTimeZone(bool),
+}
+
+/// This device's time zone, by its IANA name, when it says.
+pub fn device_time_zone() -> Option<String> {
+    jiff::tz::TimeZone::system().iana_name().filter(|name| *name != "UTC" || std::env::var_os("TZ").is_some()).map(str::to_owned)
+}
+
+/// Moves the time zone on our profile to this device's, when we share it
+/// and it's another: a phone that's travelled, or a second device's zone.
+pub async fn follow_time_zone(client: &Client) -> Result<()> {
+    let Some(here) = device_time_zone() else { return Ok(()) };
+    let Some(me) = client.user_id().map(|u| u.to_owned()) else { return Ok(()) };
+    let profile = client.account().fetch_user_profile_of(&me).await?;
+    match text(profile.get(TIME_ZONE)) {
+        Some(shown) if shown != here => set(client, TIME_ZONE, Some(Value::String(here))).await,
+        _ => Ok(()),
+    }
 }
 
 async fn set(client: &Client, field: &str, value: Option<Value>) -> Result<()> {
@@ -687,6 +707,11 @@ pub async fn edit(client: &Client, edit: ProfileEdit) -> Result<()> {
                 .transpose()
                 .map_err(|e| Error::Profile(e.to_string()))?;
             set_field(client, &STATUS, value).await
+        }
+        ProfileEdit::ShareTimeZone(false) => set(client, TIME_ZONE, None).await,
+        ProfileEdit::ShareTimeZone(true) => {
+            let zone = device_time_zone().ok_or_else(|| Error::Profile("this device doesn't say its time zone".into()))?;
+            set(client, TIME_ZONE, Some(Value::String(zone))).await
         }
     }
 }

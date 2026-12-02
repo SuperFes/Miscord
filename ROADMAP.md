@@ -224,8 +224,14 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
         your own card; your status shows in the user panel
   - [x] Per-server nicknames and avatars (room member events), set from the
         server menu (see Extras below)
-  - [ ] Set `m.tz` from the device, "member since" for the server, mutual
-        servers, and a note about each person (private account data)
+  - [x] Set `m.tz` from the device ("Show my local time" in the profile
+        editor, off unless chosen, following the device as it travels), and
+        a private note about each person on their card (Discord's "Note",
+        in `com.miscord.notes` account data, so only our devices have it);
+        mutual servers were already on DM profiles
+  - [ ] "Member since" for the server: a membership event's time is its
+        latest change (a nickname, say), not the join, so it needs the
+        first join found in the room's history
 - [x] **Mentions inbox** per server and globally (Armada's Mentions view):
       a Mentions shortcut with the unread count, mentions grouped by channel,
       unread ones marked, "unread only", dismiss one or clear all; the

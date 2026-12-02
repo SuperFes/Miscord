@@ -138,6 +138,9 @@ class _ProfileEditorState extends State<ProfileEditor> {
   _Picture? _avatar;
   _Picture? _banner;
 
+  /// Our time zone on our profile, so people see our local time.
+  bool _shareZone = false;
+
   String get _me => widget.client.userId() ?? '';
 
   @override
@@ -193,6 +196,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
     _wornServer = card?.serverTag?.serverId;
     _avatar = null;
     _banner = null;
+    _shareZone = card?.timeZone != null;
   }
 
   String? _value(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
@@ -220,6 +224,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
         if (_nameplate != saved.nameplate) ProfileEdit.nameplate(_nameplate),
         if (_nameColor != saved.nameColor) ProfileEdit.nameColor(_nameColor),
         if (status != saved.status) ProfileEdit.status(status),
+        if (_shareZone != (saved.timeZone != null)) ProfileEdit.shareTimeZone(_shareZone),
       ],
     ];
   }
@@ -305,8 +310,8 @@ class _ProfileEditorState extends State<ProfileEditor> {
       serverTag: _worn,
       nameColor: _nameColor,
       status: status,
-      timeZone: saved?.timeZone,
-      utcOffsetMinutes: saved?.utcOffsetMinutes,
+      timeZone: _shareZone ? saved?.timeZone : null,
+      utcOffsetMinutes: _shareZone ? saved?.utcOffsetMinutes : null,
     );
     return ProfileCardView(
       userId: _me,
@@ -602,6 +607,20 @@ class _ProfileEditorState extends State<ProfileEditor> {
           maxLines: 8,
           maxLength: bioMax,
           decoration: field('Tell people a little about yourself'),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: _shareZone,
+          onChanged: extras ? (on) => setState(() => _shareZone = on) : null,
+          title: Text(
+            'Show my local time',
+            style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+          ),
+          subtitle: Text(
+            'Puts this device\'s time zone on your profile, so people can see what time it is for you. '
+            'It follows you as you travel.',
+            style: TextStyle(color: c.textMuted, height: 1.3),
+          ),
         ),
       ],
     );

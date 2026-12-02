@@ -607,6 +607,8 @@ pub enum ProfileEdit {
     /// `None` clears it.
     NameColor(Option<NameColor>),
     Status(Option<UserStatus>),
+    /// Shows this device's time zone on our profile, kept up to date, or not.
+    ShareTimeZone(bool),
 }
 
 impl From<ProfileEdit> for miscord_core::profiles::ProfileEdit {
@@ -624,6 +626,7 @@ impl From<ProfileEdit> for miscord_core::profiles::ProfileEdit {
             ProfileEdit::Status(v) => {
                 Self::Status(v.map(|s| Status { emoji: s.emoji, text: s.text, expires_ts: s.expires_ts }))
             }
+            ProfileEdit::ShareTimeZone(on) => Self::ShareTimeZone(on),
         }
     }
 }
