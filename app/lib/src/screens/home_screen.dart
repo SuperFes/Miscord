@@ -363,6 +363,9 @@ class _HomeScreenState extends State<HomeScreen> {
     _stopIncoming = IncomingHub.instance.listen(_onIncoming);
     _presence.addListener(_showTray);
     Tray.instance?.onBusy = (busy) => _presence.setStatus(busy ? PresenceStatus.busy : PresenceStatus.online);
+    Tray.instance?.onMute = _voice.setMuted;
+    Tray.instance?.onDeafen = _voice.setDeafened;
+    _voice.addListener(_showTray);
     _showWhatsNew();
     _announce();
     if (UpdateCheck.supported) {
@@ -875,8 +878,11 @@ class _HomeScreenState extends State<HomeScreen> {
     _reconnectingTimer?.cancel();
     _statusEnds?.cancel();
     _badge.dispose();
+    _voice.removeListener(_showTray);
     Tray.instance
       ?..onBusy = null
+      ..onMute = null
+      ..onDeafen = null
       ..show(const TrayState());
     _securitySub?.cancel();
     _membersSwipe.dispose();
@@ -981,8 +987,14 @@ class _HomeScreenState extends State<HomeScreen> {
   /// What wants us, and Do Not Disturb, in the system tray.
   void _showTray() {
     final list = _list;
+    final inCall = _voice.roomId != null;
     Tray.instance?.show(
-      TrayState(count: list == null ? 0 : badgeCount(list), busy: _presence.status == PresenceStatus.busy),
+      TrayState(
+        count: list == null ? 0 : badgeCount(list),
+        busy: _presence.status == PresenceStatus.busy,
+        muted: inCall ? _voice.muted : null,
+        deafened: inCall ? _voice.deafened : null,
+      ),
     );
   }
 

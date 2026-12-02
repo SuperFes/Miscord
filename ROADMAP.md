@@ -801,7 +801,8 @@ Element Call's in the same rooms, encryption included.
         AppImages), in the tray if chosen (`--hidden`; shown anyway when
         there's no tray to come back from)
   - [ ] Tried on a real panel: Plasma, GNOME's extension, waybar
-  - [ ] Mute and deafen in the tray's menu during a call, as Discord's
+  - [x] Mute and deafen in the tray's menu during a call, as Discord's
+        (not yet tried on a real panel)
   - [ ] Tray and startup on Windows and macOS (Flatpak needs the
         Background portal for autostart)
   - [x] Deep links: `matrix:` links open in Miscord on Linux (the desktop

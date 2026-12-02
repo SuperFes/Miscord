@@ -95,6 +95,7 @@ void main() {
     late StatusNotifierTray tray;
     late List<String?> opened;
     late List<bool> busy;
+    late List<String> call;
     late int quit;
     late int drawn;
 
@@ -106,6 +107,7 @@ void main() {
       app = DBusClient(address);
       opened = [];
       busy = [];
+      call = [];
       quit = 0;
       drawn = 0;
       tray = StatusNotifierTray(
@@ -120,6 +122,8 @@ void main() {
         onOpen: opened.add,
         onQuit: () => quit++,
         onBusy: busy.add,
+        onMute: (m) => call.add('mute $m'),
+        onDeafen: (d) => call.add('deafen $d'),
       );
     });
 
@@ -275,6 +279,35 @@ void main() {
       expect(busy, [false], reason: 'ticked: turns it off');
       expect(quit, 1);
       await sub.cancel();
+    });
+
+    test('in a call, the menu mutes and deafens', () async {
+      await watch();
+      await tray.start();
+      await tray.show(const TrayState(busy: false, muted: false, deafened: true));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(await labels(), ['Open Miscord', 'Do Not Disturb', '-', 'Mute', 'Deafen ✓', '-', 'Quit Miscord']);
+      Future<void> click(int id) => menu().callMethod(dbusmenu, 'Event', [
+        DBusInt32(id),
+        const DBusString('clicked'),
+        const DBusVariant(DBusInt32(0)),
+        const DBusUint32(0),
+      ]);
+      final ids = [
+        for (final child in (await menu().callMethod(dbusmenu, 'GetLayout', [
+          const DBusInt32(0),
+          const DBusInt32(-1),
+          DBusArray.string([]),
+        ])).values[1].asStruct()[2].asVariantArray())
+          child.asStruct()[0].asInt32(),
+      ];
+      await click(ids[3]);
+      await click(ids[4]);
+      expect(call, ['mute true', 'deafen false']);
+
+      // Out of the call, they go.
+      await tray.show(const TrayState(busy: false));
+      expect(await labels(), ['Open Miscord', 'Do Not Disturb', '-', 'Quit Miscord']);
     });
   });
 

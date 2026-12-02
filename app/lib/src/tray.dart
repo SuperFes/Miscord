@@ -89,13 +89,18 @@ Future<List<TrayPixmap>> trayPixmaps(Uint8List png, {required bool dot}) async {
 /// What the tray shows and offers.
 @immutable
 class TrayState {
-  const TrayState({this.count = 0, this.busy});
+  const TrayState({this.count = 0, this.busy, this.muted, this.deafened});
 
   /// What wants us, as the launcher's badge counts it (badgeCount).
   final int count;
 
   /// Do Not Disturb, while signed in; null otherwise, and it's not offered.
   final bool? busy;
+
+  /// Our microphone and sound in a call, as Discord's tray offers them;
+  /// null outside one.
+  final bool? muted;
+  final bool? deafened;
 
   String get tooltip => switch (count) {
     0 => '',
@@ -106,8 +111,8 @@ class TrayState {
 
 /// Miscord in the system tray, as a [StatusNotifierItem]: Plasma, most
 /// other panels, and GNOME with the AppIndicator extension show them. It
-/// says what wants us, and its menu opens Miscord, sets Do Not Disturb or
-/// quits. [live] says whether a tray is showing it.
+/// says what wants us, and its menu opens Miscord, sets Do Not Disturb,
+/// mutes and deafens in a call, or quits. [live] says whether a tray is showing it.
 ///
 /// [StatusNotifierItem]: https://www.freedesktop.org/wiki/Specifications/StatusNotifierItem/
 class StatusNotifierTray {
@@ -117,6 +122,8 @@ class StatusNotifierTray {
     required this.onOpen,
     required this.onQuit,
     required this.onBusy,
+    this.onMute,
+    this.onDeafen,
     int? processId,
   }) : _name = 'org.kde.StatusNotifierItem-${processId ?? pid}-1';
 
@@ -134,6 +141,10 @@ class StatusNotifierTray {
   final void Function(String? token) onOpen;
   final VoidCallback onQuit;
   final void Function(bool busy) onBusy;
+
+  /// Mute or Deafen chosen from the menu during a call.
+  final void Function(bool muted)? onMute;
+  final void Function(bool deafened)? onDeafen;
 
   final String _name;
   late final _item = _Item(this);
@@ -202,7 +213,9 @@ class StatusNotifierTray {
       await _item.changed('NewIcon');
       await _item.changed('NewToolTip');
     }
-    if (before.busy != state.busy) await _menu.update();
+    if (before.busy != state.busy || before.muted != state.muted || before.deafened != state.deafened) {
+      await _menu.update();
+    }
   }
 
   /// Draws the icon again: the panel went light or dark.
@@ -294,7 +307,7 @@ class _Menu extends DBusObject {
 
   final StatusNotifierTray tray;
   static const _interface = 'com.canonical.dbusmenu';
-  static const open = 1, busy = 2, separator = 3, quit = 4;
+  static const open = 1, busy = 2, separator = 3, quit = 4, callSeparator = 5, mute = 6, deafen = 7;
 
   var _revision = 1;
 
@@ -308,6 +321,20 @@ class _Menu extends DBusObject {
     if (tray._state.busy case final on?)
       busy: {
         'label': const DBusString('Do Not Disturb'),
+        'toggle-type': const DBusString('checkmark'),
+        'toggle-state': DBusInt32(on ? 1 : 0),
+      },
+    if (tray._state.muted != null || tray._state.deafened != null)
+      callSeparator: {'type': const DBusString('separator')},
+    if (tray._state.muted case final on?)
+      mute: {
+        'label': const DBusString('Mute'),
+        'toggle-type': const DBusString('checkmark'),
+        'toggle-state': DBusInt32(on ? 1 : 0),
+      },
+    if (tray._state.deafened case final on?)
+      deafen: {
+        'label': const DBusString('Deafen'),
         'toggle-type': const DBusString('checkmark'),
         'toggle-state': DBusInt32(on ? 1 : 0),
       },
@@ -333,6 +360,10 @@ class _Menu extends DBusObject {
         tray._open();
       case busy:
         if (tray._state.busy case final on?) tray.onBusy(!on);
+      case mute:
+        if (tray._state.muted case final on?) tray.onMute?.call(!on);
+      case deafen:
+        if (tray._state.deafened case final on?) tray.onDeafen?.call(!on);
       case quit:
         tray.onQuit();
     }
@@ -479,6 +510,10 @@ class Tray with WidgetsBindingObserver {
   /// Do Not Disturb chosen from the tray's menu; set while signed in.
   void Function(bool busy)? onBusy;
 
+  /// Mute and Deafen chosen from the tray's menu during a call.
+  void Function(bool muted)? onMute;
+  void Function(bool deafened)? onDeafen;
+
   /// Starts the tray, and shows the window where Miscord started hidden
   /// with no tray to come back from.
   static Future<void> start() async {
@@ -499,6 +534,8 @@ class Tray with WidgetsBindingObserver {
       onOpen: AppWindow.show,
       onQuit: AppWindow.quit,
       onBusy: (busy) => tray.onBusy?.call(busy),
+      onMute: (muted) => tray.onMute?.call(muted),
+      onDeafen: (deafened) => tray.onDeafen?.call(deafened),
     );
     tray = Tray._(item);
     instance = tray;
@@ -536,6 +573,6 @@ class Tray with WidgetsBindingObserver {
   @override
   void didChangePlatformBrightness() => unawaited(_item.redraw());
 
-  /// Shows `state`: what wants us, and Do Not Disturb.
+  /// Shows `state`: what wants us, Do Not Disturb, and mute and deafen in a call.
   void show(TrayState state) => unawaited(_item.show(state));
 }
