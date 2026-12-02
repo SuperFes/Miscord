@@ -327,11 +327,13 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
         weaker). Maybe a choice in Settings → Privacy
   - [x] A GIF is its title in notifications, search and the DM list
         ("Wave (GIF)", or "Sent a GIF"), not the link
-- [~] **Searchable emoji picker** with names, skin tones and recently used
+- [x] **Searchable emoji picker** with names, skin tones and recently used
   - [x] Every emoji in one scrolling list, Unicode's groups after the
         server's own, with a rail jumping to each and showing where you are
   - [x] Search by name, shortcode or tag; Enter picks the first
-  - [ ] Skin tones
+  - [x] Skin tones: a hand beside the search picks one of Unicode's five
+        (kept on the device, as Element keeps it), and emoji that take one
+        are shown, picked and autocompleted in it
   - [x] Frequently Used first, ranked by use, in Element's account data
         (`io.element.recent_emoji`) so Element and Cinny share it; the
         quick reactions on a message are your most used too

@@ -292,6 +292,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     EmojiGlyph.warmUp();
+    loadSkinTone();
     _serverId = widget.initialServer;
     try {
       _folders = ServerFolders(ClientAccountSettings(widget.client, ServerFolders.kind));

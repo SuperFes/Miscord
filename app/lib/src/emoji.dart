@@ -8,7 +8,7 @@ enum EmojiGroup { smileys, people, nature, food, travel, activities, objects, sy
 /// One emoji with what it's called. Generated into `emoji_data.dart` by
 /// `tool/gen_emoji.py`.
 class Emoji {
-  const Emoji(this.emoji, this.name, this.shortcodes, this.group, this.tags);
+  const Emoji(this.emoji, this.name, this.shortcodes, this.group, this.tags, {this.skins});
 
   final String emoji;
 
@@ -21,6 +21,20 @@ class Emoji {
 
   /// Space-separated search words beyond the name and shortcodes.
   final String tags;
+
+  /// The emoji in the five skin tones, light to dark, if it takes one.
+  final List<String>? skins;
+
+  /// The emoji in skin [tone], 1 to 5; as it is for 0, or if it takes none.
+  String inTone(int tone) {
+    final skins = this.skins;
+    return skins != null && tone >= 1 && tone <= 5 ? skins[tone - 1] : emoji;
+  }
+
+  /// Its first shortcode between colons, with Discord's `:skin-tone-n:`
+  /// after it in [tone].
+  String shortcodeInTone(int tone) =>
+      skins != null && tone >= 1 && tone <= 5 ? ':${shortcodes.first}::skin-tone-$tone:' : ':${shortcodes.first}:';
 
   @override
   String toString() => ':${shortcodes.first}: $emoji';

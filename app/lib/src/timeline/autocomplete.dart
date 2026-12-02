@@ -318,7 +318,7 @@ class _SuggestionRow extends StatelessWidget {
         channel.topic?.replaceAll('\n', ' ') ?? '',
       ),
       EmojiSuggestion(:final emoji) => (
-        SizedBox(width: 24, child: Center(child: EmojiGlyph(emoji.emoji, size: 20))),
+        SizedBox(width: 24, child: Center(child: EmojiGlyph(emoji.inTone(emojiSkinTone.value), size: 20))),
         Text(':${emoji.shortcodes.first}:', maxLines: 1, overflow: TextOverflow.ellipsis, style: main),
         emoji.name,
       ),

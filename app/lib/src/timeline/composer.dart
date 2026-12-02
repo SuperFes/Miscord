@@ -185,7 +185,7 @@ class _ComposerState extends State<Composer> {
     final emoji = match == null || custom ? null : emojiForShortcode(match[1]!);
     if (emoji == null) return false;
     final start = cursor - match![1]!.length - 2;
-    _replace(start, cursor, emoji.emoji);
+    _replace(start, cursor, emoji.inTone(emojiSkinTone.value));
     return true;
   }
 
@@ -234,7 +234,7 @@ class _ComposerState extends State<Composer> {
         // Plain text: the core sees it and sets `m.mentions.room`.
         insert = '@room';
       case EmojiSuggestion(:final emoji):
-        insert = emoji.emoji;
+        insert = emoji.inTone(emojiSkinTone.value);
       case CustomEmojiSuggestion(:final image):
         insert = ':${image.shortcode}:';
       case CommandSuggestion(:final name):

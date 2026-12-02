@@ -128,4 +128,34 @@ void main() {
     // Custom emoji are skipped, and 👍 isn't offered twice.
     expect(shown, ['🐶', '👍️', '❤️', '😂']);
   });
+
+  testWidgets('a skin tone is chosen beside the search and emoji are picked in it', (tester) async {
+    addTearDown(() => emojiSkinTone.value = 0);
+    final picked = await _pump(tester);
+    await tester.tap(find.byTooltip('Skin tone'));
+    await tester.pump();
+    expect(find.byTooltip('Medium-dark'), findsOneWidget);
+    await tester.tap(find.byTooltip('Dark'));
+    await tester.pump();
+    expect(emojiSkinTone.value, 5);
+    expect(find.byTooltip('Medium-dark'), findsNothing, reason: 'the choices close');
+
+    await tester.enterText(find.byType(TextField), 'thumbsup');
+    await tester.pump();
+    expect(_glyph('👍🏿'), findsOneWidget);
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    expect(picked, ['👍🏿']);
+    // Emoji that take no tone are as they are.
+    await tester.enterText(find.byType(TextField), 'tada');
+    await tester.pump();
+    expect(_glyph('🎉'), findsOneWidget);
+  });
+
+  testWidgets('frequently used emoji stay in the tone they were used in', (tester) async {
+    addTearDown(() => emojiSkinTone.value = 0);
+    emojiSkinTone.value = 1;
+    await _pump(tester, recent: _store([('👍🏾', 3)]));
+    expect(_glyph('👍🏾'), findsOneWidget);
+    expect(find.byTooltip(':+1::skin-tone-4:'), findsOneWidget);
+  });
 }

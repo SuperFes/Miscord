@@ -1,6 +1,7 @@
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../emoji.dart';
 import '../media.dart';
@@ -29,7 +30,46 @@ final Map<EmojiGroup, List<Emoji>> _byGroup = () {
   return groups;
 }();
 
-final Map<String, Emoji> _byKey = {for (final e in allEmoji) emojiKey(e.emoji): e};
+/// Each emoji by its key, in every skin tone too.
+final Map<String, Emoji> _byKey = {
+  for (final e in allEmoji) ...{
+    emojiKey(e.emoji): e,
+    for (final skin in e.skins ?? const <String>[]) emojiKey(skin): e,
+  },
+};
+
+/// The skin tone emoji are picked and suggested in, 1 to 5 light to dark,
+/// or 0 for none: Discord's, on this device as Element keeps it.
+final emojiSkinTone = ValueNotifier(0);
+const _skinToneKey = 'emoji.skinTone';
+
+Future<void> loadSkinTone() async {
+  try {
+    emojiSkinTone.value = ((await SharedPreferences.getInstance()).getInt(_skinToneKey) ?? 0).clamp(0, 5);
+  } catch (e) {
+    debugPrint('skin tone: $e');
+  }
+}
+
+Future<void> setSkinTone(int tone) async {
+  emojiSkinTone.value = tone;
+  try {
+    await (await SharedPreferences.getInstance()).setInt(_skinToneKey, tone);
+  } catch (e) {
+    debugPrint('skin tone: $e');
+  }
+}
+
+/// The hand on the skin tone button, in each tone.
+const _hand = Emoji(
+  '✋',
+  'raised hand',
+  ['raised_hand'],
+  EmojiGroup.people,
+  '',
+  skins: ['✋🏻', '✋🏼', '✋🏽', '✋🏾', '✋🏿'],
+);
+const _toneNames = ['Default', 'Light', 'Medium-light', 'Medium', 'Medium-dark', 'Dark'];
 
 /// Wraps [builder]'s button in a popup emoji grid. Picking keeps the popup
 /// open unless [closeOnPick] is set.
@@ -132,6 +172,9 @@ class _EmojiGridState extends State<EmojiGrid> {
   int _current = 0;
   double _cell = 38;
 
+  /// The skin tones are open, under their button.
+  bool _choosingTone = false;
+
   /// What we use most, as it stood when the picker opened: picking doesn't
   /// shuffle the row under the pointer. Null until the store has it.
   List<String>? _frequent;
@@ -151,6 +194,8 @@ class _EmojiGridState extends State<EmojiGrid> {
     if (_frequent == null && recent != null && recent.loaded) _frequent = recent.frequent();
   }
 
+  void _toneChanged() => setState(() {});
+
   void _pick(String emoji) {
     _recent?.use(emoji);
     widget.onPick(emoji);
@@ -168,6 +213,7 @@ class _EmojiGridState extends State<EmojiGrid> {
   void initState() {
     super.initState();
     _scroll.addListener(_scrolled);
+    emojiSkinTone.addListener(_toneChanged);
     HardwareKeyboard.instance.addHandler(_escape);
     _search.addListener(
       () => setState(() {
@@ -180,6 +226,7 @@ class _EmojiGridState extends State<EmojiGrid> {
   @override
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_escape);
+    emojiSkinTone.removeListener(_toneChanged);
     _scroll.dispose();
     _search.dispose();
     _searchFocus.dispose();
@@ -220,6 +267,7 @@ class _EmojiGridState extends State<EmojiGrid> {
     final c = context.colors;
     final packs = _packs;
     final query = _search.text.trim().toLowerCase();
+    final tone = emojiSkinTone.value;
 
     Widget imageCell(PackImage image) => Tooltip(
       message: ':${image.shortcode}:',
@@ -236,6 +284,7 @@ class _EmojiGridState extends State<EmojiGrid> {
       ),
     );
 
+    // [shortcode] is between its colons already.
     Widget glyphCell(String emoji, String? shortcode) {
       final cell = InkWell(
         customBorder: context.shapes.control(6),
@@ -243,10 +292,10 @@ class _EmojiGridState extends State<EmojiGrid> {
         child: Center(child: EmojiGlyph(emoji, size: 24)),
       );
       if (shortcode == null) return cell;
-      return Tooltip(message: ':$shortcode:', waitDuration: const Duration(milliseconds: 400), child: cell);
+      return Tooltip(message: shortcode, waitDuration: const Duration(milliseconds: 400), child: cell);
     }
 
-    Widget emojiCell(Emoji e) => glyphCell(e.emoji, e.shortcodes.first);
+    Widget emojiCell(Emoji e) => glyphCell(e.inTone(tone), e.shortcodeInTone(tone));
 
     // What we use most, as cells: custom emoji only where this picker has
     // their pack, and Unicode's drawn as in the groups below.
@@ -262,7 +311,11 @@ class _EmojiGridState extends State<EmojiGrid> {
     Widget frequentCell(int i) => switch (frequent[i]) {
       final PackImage image => imageCell(image),
       final String emoji => switch (_byKey[emojiKey(emoji)]) {
-        final e? => emojiCell(e),
+        // As it was used, in whatever tone that was.
+        final e? => () {
+          final used = (e.skins ?? const []).indexWhere((t) => emojiKey(t) == emojiKey(emoji)) + 1;
+          return glyphCell(e.inTone(used), e.shortcodeInTone(used));
+        }(),
         null => glyphCell(emoji, null),
       },
       _ => const SizedBox.shrink(),
@@ -348,7 +401,7 @@ class _EmojiGridState extends State<EmojiGrid> {
       if (matchedImages.isNotEmpty) {
         _pickImage(matchedImages.first);
       } else if (matchedEmoji.isNotEmpty) {
-        _pick(matchedEmoji.first.emoji);
+        _pick(matchedEmoji.first.inTone(tone));
       }
     }
 
@@ -402,42 +455,103 @@ class _EmojiGridState extends State<EmojiGrid> {
       },
     );
 
+    Widget toneButton(int t, {required bool on, required String tooltip, required VoidCallback onTap}) => Tooltip(
+      message: tooltip,
+      child: InkWell(
+        customBorder: context.shapes.control(6),
+        onTap: onTap,
+        child: Container(
+          width: 36,
+          height: 36,
+          alignment: Alignment.center,
+          decoration: ShapeDecoration(color: on ? c.selected : null, shape: context.shapes.control(6)),
+          child: EmojiGlyph(_hand.inTone(t), size: 22),
+        ),
+      ),
+    );
+
     return SizedBox(
       width: 352,
       height: 400,
-      child: Column(
+      child: Stack(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
-            child: TextField(
-              controller: _search,
-              focusNode: _searchFocus,
-              autofocus: !_touch,
-              textInputAction: TextInputAction.search,
-              onSubmitted: (_) => pickFirst(),
-              decoration: InputDecoration(
-                isDense: true,
-                hintText: 'Find the perfect emoji',
-                prefixIcon: Icon(Icons.search_rounded, color: c.textFaint, size: 20),
+          Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _search,
+                        focusNode: _searchFocus,
+                        autofocus: !_touch,
+                        textInputAction: TextInputAction.search,
+                        onSubmitted: (_) => pickFirst(),
+                        decoration: InputDecoration(
+                          isDense: true,
+                          hintText: 'Find the perfect emoji',
+                          prefixIcon: Icon(Icons.search_rounded, color: c.textFaint, size: 20),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    toneButton(
+                      tone,
+                      on: _choosingTone,
+                      tooltip: 'Skin tone',
+                      onTap: () => setState(() => _choosingTone = !_choosingTone),
+                    ),
+                  ],
+                ),
               ),
-            ),
+              Expanded(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      width: 42,
+                      child: ListView(
+                        primary: false,
+                        padding: const EdgeInsets.fromLTRB(6, 4, 0, 6),
+                        children: [for (var i = 0; i < sections.length; i++) tab(i)],
+                      ),
+                    ),
+                    Expanded(child: list),
+                  ],
+                ),
+              ),
+            ],
           ),
-          Expanded(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(
-                  width: 42,
-                  child: ListView(
-                    primary: false,
-                    padding: const EdgeInsets.fromLTRB(6, 4, 0, 6),
-                    children: [for (var i = 0; i < sections.length; i++) tab(i)],
+          if (_choosingTone)
+            Positioned(
+              top: 46,
+              right: 6,
+              child: Material(
+                color: c.elevated,
+                elevation: 6,
+                shadowColor: Colors.black54,
+                shape: context.shapes.control(),
+                child: Padding(
+                  padding: const EdgeInsets.all(2),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (var t = 0; t <= 5; t++)
+                        toneButton(
+                          t,
+                          on: t == tone,
+                          tooltip: _toneNames[t],
+                          onTap: () {
+                            setState(() => _choosingTone = false);
+                            setSkinTone(t);
+                          },
+                        ),
+                    ],
                   ),
                 ),
-                Expanded(child: list),
-              ],
+              ),
             ),
-          ),
         ],
       ),
     );
