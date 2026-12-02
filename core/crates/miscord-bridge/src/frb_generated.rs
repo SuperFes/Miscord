@@ -45,7 +45,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1392075081;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1308280461;
 
 // Section: executor
 
@@ -11590,6 +11590,64 @@ fn wire__crate__api__timeline__RoomTimeline_send_file_impl(
         },
     )
 }
+fn wire__crate__api__timeline__RoomTimeline_send_gif_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "RoomTimeline_send_gif",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RoomTimeline>,
+            >>::sse_decode(&mut deserializer);
+            let api_gif = <crate::api::timeline_types::ExternalGif>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let mut api_that_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_that, 0, false,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => {
+                                    api_that_guard =
+                                        Some(api_that.lockable_decode_async_ref().await)
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        let api_that_guard = api_that_guard.unwrap();
+                        let output_ok =
+                            crate::api::timeline::RoomTimeline::send_gif(&*api_that_guard, api_gif)
+                                .await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__timeline__RoomTimeline_send_sticker_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -14731,22 +14789,27 @@ impl SseDecode for crate::api::timeline_types::EntryContent {
                 };
             }
             3 => {
+                let mut var_field0 =
+                    <crate::api::timeline_types::ExternalGif>::sse_decode(deserializer);
+                return crate::api::timeline_types::EntryContent::Gif(var_field0);
+            }
+            4 => {
                 let mut var_question = <String>::sse_decode(deserializer);
                 return crate::api::timeline_types::EntryContent::Poll {
                     question: var_question,
                 };
             }
-            4 => {
+            5 => {
                 return crate::api::timeline_types::EntryContent::Redacted;
             }
-            5 => {
+            6 => {
                 let mut var_reason =
                     <crate::api::timeline_types::Undecryptable>::sse_decode(deserializer);
                 return crate::api::timeline_types::EntryContent::UnableToDecrypt {
                     reason: var_reason,
                 };
             }
-            6 => {
+            7 => {
                 let mut var_text = <String>::sse_decode(deserializer);
                 let mut var_room = <Option<String>>::sse_decode(deserializer);
                 return crate::api::timeline_types::EntryContent::Notice {
@@ -14754,10 +14817,10 @@ impl SseDecode for crate::api::timeline_types::EntryContent {
                     room: var_room,
                 };
             }
-            7 => {
+            8 => {
                 return crate::api::timeline_types::EntryContent::Joined;
             }
-            8 => {
+            9 => {
                 let mut var_description = <String>::sse_decode(deserializer);
                 return crate::api::timeline_types::EntryContent::Unsupported {
                     description: var_description,
@@ -14812,6 +14875,26 @@ impl SseDecode for crate::api::timeline_types::EventEntry {
             read_by: var_readBy,
             bundled_previews: var_bundledPreviews,
             shield: var_shield,
+        };
+    }
+}
+
+impl SseDecode for crate::api::timeline_types::ExternalGif {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_url = <String>::sse_decode(deserializer);
+        let mut var_link = <String>::sse_decode(deserializer);
+        let mut var_width = <u32>::sse_decode(deserializer);
+        let mut var_height = <u32>::sse_decode(deserializer);
+        let mut var_title = <String>::sse_decode(deserializer);
+        let mut var_sticker = <bool>::sse_decode(deserializer);
+        return crate::api::timeline_types::ExternalGif {
+            url: var_url,
+            link: var_link,
+            width: var_width,
+            height: var_height,
+            title: var_title,
+            sticker: var_sticker,
         };
     }
 }
@@ -18377,118 +18460,124 @@ fn pde_ffi_dispatcher_primary_impl(
             rust_vec_len,
             data_len,
         ),
-        195 => wire__crate__api__timeline__RoomTimeline_send_sticker_impl(
+        195 => wire__crate__api__timeline__RoomTimeline_send_gif_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        196 => wire__crate__api__timeline__RoomTimeline_send_super_reaction_impl(
+        196 => wire__crate__api__timeline__RoomTimeline_send_sticker_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        197 => wire__crate__api__timeline__RoomTimeline_set_typing_impl(
+        197 => wire__crate__api__timeline__RoomTimeline_send_super_reaction_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        198 => wire__crate__api__timeline__RoomTimeline_toggle_reaction_impl(
+        198 => wire__crate__api__timeline__RoomTimeline_set_typing_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        201 => wire__crate__api__verification__SessionVerification_accept_impl(
+        199 => wire__crate__api__timeline__RoomTimeline_toggle_reaction_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        202 => wire__crate__api__verification__SessionVerification_cancel_impl(
+        202 => wire__crate__api__verification__SessionVerification_accept_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        203 => wire__crate__api__verification__SessionVerification_confirm_impl(
+        203 => wire__crate__api__verification__SessionVerification_cancel_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        205 => wire__crate__api__verification__SessionVerification_mismatch_impl(
+        204 => wire__crate__api__verification__SessionVerification_confirm_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        208 => {
+        206 => wire__crate__api__verification__SessionVerification_mismatch_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        209 => {
             wire__crate__api__timeline__ThreadList_paginate_impl(port, ptr, rust_vec_len, data_len)
         }
-        210 => {
+        211 => {
             wire__crate__api__spelling__add_spelling_words_impl(port, ptr, rust_vec_len, data_len)
         }
-        211 => wire__crate__api__calls__audio_devices_impl(port, ptr, rust_vec_len, data_len),
-        212 => {
+        212 => wire__crate__api__calls__audio_devices_impl(port, ptr, rust_vec_len, data_len),
+        213 => {
             wire__crate__api__calls__audio_devices_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        213 => wire__crate__api__spelling__best_spelling_language_impl(
+        214 => wire__crate__api__spelling__best_spelling_language_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        214 => wire__crate__api__camera__cameras_impl(port, ptr, rust_vec_len, data_len),
-        216 => wire__crate__api__spelling__check_text_impl(port, ptr, rust_vec_len, data_len),
-        217 => {
+        215 => wire__crate__api__camera__cameras_impl(port, ptr, rust_vec_len, data_len),
+        217 => wire__crate__api__spelling__check_text_impl(port, ptr, rust_vec_len, data_len),
+        218 => {
             wire__crate__api__timeline_types__draft_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        218 => wire__crate__api__client__forget_local_data_impl(port, ptr, rust_vec_len, data_len),
-        219 => {
+        219 => wire__crate__api__client__forget_local_data_impl(port, ptr, rust_vec_len, data_len),
+        220 => {
             wire__crate__api__spelling__grammar_available_impl(port, ptr, rust_vec_len, data_len)
         }
-        220 => wire__crate__api__client__init_app_impl(port, ptr, rust_vec_len, data_len),
-        222 => wire__crate__api__client__login_impl(port, ptr, rust_vec_len, data_len),
-        223 => wire__crate__api__auth__login_options_impl(port, ptr, rust_vec_len, data_len),
-        224 => wire__crate__api__client__logout_impl(port, ptr, rust_vec_len, data_len),
-        225 => {
+        221 => wire__crate__api__client__init_app_impl(port, ptr, rust_vec_len, data_len),
+        223 => wire__crate__api__client__login_impl(port, ptr, rust_vec_len, data_len),
+        224 => wire__crate__api__auth__login_options_impl(port, ptr, rust_vec_len, data_len),
+        225 => wire__crate__api__client__logout_impl(port, ptr, rust_vec_len, data_len),
+        226 => {
             wire__crate__api__types__notify_level_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        227 => wire__crate__api__auth__register_impl(port, ptr, rust_vec_len, data_len),
-        228 => wire__crate__api__auth__registration_impl(port, ptr, rust_vec_len, data_len),
-        229 => wire__crate__api__client__restore_impl(port, ptr, rust_vec_len, data_len),
-        230 => wire__crate__api__timeline_types__role_mention_default_impl(
+        228 => wire__crate__api__auth__register_impl(port, ptr, rust_vec_len, data_len),
+        229 => wire__crate__api__auth__registration_impl(port, ptr, rust_vec_len, data_len),
+        230 => wire__crate__api__client__restore_impl(port, ptr, rust_vec_len, data_len),
+        231 => wire__crate__api__timeline_types__role_mention_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        231 => {
+        232 => {
             wire__crate__api__search__search_filters_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        232 => wire__crate__api__types__server_list_default_impl(port, ptr, rust_vec_len, data_len),
-        233 => {
+        233 => wire__crate__api__types__server_list_default_impl(port, ptr, rust_vec_len, data_len),
+        234 => {
             wire__crate__api__types__server_profile_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        239 => wire__crate__api__screen__sound_apps_impl(port, ptr, rust_vec_len, data_len),
-        240 => {
+        240 => wire__crate__api__screen__sound_apps_impl(port, ptr, rust_vec_len, data_len),
+        241 => {
             wire__crate__api__spelling__spelling_languages_impl(port, ptr, rust_vec_len, data_len)
         }
-        241 => wire__crate__api__camera__start_camera_impl(port, ptr, rust_vec_len, data_len),
-        242 => wire__crate__api__auth__start_oauth_login_impl(port, ptr, rust_vec_len, data_len),
-        243 => wire__crate__api__auth__start_qr_login_impl(port, ptr, rust_vec_len, data_len),
-        244 => wire__crate__api__auth__start_sso_login_impl(port, ptr, rust_vec_len, data_len),
-        247 => wire__crate__api__types__unread_default_impl(port, ptr, rust_vec_len, data_len),
-        248 => wire__crate__api__timeline_types__upload_options_default_impl(
+        242 => wire__crate__api__camera__start_camera_impl(port, ptr, rust_vec_len, data_len),
+        243 => wire__crate__api__auth__start_oauth_login_impl(port, ptr, rust_vec_len, data_len),
+        244 => wire__crate__api__auth__start_qr_login_impl(port, ptr, rust_vec_len, data_len),
+        245 => wire__crate__api__auth__start_sso_login_impl(port, ptr, rust_vec_len, data_len),
+        248 => wire__crate__api__types__unread_default_impl(port, ptr, rust_vec_len, data_len),
+        249 => wire__crate__api__timeline_types__upload_options_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        249 => wire__crate__api__timeline_types__video_details_default_impl(
+        250 => wire__crate__api__timeline_types__video_details_default_impl(
             port,
             ptr,
             rust_vec_len,
@@ -18611,36 +18700,36 @@ fn pde_ffi_dispatcher_sync_impl(
         178 => wire__crate__api__auth__PendingQrLogin_cancel_impl(ptr, rust_vec_len, data_len),
         179 => wire__crate__api__auth__PendingQrLogin_client_impl(ptr, rust_vec_len, data_len),
         180 => wire__crate__api__auth__PendingQrLogin_run_impl(ptr, rust_vec_len, data_len),
-        199 => wire__crate__api__timeline__RoomTimeline_watch_impl(ptr, rust_vec_len, data_len),
-        200 => {
+        200 => wire__crate__api__timeline__RoomTimeline_watch_impl(ptr, rust_vec_len, data_len),
+        201 => {
             wire__crate__api__timeline__RoomTimeline_watch_typing_impl(ptr, rust_vec_len, data_len)
         }
-        204 => wire__crate__api__verification__SessionVerification_is_self_verification_impl(
+        205 => wire__crate__api__verification__SessionVerification_is_self_verification_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        206 => wire__crate__api__verification__SessionVerification_other_user_impl(
+        207 => wire__crate__api__verification__SessionVerification_other_user_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        207 => wire__crate__api__verification__SessionVerification_steps_impl(
+        208 => wire__crate__api__verification__SessionVerification_steps_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        209 => wire__crate__api__timeline__ThreadList_watch_impl(ptr, rust_vec_len, data_len),
-        215 => wire__crate__api__screen__capture_screen_impl(ptr, rust_vec_len, data_len),
-        221 => wire__crate__api__client__log_file_path_impl(ptr, rust_vec_len, data_len),
-        226 => wire__crate__api__calls__play_ringtone_impl(ptr, rust_vec_len, data_len),
-        234 => wire__crate__api__client__set_cache_dir_impl(ptr, rust_vec_len, data_len),
-        235 => wire__crate__api__client__set_log_dir_impl(ptr, rust_vec_len, data_len),
-        236 => wire__crate__api__calls__set_push_to_talk_impl(ptr, rust_vec_len, data_len),
-        237 => wire__crate__api__camera__show_camera_impl(ptr, rust_vec_len, data_len),
-        238 => wire__crate__api__screen__show_screen_impl(ptr, rust_vec_len, data_len),
-        245 => wire__crate__api__camera__stop_camera_impl(ptr, rust_vec_len, data_len),
-        246 => wire__crate__api__screen__stop_capturing_screen_impl(ptr, rust_vec_len, data_len),
+        210 => wire__crate__api__timeline__ThreadList_watch_impl(ptr, rust_vec_len, data_len),
+        216 => wire__crate__api__screen__capture_screen_impl(ptr, rust_vec_len, data_len),
+        222 => wire__crate__api__client__log_file_path_impl(ptr, rust_vec_len, data_len),
+        227 => wire__crate__api__calls__play_ringtone_impl(ptr, rust_vec_len, data_len),
+        235 => wire__crate__api__client__set_cache_dir_impl(ptr, rust_vec_len, data_len),
+        236 => wire__crate__api__client__set_log_dir_impl(ptr, rust_vec_len, data_len),
+        237 => wire__crate__api__calls__set_push_to_talk_impl(ptr, rust_vec_len, data_len),
+        238 => wire__crate__api__camera__show_camera_impl(ptr, rust_vec_len, data_len),
+        239 => wire__crate__api__screen__show_screen_impl(ptr, rust_vec_len, data_len),
+        246 => wire__crate__api__camera__stop_camera_impl(ptr, rust_vec_len, data_len),
+        247 => wire__crate__api__screen__stop_capturing_screen_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -19303,22 +19392,25 @@ impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::EntryContent 
                 height.into_into_dart().into_dart(),
             ]
             .into_dart(),
-            crate::api::timeline_types::EntryContent::Poll { question } => {
-                [3.into_dart(), question.into_into_dart().into_dart()].into_dart()
+            crate::api::timeline_types::EntryContent::Gif(field0) => {
+                [3.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::timeline_types::EntryContent::Redacted => [4.into_dart()].into_dart(),
+            crate::api::timeline_types::EntryContent::Poll { question } => {
+                [4.into_dart(), question.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::timeline_types::EntryContent::Redacted => [5.into_dart()].into_dart(),
             crate::api::timeline_types::EntryContent::UnableToDecrypt { reason } => {
-                [5.into_dart(), reason.into_into_dart().into_dart()].into_dart()
+                [6.into_dart(), reason.into_into_dart().into_dart()].into_dart()
             }
             crate::api::timeline_types::EntryContent::Notice { text, room } => [
-                6.into_dart(),
+                7.into_dart(),
                 text.into_into_dart().into_dart(),
                 room.into_into_dart().into_dart(),
             ]
             .into_dart(),
-            crate::api::timeline_types::EntryContent::Joined => [7.into_dart()].into_dart(),
+            crate::api::timeline_types::EntryContent::Joined => [8.into_dart()].into_dart(),
             crate::api::timeline_types::EntryContent::Unsupported { description } => {
-                [8.into_dart(), description.into_into_dart().into_dart()].into_dart()
+                [9.into_dart(), description.into_into_dart().into_dart()].into_dart()
             }
             _ => {
                 unimplemented!("");
@@ -19370,6 +19462,31 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::timeline_types::EventEntry>
     for crate::api::timeline_types::EventEntry
 {
     fn into_into_dart(self) -> crate::api::timeline_types::EventEntry {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::ExternalGif {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.url.into_into_dart().into_dart(),
+            self.link.into_into_dart().into_dart(),
+            self.width.into_into_dart().into_dart(),
+            self.height.into_into_dart().into_dart(),
+            self.title.into_into_dart().into_dart(),
+            self.sticker.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::timeline_types::ExternalGif
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::timeline_types::ExternalGif>
+    for crate::api::timeline_types::ExternalGif
+{
+    fn into_into_dart(self) -> crate::api::timeline_types::ExternalGif {
         self
     }
 }
@@ -22244,27 +22361,31 @@ impl SseEncode for crate::api::timeline_types::EntryContent {
                 <Option<u32>>::sse_encode(width, serializer);
                 <Option<u32>>::sse_encode(height, serializer);
             }
-            crate::api::timeline_types::EntryContent::Poll { question } => {
+            crate::api::timeline_types::EntryContent::Gif(field0) => {
                 <i32>::sse_encode(3, serializer);
+                <crate::api::timeline_types::ExternalGif>::sse_encode(field0, serializer);
+            }
+            crate::api::timeline_types::EntryContent::Poll { question } => {
+                <i32>::sse_encode(4, serializer);
                 <String>::sse_encode(question, serializer);
             }
             crate::api::timeline_types::EntryContent::Redacted => {
-                <i32>::sse_encode(4, serializer);
+                <i32>::sse_encode(5, serializer);
             }
             crate::api::timeline_types::EntryContent::UnableToDecrypt { reason } => {
-                <i32>::sse_encode(5, serializer);
+                <i32>::sse_encode(6, serializer);
                 <crate::api::timeline_types::Undecryptable>::sse_encode(reason, serializer);
             }
             crate::api::timeline_types::EntryContent::Notice { text, room } => {
-                <i32>::sse_encode(6, serializer);
+                <i32>::sse_encode(7, serializer);
                 <String>::sse_encode(text, serializer);
                 <Option<String>>::sse_encode(room, serializer);
             }
             crate::api::timeline_types::EntryContent::Joined => {
-                <i32>::sse_encode(7, serializer);
+                <i32>::sse_encode(8, serializer);
             }
             crate::api::timeline_types::EntryContent::Unsupported { description } => {
-                <i32>::sse_encode(8, serializer);
+                <i32>::sse_encode(9, serializer);
                 <String>::sse_encode(description, serializer);
             }
             _ => {
@@ -22297,6 +22418,18 @@ impl SseEncode for crate::api::timeline_types::EventEntry {
             serializer,
         );
         <Option<crate::api::timeline_types::Shield>>::sse_encode(self.shield, serializer);
+    }
+}
+
+impl SseEncode for crate::api::timeline_types::ExternalGif {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.url, serializer);
+        <String>::sse_encode(self.link, serializer);
+        <u32>::sse_encode(self.width, serializer);
+        <u32>::sse_encode(self.height, serializer);
+        <String>::sse_encode(self.title, serializer);
+        <bool>::sse_encode(self.sticker, serializer);
     }
 }
 

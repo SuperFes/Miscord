@@ -8,7 +8,7 @@ use miscord_core::threads::ThreadList as CoreThreadList;
 use miscord_core::timeline::{RoomTimeline as CoreTimeline, Upload};
 
 use crate::api::client::{on_runtime, MiscordClient, RUNTIME};
-use crate::api::timeline_types::{Draft, ImagePack, ItemId, PackImage, RoomPacks, ThreadItem, TimelineDiff, TimelineKind, UploadOptions};
+use crate::api::timeline_types::{Draft, ExternalGif, ImagePack, ItemId, PackImage, RoomPacks, ThreadItem, TimelineDiff, TimelineKind, UploadOptions};
 use crate::frb_generated::StreamSink;
 
 #[frb(opaque)]
@@ -225,6 +225,12 @@ impl RoomTimeline {
     pub async fn send_sticker(&self, image: PackImage) -> anyhow::Result<()> {
         let inner = self.inner.clone();
         Ok(on_runtime(async move { inner.send_sticker(&image.into()).await }).await?)
+    }
+
+    /// Send a GIF or sticker from the GIF search, as its link.
+    pub async fn send_gif(&self, gif: ExternalGif) -> anyhow::Result<()> {
+        let inner = self.inner.clone();
+        Ok(on_runtime(async move { inner.send_gif(&gif.into()).await }).await?)
     }
 
     /// Upload the file at `path` and send it, with an optional Markdown caption.

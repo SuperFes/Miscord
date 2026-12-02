@@ -114,6 +114,9 @@ pub enum EntryContent {
         width: Option<u32>,
         height: Option<u32>,
     },
+    /// A GIF or sticker from the GIF search, sent as its link; see
+    /// [`crate::gifs`].
+    Gif(crate::gifs::ExternalGif),
     Poll { question: String },
     Redacted,
     UnableToDecrypt { reason: Undecryptable },
@@ -455,6 +458,20 @@ fn bundled_previews(event: &EventTimelineItem) -> Option<Vec<crate::link_preview
     crate::link_preview::bundled(content)
 }
 
+/// The GIF a message is, unless it's been edited into something else.
+fn gif(event: &EventTimelineItem) -> Option<crate::gifs::ExternalGif> {
+    if event.latest_edit_json().is_some() {
+        return None;
+    }
+    let raw = event.original_json()?;
+    // Most messages aren't: skip parsing them again on every change.
+    if !raw.json().get().contains(crate::gifs::FIELD) {
+        return None;
+    }
+    let json: serde_json::Value = raw.deserialize_as().ok()?;
+    crate::gifs::ExternalGif::of(&json["content"])
+}
+
 fn event_entry(event: &EventTimelineItem, me: &UserId) -> EventEntry {
     let (sender_name, sender_avatar) = profile(event.sender_profile());
     let msg_like = event.content().as_msglike();
@@ -470,7 +487,10 @@ fn event_entry(event: &EventTimelineItem, me: &UserId) -> EventEntry {
         editable: event.is_editable(),
         can_reply: event.can_be_replied_to(),
         highlighted: event.is_highlighted(),
-        content: content(event.content(), event.contains_only_emojis(), &who),
+        content: gif(event).map_or_else(
+            || content(event.content(), event.contains_only_emojis(), &who),
+            EntryContent::Gif,
+        ),
         reactions: event
             .reactions()
             .iter()
@@ -553,6 +573,7 @@ pub(crate) fn summary(content: &TimelineItemContent, who: &str) -> String {
         EntryContent::Media { caption: Some(caption), .. } => caption,
         EntryContent::Media { filename, .. } => filename,
         EntryContent::Sticker { body, .. } => body,
+        EntryContent::Gif(gif) => gif.summary(),
         EntryContent::Poll { question } => question,
         EntryContent::Redacted => "Message deleted".into(),
         EntryContent::UnableToDecrypt { .. } => "Unable to decrypt".into(),
@@ -1327,6 +1348,22 @@ impl RoomTimeline {
         let content = StickerEventContent::new(body, info, OwnedMxcUri::from(image.url.as_str()));
         self.timeline
             .send(AnyMessageLikeEventContent::Sticker(content))
+            .await
+            .map(|_| ())
+            .map_err(|e| Error::Timeline(e.to_string()))
+    }
+
+    /// Send a GIF or sticker from the GIF search as its link; in a thread's
+    /// timeline it joins the thread.
+    pub async fn send_gif(&self, gif: &crate::gifs::ExternalGif) -> Result<()> {
+        let content = matrix_sdk::ruma::events::room::message::RoomMessageEventContent::text_plain(&gif.link);
+        let mut extra = serde_json::Map::new();
+        extra.insert(crate::gifs::FIELD.into(), gif.field());
+        // Not previewed: it shows itself, and the homeserver shouldn't keep
+        // a copy of it.
+        extra.insert(crate::link_preview::BUNDLED.into(), serde_json::json!([]));
+        self.timeline
+            .send_with_extra_content(content.into(), Some(extra))
             .await
             .map(|_| ())
             .map_err(|e| Error::Timeline(e.to_string()))

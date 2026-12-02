@@ -24,6 +24,7 @@ import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../quiet_hours.dart';
 import '../rust/api/spelling.dart';
+import '../gifs.dart';
 import '../spelling.dart';
 import '../theme.dart';
 import 'sessions_screen.dart';
@@ -1243,6 +1244,19 @@ class _PrivacySectionState extends State<PrivacySection> {
           onChanged: (on) => _set(_with(typing: on)),
           title: title('Show when you\'re typing'),
           subtitle: detail('Others see "typing…" while you write a message.'),
+        ),
+        ValueListenableBuilder(
+          valueListenable: gifsEnabled,
+          builder: (context, on, _) => SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: on,
+            onChanged: (on) => setGifsEnabled(on),
+            title: title('GIFs from KLIPY'),
+            subtitle: detail(
+              'Search GIFs and stickers, and see the ones others send. What you search for goes to KLIPY, and '
+              'KLIPY sees your device\'s address when GIFs load. Turned off, GIFs show as links.',
+            ),
+          ),
         ),
         const SizedBox(height: 16),
         _sectionHeading(context, 'Link previews', small: true),

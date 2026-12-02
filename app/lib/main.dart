@@ -23,6 +23,7 @@ import 'src/screens/reauth_screen.dart';
 import 'src/screens/login_screen.dart';
 import 'src/session_store.dart';
 import 'src/incoming.dart';
+import 'src/gifs.dart';
 import 'src/spelling.dart';
 import 'src/theme.dart';
 
@@ -37,6 +38,7 @@ Future<void> main(List<String> args) async {
   registerLicenses();
   unawaited(clearMediaFiles());
   unawaited(loadSpelling());
+  unawaited(loadGifSettings());
   unawaited(IncomingHub.instance.start());
   final desktop = DesktopTheme();
   unawaited(desktop.start());

@@ -119,6 +119,8 @@ pub enum EntryContent {
         animated: bool,
     },
     Sticker { body: String, source_json: Option<String>, width: Option<u32>, height: Option<u32> },
+    /// A GIF or sticker from the GIF search, sent as its link.
+    Gif(ExternalGif),
     Poll { question: String },
     Redacted,
     UnableToDecrypt { reason: Undecryptable },
@@ -311,6 +313,7 @@ impl From<core::EntryContent> for EntryContent {
                 animated,
             },
             C::Sticker { body, source_json, width, height } => Self::Sticker { body, source_json, width, height },
+            C::Gif(gif) => Self::Gif(gif.into()),
             C::Poll { question } => Self::Poll { question },
             C::Redacted => Self::Redacted,
             C::UnableToDecrypt { reason } => Self::UnableToDecrypt { reason: reason.into() },
@@ -427,6 +430,33 @@ impl From<miscord_core::emotes::PackImage> for PackImage {
             emoticon: i.emoticon,
             sticker: i.sticker,
         }
+    }
+}
+
+/// A GIF or sticker from the GIF search; see `miscord_core::gifs`.
+#[derive(Debug, Clone)]
+pub struct ExternalGif {
+    /// The file shown in Miscord.
+    pub url: String,
+    /// The link sent as the message, for every other client.
+    pub link: String,
+    pub width: u32,
+    pub height: u32,
+    pub title: String,
+    pub sticker: bool,
+}
+
+impl From<miscord_core::gifs::ExternalGif> for ExternalGif {
+    fn from(g: miscord_core::gifs::ExternalGif) -> Self {
+        let miscord_core::gifs::ExternalGif { url, link, width, height, title, sticker } = g;
+        Self { url, link, width, height, title, sticker }
+    }
+}
+
+impl From<ExternalGif> for miscord_core::gifs::ExternalGif {
+    fn from(g: ExternalGif) -> Self {
+        let ExternalGif { url, link, width, height, title, sticker } = g;
+        Self { url, link, width, height, title, sticker }
     }
 }
 

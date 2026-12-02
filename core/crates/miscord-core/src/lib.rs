@@ -24,6 +24,7 @@ pub mod devices;
 pub mod discover;
 pub mod dms;
 pub mod emotes;
+pub mod gifs;
 pub mod link_preview;
 pub mod mentions;
 pub mod new_sessions;

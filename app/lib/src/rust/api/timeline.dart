@@ -63,6 +63,9 @@ abstract class RoomTimeline implements RustOpaqueInterface {
     required UploadOptions options,
   });
 
+  /// Send a GIF or sticker from the GIF search, as its link.
+  Future<void> sendGif({required ExternalGif gif});
+
   /// Send a pack image as a sticker.
   Future<void> sendSticker({required PackImage image});
 

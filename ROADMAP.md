@@ -294,15 +294,21 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
         bulk upload
   - [x] Animated custom emoji, moving while their message or picker cell
         is hovered (see Extras)
-- [ ] **GIF picker**, like Discord's: a GIF tab beside emoji and stickers
-      with trending GIFs, categories, search and favourites. Use whichever
-      GIF search API is least bad: compare KLIPY, GIPHY and Tenor on key
-      requirements, terms, rate limits, ads and privacy, and how long
-      each is likely to keep running. Searches go to that provider, so
-      say so and make it optional. The picked GIF is uploaded to the
-      homeserver and sent as an ordinary `m.image` (or `m.video` for MP4),
-      so every client shows it and nobody else's client contacts the
-      provider. Favourites are kept in account data
+- [x] **GIF picker**, like Discord's: a GIF button beside stickers and emoji
+      with GIFs and stickers from KLIPY (Tenor's API closed on 30 June 2026;
+      GIPHY's production keys need approval and payment), browsed by
+      category or trending, searched as you type, more as you scroll. The
+      search sends only the words: no user ID or locale. KLIPY's terms don't
+      allow keeping copies, so a GIF goes as its link (a GIF any client can
+      show) with `com.miscord.gif` beside it (the WebP Miscord shows, its
+      size, title, sticker or not) and an empty preview bundle; Miscord shows
+      KLIPY's own links inline and nothing else. Settings → Privacy can turn
+      it all off, and GIFs then show as links. The key comes from the build
+      (`--dart-define=KLIPY_KEY`, the `KLIPY_KEY` secret in releases);
+      without one there's no GIF button
+  - [ ] Favourites, kept in account data (only the links, if KLIPY's terms
+        allow even that)
+  - [ ] "Sent a GIF" in notifications and the channel list, not the link
 - [~] **Searchable emoji picker** with names, skin tones and recently used
       (names and search are in `emoji.dart`; the picker doesn't use them yet)
 - [x] **Swipe gestures on phones**, Discord-style: swipe right in a

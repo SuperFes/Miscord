@@ -12,7 +12,7 @@ import 'types.dart';
 part 'timeline_types.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `all`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 /// What the composer sends: Markdown as it was typed, the mentions picked
 /// in it (what was typed for each → its `matrix.to` link), and the custom
@@ -83,6 +83,9 @@ sealed class EntryContent with _$EntryContent {
     int? width,
     int? height,
   }) = EntryContent_Sticker;
+
+  /// A GIF or sticker from the GIF search, sent as its link.
+  const factory EntryContent.gif(ExternalGif field0) = EntryContent_Gif;
   const factory EntryContent.poll({required String question}) =
       EntryContent_Poll;
   const factory EntryContent.redacted() = EntryContent_Redacted;
@@ -182,6 +185,49 @@ class EventEntry {
           readBy == other.readBy &&
           bundledPreviews == other.bundledPreviews &&
           shield == other.shield;
+}
+
+/// A GIF or sticker from the GIF search; see `miscord_core::gifs`.
+class ExternalGif {
+  /// The file shown in Miscord.
+  final String url;
+
+  /// The link sent as the message, for every other client.
+  final String link;
+  final int width;
+  final int height;
+  final String title;
+  final bool sticker;
+
+  const ExternalGif({
+    required this.url,
+    required this.link,
+    required this.width,
+    required this.height,
+    required this.title,
+    required this.sticker,
+  });
+
+  @override
+  int get hashCode =>
+      url.hashCode ^
+      link.hashCode ^
+      width.hashCode ^
+      height.hashCode ^
+      title.hashCode ^
+      sticker.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ExternalGif &&
+          runtimeType == other.runtimeType &&
+          url == other.url &&
+          link == other.link &&
+          width == other.width &&
+          height == other.height &&
+          title == other.title &&
+          sticker == other.sticker;
 }
 
 /// An image pack usable in a room; see `miscord_core::emotes`.

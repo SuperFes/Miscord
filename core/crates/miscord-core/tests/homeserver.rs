@@ -5288,3 +5288,52 @@ async fn a_session_finds_out_its_keys_changed_under_it() {
     .await
     .expect("the session sees the server holds other keys for it");
 }
+
+/// A GIF from the search goes as its link, which any client shows, with
+/// what Miscord needs to show it inline beside it, and no preview: the
+/// homeserver shouldn't keep a copy. Another device shows it as a GIF.
+#[tokio::test(flavor = "multi_thread")]
+async fn gifs_go_as_links_and_show_as_gifs() {
+    use miscord_core::gifs::ExternalGif;
+    use miscord_core::timeline::{EntryContent, TimelineEntry, TimelineKind};
+    let hs = homeserver_or_skip!();
+    let me = register(&hs, "gifter").await;
+    let room_id = create_room(&me, "reactions", false, &[]).await;
+    let laptop = start(&hs, &localpart(&me), &scratch_dir(), false).await;
+    let phone = start(&hs, &localpart(&me), &scratch_dir(), false).await;
+    for session in [&laptop, &phone] {
+        wait_for(session, "the room", |list| list.orphans.iter().any(|r| r.room_id == room_id.as_str())).await;
+    }
+    let gif = ExternalGif {
+        url: "https://static.klipy.com/ii/abc/14/af/eUb.webp".into(),
+        link: "https://static.klipy.com/ii/abc/14/af/um0.gif".into(),
+        width: 249,
+        height: 140,
+        title: "Hello".into(),
+        sticker: false,
+    };
+    let sending = laptop.timeline(room_id.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    sending.send_gif(&gif).await.unwrap();
+
+    let shown = phone.timeline(room_id.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    wait_for_entries(&shown, "the GIF", |entries| {
+        entries.iter().any(|e| matches!(e, TimelineEntry::Event(e) if e.content == EntryContent::Gif(gif.clone())))
+    })
+    .await;
+
+    // What other clients get: the link alone, previewed by nobody.
+    let id = shown.subscribe().await.0.iter().find_map(|e| match e {
+        TimelineEntry::Event(e) if matches!(e.content, EntryContent::Gif(_)) => match &e.id {
+            miscord_core::timeline::ItemId::Event(id) => Some(id.clone()),
+            _ => None,
+        },
+        _ => None,
+    });
+    let room = phone.client().get_room(&room_id).unwrap();
+    let event_id = matrix_sdk::ruma::OwnedEventId::try_from(id.expect("the GIF's event").as_str()).unwrap();
+    let raw = room.event(&event_id, None).await.unwrap().into_raw();
+    let content: serde_json::Value = raw.get_field("content").unwrap().unwrap();
+    assert_eq!(content["body"], gif.link);
+    assert_eq!(content["com.beeper.linkpreviews"], serde_json::json!([]));
+    assert_eq!(content["com.miscord.gif"]["url"], gif.url);
+}

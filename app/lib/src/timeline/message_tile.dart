@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../appearance.dart' show ChatFont, MessageDensity, chatLook, chatTextSizes;
 import '../profiles.dart';
 import '../clock.dart';
+import '../gifs.dart' show gifsEnabled;
 import '../media.dart';
 import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
@@ -936,6 +937,12 @@ class _Content extends StatelessWidget {
           whole: true,
           sticker: true,
         );
+      case EntryContent_Gif(field0: final gif):
+        return ValueListenableBuilder(
+          valueListenable: gifsEnabled,
+          builder: (context, shown, _) =>
+              shown ? ExternalGifView(gif: gif) : _text(context, body: gif.link, style: base),
+        );
       case EntryContent_Poll(:final question):
         return Row(
           mainAxisSize: MainAxisSize.min,
@@ -1424,6 +1431,57 @@ class _ImageAttachmentState extends State<_ImageAttachment> {
 
 /// The full-size image over a dark backdrop, zoomable, with its name and
 /// buttons to open, save and close along the top. Tap outside to close.
+/// A GIF or sticker from the GIF search, loaded from KLIPY; see
+/// `miscord_core::gifs`.
+class ExternalGifView extends StatelessWidget {
+  const ExternalGifView({super.key, required this.gif});
+
+  final ExternalGif gif;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final size = fitSize(gif.width, gif.height, gif.sticker ? const Size(160, 160) : const Size(300, 250));
+    final label = gif.title.isEmpty ? (gif.sticker ? 'Sticker' : 'GIF') : gif.title;
+    final image = SizedBox.fromSize(
+      size: size,
+      child: Image.network(
+        gif.url,
+        fit: gif.sticker ? BoxFit.contain : BoxFit.cover,
+        gaplessPlayback: true,
+        semanticLabel: label,
+        frameBuilder: (context, child, frame, sync) =>
+            frame != null || sync || gif.sticker ? child : ColoredBox(color: c.panel),
+        errorBuilder: (context, _, _) => Container(
+          color: gif.sticker ? null : c.panel,
+          alignment: Alignment.center,
+          child: Icon(Icons.broken_image_outlined, color: c.textFaint),
+        ),
+      ),
+    );
+    final tip = Tooltip(message: label, waitDuration: const Duration(milliseconds: 800), child: image);
+    if (gif.sticker) return Padding(padding: const EdgeInsets.only(top: 4), child: tip);
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          onTap: () => showImageViewer(context, Future.value(NetworkImage(gif.url)), filename: label),
+          child: ShapeClip(
+            shape: context.shapes.surface(8),
+            child: Stack(
+              children: [
+                tip,
+                const Positioned(left: 8, bottom: 8, child: GifBadge()),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 void showImageViewer(
   BuildContext context,
   Future<ImageProvider?> image, {

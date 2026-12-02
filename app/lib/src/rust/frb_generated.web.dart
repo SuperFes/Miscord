@@ -352,6 +352,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   EventEntry dco_decode_box_autoadd_event_entry(dynamic raw);
 
   @protected
+  ExternalGif dco_decode_box_autoadd_external_gif(dynamic raw);
+
+  @protected
   int dco_decode_box_autoadd_i_32(dynamic raw);
 
   @protected
@@ -482,6 +485,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   EventEntry dco_decode_event_entry(dynamic raw);
+
+  @protected
+  ExternalGif dco_decode_external_gif(dynamic raw);
 
   @protected
   double dco_decode_f_32(dynamic raw);
@@ -1314,6 +1320,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   EventEntry sse_decode_box_autoadd_event_entry(SseDeserializer deserializer);
 
   @protected
+  ExternalGif sse_decode_box_autoadd_external_gif(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_box_autoadd_i_32(SseDeserializer deserializer);
 
   @protected
@@ -1466,6 +1475,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   EventEntry sse_decode_event_entry(SseDeserializer deserializer);
+
+  @protected
+  ExternalGif sse_decode_external_gif(SseDeserializer deserializer);
 
   @protected
   double sse_decode_f_32(SseDeserializer deserializer);
@@ -2417,6 +2429,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_external_gif(
+    ExternalGif self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_i_32(int self, SseSerializer serializer);
 
   @protected
@@ -2625,6 +2643,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_event_entry(EventEntry self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_external_gif(ExternalGif self, SseSerializer serializer);
 
   @protected
   void sse_encode_f_32(double self, SseSerializer serializer);

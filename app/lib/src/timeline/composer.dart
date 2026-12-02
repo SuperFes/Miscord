@@ -7,6 +7,7 @@ import '../clock.dart';
 import 'message_tile.dart' show formatStamp;
 
 import '../emoji.dart';
+import '../gifs.dart';
 import '../incoming.dart' show stagedShares, takeStagedShare;
 import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
@@ -14,6 +15,7 @@ import '../spelling.dart';
 import '../theme.dart';
 import '../widgets/avatar.dart';
 import '../widgets/emoji_picker.dart';
+import '../widgets/gif_picker.dart';
 import 'autocomplete.dart';
 import 'emotes.dart';
 import 'formatting.dart';
@@ -585,6 +587,21 @@ class _ComposerState extends State<Composer> {
                     ),
                   ),
                 ),
+                if (gifSearch() case final search? when editing == null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: GifPickerAnchor(
+                      search: search,
+                      onPick: (found) => _c.timeline
+                          .sendGif(gif: found.gif)
+                          .catchError((Object e) => widget.onError('Couldn\'t send the GIF: $e')),
+                      builder: (context, toggle, open) => IconButton(
+                        tooltip: 'GIFs and stickers',
+                        onPressed: toggle,
+                        icon: Icon(Icons.gif_box_outlined, color: open ? c.text : c.textMuted),
+                      ),
+                    ),
+                  ),
                 if (stickersOf(_c.packs) case final stickers when stickers.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 6),
