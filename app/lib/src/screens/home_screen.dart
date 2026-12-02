@@ -71,6 +71,7 @@ import '../voice.dart';
 import '../widgets/emoji_verification.dart';
 import '../widgets/verify_session.dart';
 import '../timeline/super_reactions.dart';
+import '../tray.dart';
 
 /// Width below which the layout switches to the mobile two-screen flow.
 const _mobileBreakpoint = 640.0;
@@ -332,6 +333,7 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() => _list = list);
       _acceptAnswers(list.invites);
       _badge.show(badgeCount(list));
+      _showTray();
       _presence.follow(#dms, [
         for (final dm in list.directMessages)
           if (dm.dmPartner case final partner? when !isGroupDm(dm)) partner,
@@ -345,6 +347,8 @@ class _HomeScreenState extends State<HomeScreen> {
       _updateShareTargets();
     });
     _stopIncoming = IncomingHub.instance.listen(_onIncoming);
+    _presence.addListener(_showTray);
+    Tray.instance?.onBusy = (busy) => _presence.setStatus(busy ? PresenceStatus.busy : PresenceStatus.online);
     _showWhatsNew();
     if (UpdateCheck.supported) {
       _checkForUpdates();
@@ -851,6 +855,9 @@ class _HomeScreenState extends State<HomeScreen> {
     _reconnectingTimer?.cancel();
     _statusEnds?.cancel();
     _badge.dispose();
+    Tray.instance
+      ?..onBusy = null
+      ..show(const TrayState());
     _securitySub?.cancel();
     _membersSwipe.dispose();
     _presence.dispose();
@@ -950,7 +957,17 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// A tapped notification: a thread reply opens its thread; anything else
   /// opens the room where the user was reading.
+  /// What wants us, and Do Not Disturb, in the system tray.
+  void _showTray() {
+    final list = _list;
+    Tray.instance?.show(
+      TrayState(count: list == null ? 0 : badgeCount(list), busy: _presence.status == PresenceStatus.busy),
+    );
+  }
+
   void _openTarget(NotificationTarget t) {
+    // From the tray, the window may be hidden.
+    unawaited(AppWindow.show());
     if (t.thread != null) {
       _openAt(t.room, eventId: t.event, thread: t.thread);
     } else {

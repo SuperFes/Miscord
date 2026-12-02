@@ -27,6 +27,7 @@ import 'src/gifs.dart';
 import 'src/server_folders.dart' show loadOpenFolders;
 import 'src/spelling.dart';
 import 'src/theme.dart';
+import 'src/tray.dart';
 
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -46,6 +47,7 @@ Future<void> main(List<String> args) async {
   unawaited(desktop.start());
   runApp(MiscordApp(appearance: await Appearance.load(desktop: desktop)));
   if (Platform.isLinux) unawaited(LinuxAppIcon().current().then(TaskbarIcon.show));
+  unawaited(Tray.start());
 }
 
 class MiscordApp extends StatelessWidget {

@@ -68,9 +68,21 @@ import 'package:miscord/src/widgets/notify_menu.dart';
 import 'package:miscord/src/widgets/call_stage.dart';
 import 'package:miscord/src/widgets/voice_widgets.dart' show CallBar;
 
+import 'package:miscord/src/tray.dart' show Autostart;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_client.dart';
+
+/// Opening at login, in the tray.
+class _LoginEntry extends Autostart {
+  _LoginEntry() : super(environment: const {});
+
+  @override
+  Future<({bool atLogin, bool hidden})> read() async => (atLogin: true, hidden: true);
+
+  @override
+  Future<void> write({required bool atLogin, required bool hidden}) async {}
+}
 
 const _emojiFont = 'test/fixtures/fonts/Noto-COLRv1.ttf';
 const _monoFont = 'test/fixtures/fonts/NotoSansMono-Regular.ttf';
@@ -1352,6 +1364,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Version 0.9.0 (build 123)'), findsOneWidget);
     expect(find.text('Open-source licences'), findsOneWidget);
+  });
+
+  testWidgets('settings: startup and the system tray, where there is none', (tester) async {
+    tester.view.physicalSize = const Size(720, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: _theme(),
+        home: SettingsPage(
+          title: 'Startup & tray',
+          children: [TraySection(autostart: _LoginEntry(), live: ValueNotifier(false))],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/settings_tray.png'));
   });
 
   testWidgets('links and previews', _renderLinks);

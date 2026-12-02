@@ -767,7 +767,20 @@ Element Call's in the same rooms, encryption included.
 - [~] Mobile push: UnifiedPush on Android (done), APNs on iOS to come. No
       Firebase/Google Play Services: Android stays free of Google
 - [x] Background sync and notification handling on Android
-- [ ] System tray, start minimised, deep links (`matrix:` and matrix.to)
+- [~] System tray, start minimised, deep links (`matrix:` and matrix.to)
+  - [x] System tray on Linux, as a StatusNotifierItem over D-Bus (Plasma,
+        most panels, GNOME with the AppIndicator extension; no libraries):
+        a red dot while something wants us, the count in its tooltip, and a
+        menu to open Miscord, set Do Not Disturb or quit. Closing the window
+        leaves it in the tray (Settings → Startup & tray), and quits where
+        there's no tray
+  - [x] Open at login (an XDG autostart entry; the AppImage itself for
+        AppImages), in the tray if chosen (`--hidden`; shown anyway when
+        there's no tray to come back from)
+  - [ ] Tried on a real panel: Plasma, GNOME's extension, waybar
+  - [ ] Mute and deafen in the tray's menu during a call, as Discord's
+  - [ ] Tray and startup on Windows and macOS (Flatpak needs the
+        Background portal for autostart)
   - [x] Deep links: `matrix:` links open in Miscord on Linux (the desktop
         file's scheme handler; a second launch hands its link to the
         running one) and Android, matrix.to too on Android (once allowed
@@ -817,7 +830,7 @@ Element Call's in the same rooms, encryption included.
       icon, which comes back); on Android one launcher alias per icon
 - [x] The taskbar shows the picked app icon too: xdg-toplevel-icon-v1 on
       Wayland (KDE Plasma), the window icon on X11. The black and white
-      icons (`assets/desktop/task-*`) wait for the system tray
+      icons (`assets/desktop/task-*`) are the system tray's
 - [ ] App icons elsewhere: iOS alternate icons (`setAlternateIconName`, the
       system says it changed); macOS the Dock icon while running, and a
       Dock tile plug-in for when it isn't; Windows the window icon and the

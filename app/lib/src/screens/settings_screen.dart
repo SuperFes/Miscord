@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
@@ -27,6 +28,7 @@ import '../rust/api/spelling.dart';
 import '../gifs.dart';
 import '../spelling.dart';
 import '../theme.dart';
+import '../tray.dart';
 import 'sessions_screen.dart';
 import 'voice_settings.dart';
 import '../voice.dart';
@@ -147,6 +149,13 @@ class SettingsScreen extends StatelessWidget {
             subtitle: 'Microphone, speakers and camera, volumes, mic test and noise suppression',
             onTap: () =>
                 Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => VoiceSettingsScreen(voice: voice))),
+          ),
+        if (Platform.isLinux)
+          _LinkTile(
+            icon: Icons.power_settings_new_rounded,
+            title: 'Startup & tray',
+            subtitle: 'Opening Miscord when you log in, and keeping it in the system tray',
+            onTap: () => _open(context, 'Startup & tray', [const TraySection()]),
           ),
         _LinkTile(
           icon: Icons.chat_bubble_outline_rounded,
@@ -1292,6 +1301,120 @@ class _PrivacySectionState extends State<PrivacySection> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Opening Miscord at login, and closing it to the system tray, as
+/// Discord's Linux settings.
+class TraySection extends StatefulWidget {
+  const TraySection({super.key, this.autostart, this.live});
+
+  /// For tests: where the login entry goes, and whether there's a tray.
+  final Autostart? autostart;
+  final ValueListenable<bool>? live;
+
+  @override
+  State<TraySection> createState() => _TraySectionState();
+}
+
+final _noTray = ValueNotifier(false);
+
+class _TraySectionState extends State<TraySection> {
+  late final _autostart = widget.autostart ?? Autostart();
+  ({bool atLogin, bool hidden})? _start;
+
+  @override
+  void initState() {
+    super.initState();
+    _autostart.read().then((s) {
+      if (mounted) setState(() => _start = s);
+    });
+  }
+
+  Future<void> _setStart({bool? atLogin, bool? hidden}) async {
+    final before = _start ?? (atLogin: false, hidden: false);
+    final after = (atLogin: atLogin ?? before.atLogin, hidden: hidden ?? before.hidden);
+    setState(() => _start = after);
+    try {
+      await _autostart.write(atLogin: after.atLogin, hidden: after.hidden);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _start = before);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t change it: $e')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    Text title(String text) => Text(
+      text,
+      style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+    );
+    Text detail(String text) => Text(text, style: TextStyle(color: c.textMuted, height: 1.3));
+    final start = _start;
+    final live = widget.live ?? Tray.instance?.live ?? _noTray;
+    return ValueListenableBuilder(
+      valueListenable: live,
+      builder: (context, tray, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _sectionHeading(context, 'Startup'),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: start?.atLogin ?? false,
+            onChanged: start == null ? null : (on) => _setStart(atLogin: on),
+            title: title('Open Miscord when you log in'),
+            subtitle: detail('So messages and calls reach you without opening it.'),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: start?.hidden ?? false,
+            onChanged: start?.atLogin ?? false ? (on) => _setStart(hidden: on) : null,
+            title: title('Start in the tray'),
+            subtitle: detail(
+              tray
+                  ? 'When it opens at login, Miscord waits in the system tray instead of opening a window.'
+                  : 'When it opens at login, Miscord waits in the system tray instead of opening a window, '
+                        'once there\'s a tray.',
+            ),
+          ),
+          const SizedBox(height: 16),
+          _sectionHeading(context, 'System tray', small: true),
+          ValueListenableBuilder(
+            valueListenable: closeToTray,
+            builder: (context, on, _) => SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: on,
+              onChanged: setCloseToTray,
+              title: title('Close to the tray'),
+              subtitle: detail(
+                'Closing the window keeps Miscord running in the system tray, for notifications and calls. '
+                'Quit from the tray\'s menu.',
+              ),
+            ),
+          ),
+          if (!tray)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.info_outline_rounded, size: 18, color: c.textFaint),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'There\'s no system tray here, so closing the window quits Miscord. On GNOME, the '
+                      'AppIndicator extension adds one.',
+                      style: TextStyle(color: c.textFaint, height: 1.3),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

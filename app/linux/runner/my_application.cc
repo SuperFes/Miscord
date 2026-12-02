@@ -21,13 +21,40 @@ struct _MyApplication {
   // Links waiting for Dart to ask for them ("take"), and whether it has.
   GPtrArray* pending_links;
   gboolean dart_ready;
+  // Closing the window hides it, while the system tray has Miscord
+  // (lib/src/tray.dart says so).
+  gboolean close_to_tray;
+  // Launched with --hidden (at login): the window stays hidden until Dart
+  // shows it, which it does when there's no tray to bring it back from.
+  gboolean start_hidden;
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication* self, FlView* view) {
-  gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
+  if (!self->start_hidden) gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
+}
+
+// Closing the window while the tray has Miscord only hides it.
+static gboolean delete_event_cb(GtkWidget* window, GdkEvent* event,
+                                gpointer user_data) {
+  MyApplication* self = MY_APPLICATION(user_data);
+  if (!self->close_to_tray) return FALSE;
+  gtk_widget_hide(window);
+  return TRUE;
+}
+
+// Shows the window, raised. On Wayland a token from whatever asked (the
+// tray's host) lets it take the focus.
+static void show_window(MyApplication* self, const char* token) {
+  if (self->window == nullptr) return;
+  self->start_hidden = FALSE;
+  if (token != nullptr && token[0] != '\0') {
+    gtk_window_set_startup_id(self->window, token);
+  }
+  gtk_widget_show(GTK_WIDGET(self->window));
+  gtk_window_present(self->window);
 }
 
 // An icon installed beside the executable in data/icons.
@@ -45,13 +72,39 @@ static bool is_app_icon(const char* name) {
 }
 
 // "miscord/window": setTitle, for the unread count in the title;
-// setWindowIcon, the app icon picked in the settings (a file in data/icons).
+// setWindowIcon, the app icon picked in the settings (a file in data/icons);
+// for the system tray, show (with an activation token, or null), hide,
+// visible, quit, setCloseToTray and startedHidden.
 static void window_method_cb(FlMethodChannel* channel, FlMethodCall* call,
                              gpointer user_data) {
-  GtkWindow* window = GTK_WINDOW(user_data);
+  MyApplication* self = MY_APPLICATION(user_data);
+  GtkWindow* window = self->window;
   g_autoptr(FlMethodResponse) response = nullptr;
   FlValue* args = fl_method_call_get_args(call);
-  if (strcmp(fl_method_call_get_name(call), "setTitle") == 0 &&
+  const char* name = fl_method_call_get_name(call);
+  if (strcmp(name, "show") == 0) {
+    show_window(self, fl_value_get_type(args) == FL_VALUE_TYPE_STRING
+                          ? fl_value_get_string(args)
+                          : nullptr);
+    response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
+  } else if (strcmp(name, "hide") == 0) {
+    gtk_widget_hide(GTK_WIDGET(window));
+    response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
+  } else if (strcmp(name, "visible") == 0) {
+    g_autoptr(FlValue) visible =
+        fl_value_new_bool(gtk_widget_get_visible(GTK_WIDGET(window)));
+    response = FL_METHOD_RESPONSE(fl_method_success_response_new(visible));
+  } else if (strcmp(name, "quit") == 0) {
+    g_application_quit(G_APPLICATION(self));
+    response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
+  } else if (strcmp(name, "setCloseToTray") == 0 &&
+             fl_value_get_type(args) == FL_VALUE_TYPE_BOOL) {
+    self->close_to_tray = fl_value_get_bool(args);
+    response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
+  } else if (strcmp(name, "startedHidden") == 0) {
+    g_autoptr(FlValue) hidden = fl_value_new_bool(self->start_hidden);
+    response = FL_METHOD_RESPONSE(fl_method_success_response_new(hidden));
+  } else if (strcmp(fl_method_call_get_name(call), "setTitle") == 0 &&
       fl_value_get_type(args) == FL_VALUE_TYPE_STRING) {
     gtk_window_set_title(window, fl_value_get_string(args));
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
@@ -114,9 +167,9 @@ static void incoming_method_cb(FlMethodChannel* channel, FlMethodCall* call,
 static void my_application_activate(GApplication* application) {
   MyApplication* self = MY_APPLICATION(application);
 
-  // Opened again while running: show the window there is.
+  // Opened again while running: show the window there is, hidden or not.
   if (self->window != nullptr) {
-    gtk_window_present(self->window);
+    show_window(self, nullptr);
     return;
   }
 
@@ -165,7 +218,8 @@ static void my_application_activate(GApplication* application) {
       fl_engine_get_binary_messenger(fl_view_get_engine(view)),
       "miscord/window", FL_METHOD_CODEC(codec));
   fl_method_channel_set_method_call_handler(
-      self->window_channel, window_method_cb, window, nullptr);
+      self->window_channel, window_method_cb, self, nullptr);
+  g_signal_connect(window, "delete-event", G_CALLBACK(delete_event_cb), self);
   self->incoming_channel = fl_method_channel_new(
       fl_engine_get_binary_messenger(fl_view_get_engine(view)),
       "miscord/incoming", FL_METHOD_CODEC(codec));
@@ -182,6 +236,9 @@ static gboolean my_application_local_command_line(GApplication* application,
   MyApplication* self = MY_APPLICATION(application);
   // Strip out the first argument as it is the binary name.
   self->dart_entrypoint_arguments = g_strdupv(*arguments + 1);
+  for (gchar** arg = *arguments + 1; *arg != nullptr; arg++) {
+    if (strcmp(*arg, "--hidden") == 0) self->start_hidden = TRUE;
+  }
   // GApplication goes on to command_line: here, or in the copy already
   // running, which this one then hands its arguments to and leaves.
   return FALSE;
@@ -195,9 +252,13 @@ static int my_application_command_line(GApplication* application,
   gint argc = 0;
   g_auto(GStrv) argv =
       g_application_command_line_get_arguments(command_line, &argc);
+  gboolean hidden = FALSE;
   for (gint i = 1; i < argc; i++) {
     if (is_matrix_link(argv[i])) send_link(self, argv[i]);
+    if (strcmp(argv[i], "--hidden") == 0) hidden = TRUE;
   }
+  // Started at login while already running: leave the window be.
+  if (hidden && self->window != nullptr) return 0;
   g_application_activate(application);
   return 0;
 }
