@@ -159,7 +159,9 @@ What's missing before Miscord can replace another client for everyday chat.
       Settings, the system's by default), grammar from Harper (`harper-ls`)
       when it's installed, suggestions and "Add to dictionary" on right-click;
       phones use the keyboard's spell checker
-  - [ ] Keep added words in account data, so every device knows them
+  - [x] Keep added words in account data (`com.miscord.dictionary`), so
+        every device knows them; devices merge theirs, since words are only
+        ever added
   - [ ] Grammar on Android (Harper's core built in, or a LanguageTool server
         the user runs)
 - [x] **Jump to present / jump to reply** and keeping scroll position per channel,

@@ -167,15 +167,20 @@ class _AuthGateState extends State<AuthGate> {
   void dispose() {
     _sessionSub?.cancel();
     _appearanceSync?.dispose();
+    _dictionarySync?.dispose();
     super.dispose();
   }
 
-  /// The look following the account across our devices.
+  /// The look, and the words added to the dictionary, following the
+  /// account across our devices.
   AppearanceSync? _appearanceSync;
+  DictionarySync? _dictionarySync;
 
   void _signedIn(MiscordClient client) {
     _client = client;
     _notice = null;
+    _dictionarySync?.dispose();
+    _dictionarySync = DictionarySync(ClientAccountSettings(client, DictionarySync.kind));
     _appearanceSync?.dispose();
     _appearanceSync = switch (AppearanceScope.maybeOf(context)) {
       final appearance? => AppearanceSync(appearance, ClientAccountSettings(client, AppearanceSync.kind)),
@@ -207,6 +212,8 @@ class _AuthGateState extends State<AuthGate> {
     _sessionSub = null;
     _appearanceSync?.dispose();
     _appearanceSync = null;
+    _dictionarySync?.dispose();
+    _dictionarySync = null;
     setState(() {
       _client = null;
       _notice = notice;

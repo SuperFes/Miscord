@@ -1,5 +1,9 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/appearance_sync.dart' show AccountSettings;
 import 'package:miscord/src/rust/api/spelling.dart';
 import 'package:miscord/src/rust/frb_generated.dart';
 import 'package:miscord/src/spelling.dart';
@@ -34,10 +38,65 @@ class _Checker implements RustLibApi {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _Account implements AccountSettings {
+  final incoming = StreamController<String>();
+  final saved = <List<Object?>>[];
+
+  @override
+  Stream<String> watch() => incoming.stream;
+
+  @override
+  Future<void> save(String json) async => saved.add((jsonDecode(json) as Map)['words'] as List<Object?>);
+}
+
 void main() {
   final checker = _Checker();
   setUpAll(() => RustLib.initMock(api: checker));
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  group('the dictionary across devices', () {
+    test('words another device added are learned here, and ours go to the account', () async {
+      SharedPreferences.setMockInitialValues({
+        'spelling_words': ['Miscord'],
+      });
+      final account = _Account();
+      final sync = DictionarySync(account);
+      addTearDown(sync.dispose);
+
+      account.incoming.add(
+        jsonEncode({
+          'words': ['Matrix', 'Synapse'],
+        }),
+      );
+      await pumpEventQueue();
+      expect(checker.learned, containsAll(['Matrix', 'Synapse']));
+      expect((await SharedPreferences.getInstance()).getStringList('spelling_words'), ['Miscord', 'Matrix', 'Synapse']);
+      // The account hadn't got ours: it gets them all, merged.
+      expect(account.saved, [
+        ['Matrix', 'Miscord', 'Synapse'],
+      ]);
+    });
+
+    test('adding a word sends it, and nothing goes when the account has them all', () async {
+      final account = _Account();
+      final sync = DictionarySync(account);
+      addTearDown(sync.dispose);
+      account.incoming.add(
+        jsonEncode({
+          'words': ['Matrix'],
+        }),
+      );
+      await pumpEventQueue();
+      expect(account.saved, isEmpty);
+
+      await addToDictionary('Kotlin');
+      expect(account.saved, [
+        ['Kotlin', 'Matrix'],
+      ]);
+      await addToDictionary('Kotlin');
+      expect(account.saved, hasLength(1));
+    });
+  });
 
   List<TextSpan> underlined(SpellingController c, BuildContext context) {
     final span = c.buildTextSpan(context: context, withComposing: false);

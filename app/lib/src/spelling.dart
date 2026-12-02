@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'appearance_sync.dart' show AccountSettings;
 import 'rust/api/spelling.dart';
 
 /// Spell checking choices, per device. Phones check spelling themselves,
@@ -66,12 +68,75 @@ Future<void> setSpellingSettings(SpellingSettings settings) async {
   }
 }
 
-/// Never flags [word] again, on this device.
+/// Never flags [word] again, on any of our devices.
 Future<void> addToDictionary(String word) async {
-  await addSpellingWords(words: [word]);
+  if (checksHere) await addSpellingWords(words: [word]);
   final prefs = await SharedPreferences.getInstance();
   final words = prefs.getStringList(_wordsKey) ?? [];
   if (!words.contains(word)) await prefs.setStringList(_wordsKey, [...words, word]);
+  await DictionarySync.current?._send();
+}
+
+/// The words added to the dictionary follow the account, so every device
+/// of ours knows them; only ever added to, so devices merge theirs.
+class DictionarySync {
+  DictionarySync(this.account) {
+    current = this;
+    _sub = account.watch().listen(_arrived, onError: (Object e) => debugPrint('dictionary sync: $e'));
+  }
+
+  /// The account's settings type for it.
+  static const kind = 'com.miscord.dictionary';
+
+  /// The one following the signed-in account.
+  static DictionarySync? current;
+
+  final AccountSettings account;
+  late final StreamSubscription<String> _sub;
+
+  /// What the account has, as far as we know.
+  Set<String> _kept = {};
+
+  Future<void> _arrived(String json) async {
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(json);
+    } on FormatException {
+      return;
+    }
+    final words = switch (decoded) {
+      {'words': final List<Object?> words} => {...words.whereType<String>()},
+      _ => <String>{},
+    };
+    _kept = words;
+    final prefs = await SharedPreferences.getInstance();
+    final local = prefs.getStringList(_wordsKey) ?? const [];
+    final learned = words.difference(local.toSet());
+    if (learned.isNotEmpty) {
+      await prefs.setStringList(_wordsKey, [...local, ...learned]);
+      if (checksHere) await addSpellingWords(words: learned.toList());
+    }
+    // Words this device had before the account did.
+    if (!words.containsAll(local)) await _send();
+  }
+
+  /// Sends every word we know, when the account's missing some.
+  Future<void> _send() async {
+    final local = (await SharedPreferences.getInstance()).getStringList(_wordsKey) ?? const [];
+    final all = {..._kept, ...local};
+    if (_kept.containsAll(all)) return;
+    _kept = all;
+    try {
+      await account.save(jsonEncode({'words': (all.toList()..sort())}));
+    } catch (e) {
+      debugPrint('dictionary sync: $e');
+    }
+  }
+
+  void dispose() {
+    _sub.cancel();
+    if (identical(current, this)) current = null;
+  }
 }
 
 /// The dictionary to check in: the chosen one, else the nearest to the
