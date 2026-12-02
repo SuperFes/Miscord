@@ -1302,6 +1302,7 @@ pub struct MutualServer {
 
 /// One signed-in session of the account.
 #[derive(Debug, Clone)]
+#[frb(non_opaque)]
 pub struct DeviceInfo {
     pub device_id: String,
     pub display_name: Option<String>,
@@ -1312,6 +1313,17 @@ pub struct DeviceInfo {
     pub current: bool,
     /// Verified by the account; `None` if it has no encryption keys.
     pub verified: Option<bool>,
+    /// The app, as it says ("Miscord", "Element"), its version and, where
+    /// Miscord says, the system it runs on.
+    pub app_name: Option<String>,
+    pub app_version: Option<String>,
+    pub os: Option<String>,
+    /// It notifies: neither silenced nor its pusher switched off.
+    #[frb(default = true)]
+    pub notifications: bool,
+    /// It's woken by push (a phone), not only notifying while it syncs.
+    #[frb(default = false)]
+    pub pushed: bool,
 }
 
 impl From<miscord_core::devices::DeviceInfo> for DeviceInfo {
@@ -1323,6 +1335,11 @@ impl From<miscord_core::devices::DeviceInfo> for DeviceInfo {
             last_seen_ip: d.last_seen_ip,
             current: d.current,
             verified: d.verified,
+            app_name: d.app_name,
+            app_version: d.app_version,
+            os: d.os,
+            notifications: d.notifications,
+            pushed: d.pushed,
         }
     }
 }

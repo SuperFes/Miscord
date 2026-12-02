@@ -109,6 +109,16 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
     if (mounted) unawaited(_load());
   }
 
+  /// Turns [device]'s notifications on or off.
+  Future<void> _setNotifications(DeviceInfo device, bool on) async {
+    try {
+      await widget.client.setDeviceNotifications(deviceId: device.deviceId, enabled: on);
+      await _load();
+    } catch (e) {
+      _say('Couldn\'t change its notifications: $e');
+    }
+  }
+
   Future<void> _rename(DeviceInfo device) async {
     final name = await showDialog<String>(
       context: context,
@@ -220,6 +230,7 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
                     device: current,
                     onRename: () => _rename(current),
                     onVerify: current.verified == true ? null : widget.onVerify,
+                    onNotifications: (on) => _setNotifications(current, on),
                   ),
                   const SizedBox(height: 24),
                 ],
@@ -234,6 +245,7 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
                         device: device,
                         onRename: () => _rename(device),
                         onSignOut: () => _signOut([device]),
+                        onNotifications: (on) => _setNotifications(device, on),
                         // Only a verified session can vouch for another.
                         onVerify: device.verified == false && current?.verified == true ? () => _verify(device) : null,
                         verifyLabel: 'Verify',
@@ -301,9 +313,19 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
 /// What to call a session: its name, or its ID when it has none.
 String deviceLabel(DeviceInfo device) => device.displayName ?? device.deviceId;
 
-/// A guess at what kind of device a session is, from its name.
+/// The app behind a session and the system it runs on, as it says:
+/// "Miscord 0.11.0 on Linux"; null when it doesn't.
+String? deviceApp(DeviceInfo device) {
+  final app = [?device.appName, ?device.appVersion].join(' ');
+  if (app.isEmpty) return null;
+  return device.os == null ? app : '$app on ${device.os}';
+}
+
+/// A guess at what kind of device a session is, from what it says it runs
+/// on, whether it's woken by push, or its name.
 IconData deviceIcon(DeviceInfo device) {
-  final name = (device.displayName ?? '').toLowerCase();
+  final name = '${device.displayName ?? ''} ${device.os ?? ''} ${device.appName ?? ''}'.toLowerCase();
+  if (device.pushed) return Icons.smartphone_rounded;
   if (name.contains('android') || name.contains('ios') || name.contains('iphone') || name.contains('mobile')) {
     return Icons.smartphone_rounded;
   }
@@ -324,9 +346,13 @@ class _SessionTile extends StatelessWidget {
     this.onSignOut,
     this.onVerify,
     this.verifyLabel = 'Verify this session',
+    this.onNotifications,
   });
 
   final String verifyLabel;
+
+  /// Turns its notifications on or off.
+  final ValueChanged<bool>? onNotifications;
 
   final DeviceInfo device;
   final VoidCallback onRename;
@@ -370,6 +396,7 @@ class _SessionTile extends StatelessWidget {
                   deviceLabel(device),
                   style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
                 ),
+                if (deviceApp(device) case final app?) Text(app, style: TextStyle(color: c.textMuted, fontSize: 13)),
                 const SizedBox(height: 2),
                 Row(
                   children: [
@@ -383,6 +410,34 @@ class _SessionTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(details, style: TextStyle(color: c.textMuted, fontSize: 12)),
+                if (onNotifications case final onNotifications?)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Row(
+                      children: [
+                        Icon(
+                          device.notifications ? Icons.notifications_none_rounded : Icons.notifications_off_outlined,
+                          size: 16,
+                          color: c.textMuted,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            device.pushed ? 'Push notifications' : 'Notifications',
+                            style: TextStyle(color: c.textMuted, fontSize: 12),
+                          ),
+                        ),
+                        Transform.scale(
+                          scale: 0.8,
+                          child: Switch(
+                            value: device.notifications,
+                            onChanged: onNotifications,
+                            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 if (onVerify case final verify?)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),

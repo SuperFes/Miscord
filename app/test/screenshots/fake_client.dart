@@ -1233,9 +1233,30 @@ class FakeClient implements MiscordClient {
   Future<void> setAway({required bool away}) async => awayCalls.add(away);
 
   late List<DeviceInfo> deviceList = [
-    _device('MISCORDLAP', 'Miscord on Linux', ago: Duration.zero, current: true, verified: true),
-    _device('PHONE42', 'Element Android', ago: const Duration(hours: 3), verified: true, ip: '203.0.113.7'),
-    _device('WEBTAB', 'app.element.io: Firefox on Linux', ago: const Duration(days: 4), verified: false),
+    _device(
+      'MISCORDLAP',
+      'Miscord on Linux',
+      ago: Duration.zero,
+      current: true,
+      verified: true,
+      app: ('Miscord', '0.11.0', 'Linux'),
+    ),
+    _device(
+      'PHONE42',
+      'Element Android',
+      ago: const Duration(hours: 3),
+      verified: true,
+      ip: '203.0.113.7',
+      app: ('Element X', '25.11.0', null),
+      pushed: true,
+    ),
+    _device(
+      'WEBTAB',
+      'app.element.io: Firefox on Linux',
+      ago: const Duration(days: 4),
+      verified: false,
+      app: ('Element', '1.12.4', null),
+    ),
     _device('OLDBOT', null, ago: const Duration(days: 200)),
   ];
 
@@ -1252,6 +1273,8 @@ class FakeClient implements MiscordClient {
     bool current = false,
     bool? verified,
     String? ip,
+    (String, String, String?)? app,
+    bool pushed = false,
   }) => DeviceInfo(
     deviceId: id,
     displayName: name,
@@ -1259,7 +1282,32 @@ class FakeClient implements MiscordClient {
     lastSeenIp: ip,
     current: current,
     verified: verified,
+    appName: app?.$1,
+    appVersion: app?.$2,
+    os: app?.$3,
+    pushed: pushed,
   );
+
+  /// [d] with its notifications [on] or off.
+  static DeviceInfo _notifying(DeviceInfo d, bool on) => DeviceInfo(
+    deviceId: d.deviceId,
+    displayName: d.displayName,
+    lastSeenTs: d.lastSeenTs,
+    lastSeenIp: d.lastSeenIp,
+    current: d.current,
+    verified: d.verified,
+    appName: d.appName,
+    appVersion: d.appVersion,
+    os: d.os,
+    notifications: on,
+    pushed: d.pushed,
+  );
+
+  @override
+  Future<void> setDeviceNotifications({required String deviceId, required bool enabled}) async {
+    deviceCalls.add('notifications $deviceId ${enabled ? 'on' : 'off'}');
+    deviceList = [for (final d in deviceList) d.deviceId == deviceId ? _notifying(d, enabled) : d];
+  }
 
   @override
   Future<List<DeviceInfo>> devices() async => List.of(deviceList);
@@ -1277,6 +1325,11 @@ class FakeClient implements MiscordClient {
                 lastSeenIp: d.lastSeenIp,
                 current: d.current,
                 verified: d.verified,
+                appName: d.appName,
+                appVersion: d.appVersion,
+                os: d.os,
+                notifications: d.notifications,
+                pushed: d.pushed,
               )
             : d,
     ];

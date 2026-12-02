@@ -74,8 +74,9 @@ public_baseurl: http://localhost:8008/
 serve_client_wellknown: true
 extra_well_known_client_content:
   org.matrix.msc4143.rtc_foci: [{type: livekit, livekit_service_url: "http://localhost:8070"}]
-# Thread subscriptions (MSC4306), for followed threads.
-experimental_features: {msc4140_enabled: true, msc4306_enabled: true}
+# Thread subscriptions (MSC4306), for followed threads, and switching a
+# session's pusher off (MSC3881), for the sessions list.
+experimental_features: {msc4140_enabled: true, msc4306_enabled: true, msc3881_enabled: true}
 max_event_delay_duration: 24h
 YAML
     docker run -d --name "$NAME" -v "$NAME:/data" -p "127.0.0.1:$PORT:8008" -p 127.0.0.1:8448:8448 "$IMAGE" >/dev/null

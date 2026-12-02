@@ -8,7 +8,7 @@ import 'package:miscord/src/theme.dart';
 import 'screenshots/fake_client.dart';
 
 Future<void> _show(WidgetTester tester, Widget screen) async {
-  tester.view.physicalSize = const Size(900, 1000);
+  tester.view.physicalSize = const Size(900, 1300);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(MaterialApp(theme: buildTheme(Brightness.dark), home: screen));
@@ -94,6 +94,21 @@ void main() {
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(client.deviceCalls, hasLength(4));
+  });
+
+  testWidgets('says which app each session is, and turns its notifications off', (tester) async {
+    final client = FakeClient();
+    await _show(tester, SessionsScreen(client: client));
+    expect(find.text('Miscord 0.11.0 on Linux'), findsOneWidget);
+    expect(find.text('Element X 25.11.0'), findsOneWidget);
+    // The phone is woken by push; the rest notify while they sync.
+    expect(find.text('Push notifications'), findsOneWidget);
+
+    final phone = find.ancestor(of: find.text('Element Android'), matching: find.byType(Row)).first;
+    await tester.tap(find.descendant(of: phone, matching: find.byType(Switch)));
+    await tester.pumpAndSettle();
+    expect(client.deviceCalls, ['notifications PHONE42 off']);
+    expect(tester.widget<Switch>(find.descendant(of: phone, matching: find.byType(Switch))).value, isFalse);
   });
 
   testWidgets('signs out of the inactive sessions in one go', (tester) async {

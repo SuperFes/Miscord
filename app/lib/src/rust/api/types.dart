@@ -296,6 +296,18 @@ class DeviceInfo {
   /// Verified by the account; `None` if it has no encryption keys.
   final bool? verified;
 
+  /// The app, as it says ("Miscord", "Element"), its version and, where
+  /// Miscord says, the system it runs on.
+  final String? appName;
+  final String? appVersion;
+  final String? os;
+
+  /// It notifies: neither silenced nor its pusher switched off.
+  final bool notifications;
+
+  /// It's woken by push (a phone), not only notifying while it syncs.
+  final bool pushed;
+
   const DeviceInfo({
     required this.deviceId,
     this.displayName,
@@ -303,6 +315,11 @@ class DeviceInfo {
     this.lastSeenIp,
     required this.current,
     this.verified,
+    this.appName,
+    this.appVersion,
+    this.os,
+    this.notifications = true,
+    this.pushed = false,
   });
 
   @override
@@ -312,7 +329,12 @@ class DeviceInfo {
       lastSeenTs.hashCode ^
       lastSeenIp.hashCode ^
       current.hashCode ^
-      verified.hashCode;
+      verified.hashCode ^
+      appName.hashCode ^
+      appVersion.hashCode ^
+      os.hashCode ^
+      notifications.hashCode ^
+      pushed.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -324,7 +346,12 @@ class DeviceInfo {
           lastSeenTs == other.lastSeenTs &&
           lastSeenIp == other.lastSeenIp &&
           current == other.current &&
-          verified == other.verified;
+          verified == other.verified &&
+          appName == other.appName &&
+          appVersion == other.appVersion &&
+          os == other.os &&
+          notifications == other.notifications &&
+          pushed == other.pushed;
 }
 
 /// A page of Discover, and where the next starts.

@@ -335,7 +335,7 @@ const MAX_DECIDED: usize = 500;
 /// disturbing, or keeps it for [`Session::background_check`] when nothing
 /// listens.
 async fn deliver(state: &NotifyState, client: &Client, n: MessageNotification, live: bool) {
-    if !live || crate::presence::do_not_disturb(client).await {
+    if !live || crate::presence::do_not_disturb(client).await || crate::devices::silenced(client).await {
         return;
     }
     if state.sender.receiver_count() > 0 {
@@ -3456,6 +3456,27 @@ impl Session {
     /// The account's sessions, this one first.
     pub async fn devices(&self) -> Result<Vec<crate::devices::DeviceInfo>> {
         crate::devices::list(&self.client).await
+    }
+
+    /// Says which app and system this session is, for the account's
+    /// sessions lists (ours and Element's).
+    pub async fn announce_client(&self, version: &str, os: &str) -> Result<()> {
+        crate::devices::announce(&self.client, version, os).await
+    }
+
+    /// This session's device ID.
+    pub fn device_id(&self) -> Option<String> {
+        self.client.device_id().map(|d| d.to_string())
+    }
+
+    /// This session's notifications were turned off, here or from another.
+    pub async fn notifications_silenced(&self) -> bool {
+        crate::devices::silenced(&self.client).await
+    }
+
+    /// Turns a session's notifications on or off, ours or another's.
+    pub async fn set_device_notifications(&self, device_id: &str, on: bool) -> Result<()> {
+        crate::devices::set_notifications(&self.client, device_id, on).await
     }
 
     pub async fn rename_device(&self, device_id: &str, name: &str) -> Result<()> {

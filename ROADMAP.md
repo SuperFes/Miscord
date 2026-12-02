@@ -773,9 +773,11 @@ Element Call's in the same rooms, encryption included.
         verification, below)
   - [x] Alert when a new session signs in to your account, from the
         device-list updates sync brings
-  - [ ] Show which app and OS each session is (MSC3852 client info) and
-        whether it gets notifications (pushers per device, MSC3881), with
-        a switch to turn them off for it
+  - [x] Show which app and OS each session is (Element's per-session
+        client info in account data, which we write too; Synapse dropped
+        MSC3852's user agents) and whether it notifies, with a switch to
+        turn that off: MSC3890's silencing, heeded by the session itself,
+        and its pusher switched off where the homeserver has MSC3881
   - [x] Sign out of every inactive session in one go
 - [x] Message shields: unverified device, decryption failures explained
 - [ ] Multiple accounts

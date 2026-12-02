@@ -90,6 +90,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required bool sticker,
   });
 
+  /// Says which app and system this session is, for the account's
+  /// sessions lists (ours and Element's).
+  Future<void> announceClient({required String version, required String os});
+
   /// Lets someone who asked to join a server in, or turns them away.
   Future<void> answerJoinRequest({
     required String serverId,
@@ -567,6 +571,12 @@ abstract class MiscordClient implements RustOpaqueInterface {
   Future<void> setDefaultNotifyLevel({
     required bool direct,
     required NotifyLevel level,
+  });
+
+  /// Turns a session's notifications on or off, ours or another's.
+  Future<void> setDeviceNotifications({
+    required String deviceId,
+    required bool enabled,
   });
 
   /// Keeps our private note about someone; blank removes it.

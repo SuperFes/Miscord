@@ -451,6 +451,19 @@ impl MiscordClient {
         Ok(devices.into_iter().map(Into::into).collect())
     }
 
+    /// Says which app and system this session is, for the account's
+    /// sessions lists (ours and Element's).
+    pub async fn announce_client(&self, version: String, os: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.announce_client(&version, &os).await }).await?)
+    }
+
+    /// Turns a session's notifications on or off, ours or another's.
+    pub async fn set_device_notifications(&self, device_id: String, enabled: bool) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_device_notifications(&device_id, enabled).await }).await?)
+    }
+
     pub async fn rename_device(&self, device_id: String, name: String) -> anyhow::Result<()> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.rename_device(&device_id, &name).await }).await?)

@@ -5572,3 +5572,41 @@ async fn servers_greet_newcomers_with_a_guide() {
     assert_eq!(session.room_settings(&server_id).await.unwrap().guide, None);
     wait_for(&session, "the guide gone", |list| server(list, &server_id).is_some_and(|s| !s.has_guide)).await;
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn sessions_say_what_they_are_and_can_be_silenced() {
+    let hs = homeserver_or_skip!();
+    let user = register(&hs, "twodevices").await;
+    let laptop = start(&hs, &localpart(&user), &scratch_dir(), true).await;
+    let phone = start(&hs, &localpart(&user), &scratch_dir(), true).await;
+    let phone_id = phone.device_id().unwrap();
+    phone.announce_client("0.11.0", "Android").await.unwrap();
+    phone.set_pusher("phone-key", "http://localhost:9/_matrix/push/v1/notify", "Phone").await.unwrap();
+
+    // The laptop learns which app the phone is from account data sync brings.
+    let phone_seen = || async {
+        laptop.devices().await.unwrap().into_iter().find(|d| d.device_id == phone_id).unwrap()
+    };
+    let deadline = tokio::time::Instant::now() + WAIT;
+    let mut seen = phone_seen().await;
+    while seen.app_name.is_none() && tokio::time::Instant::now() < deadline {
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        seen = phone_seen().await;
+    }
+    assert_eq!(
+        (seen.app_name.as_deref(), seen.app_version.as_deref(), seen.os.as_deref()),
+        (Some("Miscord"), Some("0.11.0"), Some("Android"))
+    );
+    assert!(seen.pushed && seen.notifications);
+
+    // Silenced from the laptop: its pusher goes off, and the phone hears.
+    laptop.set_device_notifications(&phone_id, false).await.unwrap();
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while !phone.notifications_silenced().await && tokio::time::Instant::now() < deadline {
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    assert!(phone.notifications_silenced().await);
+    assert!(!phone_seen().await.notifications);
+    laptop.set_device_notifications(&phone_id, true).await.unwrap();
+    assert!(phone_seen().await.notifications);
+}

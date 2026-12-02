@@ -2,6 +2,13 @@
 //! last seen, whether they're verified, renaming them and signing them out.
 //! Accounts on a Matrix Authentication Service sign sessions out on the
 //! account's page instead, which the homeserver points to.
+//!
+//! Which app each session is comes from account data Element keeps per
+//! session (`io.element.matrix_client_information.<device>`), which we
+//! write too, with the system it runs on beside it. Notifications can be
+//! turned off per session: MSC3890's local notification settings, which
+//! the session itself heeds, and its pusher switched off (MSC3881) where
+//! the homeserver can, so a phone isn't woken at all.
 
 use matrix_sdk::Client;
 use matrix_sdk::authentication::AuthApi;
@@ -11,7 +18,9 @@ use matrix_sdk::ruma::api::client::discovery::get_authorization_server_metadata:
     AccountManagementActionData, DeviceDeleteData,
 };
 use matrix_sdk::ruma::api::client::uiaa::{self, AuthType, MatrixUserIdentifier, UserIdentifier};
+use matrix_sdk::ruma::events::GlobalAccountDataEventType;
 use serde::Serialize;
+use serde_json::{Value, json};
 
 use crate::session::{Error, Result};
 
@@ -29,6 +38,125 @@ pub struct DeviceInfo {
     /// `None` when it has never uploaded encryption keys, so it can't read
     /// or send encrypted messages at all.
     pub verified: Option<bool>,
+    /// The app, as it says: "Miscord", "Element".
+    pub app_name: Option<String>,
+    pub app_version: Option<String>,
+    /// The system it runs on, where Miscord says: "Linux", "Android".
+    pub os: Option<String>,
+    /// It notifies: neither silenced nor its pusher switched off.
+    pub notifications: bool,
+    /// It's woken by push (a phone), not only notifying while it syncs.
+    pub pushed: bool,
+}
+
+/// Element's account data with the app behind a session, and MSC3890's
+/// with whether it notifies, each followed by the session's ID.
+const CLIENT_INFO: &str = "io.element.matrix_client_information.";
+const LOCAL_NOTIFICATIONS: &str = "org.matrix.msc3890.local_notification_settings.";
+
+/// A pusher's fields for MSC3881, where the homeserver has them.
+const PUSHER_ENABLED: &str = "org.matrix.msc3881.enabled";
+const PUSHER_DEVICE: &str = "org.matrix.msc3881.device_id";
+
+/// Our app's name in the sessions list, as other clients show it.
+pub const APP_NAME: &str = "Miscord";
+
+async fn account_json(client: &Client, event_type: &str) -> Option<Value> {
+    let raw = client.account().account_data_raw(GlobalAccountDataEventType::from(event_type)).await.ok()??;
+    serde_json::from_str(raw.json().get()).ok()
+}
+
+/// The app behind a session, as its account data says: name, version, system.
+async fn client_info(client: &Client, device_id: &str) -> (Option<String>, Option<String>, Option<String>) {
+    let Some(info) = account_json(client, &format!("{CLIENT_INFO}{device_id}")).await else {
+        return (None, None, None);
+    };
+    let text = |key: &str| info.get(key).and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty()).map(str::to_owned);
+    (text("name"), text("version"), text("com.miscord.os"))
+}
+
+/// A session has been silenced from the sessions list (MSC3890).
+async fn device_silenced(client: &Client, device_id: &str) -> bool {
+    account_json(client, &format!("{LOCAL_NOTIFICATIONS}{device_id}"))
+        .await
+        .and_then(|v| v.get("is_silenced").and_then(Value::as_bool))
+        .unwrap_or(false)
+}
+
+/// This session has been silenced, here or from another: it shows no
+/// notifications.
+pub async fn silenced(client: &Client) -> bool {
+    match client.device_id() {
+        Some(id) => device_silenced(client, id.as_str()).await,
+        None => false,
+    }
+}
+
+/// Says which app and system this session is, for the account's sessions
+/// lists, when it doesn't say so already.
+pub async fn announce(client: &Client, version: &str, os: &str) -> Result<()> {
+    let device_id = client.device_id().ok_or(Error::NotLoggedIn)?;
+    let event_type = format!("{CLIENT_INFO}{device_id}");
+    let info = json!({ "name": APP_NAME, "version": version, "com.miscord.os": os });
+    if account_json(client, &event_type).await.as_ref() == Some(&info) {
+        return Ok(());
+    }
+    let raw = matrix_sdk::ruma::serde::Raw::new(&info)?.cast_unchecked();
+    client.account().set_account_data_raw(GlobalAccountDataEventType::from(event_type), raw).await?;
+    Ok(())
+}
+
+/// The account's pushers as the homeserver has them, with any fields it
+/// adds (MSC3881's), which ruma's types leave out.
+async fn pushers(client: &Client) -> Result<Vec<Value>> {
+    let response = authed(client, matrix_sdk::reqwest::Method::GET, "pushers", None).await?;
+    Ok(response.get("pushers").and_then(Value::as_array).cloned().unwrap_or_default())
+}
+
+/// A client-server API request as raw JSON, for fields ruma doesn't know.
+async fn authed(
+    client: &Client,
+    method: matrix_sdk::reqwest::Method,
+    path: &str,
+    body: Option<&Value>,
+) -> Result<Value> {
+    let token = client.access_token().ok_or(Error::NotLoggedIn)?;
+    let url = client
+        .homeserver()
+        .join(&format!("_matrix/client/v3/{path}"))
+        .map_err(|e| Error::Devices(e.to_string()))?;
+    let mut request = matrix_sdk::reqwest::Client::new().request(method, url).bearer_auth(token);
+    if let Some(body) = body {
+        request = request.header("Content-Type", "application/json").body(serde_json::to_vec(body)?);
+    }
+    let response = request.send().await.map_err(|e| Error::Devices(e.to_string()))?;
+    let status = response.status();
+    let bytes = response.bytes().await.map_err(|e| Error::Devices(e.to_string()))?;
+    let json: Value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+    if !status.is_success() {
+        let why = json.get("error").and_then(Value::as_str).unwrap_or(status.as_str()).to_owned();
+        return Err(Error::Devices(why));
+    }
+    Ok(json)
+}
+
+/// Turns a session's notifications on or off: it's silenced (MSC3890, which
+/// Miscord and Element heed), and its pusher switched off too where the
+/// homeserver can (MSC3881), so a phone isn't even woken.
+pub async fn set_notifications(client: &Client, device_id: &str, on: bool) -> Result<()> {
+    let raw = matrix_sdk::ruma::serde::Raw::new(&json!({ "is_silenced": !on }))?.cast_unchecked();
+    client
+        .account()
+        .set_account_data_raw(GlobalAccountDataEventType::from(format!("{LOCAL_NOTIFICATIONS}{device_id}")), raw)
+        .await?;
+    for mut pusher in pushers(client).await? {
+        if pusher.get(PUSHER_DEVICE).and_then(Value::as_str) != Some(device_id) || pusher.get(PUSHER_ENABLED).is_none() {
+            continue;
+        }
+        pusher[PUSHER_ENABLED] = on.into();
+        authed(client, matrix_sdk::reqwest::Method::POST, "pushers/set", Some(&pusher)).await?;
+    }
+    Ok(())
 }
 
 /// The account's sessions: this one first, then the most recently seen.
@@ -38,6 +166,14 @@ pub async fn list(client: &Client) -> Result<Vec<DeviceInfo>> {
     let user_id = client.user_id().ok_or(Error::NotLoggedIn)?;
     let current = client.device_id().map(|id| id.to_owned());
     let keys = client.encryption().get_user_devices(user_id).await.ok();
+    // Each session's pushers, and whether any of them is on.
+    let mut pushed = std::collections::HashMap::<String, bool>::new();
+    for p in pushers(client).await.unwrap_or_default() {
+        if let Some(device) = p.get(PUSHER_DEVICE).and_then(Value::as_str) {
+            let on = p.get(PUSHER_ENABLED).and_then(Value::as_bool).unwrap_or(true);
+            *pushed.entry(device.to_owned()).or_default() |= on;
+        }
+    }
     let mut devices: Vec<DeviceInfo> = response
         .devices
         .into_iter()
@@ -56,9 +192,18 @@ pub async fn list(client: &Client) -> Result<Vec<DeviceInfo>> {
                 display_name: d.display_name.filter(|n| !n.trim().is_empty()),
                 last_seen_ts: d.last_seen_ts.map(|t| t.get().into()),
                 last_seen_ip: d.last_seen_ip,
+                app_name: None,
+                app_version: None,
+                os: None,
+                notifications: true,
+                pushed: pushed.contains_key(d.device_id.as_str()),
             })
         })
         .collect();
+    for d in &mut devices {
+        (d.app_name, d.app_version, d.os) = client_info(client, &d.device_id).await;
+        d.notifications = !device_silenced(client, &d.device_id).await && pushed.get(&d.device_id) != Some(&false);
+    }
     devices.sort_by(|a, b| b.current.cmp(&a.current).then(b.last_seen_ts.cmp(&a.last_seen_ts)));
     Ok(devices)
 }

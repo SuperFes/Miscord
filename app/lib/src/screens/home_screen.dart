@@ -364,6 +364,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _presence.addListener(_showTray);
     Tray.instance?.onBusy = (busy) => _presence.setStatus(busy ? PresenceStatus.busy : PresenceStatus.online);
     _showWhatsNew();
+    _announce();
     if (UpdateCheck.supported) {
       _checkForUpdates();
       // Open for days, it still hears of one; the check itself is daily.
@@ -1294,6 +1295,17 @@ class _HomeScreenState extends State<HomeScreen> {
     });
     _notified.remove(room.roomId);
     _notifier?.clear(room.roomId);
+  }
+
+  /// Tells the account's sessions lists (ours on other devices, and
+  /// Element's) which app and system this session is.
+  Future<void> _announce() async {
+    try {
+      final version = await AppVersion.current();
+      await widget.client.announceClient(version: version.version, os: version.platform.split(' ').first);
+    } catch (e) {
+      debugPrint('announce client: $e');
+    }
   }
 
   /// Remembers [id] as the latest place visited.
