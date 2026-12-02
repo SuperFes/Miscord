@@ -49,6 +49,21 @@ android {
         }
     }
 
+    // Native libraries compressed in the APK: the Rust core shrinks to about
+    // a third, for a much smaller download; Android unpacks them on install.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
+    // No dependency list in the APK's signing block: it's encrypted with
+    // Google's key, for the Play Store, which Miscord isn't on.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName(if (keystore != null) "release" else "debug")
