@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/clock.dart';
 import 'package:miscord/src/notifications.dart';
 import 'package:miscord/src/rust/api/timeline_types.dart';
 import 'package:miscord/src/rust/api/timeline.dart';
@@ -100,6 +101,30 @@ Future<ValueChanged<NotificationTarget>> _home(
 }
 
 void main() {
+  test('a notification goes once its room is seen unread and read again, not while the list catches up', () {
+    var now = DateTime(2026, 12, 2, 12);
+    final previous = clock;
+    clock = () => now;
+    addTearDown(() => clock = previous);
+    final shown = ShownNotifications()..shown('!a');
+    expect(shown.read({}), isEmpty, reason: 'the list hasn\'t caught up on the message yet');
+    expect(shown.read({'!a'}), isEmpty);
+    expect(shown.read({}), ['!a'], reason: 'read since, here or elsewhere');
+    expect(shown.isEmpty, isTrue);
+
+    shown.shown('!b');
+    now = now.add(const Duration(minutes: 1));
+    expect(shown.read({}), isEmpty);
+    now = now.add(ShownNotifications.grace);
+    expect(shown.read({}), ['!b'], reason: 'never seen unread: read too quickly to see');
+
+    shown
+      ..shown('!c')
+      ..read({'!c'})
+      ..shown('!c');
+    expect(shown.read({}), isEmpty, reason: 'a new message starts over');
+  });
+
   test('a payload carries the room, message and thread', () {
     expect(decodeTarget(encodeTarget(_n(event: r'$e', thread: r'$t'))), (
       room: '!miscord',

@@ -349,3 +349,39 @@ const _Channel _invites = (
   description: 'Invitations to servers, channels and conversations',
   importance: Importance.defaultImportance,
 );
+
+/// The rooms whose notifications are showing, and when each may go: once its
+/// room has been seen unread and is read again (here or on another device).
+/// The server list can catch up on a message after its notification is out,
+/// so a room still read when it's notified isn't taken as read since; one
+/// that's never seen unread goes after [grace], as read too quickly to see.
+class ShownNotifications {
+  static const grace = Duration(minutes: 2);
+
+  final _shown = <String, ({DateTime at, bool seenUnread})>{};
+
+  bool get isEmpty => _shown.isEmpty;
+
+  bool contains(String room) => _shown.containsKey(room);
+
+  /// [room]'s notification is out, or has a new message.
+  void shown(String room) => _shown[room] = (at: clock(), seenUnread: false);
+
+  /// Cleared some other way, such as the room being opened.
+  void gone(String room) => _shown.remove(room);
+
+  /// The rooms whose notifications to clear, given the rooms [unread] now.
+  List<String> read(Set<String> unread) {
+    final now = clock();
+    final done = <String>[];
+    for (final MapEntry(key: room, value: shown) in _shown.entries.toList()) {
+      if (unread.contains(room)) {
+        if (!shown.seenUnread) _shown[room] = (at: shown.at, seenUnread: true);
+      } else if (shown.seenUnread || now.difference(shown.at) >= grace) {
+        _shown.remove(room);
+        done.add(room);
+      }
+    }
+    return done;
+  }
+}

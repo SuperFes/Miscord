@@ -184,7 +184,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Notifier? _notifier;
 
   /// Rooms with a notification showing, to clear once they're read.
-  final _notified = <String>{};
+  final _notified = ShownNotifications();
 
   /// Whether Miscord is in front: focused on desktop, open on a phone.
   bool _foreground = true;
@@ -618,7 +618,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _notifier = notifier;
     _notificationSub = widget.client.watchNotifications().listen(_onNotification);
     // Shown by a background check while the app was closed.
-    _notified.addAll(await notifier.showing());
+    (await notifier.showing()).forEach(_notified.shown);
     _launchTarget = await notifier.launchTarget();
     _openLaunchRoom();
     _clearReadNotifications();
@@ -648,7 +648,7 @@ class _HomeScreenState extends State<HomeScreen> {
         avatar = await _media.loader.thumbnail(mxc, 96);
       } catch (_) {}
     }
-    _notified.add(n.roomId);
+    _notified.shown(n.roomId);
     await notifier.show(n, _placeOf(n.roomId), avatar: avatar);
   }
 
@@ -674,9 +674,10 @@ class _HomeScreenState extends State<HomeScreen> {
           if (_hasNotifications(ch.unread)) ch.roomId,
       for (final r in [...list.directMessages, ...list.orphans])
         if (_hasNotifications(r.unread)) r.roomId,
+      // An invite's stays until it's answered.
+      for (final i in list.invites) i.roomId,
     };
-    for (final room in _notified.difference(unread).toList()) {
-      _notified.remove(room);
+    for (final room in _notified.read(unread)) {
       notifier.clear(room);
     }
   }
@@ -727,7 +728,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _room = null;
       _mobileChat = true;
     });
-    _notified.remove(invite.roomId);
+    _notified.gone(invite.roomId);
     _notifier?.clear(invite.roomId);
   }
 
@@ -1333,7 +1334,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _inviteId = null;
       _mobileChat = true;
     });
-    _notified.remove(room.roomId);
+    _notified.gone(room.roomId);
     _notifier?.clear(room.roomId);
   }
 
