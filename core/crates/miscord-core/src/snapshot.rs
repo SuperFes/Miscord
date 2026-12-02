@@ -261,15 +261,17 @@ async fn last_message(room: &Room) -> Option<LastMessage> {
     }
     let me = room.own_user_id().to_owned();
     let (sender, body, timestamp) = match room.latest_event() {
-        LatestEventValue::Remote(event) => {
-            let event: AnySyncTimelineEvent = event.raw().deserialize().ok()?;
-            let body = crate::notifications::body(&event)?;
+        LatestEventValue::Remote(remote) => {
+            let event: AnySyncTimelineEvent = remote.raw().deserialize().ok()?;
+            let body = crate::notifications::raw_body(remote.raw(), &event)?;
             (event.sender().to_owned(), body, event.origin_server_ts().0.into())
         }
         LatestEventValue::LocalIsSending(local)
         | LatestEventValue::LocalCannotBeSent(local)
         | LatestEventValue::LocalHasBeenSent { value: local, .. } => {
-            let body = crate::notifications::content_body(&local.content.deserialize().ok()?)?;
+            let raw = local.content.raw().0;
+            let body = crate::notifications::gif_body(raw.deserialize_as().ok())
+                .or_else(|| crate::notifications::content_body(&local.content.deserialize().ok()?))?;
             (me.clone(), body, local.timestamp.0.into())
         }
         _ => return None,

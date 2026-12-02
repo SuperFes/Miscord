@@ -321,6 +321,7 @@ pub async fn describe_event(
     highlight: bool,
 ) -> Option<MessageNotification> {
     let mut event = raw.deserialize().ok()?;
+    let mut raw = raw.clone();
     let mut highlight = highlight;
     if Some(event.sender()) == client.user_id() {
         return None;
@@ -328,7 +329,7 @@ pub async fn describe_event(
     // The push rules only saw it encrypted: they're asked again, so a
     // mention in it counts and a muted word stays quiet.
     if is_encrypted(&event)
-        && let Some((decrypted, actions)) = decrypted(room, raw).await
+        && let Some((decrypted, actions)) = decrypted(room, &raw).await
         && let Ok(readable) = decrypted.deserialize()
     {
         if let Some(actions) = actions {
@@ -338,8 +339,9 @@ pub async fn describe_event(
             highlight |= actions.iter().any(|a| a.is_highlight());
         }
         event = readable;
+        raw = decrypted;
     }
-    let body = body(&event)?;
+    let body = raw_body(&raw, &event)?;
     let mut n = notification_for(
         room,
         event.sender(),
@@ -399,7 +401,7 @@ async fn decrypted(
 /// A message as a search result shows it: ours too, and all of its text.
 pub async fn describe_message(room: &Room, raw: &Raw<AnySyncTimelineEvent>) -> Option<MessageNotification> {
     let event = raw.deserialize().ok()?;
-    let body = body(&event)?;
+    let body = raw_body(raw, &event)?;
     let mut n = notification_for(
         room,
         event.sender(),
@@ -550,6 +552,18 @@ pub(crate) fn body(event: &AnySyncTimelineEvent) -> Option<Body> {
     })
 }
 
+/// A GIF from the search: its body is only a link, so it's described by
+/// its title instead.
+pub(crate) fn gif_body(content: Option<serde_json::Value>) -> Option<Body> {
+    crate::gifs::ExternalGif::of(&content?).map(|gif| Body::Plain(gif.summary()))
+}
+
+/// [`body`], for an event whose raw JSON is at hand, which a GIF's details
+/// are only in.
+pub(crate) fn raw_body(raw: &Raw<AnySyncTimelineEvent>, event: &AnySyncTimelineEvent) -> Option<Body> {
+    gif_body(raw.get_field("content").ok().flatten()).or_else(|| body(event))
+}
+
 /// The same for a message we're still sending.
 pub(crate) fn content_body(content: &AnyMessageLikeEventContent) -> Option<Body> {
     match content {
@@ -588,6 +602,29 @@ mod tests {
         assert_eq!(strip_reply_fallback("> <@a:b> hi\n> there\n\nsure"), "sure");
         assert_eq!(strip_reply_fallback("plain > text"), "plain > text");
         assert_eq!(strip_reply_fallback("> quote only"), "");
+    }
+
+    #[test]
+    fn a_gif_is_described_by_its_title_not_its_link() {
+        let link = "https://static.klipy.com/ii/abc/md.gif";
+        let event = |extra: serde_json::Value| {
+            let mut content = serde_json::json!({ "msgtype": "m.text", "body": link });
+            content.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+            Raw::<AnySyncTimelineEvent>::from_json_string(
+                serde_json::json!({
+                    "type": "m.room.message", "event_id": "$a", "sender": "@kai:example.org",
+                    "origin_server_ts": 1, "content": content,
+                })
+                .to_string(),
+            )
+            .unwrap()
+        };
+        let gif = event(serde_json::json!({ crate::gifs::FIELD: {
+            "url": "https://static.klipy.com/ii/abc/md.webp", "width": 200, "height": 100, "title": "Wave",
+        }}));
+        let render = |raw: &Raw<AnySyncTimelineEvent>| raw_body(raw, &raw.deserialize().unwrap()).unwrap().render("Kai");
+        assert_eq!(render(&gif), "Wave (GIF)");
+        assert_eq!(render(&event(serde_json::json!({}))), link, "a plain link stays a link");
     }
 
     #[test]

@@ -313,7 +313,8 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
         its key, terms and whether it allows uploading copies) and GIPHY
         (production keys need approval and payment, and its search is
         weaker). Maybe a choice in Settings → Privacy
-  - [ ] "Sent a GIF" in notifications and the channel list, not the link
+  - [x] A GIF is its title in notifications, search and the DM list
+        ("Wave (GIF)", or "Sent a GIF"), not the link
 - [~] **Searchable emoji picker** with names, skin tones and recently used
       (names and search are in `emoji.dart`; the picker doesn't use them yet)
 - [x] **Swipe gestures on phones**, Discord-style: swipe right in a

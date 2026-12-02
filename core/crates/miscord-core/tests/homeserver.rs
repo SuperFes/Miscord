@@ -5336,4 +5336,7 @@ async fn gifs_go_as_links_and_show_as_gifs() {
     assert_eq!(content["body"], gif.link);
     assert_eq!(content["com.beeper.linkpreviews"], serde_json::json!([]));
     assert_eq!(content["com.miscord.gif"]["url"], gif.url);
+    // Notifications and search say what it is, not the link.
+    let described = miscord_core::notifications::describe_message(&room, &raw).await.unwrap();
+    assert_eq!(described.body, "Hello (GIF)");
 }
