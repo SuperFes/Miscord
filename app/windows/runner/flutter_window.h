@@ -2,9 +2,13 @@
 #define RUNNER_FLUTTER_WINDOW_H_
 
 #include <flutter/dart_project.h>
+#include <flutter/encodable_value.h>
 #include <flutter/flutter_view_controller.h>
+#include <flutter/method_channel.h>
 
 #include <memory>
+
+#include "tray_icon.h"
 
 #include "win32_window.h"
 
@@ -28,6 +32,21 @@ class FlutterWindow : public Win32Window {
 
   // The Flutter instance hosted by this window.
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
+
+  // "miscord/window", as on Linux: show, hide, visible, quit,
+  // setCloseToTray, startedHidden and setTitle.
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> window_channel_;
+  std::unique_ptr<TrayIcon> tray_;
+
+  // Closing the window hides it, while the tray has Miscord.
+  bool close_to_tray_ = false;
+
+  // Launched with --hidden (at login): the window stays hidden until Dart
+  // shows it, which it does when there's no tray to bring it back from.
+  bool start_hidden_ = false;
+
+  // Shows the window, raised.
+  void ShowWindowRaised();
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_

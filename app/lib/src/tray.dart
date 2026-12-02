@@ -51,6 +51,33 @@ Future<List<TrayPixmap>> trayPixmaps(Uint8List png, {required bool dot}) async {
   final source = (await codec.getNextFrame()).image;
   final out = <TrayPixmap>[];
   for (final size in traySizes) {
+    final rgba = await _trayRgba(source, size, dot: dot);
+    final argb = Uint8List(rgba.length);
+    for (var i = 0; i < rgba.length; i += 4) {
+      argb[i] = rgba[i + 3];
+      argb[i + 1] = rgba[i];
+      argb[i + 2] = rgba[i + 1];
+      argb[i + 3] = rgba[i + 2];
+    }
+    out.add((width: size, height: size, argb: argb));
+  }
+  source.dispose();
+  return out;
+}
+
+/// [png] at [size], RGBA, with the dot when `dot`: the Windows tray's icon.
+Future<Uint8List> trayRgba(Uint8List png, int size, {required bool dot}) async {
+  final codec = await ui.instantiateImageCodec(png);
+  final source = (await codec.getNextFrame()).image;
+  try {
+    return await _trayRgba(source, size, dot: dot);
+  } finally {
+    source.dispose();
+  }
+}
+
+Future<Uint8List> _trayRgba(ui.Image source, int size, {required bool dot}) async {
+  {
     final s = size.toDouble();
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
@@ -73,17 +100,8 @@ Future<List<TrayPixmap>> trayPixmaps(Uint8List png, {required bool dot}) async {
     final image = await recorder.endRecording().toImage(size, size);
     final rgba = (await image.toByteData(format: ui.ImageByteFormat.rawStraightRgba))!.buffer.asUint8List();
     image.dispose();
-    final argb = Uint8List(rgba.length);
-    for (var i = 0; i < rgba.length; i += 4) {
-      argb[i] = rgba[i + 3];
-      argb[i + 1] = rgba[i];
-      argb[i + 2] = rgba[i + 1];
-      argb[i + 3] = rgba[i + 2];
-    }
-    out.add((width: size, height: size, argb: argb));
+    return rgba;
   }
-  source.dispose();
-  return out;
 }
 
 /// What the tray shows and offers.
@@ -109,13 +127,115 @@ class TrayState {
   };
 }
 
+/// Miscord's icon in a tray, wherever it is.
+abstract interface class TrayItem {
+  /// Shown in a tray.
+  ValueListenable<bool> get live;
+
+  Future<void> start();
+
+  /// Shows `state`.
+  Future<void> show(TrayState state);
+
+  /// Draws the icon again: the panel went light or dark.
+  Future<void> redraw();
+}
+
+/// Miscord in Windows' notification area: the runner's icon and menu
+/// (windows/runner/tray_icon.cpp), told what to show over "miscord/tray".
+class WindowsTray implements TrayItem {
+  WindowsTray({
+    required this.icon,
+    required this.onBusy,
+    this.onMute,
+    this.onDeafen,
+    this.channel = const MethodChannel('miscord/tray'),
+  });
+
+  /// The icon's pixels at a size, for a dot or none.
+  final Future<Uint8List?> Function(int size, {required bool dot}) icon;
+  final void Function(bool busy) onBusy;
+  final void Function(bool muted)? onMute;
+  final void Function(bool deafened)? onDeafen;
+
+  /// The runner's side; a test's own in tests.
+  final MethodChannel channel;
+
+  /// Drawn big enough for a taskbar at 200%; Windows scales it down.
+  static const size = 32;
+
+  @override
+  final ValueNotifier<bool> live = ValueNotifier(false);
+
+  TrayState _state = const TrayState();
+  Uint8List? _pixels;
+  bool? _dotShown;
+
+  @override
+  Future<void> start() async {
+    channel.setMethodCallHandler((call) async {
+      if (call.method != 'menu') return;
+      final args = (call.arguments as Map).cast<String, Object?>();
+      final on = args['on'] == true;
+      switch (args['item']) {
+        case 'busy':
+          onBusy(on);
+        case 'mute':
+          onMute?.call(on);
+        case 'deafen':
+          onDeafen?.call(on);
+      }
+    });
+    await _send();
+  }
+
+  Future<void> _send() async {
+    final dot = _state.count > 0;
+    if (dot != _dotShown || _pixels == null) {
+      _pixels = await icon(size, dot: dot);
+      _dotShown = dot;
+    }
+    final pixels = _pixels;
+    if (pixels == null) return;
+    final tip = _state.tooltip;
+    try {
+      final shown = await channel.invokeMethod<bool>('show', {
+        'rgba': pixels,
+        'size': size,
+        'tooltip': tip.isEmpty ? 'Miscord' : 'Miscord: $tip',
+        'busy': _state.busy,
+        'muted': _state.muted,
+        'deafened': _state.deafened,
+      });
+      live.value = shown ?? false;
+    } on MissingPluginException {
+      live.value = false;
+    } on PlatformException catch (e) {
+      debugPrint('system tray: $e');
+      live.value = false;
+    }
+  }
+
+  @override
+  Future<void> show(TrayState state) async {
+    _state = state;
+    await _send();
+  }
+
+  @override
+  Future<void> redraw() async {
+    _dotShown = null;
+    await _send();
+  }
+}
+
 /// Miscord in the system tray, as a [StatusNotifierItem]: Plasma, most
 /// other panels, and GNOME with the AppIndicator extension show them. It
 /// says what wants us, and its menu opens Miscord, sets Do Not Disturb,
 /// mutes and deafens in a call, or quits. [live] says whether a tray is showing it.
 ///
 /// [StatusNotifierItem]: https://www.freedesktop.org/wiki/Specifications/StatusNotifierItem/
-class StatusNotifierTray {
+class StatusNotifierTray implements TrayItem {
   StatusNotifierTray({
     required this.bus,
     required this.icon,
@@ -152,7 +272,8 @@ class StatusNotifierTray {
   StreamSubscription<DBusNameOwnerChangedEvent>? _owners;
 
   /// Shown in a tray.
-  final live = ValueNotifier(false);
+  @override
+  final ValueNotifier<bool> live = ValueNotifier(false);
 
   TrayState _state = const TrayState();
   TrayState get state => _state;
@@ -162,6 +283,7 @@ class StatusNotifierTray {
   /// The token the host gave for the next activation (Wayland).
   String? _token;
 
+  @override
   Future<void> start() async {
     await _setIcon();
     await bus.registerObject(_item);
@@ -204,7 +326,7 @@ class StatusNotifierTray {
     _pixmaps = await icon(dot: dot);
   }
 
-  /// Shows `state`.
+  @override
   Future<void> show(TrayState state) async {
     final before = _state;
     _state = state;
@@ -218,7 +340,7 @@ class StatusNotifierTray {
     }
   }
 
-  /// Draws the icon again: the panel went light or dark.
+  @override
   Future<void> redraw() async {
     _dotShown = null;
     await _setIcon();
@@ -425,16 +547,27 @@ class _Menu extends DBusObject {
       DBusGetAllPropertiesResponse(interface == _interface ? _properties : {});
 }
 
-/// Starting Miscord at login: an XDG autostart entry, in
-/// `~/.config/autostart`, launching it `--hidden` when it should start in
-/// the tray.
+/// Runs a program and gives back what it did; a test's own in tests.
+typedef RunProcess = Future<ProcessResult> Function(String program, List<String> arguments);
+
+/// Starting Miscord at login, launching it `--hidden` when it should start
+/// in the tray: on Linux an XDG autostart entry, in `~/.config/autostart`;
+/// on Windows a value under the user's Run key, as Discord's.
 class Autostart {
-  Autostart({Map<String, String>? environment, String? executable})
+  Autostart({Map<String, String>? environment, String? executable, bool? windows, RunProcess? run})
     : _env = environment ?? Platform.environment,
-      _executable = executable ?? Platform.resolvedExecutable;
+      _executable = executable ?? Platform.resolvedExecutable,
+      _windows = windows ?? Platform.isWindows,
+      _run = run ?? Process.run;
 
   final Map<String, String> _env;
   final String _executable;
+  final bool _windows;
+  final RunProcess _run;
+
+  /// The Run key and the value that's ours in it.
+  static const runKey = r'HKCU\Software\Microsoft\Windows\CurrentVersion\Run';
+  static const runValue = 'Miscord';
 
   /// Marks the entry as ours.
   static const marker = 'X-Miscord-Autostart';
@@ -444,6 +577,12 @@ class Autostart {
 
   /// Whether it starts at login, and hidden.
   Future<({bool atLogin, bool hidden})> read() async {
+    if (_windows) {
+      final found = await _run('reg', ['query', runKey, '/v', runValue]);
+      if (found.exitCode != 0) return (atLogin: false, hidden: false);
+      final line = '${found.stdout}'.split('\n').firstWhere((l) => l.contains(runValue), orElse: () => '');
+      return (atLogin: line.isNotEmpty, hidden: line.contains(' --hidden'));
+    }
     if (!await file.exists()) return (atLogin: false, hidden: false);
     final text = await file.readAsString();
     final exec = text.split('\n').firstWhere((l) => l.startsWith('Exec='), orElse: () => '');
@@ -452,6 +591,7 @@ class Autostart {
   }
 
   Future<void> write({required bool atLogin, required bool hidden}) async {
+    if (_windows) return _writeWindows(atLogin: atLogin, hidden: hidden);
     if (!atLogin) {
       if (await file.exists()) await file.delete();
       return;
@@ -470,6 +610,17 @@ class Autostart {
       'X-GNOME-Autostart-enabled=true\n'
       '$marker=true\n',
     );
+  }
+
+  Future<void> _writeWindows({required bool atLogin, required bool hidden}) async {
+    if (!atLogin) {
+      // Gone already is as good.
+      await _run('reg', ['delete', runKey, '/v', runValue, '/f']);
+      return;
+    }
+    final command = '"$_executable"${hidden ? ' --hidden' : ''}';
+    final done = await _run('reg', ['add', runKey, '/v', runValue, '/t', 'REG_SZ', '/d', command, '/f']);
+    if (done.exitCode != 0) throw ProcessException('reg', const [], '${done.stderr}'.trim(), done.exitCode);
   }
 }
 
@@ -495,14 +646,14 @@ Future<void> setCloseToTray(bool on) async {
   }
 }
 
-/// Miscord's tray on Linux, for the app to tell what to show, and the
-/// window the tray hides and shows. None elsewhere, or until started.
+/// Miscord's tray on Linux and Windows, for the app to tell what to show,
+/// and the window the tray hides and shows. None elsewhere, or until started.
 class Tray with WidgetsBindingObserver {
   Tray._(this._item);
 
   static Tray? instance;
 
-  final StatusNotifierTray _item;
+  final TrayItem _item;
 
   /// Shown in a tray.
   ValueListenable<bool> get live => _item.live;
@@ -517,6 +668,7 @@ class Tray with WidgetsBindingObserver {
   /// Starts the tray, and shows the window where Miscord started hidden
   /// with no tray to come back from.
   static Future<void> start() async {
+    if (Platform.isWindows) return _startWindows();
     if (!Platform.isLinux) return;
     await loadTraySettings();
     DBusClient bus;
@@ -550,6 +702,32 @@ class Tray with WidgetsBindingObserver {
     await tray._apply();
   }
 
+  static Future<void> _startWindows() async {
+    await loadTraySettings();
+    late final Tray tray;
+    final item = WindowsTray(
+      icon: (size, {required dot}) async {
+        final file = _iconFile();
+        try {
+          return await trayRgba(await file.readAsBytes(), size, dot: dot);
+        } catch (e) {
+          debugPrint('tray icon: $e');
+          return null;
+        }
+      },
+      onBusy: (busy) => tray.onBusy?.call(busy),
+      onMute: (muted) => tray.onMute?.call(muted),
+      onDeafen: (deafened) => tray.onDeafen?.call(deafened),
+    );
+    tray = Tray._(item);
+    instance = tray;
+    WidgetsBinding.instance.addObserver(tray);
+    item.live.addListener(tray._apply);
+    closeToTray.addListener(tray._apply);
+    await item.start();
+    await tray._apply();
+  }
+
   /// Hidden only while a tray can bring it back.
   Future<void> _apply() async {
     final live = _item.live.value;
@@ -557,11 +735,15 @@ class Tray with WidgetsBindingObserver {
     if (!live && await AppWindow.startedHidden()) await AppWindow.show();
   }
 
-  static Future<List<TrayPixmap>> _icon({required bool dot}) async {
-    // White on a dark panel, black on a light one.
+  /// White on a dark panel, black on a light one.
+  static File _iconFile() {
     final dark = WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark;
     final dir = File(Platform.resolvedExecutable).parent.path;
-    final file = File('$dir/data/icons/${dark ? 'task-dark' : 'task-light'}.png');
+    return File('$dir/data/icons/${dark ? 'task-dark' : 'task-light'}.png');
+  }
+
+  static Future<List<TrayPixmap>> _icon({required bool dot}) async {
+    final file = _iconFile();
     try {
       return await trayPixmaps(await file.readAsBytes(), dot: dot);
     } catch (e) {

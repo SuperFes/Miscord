@@ -151,7 +151,7 @@ class SettingsScreen extends StatelessWidget {
             onTap: () =>
                 Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => VoiceSettingsScreen(voice: voice))),
           ),
-        if (Platform.isLinux)
+        if (Platform.isLinux || Platform.isWindows)
           _LinkTile(
             icon: Icons.power_settings_new_rounded,
             title: 'Startup & tray',

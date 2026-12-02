@@ -402,4 +402,87 @@ void main() {
       expect(find.textContaining('no system tray'), findsNothing);
     });
   });
+
+  group('Windows', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    const channel = MethodChannel('miscord/tray');
+
+    test('the tray sends its icon, tooltip and menu state, and hears the menu', () async {
+      final sent = <Map<Object?, Object?>>[];
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'show') sent.add(call.arguments as Map<Object?, Object?>);
+        return true;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final dots = <bool>[];
+      final told = <String>[];
+      final tray = WindowsTray(
+        icon: (size, {required dot}) async {
+          dots.add(dot);
+          return Uint8List(size * size * 4);
+        },
+        onBusy: (on) => told.add('busy $on'),
+        onMute: (on) => told.add('mute $on'),
+        onDeafen: (on) => told.add('deafen $on'),
+      );
+      await tray.start();
+      expect(tray.live.value, isTrue);
+      expect(sent.single['tooltip'], 'Miscord');
+      expect(sent.single['size'], WindowsTray.size);
+      expect((sent.single['rgba'] as Uint8List).length, WindowsTray.size * WindowsTray.size * 4);
+
+      await tray.show(const TrayState(count: 2, busy: false, muted: true, deafened: false));
+      expect(sent.last['tooltip'], 'Miscord: 2 unread mentions or messages');
+      expect((sent.last['busy'], sent.last['muted'], sent.last['deafened']), (false, true, false));
+      expect(dots, [false, true], reason: 'drawn again only when the dot comes or goes');
+      await tray.show(const TrayState(count: 3, busy: true));
+      expect(dots, [false, true]);
+      expect(sent.last['muted'], isNull, reason: 'out of a call, not offered');
+
+      Future<void> choose(String item, bool on) => messenger.handlePlatformMessage(
+        channel.name,
+        const StandardMethodCodec().encodeMethodCall(MethodCall('menu', {'item': item, 'on': on})),
+        (_) {},
+      );
+      await choose('busy', false);
+      await choose('mute', false);
+      await choose('deafen', true);
+      expect(told, ['busy false', 'mute false', 'deafen true']);
+    });
+
+    test('starting at login is a value under the Run key, launched hidden when asked', () async {
+      final ran = <List<String>>[];
+      String? value;
+      Future<ProcessResult> reg(String program, List<String> args) async {
+        expect(program, 'reg');
+        ran.add(args);
+        switch (args.first) {
+          case 'add':
+            value = args[args.indexOf('/d') + 1];
+          case 'delete':
+            value = null;
+          case 'query':
+            return ProcessResult(
+              0,
+              value == null ? 1 : 0,
+              value == null ? '' : '\r\n${Autostart.runKey}\r\n    Miscord    REG_SZ    $value\r\n',
+              '',
+            );
+        }
+        return ProcessResult(0, 0, '', '');
+      }
+
+      final autostart = Autostart(windows: true, executable: r'C:\Miscord\miscord.exe', run: reg);
+      expect(await autostart.read(), (atLogin: false, hidden: false));
+      await autostart.write(atLogin: true, hidden: true);
+      expect(value, r'"C:\Miscord\miscord.exe" --hidden');
+      expect(ran.last.take(4), ['add', Autostart.runKey, '/v', 'Miscord']);
+      expect(await autostart.read(), (atLogin: true, hidden: true));
+      await autostart.write(atLogin: true, hidden: false);
+      expect(await autostart.read(), (atLogin: true, hidden: false));
+      await autostart.write(atLogin: false, hidden: false);
+      expect(await autostart.read(), (atLogin: false, hidden: false));
+    });
+  });
 }

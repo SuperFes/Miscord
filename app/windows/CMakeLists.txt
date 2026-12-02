@@ -106,3 +106,9 @@ install(DIRECTORY "${PROJECT_BUILD_DIR}/${FLUTTER_ASSET_DIR_NAME}"
 install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
   CONFIGURATIONS Profile;Release
   COMPONENT Runtime)
+
+# Black and white icons for the notification area, on light and dark
+# taskbars, as Linux installs them for its tray.
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../../assets/desktop/task-light.png"
+  "${CMAKE_CURRENT_SOURCE_DIR}/../../assets/desktop/task-dark.png"
+  DESTINATION "${INSTALL_BUNDLE_DATA_DIR}/icons" COMPONENT Runtime)

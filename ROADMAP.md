@@ -861,7 +861,13 @@ Element Call's in the same rooms, encryption included.
   - [ ] Tried on a real panel: Plasma, GNOME's extension, waybar
   - [x] Mute and deafen in the tray's menu during a call, as Discord's
         (not yet tried on a real panel)
-  - [ ] Tray and startup on Windows and macOS (Flatpak needs the
+  - [x] Tray and startup on Windows: the notification area's icon (a dot
+        when something wants you, redrawn after Explorer restarts), its
+        menu (Open, Do Not Disturb, Mute and Deafen in a call, Quit),
+        closing to it, and starting at login, hidden if asked (the Run
+        key, as Discord's)
+    - [ ] Tried on a real Windows
+  - [ ] Tray and startup on macOS (and Flatpak, which needs the
         Background portal for autostart)
   - [x] Deep links: `matrix:` links open in Miscord on Linux (the desktop
         file's scheme handler; a second launch hands its link to the

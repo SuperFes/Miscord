@@ -1,6 +1,11 @@
 #include "flutter_window.h"
 
+#include <flutter/standard_method_codec.h>
+
 #include <optional>
+#include <string>
+
+#include "utils.h"
 
 #include "flutter/generated_plugin_registrant.h"
 #include "video_texture.h"
@@ -29,8 +34,60 @@ bool FlutterWindow::OnCreate() {
   VideoTexturesRegister(flutter_controller_->engine());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
+  for (const std::string& arg : GetCommandLineArguments()) {
+    if (arg == "--hidden") start_hidden_ = true;
+  }
+  HWND window = GetHandle();
+  tray_ = std::make_unique<TrayIcon>(
+      flutter_controller_->engine(), window, [this]() { ShowWindowRaised(); },
+      [window]() { DestroyWindow(window); });
+  window_channel_ =
+      std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+          flutter_controller_->engine()->messenger(), "miscord/window",
+          &flutter::StandardMethodCodec::GetInstance());
+  window_channel_->SetMethodCallHandler(
+      [this, window](
+          const flutter::MethodCall<flutter::EncodableValue>& call,
+          std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>>
+              result) {
+        const std::string& name = call.method_name();
+        const flutter::EncodableValue* args = call.arguments();
+        if (name == "show") {
+          ShowWindowRaised();
+          result->Success();
+        } else if (name == "hide") {
+          ::ShowWindow(window, SW_HIDE);
+          result->Success();
+        } else if (name == "visible") {
+          result->Success(flutter::EncodableValue(IsWindowVisible(window) != FALSE));
+        } else if (name == "quit") {
+          result->Success();
+          DestroyWindow(window);
+        } else if (name == "setCloseToTray" && args != nullptr &&
+                   std::holds_alternative<bool>(*args)) {
+          close_to_tray_ = std::get<bool>(*args);
+          result->Success();
+        } else if (name == "startedHidden") {
+          result->Success(flutter::EncodableValue(start_hidden_));
+        } else if (name == "setTitle" && args != nullptr &&
+                   std::holds_alternative<std::string>(*args)) {
+          const std::string& title = std::get<std::string>(*args);
+          int length = MultiByteToWideChar(CP_UTF8, 0, title.data(),
+                                           static_cast<int>(title.size()),
+                                           nullptr, 0);
+          std::wstring wide(length, L'\0');
+          MultiByteToWideChar(CP_UTF8, 0, title.data(),
+                              static_cast<int>(title.size()), wide.data(),
+                              length);
+          SetWindowTextW(window, wide.c_str());
+          result->Success();
+        } else {
+          result->NotImplemented();
+        }
+      });
+
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
-    this->Show();
+    if (!start_hidden_) this->Show();
   });
 
   // Flutter can complete the first frame before the "show window" callback is
@@ -41,7 +98,17 @@ bool FlutterWindow::OnCreate() {
   return true;
 }
 
+void FlutterWindow::ShowWindowRaised() {
+  start_hidden_ = false;
+  HWND window = GetHandle();
+  ::ShowWindow(window, IsIconic(window) ? SW_RESTORE : SW_SHOW);
+  SetForegroundWindow(window);
+}
+
 void FlutterWindow::OnDestroy() {
+  // Before the engine: the tray's channel goes with it.
+  tray_ = nullptr;
+  window_channel_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
@@ -61,6 +128,18 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
     if (result) {
       return *result;
     }
+  }
+
+  if (tray_) {
+    if (std::optional<LRESULT> handled =
+            tray_->HandleMessage(message, wparam, lparam)) {
+      return *handled;
+    }
+  }
+  // Closing the window while the tray has Miscord only hides it.
+  if (message == WM_CLOSE && close_to_tray_) {
+    ::ShowWindow(hwnd, SW_HIDE);
+    return 0;
   }
 
   switch (message) {
