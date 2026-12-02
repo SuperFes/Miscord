@@ -13458,8 +13458,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Server dco_decode_server(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 16)
-      throw Exception('unexpected arr length: expect 16 but see ${arr.length}');
+    if (arr.length != 17)
+      throw Exception('unexpected arr length: expect 17 but see ${arr.length}');
     return Server(
       spaceId: dco_decode_String(arr[0]),
       name: dco_decode_opt_String(arr[1]),
@@ -13477,6 +13477,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       welcomeChannel: dco_decode_opt_String(arr[13]),
       tagline: dco_decode_opt_String(arr[14]),
       hasGuide: dco_decode_bool(arr[15]),
+      memberCount: dco_decode_u_32(arr[16]),
     );
   }
 
@@ -17067,6 +17068,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_welcomeChannel = sse_decode_opt_String(deserializer);
     var var_tagline = sse_decode_opt_String(deserializer);
     var var_hasGuide = sse_decode_bool(deserializer);
+    var var_memberCount = sse_decode_u_32(deserializer);
     return Server(
       spaceId: var_spaceId,
       name: var_name,
@@ -17084,6 +17086,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       welcomeChannel: var_welcomeChannel,
       tagline: var_tagline,
       hasGuide: var_hasGuide,
+      memberCount: var_memberCount,
     );
   }
 
@@ -20541,6 +20544,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_String(self.welcomeChannel, serializer);
     sse_encode_opt_String(self.tagline, serializer);
     sse_encode_bool(self.hasGuide, serializer);
+    sse_encode_u_32(self.memberCount, serializer);
   }
 
   @protected

@@ -17430,6 +17430,7 @@ impl SseDecode for crate::api::types::Server {
         let mut var_welcomeChannel = <Option<String>>::sse_decode(deserializer);
         let mut var_tagline = <Option<String>>::sse_decode(deserializer);
         let mut var_hasGuide = <bool>::sse_decode(deserializer);
+        let mut var_memberCount = <u32>::sse_decode(deserializer);
         return crate::api::types::Server {
             space_id: var_spaceId,
             name: var_name,
@@ -17447,6 +17448,7 @@ impl SseDecode for crate::api::types::Server {
             welcome_channel: var_welcomeChannel,
             tagline: var_tagline,
             has_guide: var_hasGuide,
+            member_count: var_memberCount,
         };
     }
 }
@@ -21498,6 +21500,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::Server {
             self.welcome_channel.into_into_dart().into_dart(),
             self.tagline.into_into_dart().into_dart(),
             self.has_guide.into_into_dart().into_dart(),
+            self.member_count.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -24777,6 +24780,7 @@ impl SseEncode for crate::api::types::Server {
         <Option<String>>::sse_encode(self.welcome_channel, serializer);
         <Option<String>>::sse_encode(self.tagline, serializer);
         <bool>::sse_encode(self.has_guide, serializer);
+        <u32>::sse_encode(self.member_count, serializer);
     }
 }
 

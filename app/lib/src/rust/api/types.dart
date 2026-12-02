@@ -1489,6 +1489,9 @@ class Server {
   /// It has a server guide for newcomers.
   final bool hasGuide;
 
+  /// People in it.
+  final int memberCount;
+
   const Server({
     required this.spaceId,
     this.name,
@@ -1506,6 +1509,7 @@ class Server {
     this.welcomeChannel,
     this.tagline,
     this.hasGuide = false,
+    this.memberCount = 0,
   });
 
   @override
@@ -1525,7 +1529,8 @@ class Server {
       accentColor.hashCode ^
       welcomeChannel.hashCode ^
       tagline.hashCode ^
-      hasGuide.hashCode;
+      hasGuide.hashCode ^
+      memberCount.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1547,7 +1552,8 @@ class Server {
           accentColor == other.accentColor &&
           welcomeChannel == other.welcomeChannel &&
           tagline == other.tagline &&
-          hasGuide == other.hasGuide;
+          hasGuide == other.hasGuide &&
+          memberCount == other.memberCount;
 }
 
 /// Who can join a new server.

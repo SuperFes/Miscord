@@ -6,6 +6,7 @@ import '../rust/api/types.dart';
 import '../theme.dart';
 import '../timeline/room_view.dart' show RoomHeader;
 import '../widgets/avatar.dart';
+import '../widgets/server_counts.dart';
 
 /// Discord's Server Guide: what a server shows newcomers first, its splash
 /// (or banner) behind its name and tagline, a welcome, its rules, and the
@@ -99,6 +100,11 @@ class _ServerGuideViewState extends State<ServerGuideView> {
                     look: look,
                     onOpenChannel: widget.onOpenChannel,
                     onEdit: widget.onEdit == null ? null : _edit,
+                    counts: ServerCounts(
+                      client: widget.client,
+                      server: widget.server,
+                      color: Colors.white.withValues(alpha: 0.85),
+                    ),
                   ),
           ),
         ],
@@ -108,7 +114,9 @@ class _ServerGuideViewState extends State<ServerGuideView> {
 }
 
 class _GuideBody extends StatelessWidget {
-  const _GuideBody({required this.server, required this.look, required this.onOpenChannel, this.onEdit});
+  const _GuideBody({required this.server, required this.look, required this.onOpenChannel, this.onEdit, this.counts});
+
+  final Widget? counts;
 
   final Server server;
   final ServerLook look;
@@ -137,6 +145,7 @@ class _GuideBody extends StatelessWidget {
           splashUrl: look.splashUrl ?? look.bannerUrl,
           accent: parseHexColor(look.accentColor),
           tagline: look.tagline,
+          counts: counts,
         ),
         Center(
           child: ConstrainedBox(
@@ -249,6 +258,7 @@ class GuideSplash extends StatelessWidget {
     this.splashUrl,
     this.accent,
     this.tagline,
+    this.counts,
     this.height = 220,
   });
 
@@ -258,6 +268,9 @@ class GuideSplash extends StatelessWidget {
   final String? splashUrl;
   final Color? accent;
   final String? tagline;
+
+  /// Under the tagline: who's online and how many are in it.
+  final Widget? counts;
   final double height;
 
   @override
@@ -322,6 +335,7 @@ class GuideSplash extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 14),
                         ),
+                      if (counts case final counts?) Padding(padding: const EdgeInsets.only(top: 6), child: counts),
                     ],
                   ),
                 ),

@@ -5559,7 +5559,10 @@ async fn servers_greet_newcomers_with_a_guide() {
     // A newcomer sees it all once in.
     let link = session.server_invite_link(&server_id).await.unwrap().unwrap();
     second.join_server(&link, &[]).await.unwrap();
-    wait_for(&second, "the server's guide", |list| server(list, &server_id).is_some_and(|s| s.has_guide)).await;
+    wait_for(&second, "the server's guide, with both of us in", |list| {
+        server(list, &server_id).is_some_and(|s| s.has_guide && s.member_count == 2)
+    })
+    .await;
     let look = second.server_look(&server_id).await;
     assert_eq!(look.guide.and_then(|g| g.welcome).as_deref(), Some("Welcome in!"));
     assert_eq!(look.tagline.as_deref(), Some("Plants and the people who love them"));

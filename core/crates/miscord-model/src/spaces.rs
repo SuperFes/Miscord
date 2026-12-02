@@ -200,6 +200,9 @@ pub struct Server {
     /// It has a server guide for newcomers.
     #[serde(default)]
     pub has_guide: bool,
+    /// People in it.
+    #[serde(default)]
+    pub member_count: u64,
     /// Where the user put it in their server list; see [`SPACE_ORDER_EVENT`].
     #[serde(default)]
     pub order: Option<String>,
@@ -386,6 +389,7 @@ impl<'a> Index<'a> {
             welcome_channel: None,
             tagline: None,
             has_guide: false,
+            member_count: space.member_count,
             order: space.space_order.clone(),
         }
     }

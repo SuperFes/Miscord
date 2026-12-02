@@ -11,6 +11,7 @@ import '../followed_threads.dart';
 import '../server_folders.dart';
 import '../shortcuts.dart';
 import 'server_guide.dart';
+import '../widgets/server_counts.dart';
 import '../updates.dart';
 import '../whats_new.dart';
 import '../background.dart';
@@ -2106,6 +2107,7 @@ class _HomeScreenState extends State<HomeScreen> {
         selected: activity || mentions || guide ? null : _room?.roomId,
         guideSelected: guide,
         onGuide: () => _openRoom(_OpenRoom.guide(server.spaceId)),
+        counts: ServerCounts(client: widget.client, server: server, fontSize: 11),
         onSelect: _openChannel,
         activitySelected: activity,
         mentionsSelected: mentions,

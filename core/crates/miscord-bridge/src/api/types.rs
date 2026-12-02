@@ -219,6 +219,9 @@ pub struct Server {
     /// It has a server guide for newcomers.
     #[frb(default = false)]
     pub has_guide: bool,
+    /// People in it.
+    #[frb(default = 0)]
+    pub member_count: u32,
 }
 
 /// The newest message in a DM.
@@ -395,6 +398,7 @@ impl From<spaces::Server> for Server {
             welcome_channel: s.welcome_channel,
             tagline: s.tagline,
             has_guide: s.has_guide,
+            member_count: s.member_count.try_into().unwrap_or(u32::MAX),
         }
     }
 }

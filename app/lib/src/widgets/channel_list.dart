@@ -29,6 +29,7 @@ class ChannelList extends StatefulWidget {
     this.onMentions,
     this.guideSelected = false,
     this.onGuide,
+    this.counts,
     this.onSearch,
     this.notify,
     this.onEmoji,
@@ -57,6 +58,9 @@ class ChannelList extends StatefulWidget {
   final bool activitySelected;
   final VoidCallback onActivity;
   final bool mentionsSelected;
+
+  /// Under the server's name: who's online and how many are in it.
+  final Widget? counts;
 
   /// Opens the server's guide; no row without it, or when it has none.
   final VoidCallback? onGuide;
@@ -155,6 +159,7 @@ class _ChannelListState extends State<ChannelList> {
       children: [
         ServerHeader(
           server: s,
+          subtitle: widget.counts,
           onActivity: widget.onActivity,
           notify: widget.notify,
           onEmoji: widget.onEmoji,
@@ -662,9 +667,12 @@ bool isUnread(bool joined, Unread unread, NotifyLevel notify) =>
 
 /// The bar at the top of the sidebar. Pass [menu] to make it a dropdown.
 class SidebarHeader extends StatelessWidget {
-  const SidebarHeader({super.key, required this.title, this.menu, this.badge = 0});
+  const SidebarHeader({super.key, required this.title, this.subtitle, this.menu, this.badge = 0});
 
   final String title;
+
+  /// A small line under the title.
+  final Widget? subtitle;
   final List<Widget>? menu;
 
   /// Something in the menu waiting for us, such as requests to join.
@@ -688,11 +696,19 @@ class SidebarHeader extends StatelessWidget {
           child: Row(
             children: [
               Expanded(
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: 15),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: 15),
+                    ),
+                    if (subtitle case final subtitle?)
+                      FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: subtitle),
+                  ],
                 ),
               ),
               if (badge > 0) ...[MentionBadge(count: badge), const SizedBox(width: 6)],
@@ -727,10 +743,14 @@ class ServerHeader extends StatelessWidget {
     this.onEmoji,
     this.actions,
     this.onArrange,
+    this.subtitle,
   });
 
   final Server server;
   final VoidCallback onActivity;
+
+  /// Under the name: who's online and how many are in it.
+  final Widget? subtitle;
   final ServerActions? actions;
 
   /// Starts arranging channels by dragging, on a phone.
@@ -756,6 +776,7 @@ class ServerHeader extends StatelessWidget {
     final actions = this.actions;
     return SidebarHeader(
       title: server.name ?? server.spaceId,
+      subtitle: subtitle,
       badge: actions?.joinRequests != null && server.canInvite ? server.joinRequests : 0,
       menu: [
         if (actions != null && server.canInvite)

@@ -52,6 +52,7 @@ final sampleServers = ServerList(
       bannerUrl: 'mxc://example.org/landscape',
       accentColor: '#f47b67',
       welcomeChannel: '!welcome',
+      memberCount: 8,
       channels: [
         _ch('!welcome', 'welcome', topic: 'Start here: rules, roles and how the bridges work'),
         _ch('!announcements', 'announcements'),

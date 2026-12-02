@@ -289,7 +289,10 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
         every device (kept in `com.miscord.presence`); shown to others as
         MSC3026 busy where the homeserver accepts it, online elsewhere
   - [x] Idle after ten minutes without input, not just when hidden
-  - [ ] Online count in the server header and invite splash
+  - [x] Online count in the server header and on its guide, of the members
+        presence is followed for (150 at most), beside how many it has;
+        invites and links show the member count only, as Matrix tells
+        nobody outside a room who in it is online
   - [x] Clear the custom status after a chosen time, as Discord does
         (`com.miscord.expires_ts` beside MSC4426's fields; hidden once past,
         and deleted from the profile by our own client)
