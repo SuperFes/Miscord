@@ -580,7 +580,7 @@ class EmojiGlyph extends LeafRenderObjectWidget {
   static TextPainter _layout(String emoji, double size) => _cache[(emoji, size)] ??= TextPainter(
     text: TextSpan(
       text: emoji,
-      style: TextStyle(fontSize: size, height: 1.2, fontFamilyFallback: const ['Noto Color Emoji']),
+      style: TextStyle(fontSize: size, height: 1.2, fontFamilyFallback: emojiFonts),
     ),
     textDirection: TextDirection.ltr,
   )..layout();

@@ -224,7 +224,12 @@ mod desktop {
             .name("screen".into())
             .spawn(move || {
                 // On Wayland anything, through the portal; on X11 and Windows a screen.
-                let (mut capturer, source) = match capturer(DesktopCaptureSourceType::Generic) {
+                #[cfg(any(target_os = "macos", target_os = "linux"))]
+                let generic = capturer(DesktopCaptureSourceType::Generic);
+                // Windows has no portal: only screens and windows.
+                #[cfg(not(any(target_os = "macos", target_os = "linux")))]
+                let generic = None;
+                let (mut capturer, source) = match generic {
                     Some(capturer) => (capturer, None),
                     None => match capturer(DesktopCaptureSourceType::Screen) {
                         Some(capturer) => {

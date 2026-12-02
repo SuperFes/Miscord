@@ -9,6 +9,7 @@ import 'src/appearance.dart';
 import 'src/appearance_sync.dart';
 import 'src/desktop_theme.dart';
 import 'src/dirs.dart';
+import 'src/emoji_font.dart';
 import 'src/background.dart';
 import 'src/last_place.dart';
 import 'src/media.dart';
@@ -44,6 +45,7 @@ Future<void> main(List<String> args) async {
   registerLicenses();
   unawaited(clearMediaFiles());
   unawaited(loadSpelling());
+  unawaited(loadAndroidEmojiFont());
   unawaited(loadGifSettings());
   unawaited(loadCodeCardSettings());
   unawaited(loadOpenFolders());

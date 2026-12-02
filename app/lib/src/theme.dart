@@ -415,6 +415,11 @@ extension MiscordTheme on BuildContext {
   MiscordShapes get shapes => Theme.of(this).extension<MiscordShapes>() ?? const MiscordShapes(ShapeStyle.rounded);
 }
 
+/// The colour emoji fonts, Linux's and Android's, Windows' and Apple's:
+/// named, or Windows draws some emoji (❤️) from a plain symbol font, in one
+/// colour.
+const emojiFonts = ['Noto Color Emoji', 'Segoe UI Emoji', 'Apple Color Emoji'];
+
 ThemeData buildTheme(Brightness brightness, {ShapeStyle shape = ShapeStyle.rounded, MiscordColors? colors}) {
   final shapes = MiscordShapes(shape);
   final c = colors ?? (brightness == Brightness.dark ? MiscordColors.dark : MiscordColors.light);
@@ -429,6 +434,7 @@ ThemeData buildTheme(Brightness brightness, {ShapeStyle shape = ShapeStyle.round
   );
   return ThemeData(
     fontFamily: 'Inter',
+    fontFamilyFallback: emojiFonts,
     colorScheme: scheme,
     scaffoldBackgroundColor: c.chat,
     extensions: [c, shapes],
