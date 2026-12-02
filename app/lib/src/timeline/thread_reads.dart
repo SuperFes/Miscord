@@ -20,20 +20,30 @@ const ThreadNews _nothing = (unread: false, mentions: 0);
 /// With no receipt at all, nothing shows: better quiet than every old
 /// thread lit up. Mentions come from the inbox, the channel's only.
 class ThreadReads extends ChangeNotifier {
-  ThreadReads({required this.readAt, required this.me, Future<List<Mention>> Function()? mentions}) {
+  ThreadReads({required this.readAt, required this.me, this.mentions}) {
+    reload();
+  }
+
+  /// Reads the channel's receipt and the mentions again, as when the
+  /// channel's opened, and each thread's receipt as it's next asked about.
+  void reload() {
     Future.sync(() => readAt(null)).then((at) {
       if (_disposed) return;
       _channel = at?.toInt();
       notifyListeners();
     }, onError: (Object e) => debugPrint('thread reads: $e'));
-    if (mentions != null) {
+    if (mentions case final mentions?) {
       Future.sync(mentions).then((all) {
         if (_disposed) return;
         _mentions = all;
         notifyListeners();
       }, onError: (Object e) => debugPrint('thread mentions: $e'));
     }
+    _asked.clear();
   }
+
+  /// The mentions in the channel, from the inbox.
+  final Future<List<Mention>> Function()? mentions;
 
   /// When we last read the channel (no root) or one thread, in milliseconds.
   final Future<BigInt?> Function(String? thread) readAt;
@@ -43,13 +53,16 @@ class ThreadReads extends ChangeNotifier {
 
   int? _channel;
   final _threads = <String, int?>{};
+
+  /// Threads whose receipt has been asked for since the last [reload].
+  final _asked = <String>{};
   List<Mention> _mentions = const [];
   bool _disposed = false;
 
   /// What `root`'s thread has unread, its newest reply being `latest`.
   ThreadNews of(String root, ThreadEvent? latest) {
-    if (!_threads.containsKey(root)) {
-      _threads[root] = null;
+    if (_asked.add(root)) {
+      _threads.putIfAbsent(root, () => null);
       Future.sync(() => readAt(root)).then((at) {
         if (_disposed || at == null) return;
         final ms = at.toInt();

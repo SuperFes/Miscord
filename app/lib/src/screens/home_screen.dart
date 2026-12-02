@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../about.dart' show AppVersion;
 import '../appearance_sync.dart' show ClientAccountSettings;
+import '../followed_threads.dart';
 import '../server_folders.dart';
 import '../updates.dart';
 import '../whats_new.dart';
@@ -275,6 +276,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// Servers grouped on the rail, as the account keeps them.
   ServerFolders? _folders;
+
+  /// The threads we follow, listed under their channels.
+  FollowedThreads? _followed;
+
+  /// A thread to open in the room already open, from the channel list.
+  final _threadRequests = ValueNotifier<ThreadRequest?>(null);
   static final _noFolders = ValueNotifier(const <ServerFolder>[]);
 
   @override
@@ -286,6 +293,11 @@ class _HomeScreenState extends State<HomeScreen> {
       _folders = ServerFolders(ClientAccountSettings(widget.client, ServerFolders.kind));
     } catch (e) {
       debugPrint('server folders: $e');
+    }
+    try {
+      _followed = FollowedThreads(widget.client, ClientAccountSettings(widget.client, FollowedThreads.kind));
+    } catch (e) {
+      debugPrint('followed threads: $e');
     }
     try {
       _superSub = widget.client.watchSuperReactions().listen(_supers.add);
@@ -820,6 +832,8 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     _folders?.dispose();
+    _followed?.dispose();
+    _threadRequests.dispose();
     _stopIncoming?.call();
     _placeGiveUp?.cancel();
     if (_positionsTimer != null) _savePositionsNow();
@@ -942,6 +956,16 @@ class _HomeScreenState extends State<HomeScreen> {
     } else {
       _openRoomById(t.room);
     }
+  }
+
+  /// A followed thread from the channel list, beside its channel.
+  void _openFollowedThread(String roomId, String rootId, String title) {
+    if (_room?.roomId == roomId) {
+      setState(() => _mobileChat = true);
+    } else {
+      _openRoomById(roomId);
+    }
+    _threadRequests.value = ThreadRequest(roomId, rootId, title);
   }
 
   /// Opens a room and shows a message in it: in its thread if it's in one.
@@ -1711,6 +1735,8 @@ class _HomeScreenState extends State<HomeScreen> {
                               onOpenServer: _openServer,
                               onAuditLog: _auditLog,
                               onBack: back,
+                              followed: _followed,
+                              threadRequests: _threadRequests,
                             );
 
                       final inChat = mobile && _mobileChat && (room != null || invite != null);
@@ -1886,6 +1912,8 @@ class _HomeScreenState extends State<HomeScreen> {
         onEmoji: () => _manageEmoji(ServerEmoji(server.spaceId, server.name ?? 'Server')),
         actions: _serverActions,
         flair: parseHexColor(_card?.accentColor),
+        followed: _followed,
+        onOpenThread: (channel, rootId, title) => _openFollowedThread(channel.roomId, rootId, title),
         onActivity: () => _openRoom(
           _OpenRoom(
             roomId: server.spaceId,
@@ -1935,9 +1963,13 @@ class _Conversation extends StatelessWidget {
     this.onAuditLog,
     this.packsVersion = 0,
     this.membersVersion = 0,
+    this.followed,
+    this.threadRequests,
   });
 
   final MiscordClient client;
+  final FollowedThreads? followed;
+  final ValueListenable<ThreadRequest?>? threadRequests;
   final Listenable? membersSwipe;
   final ValueChanged<String>? onOpenServer;
   final ValueChanged<String>? onAuditLog;
@@ -1991,6 +2023,8 @@ class _Conversation extends StatelessWidget {
       group: room.group,
       openThread: room.thread,
       reveal: room.reveal,
+      followed: followed,
+      threadRequests: threadRequests,
       onOpenMessage: onOpenMessage,
       membersSwipe: membersSwipe,
       onOpenServer: onOpenServer,

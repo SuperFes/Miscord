@@ -6,7 +6,9 @@
 //! Where the homeserver has [MSC4306] thread subscriptions they're kept
 //! there, and its push rules apply them to its counts and pushes
 //! (matrix-sdk subscribes us when we reply or are mentioned). Elsewhere
-//! they're kept in our account data ([`FOLLOWS`]). Either way Miscord
+//! they're kept in our account data ([`FOLLOWS`]), and there too where
+//! the server has them, as the list of them to show beside their channels
+//! (the server can't be asked for its list). Either way Miscord
 //! applies them to its own notifications: matrix-sdk works out what
 //! notifies during sync without them.
 //!
@@ -23,7 +25,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::session::Result;
 
-/// Account data holding the threads we follow, where the server can't.
+/// Account data listing the threads we follow.
 pub const FOLLOWS: &str = "com.miscord.thread_follows";
 
 /// `{"rooms": {"!room": ["$root", ...]}}`.
@@ -103,10 +105,14 @@ impl ThreadFollows {
                 true => room.subscribe_thread(root.to_owned(), None).await?,
                 false => room.unsubscribe_thread(root.to_owned()).await?,
             }
-            return Ok(());
         }
+        self.list(&client, room, root, follow).await
+    }
+
+    /// Lists `root`'s thread among those we follow, or takes it out.
+    async fn list(&self, client: &Client, room: &Room, root: &EventId, follow: bool) -> Result<()> {
         let _one = self.changing.lock().await;
-        let mut stored = self.stored(&client).await;
+        let mut stored = self.stored(client).await;
         let roots = stored.rooms.entry(room.room_id().to_string()).or_default();
         let changed = match follow {
             true => roots.insert(root.to_string()),
@@ -116,13 +122,18 @@ impl ThreadFollows {
             return Ok(());
         }
         stored.rooms.retain(|_, roots| !roots.is_empty());
-        self.store(&client, &stored).await
+        self.store(client, &stored).await
     }
 
     /// We've replied or been mentioned in `root`'s thread: we follow it
-    /// now. The server's subscriptions see to that themselves.
+    /// now. The server's subscriptions see to that themselves; it's only
+    /// listed.
     pub async fn joined(&self, room: &Room, root: &EventId) -> Result<()> {
-        if self.on_server(&room.client()).await || self.following(room, root).await? {
+        let client = room.client();
+        if self.on_server(&client).await {
+            return self.list(&client, room, root, true).await;
+        }
+        if self.following(room, root).await? {
             return Ok(());
         }
         self.set_following(room, root, true).await

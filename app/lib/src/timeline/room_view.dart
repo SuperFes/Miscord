@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 
+import '../followed_threads.dart';
 import '../links.dart';
 import '../media.dart';
 import '../presence.dart';
@@ -56,6 +58,8 @@ class RoomView extends StatefulWidget {
     this.group = false,
     this.openThread,
     this.reveal,
+    this.followed,
+    this.threadRequests,
     this.onOpenMessage,
     this.membersSwipe,
     this.onOpenServer,
@@ -98,6 +102,13 @@ class RoomView extends StatefulWidget {
 
   /// A thread (its root's ID) to open once the room is showing.
   final String? openThread;
+
+  /// The threads we follow: following one here lists it in the channel
+  /// list, and the channel's thread reads are shared with it.
+  final FollowedThreads? followed;
+
+  /// Threads to open, from the channel list: those for this room open here.
+  final ValueListenable<ThreadRequest?>? threadRequests;
 
   /// A message to scroll to: in [openThread] when there is one, else in the channel.
   final Reveal? reveal;
@@ -189,8 +200,21 @@ class _RoomViewState extends State<RoomView> {
     super.initState();
     _reveal = _channelReveal;
     widget.membersSwipe?.addListener(_swipedForMembers);
+    widget.threadRequests?.addListener(_threadRequested);
     _open();
     _showRequestedThread();
+    _threadRequested();
+  }
+
+  /// Opens a requested thread for this room after the next layout, which
+  /// decides whether it goes beside the channel or on a page of its own.
+  void _threadRequested() {
+    final request = widget.threadRequests?.value;
+    if (request == null || request.handled || request.roomId != widget.roomId) return;
+    request.handled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && request.roomId == widget.roomId) _openThread(request.rootId, request.title);
+    });
   }
 
   @override
@@ -213,6 +237,11 @@ class _RoomViewState extends State<RoomView> {
       if (old.membersVersion != widget.membersVersion) _loadMembers(widget.roomId);
     }
     if (moved || old.openThread != widget.openThread) _showRequestedThread();
+    if (old.threadRequests != widget.threadRequests) {
+      old.threadRequests?.removeListener(_threadRequested);
+      widget.threadRequests?.addListener(_threadRequested);
+    }
+    if (moved) _threadRequested();
   }
 
   /// Opens [RoomView.openThread] after the next layout, which decides
@@ -229,9 +258,10 @@ class _RoomViewState extends State<RoomView> {
   void dispose() {
     _presence?.unfollow(this);
     widget.membersSwipe?.removeListener(_swipedForMembers);
+    widget.threadRequests?.removeListener(_threadRequested);
     _pinsSub?.cancel();
     _controller?.dispose();
-    _threadReads?.close();
+    if (widget.followed == null) _threadReads?.close();
     super.dispose();
   }
 
@@ -247,15 +277,20 @@ class _RoomViewState extends State<RoomView> {
       _pinsOpen = false;
       _packs = const [];
     });
-    _threadReads?.close();
-    _threadReads = ThreadReads(
-      readAt: (thread) => widget.client.readAt(roomId: roomId, thread: thread),
-      me: widget.client.userId(),
-      mentions: () async => [
-        for (final m in await widget.client.mentions())
-          if (m.message.roomId == roomId) m,
-      ],
-    );
+    if (widget.followed case final followed?) {
+      // Shared with the channel list, read again as the channel opens.
+      _threadReads = followed.readsFor(roomId)..reload();
+    } else {
+      _threadReads?.close();
+      _threadReads = ThreadReads(
+        readAt: (thread) => widget.client.readAt(roomId: roomId, thread: thread),
+        me: widget.client.userId(),
+        mentions: () async => [
+          for (final m in await widget.client.mentions())
+            if (m.message.roomId == roomId) m,
+        ],
+      );
+    }
     _watchPins(roomId);
     _loadMembers(roomId);
     _loadPacks(roomId);
@@ -678,6 +713,7 @@ class _RoomViewState extends State<RoomView> {
     pins: _pinActions,
     deleteOthers: _canDeleteOthers,
     reads: _threadReads,
+    followed: widget.followed,
   );
 
   Widget _threadList({required VoidCallback onClose, required void Function(String rootId, String title) onOpen}) =>

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../clock.dart';
+import '../followed_threads.dart';
 import '../links.dart';
 import '../rust/api/client.dart';
 import '../rust/api/timeline.dart';
@@ -247,11 +248,16 @@ class ThreadPanel extends StatefulWidget {
     this.pins,
     this.deleteOthers = false,
     this.reads,
+    this.followed,
   });
 
   final MiscordClient client;
   final String roomId;
   final String rootId;
+
+  /// The threads we follow, kept for the channel list; else following goes
+  /// straight to [client].
+  final FollowedThreads? followed;
 
   /// The channel's thread reads, told when this one's been read.
   final ThreadReads? reads;
@@ -343,6 +349,7 @@ class _ThreadPanelState extends State<ThreadPanel> {
           ..onRead = (() => widget.reads?.read(rootId))
           // Replying follows a thread.
           ..onSent = () {
+            widget.followed?.replied(widget.roomId, rootId);
             if (mounted && widget.rootId == rootId) setState(() => _following = true);
           },
       );
@@ -355,7 +362,11 @@ class _ThreadPanelState extends State<ThreadPanel> {
     final rootId = widget.rootId;
     setState(() => _following = follow);
     try {
-      await widget.client.setThreadFollowing(roomId: widget.roomId, root: rootId, follow: follow);
+      if (widget.followed case final followed?) {
+        await followed.setFollowing(widget.roomId, rootId, follow);
+      } else {
+        await widget.client.setThreadFollowing(roomId: widget.roomId, root: rootId, follow: follow);
+      }
     } catch (e) {
       if (!mounted || widget.rootId != rootId) return;
       setState(() => _following = !follow);
@@ -586,7 +597,7 @@ class _ThreadListPanelState extends State<ThreadListPanel> {
                 item: item,
                 news: widget.reads?.of(item.root.eventId, item.latest),
                 memberOf: widget.memberOf,
-                onTap: () => widget.onOpen(item.root.eventId, _title(item.root.body)),
+                onTap: () => widget.onOpen(item.root.eventId, threadTitleOf(item.root.body)),
               );
             },
           ),
@@ -606,7 +617,7 @@ class _ThreadListPanelState extends State<ThreadListPanel> {
   }
 }
 
-String _title(String body) {
+String threadTitleOf(String body) {
   final line = body.replaceAll('\n', ' ').trim();
   return line.isEmpty ? 'Thread' : line;
 }
@@ -646,7 +657,7 @@ class _ThreadRow extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        _title(root.body),
+                        threadTitleOf(root.body),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(

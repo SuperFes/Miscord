@@ -582,6 +582,11 @@ async fn followed_threads_notify() {
         send("unfollowed", Some(&root), false).await;
         send("followed by replying", Some(&other), false).await;
         assert_eq!(until("followed by replying").await, ["followed by replying"], "on the server: {on_server}");
+
+        // Listed in account data either way, for the channel list.
+        let (listed, _) = session.account_settings(miscord_core::thread_follows::FOLLOWS).await;
+        let listed: serde_json::Value = serde_json::from_str(&listed.expect("no list")).unwrap();
+        assert_eq!(listed["rooms"][shared.as_str()], serde_json::json!([other.as_str()]), "on the server: {on_server}");
     }
 }
 

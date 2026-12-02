@@ -1,3 +1,4 @@
+import 'dart:convert';
 // Renders whole screens with sample data to PNGs under goldens/, so the
 // look can be checked without a homeserver. Regenerate after UI changes:
 //
@@ -59,6 +60,7 @@ import 'package:miscord/src/server_folders.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/themes.dart';
 import 'package:miscord/src/timeline/search.dart';
+import 'package:miscord/src/followed_threads.dart';
 import 'package:miscord/src/widgets/channel_list.dart';
 import 'package:miscord/src/widgets/new_message_dialog.dart';
 import 'package:miscord/src/widgets/roles.dart';
@@ -995,6 +997,28 @@ void main() {
       client: client,
       then: (t) => t.tap(find.byTooltip('Threads')),
     );
+  });
+
+  testWidgets('desktop: followed threads under their channel, one opened from there', (tester) async {
+    // Both followed; Lena's has a reply we haven't read.
+    final client = FakeClient()
+      ..readAts['!miscord'] = sampleThreads.first.latest!.timestampMs.toInt() - 60000
+      ..accountSettings[FollowedThreads.kind] = jsonEncode({
+        'rooms': {
+          '!miscord': [r'$lena-icon', r'$release'],
+        },
+      });
+    await _render(
+      tester,
+      const Size(1440, 900),
+      'followed_threads.png',
+      client: client,
+      then: (t) async {
+        expect(find.byType(FollowedThreadRow), findsNWidgets(2));
+        await t.tap(find.descendant(of: find.byType(FollowedThreadRow), matching: find.textContaining('Release')));
+      },
+    );
+    expect(find.byType(ThreadPanel), findsOneWidget);
   });
 
   testWidgets('desktop: pinned messages', (tester) async {

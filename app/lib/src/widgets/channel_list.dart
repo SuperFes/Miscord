@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../followed_threads.dart';
 import '../channel_symbols.dart';
 import '../media.dart';
 import '../rust/api/types.dart';
@@ -30,9 +31,17 @@ class ChannelList extends StatefulWidget {
     this.onEmoji,
     this.actions,
     this.flair,
+    this.followed,
+    this.onOpenThread,
   });
 
   final Server server;
+
+  /// The threads we follow, listed under their channels.
+  final FollowedThreads? followed;
+
+  /// Opens a followed thread: its channel, its root and title.
+  final void Function(Channel channel, String rootId, String title)? onOpenThread;
 
   /// Our own colour, which meets the server's at the bottom of the list.
   final Color? flair;
@@ -360,15 +369,36 @@ class _ChannelListState extends State<ChannelList> {
       onMenu: items.isEmpty || _arranging ? null : (position) => showContextMenu(context, position, items),
       onSettings: deletable && ch.joined && !_arranging ? () => actions.editChannel(s, category, ch) : null,
     );
-    final shown = ch.kind == ChannelKind.voice
-        ? Column(
+    final followed = widget.followed;
+    final shown = switch (ch.kind) {
+      ChannelKind.voice => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          row,
+          VoiceChannelMembers(roomId: ch.roomId),
+        ],
+      ),
+      _ when followed != null && ch.joined && !_arranging => ListenableBuilder(
+        listenable: followed,
+        builder: (context, _) {
+          final threads = followed.of(ch.roomId);
+          if (threads.isEmpty) return row;
+          return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               row,
-              VoiceChannelMembers(roomId: ch.roomId),
+              for (final (i, t) in threads.indexed)
+                FollowedThreadRow(
+                  thread: t,
+                  last: i == threads.length - 1,
+                  onTap: () => widget.onOpenThread?.call(ch, t.rootId, t.title),
+                ),
             ],
-          )
-        : row;
+          );
+        },
+      ),
+      _ => row,
+    };
     return _draggable(
       drag && manageable,
       _Dragged(ch.roomId),
@@ -1132,4 +1162,93 @@ class ChannelIcon extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A thread we follow, under its channel, as Discord's: a line branching
+/// from the channel, its name bold while it has replies we haven't read,
+/// and a mention count.
+class FollowedThreadRow extends StatelessWidget {
+  const FollowedThreadRow({super.key, required this.thread, required this.last, required this.onTap});
+
+  final FollowedThread thread;
+
+  /// The channel's last, where its line ends.
+  final bool last;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final news = thread.news;
+    return Row(
+      children: [
+        SizedBox(
+          width: 28,
+          height: 32,
+          child: CustomPaint(
+            painter: _Branch(color: c.textFaint.withValues(alpha: 0.6), last: last),
+          ),
+        ),
+        Expanded(
+          child: RowShell(
+            selected: false,
+            height: 30,
+            onTap: onTap,
+            builder: (fg, hover) => Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    thread.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: news.unread || hover ? c.text : c.textMuted,
+                      fontSize: 14,
+                      fontWeight: news.unread ? FontWeight.w600 : FontWeight.w500,
+                    ),
+                  ),
+                ),
+                if (news.mentions > 0) MentionBadge(count: news.mentions),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The line from a channel to one of its threads: down from above, curving
+/// into the thread, and on down to the next unless it's the last.
+class _Branch extends CustomPainter {
+  const _Branch({required this.color, required this.last});
+
+  final Color color;
+  final bool last;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    // Under the channel's icon.
+    const x = 18.0;
+    final mid = size.height / 2;
+    const r = 8.0;
+    final path = Path()
+      ..moveTo(x, 0)
+      ..lineTo(x, mid - r)
+      ..quadraticBezierTo(x, mid, x + r, mid)
+      ..lineTo(size.width, mid);
+    if (!last) {
+      path
+        ..moveTo(x, mid - r)
+        ..lineTo(x, size.height);
+    }
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(_Branch old) => old.color != color || old.last != last;
 }

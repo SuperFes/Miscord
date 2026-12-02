@@ -260,8 +260,11 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
         set to mentions only; in others only mentions do. Replying or being
         mentioned follows a thread. MSC4306 thread subscriptions where the
         server has them, else account data (`com.miscord.thread_follows`)
-  - [ ] Followed threads listed under their channel in the channel list,
-        as Discord's
+  - [x] Followed threads listed under their channel in the channel list,
+        as Discord's: on a line branching from the channel, bold with
+        replies we haven't read, with mentions counted; those without a
+        reply in a week drop out. Clicking one opens it beside the channel
+  - [ ] Highlight the open thread among them
 - [x] **Pinned messages** (`m.room.pinned_events`) with a header button: a
       panel of pins, newest first, with Jump and Unpin; pin from the message
       menu (with Undo) when the room's permissions allow
