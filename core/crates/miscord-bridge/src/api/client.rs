@@ -16,7 +16,7 @@ use futures_util::StreamExt;
 use crate::api::types::{
     AuditEntry, Ban, ServerTemplate, ChannelOverride, ChannelOverrides, DownloadProgress, OverrideWarning, Posting, JoinRequest, StreamSource, OwnLinkPreviews,
     AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, MutualServer, NameColor, LinkedRoom, NotifyDefaults, NotifyLevel, Permission,
-    PresenceStatus, PrivacySettings, Profile, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerProfile, ServerRoles, ServerTag, ServerTagState, SessionEvent, SuperReaction, WearableTag, SignOut,
+    PresenceStatus, PrivacySettings, Profile, RecentEmoji, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerProfile, ServerRoles, ServerTag, ServerTagState, SessionEvent, SuperReaction, WearableTag, SignOut,
     SyncStatus, UserCard, UserPresence, to_flags,
 };
 use crate::frb_generated::StreamSink;
@@ -494,6 +494,22 @@ impl MiscordClient {
     pub async fn set_note(&self, user_id: String, text: String) -> anyhow::Result<()> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.set_note(&user_id, &text).await }).await?)
+    }
+
+    /// The emoji we use most, each with how often, the last used first;
+    /// shared with Element in our account data.
+    pub async fn recent_emoji(&self) -> anyhow::Result<Vec<RecentEmoji>> {
+        let session = self.session.clone();
+        let list = on_runtime(async move { session.recent_emoji().await }).await;
+        Ok(list.into_iter().map(RecentEmoji::from).collect())
+    }
+
+    /// Counts a use of an emoji, or a custom emoji's `mxc://` URI, and
+    /// returns the list as it now stands.
+    pub async fn use_emoji(&self, emoji: String) -> anyhow::Result<Vec<RecentEmoji>> {
+        let session = self.session.clone();
+        let list = on_runtime(async move { session.use_emoji(&emoji).await }).await?;
+        Ok(list.into_iter().map(RecentEmoji::from).collect())
     }
 
     /// Someone's profile card, fetched from their server.

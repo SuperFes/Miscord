@@ -622,6 +622,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Reaction> dco_decode_list_reaction(dynamic raw);
 
   @protected
+  List<RecentEmoji> dco_decode_list_recent_emoji(dynamic raw);
+
+  @protected
   List<(String, RoleMention)> dco_decode_list_record_string_role_mention(
     dynamic raw,
   );
@@ -829,6 +832,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Reaction dco_decode_reaction(dynamic raw);
+
+  @protected
+  RecentEmoji dco_decode_recent_emoji(dynamic raw);
 
   @protected
   (String, RoleMention) dco_decode_record_string_role_mention(dynamic raw);
@@ -1630,6 +1636,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Reaction> sse_decode_list_reaction(SseDeserializer deserializer);
 
   @protected
+  List<RecentEmoji> sse_decode_list_recent_emoji(SseDeserializer deserializer);
+
+  @protected
   List<(String, RoleMention)> sse_decode_list_record_string_role_mention(
     SseDeserializer deserializer,
   );
@@ -1875,6 +1884,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Reaction sse_decode_reaction(SseDeserializer deserializer);
+
+  @protected
+  RecentEmoji sse_decode_recent_emoji(SseDeserializer deserializer);
 
   @protected
   (String, RoleMention) sse_decode_record_string_role_mention(
@@ -2843,6 +2855,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_reaction(List<Reaction> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_recent_emoji(
+    List<RecentEmoji> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_record_string_role_mention(
     List<(String, RoleMention)> self,
     SseSerializer serializer,
@@ -3154,6 +3172,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_reaction(Reaction self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_recent_emoji(RecentEmoji self, SseSerializer serializer);
 
   @protected
   void sse_encode_record_string_role_mention(

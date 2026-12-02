@@ -1693,6 +1693,20 @@ class FakeClient implements MiscordClient {
   /// Our private notes about people, by user ID.
   final notes = <String, String>{};
 
+  /// Emoji used, the last first, as `io.element.recent_emoji` keeps them.
+  final recent = <RecentEmoji>[];
+
+  @override
+  Future<List<RecentEmoji>> recentEmoji() async => [...recent];
+
+  @override
+  Future<List<RecentEmoji>> useEmoji({required String emoji}) async {
+    final i = recent.indexWhere((r) => r.emoji == emoji);
+    final uses = i < 0 ? BigInt.one : recent.removeAt(i).uses + BigInt.one;
+    recent.insert(0, RecentEmoji(emoji: emoji, uses: uses));
+    return [...recent];
+  }
+
   @override
   Future<String?> note({required String userId}) async => notes[userId];
 

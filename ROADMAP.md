@@ -332,7 +332,9 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
         server's own, with a rail jumping to each and showing where you are
   - [x] Search by name, shortcode or tag; Enter picks the first
   - [ ] Skin tones
-  - [ ] Recently used, first
+  - [x] Frequently Used first, ranked by use, in Element's account data
+        (`io.element.recent_emoji`) so Element and Cinny share it; the
+        quick reactions on a message are your most used too
 - [x] **Swipe gestures on phones**, Discord-style: swipe right in a
       conversation for the server and channel list (it follows the finger),
       left from the list to go back, left in a conversation for the member

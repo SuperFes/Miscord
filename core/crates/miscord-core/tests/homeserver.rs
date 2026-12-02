@@ -684,6 +684,28 @@ async fn reading_a_channel_clears_thread_replies_too() {
     .await;
 }
 
+/// Emoji we use are counted in Element's account data, the last used first,
+/// on every device of ours, whatever it last saw.
+#[tokio::test(flavor = "multi_thread")]
+async fn used_emoji_are_counted_in_our_account() {
+    let hs = homeserver_or_skip!();
+    let me = register(&hs, "emoter").await;
+    let (session, _) = Session::login(&scratch_dir(), &hs, &localpart(&me), PASSWORD, None).await.unwrap();
+    assert!(session.recent_emoji().await.is_empty());
+
+    session.use_emoji("👍").await.unwrap();
+    session.use_emoji("🎉").await.unwrap();
+    // With a variation selector it's the same emoji, counted again.
+    let list = session.use_emoji("👍\u{fe0f}").await.unwrap();
+    assert_eq!(list, vec![("👍\u{fe0f}".to_owned(), 2), ("🎉".to_owned(), 1)]);
+
+    // Another device counts on from what the server has, not what it synced.
+    let (other, _) = Session::login(&scratch_dir(), &hs, &localpart(&me), PASSWORD, None).await.unwrap();
+    let list = other.use_emoji("mxc://example.org/party").await.unwrap();
+    assert_eq!(list.len(), 3);
+    assert_eq!(list[0], ("mxc://example.org/party".to_owned(), 1));
+}
+
 /// Everything on a profile card round-trips through the server, and other
 /// people see it.
 #[tokio::test(flavor = "multi_thread")]

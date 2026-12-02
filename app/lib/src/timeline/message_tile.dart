@@ -13,6 +13,7 @@ import '../gifs.dart' show gifsEnabled;
 import '../media.dart';
 import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
+import '../recent_emoji.dart';
 import '../theme.dart';
 import '../themes.dart' show legible;
 import '../widgets/avatar.dart';
@@ -360,9 +361,12 @@ class _MessageTileState extends State<MessageTile> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    for (final r in quickReactions.take(6))
+                    for (final r in quickReactionsFor(context, 6, quickReactions, listen: false))
                       IconButton(
-                        onPressed: () => run(() => a.onReact(e, r)),
+                        onPressed: () => run(() {
+                          RecentEmojiScope.read(context)?.use(r);
+                          a.onReact(e, r);
+                        }),
                         icon: Text(r, style: const TextStyle(fontSize: 26)),
                       ),
                   ],
@@ -386,10 +390,13 @@ class _MessageTileState extends State<MessageTile> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                           children: [
-                            for (final r in quickReactions.take(5))
+                            for (final r in quickReactionsFor(context, 5, quickReactions, listen: false))
                               IconButton(
                                 tooltip: 'Super reaction',
-                                onPressed: () => run(() => a.onSuperReact!(e, r)),
+                                onPressed: () => run(() {
+                                  RecentEmojiScope.read(context)?.use(r);
+                                  a.onSuperReact!(e, r);
+                                }),
                                 icon: Text(r, style: const TextStyle(fontSize: 22)),
                               ),
                           ],
@@ -1211,9 +1218,12 @@ class _HoverBar extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            for (final r in quickReactions.take(3))
+            for (final r in quickReactionsFor(context, 3, quickReactions))
               InkWell(
-                onTap: () => actions.onReact(event, r),
+                onTap: () {
+                  RecentEmojiScope.read(context)?.use(r);
+                  actions.onReact(event, r);
+                },
                 customBorder: context.shapes.control(4),
                 child: Padding(
                   padding: const EdgeInsets.all(5),

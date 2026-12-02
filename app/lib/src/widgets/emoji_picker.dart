@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../emoji.dart';
 import '../media.dart';
+import '../recent_emoji.dart';
 import '../rust/api/timeline_types.dart';
 import '../theme.dart';
 
@@ -27,6 +28,8 @@ final Map<EmojiGroup, List<Emoji>> _byGroup = () {
   }
   return groups;
 }();
+
+final Map<String, Emoji> _byKey = {for (final e in allEmoji) emojiKey(e.emoji): e};
 
 /// Wraps [builder]'s button in a popup emoji grid. Picking keeps the popup
 /// open unless [closeOnPick] is set.
@@ -93,13 +96,15 @@ class EmojiGrid extends StatefulWidget {
   State<EmojiGrid> createState() => _EmojiGridState();
 }
 
-/// One run of the picker's list: a custom pack, or a Unicode group.
+/// One run of the picker's list: what we use most, a custom pack, or a
+/// Unicode group.
 class _Section {
-  const _Section(this.name, this.icon, this.count);
+  const _Section(this.name, this.icon, this.count, this.cell);
 
   final String name;
   final Widget icon;
   final int count;
+  final Widget Function(int) cell;
 }
 
 class _EmojiGridState extends State<EmojiGrid> {
@@ -126,6 +131,35 @@ class _EmojiGridState extends State<EmojiGrid> {
 
   int _current = 0;
   double _cell = 38;
+
+  /// What we use most, as it stood when the picker opened: picking doesn't
+  /// shuffle the row under the pointer. Null until the store has it.
+  List<String>? _frequent;
+
+  RecentEmojiStore? _recent;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final recent = RecentEmojiScope.maybeOf(context);
+    if (recent != _recent) {
+      _recent = recent;
+      _frequent = null;
+      // Another device may have used some since the last open.
+      recent?.refresh();
+    }
+    if (_frequent == null && recent != null && recent.loaded) _frequent = recent.frequent();
+  }
+
+  void _pick(String emoji) {
+    _recent?.use(emoji);
+    widget.onPick(emoji);
+  }
+
+  void _pickImage(PackImage image) {
+    _recent?.use(image.url);
+    widget.onPickImage?.call(image);
+  }
 
   /// Where each section starts in the list, from the cell size.
   List<double> _starts = const [];
@@ -187,7 +221,56 @@ class _EmojiGridState extends State<EmojiGrid> {
     final packs = _packs;
     final query = _search.text.trim().toLowerCase();
 
+    Widget imageCell(PackImage image) => Tooltip(
+      message: ':${image.shortcode}:',
+      waitDuration: const Duration(milliseconds: 400),
+      child: InkWell(
+        customBorder: context.shapes.control(6),
+        onTap: () => _pickImage(image),
+        child: Padding(
+          padding: const EdgeInsets.all(5),
+          child: HoverPlay(
+            child: MxcImage(mxc: image.url, size: 28, fit: BoxFit.contain, placeholder: const SizedBox.shrink()),
+          ),
+        ),
+      ),
+    );
+
+    Widget glyphCell(String emoji, String? shortcode) {
+      final cell = InkWell(
+        customBorder: context.shapes.control(6),
+        onTap: () => _pick(emoji),
+        child: Center(child: EmojiGlyph(emoji, size: 24)),
+      );
+      if (shortcode == null) return cell;
+      return Tooltip(message: ':$shortcode:', waitDuration: const Duration(milliseconds: 400), child: cell);
+    }
+
+    Widget emojiCell(Emoji e) => glyphCell(e.emoji, e.shortcodes.first);
+
+    // What we use most, as cells: custom emoji only where this picker has
+    // their pack, and Unicode's drawn as in the groups below.
+    final images = {
+      for (final p in packs)
+        for (final i in p.images)
+          if (i.emoticon) i.url: i,
+    };
+    final frequent = [
+      for (final f in _frequent ?? const <String>[])
+        if (f.startsWith('mxc://')) ?images[f] else f,
+    ];
+    Widget frequentCell(int i) => switch (frequent[i]) {
+      final PackImage image => imageCell(image),
+      final String emoji => switch (_byKey[emojiKey(emoji)]) {
+        final e? => emojiCell(e),
+        null => glyphCell(emoji, null),
+      },
+      _ => const SizedBox.shrink(),
+    };
+
     final sections = [
+      if (frequent.isNotEmpty)
+        _Section('Frequently Used', const Icon(Icons.schedule_rounded, size: 20), frequent.length, frequentCell),
       for (final p in packs)
         _Section(
           p.name,
@@ -204,8 +287,10 @@ class _EmojiGridState extends State<EmojiGrid> {
             ),
           ),
           p.images.where((i) => i.emoticon).length,
+          (j) => imageCell(p.images.where((i) => i.emoticon).elementAt(j)),
         ),
-      for (final (group, icon, name) in emojiGroupTabs) _Section(name, Icon(icon, size: 20), _byGroup[group]!.length),
+      for (final (group, icon, name) in emojiGroupTabs)
+        _Section(name, Icon(icon, size: 20), _byGroup[group]!.length, (j) => emojiCell(_byGroup[group]![j])),
     ];
     final current = query.isEmpty ? _current.clamp(0, sections.length - 1) : -1;
 
@@ -230,31 +315,6 @@ class _EmojiGridState extends State<EmojiGrid> {
         ),
       );
     }
-
-    Widget imageCell(PackImage image) => Tooltip(
-      message: ':${image.shortcode}:',
-      waitDuration: const Duration(milliseconds: 400),
-      child: InkWell(
-        customBorder: context.shapes.control(6),
-        onTap: () => widget.onPickImage?.call(image),
-        child: Padding(
-          padding: const EdgeInsets.all(5),
-          child: HoverPlay(
-            child: MxcImage(mxc: image.url, size: 28, fit: BoxFit.contain, placeholder: const SizedBox.shrink()),
-          ),
-        ),
-      ),
-    );
-
-    Widget emojiCell(Emoji e) => Tooltip(
-      message: ':${e.shortcodes.first}:',
-      waitDuration: const Duration(milliseconds: 400),
-      child: InkWell(
-        customBorder: context.shapes.control(6),
-        onTap: () => widget.onPick(e.emoji),
-        child: Center(child: EmojiGlyph(e.emoji, size: 24)),
-      ),
-    );
 
     SliverGrid grid(int count, Widget Function(int) cell) => SliverGrid(
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: _columns),
@@ -286,9 +346,9 @@ class _EmojiGridState extends State<EmojiGrid> {
 
     void pickFirst() {
       if (matchedImages.isNotEmpty) {
-        widget.onPickImage?.call(matchedImages.first);
+        _pickImage(matchedImages.first);
       } else if (matchedEmoji.isNotEmpty) {
-        widget.onPick(matchedEmoji.first.emoji);
+        _pick(matchedEmoji.first.emoji);
       }
     }
 
@@ -325,22 +385,13 @@ class _EmojiGridState extends State<EmojiGrid> {
                 ),
               )
             else ...[
-              for (final (i, s) in sections.indexed)
+              for (final s in sections)
                 SliverPadding(
                   padding: const EdgeInsets.symmetric(horizontal: _gridPadding),
                   sliver: SliverMainAxisGroup(
                     slivers: [
                       PinnedHeaderSliver(child: header(s.name)),
-                      if (i < packs.length)
-                        () {
-                          final images = packs[i].images.where((i) => i.emoticon).toList();
-                          return grid(images.length, (j) => imageCell(images[j]));
-                        }()
-                      else
-                        () {
-                          final emoji = _byGroup[emojiGroupTabs[i - packs.length].$1]!;
-                          return grid(emoji.length, (j) => emojiCell(emoji[j]));
-                        }(),
+                      grid(s.count, s.cell),
                     ],
                   ),
                 ),
@@ -452,6 +503,9 @@ class _RenderEmojiGlyph extends RenderBox {
 
   @override
   void performLayout() => size = constraints.constrain(_painter.size);
+
+  @override
+  bool hitTestSelf(Offset position) => true;
 
   @override
   void paint(PaintingContext context, Offset offset) => _painter.paint(context.canvas, offset);

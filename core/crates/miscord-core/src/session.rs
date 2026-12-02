@@ -3529,6 +3529,16 @@ impl Session {
         crate::notes::set_note(&self.client, user_id, text).await
     }
 
+    /// The emoji we use most, with their counts; see [`crate::recent_emoji`].
+    pub async fn recent_emoji(&self) -> Vec<(String, u64)> {
+        crate::recent_emoji::recent(&self.client).await
+    }
+
+    /// Counts a use of an emoji (or a custom emoji's `mxc://` URI).
+    pub async fn use_emoji(&self, emoji: &str) -> Result<Vec<(String, u64)>> {
+        crate::recent_emoji::add(&self.client, emoji).await
+    }
+
     pub async fn user_card(&self, user_id: &str) -> Result<crate::profiles::UserCard> {
         let user_id = matrix_sdk::ruma::OwnedUserId::try_from(user_id)?;
         let mut card = crate::profiles::fetch(&self.client, &user_id).await?;

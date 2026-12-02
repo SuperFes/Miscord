@@ -20,6 +20,19 @@ pub struct Unread {
     pub has_unread: bool,
 }
 
+/// An emoji we've used (or a custom emoji's `mxc://` URI), and how often.
+#[derive(Debug, Clone)]
+pub struct RecentEmoji {
+    pub emoji: String,
+    pub uses: u64,
+}
+
+impl From<(String, u64)> for RecentEmoji {
+    fn from((emoji, uses): (String, u64)) -> Self {
+        Self { emoji, uses }
+    }
+}
+
 /// When a channel notifies.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum NotifyLevel {

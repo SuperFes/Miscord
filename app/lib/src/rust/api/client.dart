@@ -422,6 +422,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// with. A wrong password leaves it as it was, to try again.
   Future<String> reauthenticate({required String password});
 
+  /// The emoji we use most, each with how often, the last used first;
+  /// shared with Element in our account data.
+  Future<List<RecentEmoji>> recentEmoji();
+
   /// Verify this session with the recovery key or passphrase.
   Future<void> recover({required String key});
 
@@ -784,6 +788,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required List<int> data,
     required String filename,
   });
+
+  /// Counts a use of an emoji, or a custom emoji's `mxc://` URI, and
+  /// returns the list as it now stands.
+  Future<List<RecentEmoji>> useEmoji({required String emoji});
 
   /// Someone's profile card, fetched from their server.
   Future<UserCard> userCard({required String userId});
