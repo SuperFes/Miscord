@@ -46,6 +46,7 @@ pub mod session;
 pub mod snapshot;
 pub mod spelling;
 pub mod super_reactions;
+pub mod thread_follows;
 pub mod threads;
 pub mod timeline;
 pub mod verification;

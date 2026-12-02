@@ -965,6 +965,8 @@ pub struct RoomTimeline {
     /// The last event a channel's read receipt went to, to skip repeats.
     last_read: std::sync::Mutex<Option<OwnedEventId>>,
     privacy: Arc<crate::privacy::Privacy>,
+    /// The threads we follow: replying in one follows it.
+    follows: Option<Arc<crate::thread_follows::ThreadFollows>>,
     /// Opened around an older message: the edits it misses, and what
     /// listens for them.
     late: Option<(Arc<LateEdits>, AbortOnDrop)>,
@@ -1069,6 +1071,7 @@ impl RoomTimeline {
             focused,
             last_read: std::sync::Mutex::new(None),
             privacy: Default::default(),
+            follows: None,
             late: None,
         })
     }
@@ -1077,6 +1080,11 @@ impl RoomTimeline {
     /// rather than the defaults.
     pub fn with_privacy(mut self, privacy: Arc<crate::privacy::Privacy>) -> Self {
         self.privacy = privacy;
+        self
+    }
+
+    pub fn with_follows(mut self, follows: Arc<crate::thread_follows::ThreadFollows>) -> Self {
+        self.follows = Some(follows);
         self
     }
 
@@ -1159,7 +1167,18 @@ impl RoomTimeline {
             Some(event_id) => self.timeline.send_reply(content, OwnedEventId::try_from(event_id)?).await,
             None => self.timeline.send(content.with_relation(None).into()).await,
         };
-        result.map(|_| ()).map_err(|e| Error::Timeline(e.to_string()))
+        result.map(|_| ()).map_err(|e| Error::Timeline(e.to_string())).inspect(|_| self.replied())
+    }
+
+    /// We've sent something here: in a thread, we follow it now.
+    fn replied(&self) {
+        let (Some(root), Some(follows)) = (self.thread.clone(), self.follows.clone()) else { return };
+        let room = self.timeline.room().clone();
+        tokio::spawn(async move {
+            if let Err(e) = follows.joined(&room, &root).await {
+                tracing::debug!(%root, "couldn't follow a thread we replied in: {e}");
+            }
+        });
     }
 
     /// Sends `content` with previews of `urls` bundled ([MSC4095]), asking
@@ -1288,6 +1307,7 @@ impl RoomTimeline {
             .use_send_queue()
             .await
             .map_err(|e| Error::Timeline(e.to_string()))
+            .inspect(|_| self.replied())
     }
 
     /// Takes the link previews off one of our messages, as Discord's
@@ -1351,6 +1371,7 @@ impl RoomTimeline {
             .await
             .map(|_| ())
             .map_err(|e| Error::Timeline(e.to_string()))
+            .inspect(|_| self.replied())
     }
 
     /// Send a GIF or sticker from the GIF search as its link; in a thread's
@@ -1367,6 +1388,7 @@ impl RoomTimeline {
             .await
             .map(|_| ())
             .map_err(|e| Error::Timeline(e.to_string()))
+            .inspect(|_| self.replied())
     }
 
     /// A reaction's key is an emoji, or an `mxc://` URI for a custom one.

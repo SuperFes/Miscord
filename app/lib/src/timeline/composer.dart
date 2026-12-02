@@ -594,6 +594,7 @@ class _ComposerState extends State<Composer> {
                       search: search,
                       onPick: (found) => _c.timeline
                           .sendGif(gif: found.gif)
+                          .then((_) => _c.onSent?.call())
                           .catchError((Object e) => widget.onError('Couldn\'t send the GIF: $e')),
                       builder: (context, toggle, open) => IconButton(
                         tooltip: 'GIFs and stickers',
@@ -609,6 +610,7 @@ class _ComposerState extends State<Composer> {
                       packs: stickers,
                       onPick: (image) => _c.timeline
                           .sendSticker(image: image)
+                          .then((_) => _c.onSent?.call())
                           .catchError((Object e) => widget.onError('Couldn\'t send the sticker: $e')),
                       builder: (context, toggle, open) => IconButton(
                         tooltip: 'Stickers',

@@ -269,6 +269,8 @@ pub struct Session {
     /// Whether our profile's old field names have been moved this session.
     profile_moved: AtomicBool,
     privacy: Arc<crate::privacy::Privacy>,
+    /// The threads we follow; see [`crate::thread_follows`].
+    follows: Arc<crate::thread_follows::ThreadFollows>,
     closed_dms: crate::dms::ClosedDms,
     presence: Arc<crate::presence::Presences>,
     presence_handler: AtomicBool,
@@ -306,6 +308,45 @@ struct NotifyState {
     mentions: crate::mentions::MentionStore,
     /// Notifications still being worked out, as one waiting for its key.
     describing: tokio::sync::watch::Sender<usize>,
+    /// The events lately decided on: sync brings a room's newest again
+    /// when it's opened, and they shouldn't notify twice.
+    decided: Mutex<VecDeque<String>>,
+}
+
+impl NotifyState {
+    /// Whether the event `id` hasn't been decided on yet; it has now.
+    fn first_time(&self, id: &str) -> bool {
+        let mut decided = self.decided.lock().unwrap();
+        if decided.iter().any(|d| d == id) {
+            return false;
+        }
+        decided.push_back(id.to_owned());
+        while decided.len() > MAX_DECIDED {
+            decided.pop_front();
+        }
+        true
+    }
+}
+
+/// How many events [`NotifyState::decided`] remembers.
+const MAX_DECIDED: usize = 500;
+
+/// Passes `n` to [`Session::notifications`] when it's live and not
+/// disturbing, or keeps it for [`Session::background_check`] when nothing
+/// listens.
+async fn deliver(state: &NotifyState, client: &Client, n: MessageNotification, live: bool) {
+    if !live || crate::presence::do_not_disturb(client).await {
+        return;
+    }
+    if state.sender.receiver_count() > 0 {
+        let _ = state.sender.send(n);
+    } else {
+        let mut pending = state.pending.lock().unwrap();
+        pending.push_back(n);
+        while pending.len() > MAX_PENDING {
+            pending.pop_front();
+        }
+    }
 }
 
 /// One notification being worked out, counted in [NotifyState::describing].
@@ -603,8 +644,9 @@ impl Session {
             .handle_refresh_tokens()
             .sqlite_store_with_cache_path(data_dir.join("store"), cache_dir(data_dir), passphrase)
             // Thread replies get their own timelines and read receipts, and
-            // don't make the channel itself unread.
-            .with_threading_support(ThreadingSupport::Enabled { with_subscriptions: false })
+            // don't make the channel itself unread; followed threads are the
+            // server's thread subscriptions where it has them.
+            .with_threading_support(ThreadingSupport::Enabled { with_subscriptions: true })
             .with_encryption_settings(EncryptionSettings {
                 auto_enable_cross_signing: true,
                 // Fetch a message's key from backup when it fails to decrypt;
@@ -634,6 +676,7 @@ impl Session {
                 pending: Mutex::new(VecDeque::new()),
                 mentions: Default::default(),
                 describing: tokio::sync::watch::Sender::new(0),
+                decided: Mutex::new(VecDeque::new()),
             }),
             super_reactions: broadcast::Sender::new(64),
             settings_changes: broadcast::Sender::new(16),
@@ -650,6 +693,7 @@ impl Session {
             search_sweep: AtomicBool::new(false),
             profile_moved: AtomicBool::new(false),
             privacy: Arc::new(crate::privacy::Privacy::load(data_dir)),
+            follows: Default::default(),
             closed_dms: Default::default(),
             presence: Default::default(),
             presence_handler: AtomicBool::new(false),
@@ -1136,9 +1180,11 @@ impl Session {
             return;
         }
         let state = self.notify.clone();
+        let follows = self.follows.clone();
         self.client
             .register_notification_handler(move |notification, room, client| {
                 let state = state.clone();
+                let follows = follows.clone();
                 async move {
                     let live = state.live.load(Ordering::SeqCst);
                     // Aside from sync: an encrypted message's notification
@@ -1162,25 +1208,69 @@ impl Session {
                         let Some(n) = crate::notifications::describe(&client, &room, &notification).await else {
                             return;
                         };
-                        if n.highlight && !n.invite {
-                            state.mentions.record(&client, n.clone()).await;
-                        }
-                        if !live || crate::presence::do_not_disturb(&client).await {
+                        if n.event_id.as_deref().is_some_and(|id| !state.first_time(id)) {
                             return;
                         }
-                        if state.sender.receiver_count() > 0 {
-                            let _ = state.sender.send(n);
-                        } else {
-                            let mut pending = state.pending.lock().unwrap();
-                            pending.push_back(n);
-                            while pending.len() > MAX_PENDING {
-                                pending.pop_front();
+                        if n.highlight && !n.invite {
+                            state.mentions.record(&client, n.clone()).await;
+                            if let Some(root) = n.thread_root.as_deref().and_then(|r| matrix_sdk::ruma::OwnedEventId::try_from(r).ok())
+                                && let Err(e) = follows.joined(&room, &root).await
+                            {
+                                debug!(%root, "couldn't follow a thread we're mentioned in: {e}");
                             }
                         }
+                        // A reply in a thread we don't follow, mentions aside.
+                        if let Some(root) = &n.thread_root
+                            && !n.highlight
+                            && follows.overrules(&room, root, true).await
+                        {
+                            return;
+                        }
+                        deliver(&state, &client, n, live).await;
                     });
                 }
             })
             .await;
+
+        // Replies in threads we follow notify where the push rules said
+        // not to, as in a channel set to mentions only (not a muted one).
+        let state = self.notify.clone();
+        let follows = self.follows.clone();
+        self.client.add_event_handler(
+            move |event: matrix_sdk::ruma::events::room::message::OriginalSyncRoomMessageEvent,
+                  raw: matrix_sdk::event_handler::RawEvent,
+                  actions: Vec<matrix_sdk::ruma::push::Action>,
+                  room: matrix_sdk::Room,
+                  client: Client| {
+                let state = state.clone();
+                let follows = follows.clone();
+                async move {
+                    use matrix_sdk::ruma::events::room::message::Relation;
+                    let Some(Relation::Thread(thread)) = &event.content.relates_to else { return };
+                    let live = state.live.load(Ordering::SeqCst);
+                    if !live || actions.iter().any(|a| a.should_notify()) || Some(&*event.sender) == client.user_id() {
+                        return;
+                    }
+                    if !follows.overrules(&room, thread.event_id.as_str(), false).await
+                        || !state.first_time(event.event_id.as_str())
+                    {
+                        return;
+                    }
+                    let settings = client.notification_settings().await;
+                    if crate::notifications::room_level(&settings, &room).await == NotifyLevel::Mute {
+                        return;
+                    }
+                    let raw = matrix_sdk::ruma::serde::Raw::from_json(raw.0);
+                    let describing = Describing::new(&state);
+                    tokio::spawn(async move {
+                        let _describing = describing;
+                        if let Some(n) = crate::notifications::describe_event(&client, &room, &raw, false).await {
+                            deliver(&state, &client, n, live).await;
+                        }
+                    });
+                }
+            },
+        );
     }
 
     /// Asks again about servers whose rooms weren't all described, when
@@ -3059,7 +3149,7 @@ impl Session {
         if let Some(Some(service)) = self.sliding.get() {
             service.room_list_service().set_room_subscriptions(&[&id]).await;
         }
-        Ok(RoomTimeline::open(&room, kind, thread).await?.with_privacy(self.privacy.clone()))
+        Ok(RoomTimeline::open(&room, kind, thread).await?.with_privacy(self.privacy.clone()).with_follows(self.follows.clone()))
     }
 
     /// A room's history around `event_id`; see [`RoomTimeline::open_around`].
@@ -3071,12 +3161,12 @@ impl Session {
         if let Some(Some(service)) = self.sliding.get() {
             service.room_list_service().set_room_subscriptions(&[&id]).await;
         }
-        Ok(RoomTimeline::open_around(&room, kind, event_id).await?.with_privacy(self.privacy.clone()))
+        Ok(RoomTimeline::open_around(&room, kind, event_id).await?.with_privacy(self.privacy.clone()).with_follows(self.follows.clone()))
     }
 
     /// A room's pinned messages; see [`RoomTimeline::open_pinned`].
     pub async fn pinned_timeline(&self, room_id: &str, kind: TimelineKind) -> Result<RoomTimeline> {
-        Ok(RoomTimeline::open_pinned(&self.joined_room(room_id)?, kind).await?.with_privacy(self.privacy.clone()))
+        Ok(RoomTimeline::open_pinned(&self.joined_room(room_id)?, kind).await?.with_privacy(self.privacy.clone()).with_follows(self.follows.clone()))
     }
 
     /// Our status as chosen; see [`crate::presence`].
@@ -3216,6 +3306,25 @@ impl Session {
         let id = matrix_sdk::ruma::OwnedRoomId::try_from(room_id)?;
         let room = self.client.get_room(&id).ok_or_else(|| Error::UnknownRoom(room_id.to_owned()))?;
         Ok(crate::threads::ThreadList::new(room))
+    }
+
+    /// Whether we follow the thread from `root` in a joined room; see
+    /// [`crate::thread_follows`].
+    pub async fn thread_following(&self, room_id: &str, root: &str) -> Result<bool> {
+        let root = matrix_sdk::ruma::OwnedEventId::try_from(root)?;
+        self.follows.following(&self.joined_room(room_id)?, &root).await
+    }
+
+    pub async fn set_thread_following(&self, room_id: &str, root: &str, follow: bool) -> Result<()> {
+        let root = matrix_sdk::ruma::OwnedEventId::try_from(root)?;
+        self.follows.set_following(&self.joined_room(room_id)?, &root, follow).await
+    }
+
+    /// Keep followed threads in account data even where the server has
+    /// thread subscriptions, so tests can try both.
+    #[doc(hidden)]
+    pub fn keep_thread_follows_locally(&self) {
+        self.follows.keep_locally();
     }
 
     /// When we last read a room, by the newest of our read receipts there

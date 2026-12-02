@@ -487,6 +487,104 @@ async fn threads_have_their_own_timeline() {
     }
 }
 
+/// Replies in a thread we don't follow notify only when they mention us;
+/// in one we follow, all of them do, even in a channel set to mentions
+/// only. Replying or being mentioned in a thread follows it. Kept by the server's thread
+/// subscriptions (MSC4306), and in account data where there are none.
+#[tokio::test(flavor = "multi_thread")]
+async fn followed_threads_notify() {
+    use matrix_sdk::ruma::events::Mentions;
+    use matrix_sdk::ruma::events::relation::Thread;
+    use matrix_sdk::ruma::events::room::message::Relation;
+    use miscord_core::model::spaces::NotifyLevel;
+    use miscord_core::timeline::TimelineKind;
+
+    let hs = homeserver_or_skip!();
+    for on_server in [true, false] {
+        let owner = register(&hs, "follower").await;
+        let friend = register(&hs, "poster").await;
+        let me = owner.user_id().unwrap().to_owned();
+        let shared = create_room(&friend, "follows", false, std::slice::from_ref(&me)).await;
+        owner.join_room_by_id(&shared).await.unwrap();
+        friend.sync_once(Default::default()).await.unwrap();
+        let room = friend.get_room(&shared).unwrap();
+
+        let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+        if !on_server {
+            session.keep_thread_follows_locally();
+        }
+        wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
+        let mut notifications = session.notifications();
+        tokio::time::sleep(Duration::from_secs(2)).await;
+        let send = async |text: &str, thread: Option<&matrix_sdk::ruma::OwnedEventId>, mention: bool| {
+            let mut content = RoomMessageEventContent::text_plain(text);
+            if mention {
+                content = content.add_mentions(Mentions::with_user_ids([me.clone()]));
+            }
+            if let Some(root) = thread {
+                content.relates_to = Some(Relation::Thread(Thread::plain(root.clone(), root.clone())));
+            }
+            room.send(content).await.unwrap().response.event_id
+        };
+        // What notifies, up to and including `last`.
+        let mut until = async |last: &str| {
+            let mut bodies = Vec::new();
+            loop {
+                let n = tokio::time::timeout(WAIT, notifications.recv()).await.expect("a notification").unwrap();
+                bodies.push(n.body.clone());
+                if n.body == last {
+                    return bodies;
+                }
+            }
+        };
+
+        // A channel where every message notifies, but not every reply.
+        let root = send("a thread", None, false).await;
+        send("not followed", Some(&root), false).await;
+        send("not followed, but about you", Some(&root), true).await;
+        send("in the channel", None, false).await;
+        assert_eq!(
+            until("in the channel").await,
+            ["a thread", "not followed, but about you", "in the channel"],
+            "on the server: {on_server}"
+        );
+
+        // Being mentioned followed it.
+        assert!(session.thread_following(shared.as_str(), root.as_str()).await.unwrap(), "on the server: {on_server}");
+        session.set_thread_following(shared.as_str(), root.as_str(), false).await.unwrap();
+        assert!(!session.thread_following(shared.as_str(), root.as_str()).await.unwrap());
+        session.set_thread_following(shared.as_str(), root.as_str(), true).await.unwrap();
+        assert!(session.thread_following(shared.as_str(), root.as_str()).await.unwrap());
+        session.set_notify_level(shared.as_str(), NotifyLevel::Mentions).await.unwrap();
+        wait_for(&session, "mentions only", |list| {
+            list.orphans.iter().any(|r| r.room_id == shared.as_str() && r.notify == NotifyLevel::Mentions)
+        })
+        .await;
+        send("followed", Some(&root), false).await;
+        send("quiet in the channel", None, false).await;
+        send("about you", None, true).await;
+        assert_eq!(until("about you").await, ["followed", "about you"], "on the server: {on_server}");
+
+        // Replying follows a thread; unfollowing is kept.
+        let other = send("another thread", None, false).await;
+        let thread = session.timeline(shared.as_str(), TimelineKind::Standalone, Some(other.as_str())).await.unwrap();
+        thread.send(&"my reply".into(), None).await.unwrap();
+        tokio::time::timeout(WAIT, async {
+            while !session.thread_following(shared.as_str(), other.as_str()).await.unwrap() {
+                tokio::time::sleep(Duration::from_millis(200)).await;
+            }
+        })
+        .await
+        .expect("replying didn't follow the thread");
+        session.set_thread_following(shared.as_str(), root.as_str(), false).await.unwrap();
+        assert!(!session.thread_following(shared.as_str(), root.as_str()).await.unwrap());
+        assert!(session.thread_following(shared.as_str(), other.as_str()).await.unwrap());
+        send("unfollowed", Some(&root), false).await;
+        send("followed by replying", Some(&other), false).await;
+        assert_eq!(until("followed by replying").await, ["followed by replying"], "on the server: {on_server}");
+    }
+}
+
 /// When we last read a channel and each of its threads comes back from
 /// our own receipts, for the threads' unread dots: over sliding sync and
 /// plain sync both.
@@ -562,7 +660,9 @@ async fn reading_a_channel_clears_thread_replies_too() {
     let session = start(&hs, &localpart(&owner), &scratch_dir(), false).await;
     wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
     let root = room.send(RoomMessageEventContent::text_plain("start here")).await.unwrap().response.event_id;
-    let mut reply = RoomMessageEventContent::text_plain("newest, in a thread");
+    // A mention: other replies only count in threads we follow.
+    let mut reply = RoomMessageEventContent::text_plain("newest, in a thread")
+        .add_mentions(matrix_sdk::ruma::events::Mentions::with_user_ids([owner.user_id().unwrap().to_owned()]));
     reply.relates_to = Some(Relation::Thread(Thread::plain(root.clone(), root.clone())));
     room.send(reply).await.unwrap();
     wait_for(&session, "the unread count", |list| {

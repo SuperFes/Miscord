@@ -255,8 +255,13 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
         (read ones greyed there), from our read receipts. Reading a channel
         reads its threads from the next time it opens, so replies that come
         in while it's on screen stay new until their thread is opened
-  - [ ] Follow / unfollow threads (MSC4306 thread subscriptions), so
-        followed threads notify like Discord's
+  - [x] Follow / unfollow threads, as Discord's: a bell in the thread's
+        header. Every reply in a followed thread notifies, even in a channel
+        set to mentions only; in others only mentions do. Replying or being
+        mentioned follows a thread. MSC4306 thread subscriptions where the
+        server has them, else account data (`com.miscord.thread_follows`)
+  - [ ] Followed threads listed under their channel in the channel list,
+        as Discord's
 - [x] **Pinned messages** (`m.room.pinned_events`) with a header button: a
       panel of pins, newest first, with Jump and Unpin; pin from the message
       menu (with Undo) when the room's permissions allow

@@ -141,6 +141,18 @@ impl MiscordClient {
         let session = self.session();
         Ok(on_runtime(async move { session.read_at(&room_id, thread.as_deref()).await }).await?)
     }
+
+    /// Whether we follow the thread from `root`: every reply in it notifies,
+    /// even where the channel only notifies for mentions.
+    pub async fn thread_following(&self, room_id: String, root: String) -> anyhow::Result<bool> {
+        let session = self.session();
+        Ok(on_runtime(async move { session.thread_following(&room_id, &root).await }).await?)
+    }
+
+    pub async fn set_thread_following(&self, room_id: String, root: String, follow: bool) -> anyhow::Result<()> {
+        let session = self.session();
+        Ok(on_runtime(async move { session.set_thread_following(&room_id, &root, follow).await }).await?)
+    }
 }
 
 #[frb(opaque)]

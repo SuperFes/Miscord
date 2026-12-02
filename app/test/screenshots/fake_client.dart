@@ -884,6 +884,12 @@ class FakeTimeline implements RoomTimeline {
   @override
   Future<void> markRead() async {}
 
+  /// What was sent from the composer.
+  final drafts = <Draft>[];
+
+  @override
+  Future<void> send({required Draft draft, String? replyTo}) async => drafts.add(draft);
+
   @override
   Stream<List<String>> watchTyping() => Stream.value(typing);
 
@@ -1922,6 +1928,17 @@ class FakeClient implements MiscordClient {
         final ms? => BigInt.from(ms),
         null => null,
       };
+
+  /// Threads we follow, as `room/root`.
+  final followed = <String>{};
+
+  @override
+  Future<bool> threadFollowing({required String roomId, required String root}) async =>
+      followed.contains('$roomId/$root');
+
+  @override
+  Future<void> setThreadFollowing({required String roomId, required String root, required bool follow}) async =>
+      follow ? followed.add('$roomId/$root') : followed.remove('$roomId/$root');
 
   /// Mentions taken out of the inbox, by event ID.
   final dismissed = <String>[];

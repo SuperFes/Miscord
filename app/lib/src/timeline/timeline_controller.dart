@@ -149,8 +149,8 @@ class TimelineController extends ChangeNotifier {
   bool reachedEnd;
   bool _paginatingForward = false;
 
-  /// Called after sending from a [focused] timeline, which won't show what
-  /// was sent; the live one should take over.
+  /// Called after sending: from a [focused] timeline, which won't show
+  /// what was sent, the live one should take over.
   VoidCallback? onSent;
 
   /// Called once what's on screen has been marked read.
@@ -262,7 +262,7 @@ class TimelineController extends ChangeNotifier {
   Future<void> submit(String text, {Map<String, String> mentions = const {}}) async {
     final edit = editing != null;
     await _submit(text.trim(), mentions);
-    if (focused && !edit) onSent?.call();
+    if (!edit) onSent?.call();
   }
 
   Future<void> _submit(String text, Map<String, String> mentions) async {

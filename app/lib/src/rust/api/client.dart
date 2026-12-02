@@ -709,6 +709,12 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// 0 for none.
   Future<void> setSlowMode({required String roomId, required int seconds});
 
+  Future<void> setThreadFollowing({
+    required String roomId,
+    required String root,
+    required bool follow,
+  });
+
   /// A channel's topic, or a server's description; empty clears it.
   Future<void> setTopic({required String roomId, required String topic});
 
@@ -743,6 +749,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Where a player can stream an unencrypted attachment from, so a big
   /// video starts at once; none for encrypted ones.
   Future<StreamSource?> streamAttachment({required String sourceJson});
+
+  /// Whether we follow the thread from `root`: every reply in it notifies,
+  /// even where the channel only notifies for mentions.
+  Future<bool> threadFollowing({required String roomId, required String root});
 
   /// Image bytes for an `mxc://` URI (an avatar or server icon), scaled
   /// by the server to about `size` pixels square. Cached locally. With

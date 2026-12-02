@@ -159,9 +159,13 @@ class PanelHeader extends StatelessWidget {
     this.subtitle,
     this.onBack,
     this.icon = threadIcon,
+    this.actions = const [],
   });
 
   final String title;
+
+  /// Buttons before the close button.
+  final List<Widget> actions;
   final IconData icon;
   final String? subtitle;
   final VoidCallback onClose;
@@ -207,6 +211,7 @@ class PanelHeader extends StatelessWidget {
               ],
             ),
           ),
+          ...actions,
           IconButton(
             tooltip: 'Close',
             onPressed: onClose,
@@ -287,6 +292,9 @@ class _ThreadPanelState extends State<ThreadPanel> {
   TimelineController? _controller;
   Object? _error;
 
+  /// Whether we follow this thread; `null` until known.
+  bool? _following;
+
   @override
   void initState() {
     super.initState();
@@ -315,7 +323,14 @@ class _ThreadPanelState extends State<ThreadPanel> {
     setState(() {
       _controller = null;
       _error = null;
+      _following = null;
     });
+    widget.client
+        .threadFollowing(roomId: widget.roomId, root: rootId)
+        .then((following) {
+          if (mounted && widget.rootId == rootId) setState(() => _following = following);
+        })
+        .catchError((Object e) => debugPrint('thread following: $e'));
     try {
       final timeline = await widget.client.openTimeline(roomId: widget.roomId, kind: widget.kind, thread: rootId);
       if (!mounted || widget.rootId != rootId) {
@@ -325,10 +340,26 @@ class _ThreadPanelState extends State<ThreadPanel> {
       setState(
         () => _controller = TimelineController(timeline)
           ..packs = widget.packs
-          ..onRead = () => widget.reads?.read(rootId),
+          ..onRead = (() => widget.reads?.read(rootId))
+          // Replying follows a thread.
+          ..onSent = () {
+            if (mounted && widget.rootId == rootId) setState(() => _following = true);
+          },
       );
     } catch (e) {
       if (mounted && widget.rootId == rootId) setState(() => _error = e);
+    }
+  }
+
+  Future<void> _follow(bool follow) async {
+    final rootId = widget.rootId;
+    setState(() => _following = follow);
+    try {
+      await widget.client.setThreadFollowing(roomId: widget.roomId, root: rootId, follow: follow);
+    } catch (e) {
+      if (!mounted || widget.rootId != rootId) return;
+      setState(() => _following = !follow);
+      widget.onError('Couldn\'t ${follow ? 'follow' : 'unfollow'} the thread: $e');
     }
   }
 
@@ -336,6 +367,7 @@ class _ThreadPanelState extends State<ThreadPanel> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final controller = _controller;
+    final following = _following;
     return Container(
       color: c.chat,
       child: Column(
@@ -346,6 +378,7 @@ class _ThreadPanelState extends State<ThreadPanel> {
             subtitle: '#${widget.roomName}',
             onClose: widget.onClose,
             onBack: widget.onBack,
+            actions: [if (following != null) FollowButton(following: following, onChanged: _follow)],
           ),
           Expanded(
             child: switch ((controller, _error)) {
@@ -684,6 +717,30 @@ class NewRepliesPill extends StatelessWidget {
           'NEW',
           style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.4),
         ),
+      ),
+    );
+  }
+}
+
+/// Follows or unfollows a thread: every reply in a followed one notifies,
+/// even where its channel only notifies for mentions. Replying or being
+/// mentioned in a thread follows it too.
+class FollowButton extends StatelessWidget {
+  const FollowButton({super.key, required this.following, required this.onChanged});
+
+  final bool following;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return IconButton(
+      tooltip: following ? 'Unfollow thread' : 'Follow thread: every reply notifies',
+      isSelected: following,
+      onPressed: () => onChanged(!following),
+      icon: Icon(
+        following ? Icons.notifications_active_rounded : Icons.notifications_none_rounded,
+        color: following ? c.text : c.textMuted,
       ),
     );
   }
