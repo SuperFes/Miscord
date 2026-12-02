@@ -18,9 +18,6 @@ import 'typing.dart';
 
 const threadIcon = Icons.forum_outlined;
 
-/// Width of the thread and thread list panels beside the channel.
-const threadPanelWidth = 420.0;
-
 /// "just now", "5m ago", "3h ago", "2d ago", then the date.
 String ago(BuildContext context, BigInt timestampMs) {
   final time = DateTime.fromMillisecondsSinceEpoch(timestampMs.toInt());

@@ -17,6 +17,7 @@ import '../widgets/avatar.dart';
 import '../widgets/dm_profile.dart';
 import '../widgets/profile_card.dart';
 import '../widgets/moderation.dart';
+import '../widgets/panel_sizes.dart';
 import '../widgets/roles.dart';
 import '../widgets/voice_widgets.dart' show DmCallButton, VoiceChannelCard;
 import 'composer.dart';
@@ -810,6 +811,18 @@ class _RoomViewState extends State<RoomView> {
     return voice?.roomId == widget.roomId ? voice : null;
   }
 
+  /// Threads, pins or search, beside the conversation at the width they were dragged to.
+  Widget _side(MiscordColors c, Widget panel) => SizedPanel(
+    panel: Panel.side,
+    edge: AxisDirection.left,
+    child: Container(
+      decoration: BoxDecoration(
+        border: Border(left: BorderSide(color: c.border)),
+      ),
+      child: panel,
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -952,28 +965,13 @@ class _RoomViewState extends State<RoomView> {
                         ),
                       ),
                       if (searchOpen)
-                        Container(
-                          width: threadPanelWidth,
-                          decoration: BoxDecoration(
-                            border: Border(left: BorderSide(color: c.border)),
-                          ),
-                          child: _searchPanel(onClose: () => setState(() => _searchOpen = false), onOpen: _openResult),
-                        ),
+                        _side(c, _searchPanel(onClose: () => setState(() => _searchOpen = false), onOpen: _openResult)),
                       if (pinsOpen)
-                        Container(
-                          width: threadPanelWidth,
-                          decoration: BoxDecoration(
-                            border: Border(left: BorderSide(color: c.border)),
-                          ),
-                          child: _pinnedPanel(onClose: () => setState(() => _pinsOpen = false), onJump: _jumpTo),
-                        ),
+                        _side(c, _pinnedPanel(onClose: () => setState(() => _pinsOpen = false), onJump: _jumpTo)),
                       if (thread != null || threadsOpen)
-                        Container(
-                          width: threadPanelWidth,
-                          decoration: BoxDecoration(
-                            border: Border(left: BorderSide(color: c.border)),
-                          ),
-                          child: thread != null
+                        _side(
+                          c,
+                          thread != null
                               ? _threadPanel(
                                   thread.rootId,
                                   thread.title,
@@ -996,28 +994,36 @@ class _RoomViewState extends State<RoomView> {
                         ),
                       if (membersOpen && widget._oneToOne)
                         if (_partner case final partner?)
-                          DmProfilePanel(
-                            client: widget.client,
-                            user: (
-                              userId: partner.userId,
-                              name: partner.name,
-                              avatarUrl: partner.avatarUrl,
-                              role: null,
+                          SizedPanel(
+                            panel: Panel.profile,
+                            edge: AxisDirection.left,
+                            child: DmProfilePanel(
+                              client: widget.client,
+                              user: (
+                                userId: partner.userId,
+                                name: partner.name,
+                                avatarUrl: partner.avatarUrl,
+                                role: null,
+                              ),
+                              onOpenServer: widget.onOpenServer,
                             ),
-                            onOpenServer: widget.onOpenServer,
                           )
                         else
                           const SizedBox.shrink()
                       else if (membersOpen)
-                        MemberList(
-                          groups: _members,
-                          me: widget.client.userId(),
-                          onMessage: widget.onMessage,
-                          onShowProfile: (m, at) => _showProfile(m.userId, at),
-                          roles: _roles,
-                          onSetRole: _setRole,
-                          onRemove: _remove,
-                          onTimeout: _timeout,
+                        SizedPanel(
+                          panel: Panel.members,
+                          edge: AxisDirection.left,
+                          child: MemberList(
+                            groups: _members,
+                            me: widget.client.userId(),
+                            onMessage: widget.onMessage,
+                            onShowProfile: (m, at) => _showProfile(m.userId, at),
+                            roles: _roles,
+                            onSetRole: _setRole,
+                            onRemove: _remove,
+                            onTimeout: _timeout,
+                          ),
                         ),
                     ],
                   ),

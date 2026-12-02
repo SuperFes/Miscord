@@ -28,6 +28,7 @@ import '../theme.dart';
 import '../timeline/message_list.dart' show Reveal, readingPositions;
 import '../timeline/room_view.dart';
 import '../timeline/search.dart';
+import '../widgets/panel_sizes.dart';
 import '../widgets/dm_actions.dart';
 import '../widgets/emoji_picker.dart';
 import '../themes.dart' show serverColor;
@@ -72,7 +73,8 @@ import '../timeline/super_reactions.dart';
 const _mobileBreakpoint = 640.0;
 
 /// Rail plus channel sidebar.
-const _sidebarWidth = 72.0 + 256.0;
+/// The server rail beside the channel list.
+const _railWidth = 72.0;
 
 /// What's open in the conversation pane.
 class _OpenRoom {
@@ -280,12 +282,9 @@ class _HomeScreenState extends State<HomeScreen> {
         if (mounted) setState(() => _newSessions = sessions);
       });
       // Keys made anew under this session's ID: it has to sign in again.
-      widget.client.keysChanged().then(
-        (changed) {
-          if (changed && mounted) setState(() => _keysChanged = true);
-        },
-        onError: (Object e) => debugPrint('keys changed: $e'),
-      );
+      widget.client.keysChanged().then((changed) {
+        if (changed && mounted) setState(() => _keysChanged = true);
+      }, onError: (Object e) => debugPrint('keys changed: $e'));
       // Another of our sessions asking to be verified.
       _verificationSub = widget.client.watchVerificationRequests().listen((request) {
         if (!mounted) return;
@@ -1743,7 +1742,12 @@ class _HomeScreenState extends State<HomeScreen> {
                                           )
                                         : Row(
                                             children: [
-                                              SizedBox(width: _sidebarWidth, child: sidebar),
+                                              SizedPanel(
+                                                panel: Panel.channels,
+                                                edge: AxisDirection.right,
+                                                extra: _railWidth,
+                                                child: sidebar,
+                                              ),
                                               Expanded(
                                                 child: DecoratedBox(
                                                   decoration: BoxDecoration(

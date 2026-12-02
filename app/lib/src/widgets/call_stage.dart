@@ -12,6 +12,7 @@ import '../theme.dart';
 import '../voice.dart';
 import 'avatar.dart';
 import 'call_video.dart';
+import 'panel_sizes.dart';
 import 'voice_widgets.dart';
 
 /// One tile: a person, their camera, or a screen.
@@ -33,11 +34,20 @@ class _Tile {
 
 /// [roomId]'s call, while we're in it; nothing otherwise.
 class CallStage extends StatefulWidget {
-  const CallStage({super.key, required this.voice, required this.roomId, this.textures = const VideoTextures()});
+  const CallStage({
+    super.key,
+    required this.voice,
+    required this.roomId,
+    this.textures = const VideoTextures(),
+    this.sizes,
+  });
 
   final Voice voice;
   final String roomId;
   final VideoTextures textures;
+
+  /// Where the height it's dragged to is kept; the app's, unless a test's.
+  final PanelSizes? sizes;
 
   @override
   State<CallStage> createState() => _CallStageState();
@@ -45,6 +55,32 @@ class CallStage extends StatefulWidget {
 
 class _CallStageState extends State<CallStage> {
   String? _focused;
+  final _box = GlobalKey();
+
+  PanelSizes get _sizes => widget.sizes ?? PanelSizes.instance;
+
+  void _resized() => setState(() {});
+
+  @override
+  void initState() {
+    super.initState();
+    _sizes.addListener(_resized);
+  }
+
+  @override
+  void didUpdateWidget(CallStage old) {
+    super.didUpdateWidget(old);
+    if ((old.sizes ?? PanelSizes.instance) != _sizes) {
+      (old.sizes ?? PanelSizes.instance).removeListener(_resized);
+      _sizes.addListener(_resized);
+    }
+  }
+
+  @override
+  void dispose() {
+    _sizes.removeListener(_resized);
+    super.dispose();
+  }
 
   List<_Tile> _tiles() {
     final voice = widget.voice;
@@ -74,14 +110,22 @@ class _CallStageState extends State<CallStage> {
       if (voice.screenError case final e?) 'Screen: $e',
       if (voice.screenSoundError case final e?) 'Screen\'s sound: $e',
     ];
+    // Dragged to a share of the window, it keeps it; otherwise it takes
+    // what it needs, up to a share that leaves the chat room.
+    final window = MediaQuery.sizeOf(context).height;
+    final sizes = _sizes;
+    final chosen = sizes.chosen(Panel.call);
     return Container(
+      key: _box,
       color: c.chat,
-      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * (video ? 0.6 : 0.4)),
+      height: chosen == null ? null : window * chosen,
+      constraints: chosen == null ? BoxConstraints(maxHeight: window * (video ? 0.6 : 0.4)) : null,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Flexible(
+            fit: chosen == null ? FlexFit.loose : FlexFit.tight,
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
               child: focused != null
@@ -102,6 +146,13 @@ class _CallStageState extends State<CallStage> {
                 style: TextStyle(color: c.warning, fontSize: 13),
               ),
             ),
+          PanelEdge(
+            panel: Panel.call,
+            edge: AxisDirection.down,
+            scale: window,
+            sizes: sizes,
+            measure: () => (_box.currentContext?.size?.height ?? 0) / window,
+          ),
         ],
       ),
     );
