@@ -31,6 +31,8 @@ std::wstring Wide(const std::string& utf8) {
   return wide;
 }
 
+}  // namespace
+
 // An icon from square RGBA pixels, with their transparency.
 HICON IconFrom(const std::vector<uint8_t>& rgba, int size) {
   if (size <= 0 || rgba.size() < static_cast<size_t>(size * size * 4)) {
@@ -73,6 +75,8 @@ HICON IconFrom(const std::vector<uint8_t>& rgba, int size) {
   DeleteObject(mask);
   return icon;
 }
+
+namespace {
 
 std::optional<bool> OptionalBool(const flutter::EncodableMap& map,
                                  const char* key) {

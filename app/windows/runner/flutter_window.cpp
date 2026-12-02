@@ -1,6 +1,7 @@
 #include "flutter_window.h"
 
 #include <flutter/standard_method_codec.h>
+#include <shobjidl.h>
 
 #include <optional>
 #include <string>
@@ -81,6 +82,11 @@ bool FlutterWindow::OnCreate() {
                               length);
           SetWindowTextW(window, wide.c_str());
           result->Success();
+        } else if (name == "setBadge") {
+          SetBadge(args == nullptr
+                       ? nullptr
+                       : std::get_if<flutter::EncodableMap>(args));
+          result->Success();
         } else {
           result->NotImplemented();
         }
@@ -105,9 +111,51 @@ void FlutterWindow::ShowWindowRaised() {
   SetForegroundWindow(window);
 }
 
+void FlutterWindow::SetBadge(const flutter::EncodableMap* badge) {
+  HICON made = nullptr;
+  std::wstring label;
+  if (badge != nullptr) {
+    auto pixels = badge->find(flutter::EncodableValue("rgba"));
+    auto size = badge->find(flutter::EncodableValue("size"));
+    auto text = badge->find(flutter::EncodableValue("label"));
+    if (pixels != badge->end() && size != badge->end()) {
+      const auto* rgba = std::get_if<std::vector<uint8_t>>(&pixels->second);
+      const auto* side = std::get_if<int32_t>(&size->second);
+      if (rgba != nullptr && side != nullptr) made = IconFrom(*rgba, *side);
+    }
+    if (text != badge->end()) {
+      if (const auto* s = std::get_if<std::string>(&text->second)) {
+        int length = MultiByteToWideChar(CP_UTF8, 0, s->data(),
+                                         static_cast<int>(s->size()), nullptr,
+                                         0);
+        label.assign(length, L'\0');
+        MultiByteToWideChar(CP_UTF8, 0, s->data(), static_cast<int>(s->size()),
+                            label.data(), length);
+      }
+    }
+  }
+  ITaskbarList3* taskbar = nullptr;
+  if (SUCCEEDED(CoCreateInstance(CLSID_TaskbarList, nullptr,
+                                 CLSCTX_INPROC_SERVER,
+                                 IID_PPV_ARGS(&taskbar)))) {
+    if (SUCCEEDED(taskbar->HrInit())) {
+      taskbar->SetOverlayIcon(GetHandle(), made,
+                              label.empty() ? nullptr : label.c_str());
+    }
+    taskbar->Release();
+  }
+  // Windows keeps its own copy.
+  if (badge_ != nullptr) DestroyIcon(badge_);
+  badge_ = made;
+}
+
 void FlutterWindow::OnDestroy() {
   // Before the engine: the tray's channel goes with it.
   tray_ = nullptr;
+  if (badge_ != nullptr) {
+    DestroyIcon(badge_);
+    badge_ = nullptr;
+  }
   window_channel_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;

@@ -34,7 +34,8 @@ class FlutterWindow : public Win32Window {
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
 
   // "miscord/window", as on Linux: show, hide, visible, quit,
-  // setCloseToTray, startedHidden and setTitle.
+  // setCloseToTray, startedHidden and setTitle; and setBadge, the count
+  // on the taskbar button.
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> window_channel_;
   std::unique_ptr<TrayIcon> tray_;
 
@@ -47,6 +48,10 @@ class FlutterWindow : public Win32Window {
 
   // Shows the window, raised.
   void ShowWindowRaised();
+
+  // The count on the taskbar button, from Dart's pixels; none when empty.
+  void SetBadge(const flutter::EncodableMap* badge);
+  HICON badge_ = nullptr;
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_

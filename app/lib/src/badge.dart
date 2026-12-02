@@ -1,8 +1,9 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:dbus/dbus.dart';
 import 'package:flutter/services.dart';
-import 'package:material_ui/material_ui.dart' show debugPrint;
+import 'package:material_ui/material_ui.dart';
 
 import 'rust/api/types.dart';
 
@@ -24,7 +25,8 @@ int badgeCount(ServerList list) {
 
 /// The count in the window title, "(3) Miscord", and on the launcher icon
 /// of docks and taskbars that show one (Plasma, Dash to Dock, Plank and
-/// others, through Unity's launcher API). Phones badge from notifications.
+/// others, through Unity's launcher API), or on Windows over the taskbar
+/// button. Phones badge from notifications.
 class UnreadBadge {
   static const _window = MethodChannel('miscord/window');
   static const _launcher = 'com.canonical.Unity.LauncherEntry';
@@ -32,7 +34,7 @@ class UnreadBadge {
 
   DBusClient? _bus;
   int? _shown;
-  bool _off = !Platform.isLinux;
+  bool _off = !(Platform.isLinux || Platform.isWindows);
 
   Future<void> show(int count) async {
     if (count == _shown || _off) return;
@@ -46,6 +48,7 @@ class UnreadBadge {
     } on PlatformException catch (e) {
       debugPrint('window title: $e');
     }
+    if (Platform.isWindows) return _taskbar(count);
     try {
       await (_bus ??= DBusClient.session()).emitSignal(
         path: DBusObjectPath('/app/miscord/miscord'),
@@ -61,8 +64,48 @@ class UnreadBadge {
     }
   }
 
+  /// The count over the taskbar button, as Discord's red dot with a number.
+  Future<void> _taskbar(int count) async {
+    try {
+      await _window.invokeMethod('setBadge', switch (count) {
+        0 => null,
+        _ => {
+          'rgba': await badgePixels(count, badgeSize),
+          'size': badgeSize,
+          'label': count == 1 ? '1 unread' : '$count unread',
+        },
+      });
+    } on PlatformException catch (e) {
+      debugPrint('taskbar badge: $e');
+    }
+  }
+
   Future<void> dispose() async {
     if (_shown case final n? when n > 0) await show(0);
     await _bus?.close();
   }
+}
+
+/// Drawn for a taskbar at 200%; Windows scales it down.
+const badgeSize = 32;
+
+/// A red circle with [count] in it ("9+" past nine), RGBA at [size].
+Future<Uint8List> badgePixels(int count, int size) async {
+  final s = size.toDouble();
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder);
+  canvas.drawCircle(Offset(s / 2, s / 2), s / 2, Paint()..color = const Color(0xFFF23F43));
+  final text = TextPainter(
+    text: TextSpan(
+      text: count > 9 ? '9+' : '$count',
+      style: TextStyle(color: Colors.white, fontSize: s * (count > 9 ? 0.5 : 0.62), fontWeight: FontWeight.w700),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
+  text.paint(canvas, Offset((s - text.width) / 2, (s - text.height) / 2));
+  text.dispose();
+  final image = await recorder.endRecording().toImage(size, size);
+  final data = await image.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
+  image.dispose();
+  return data!.buffer.asUint8List();
 }

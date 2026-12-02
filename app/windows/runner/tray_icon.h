@@ -10,6 +10,11 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
+
+// An icon from square RGBA pixels, with their transparency; null when they
+// don't make one. The caller destroys it.
+HICON IconFrom(const std::vector<uint8_t>& rgba, int size);
 
 // "miscord/tray": Miscord in the notification area, as Linux's
 // StatusNotifierItem (lib/src/tray.dart). Dart sends what to show: the

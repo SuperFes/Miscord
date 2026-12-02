@@ -23,4 +23,13 @@ void main() {
     );
     expect(badgeCount(list), 1 + 3 + 1);
   });
+
+  test('the taskbar badge is a red circle with the count, see-through around it', () async {
+    final rgba = await badgePixels(3, badgeSize);
+    expect(rgba.length, badgeSize * badgeSize * 4);
+    int at(int x, int y, int channel) => rgba[(y * badgeSize + x) * 4 + channel];
+    expect(at(0, 0, 3), 0, reason: 'a corner, outside the circle');
+    // Just inside the edge, clear of the number: red.
+    expect((at(3, badgeSize ~/ 2, 0), at(3, badgeSize ~/ 2, 1), at(3, badgeSize ~/ 2, 3)), (0xF2, 0x3F, 0xFF));
+  });
 }
