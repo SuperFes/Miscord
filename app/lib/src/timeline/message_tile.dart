@@ -870,9 +870,10 @@ class _Content extends StatelessWidget {
           builders[tag] = formatting;
         }
         return MarkdownBody(
-          // Built again when a spoiler opens: the renderer only redraws for
-          // new text.
-          key: ValueKey(revealed.length),
+          // Built again when a spoiler opens or the text changes (an edit):
+          // the renderer only redraws for new source, and the source is the
+          // same placeholder for every message of one paragraph.
+          key: ValueKey((doc, lead, revealed.length)),
           data: NodesSyntax.source(nodes),
           blockSyntaxes: [NodesSyntax(nodes)],
           // Touch screens long-press for the message menu (it has "Copy text").

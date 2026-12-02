@@ -5151,6 +5151,19 @@ async fn edits_show_in_an_open_channel() {
     }
 }
 
+/// The id of the message saying `text`, as the app holds it.
+fn sent_as(entries: &[miscord_core::timeline::TimelineEntry], text: &str) -> miscord_core::timeline::ItemId {
+    use miscord_core::timeline::{EntryContent, TimelineEntry};
+    entries
+        .iter()
+        .rev()
+        .find_map(|e| match e {
+            TimelineEntry::Event(e) if matches!(&e.content, EntryContent::Text { body, .. } if body == text) => Some(e.id.clone()),
+            _ => None,
+        })
+        .unwrap()
+}
+
 async fn edits_show(sliding: bool, encrypted: bool) {
     use matrix_sdk::ruma::events::room::encryption::RoomEncryptionEventContent;
     use matrix_sdk::ruma::events::room::message::{ReplacementMetadata, RoomMessageEventContentWithoutRelation};
@@ -5197,6 +5210,19 @@ async fn edits_show(sliding: bool, encrypted: bool) {
     follow(&mut stream, &mut entries, &case, "my message, sent", &|e| sent(e).is_some()).await;
     timeline.edit(&sent(&entries).unwrap(), &Draft::from("my first draft")).await.unwrap();
     follow(&mut stream, &mut entries, &case, "my edit", &|e| texts(e).contains(&"my first draft") && !texts(e).contains(&"my frist draft"))
+        .await;
+    // Again, as the up arrow does it, the newest message's entry as shown.
+    timeline.edit(&sent_as(&entries, "my first draft"), &Draft::from("my second draft")).await.unwrap();
+    follow(&mut stream, &mut entries, &case, "my second edit", &|e| texts(e).contains(&"my second draft") && !texts(e).contains(&"my first draft"))
+        .await;
+    timeline.edit(&sent_as(&entries, "my second draft"), &Draft::from("my first draft")).await.unwrap();
+    follow(&mut stream, &mut entries, &case, "my third edit", &|e| texts(e).contains(&"my first draft") && !texts(e).contains(&"my second draft"))
+        .await;
+    // Sent and edited at once, before the server's had it back.
+    timeline.send(&Draft::from("quick frist"), None).await.unwrap();
+    follow(&mut stream, &mut entries, &case, "quick message", &|e| texts(e).contains(&"quick frist")).await;
+    timeline.edit(&sent_as(&entries, "quick frist"), &Draft::from("quick first")).await.unwrap();
+    follow(&mut stream, &mut entries, &case, "quick edit", &|e| texts(e).contains(&"quick first") && !texts(e).contains(&"quick frist"))
         .await;
 
     // Opened at an older message, as by Jump: edits still show.
