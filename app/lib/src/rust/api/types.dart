@@ -1453,6 +1453,8 @@ sealed class ProfileEdit with _$ProfileEdit {
   const factory ProfileEdit.avatarDecoration([String? field0]) =
       ProfileEdit_AvatarDecoration;
   const factory ProfileEdit.nameplate([String? field0]) = ProfileEdit_Nameplate;
+  const factory ProfileEdit.profileEffect([String? field0]) =
+      ProfileEdit_ProfileEffect;
 
   /// `None` clears it.
   const factory ProfileEdit.nameColor([NameColor? field0]) =
@@ -2377,6 +2379,9 @@ class UserCard {
   /// A built-in nameplate's id.
   final String? nameplate;
 
+  /// A built-in profile effect's id.
+  final String? profileEffect;
+
   /// The server tag they wear, checked against the server's when we're in it.
   final WornTag? serverTag;
   final NameColor? nameColor;
@@ -2397,6 +2402,7 @@ class UserCard {
     required this.themeColors,
     this.avatarDecoration,
     this.nameplate,
+    this.profileEffect,
     this.serverTag,
     this.nameColor,
     this.status,
@@ -2416,6 +2422,7 @@ class UserCard {
       themeColors.hashCode ^
       avatarDecoration.hashCode ^
       nameplate.hashCode ^
+      profileEffect.hashCode ^
       serverTag.hashCode ^
       nameColor.hashCode ^
       status.hashCode ^
@@ -2437,6 +2444,7 @@ class UserCard {
           themeColors == other.themeColors &&
           avatarDecoration == other.avatarDecoration &&
           nameplate == other.nameplate &&
+          profileEffect == other.profileEffect &&
           serverTag == other.serverTag &&
           nameColor == other.nameColor &&
           status == other.status &&

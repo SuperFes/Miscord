@@ -499,7 +499,10 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
           on hover
     - [x] Now and then on their own, at a random moment every 20–60 s,
           fading into motion and back, so they come alive on phones too
-    - [ ] Profile effects across the whole card
+    - [x] Profile effects across the whole card: snowfall, embers, hearts,
+          confetti, starlight, petals and fireflies in the profile's
+          colours (`com.miscord.profile_effect`), playing as a card opens
+          and on hover, never for reduced motion
   - [x] Nameplates: a picture or gradient behind your name in member lists
         (eight built-in ones in the profile's colours, moving on hover)
   - [x] Name colours of your own, as [MSC4522] proposes

@@ -11,6 +11,7 @@ import 'emoji_verification.dart';
 import '../themes.dart' show readableOn;
 import 'avatar.dart';
 import 'decorations.dart';
+import 'profile_effects.dart';
 import 'notify_menu.dart' show showContextMenu;
 import 'roles.dart';
 import 'server_tags.dart';
@@ -742,6 +743,16 @@ class ProfileCardView extends StatelessWidget {
                               child: Image(image: avatar!, width: _avatarSize, height: _avatarSize, fit: BoxFit.cover),
                             )
                           : PresenceAvatar(userId: userId, name: shown, mxc: avatarUrl, size: _avatarSize),
+                    ),
+                  ),
+                ),
+                Positioned.fill(
+                  child: ProfileEffectLayer(
+                    effect: card?.profileEffect,
+                    colors: decorationColors(
+                      theme: card?.themeColors ?? const [],
+                      accent: card?.accentColor,
+                      fallback: c.accent,
                     ),
                   ),
                 ),

@@ -11,6 +11,7 @@ import '../theme.dart';
 import '../themes.dart' show legible;
 import '../widgets/avatar.dart';
 import '../widgets/decorations.dart';
+import '../widgets/profile_effects.dart';
 import '../widgets/nameplates.dart';
 import '../widgets/emoji_picker.dart';
 import '../widgets/profile_card.dart';
@@ -132,6 +133,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
   List<String> _theme = const [];
   String? _decoration;
   String? _nameplate;
+  String? _effect;
   NameColor? _nameColor;
   List<WearableTag> _tags = const [];
   String? _wornServer;
@@ -192,6 +194,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
     _theme = card?.themeColors ?? const [];
     _decoration = card?.avatarDecoration;
     _nameplate = card?.nameplate;
+    _effect = card?.profileEffect;
     _nameColor = card?.nameColor;
     _wornServer = card?.serverTag?.serverId;
     _avatar = null;
@@ -222,6 +225,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
         if (!listEquals(_theme, saved.themeColors)) ProfileEdit.themeColors(_theme),
         if (_decoration != saved.avatarDecoration) ProfileEdit.avatarDecoration(_decoration),
         if (_nameplate != saved.nameplate) ProfileEdit.nameplate(_nameplate),
+        if (_effect != saved.profileEffect) ProfileEdit.profileEffect(_effect),
         if (_nameColor != saved.nameColor) ProfileEdit.nameColor(_nameColor),
         if (status != saved.status) ProfileEdit.status(status),
         if (_shareZone != (saved.timeZone != null)) ProfileEdit.shareTimeZone(_shareZone),
@@ -307,6 +311,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
       themeColors: _theme,
       avatarDecoration: _decoration,
       nameplate: _nameplate,
+      profileEffect: _effect,
       serverTag: _worn,
       nameColor: _nameColor,
       status: status,
@@ -511,6 +516,13 @@ class _ProfileEditorState extends State<ProfileEditor> {
           colors: decorationColors(theme: _theme, accent: _accent, fallback: c.accent),
           value: _decoration,
           onChanged: (id) => setState(() => _decoration = id),
+        ),
+        label('PROFILE EFFECT', hint: 'Plays across your card when someone opens it'),
+        ProfileEffectPicker(
+          enabled: extras,
+          colors: decorationColors(theme: _theme, accent: _accent, fallback: c.accent),
+          value: _effect,
+          onChanged: (id) => setState(() => _effect = id),
         ),
         label('NAMEPLATE', hint: 'Behind your name in member lists'),
         NameplatePicker(
@@ -1118,6 +1130,89 @@ class DecorationPicker extends StatelessWidget {
     return Opacity(
       opacity: enabled ? 1 : 0.5,
       child: Wrap(spacing: 8, runSpacing: 8, children: [tile(null), for (final d in avatarDecorations) tile(d)]),
+    );
+  }
+}
+
+/// The built-in profile effects, each playing over a little card in your
+/// colours: the picked one when picked, any of them when hovered.
+class ProfileEffectPicker extends StatelessWidget {
+  const ProfileEffectPicker({
+    super.key,
+    required this.enabled,
+    required this.colors,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final bool enabled;
+  final List<Color> colors;
+  final String? value;
+  final ValueChanged<String?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    Widget tile(ProfileEffect? effect) {
+      final selected = value == effect?.id;
+      final shape = context.shapes.control(10);
+      return Tooltip(
+        message: effect?.name ?? 'No effect',
+        child: Material(
+          color: selected ? c.selected : c.sidebar,
+          shape: shape.copyWith(
+            side: BorderSide(color: selected ? c.accent : c.border, width: selected ? 2 : 1),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: enabled ? () => onChanged(effect?.id) : null,
+            customBorder: shape,
+            child: SizedBox(
+              width: 76,
+              height: 84,
+              child: Column(
+                children: [
+                  Expanded(
+                    child: Container(
+                      margin: const EdgeInsets.fromLTRB(6, 6, 6, 0),
+                      clipBehavior: Clip.antiAlias,
+                      decoration: ShapeDecoration(
+                        shape: context.shapes.control(6),
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Color.alphaBlend(colors.first.withValues(alpha: 0.35), c.panel),
+                            Color.alphaBlend(colors.last.withValues(alpha: 0.2), c.panel),
+                          ],
+                        ),
+                      ),
+                      child: effect == null
+                          ? Icon(Icons.block_rounded, size: 18, color: c.textFaint)
+                          : ProfileEffectLayer(
+                              // Each tile is its own sample, so a new pick plays at once.
+                              key: ValueKey((effect.id, selected)),
+                              effect: effect.id,
+                              playOnShow: selected,
+                              still: true,
+                              colors: colors,
+                            ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(effect?.name ?? 'None', style: TextStyle(color: selected ? c.text : c.textMuted, fontSize: 12)),
+                  const SizedBox(height: 6),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Opacity(
+      opacity: enabled ? 1 : 0.5,
+      child: Wrap(spacing: 8, runSpacing: 8, children: [tile(null), for (final e in profileEffects) tile(e)]),
     );
   }
 }

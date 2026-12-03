@@ -68,6 +68,8 @@ pub const THEME: &str = "com.miscord.profile_theme";
 pub const DECORATION: &str = "com.miscord.avatar_decoration";
 /// The id of a nameplate from Miscord's built-in set.
 pub const NAMEPLATE: &str = "com.miscord.nameplate";
+/// The id of an effect from Miscord's built-in set, played across the card.
+pub const PROFILE_EFFECT: &str = "com.miscord.profile_effect";
 /// The server tag we wear: the server's id and a copy of its tag, for
 /// people who aren't in the server.
 pub const SERVER_TAG: &str = "com.miscord.server_tag";
@@ -135,6 +137,8 @@ pub struct UserCard {
     pub avatar_decoration: Option<String>,
     /// A built-in nameplate's id.
     pub nameplate: Option<String>,
+    /// A built-in profile effect's id.
+    pub profile_effect: Option<String>,
     /// The server tag they wear, as their profile has it; [`crate::session::Session::user_card`]
     /// checks it against the server's when we're in it.
     pub server_tag: Option<WornTag>,
@@ -538,6 +542,7 @@ pub fn card(user_id: &str, get: impl Fn(&str) -> Option<Value>) -> UserCard {
         theme_colors: theme(get(THEME).as_ref()),
         avatar_decoration: get(DECORATION).as_ref().and_then(Value::as_str).and_then(decoration_id),
         nameplate: get(NAMEPLATE).as_ref().and_then(Value::as_str).and_then(decoration_id),
+        profile_effect: get(PROFILE_EFFECT).as_ref().and_then(Value::as_str).and_then(decoration_id),
         server_tag: get(SERVER_TAG).as_ref().and_then(WornTag::from_json),
         name_color: name_color(NAME_COLOR.read(&get)),
         status,
@@ -593,6 +598,7 @@ pub enum ProfileEdit {
     ThemeColors(Vec<String>),
     AvatarDecoration(Option<String>),
     Nameplate(Option<String>),
+    ProfileEffect(Option<String>),
     /// Each side `#rrggbb`; `None`, or both sides empty, clears it.
     NameColor(Option<NameColor>),
     Status(Option<Status>),
@@ -692,6 +698,13 @@ pub async fn edit(client: &Client, edit: ProfileEdit) -> Result<()> {
                 None => None,
             };
             set(client, NAMEPLATE, id.map(Value::String)).await
+        }
+        ProfileEdit::ProfileEffect(id) => {
+            let id = match id.as_deref().map(str::trim).filter(|d| !d.is_empty()) {
+                Some(d) => Some(decoration_id(d).ok_or_else(|| Error::Profile(format!("{d} isn't an effect")))?),
+                None => None,
+            };
+            set(client, PROFILE_EFFECT, id.map(Value::String)).await
         }
         ProfileEdit::NameColor(name) => set_field(client, &NAME_COLOR, name_color_value(name)?).await,
         ProfileEdit::Status(status) => {
@@ -845,6 +858,7 @@ mod tests {
             "com.miscord.profile_theme": ["#112233", "#AABBCC"],
             "com.miscord.avatar_decoration": "aurora",
             "com.miscord.nameplate": " tide ",
+            "com.miscord.profile_effect": "snowfall",
             "com.miscord.server_tag": { "server": "!hq:x", "text": "HQ", "badge": "star" },
             "org.matrix.msc4426.status": { "emoji": "🎮", "text": "raiding" },
             "eu.she-a.color": { "on_dark": "#FFD9F5", "on_light": "#400" },
@@ -858,6 +872,7 @@ mod tests {
         assert_eq!(c.theme_colors, ["#112233", "#aabbcc"]);
         assert_eq!(c.avatar_decoration.as_deref(), Some("aurora"));
         assert_eq!(c.nameplate.as_deref(), Some("tide"));
+        assert_eq!(c.profile_effect.as_deref(), Some("snowfall"));
         let worn = c.server_tag.unwrap();
         assert_eq!((worn.server_id.as_str(), worn.tag.text.as_str()), ("!hq:x", "HQ"));
         assert_eq!(WornTag::from_json(&worn.to_json()).unwrap(), worn);

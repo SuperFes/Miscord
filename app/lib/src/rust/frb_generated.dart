@@ -14071,14 +14071,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 6:
         return ProfileEdit_Nameplate(dco_decode_opt_String(raw[1]));
       case 7:
+        return ProfileEdit_ProfileEffect(dco_decode_opt_String(raw[1]));
+      case 8:
         return ProfileEdit_NameColor(
           dco_decode_opt_box_autoadd_name_color(raw[1]),
         );
-      case 8:
+      case 9:
         return ProfileEdit_Status(
           dco_decode_opt_box_autoadd_user_status(raw[1]),
         );
-      case 9:
+      case 10:
         return ProfileEdit_ShareTimeZone(dco_decode_bool(raw[1]));
       default:
         throw Exception("unreachable");
@@ -14881,8 +14883,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   UserCard dco_decode_user_card(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 15)
-      throw Exception('unexpected arr length: expect 15 but see ${arr.length}');
+    if (arr.length != 16)
+      throw Exception('unexpected arr length: expect 16 but see ${arr.length}');
     return UserCard(
       userId: dco_decode_String(arr[0]),
       displayName: dco_decode_opt_String(arr[1]),
@@ -14894,11 +14896,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       themeColors: dco_decode_list_String(arr[7]),
       avatarDecoration: dco_decode_opt_String(arr[8]),
       nameplate: dco_decode_opt_String(arr[9]),
-      serverTag: dco_decode_opt_box_autoadd_worn_tag(arr[10]),
-      nameColor: dco_decode_opt_box_autoadd_name_color(arr[11]),
-      status: dco_decode_opt_box_autoadd_user_status(arr[12]),
-      timeZone: dco_decode_opt_String(arr[13]),
-      utcOffsetMinutes: dco_decode_opt_box_autoadd_i_32(arr[14]),
+      profileEffect: dco_decode_opt_String(arr[10]),
+      serverTag: dco_decode_opt_box_autoadd_worn_tag(arr[11]),
+      nameColor: dco_decode_opt_box_autoadd_name_color(arr[12]),
+      status: dco_decode_opt_box_autoadd_user_status(arr[13]),
+      timeZone: dco_decode_opt_String(arr[14]),
+      utcOffsetMinutes: dco_decode_opt_box_autoadd_i_32(arr[15]),
     );
   }
 
@@ -17995,12 +17998,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         var var_field0 = sse_decode_opt_String(deserializer);
         return ProfileEdit_Nameplate(var_field0);
       case 7:
+        var var_field0 = sse_decode_opt_String(deserializer);
+        return ProfileEdit_ProfileEffect(var_field0);
+      case 8:
         var var_field0 = sse_decode_opt_box_autoadd_name_color(deserializer);
         return ProfileEdit_NameColor(var_field0);
-      case 8:
+      case 9:
         var var_field0 = sse_decode_opt_box_autoadd_user_status(deserializer);
         return ProfileEdit_Status(var_field0);
-      case 9:
+      case 10:
         var var_field0 = sse_decode_bool(deserializer);
         return ProfileEdit_ShareTimeZone(var_field0);
       default:
@@ -18854,6 +18860,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_themeColors = sse_decode_list_String(deserializer);
     var var_avatarDecoration = sse_decode_opt_String(deserializer);
     var var_nameplate = sse_decode_opt_String(deserializer);
+    var var_profileEffect = sse_decode_opt_String(deserializer);
     var var_serverTag = sse_decode_opt_box_autoadd_worn_tag(deserializer);
     var var_nameColor = sse_decode_opt_box_autoadd_name_color(deserializer);
     var var_status = sse_decode_opt_box_autoadd_user_status(deserializer);
@@ -18870,6 +18877,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       themeColors: var_themeColors,
       avatarDecoration: var_avatarDecoration,
       nameplate: var_nameplate,
+      profileEffect: var_profileEffect,
       serverTag: var_serverTag,
       nameColor: var_nameColor,
       status: var_status,
@@ -21893,14 +21901,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case ProfileEdit_Nameplate(field0: final field0):
         sse_encode_i_32(6, serializer);
         sse_encode_opt_String(field0, serializer);
-      case ProfileEdit_NameColor(field0: final field0):
+      case ProfileEdit_ProfileEffect(field0: final field0):
         sse_encode_i_32(7, serializer);
+        sse_encode_opt_String(field0, serializer);
+      case ProfileEdit_NameColor(field0: final field0):
+        sse_encode_i_32(8, serializer);
         sse_encode_opt_box_autoadd_name_color(field0, serializer);
       case ProfileEdit_Status(field0: final field0):
-        sse_encode_i_32(8, serializer);
+        sse_encode_i_32(9, serializer);
         sse_encode_opt_box_autoadd_user_status(field0, serializer);
       case ProfileEdit_ShareTimeZone(field0: final field0):
-        sse_encode_i_32(9, serializer);
+        sse_encode_i_32(10, serializer);
         sse_encode_bool(field0, serializer);
     }
   }
@@ -22529,6 +22540,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_String(self.themeColors, serializer);
     sse_encode_opt_String(self.avatarDecoration, serializer);
     sse_encode_opt_String(self.nameplate, serializer);
+    sse_encode_opt_String(self.profileEffect, serializer);
     sse_encode_opt_box_autoadd_worn_tag(self.serverTag, serializer);
     sse_encode_opt_box_autoadd_name_color(self.nameColor, serializer);
     sse_encode_opt_box_autoadd_user_status(self.status, serializer);

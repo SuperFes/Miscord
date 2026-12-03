@@ -18273,16 +18273,20 @@ impl SseDecode for crate::api::types::ProfileEdit {
                 return crate::api::types::ProfileEdit::Nameplate(var_field0);
             }
             7 => {
+                let mut var_field0 = <Option<String>>::sse_decode(deserializer);
+                return crate::api::types::ProfileEdit::ProfileEffect(var_field0);
+            }
+            8 => {
                 let mut var_field0 =
                     <Option<crate::api::types::NameColor>>::sse_decode(deserializer);
                 return crate::api::types::ProfileEdit::NameColor(var_field0);
             }
-            8 => {
+            9 => {
                 let mut var_field0 =
                     <Option<crate::api::types::UserStatus>>::sse_decode(deserializer);
                 return crate::api::types::ProfileEdit::Status(var_field0);
             }
-            9 => {
+            10 => {
                 let mut var_field0 = <bool>::sse_decode(deserializer);
                 return crate::api::types::ProfileEdit::ShareTimeZone(var_field0);
             }
@@ -19373,6 +19377,7 @@ impl SseDecode for crate::api::types::UserCard {
         let mut var_themeColors = <Vec<String>>::sse_decode(deserializer);
         let mut var_avatarDecoration = <Option<String>>::sse_decode(deserializer);
         let mut var_nameplate = <Option<String>>::sse_decode(deserializer);
+        let mut var_profileEffect = <Option<String>>::sse_decode(deserializer);
         let mut var_serverTag = <Option<crate::api::types::WornTag>>::sse_decode(deserializer);
         let mut var_nameColor = <Option<crate::api::types::NameColor>>::sse_decode(deserializer);
         let mut var_status = <Option<crate::api::types::UserStatus>>::sse_decode(deserializer);
@@ -19389,6 +19394,7 @@ impl SseDecode for crate::api::types::UserCard {
             theme_colors: var_themeColors,
             avatar_decoration: var_avatarDecoration,
             nameplate: var_nameplate,
+            profile_effect: var_profileEffect,
             server_tag: var_serverTag,
             name_color: var_nameColor,
             status: var_status,
@@ -22672,14 +22678,17 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::ProfileEdit {
             crate::api::types::ProfileEdit::Nameplate(field0) => {
                 [6.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::types::ProfileEdit::NameColor(field0) => {
+            crate::api::types::ProfileEdit::ProfileEffect(field0) => {
                 [7.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::types::ProfileEdit::Status(field0) => {
+            crate::api::types::ProfileEdit::NameColor(field0) => {
                 [8.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::types::ProfileEdit::ShareTimeZone(field0) => {
+            crate::api::types::ProfileEdit::Status(field0) => {
                 [9.into_dart(), field0.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::types::ProfileEdit::ShareTimeZone(field0) => {
+                [10.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
             _ => {
                 unimplemented!("");
@@ -23957,6 +23966,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::UserCard {
             self.theme_colors.into_into_dart().into_dart(),
             self.avatar_decoration.into_into_dart().into_dart(),
             self.nameplate.into_into_dart().into_dart(),
+            self.profile_effect.into_into_dart().into_dart(),
             self.server_tag.into_into_dart().into_dart(),
             self.name_color.into_into_dart().into_dart(),
             self.status.into_into_dart().into_dart(),
@@ -26459,16 +26469,20 @@ impl SseEncode for crate::api::types::ProfileEdit {
                 <i32>::sse_encode(6, serializer);
                 <Option<String>>::sse_encode(field0, serializer);
             }
-            crate::api::types::ProfileEdit::NameColor(field0) => {
+            crate::api::types::ProfileEdit::ProfileEffect(field0) => {
                 <i32>::sse_encode(7, serializer);
+                <Option<String>>::sse_encode(field0, serializer);
+            }
+            crate::api::types::ProfileEdit::NameColor(field0) => {
+                <i32>::sse_encode(8, serializer);
                 <Option<crate::api::types::NameColor>>::sse_encode(field0, serializer);
             }
             crate::api::types::ProfileEdit::Status(field0) => {
-                <i32>::sse_encode(8, serializer);
+                <i32>::sse_encode(9, serializer);
                 <Option<crate::api::types::UserStatus>>::sse_encode(field0, serializer);
             }
             crate::api::types::ProfileEdit::ShareTimeZone(field0) => {
-                <i32>::sse_encode(9, serializer);
+                <i32>::sse_encode(10, serializer);
                 <bool>::sse_encode(field0, serializer);
             }
             _ => {
@@ -27312,6 +27326,7 @@ impl SseEncode for crate::api::types::UserCard {
         <Vec<String>>::sse_encode(self.theme_colors, serializer);
         <Option<String>>::sse_encode(self.avatar_decoration, serializer);
         <Option<String>>::sse_encode(self.nameplate, serializer);
+        <Option<String>>::sse_encode(self.profile_effect, serializer);
         <Option<crate::api::types::WornTag>>::sse_encode(self.server_tag, serializer);
         <Option<crate::api::types::NameColor>>::sse_encode(self.name_color, serializer);
         <Option<crate::api::types::UserStatus>>::sse_encode(self.status, serializer);

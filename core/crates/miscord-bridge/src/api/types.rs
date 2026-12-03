@@ -643,6 +643,8 @@ pub struct UserCard {
     pub avatar_decoration: Option<String>,
     /// A built-in nameplate's id.
     pub nameplate: Option<String>,
+    /// A built-in profile effect's id.
+    pub profile_effect: Option<String>,
     /// The server tag they wear, checked against the server's when we're in it.
     pub server_tag: Option<WornTag>,
     pub name_color: Option<NameColor>,
@@ -665,6 +667,7 @@ impl From<miscord_core::profiles::UserCard> for UserCard {
             theme_colors: c.theme_colors,
             avatar_decoration: c.avatar_decoration,
             nameplate: c.nameplate,
+            profile_effect: c.profile_effect,
             server_tag: c.server_tag.map(|w| WornTag { server_id: w.server_id, tag: w.tag.into() }),
             name_color: c.name_color.map(Into::into),
             status: c.status.map(|s| UserStatus { emoji: s.emoji, text: s.text, expires_ts: s.expires_ts }),
@@ -717,6 +720,7 @@ pub enum ProfileEdit {
     ThemeColors(Vec<String>),
     AvatarDecoration(Option<String>),
     Nameplate(Option<String>),
+    ProfileEffect(Option<String>),
     /// `None` clears it.
     NameColor(Option<NameColor>),
     Status(Option<UserStatus>),
@@ -735,6 +739,7 @@ impl From<ProfileEdit> for miscord_core::profiles::ProfileEdit {
             ProfileEdit::ThemeColors(v) => Self::ThemeColors(v),
             ProfileEdit::AvatarDecoration(v) => Self::AvatarDecoration(v),
             ProfileEdit::Nameplate(v) => Self::Nameplate(v),
+            ProfileEdit::ProfileEffect(v) => Self::ProfileEffect(v),
             ProfileEdit::NameColor(v) => Self::NameColor(v.map(Into::into)),
             ProfileEdit::Status(v) => {
                 Self::Status(v.map(|s| Status { emoji: s.emoji, text: s.text, expires_ts: s.expires_ts }))

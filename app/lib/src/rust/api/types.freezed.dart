@@ -397,7 +397,7 @@ extension ProfileEditPatterns on ProfileEdit {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( ProfileEdit_DisplayName value)?  displayName,TResult Function( ProfileEdit_Pronouns value)?  pronouns,TResult Function( ProfileEdit_Bio value)?  bio,TResult Function( ProfileEdit_AccentColor value)?  accentColor,TResult Function( ProfileEdit_ThemeColors value)?  themeColors,TResult Function( ProfileEdit_AvatarDecoration value)?  avatarDecoration,TResult Function( ProfileEdit_Nameplate value)?  nameplate,TResult Function( ProfileEdit_NameColor value)?  nameColor,TResult Function( ProfileEdit_Status value)?  status,TResult Function( ProfileEdit_ShareTimeZone value)?  shareTimeZone,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( ProfileEdit_DisplayName value)?  displayName,TResult Function( ProfileEdit_Pronouns value)?  pronouns,TResult Function( ProfileEdit_Bio value)?  bio,TResult Function( ProfileEdit_AccentColor value)?  accentColor,TResult Function( ProfileEdit_ThemeColors value)?  themeColors,TResult Function( ProfileEdit_AvatarDecoration value)?  avatarDecoration,TResult Function( ProfileEdit_Nameplate value)?  nameplate,TResult Function( ProfileEdit_ProfileEffect value)?  profileEffect,TResult Function( ProfileEdit_NameColor value)?  nameColor,TResult Function( ProfileEdit_Status value)?  status,TResult Function( ProfileEdit_ShareTimeZone value)?  shareTimeZone,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case ProfileEdit_DisplayName() when displayName != null:
@@ -407,7 +407,8 @@ return bio(_that);case ProfileEdit_AccentColor() when accentColor != null:
 return accentColor(_that);case ProfileEdit_ThemeColors() when themeColors != null:
 return themeColors(_that);case ProfileEdit_AvatarDecoration() when avatarDecoration != null:
 return avatarDecoration(_that);case ProfileEdit_Nameplate() when nameplate != null:
-return nameplate(_that);case ProfileEdit_NameColor() when nameColor != null:
+return nameplate(_that);case ProfileEdit_ProfileEffect() when profileEffect != null:
+return profileEffect(_that);case ProfileEdit_NameColor() when nameColor != null:
 return nameColor(_that);case ProfileEdit_Status() when status != null:
 return status(_that);case ProfileEdit_ShareTimeZone() when shareTimeZone != null:
 return shareTimeZone(_that);case _:
@@ -428,7 +429,7 @@ return shareTimeZone(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( ProfileEdit_DisplayName value)  displayName,required TResult Function( ProfileEdit_Pronouns value)  pronouns,required TResult Function( ProfileEdit_Bio value)  bio,required TResult Function( ProfileEdit_AccentColor value)  accentColor,required TResult Function( ProfileEdit_ThemeColors value)  themeColors,required TResult Function( ProfileEdit_AvatarDecoration value)  avatarDecoration,required TResult Function( ProfileEdit_Nameplate value)  nameplate,required TResult Function( ProfileEdit_NameColor value)  nameColor,required TResult Function( ProfileEdit_Status value)  status,required TResult Function( ProfileEdit_ShareTimeZone value)  shareTimeZone,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( ProfileEdit_DisplayName value)  displayName,required TResult Function( ProfileEdit_Pronouns value)  pronouns,required TResult Function( ProfileEdit_Bio value)  bio,required TResult Function( ProfileEdit_AccentColor value)  accentColor,required TResult Function( ProfileEdit_ThemeColors value)  themeColors,required TResult Function( ProfileEdit_AvatarDecoration value)  avatarDecoration,required TResult Function( ProfileEdit_Nameplate value)  nameplate,required TResult Function( ProfileEdit_ProfileEffect value)  profileEffect,required TResult Function( ProfileEdit_NameColor value)  nameColor,required TResult Function( ProfileEdit_Status value)  status,required TResult Function( ProfileEdit_ShareTimeZone value)  shareTimeZone,}){
 final _that = this;
 switch (_that) {
 case ProfileEdit_DisplayName():
@@ -438,7 +439,8 @@ return bio(_that);case ProfileEdit_AccentColor():
 return accentColor(_that);case ProfileEdit_ThemeColors():
 return themeColors(_that);case ProfileEdit_AvatarDecoration():
 return avatarDecoration(_that);case ProfileEdit_Nameplate():
-return nameplate(_that);case ProfileEdit_NameColor():
+return nameplate(_that);case ProfileEdit_ProfileEffect():
+return profileEffect(_that);case ProfileEdit_NameColor():
 return nameColor(_that);case ProfileEdit_Status():
 return status(_that);case ProfileEdit_ShareTimeZone():
 return shareTimeZone(_that);}
@@ -455,7 +457,7 @@ return shareTimeZone(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( ProfileEdit_DisplayName value)?  displayName,TResult? Function( ProfileEdit_Pronouns value)?  pronouns,TResult? Function( ProfileEdit_Bio value)?  bio,TResult? Function( ProfileEdit_AccentColor value)?  accentColor,TResult? Function( ProfileEdit_ThemeColors value)?  themeColors,TResult? Function( ProfileEdit_AvatarDecoration value)?  avatarDecoration,TResult? Function( ProfileEdit_Nameplate value)?  nameplate,TResult? Function( ProfileEdit_NameColor value)?  nameColor,TResult? Function( ProfileEdit_Status value)?  status,TResult? Function( ProfileEdit_ShareTimeZone value)?  shareTimeZone,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( ProfileEdit_DisplayName value)?  displayName,TResult? Function( ProfileEdit_Pronouns value)?  pronouns,TResult? Function( ProfileEdit_Bio value)?  bio,TResult? Function( ProfileEdit_AccentColor value)?  accentColor,TResult? Function( ProfileEdit_ThemeColors value)?  themeColors,TResult? Function( ProfileEdit_AvatarDecoration value)?  avatarDecoration,TResult? Function( ProfileEdit_Nameplate value)?  nameplate,TResult? Function( ProfileEdit_ProfileEffect value)?  profileEffect,TResult? Function( ProfileEdit_NameColor value)?  nameColor,TResult? Function( ProfileEdit_Status value)?  status,TResult? Function( ProfileEdit_ShareTimeZone value)?  shareTimeZone,}){
 final _that = this;
 switch (_that) {
 case ProfileEdit_DisplayName() when displayName != null:
@@ -465,7 +467,8 @@ return bio(_that);case ProfileEdit_AccentColor() when accentColor != null:
 return accentColor(_that);case ProfileEdit_ThemeColors() when themeColors != null:
 return themeColors(_that);case ProfileEdit_AvatarDecoration() when avatarDecoration != null:
 return avatarDecoration(_that);case ProfileEdit_Nameplate() when nameplate != null:
-return nameplate(_that);case ProfileEdit_NameColor() when nameColor != null:
+return nameplate(_that);case ProfileEdit_ProfileEffect() when profileEffect != null:
+return profileEffect(_that);case ProfileEdit_NameColor() when nameColor != null:
 return nameColor(_that);case ProfileEdit_Status() when status != null:
 return status(_that);case ProfileEdit_ShareTimeZone() when shareTimeZone != null:
 return shareTimeZone(_that);case _:
@@ -485,7 +488,7 @@ return shareTimeZone(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String? field0)?  displayName,TResult Function( String? field0)?  pronouns,TResult Function( String? field0)?  bio,TResult Function( String? field0)?  accentColor,TResult Function( List<String> field0)?  themeColors,TResult Function( String? field0)?  avatarDecoration,TResult Function( String? field0)?  nameplate,TResult Function( NameColor? field0)?  nameColor,TResult Function( UserStatus? field0)?  status,TResult Function( bool field0)?  shareTimeZone,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String? field0)?  displayName,TResult Function( String? field0)?  pronouns,TResult Function( String? field0)?  bio,TResult Function( String? field0)?  accentColor,TResult Function( List<String> field0)?  themeColors,TResult Function( String? field0)?  avatarDecoration,TResult Function( String? field0)?  nameplate,TResult Function( String? field0)?  profileEffect,TResult Function( NameColor? field0)?  nameColor,TResult Function( UserStatus? field0)?  status,TResult Function( bool field0)?  shareTimeZone,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case ProfileEdit_DisplayName() when displayName != null:
 return displayName(_that.field0);case ProfileEdit_Pronouns() when pronouns != null:
@@ -494,7 +497,8 @@ return bio(_that.field0);case ProfileEdit_AccentColor() when accentColor != null
 return accentColor(_that.field0);case ProfileEdit_ThemeColors() when themeColors != null:
 return themeColors(_that.field0);case ProfileEdit_AvatarDecoration() when avatarDecoration != null:
 return avatarDecoration(_that.field0);case ProfileEdit_Nameplate() when nameplate != null:
-return nameplate(_that.field0);case ProfileEdit_NameColor() when nameColor != null:
+return nameplate(_that.field0);case ProfileEdit_ProfileEffect() when profileEffect != null:
+return profileEffect(_that.field0);case ProfileEdit_NameColor() when nameColor != null:
 return nameColor(_that.field0);case ProfileEdit_Status() when status != null:
 return status(_that.field0);case ProfileEdit_ShareTimeZone() when shareTimeZone != null:
 return shareTimeZone(_that.field0);case _:
@@ -515,7 +519,7 @@ return shareTimeZone(_that.field0);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String? field0)  displayName,required TResult Function( String? field0)  pronouns,required TResult Function( String? field0)  bio,required TResult Function( String? field0)  accentColor,required TResult Function( List<String> field0)  themeColors,required TResult Function( String? field0)  avatarDecoration,required TResult Function( String? field0)  nameplate,required TResult Function( NameColor? field0)  nameColor,required TResult Function( UserStatus? field0)  status,required TResult Function( bool field0)  shareTimeZone,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String? field0)  displayName,required TResult Function( String? field0)  pronouns,required TResult Function( String? field0)  bio,required TResult Function( String? field0)  accentColor,required TResult Function( List<String> field0)  themeColors,required TResult Function( String? field0)  avatarDecoration,required TResult Function( String? field0)  nameplate,required TResult Function( String? field0)  profileEffect,required TResult Function( NameColor? field0)  nameColor,required TResult Function( UserStatus? field0)  status,required TResult Function( bool field0)  shareTimeZone,}) {final _that = this;
 switch (_that) {
 case ProfileEdit_DisplayName():
 return displayName(_that.field0);case ProfileEdit_Pronouns():
@@ -524,7 +528,8 @@ return bio(_that.field0);case ProfileEdit_AccentColor():
 return accentColor(_that.field0);case ProfileEdit_ThemeColors():
 return themeColors(_that.field0);case ProfileEdit_AvatarDecoration():
 return avatarDecoration(_that.field0);case ProfileEdit_Nameplate():
-return nameplate(_that.field0);case ProfileEdit_NameColor():
+return nameplate(_that.field0);case ProfileEdit_ProfileEffect():
+return profileEffect(_that.field0);case ProfileEdit_NameColor():
 return nameColor(_that.field0);case ProfileEdit_Status():
 return status(_that.field0);case ProfileEdit_ShareTimeZone():
 return shareTimeZone(_that.field0);}
@@ -541,7 +546,7 @@ return shareTimeZone(_that.field0);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String? field0)?  displayName,TResult? Function( String? field0)?  pronouns,TResult? Function( String? field0)?  bio,TResult? Function( String? field0)?  accentColor,TResult? Function( List<String> field0)?  themeColors,TResult? Function( String? field0)?  avatarDecoration,TResult? Function( String? field0)?  nameplate,TResult? Function( NameColor? field0)?  nameColor,TResult? Function( UserStatus? field0)?  status,TResult? Function( bool field0)?  shareTimeZone,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String? field0)?  displayName,TResult? Function( String? field0)?  pronouns,TResult? Function( String? field0)?  bio,TResult? Function( String? field0)?  accentColor,TResult? Function( List<String> field0)?  themeColors,TResult? Function( String? field0)?  avatarDecoration,TResult? Function( String? field0)?  nameplate,TResult? Function( String? field0)?  profileEffect,TResult? Function( NameColor? field0)?  nameColor,TResult? Function( UserStatus? field0)?  status,TResult? Function( bool field0)?  shareTimeZone,}) {final _that = this;
 switch (_that) {
 case ProfileEdit_DisplayName() when displayName != null:
 return displayName(_that.field0);case ProfileEdit_Pronouns() when pronouns != null:
@@ -550,7 +555,8 @@ return bio(_that.field0);case ProfileEdit_AccentColor() when accentColor != null
 return accentColor(_that.field0);case ProfileEdit_ThemeColors() when themeColors != null:
 return themeColors(_that.field0);case ProfileEdit_AvatarDecoration() when avatarDecoration != null:
 return avatarDecoration(_that.field0);case ProfileEdit_Nameplate() when nameplate != null:
-return nameplate(_that.field0);case ProfileEdit_NameColor() when nameColor != null:
+return nameplate(_that.field0);case ProfileEdit_ProfileEffect() when profileEffect != null:
+return profileEffect(_that.field0);case ProfileEdit_NameColor() when nameColor != null:
 return nameColor(_that.field0);case ProfileEdit_Status() when status != null:
 return status(_that.field0);case ProfileEdit_ShareTimeZone() when shareTimeZone != null:
 return shareTimeZone(_that.field0);case _:
@@ -1035,6 +1041,74 @@ class _$ProfileEdit_NameplateCopyWithImpl<$Res>
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') $Res call({Object? field0 = freezed,}) {
   return _then(ProfileEdit_Nameplate(
+freezed == field0 ? _self.field0 : field0 // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class ProfileEdit_ProfileEffect extends ProfileEdit {
+  const ProfileEdit_ProfileEffect([this.field0]): super._();
+  
+
+@override final  String? field0;
+
+/// Create a copy of ProfileEdit
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ProfileEdit_ProfileEffectCopyWith<ProfileEdit_ProfileEffect> get copyWith => _$ProfileEdit_ProfileEffectCopyWithImpl<ProfileEdit_ProfileEffect>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ProfileEdit_ProfileEffect&&(identical(other.field0, field0) || other.field0 == field0));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,field0);
+}
+
+@override
+String toString() {
+    return 'ProfileEdit.profileEffect(field0: $field0)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ProfileEdit_ProfileEffectCopyWith<$Res> implements $ProfileEditCopyWith<$Res> {
+  factory $ProfileEdit_ProfileEffectCopyWith(ProfileEdit_ProfileEffect value, $Res Function(ProfileEdit_ProfileEffect) _then) = _$ProfileEdit_ProfileEffectCopyWithImpl;
+@useResult
+$Res call({
+ String? field0
+});
+
+
+
+
+}
+/// @nodoc
+class _$ProfileEdit_ProfileEffectCopyWithImpl<$Res>
+    implements $ProfileEdit_ProfileEffectCopyWith<$Res> {
+  _$ProfileEdit_ProfileEffectCopyWithImpl(this._self, this._then);
+
+  final ProfileEdit_ProfileEffect _self;
+  final $Res Function(ProfileEdit_ProfileEffect) _then;
+
+/// Create a copy of ProfileEdit
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? field0 = freezed,}) {
+  return _then(ProfileEdit_ProfileEffect(
 freezed == field0 ? _self.field0 : field0 // ignore: cast_nullable_to_non_nullable
 as String?,
   ));

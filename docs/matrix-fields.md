@@ -27,6 +27,7 @@ Extended profile fields ([MSC4133], in the spec since 1.16).
 | Avatar decoration | `com.miscord.avatar_decoration` | | The id of a frame from Miscord's set: `aurora`, `neon`, `orbit`, `sparkles`, `bubbles`, `halo`, `crown`. Unknown ids draw nothing |
 | Server tag | `com.miscord.server_tag` | | The server tag worn beside the name: `{"server": "!space:example.org", "text": "NERD", "badge": "code", "colors": ["#5865f2", "#eb459e"]}`, a copy of the server's (see Servers) |
 | Nameplate | `com.miscord.nameplate` | | The id of a picture from Miscord's set, drawn behind the name in member lists in the profile's colours: `glow`, `tide`, `stars`, `petals`, `lights`, `embers`, `circuit`, `skyline`. Unknown ids draw nothing |
+| Profile effect | `com.miscord.profile_effect` | | The id of an effect from Miscord's set, played across the profile card in the profile's colours when it opens and on hover: `snowfall`, `embers`, `hearts`, `confetti`, `starlight`, `petals`, `fireflies`. Unknown ids draw nothing |
 
 A name colour for one server alone goes in the user's `m.room.member`
 event in the server's space and each of its channels, under the same key

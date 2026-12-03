@@ -51,6 +51,7 @@ import 'package:miscord/src/voice.dart';
 import 'package:miscord/src/timeline/composer.dart';
 import 'package:miscord/src/profiles.dart';
 import 'package:miscord/src/widgets/server_profile.dart';
+import 'package:miscord/src/widgets/profile_effects.dart';
 import 'package:miscord/src/widgets/server_setup.dart';
 import 'package:miscord/src/timeline/message_list.dart';
 import 'package:miscord/src/timeline/threads.dart';
@@ -1324,6 +1325,58 @@ void main() {
   });
 
   testWidgets('profile editor with unsaved changes', _renderProfileEditor);
+
+  testWidgets('profile effects, part way through', (tester) async {
+    tester.view.physicalSize = const Size(900, 600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const colors = [Color(0xFFFF7EB3), Color(0xFFB57BFF), Color(0xFF7AC8FF)];
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: _theme(),
+        home: Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                for (final effect in profileEffects)
+                  Container(
+                    key: ValueKey(effect.id),
+                    width: 200,
+                    height: 260,
+                    clipBehavior: Clip.antiAlias,
+                    decoration: ShapeDecoration(
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      gradient: const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0xFF3A2A4A), Color(0xFF1F2030)],
+                      ),
+                    ),
+                    child: Stack(
+                      children: [
+                        Positioned.fill(child: ProfileEffectLayer(effect: effect.id, colors: colors)),
+                        Positioned(
+                          left: 12,
+                          bottom: 10,
+                          child: Text(effect.name, style: const TextStyle(color: Colors.white)),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 2400));
+    await expectLater(find.byType(Scaffold), matchesGoldenFile('goldens/profile_effects.png'));
+    await tester.pump(ProfileEffectLayer.length);
+  });
 
   testWidgets('sessions', _renderSessions);
 
