@@ -187,14 +187,14 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                         spacing: 16,
                         runSpacing: 16,
                         children: [
-                          _DevicePicker(
+                          DevicePicker(
                             label: 'Input device',
                             devices: _devices?.inputs.map((d) => (id: d.id, name: d.name)).toList(),
                             systemDefault: _devices?.defaultInput,
                             value: prefs.inputDevice,
                             onChanged: (id) => _set(prefs.copyWith(inputDevice: () => id), restartMic: true),
                           ),
-                          _DevicePicker(
+                          DevicePicker(
                             label: 'Output device',
                             devices: _devices?.outputs.map((d) => (id: d.id, name: d.name)).toList(),
                             systemDefault: _devices?.defaultOutput,
@@ -204,12 +204,12 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                         ],
                       ),
                     const SizedBox(height: 20),
-                    _VolumeSlider(
+                    VolumeSlider(
                       label: 'Input volume',
                       value: prefs.inputVolume,
                       onChanged: (v) => _set(prefs.copyWith(inputVolume: v)),
                     ),
-                    _VolumeSlider(
+                    VolumeSlider(
                       label: 'Output volume',
                       value: prefs.outputVolume,
                       onChanged: (v) => _set(prefs.copyWith(outputVolume: v)),
@@ -339,7 +339,7 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                         style: TextStyle(color: c.textMuted, height: 1.4),
                       ),
                       const SizedBox(height: 8),
-                      _VolumeSlider(
+                      VolumeSlider(
                         label: 'Turn down by',
                         value: prefs.attenuation,
                         max: 1,
@@ -563,7 +563,7 @@ class _VideoSettingsState extends State<_VideoSettings> {
         else if (cameras != null && cameras.isEmpty)
           Text('There\'s no camera to use.', style: TextStyle(color: c.textMuted, height: 1.4))
         else
-          _DevicePicker(
+          DevicePicker(
             label: 'Camera',
             devices: cameras?.map((d) => (id: d.id, name: d.name)).toList(),
             systemDefault: cameras?.firstOrNull?.id,
@@ -606,8 +606,11 @@ class _VideoSettingsState extends State<_VideoSettings> {
   }
 }
 
-class _DevicePicker extends StatelessWidget {
-  const _DevicePicker({
+/// A device to pick from a list, or the system's default.
+class DevicePicker extends StatelessWidget {
+  const DevicePicker({
+    super.key,
+    this.width = 312,
     required this.label,
     required this.devices,
     required this.systemDefault,
@@ -615,6 +618,8 @@ class _DevicePicker extends StatelessWidget {
     required this.onChanged,
   });
 
+  /// Null fills the width it's given.
+  final double? width;
   final String label;
   final List<({String id, String name})>? devices;
   final String? systemDefault;
@@ -629,7 +634,7 @@ class _DevicePicker extends StatelessWidget {
     // A device that's gone (unplugged) is still the choice, shown as such.
     final known = value == null || list.any((d) => d.id == value);
     return SizedBox(
-      width: 312,
+      width: width,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -668,8 +673,18 @@ class _DevicePicker extends StatelessWidget {
   }
 }
 
-class _VolumeSlider extends StatelessWidget {
-  const _VolumeSlider({required this.label, required this.value, required this.onChanged, this.max = 2});
+/// A volume from silent to [max] (200%), labelled, with its percentage.
+class VolumeSlider extends StatelessWidget {
+  const VolumeSlider({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+    this.max = 2,
+    this.labelWidth = 120,
+  });
+
+  final double labelWidth;
 
   final String label;
   final double value;
@@ -682,7 +697,7 @@ class _VolumeSlider extends StatelessWidget {
     return Row(
       children: [
         SizedBox(
-          width: 120,
+          width: labelWidth,
           child: Text(label, style: TextStyle(color: c.text)),
         ),
         Expanded(

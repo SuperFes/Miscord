@@ -948,6 +948,29 @@ void main() {
     await _render(tester, const Size(1440, 900), 'server_folders.png', client: client);
   });
 
+  testWidgets('desktop: call settings, from the call\'s controls', (tester) async {
+    final client = FakeClient()
+      ..calls = const [
+        RoomCall(roomId: '!hangout', userIds: ['@kai:example.org', '@lena:example.org', me]),
+      ];
+    await _render(
+      tester,
+      const Size(1440, 900),
+      'call_settings.png',
+      client: client,
+      capture: find.byType(MaterialApp),
+      then: (tester) async {
+        await tester.tap(find.text('Hacking Hangout'));
+        for (var i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 300));
+        }
+        await tester.tap(find.byTooltip('Call settings').first);
+      },
+    );
+    expect(find.text('Call settings'), findsWidgets);
+    expect(find.text('Noise suppression'), findsOneWidget);
+  });
+
   testWidgets('desktop: a message formatted in HTML', (tester) async {
     await _render(tester, const Size(1440, 900), 'formatted_message.png', client: _FormattedClient());
   });

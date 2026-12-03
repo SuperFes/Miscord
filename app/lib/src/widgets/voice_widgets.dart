@@ -8,6 +8,7 @@ import '../rust/api/screen.dart' show ScreenSound, SoundApp;
 import '../theme.dart';
 import '../voice.dart';
 import 'avatar.dart';
+import 'call_settings.dart';
 import 'notify_menu.dart' show showContextMenu;
 
 /// Height the [VoicePanel] adds to the user panel's card, divider
@@ -379,7 +380,16 @@ class VoicePanel extends StatelessWidget {
               ),
             ),
           ),
-          if (live && state.phase == CallPhase.connected) ...[CameraButton(voice: voice), ScreenButton(voice: voice)],
+          if (live && state.phase == CallPhase.connected) ...[
+            CameraButton(voice: voice),
+            ScreenButton(voice: voice),
+            IconButton(
+              tooltip: 'Call settings',
+              visualDensity: VisualDensity.compact,
+              onPressed: () => showCallSettings(context, voice),
+              icon: Icon(Icons.tune_rounded, size: 20, color: c.textMuted),
+            ),
+          ],
           ...actions,
           if (live)
             IconButton(

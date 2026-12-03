@@ -1,0 +1,309 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../profiles.dart';
+import '../rust/api/calls.dart';
+import '../rust/api/camera.dart';
+import '../screens/voice_settings.dart';
+import '../theme.dart';
+import '../voice.dart';
+import 'avatar.dart';
+
+/// The call's settings at hand: a panel above the controls on desktop, a
+/// sheet from the bottom on a phone.
+Future<void> showCallSettings(BuildContext context, Voice voice) {
+  // The route sits above HomeScreen, outside its profiles.
+  final profiles = ProfileScope.maybeOf(context);
+  Widget panel(BuildContext route, {ScrollController? scroll}) {
+    final child = CallSettingsPanel(
+      voice: voice,
+      scroll: scroll,
+      onMore: () {
+        Navigator.pop(route);
+        Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => VoiceSettingsScreen(voice: voice)));
+      },
+    );
+    return profiles == null ? child : ProfileScope(store: profiles, child: child);
+  }
+
+  if (MediaQuery.sizeOf(context).width < 600) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: context.colors.elevated,
+      shape: context.shapes.corners(const BorderRadius.vertical(top: Radius.circular(16))),
+      builder: (route) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.6,
+        maxChildSize: 0.92,
+        builder: (sheet, scroll) => SafeArea(child: panel(route, scroll: scroll)),
+      ),
+    );
+  }
+  return showDialog<void>(
+    context: context,
+    barrierColor: Colors.transparent,
+    builder: (route) => Dialog(
+      alignment: Alignment.bottomCenter,
+      insetPadding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
+      backgroundColor: context.colors.elevated,
+      shape: context.shapes.surface(12).copyWith(side: BorderSide(color: context.colors.border)),
+      child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 400, maxHeight: 560), child: panel(route)),
+    ),
+  );
+}
+
+/// Devices and their volumes, the microphone's filters, and everyone's
+/// volume, for while in a call. Settings → Voice & Video keeps the rest.
+class CallSettingsPanel extends StatefulWidget {
+  const CallSettingsPanel({
+    super.key,
+    required this.voice,
+    this.onMore,
+    this.devices = audioDevices,
+    this.pickDevices,
+    this.scroll,
+  });
+
+  final Voice voice;
+
+  /// Opens the full voice settings.
+  final VoidCallback? onMore;
+
+  /// For tests: the devices there are, and whether there's any choosing.
+  final Future<AudioDevices> Function() devices;
+  final bool? pickDevices;
+
+  /// The sheet's scrolling, on a phone.
+  final ScrollController? scroll;
+
+  @override
+  State<CallSettingsPanel> createState() => _CallSettingsPanelState();
+}
+
+class _CallSettingsPanelState extends State<CallSettingsPanel> {
+  AudioDevices? _devices;
+  List<CameraDevice>? _cameras;
+
+  /// Android routes the sound itself: nothing to pick.
+  bool get _pickDevices => widget.pickDevices ?? (Platform.isLinux || Platform.isWindows);
+
+  @override
+  void initState() {
+    super.initState();
+    if (_pickDevices) {
+      Future.sync(widget.devices).then((d) {
+        if (mounted) setState(() => _devices = d);
+      }, onError: (Object e) => debugPrint('devices: $e'));
+    }
+    unawaited(
+      Future.sync(widget.voice.cameras).then((list) {
+        if (mounted) setState(() => _cameras = list);
+      }, onError: (Object e) => debugPrint('cameras: $e')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final voice = widget.voice;
+    Widget heading(String text) => Padding(
+      padding: const EdgeInsets.fromLTRB(0, 16, 0, 4),
+      child: Text(
+        text.toUpperCase(),
+        style: TextStyle(color: c.textFaint, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.4),
+      ),
+    );
+    Widget toggle(String title, String subtitle, bool value, ValueChanged<bool> onChanged) => SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      dense: true,
+      title: Text(title, style: TextStyle(color: c.text, fontSize: 14)),
+      subtitle: Text(subtitle, style: TextStyle(color: c.textMuted, fontSize: 12)),
+      value: value,
+      onChanged: onChanged,
+    );
+    return ListenableBuilder(
+      listenable: voice,
+      builder: (context, _) {
+        final prefs = voice.prefs;
+        void set(VoicePrefs p) => unawaited(voice.setPrefs(p));
+        final devices = _devices;
+        final cameras = _cameras;
+        final others = [
+          for (final id in {for (final p in voice.state?.participants ?? const <CallParticipant>[]) p.userId})
+            if (id != voice.ownId) id,
+        ];
+        final profiles = ProfileScope.maybeOf(context);
+        return ListView(
+          controller: widget.scroll,
+          shrinkWrap: widget.scroll == null,
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                'Call settings',
+                style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: 16),
+              ),
+            ),
+            heading('Microphone'),
+            if (_pickDevices)
+              DevicePicker(
+                width: null,
+                label: 'Input device',
+                devices: devices?.inputs.map((d) => (id: d.id, name: d.name)).toList(),
+                systemDefault: devices?.defaultInput,
+                value: prefs.inputDevice,
+                onChanged: (id) => set(prefs.copyWith(inputDevice: () => id)),
+              ),
+            VolumeSlider(
+              label: 'Volume',
+              labelWidth: 72,
+              value: prefs.inputVolume,
+              onChanged: (v) => set(prefs.copyWith(inputVolume: v)),
+            ),
+            heading(_pickDevices ? 'Speakers' : 'Sound'),
+            if (_pickDevices)
+              DevicePicker(
+                width: null,
+                label: 'Output device',
+                devices: devices?.outputs.map((d) => (id: d.id, name: d.name)).toList(),
+                systemDefault: devices?.defaultOutput,
+                value: prefs.outputDevice,
+                onChanged: (id) => set(prefs.copyWith(outputDevice: () => id)),
+              ),
+            VolumeSlider(
+              label: 'Volume',
+              labelWidth: 72,
+              value: prefs.outputVolume,
+              onChanged: (v) => set(prefs.copyWith(outputVolume: v)),
+            ),
+            if (cameras != null && cameras.isNotEmpty) ...[
+              heading('Camera'),
+              DevicePicker(
+                width: null,
+                label: 'Camera',
+                devices: cameras.map((d) => (id: d.id, name: d.name)).toList(),
+                systemDefault: cameras.first.id,
+                value: prefs.camera,
+                onChanged: (id) => set(prefs.copyWith(camera: () => id)),
+              ),
+            ],
+            heading('Voice processing'),
+            toggle(
+              'Noise suppression',
+              'Takes out fans, keyboards and hum',
+              prefs.noiseSuppression,
+              (on) => set(prefs.copyWith(noiseSuppression: on)),
+            ),
+            toggle(
+              'Reduce rumble and pops',
+              'Desk knocks and breathing on the mic',
+              prefs.highPass,
+              (on) => set(prefs.copyWith(highPass: on)),
+            ),
+            // Phones cancel echo themselves.
+            if (!Platform.isAndroid)
+              toggle(
+                'Echo cancellation',
+                'Others don\'t hear themselves through your speakers',
+                prefs.echoCancellation,
+                (on) => set(prefs.copyWith(echoCancellation: on)),
+              ),
+            toggle(
+              'Automatic gain',
+              'Evens out a quiet or loud voice',
+              prefs.autoGain,
+              (on) => set(prefs.copyWith(autoGain: on)),
+            ),
+            if (others.isNotEmpty) ...[
+              heading('People'),
+              for (final id in others)
+                _PersonRow(
+                  voice: voice,
+                  userId: id,
+                  name: displayName(id, profiles?.of(id)?.displayName),
+                  avatarUrl: profiles?.of(id)?.avatarUrl,
+                ),
+            ],
+            if (widget.onMore case final more?) ...[
+              const SizedBox(height: 8),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  onPressed: more,
+                  icon: const Icon(Icons.settings_rounded, size: 18),
+                  label: const Text('All voice & video settings'),
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Someone in the call: their volume for us alone, and muting them.
+class _PersonRow extends StatelessWidget {
+  const _PersonRow({required this.voice, required this.userId, required this.name, this.avatarUrl});
+
+  final Voice voice;
+  final String userId;
+  final String name;
+  final String? avatarUrl;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final person = voice.person(userId);
+    return Row(
+      children: [
+        Avatar(userId: userId, name: name, mxc: avatarUrl, size: 28),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: person.muted ? c.textFaint : c.text, fontWeight: FontWeight.w500),
+                    ),
+                  ),
+                  Text(
+                    person.muted ? 'Muted' : '${(person.volume * 100).round()}%',
+                    style: TextStyle(color: c.textMuted, fontSize: 12),
+                  ),
+                ],
+              ),
+              Slider(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                value: person.volume.clamp(0, 2),
+                max: 2,
+                divisions: 40,
+                label: '${(person.volume * 100).round()}%',
+                semanticFormatterCallback: (v) => '$name ${(v * 100).round()}%',
+                onChanged: person.muted ? null : (v) => voice.setPerson(userId, volume: v),
+              ),
+            ],
+          ),
+        ),
+        IconButton(
+          tooltip: person.muted ? 'Unmute $name' : 'Mute $name for you',
+          onPressed: () => voice.setPerson(userId, muted: !person.muted),
+          icon: Icon(
+            person.muted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+            color: person.muted ? c.mention : c.textMuted,
+          ),
+        ),
+      ],
+    );
+  }
+}

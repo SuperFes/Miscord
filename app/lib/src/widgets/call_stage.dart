@@ -12,6 +12,7 @@ import '../rust/api/calls.dart';
 import '../theme.dart';
 import '../voice.dart';
 import 'avatar.dart';
+import 'call_settings.dart';
 import 'call_video.dart';
 import 'panel_sizes.dart';
 import 'voice_widgets.dart';
@@ -278,6 +279,32 @@ class _CallStageState extends State<CallStage> {
             fit: StackFit.expand,
             children: [
               picture,
+              // The pointer over someone's tile offers their volume, as
+              // right-click and long-press do.
+              if (!mine)
+                Positioned.fill(
+                  child: _OnHover(
+                    child: Builder(
+                      builder: (button) => IconButton.filled(
+                        tooltip: tile.screen ? 'Stream volume' : 'Volume',
+                        style: IconButton.styleFrom(
+                          backgroundColor: Colors.black54,
+                          foregroundColor: Colors.white,
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        iconSize: 18,
+                        onPressed: () {
+                          final box = button.findRenderObject() as RenderBox;
+                          final at = box.localToGlobal(box.size.bottomLeft(Offset.zero));
+                          tile.screen
+                              ? showStreamVolume(context, voice, tile.userId, at)
+                              : showPersonVolume(context, voice, tile.userId, at);
+                        },
+                        icon: const Icon(Icons.volume_up_rounded),
+                      ),
+                    ),
+                  ),
+                ),
               Positioned(
                 left: 8,
                 bottom: 8,
@@ -309,6 +336,39 @@ class _CallStageState extends State<CallStage> {
       ),
     );
   }
+}
+
+/// [child] in the top corner of the box it fills, shown while a mouse is
+/// over that box; touch has long-press instead.
+class _OnHover extends StatefulWidget {
+  const _OnHover({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_OnHover> createState() => _OnHoverState();
+}
+
+class _OnHoverState extends State<_OnHover> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) => MouseRegion(
+    hitTestBehavior: HitTestBehavior.translucent,
+    onEnter: (_) => setState(() => _hover = true),
+    onExit: (_) => setState(() => _hover = false),
+    child: Align(
+      alignment: AlignmentDirectional.topEnd,
+      child: Padding(
+        padding: const EdgeInsets.all(6),
+        child: AnimatedOpacity(
+          opacity: _hover ? 1 : 0,
+          duration: const Duration(milliseconds: 120),
+          child: IgnorePointer(ignoring: !_hover, child: widget.child),
+        ),
+      ),
+    ),
+  );
 }
 
 /// The call's controls, as Discord's bar under a voice channel: microphone,
@@ -358,6 +418,13 @@ class _Controls extends StatelessWidget {
             ),
           ),
           if (connected) ...[round(CameraButton(voice: voice)), round(ScreenButton(voice: voice))],
+          round(
+            IconButton(
+              tooltip: 'Call settings',
+              onPressed: () => showCallSettings(context, voice),
+              icon: Icon(Icons.tune_rounded, color: c.text),
+            ),
+          ),
           if (onPopOut case final popOut?)
             round(
               IconButton(
