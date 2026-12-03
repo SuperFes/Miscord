@@ -17894,6 +17894,8 @@ impl SseDecode for crate::api::types::PostNetwork {
             9 => crate::api::types::PostNetwork::Spotify,
             10 => crate::api::types::PostNetwork::SoundCloud,
             11 => crate::api::types::PostNetwork::X,
+            12 => crate::api::types::PostNetwork::Lemmy,
+            13 => crate::api::types::PostNetwork::Misskey,
             _ => unreachable!("Invalid variant for PostNetwork: {}", inner),
         };
     }
@@ -22209,6 +22211,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::PostNetwork {
             Self::Spotify => 9.into_dart(),
             Self::SoundCloud => 10.into_dart(),
             Self::X => 11.into_dart(),
+            Self::Lemmy => 12.into_dart(),
+            Self::Misskey => 13.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -26008,6 +26012,8 @@ impl SseEncode for crate::api::types::PostNetwork {
                 crate::api::types::PostNetwork::Spotify => 9,
                 crate::api::types::PostNetwork::SoundCloud => 10,
                 crate::api::types::PostNetwork::X => 11,
+                crate::api::types::PostNetwork::Lemmy => 12,
+                crate::api::types::PostNetwork::Misskey => 13,
                 _ => {
                     unimplemented!("");
                 }

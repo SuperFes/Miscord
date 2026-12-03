@@ -1692,6 +1692,10 @@ pub enum PostNetwork {
     Spotify,
     SoundCloud,
     X,
+    /// Lemmy and PieFed.
+    Lemmy,
+    /// Misskey and its forks.
+    Misskey,
 }
 
 /// The keys people bring for the sites that ask every app for one; see
@@ -1764,6 +1768,8 @@ impl From<miscord_core::social_posts::PostCard> for PostCard {
                 N::Spotify => PostNetwork::Spotify,
                 N::SoundCloud => PostNetwork::SoundCloud,
                 N::X => PostNetwork::X,
+                N::Lemmy => PostNetwork::Lemmy,
+                N::Misskey => PostNetwork::Misskey,
             },
             site: c.site,
             author_name: c.author_name,

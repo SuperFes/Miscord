@@ -92,15 +92,39 @@ final _vimeo = RegExp(
   r'^https://((www|player)\.)?vimeo\.com/(video/|channels/[^/]+/|groups/[^/]+/videos/)?\d{1,20}([?#/].*)?$',
 );
 final _tiktok = RegExp(r'^https://((www|m)\.)?tiktok\.com/@[^/\s]+/video/\d{1,20}([?#].*)?$');
+
+// The open-source sites that show another's posts, at its addresses on any
+// server: Invidious and Piped (YouTube), ProxiTok (TikTok), Redlib (Reddit).
+final _youTubeFrontEnd = RegExp(
+  r'^https://[a-z0-9.-]+\.[a-z0-9-]+/watch\?(.*&)?v=[A-Za-z0-9_-]{11}([&#].*)?$',
+  caseSensitive: false,
+);
+final _tikTokFrontEnd = RegExp(
+  r'^https://[a-z0-9.-]+\.[a-z0-9-]+/@[^/\s]+/video/\d{1,24}/?([?#].*)?$',
+  caseSensitive: false,
+);
+final _redditFrontEnd = RegExp(
+  r'^https://[a-z0-9.-]+\.[a-z0-9-]+/r/[A-Za-z0-9_]+/comments/[a-z0-9]{4,12}(/[^\s]*)?$',
+  caseSensitive: false,
+);
+
+/// Lemmy and PieFed (`/post/1`, `/comment/1`, PieFed's `/c/community/p/1/a-title`).
+final _lemmy = RegExp(
+  r'^https://[a-z0-9.-]+\.[a-z0-9-]+/((post|comment)/\d{1,24}/?|c/[^/\s]+/p/\d{1,24}(/[^\s]*)?)$',
+  caseSensitive: false,
+);
+
+/// Misskey and its forks.
+final _misskey = RegExp(r'^https://[a-z0-9.-]+\.[a-z0-9-]+/notes/[A-Za-z0-9]{8,32}/?$', caseSensitive: false);
 final _spotify = RegExp(
   r'^https://open\.spotify\.com/(intl-[a-z-]+/)?(track|album|playlist|episode|show|artist)/[A-Za-z0-9]{10,40}([?#].*)?$',
 );
 final _soundcloud = RegExp(
   r'^https://((www|m)\.)?soundcloud\.com/(?!(discover|search|you|stream|upload|settings|pages|charts|messages|notifications|people|terms-of-use)/)[A-Za-z0-9_-]+/(sets/)?[A-Za-z0-9_-]+/?([?#].*)?$',
 );
-final _bluesky = RegExp(r'^https://bsky\.app/profile/[A-Za-z0-9._:%-]+/post/[A-Za-z0-9._~-]+/?$');
+final _bluesky = RegExp(r'^https://[a-z0-9.-]+\.[a-z0-9-]+/profile/[A-Za-z0-9._:%-]+/post/[A-Za-z0-9._~-]+/?$');
 final _fediverse = RegExp(
-  r'^https://[a-z0-9.-]+\.[a-z0-9-]+/(@[^/@\s]+(@[^/\s]+)?/(\d{1,24}|statuses/[A-Za-z0-9._~-]+)|users/[^/\s]+/statuses/\d{1,24}|notice/[A-Za-z0-9._~-]+)/?$',
+  r'^https://[a-z0-9.-]+\.[a-z0-9-]+/(@[^/@\s]+(@[^/\s]+)?/(\d{1,24}|statuses/[A-Za-z0-9._~-]+)|users/[^/\s]+/statuses/\d{1,24}|notice/[A-Za-z0-9._~-]+|p/[^/@\s]+/\d{1,24}|i/web/post/\d{1,24})/?$',
   caseSensitive: false,
 );
 final _peerTube = RegExp(
@@ -108,14 +132,14 @@ final _peerTube = RegExp(
   caseSensitive: false,
 );
 final _reddit = RegExp(
-  r'^https://((www|old|new)\.)?reddit\.com/(r/[A-Za-z0-9_]+/)?comments/[a-z0-9]{4,12}(/[^\s]*)?$|^https://redd\.it/[a-z0-9]{4,12}/?$',
+  r'^https://((www|old|new)\.)?(reddit|rxddit|vxreddit)\.com/(r/[A-Za-z0-9_]+/)?comments/[a-z0-9]{4,12}(/[^\s]*)?$|^https://redd\.it/[a-z0-9]{4,12}/?$',
   caseSensitive: false,
 );
 final _imgur = RegExp(
   r'^https://((www|m)\.)?imgur\.com/((a|gallery)/[A-Za-z0-9-]*[A-Za-z0-9]{5,10}|(?=[A-Za-z0-9]*[A-Z0-9])[A-Za-z0-9]{5,10})/?$',
 );
 final _x = RegExp(
-  r'^https://((www|mobile)\.)?(x|twitter)\.com/([A-Za-z0-9_]{1,15}/status(es)?|i/web/status)/\d{1,20}(/[^?#\s]*)?([?#].*)?$',
+  r'^https://(((www|mobile)\.)?(x|twitter)\.com|fxtwitter\.com|fixupx\.com|vxtwitter\.com|fixvx\.com|twittpr\.com|xcancel\.com|nitter\.(net|poast\.org|privacydev\.net|space))/([A-Za-z0-9_]{1,15}/status(es)?|i/web/status)/\d{1,20}(/[^?#\s]*)?([?#].*)?$',
   caseSensitive: false,
 );
 final _streamable = RegExp(r'^https://(www\.)?streamable\.com/((e|o)/)?[A-Za-z0-9]{3,12}/?$');
@@ -134,6 +158,11 @@ PostNetwork? postLinkNetwork(String url) {
   if (_imgur.hasMatch(url)) return PostNetwork.imgur;
   if (_streamable.hasMatch(url)) return PostNetwork.streamable;
   if (_peerTube.hasMatch(url)) return PostNetwork.peerTube;
+  if (_youTubeFrontEnd.hasMatch(url)) return PostNetwork.youTube;
+  if (_tikTokFrontEnd.hasMatch(url)) return PostNetwork.tikTok;
+  if (_redditFrontEnd.hasMatch(url)) return PostNetwork.reddit;
+  if (_lemmy.hasMatch(url)) return PostNetwork.lemmy;
+  if (_misskey.hasMatch(url)) return PostNetwork.misskey;
   if (_fediverse.hasMatch(url)) return PostNetwork.fediverse;
   return null;
 }
@@ -141,7 +170,10 @@ PostNetwork? postLinkNetwork(String url) {
 /// Whether [url] is a link to a post whose network's cards are turned on.
 bool wantsPostCard(String url) => switch (postLinkNetwork(url)) {
   PostNetwork.bluesky => blueskyPostsEnabled.value,
-  PostNetwork.fediverse || PostNetwork.peerTube => fediversePostsEnabled.value,
+  PostNetwork.fediverse ||
+  PostNetwork.peerTube ||
+  PostNetwork.lemmy ||
+  PostNetwork.misskey => fediversePostsEnabled.value,
   PostNetwork.streamable => streamableEnabled.value,
   // Only with the user's own key; without one, the ordinary preview.
   PostNetwork.reddit => redditClientId.value != null,
@@ -225,6 +257,8 @@ class PostCardView extends StatefulWidget {
 
   /// X's own mark is black or white, which one of the themes would lose.
   static const xGrey = Color(0xFF71767B);
+  static const lemmyGreen = Color(0xFF00BC8C);
+  static const misskeyGreen = Color(0xFF86B300);
   static const maxWidth = 520.0;
 
   @override
@@ -258,6 +292,8 @@ class _PostCardViewState extends State<PostCardView> {
       PostNetwork.spotify => PostCardView.spotifyGreen,
       PostNetwork.soundCloud => PostCardView.soundCloudOrange,
       PostNetwork.x => PostCardView.xGrey,
+      PostNetwork.lemmy => PostCardView.lemmyGreen,
+      PostNetwork.misskey => PostCardView.misskeyGreen,
     };
     final title = card.title;
     final warning = card.warning;
@@ -361,7 +397,8 @@ class _PostCardViewState extends State<PostCardView> {
                         icon: switch (card.network) {
                           PostNetwork.bluesky => Icons.favorite_border_rounded,
                           PostNetwork.peerTube => Icons.thumb_up_outlined,
-                          PostNetwork.reddit => Icons.arrow_upward_rounded,
+                          PostNetwork.reddit || PostNetwork.lemmy => Icons.arrow_upward_rounded,
+                          PostNetwork.misskey => Icons.add_reaction_outlined,
                           _ => Icons.star_border_rounded,
                         },
                         count: n,

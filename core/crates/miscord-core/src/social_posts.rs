@@ -5,7 +5,11 @@
 //! and Imgur posts, through their APIs with a key the user brings; and
 //! YouTube, Vimeo, TikTok, Spotify and SoundCloud, through their oEmbed; and
 //! X posts, through FxTwitter (a third party, when the user lets it) or X's
-//! own oEmbed, which only has the text. Asked
+//! own oEmbed, which only has the text; and Lemmy and PieFed, Misskey and
+//! its forks through their APIs, and anything else on the fediverse
+//! (Pixelfed) as ActivityPub. Links through the open-source sites that show
+//! another's posts (Nitter, Invidious, Piped, Redlib, ProxiTok, Bluesky's
+//! other apps) get the post's card. Asked
 //! straight from the device without an account, as code cards are; answers
 //! are kept for a while.
 
@@ -50,6 +54,14 @@ pub enum PostLink {
     Embed { site: EmbedSite, url: String },
     /// A post on X (Twitter), by its author's handle and its ID.
     X { user: String, id: String },
+    /// A note on Misskey or a server that speaks its API (Sharkey,
+    /// Firefish, Iceshrimp), by its ID.
+    Misskey { host: String, id: String },
+    /// A post or comment on Lemmy or PieFed, by that server's ID for it.
+    Lemmy { host: String, id: String, comment: bool },
+    /// A post anywhere else on the fediverse (Pixelfed's, say), asked for as
+    /// ActivityPub, the way servers ask each other.
+    ActivityPub { url: String },
 }
 
 /// The sites whose links get a card from their oEmbed.
@@ -209,6 +221,21 @@ fn is_public_host(host: &str) -> bool {
         && !host.ends_with(".internal")
 }
 
+/// Open-source sites that show X's posts at X's addresses: FxTwitter's and
+/// vxTwitter's fix-ups, and Nitter's instances.
+const X_MIRRORS: [&str; 10] = [
+    "fxtwitter.com",
+    "fixupx.com",
+    "vxtwitter.com",
+    "fixvx.com",
+    "twittpr.com",
+    "xcancel.com",
+    "nitter.net",
+    "nitter.poast.org",
+    "nitter.privacydev.net",
+    "nitter.space",
+];
+
 /// The post a link points at, when it's one Miscord makes a card for.
 pub fn parse(url: &str) -> Option<PostLink> {
     let url = Url::parse(url).ok()?;
@@ -223,7 +250,8 @@ pub fn parse(url: &str) -> Option<PostLink> {
     if matches!(
         host.as_str(),
         "x.com" | "www.x.com" | "mobile.x.com" | "twitter.com" | "www.twitter.com" | "mobile.twitter.com"
-    ) {
+    ) || X_MIRRORS.contains(&host.as_str())
+    {
         let digits = |s: &str| (1..=20).contains(&s.len()) && s.chars().all(|c| c.is_ascii_digit());
         let handle = |s: &str| (1..=15).contains(&s.len()) && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
         return match parts.as_slice() {
@@ -258,7 +286,7 @@ pub fn parse(url: &str) -> Option<PostLink> {
     }
     if matches!(
         host.as_str(),
-        "reddit.com" | "www.reddit.com" | "old.reddit.com" | "new.reddit.com" | "redd.it"
+        "reddit.com" | "www.reddit.com" | "old.reddit.com" | "new.reddit.com" | "redd.it" | "rxddit.com" | "vxreddit.com"
     ) {
         let post_id = |s: &str| (4..=12).contains(&s.len()) && s.chars().all(|c| c.is_ascii_alphanumeric());
         let id = match parts.as_slice() {
@@ -287,16 +315,68 @@ pub fn parse(url: &str) -> Option<PostLink> {
     if !is_public_host(&host) {
         return None;
     }
+    let digits = |s: &str| (1..=24).contains(&s.len()) && s.chars().all(|c| c.is_ascii_digit());
+    let owned = |s: &str| s.to_owned();
     match parts.as_slice() {
         ["w", id] | ["videos", "watch", id] if is_video_id(id) => {
-            return Some(PostLink::PeerTube {
-                host,
-                id: (*id).to_owned(),
+            return Some(PostLink::PeerTube { host, id: owned(id) });
+        }
+        // Bluesky's other apps, forks of its own, keep its addresses.
+        ["profile", actor, "post", rkey] if is_actor(actor) && is_rkey(rkey) => {
+            return Some(PostLink::Bluesky {
+                actor: owned(actor),
+                rkey: owned(rkey),
             });
+        }
+        // Invidious and Piped, which show YouTube's videos.
+        ["watch"] => {
+            let id = url.query_pairs().find(|(k, _)| k == "v")?.1;
+            let ok = id.len() == 11 && id.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'));
+            return ok.then(|| PostLink::Embed {
+                site: EmbedSite::YouTube,
+                url: format!("https://www.youtube.com/watch?v={id}"),
+            });
+        }
+        // ProxiTok, which shows TikTok's.
+        [user, "video", id] if user.starts_with('@') && user.len() > 1 && digits(id) => {
+            return Some(PostLink::Embed {
+                site: EmbedSite::TikTok,
+                url: format!("https://www.tiktok.com/{user}/video/{id}"),
+            });
+        }
+        // Redlib, which shows Reddit's posts.
+        ["r", _, "comments", id, ..] => {
+            let ok = (4..=12).contains(&id.len()) && id.chars().all(|c| c.is_ascii_alphanumeric());
+            return ok.then(|| PostLink::Reddit { id: id.to_lowercase() });
+        }
+        // Misskey and its forks.
+        ["notes", id] if (8..=32).contains(&id.len()) && id.chars().all(|c| c.is_ascii_alphanumeric()) => {
+            return Some(PostLink::Misskey { host, id: owned(id) });
+        }
+        // Lemmy, and PieFed's /c/community/p/123/a-title too.
+        ["post", id] | ["c", _, "p", id, ..] if digits(id) => {
+            return Some(PostLink::Lemmy {
+                host,
+                id: owned(id),
+                comment: false,
+            });
+        }
+        ["comment", id] if digits(id) => {
+            return Some(PostLink::Lemmy {
+                host,
+                id: owned(id),
+                comment: true,
+            });
+        }
+        // Pixelfed.
+        ["p", user, id] if !user.starts_with('@') && digits(id) => {
+            return Some(PostLink::ActivityPub { url: url.to_string() });
+        }
+        ["i", "web", "post", id] if digits(id) => {
+            return Some(PostLink::ActivityPub { url: url.to_string() });
         }
         _ => {}
     }
-    let digits = |s: &str| (1..=24).contains(&s.len()) && s.chars().all(|c| c.is_ascii_digit());
     let id = match parts.as_slice() {
         // Mastodon: /@user/123, and /@user@other.server/123 for a post from
         // elsewhere seen on this one; GoToSocial's /@user/statuses/01ABC….
@@ -328,6 +408,8 @@ pub enum PostNetwork {
     Spotify,
     SoundCloud,
     X,
+    Lemmy,
+    Misskey,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -1302,6 +1384,322 @@ pub fn fx_twitter_card(url: &str, status: &Value) -> Option<PostCard> {
     })
 }
 
+/// A picture, video or sound by its MIME type.
+fn media_kind(mime: &str) -> Option<PostMediaKind> {
+    match mime.split('/').next()? {
+        "image" => Some(PostMediaKind::Image),
+        "video" => Some(PostMediaKind::Video),
+        "audio" => Some(PostMediaKind::Audio),
+        _ => None,
+    }
+}
+
+fn misskey_handle(user: &Value, host: &str) -> Option<String> {
+    let name = text(user, "username")?;
+    Some(format!("@{name}@{}", text(user, "host").unwrap_or_else(|| host.to_owned())))
+}
+
+fn misskey_name(user: &Value) -> String {
+    text(user, "name").unwrap_or_else(|| text(user, "username").unwrap_or_default())
+}
+
+/// A note from Misskey's `POST /api/notes/show`; a renote with nothing of
+/// its own is shown as the note it renotes, one with words as a quote.
+pub fn misskey_card(url: &str, host: &str, note: &Value) -> Option<PostCard> {
+    let files = |n: &Value| n.get("files").and_then(Value::as_array).cloned().unwrap_or_default();
+    let renote = note.get("renote").filter(|r| r.is_object());
+    let note = match renote {
+        Some(r) if text(note, "text").is_none() && files(note).is_empty() => r,
+        _ => note,
+    };
+    let quote = match renote {
+        Some(r) if !std::ptr::eq(r, note) => r.get("user").and_then(|user| {
+            Some(QuotedPost {
+                author_name: misskey_name(user),
+                author_handle: misskey_handle(user, host)?,
+                text: clip(&text(r, "text").unwrap_or_default()),
+            })
+        }),
+        _ => None,
+    };
+    let user = note.get("user")?;
+    let files = files(note);
+    let media = files
+        .iter()
+        .filter_map(|f| {
+            let props = f.get("properties");
+            Some(PostMedia {
+                kind: media_kind(&text(f, "type")?)?,
+                url: web_url(f, "url")?,
+                preview: web_url(f, "thumbnailUrl"),
+                alt: text(f, "comment"),
+                width: props.and_then(|p| count(p, "width")),
+                height: props.and_then(|p| count(p, "height")),
+                duration_secs: None,
+            })
+        })
+        .take(MAX_MEDIA)
+        .collect();
+    Some(PostCard {
+        url: url.to_owned(),
+        network: PostNetwork::Misskey,
+        site: host.to_owned(),
+        author_name: misskey_name(user),
+        author_handle: misskey_handle(user, host)?,
+        author_avatar: web_url(user, "avatarUrl"),
+        text: clip(&text(note, "text").unwrap_or_default()),
+        warning: text(note, "cw"),
+        sensitive: files.iter().any(|f| f.get("isSensitive").and_then(Value::as_bool) == Some(true)),
+        created_ms: time_ms(note, "createdAt"),
+        media,
+        quote,
+        replies: count(note, "repliesCount"),
+        reposts: count(note, "renoteCount"),
+        likes: count(note, "reactionCount"),
+        title: None,
+        views: None,
+    })
+}
+
+/// Lemmy's times, which older servers send without their `Z`.
+fn lemmy_time(v: &Value, key: &str) -> Option<u64> {
+    time_ms(v, key).or_else(|| {
+        let ts: jiff::Timestamp = format!("{}Z", v.get(key)?.as_str()?).parse().ok()?;
+        u64::try_from(ts.as_millisecond()).ok()
+    })
+}
+
+fn host_of(address: Option<String>) -> Option<String> {
+    Url::parse(&address?).ok()?.host_str().map(str::to_owned)
+}
+
+/// `@name@server` for a Lemmy person, `!name@server` for a community.
+fn lemmy_handle(sigil: char, actor: &Value, host: &str) -> Option<String> {
+    let name = text(actor, "name").or_else(|| text(actor, "user_name"))?;
+    let home = host_of(text(actor, "actor_id").or_else(|| text(actor, "ap_id"))).unwrap_or_else(|| host.to_owned());
+    Some(format!("{sigil}{name}@{home}"))
+}
+
+/// A Lemmy (or PieFed) post's or comment's score, from its counts, or the
+/// thing itself on newer servers.
+fn lemmy_count(view: &Value, thing: &str, key: &str) -> Option<u32> {
+    view.get("counts")
+        .and_then(|c| count(c, key))
+        .or_else(|| view.get(thing).and_then(|t| count(t, key)))
+}
+
+fn non_negative(view: &Value, thing: &str) -> Option<u32> {
+    let score = |v: &Value| v.get("score").and_then(Value::as_i64);
+    let n = view
+        .get("counts")
+        .and_then(score)
+        .or_else(|| view.get(thing).and_then(score))?;
+    Some(u32::try_from(n.max(0)).unwrap_or(u32::MAX))
+}
+
+/// A Lemmy post from `GET /api/v3/post?id=…` (or PieFed's `/api/alpha/…`):
+/// its title, community and text, its picture or video, and a link it
+/// shares at the end of the text.
+pub fn lemmy_card(url: &str, host: &str, view: &Value) -> Option<PostCard> {
+    let post = view.get("post")?;
+    let community = view.get("community")?;
+    let creator = view.get("creator")?;
+    // PieFed calls it the title.
+    let title = text(post, "name").or_else(|| text(post, "title"))?;
+    let mut body = text(post, "body").unwrap_or_default();
+    if let Some((end, _)) = body.char_indices().nth(MAX_DESCRIPTION * 2) {
+        body = format!("{}…", body[..end].trim_end());
+    }
+    let mut media = Vec::new();
+    if let Some(link) = web_url(post, "url") {
+        let mime = text(post, "url_content_type").unwrap_or_default();
+        let picture = [".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif"]
+            .iter()
+            .any(|e| link.to_lowercase().split('?').next().unwrap_or_default().ends_with(e));
+        let picture = picture || text(post, "post_type").as_deref() == Some("Image");
+        let kind = media_kind(&mime).or(picture.then_some(PostMediaKind::Image));
+        match kind {
+            Some(kind @ (PostMediaKind::Image | PostMediaKind::Video)) => {
+                let details = view.get("image_details").or_else(|| post.get("image_details"));
+                media.push(PostMedia {
+                    kind,
+                    url: link,
+                    preview: web_url(post, "thumbnail_url"),
+                    alt: text(post, "alt_text"),
+                    width: details.and_then(|d| count(d, "width")),
+                    height: details.and_then(|d| count(d, "height")),
+                    duration_secs: None,
+                });
+            }
+            _ if !body.contains(&link) => {
+                body = if body.is_empty() { link } else { format!("{body}\n\n{link}") };
+            }
+            _ => {}
+        }
+    }
+    let nsfw = |v: &Value| v.get("nsfw").and_then(Value::as_bool).unwrap_or(false);
+    Some(PostCard {
+        url: url.to_owned(),
+        network: PostNetwork::Lemmy,
+        site: host.to_owned(),
+        author_name: lemmy_handle('!', community, host)?,
+        author_handle: lemmy_handle('@', creator, host).unwrap_or_default(),
+        author_avatar: web_url(community, "icon"),
+        text: body,
+        warning: None,
+        sensitive: nsfw(post) || nsfw(community),
+        created_ms: lemmy_time(post, "published"),
+        media,
+        quote: None,
+        replies: lemmy_count(view, "post", "comments"),
+        reposts: None,
+        likes: non_negative(view, "post"),
+        title: Some(title),
+        views: None,
+    })
+}
+
+/// A Lemmy comment from `GET /api/v3/comment?id=…`, under its post's title.
+pub fn lemmy_comment_card(url: &str, host: &str, view: &Value) -> Option<PostCard> {
+    let comment = view.get("comment")?;
+    let creator = view.get("creator")?;
+    let post = view.get("post")?;
+    Some(PostCard {
+        url: url.to_owned(),
+        network: PostNetwork::Lemmy,
+        site: host.to_owned(),
+        author_name: ["display_name", "title", "name", "user_name"]
+            .iter()
+            .find_map(|k| text(creator, k))
+            .unwrap_or_default(),
+        author_handle: lemmy_handle('@', creator, host)?,
+        author_avatar: web_url(creator, "avatar"),
+        text: clip(&text(comment, "content").unwrap_or_default()),
+        warning: None,
+        sensitive: post.get("nsfw").and_then(Value::as_bool).unwrap_or(false),
+        created_ms: lemmy_time(comment, "published"),
+        media: Vec::new(),
+        quote: None,
+        replies: lemmy_count(view, "comment", "child_count"),
+        reposts: None,
+        likes: non_negative(view, "comment"),
+        title: text(post, "name").or_else(|| text(post, "title")),
+        views: None,
+    })
+}
+
+/// The first of a value that may be one thing or a list of them.
+fn first(v: &Value) -> Option<&Value> {
+    match v {
+        Value::Array(all) => all.first(),
+        Value::Null => None,
+        one => Some(one),
+    }
+}
+
+/// An ActivityPub link's address: a bare string, or a Link's `href`, or an
+/// Image's `url`.
+fn ap_href(v: &Value) -> Option<String> {
+    let v = first(v)?;
+    let address = match v {
+        Value::String(s) => s.clone(),
+        _ => text(v, "href").or_else(|| v.get("url").and_then(ap_href))?,
+    };
+    address.starts_with("https://").then_some(address)
+}
+
+fn ap_total(object: &Value, key: &str) -> Option<u32> {
+    object.get(key).and_then(|c| count(c, "totalItems"))
+}
+
+/// Who posted an ActivityPub object: the first of `attributedTo` that's a
+/// person (PeerTube's also name the channel).
+pub fn ap_author(object: &Value) -> Option<String> {
+    let by = object.get("attributedTo")?;
+    let all = match by {
+        Value::Array(all) => all.iter().collect(),
+        one => vec![one],
+    };
+    all.iter()
+        .find(|a| text(a, "type").as_deref() == Some("Person"))
+        .or(all.first())
+        .and_then(|a| ap_href(a).or_else(|| web_url(a, "id")))
+}
+
+/// A post as its server tells other servers: an ActivityPub object, and the
+/// actor who posted it.
+pub fn activity_pub_card(url: &str, object: &Value, actor: &Value) -> Option<PostCard> {
+    let kind = text(object, "type")?;
+    if !matches!(
+        kind.as_str(),
+        "Note" | "Article" | "Page" | "Question" | "Image" | "Video" | "Audio" | "Event"
+    ) {
+        return None;
+    }
+    let host = Url::parse(url).ok()?.host_str()?.to_owned();
+    let content = text(object, "content").or_else(|| {
+        let map = object.get("contentMap")?.as_object()?;
+        map.values().find_map(|v| v.as_str()).map(str::to_owned)
+    });
+    let mut body = clip(&html_text(&content.unwrap_or_default()));
+    let mut media = Vec::new();
+    let attachments = match object.get("attachment") {
+        Some(Value::Array(all)) => all.clone(),
+        Some(one @ Value::Object(_)) => vec![one.clone()],
+        _ => Vec::new(),
+    };
+    for a in &attachments {
+        let Some(address) = ap_href(&a["url"]).or_else(|| ap_href(a)) else {
+            continue;
+        };
+        let mime = text(a, "mediaType").unwrap_or_default();
+        let kind = media_kind(&mime).or(match text(a, "type").as_deref() {
+            Some("Image") => Some(PostMediaKind::Image),
+            Some("Video") => Some(PostMediaKind::Video),
+            Some("Audio") => Some(PostMediaKind::Audio),
+            _ => None,
+        });
+        match kind {
+            Some(kind) if media.len() < MAX_MEDIA => media.push(PostMedia {
+                kind,
+                url: address,
+                preview: None,
+                alt: text(a, "name").or_else(|| text(a, "summary")),
+                width: count(a, "width"),
+                height: count(a, "height"),
+                duration_secs: None,
+            }),
+            // A link a Lemmy post shares.
+            None if text(a, "type").as_deref() == Some("Link") && !body.contains(&address) => {
+                body = if body.is_empty() { address } else { format!("{body}\n\n{address}") };
+            }
+            _ => {}
+        }
+    }
+    let actor_host = host_of(text(actor, "id")).unwrap_or_else(|| host.clone());
+    let username = text(actor, "preferredUsername")?;
+    let note_like = matches!(kind.as_str(), "Note" | "Question");
+    Some(PostCard {
+        url: url.to_owned(),
+        network: PostNetwork::Fediverse,
+        site: host,
+        author_name: text(actor, "name").unwrap_or_else(|| username.clone()),
+        author_handle: format!("@{username}@{actor_host}"),
+        author_avatar: actor.get("icon").and_then(ap_href),
+        text: body,
+        warning: if note_like { text(object, "summary") } else { None },
+        sensitive: object.get("sensitive").and_then(Value::as_bool).unwrap_or(false),
+        created_ms: time_ms(object, "published"),
+        media,
+        quote: None,
+        replies: ap_total(object, "replies"),
+        reposts: ap_total(object, "shares"),
+        likes: ap_total(object, "likes"),
+        title: if note_like { None } else { text(object, "name") },
+        views: None,
+    })
+}
+
 /// The keys people bring for the sites that ask every app for one, and
 /// whether a third party may be asked in a site's place.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -1413,9 +1811,52 @@ impl PostCards {
                 bluesky_card(url, posts.get("posts")?.as_array()?.first()?)
             }
             PostLink::Fediverse { host, id } => {
-                let status = self.json(&format!("https://{host}/api/v1/statuses/{id}")).await?;
-                fediverse_card(url, host, &status)
+                if let Some(status) = self.json(&format!("https://{host}/api/v1/statuses/{id}")).await
+                    && let Some(card) = fediverse_card(url, host, &status)
+                {
+                    return Some(card);
+                }
+                // GoToSocial, and servers that keep their API to accounts.
+                self.activity_pub(url).await
             }
+            PostLink::Misskey { host, id } => {
+                let note = self
+                    .send(
+                        self.http
+                            .post(format!("https://{host}/api/notes/show"))
+                            .header("content-type", "application/json")
+                            .body(serde_json::json!({ "noteId": id }).to_string()),
+                    )
+                    .await;
+                if let Some(card) = note.and_then(|note| misskey_card(url, host, &note)) {
+                    return Some(card);
+                }
+                self.activity_pub(url).await
+            }
+            PostLink::Lemmy { host, id, comment } => {
+                let (kind, view) = if *comment {
+                    ("comment", "comment_view")
+                } else {
+                    ("post", "post_view")
+                };
+                // Lemmy's API, then PieFed's, which answers in Lemmy's shape.
+                for api in ["v3", "alpha"] {
+                    if let Some(answer) = self.json(&format!("https://{host}/api/{api}/{kind}?id={id}")).await
+                        && let Some(view) = answer.get(view)
+                    {
+                        let card = if *comment {
+                            lemmy_comment_card(url, host, view)
+                        } else {
+                            lemmy_card(url, host, view)
+                        };
+                        if card.is_some() {
+                            return card;
+                        }
+                    }
+                }
+                self.activity_pub(url).await
+            }
+            PostLink::ActivityPub { .. } => self.activity_pub(url).await,
             PostLink::PeerTube { host, id } => {
                 let video = self.json(&format!("https://{host}/api/v1/videos/{id}")).await?;
                 peertube_card(url, host, &video)
@@ -1504,12 +1945,48 @@ impl PostCards {
         Some(token)
     }
 
+    /// A post asked for as ActivityPub, and who posted it, both from the
+    /// link's own server: one server can't speak for another's people.
+    async fn activity_pub(&self, url: &str) -> Option<PostCard> {
+        let host = Url::parse(url).ok()?.host_str()?.to_owned();
+        let object = self.activity(url).await?;
+        if host_of(text(&object, "id")).as_deref() != Some(&host) {
+            return None;
+        }
+        let actor_url = ap_author(&object)?;
+        if host_of(Some(actor_url.clone())).as_deref() != Some(&host) {
+            return None;
+        }
+        // Servers that only show people to other servers (signed requests)
+        // still say who posted, in the address.
+        let actor = match self.activity(&actor_url).await {
+            Some(actor) => actor,
+            None => {
+                let name = actor_url.trim_end_matches('/').rsplit('/').next()?;
+                serde_json::json!({ "id": actor_url, "preferredUsername": name })
+            }
+        };
+        activity_pub_card(url, &object, &actor)
+    }
+
+    async fn activity(&self, url: &str) -> Option<Value> {
+        self.read(self.http.get(url).header(
+            "accept",
+            "application/activity+json, application/ld+json; profile=\"https://www.w3.org/ns/activitystreams\"",
+        ))
+        .await
+    }
+
     async fn json(&self, url: &str) -> Option<Value> {
         self.send(self.http.get(url)).await
     }
 
     async fn send(&self, request: reqwest::RequestBuilder) -> Option<Value> {
-        let mut response = match request.header("accept", "application/json").send().await {
+        self.read(request.header("accept", "application/json")).await
+    }
+
+    async fn read(&self, request: reqwest::RequestBuilder) -> Option<Value> {
+        let mut response = match request.send().await {
             Ok(response) if response.status().is_success() => response,
             Ok(response) => {
                 tracing::debug!("post card {}: {}", response.url().path(), response.status());
@@ -2028,5 +2505,178 @@ mod tests {
             (card.author_handle.as_str(), card.text.as_str()),
             ("@orig@example.org", "original")
         );
+    }
+
+    #[test]
+    fn open_source_sites_become_cards() {
+        let lemmy = |host: &str, id: &str, comment| PostLink::Lemmy {
+            host: host.into(),
+            id: id.into(),
+            comment,
+        };
+        assert_eq!(parse("https://lemmy.world/post/55147696"), Some(lemmy("lemmy.world", "55147696", false)));
+        assert_eq!(parse("https://lemmy.world/comment/11305203"), Some(lemmy("lemmy.world", "11305203", true)));
+        assert_eq!(
+            parse("https://piefed.example/c/memes@lemmy.world/p/1102522/ha"),
+            Some(lemmy("piefed.example", "1102522", false))
+        );
+        assert_eq!(
+            parse("https://misskey.io/notes/auaopvdp7gs802a1"),
+            Some(PostLink::Misskey {
+                host: "misskey.io".into(),
+                id: "auaopvdp7gs802a1".into()
+            })
+        );
+        assert_eq!(
+            parse("https://pixelfed.social/p/Laszlo/1033661198965978088"),
+            Some(PostLink::ActivityPub {
+                url: "https://pixelfed.social/p/Laszlo/1033661198965978088".into()
+            })
+        );
+        // The sites that show another's posts get that post's card.
+        assert_eq!(
+            parse("https://xcancel.com/jack/status/20#m"),
+            Some(PostLink::X {
+                user: "jack".into(),
+                id: "20".into()
+            })
+        );
+        assert_eq!(
+            parse("https://yewtu.be/watch?v=dQw4w9WgXcQ&t=5"),
+            Some(PostLink::Embed {
+                site: EmbedSite::YouTube,
+                url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ".into()
+            })
+        );
+        assert_eq!(
+            parse("https://proxitok.example/@scout2015/video/6718335390845095173"),
+            Some(PostLink::Embed {
+                site: EmbedSite::TikTok,
+                url: "https://www.tiktok.com/@scout2015/video/6718335390845095173".into()
+            })
+        );
+        assert_eq!(
+            parse("https://redlib.example/r/aww/comments/1abcdef/a_cat/"),
+            Some(PostLink::Reddit { id: "1abcdef".into() })
+        );
+        assert_eq!(
+            parse("https://deer.social/profile/bsky.app/post/3n2opitysuc2j"),
+            Some(PostLink::Bluesky {
+                actor: "bsky.app".into(),
+                rkey: "3n2opitysuc2j".into()
+            })
+        );
+        for url in [
+            "https://yewtu.be/watch?v=short",
+            "https://lemmy.world/post/abc",
+            "https://misskey.io/notes/a",
+            "https://10.0.0.1/post/1",
+            "https://pixelfed.social/p/@me/1",
+        ] {
+            assert_eq!(parse(url), None, "{url}");
+        }
+    }
+
+    #[test]
+    fn lemmy_posts_and_comments_become_cards() {
+        let view = json!({
+            "post": {"name": "Pen and ink", "body": "9 x 5 inches", "url": "https://lemmy.world/pictrs/image/a.jpeg",
+                     "url_content_type": "image/jpeg", "thumbnail_url": "https://lemmy.world/pictrs/image/t.jpeg",
+                     "nsfw": false, "published": "2026-12-03T05:55:22.247429"},
+            "community": {"name": "artshare", "actor_id": "https://lemmy.world/c/artshare", "icon": "https://lemmy.world/i.png"},
+            "creator": {"name": "Hawanja", "actor_id": "https://lemmy.ml/u/Hawanja"},
+            "image_details": {"width": 410, "height": 512},
+            "counts": {"comments": 3, "score": -2}
+        });
+        let card = lemmy_card("u", "lemmy.world", &view).unwrap();
+        assert_eq!(card.network, PostNetwork::Lemmy);
+        assert_eq!(card.title.as_deref(), Some("Pen and ink"));
+        assert_eq!(card.author_name, "!artshare@lemmy.world");
+        assert_eq!(card.author_handle, "@Hawanja@lemmy.ml");
+        assert_eq!(card.media[0].kind, PostMediaKind::Image);
+        assert_eq!(card.media[0].width, Some(410));
+        assert_eq!((card.replies, card.likes), (Some(3), Some(0)));
+        assert_eq!(card.created_ms, Some(1_796_277_322_247));
+
+        // A link post shares its link at the end of the text; PieFed's names.
+        let piefed = json!({
+            "post": {"title": "News", "url": "https://example.org/story", "url_content_type": "text/html"},
+            "community": {"name": "news", "actor_id": "https://piefed.example/c/news"},
+            "creator": {"user_name": "kim", "actor_id": "https://piefed.example/u/kim"},
+            "counts": {"comments": 1, "score": 9}
+        });
+        let card = lemmy_card("u", "piefed.example", &piefed).unwrap();
+        assert_eq!(card.text, "https://example.org/story");
+        assert!(card.media.is_empty());
+        assert_eq!(card.author_handle, "@kim@piefed.example");
+
+        let comment = json!({
+            "comment": {"content": "Hope is permitted.", "published": "2024-07-08T10:00:00Z"},
+            "creator": {"name": "Plume", "display_name": "Plume (She/Her)", "actor_id": "https://lemmy.blahaj.zone/u/Plume"},
+            "post": {"name": "Elections"},
+            "counts": {"score": 120, "child_count": 4}
+        });
+        let card = lemmy_comment_card("u", "lemmy.world", &comment).unwrap();
+        assert_eq!(card.author_name, "Plume (She/Her)");
+        assert_eq!(card.author_handle, "@Plume@lemmy.blahaj.zone");
+        assert_eq!(card.title.as_deref(), Some("Elections"));
+        assert_eq!((card.replies, card.likes), (Some(4), Some(120)));
+    }
+
+    #[test]
+    fn misskey_notes_become_cards() {
+        let user = json!({"username": "kiki", "name": "Kiki", "host": null, "avatarUrl": "https://m.example/a.webp"});
+        let note = json!({
+            "text": "a cat", "cw": "cats", "createdAt": "2026-12-03T05:34:50.653Z", "user": user,
+            "repliesCount": 1, "renoteCount": 2, "reactionCount": 3,
+            "files": [{"type": "image/webp", "url": "https://m.example/1.webp", "thumbnailUrl": "https://m.example/t.webp",
+                       "isSensitive": true, "comment": "a cat", "properties": {"width": 900, "height": 1500}},
+                      {"type": "application/pdf", "url": "https://m.example/x.pdf"}],
+            "renote": {"text": "dogs", "user": {"username": "rex", "host": "other.example"}}
+        });
+        let card = misskey_card("u", "misskey.io", &note).unwrap();
+        assert_eq!(card.author_handle, "@kiki@misskey.io");
+        assert_eq!(card.warning.as_deref(), Some("cats"));
+        assert!(card.sensitive);
+        assert_eq!(card.media.len(), 1);
+        assert_eq!(card.media[0].alt.as_deref(), Some("a cat"));
+        assert_eq!(card.quote.as_ref().unwrap().author_handle, "@rex@other.example");
+        assert_eq!((card.replies, card.reposts, card.likes), (Some(1), Some(2), Some(3)));
+
+        // A renote with nothing of its own is the note it renotes.
+        let renote = json!({"text": null, "files": [], "user": user, "renote": {"text": "dogs", "user": {"username": "rex", "host": "other.example"}}});
+        let card = misskey_card("u", "misskey.io", &renote).unwrap();
+        assert_eq!(card.text, "dogs");
+        assert_eq!(card.author_handle, "@rex@other.example");
+        assert!(card.quote.is_none());
+    }
+
+    #[test]
+    fn activity_pub_posts_become_cards() {
+        let object = json!({
+            "id": "https://pixelfed.social/p/Laszlo/1", "type": "Note", "summary": null, "sensitive": false,
+            "content": "Waldbaumläufer<br />\n<a href=\"https://pixelfed.social/discover/tags/birds\">#birds</a>",
+            "published": "2026-12-02T08:40:34Z",
+            "attributedTo": "https://pixelfed.social/users/Laszlo",
+            "attachment": [{"type": "Image", "mediaType": "image/jpeg", "url": "https://pxscdn.com/a.jpg", "name": "A bird", "width": 1080}],
+            "likes": {"totalItems": 250}, "shares": {"totalItems": 61}
+        });
+        assert_eq!(ap_author(&object).as_deref(), Some("https://pixelfed.social/users/Laszlo"));
+        let actor = json!({"id": "https://pixelfed.social/users/Laszlo", "preferredUsername": "Laszlo", "name": "László",
+                           "icon": {"type": "Image", "url": "https://pxscdn.com/avatar.jpg"}});
+        let card = activity_pub_card("https://pixelfed.social/p/Laszlo/1", &object, &actor).unwrap();
+        assert_eq!(card.network, PostNetwork::Fediverse);
+        assert_eq!(card.author_name, "László");
+        assert_eq!(card.author_handle, "@Laszlo@pixelfed.social");
+        assert_eq!(card.author_avatar.as_deref(), Some("https://pxscdn.com/avatar.jpg"));
+        assert!(card.text.starts_with("Waldbaumläufer"));
+        assert_eq!(card.media[0].alt.as_deref(), Some("A bird"));
+        assert_eq!((card.likes, card.reposts), (Some(250), Some(61)));
+
+        // PeerTube's name the channel too: the person is who posted.
+        let video = json!({"attributedTo": [{"type": "Group", "id": "https://t.example/c/ch"}, {"type": "Person", "id": "https://t.example/a/me"}]});
+        assert_eq!(ap_author(&video).as_deref(), Some("https://t.example/a/me"));
+        // Only posts.
+        assert!(activity_pub_card("https://x.example/p/a/1", &json!({"type": "Person"}), &actor).is_none());
     }
 }

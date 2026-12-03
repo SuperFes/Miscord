@@ -1359,9 +1359,10 @@ class _PrivacySectionState extends State<PrivacySection> {
             contentPadding: EdgeInsets.zero,
             value: on,
             onChanged: (on) => setFediversePostsEnabled(on),
-            title: title('Mastodon, PeerTube and fediverse posts'),
+            title: title('Fediverse posts: Mastodon, Lemmy, Misskey, Pixelfed, PeerTube'),
             subtitle: detail(
-              'Links to posts on Mastodon and servers like it, and to PeerTube videos, show the post, its pictures and video. '
+              'Links to posts on Mastodon, Lemmy, PieFed, Misskey, Pixelfed and servers like them, and to PeerTube videos, '
+              'show the post, its pictures and video. '
               'Miscord asks the post\'s server about each link itself, so it sees your device\'s address and the link.',
             ),
           ),

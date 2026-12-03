@@ -250,4 +250,40 @@ void main() {
     addTearDown(() => xViaFxTwitter.value = true);
     expect(currentSiteKeys().fxTwitter, isFalse);
   });
+
+  test('open-source networks get cards, and the open-source sites that show another\'s posts get that post\'s', () {
+    for (final (url, network) in [
+      ('https://lemmy.world/post/55147696', PostNetwork.lemmy),
+      ('https://lemmy.world/comment/11305203', PostNetwork.lemmy),
+      ('https://piefed.example/c/memes@lemmy.world/p/1102522/ha', PostNetwork.lemmy),
+      ('https://misskey.io/notes/auaopvdp7gs802a1', PostNetwork.misskey),
+      ('https://pixelfed.social/p/Laszlo/1033661198965978088', PostNetwork.fediverse),
+      ('https://pixelfed.social/i/web/post/1033661198965978088', PostNetwork.fediverse),
+      ('https://xcancel.com/jack/status/20#m', PostNetwork.x),
+      ('https://fixupx.com/jack/status/20', PostNetwork.x),
+      ('https://yewtu.be/watch?v=dQw4w9WgXcQ&t=5', PostNetwork.youTube),
+      ('https://piped.example/watch?v=dQw4w9WgXcQ', PostNetwork.youTube),
+      ('https://proxitok.example/@scout2015/video/6718335390845095173', PostNetwork.tikTok),
+      ('https://redlib.example/r/aww/comments/1abcdef/a_cat/', PostNetwork.reddit),
+      ('https://rxddit.com/r/aww/comments/1abcdef/a_cat/', PostNetwork.reddit),
+      ('https://deer.social/profile/bsky.app/post/3n2opitysuc2j', PostNetwork.bluesky),
+    ]) {
+      expect(postLinkNetwork(url), network, reason: url);
+    }
+    for (final url in [
+      'https://yewtu.be/watch?v=short',
+      'https://lemmy.world/post/abc',
+      'https://misskey.io/notes/a',
+      'https://pixelfed.social/p/@me/1',
+    ]) {
+      expect(postLinkNetwork(url), isNull, reason: url);
+    }
+    // Lemmy, Misskey and Pixelfed come under the fediverse's switch.
+    expect(wantsPostCard('https://lemmy.world/post/1'), isTrue);
+    fediversePostsEnabled.value = false;
+    addTearDown(() => fediversePostsEnabled.value = true);
+    expect(wantsPostCard('https://lemmy.world/post/1'), isFalse);
+    expect(wantsPostCard('https://misskey.io/notes/auaopvdp7gs802a1'), isFalse);
+    expect(wantsPostCard('https://yewtu.be/watch?v=dQw4w9WgXcQ'), isTrue);
+  });
 }

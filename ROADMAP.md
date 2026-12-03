@@ -125,9 +125,17 @@ What's missing before Miscord can replace another client for everyday chat.
         X's own oEmbed (publish.x.com); its API costs money
   - [x] X pictures, video, quotes and counts through FxTwitter's API (a
         third party, open source), with a switch to ask only X
+  - [x] Lemmy and PieFed posts and comments, Misskey notes (Sharkey,
+        Firefish), and anything else on the fediverse (Pixelfed) as
+        ActivityPub, which is also the fallback when a server's own API
+        won't answer (GoToSocial). Links through the open-source sites that
+        show another's posts get the post's card: Nitter and xcancel,
+        FxTwitter's and vxTwitter's fix-ups, Invidious and Piped, Redlib,
+        ProxiTok, Bluesky's other apps
   - [ ] Instagram: Meta's oEmbed needs an app token and review; until then
         a card with the post's picture where the homeserver's preview has
-        it. Fix-up services (InstaFix) only as an opt-in, as for X
+        it. Its fix-up sites (InstaFix) only answer Discord's bot, and
+        Miscord won't pretend to be Discord
   - [ ] A post's text, author and counts in the card (Discord's tweet
         embeds), and galleries swiped through; the player's sound starts
         muted, as Discord's

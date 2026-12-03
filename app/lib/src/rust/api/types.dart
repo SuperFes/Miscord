@@ -1294,6 +1294,12 @@ enum PostNetwork {
   spotify,
   soundCloud,
   x,
+
+  /// Lemmy and PieFed.
+  lemmy,
+
+  /// Misskey and its forks.
+  misskey,
 }
 
 /// What we may post in a room: whether at all, and how long to wait
