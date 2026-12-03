@@ -1,7 +1,8 @@
 //! Cards for links to posts on the open social networks: Bluesky, through
 //! its public AppView, and Mastodon and the fediverse servers that speak its
 //! API (Pleroma, Akkoma, GoToSocial), each through the post's own server; and
-//! videos on PeerTube (through its server's API) and Streamable. Asked
+//! videos on PeerTube (through its server's API) and Streamable; and Reddit
+//! and Imgur posts, through their APIs with a key the user brings. Asked
 //! straight from the device without an account, as code cards are; answers
 //! are kept for a while.
 
@@ -37,6 +38,10 @@ pub enum PostLink {
     PeerTube { host: String, id: String },
     /// A Streamable video, by its short code.
     Streamable { code: String },
+    /// A Reddit post, by its ID (the part after `t3_`).
+    Reddit { id: String },
+    /// An Imgur picture or album (a gallery post is an album).
+    Imgur { id: String, album: bool },
 }
 
 /// A PeerTube video's ID: a UUID, or the 22-character short form.
@@ -102,6 +107,34 @@ pub fn parse(url: &str) -> Option<PostLink> {
         let ok = (3..=12).contains(&code.len()) && code.chars().all(|c| c.is_ascii_alphanumeric());
         return ok.then(|| PostLink::Streamable { code: code.to_owned() });
     }
+    if matches!(
+        host.as_str(),
+        "reddit.com" | "www.reddit.com" | "old.reddit.com" | "new.reddit.com" | "redd.it"
+    ) {
+        let post_id = |s: &str| (4..=12).contains(&s.len()) && s.chars().all(|c| c.is_ascii_alphanumeric());
+        let id = match parts.as_slice() {
+            [id] if host == "redd.it" => *id,
+            ["r", _, "comments", id, ..] | ["comments", id, ..] if host != "redd.it" => *id,
+            _ => return None,
+        };
+        return post_id(id).then(|| PostLink::Reddit { id: id.to_lowercase() });
+    }
+    if host == "imgur.com" || host == "www.imgur.com" || host == "m.imgur.com" {
+        // Imgur's IDs mix in capitals or digits, its own pages (/upload) don't.
+        let image_id = |s: &str| {
+            (5..=10).contains(&s.len())
+                && s.chars().all(|c| c.is_ascii_alphanumeric())
+                && s.chars().any(|c| c.is_ascii_uppercase() || c.is_ascii_digit())
+        };
+        // Newer addresses put the title first: /gallery/a-cat-on-a-shelf-AbC12.
+        let last_word = |s: &'_ str| s.rsplit('-').next().unwrap_or(s).to_owned();
+        let (id, album) = match parts.as_slice() {
+            [id] if image_id(id) => ((*id).to_owned(), false),
+            ["a" | "gallery", id] => (last_word(id), true),
+            _ => return None,
+        };
+        return image_id(&id).then_some(PostLink::Imgur { id, album });
+    }
     if !is_public_host(&host) {
         return None;
     }
@@ -138,6 +171,8 @@ pub enum PostNetwork {
     Fediverse,
     PeerTube,
     Streamable,
+    Reddit,
+    Imgur,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -675,10 +710,231 @@ pub fn streamable_card(url: &str, video: &Value) -> Option<PostCard> {
     })
 }
 
+/// A Reddit post from `GET /api/info?id=t3_…&raw_json=1`'s listing child:
+/// its picture, gallery or video (with sound, from its HLS playlist), and
+/// a crosspost's from the post it shares.
+pub fn reddit_card(url: &str, post: &Value) -> Option<PostCard> {
+    let title = text(post, "title")?;
+    let shared = post
+        .get("crosspost_parent_list")
+        .and_then(Value::as_array)
+        .and_then(|l| l.first());
+    let source = shared.unwrap_or(post);
+    let mut media = Vec::new();
+    if let Some(video) = source
+        .pointer("/media/reddit_video")
+        .or_else(|| source.pointer("/secure_media/reddit_video"))
+    {
+        if let Some(stream) = web_url(video, "hls_url").or_else(|| web_url(video, "fallback_url")) {
+            media.push(PostMedia {
+                kind: PostMediaKind::Video,
+                url: stream,
+                preview: source
+                    .pointer("/preview/images/0/source")
+                    .and_then(|s| web_url(s, "url")),
+                alt: Some(title.clone()),
+                width: count(video, "width"),
+                height: count(video, "height"),
+                duration_secs: count(video, "duration"),
+            });
+        }
+    } else if let (Some(items), Some(meta)) = (
+        source.pointer("/gallery_data/items").and_then(Value::as_array),
+        source.get("media_metadata"),
+    ) {
+        for item in items.iter().take(MAX_MEDIA) {
+            let Some(m) = item.get("media_id").and_then(Value::as_str).and_then(|id| meta.get(id)) else {
+                continue;
+            };
+            if m.get("status").and_then(Value::as_str) != Some("valid") {
+                continue;
+            }
+            let Some(big) = m.get("s") else { continue };
+            // Animated ones carry an mp4; pictures a `u`.
+            let (kind, full) = match web_url(big, "mp4") {
+                Some(mp4) => (PostMediaKind::Gif, mp4),
+                None => match web_url(big, "u").or_else(|| web_url(big, "gif")) {
+                    Some(u) => (PostMediaKind::Image, u),
+                    None => continue,
+                },
+            };
+            let preview = m
+                .get("p")
+                .and_then(Value::as_array)
+                .and_then(|sizes| sizes.iter().filter(|p| count(p, "x").unwrap_or(0) <= 640).last())
+                .and_then(|p| web_url(p, "u"));
+            media.push(PostMedia {
+                kind,
+                url: full,
+                preview,
+                alt: text(item, "caption"),
+                width: count(big, "x"),
+                height: count(big, "y"),
+                duration_secs: None,
+            });
+        }
+    } else if text(source, "post_hint").as_deref() == Some("image")
+        && let Some(full) = web_url(source, "url_overridden_by_dest").or_else(|| web_url(source, "url"))
+    {
+        let picture = source.pointer("/preview/images/0");
+        let src = picture.and_then(|p| p.get("source"));
+        // A GIF's preview carries an mp4 of it.
+        let mp4 = picture
+            .and_then(|p| p.pointer("/variants/mp4/source"))
+            .and_then(|v| web_url(v, "url"));
+        media.push(PostMedia {
+            kind: if mp4.is_some() {
+                PostMediaKind::Gif
+            } else {
+                PostMediaKind::Image
+            },
+            url: mp4.unwrap_or(full),
+            preview: picture
+                .and_then(|p| p.get("resolutions"))
+                .and_then(Value::as_array)
+                .and_then(|sizes| sizes.iter().filter(|r| count(r, "width").unwrap_or(0) <= 640).last())
+                .and_then(|r| web_url(r, "url"))
+                .or_else(|| src.and_then(|s| web_url(s, "url"))),
+            alt: Some(title.clone()),
+            width: src.and_then(|s| count(s, "width")),
+            height: src.and_then(|s| count(s, "height")),
+            duration_secs: None,
+        });
+    }
+    let body = text(post, "selftext").unwrap_or_default();
+    let body = match body.char_indices().nth(MAX_DESCRIPTION * 2) {
+        Some((end, _)) => format!("{}…", body[..end].trim_end()),
+        None => body,
+    };
+    let created = post
+        .get("created_utc")
+        .and_then(Value::as_f64)
+        .filter(|t| *t > 0.0)
+        .map(|t| (t * 1000.0) as u64);
+    Some(PostCard {
+        url: url.to_owned(),
+        network: PostNetwork::Reddit,
+        site: "Reddit".into(),
+        author_name: text(post, "subreddit_name_prefixed").unwrap_or_else(|| "Reddit".into()),
+        author_handle: text(post, "author").map(|a| format!("u/{a}")).unwrap_or_default(),
+        author_avatar: None,
+        text: body,
+        warning: post
+            .get("spoiler")
+            .and_then(Value::as_bool)
+            .unwrap_or(false)
+            .then(|| "Spoiler".to_owned()),
+        sensitive: post.get("over_18").and_then(Value::as_bool).unwrap_or(false),
+        created_ms: created,
+        media,
+        quote: None,
+        replies: count(post, "num_comments"),
+        reposts: None,
+        likes: post
+            .get("score")
+            .and_then(Value::as_i64)
+            .and_then(|n| u32::try_from(n).ok()),
+        title: Some(title),
+        views: None,
+    })
+}
+
+fn imgur_media(image: &Value) -> Option<PostMedia> {
+    let link = web_url(image, "link")?;
+    let animated = image.get("animated").and_then(Value::as_bool).unwrap_or(false);
+    let mp4 = web_url(image, "mp4");
+    let kind = match (text(image, "type").as_deref(), &mp4) {
+        (Some(t), _) if t.starts_with("video/") => PostMediaKind::Video,
+        (_, Some(_)) if animated => PostMediaKind::Gif,
+        _ => PostMediaKind::Image,
+    };
+    let url = match kind {
+        PostMediaKind::Image => link,
+        _ => mp4.unwrap_or(link),
+    };
+    // Imgur's sizes are the same address with a letter on the name: `l` is 640 pixels.
+    let id = text(image, "id");
+    let preview = id.map(|id| format!("https://i.imgur.com/{id}l.jpg"));
+    Some(PostMedia {
+        kind,
+        url,
+        preview,
+        alt: text(image, "description").or_else(|| text(image, "title")),
+        width: count(image, "width"),
+        height: count(image, "height"),
+        duration_secs: None,
+    })
+}
+
+/// An Imgur picture (`GET /3/image/:id`) or album (`GET /3/album/:id`),
+/// from the answer's `data`.
+pub fn imgur_card(url: &str, data: &Value) -> Option<PostCard> {
+    let media: Vec<PostMedia> = match data.get("images").and_then(Value::as_array) {
+        Some(images) => images.iter().filter_map(imgur_media).take(MAX_MEDIA).collect(),
+        None => imgur_media(data).into_iter().collect(),
+    };
+    if media.is_empty() {
+        return None;
+    }
+    let is_album = data.get("images").is_some();
+    Some(PostCard {
+        url: url.to_owned(),
+        network: PostNetwork::Imgur,
+        site: "Imgur".into(),
+        author_name: text(data, "account_url").unwrap_or_default(),
+        author_handle: String::new(),
+        author_avatar: None,
+        // A single picture's description is its alt text.
+        text: if is_album {
+            clip(&text(data, "description").unwrap_or_default())
+        } else {
+            String::new()
+        },
+        warning: None,
+        sensitive: data.get("nsfw").and_then(Value::as_bool).unwrap_or(false),
+        created_ms: data.get("datetime").and_then(Value::as_u64).map(|t| t * 1000),
+        media,
+        quote: None,
+        replies: None,
+        reposts: None,
+        likes: None,
+        title: text(data, "title"),
+        views: count(data, "views"),
+    })
+}
+
+/// The keys people bring for the sites that ask every app for one.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct SiteKeys {
+    /// An Imgur app's Client ID.
+    pub imgur_client_id: Option<String>,
+    /// A Reddit "installed app"'s ID, which has no secret.
+    pub reddit_client_id: Option<String>,
+}
+
+/// What Reddit asks every app to send: what it is, and its version.
+fn reddit_user_agent() -> String {
+    format!(
+        "{}:app.miscord:{} (Miscord)",
+        std::env::consts::OS,
+        env!("CARGO_PKG_VERSION")
+    )
+}
+
+/// A Reddit token for an app, and when it runs out.
+struct RedditToken {
+    client_id: String,
+    token: String,
+    until: Instant,
+}
+
 /// Fetches cards and keeps them for a while.
 pub struct PostCards {
     http: reqwest::Client,
     kept: Mutex<HashMap<String, (Instant, Option<PostCard>)>>,
+    reddit_token: tokio::sync::Mutex<Option<RedditToken>>,
+    /// Who we are to Reddit for this run: it asks installed apps for one.
+    device_id: String,
 }
 
 impl Default for PostCards {
@@ -692,6 +948,12 @@ impl Default for PostCards {
                 .build()
                 .unwrap_or_default(),
             kept: Mutex::default(),
+            reddit_token: tokio::sync::Mutex::default(),
+            device_id: {
+                let mut bytes = [0u8; 15];
+                let _ = getrandom::fill(&mut bytes);
+                bytes.iter().map(|b| format!("{b:02x}")).collect()
+            },
         }
     }
 }
@@ -699,22 +961,34 @@ impl Default for PostCards {
 impl PostCards {
     /// The card for `url`, or none when it isn't a link to a post, the
     /// server doesn't show it to everyone, or it can't be asked just now.
-    pub async fn card(&self, url: &str) -> Option<PostCard> {
+    pub async fn card(&self, url: &str, keys: &SiteKeys) -> Option<PostCard> {
         let link = parse(url)?;
-        if let Some((at, card)) = self.kept.lock().unwrap().get(url)
+        let key = match &link {
+            PostLink::Reddit { .. } => Some(keys.reddit_client_id.clone()?),
+            PostLink::Imgur { .. } => Some(keys.imgur_client_id.clone()?),
+            _ => None,
+        };
+        // A link asked about with one key is asked again with another.
+        let kept_as = match &key {
+            Some(key) => format!("{key}|{url}"),
+            None => url.to_owned(),
+        };
+        let url = url.to_owned();
+        let url = url.as_str();
+        if let Some((at, card)) = self.kept.lock().unwrap().get(&kept_as)
             && at.elapsed() < if card.is_some() { KEEP_FOR } else { KEEP_MISSING_FOR }
         {
             return card.clone();
         }
-        let card = self.fetch(url, &link).await;
+        let card = self.fetch(url, &link, key.as_deref()).await;
         self.kept
             .lock()
             .unwrap()
-            .insert(url.to_owned(), (Instant::now(), card.clone()));
+            .insert(kept_as, (Instant::now(), card.clone()));
         card
     }
 
-    async fn fetch(&self, url: &str, link: &PostLink) -> Option<PostCard> {
+    async fn fetch(&self, url: &str, link: &PostLink, key: Option<&str>) -> Option<PostCard> {
         match link {
             PostLink::Bluesky { actor, rkey } => {
                 let did = if actor.starts_with("did:") {
@@ -746,18 +1020,79 @@ impl PostCards {
                 let video = self.json(&format!("https://api.streamable.com/videos/{code}")).await?;
                 streamable_card(url, &video)
             }
+            PostLink::Reddit { id } => {
+                let token = self.reddit_token(key?).await?;
+                let listing = self
+                    .send(
+                        self.http
+                            .get(format!("https://oauth.reddit.com/api/info?id=t3_{id}&raw_json=1"))
+                            .header("user-agent", reddit_user_agent())
+                            .bearer_auth(token),
+                    )
+                    .await?;
+                reddit_card(url, listing.pointer("/data/children/0/data")?)
+            }
+            PostLink::Imgur { id, album } => {
+                let kind = if *album { "album" } else { "image" };
+                let answer = self
+                    .send(
+                        self.http
+                            .get(format!("https://api.imgur.com/3/{kind}/{id}"))
+                            .header("authorization", format!("Client-ID {}", key?)),
+                    )
+                    .await?;
+                imgur_card(url, answer.get("data")?)
+            }
         }
     }
 
+    /// A token for Reddit's API as an installed app with no account, asked
+    /// for again an hour on (it lasts an hour).
+    async fn reddit_token(&self, client_id: &str) -> Option<String> {
+        let mut kept = self.reddit_token.lock().await;
+        if let Some(t) = kept.as_ref()
+            && t.client_id == client_id
+            && Instant::now() < t.until
+        {
+            return Some(t.token.clone());
+        }
+        let answer = self
+            .send(
+                self.http
+                    .post("https://www.reddit.com/api/v1/access_token")
+                    .header("user-agent", reddit_user_agent())
+                    .basic_auth(client_id, Some(""))
+                    .header("content-type", "application/x-www-form-urlencoded")
+                    .body(format!(
+                        "grant_type={}&device_id={}",
+                        encode("https://oauth.reddit.com/grants/installed_client"),
+                        encode(&self.device_id)
+                    )),
+            )
+            .await?;
+        let token = text(&answer, "access_token")?;
+        let lasts = answer.get("expires_in").and_then(Value::as_u64).unwrap_or(3600);
+        *kept = Some(RedditToken {
+            client_id: client_id.to_owned(),
+            token: token.clone(),
+            until: Instant::now() + Duration::from_secs(lasts.saturating_sub(60)),
+        });
+        Some(token)
+    }
+
     async fn json(&self, url: &str) -> Option<Value> {
-        let mut response = match self.http.get(url).header("accept", "application/json").send().await {
+        self.send(self.http.get(url)).await
+    }
+
+    async fn send(&self, request: reqwest::RequestBuilder) -> Option<Value> {
+        let mut response = match request.header("accept", "application/json").send().await {
             Ok(response) if response.status().is_success() => response,
             Ok(response) => {
-                tracing::debug!("post card {url}: {}", response.status());
+                tracing::debug!("post card {}: {}", response.url().path(), response.status());
                 return None;
             }
             Err(e) => {
-                tracing::debug!("post card {url}: {e}");
+                tracing::debug!("post card: {e}");
                 return None;
             }
         };
@@ -851,7 +1186,24 @@ mod tests {
             parse("https://streamable.com/e/abc123"),
             Some(PostLink::Streamable { code: "abc123".into() })
         );
+        let reddit = |id: &str| Some(PostLink::Reddit { id: id.into() });
+        assert_eq!(
+            parse("https://www.reddit.com/r/aww/comments/1abcdef/a_cat/"),
+            reddit("1abcdef")
+        );
+        assert_eq!(parse("https://old.reddit.com/comments/1abcdef"), reddit("1abcdef"));
+        assert_eq!(parse("https://redd.it/1abcdef"), reddit("1abcdef"));
+        let imgur = |id: &str, album| Some(PostLink::Imgur { id: id.into(), album });
+        assert_eq!(parse("https://imgur.com/AbC1234"), imgur("AbC1234", false));
+        assert_eq!(parse("https://imgur.com/a/XyZ98"), imgur("XyZ98", true));
+        assert_eq!(
+            parse("https://imgur.com/gallery/a-cat-on-a-shelf-XyZ98"),
+            imgur("XyZ98", true)
+        );
         for url in [
+            "https://www.reddit.com/r/aww/",
+            "https://www.reddit.com/r/aww/s/AbCdEf",
+            "https://imgur.com/upload",
             "https://en.wikipedia.org/w/index.php",
             "https://streamable.com/login/x",
             "https://bsky.app/profile/bsky.app",
@@ -987,6 +1339,73 @@ mod tests {
             streamable_card("u", &json!({"status": 1, "files": {}})).is_none(),
             "still processing"
         );
+    }
+
+    #[test]
+    fn reddit_and_imgur_posts_become_cards() {
+        let video = json!({
+            "title": "Cat meets cucumber", "subreddit_name_prefixed": "r/aww", "author": "someone",
+            "created_utc": 1795113216.0, "score": 4200, "num_comments": 87, "over_18": false, "spoiler": true,
+            "selftext": "",
+            "media": {"reddit_video": {"hls_url": "https://v.redd.it/x/HLSPlaylist.m3u8",
+                                       "fallback_url": "https://v.redd.it/x/DASH_720.mp4",
+                                       "width": 720, "height": 1280, "duration": 14}},
+            "preview": {"images": [{"source": {"url": "https://preview.redd.it/x.jpg", "width": 720, "height": 1280}}]}
+        });
+        let card = reddit_card("https://redd.it/x", &video).unwrap();
+        assert_eq!(card.title.as_deref(), Some("Cat meets cucumber"));
+        assert_eq!(
+            (card.author_name.as_str(), card.author_handle.as_str()),
+            ("r/aww", "u/someone")
+        );
+        assert_eq!(card.warning.as_deref(), Some("Spoiler"));
+        assert_eq!(card.media[0].url, "https://v.redd.it/x/HLSPlaylist.m3u8");
+        assert_eq!(card.media[0].preview.as_deref(), Some("https://preview.redd.it/x.jpg"));
+        assert_eq!(card.media[0].duration_secs, Some(14));
+        assert_eq!((card.replies, card.likes), (Some(87), Some(4200)));
+        assert_eq!(card.created_ms, Some(1_795_113_216_000));
+
+        let gallery = json!({
+            "title": "Window cats", "over_18": true,
+            "gallery_data": {"items": [{"media_id": "a", "caption": "one"}, {"media_id": "b"}, {"media_id": "c"}]},
+            "media_metadata": {
+                "a": {"status": "valid", "s": {"u": "https://preview.redd.it/a.jpg", "x": 1000, "y": 800},
+                      "p": [{"u": "https://preview.redd.it/a108.jpg", "x": 108}, {"u": "https://preview.redd.it/a640.jpg", "x": 640},
+                            {"u": "https://preview.redd.it/a960.jpg", "x": 960}]},
+                "b": {"status": "valid", "s": {"mp4": "https://preview.redd.it/b.mp4", "gif": "https://preview.redd.it/b.gif"}},
+                "c": {"status": "failed"}
+            }
+        });
+        let card = reddit_card("u", &gallery).unwrap();
+        assert!(card.sensitive);
+        assert_eq!(card.media.len(), 2);
+        assert_eq!(
+            card.media[0].preview.as_deref(),
+            Some("https://preview.redd.it/a640.jpg")
+        );
+        assert_eq!(card.media[0].alt.as_deref(), Some("one"));
+        assert_eq!(card.media[1].kind, PostMediaKind::Gif);
+        assert_eq!(card.media[1].url, "https://preview.redd.it/b.mp4");
+
+        let album = json!({
+            "title": "Shelf", "description": "Built it", "views": 900, "nsfw": false, "account_url": "maker",
+            "images": [
+                {"id": "AbC1234", "type": "image/jpeg", "link": "https://i.imgur.com/AbC1234.jpg", "width": 800, "height": 600},
+                {"id": "Gif5678", "type": "image/gif", "animated": true, "link": "https://i.imgur.com/Gif5678.gif",
+                 "mp4": "https://i.imgur.com/Gif5678.mp4"}
+            ]
+        });
+        let card = imgur_card("https://imgur.com/a/x", &album).unwrap();
+        assert_eq!((card.title.as_deref(), card.text.as_str()), (Some("Shelf"), "Built it"));
+        assert_eq!(card.author_name, "maker");
+        assert_eq!(
+            card.media[0].preview.as_deref(),
+            Some("https://i.imgur.com/AbC1234l.jpg")
+        );
+        assert_eq!(card.media[1].kind, PostMediaKind::Gif);
+        assert_eq!(card.media[1].url, "https://i.imgur.com/Gif5678.mp4");
+        assert_eq!(card.views, Some(900));
+        assert!(imgur_card("u", &json!({"images": []})).is_none());
     }
 
     #[test]

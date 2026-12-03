@@ -79,7 +79,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -681581009;
+  int get rustContentHash => -1638087845;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -524,6 +524,7 @@ abstract class RustLibApi extends BaseApi {
   Future<PostCard?> crateApiClientMiscordClientPostCard({
     required MiscordClient that,
     required String url,
+    required SiteKeys keys,
   });
 
   Future<Posting> crateApiClientMiscordClientPosting({
@@ -1396,6 +1397,8 @@ abstract class RustLibApi extends BaseApi {
   Stream<VideoSize> crateApiCameraShowCamera({required BigInt view});
 
   Stream<VideoSize> crateApiScreenShowScreen({required BigInt view});
+
+  Future<SiteKeys> crateApiTypesSiteKeysDefault();
 
   Future<List<SoundApp>> crateApiScreenSoundApps();
 
@@ -4543,6 +4546,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Future<PostCard?> crateApiClientMiscordClientPostCard({
     required MiscordClient that,
     required String url,
+    required SiteKeys keys,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -4553,6 +4557,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(url, serializer);
+          sse_encode_box_autoadd_site_keys(keys, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -4565,7 +4570,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: null,
         ),
         constMeta: kCrateApiClientMiscordClientPostCardConstMeta,
-        argValues: [that, url],
+        argValues: [that, url, keys],
         apiImpl: this,
       ),
     );
@@ -4574,7 +4579,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiClientMiscordClientPostCardConstMeta =>
       const TaskConstMeta(
         debugName: "MiscordClient_post_card",
-        argNames: ["that", "url"],
+        argNames: ["that", "url", "keys"],
       );
 
   @override
@@ -11308,7 +11313,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
-  Future<List<SoundApp>> crateApiScreenSoundApps() {
+  Future<SiteKeys> crateApiTypesSiteKeysDefault() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -11317,6 +11322,33 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             generalizedFrbRustBinding,
             serializer,
             funcId: 260,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_site_keys,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiTypesSiteKeysDefaultConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiTypesSiteKeysDefaultConstMeta =>
+      const TaskConstMeta(debugName: "site_keys_default", argNames: []);
+
+  @override
+  Future<List<SoundApp>> crateApiScreenSoundApps() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 261,
             port: port_,
           );
         },
@@ -11343,7 +11375,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 261,
+            funcId: 262,
             port: port_,
           );
         },
@@ -11371,7 +11403,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 262,
+            funcId: 263,
             port: port_,
           );
         },
@@ -11407,7 +11439,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 263,
+            funcId: 264,
             port: port_,
           );
         },
@@ -11445,7 +11477,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 264,
+            funcId: 265,
             port: port_,
           );
         },
@@ -11484,7 +11516,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 265,
+            funcId: 266,
             port: port_,
           );
         },
@@ -11514,7 +11546,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 266,
+            funcId: 267,
           )!;
         },
         codec: SseCodec(
@@ -11540,7 +11572,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 267,
+            funcId: 268,
           )!;
         },
         codec: SseCodec(
@@ -11566,7 +11598,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 268,
+            funcId: 269,
             port: port_,
           );
         },
@@ -11593,7 +11625,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 269,
+            funcId: 270,
             port: port_,
           );
         },
@@ -11620,7 +11652,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 270,
+            funcId: 271,
             port: port_,
           );
         },
@@ -12357,6 +12389,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Shield dco_decode_box_autoadd_shield(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_shield(raw);
+  }
+
+  @protected
+  SiteKeys dco_decode_box_autoadd_site_keys(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_site_keys(raw);
   }
 
   @protected
@@ -14386,6 +14424,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SiteKeys dco_decode_site_keys(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return SiteKeys(
+      imgurClientId: dco_decode_opt_String(arr[0]),
+      redditClientId: dco_decode_opt_String(arr[1]),
+    );
+  }
+
+  @protected
   SoundApp dco_decode_sound_app(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -15579,6 +15629,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Shield sse_decode_box_autoadd_shield(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_shield(deserializer));
+  }
+
+  @protected
+  SiteKeys sse_decode_box_autoadd_site_keys(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_site_keys(deserializer));
   }
 
   @protected
@@ -18318,6 +18374,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SiteKeys sse_decode_site_keys(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_imgurClientId = sse_decode_opt_String(deserializer);
+    var var_redditClientId = sse_decode_opt_String(deserializer);
+    return SiteKeys(
+      imgurClientId: var_imgurClientId,
+      redditClientId: var_redditClientId,
+    );
+  }
+
+  @protected
   SoundApp sse_decode_sound_app(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_name = sse_decode_String(deserializer);
@@ -19773,6 +19840,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_box_autoadd_shield(Shield self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_shield(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_site_keys(
+    SiteKeys self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_site_keys(self, serializer);
   }
 
   @protected
@@ -22003,6 +22079,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_site_keys(SiteKeys self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_String(self.imgurClientId, serializer);
+    sse_encode_opt_String(self.redditClientId, serializer);
+  }
+
+  @protected
   void sse_encode_sound_app(SoundApp self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.name, serializer);
@@ -22985,9 +23068,14 @@ class MiscordClientImpl extends RustOpaque implements MiscordClient {
   Future<ImagePack> personalPack() =>
       RustLib.instance.api.crateApiClientMiscordClientPersonalPack(that: this);
 
-  /// The card for a link to a Bluesky or fediverse post; none for other links.
-  Future<PostCard?> postCard({required String url}) => RustLib.instance.api
-      .crateApiClientMiscordClientPostCard(that: this, url: url);
+  /// The card for a link to a post: Bluesky, the fediverse, PeerTube,
+  /// Streamable, and Reddit and Imgur with the user's key in `keys`.
+  Future<PostCard?> postCard({required String url, required SiteKeys keys}) =>
+      RustLib.instance.api.crateApiClientMiscordClientPostCard(
+        that: this,
+        url: url,
+        keys: keys,
+      );
 
   /// What we may post in a room: at all, and how often.
   Future<Posting> posting({required String roomId}) => RustLib.instance.api

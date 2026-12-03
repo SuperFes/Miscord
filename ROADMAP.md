@@ -100,8 +100,16 @@ What's missing before Miscord can replace another client for everyday chat.
         speak too), never an address or this machine; a post that can't be
         had falls back to the link's preview (Settings → Privacy → Bluesky
         posts, Mastodon and fediverse posts)
-  - [ ] More open platforms, their media fetched directly: PeerTube, Reddit
-        (`v.redd.it` video, galleries), Imgur, Streamable
+  - [x] PeerTube and Streamable videos as cards, played in place
+        (PeerTube's HLS stream or its largest file up to 1080p); Imgur's
+        `.gifv` links play as their `.mp4`
+  - [x] Reddit (video with sound over HLS, galleries, pictures, spoilers
+        and NSFW covered) and Imgur (pictures, albums, GIFs as video) with a
+        key the user brings, kept in the keychain: Settings → Privacy →
+        Reddit app ID, Imgur Client ID. Without one, their links get the
+        ordinary preview
+  - [ ] Reddit's share links (`/r/…/s/…`) and bare `v.redd.it` links, which
+        need following to the post first
   - [ ] Official embed players where a site only allows those, in a web
         view on the platforms that have one (Android's WebView, Windows'
         WebView2, WebKitGTK on Linux), a poster frame and play button until

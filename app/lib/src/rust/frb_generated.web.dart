@@ -421,6 +421,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Shield dco_decode_box_autoadd_shield(dynamic raw);
 
   @protected
+  SiteKeys dco_decode_box_autoadd_site_keys(dynamic raw);
+
+  @protected
   StreamSource dco_decode_box_autoadd_stream_source(dynamic raw);
 
   @protected
@@ -1017,6 +1020,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SignOut dco_decode_sign_out(dynamic raw);
 
   @protected
+  SiteKeys dco_decode_site_keys(dynamic raw);
+
+  @protected
   SoundApp dco_decode_sound_app(dynamic raw);
 
   @protected
@@ -1495,6 +1501,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Shield sse_decode_box_autoadd_shield(SseDeserializer deserializer);
+
+  @protected
+  SiteKeys sse_decode_box_autoadd_site_keys(SseDeserializer deserializer);
 
   @protected
   StreamSource sse_decode_box_autoadd_stream_source(
@@ -2179,6 +2188,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SignOut sse_decode_sign_out(SseDeserializer deserializer);
 
   @protected
+  SiteKeys sse_decode_site_keys(SseDeserializer deserializer);
+
+  @protected
   SoundApp sse_decode_sound_app(SseDeserializer deserializer);
 
   @protected
@@ -2764,6 +2776,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_shield(Shield self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_site_keys(
+    SiteKeys self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_box_autoadd_stream_source(
@@ -3614,6 +3632,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_sign_out(SignOut self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_site_keys(SiteKeys self, SseSerializer serializer);
 
   @protected
   void sse_encode_sound_app(SoundApp self, SseSerializer serializer);

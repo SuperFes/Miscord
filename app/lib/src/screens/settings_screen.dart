@@ -28,6 +28,7 @@ import '../quiet_hours.dart';
 import '../rust/api/spelling.dart';
 import '../timeline/code_cards.dart' show codeCardsEnabled, setCodeCardsEnabled;
 import '../timeline/linked_media.dart' show linkedMediaEnabled, setLinkedMediaEnabled;
+import '../site_keys.dart';
 import '../timeline/post_cards.dart'
     show
         blueskyPostsEnabled,
@@ -1372,6 +1373,29 @@ class _PrivacySectionState extends State<PrivacySection> {
             ),
           ),
         ),
+        const SizedBox(height: 8),
+        detail(
+          'Reddit and Imgur only answer apps with a key of their own. Bring yours and their posts show as cards '
+          'too, asked from your device with your key; without one, their links get the ordinary preview.',
+        ),
+        _SiteKeyTile(
+          site: 'Reddit',
+          label: 'Reddit app ID',
+          stored: redditClientId,
+          onSave: setRedditClientId,
+          help:
+              'Make an "installed app" at reddit.com/prefs/apps (any redirect address will do) and paste the ID shown '
+              'under its name. Installed apps have no secret. Reddit may ask you to apply for API access first.',
+        ),
+        _SiteKeyTile(
+          site: 'Imgur',
+          label: 'Imgur Client ID',
+          stored: imgurClientId,
+          onSave: setImgurClientId,
+          help:
+              'Register an application at api.imgur.com/oauth2/addclient ("without a callback URL" is fine) and paste '
+              'its Client ID. The client secret isn\'t needed.',
+        ),
         const SizedBox(height: 16),
         _sectionHeading(context, 'Link previews', small: true),
         RadioGroup<PreviewLinks>(
@@ -1964,6 +1988,83 @@ class _EmojiStyleSettingState extends State<EmojiStyleSetting> {
           ],
         );
       },
+    );
+  }
+}
+
+/// A site's key that the user brings: whether there's one, and a dialog to
+/// paste or take it out.
+class _SiteKeyTile extends StatelessWidget {
+  const _SiteKeyTile({
+    required this.site,
+    required this.label,
+    required this.stored,
+    required this.onSave,
+    required this.help,
+  });
+
+  final String site;
+  final String label;
+  final ValueNotifier<String?> stored;
+  final Future<void> Function(String?) onSave;
+  final String help;
+
+  Future<void> _edit(BuildContext context) async {
+    final field = TextEditingController(text: stored.value ?? '');
+    final saved = await showDialog<String>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(label),
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(help, style: TextStyle(color: dialog.colors.textMuted, height: 1.4)),
+              const SizedBox(height: 12),
+              TextField(
+                controller: field,
+                autofocus: true,
+                obscureText: true,
+                autocorrect: false,
+                enableSuggestions: false,
+                decoration: InputDecoration(labelText: label),
+                onSubmitted: (value) => Navigator.pop(dialog, value),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialog, field.text), child: const Text('Save')),
+        ],
+      ),
+    );
+    field.dispose();
+    if (saved != null) await onSave(saved);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return ValueListenableBuilder(
+      valueListenable: stored,
+      builder: (context, value, _) => ListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(label),
+        subtitle: Text(
+          value == null ? 'Not set: $site links get the ordinary preview' : 'Set: $site posts show as cards',
+          style: TextStyle(color: c.textMuted),
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (value != null) TextButton(onPressed: () => onSave(null), child: const Text('Remove')),
+            TextButton(onPressed: () => _edit(context), child: Text(value == null ? 'Add' : 'Change')),
+          ],
+        ),
+      ),
     );
   }
 }

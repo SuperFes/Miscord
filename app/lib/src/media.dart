@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'dirs.dart';
 import 'rust/api/client.dart';
 import 'rust/api/types.dart';
+import 'site_keys.dart';
 
 /// Fetches image bytes for avatars, server icons and attachments.
 ///
@@ -70,7 +71,7 @@ class ClientMediaLoader implements MediaLoader {
   Future<CodeCard?> codeCard(String url) => client.codeCard(url: url);
 
   @override
-  Future<PostCard?> postCard(String url) => client.postCard(url: url);
+  Future<PostCard?> postCard(String url) => client.postCard(url: url, keys: currentSiteKeys());
 }
 
 /// Folder for attachments downloaded to play or open in another app. They
@@ -244,13 +245,15 @@ class MediaCache {
 
   /// A link's post card, asked for once per run, as code cards are.
   Future<PostCard?> postCard(String url) {
-    final hit = _postCards.remove(url);
-    if (hit != null) return _postCards[url] = hit;
+    // A link asked about without a key is asked again once there's one.
+    final key = '${imgurClientId.value != null}${redditClientId.value != null}|$url';
+    final hit = _postCards.remove(key);
+    if (hit != null) return _postCards[key] = hit;
     final future = loader.postCard(url).catchError((Object e) {
       debugPrint('post card $url failed: $e');
       return null;
     });
-    _postCards[url] = future;
+    _postCards[key] = future;
     if (_postCards.length > _capacity) _postCards.remove(_postCards.keys.first);
     return future;
   }

@@ -3317,9 +3317,14 @@ impl Session {
     }
 
     /// The card for a link to a post on Bluesky or the fediverse (Mastodon
-    /// and the servers that speak its API); none for other links.
-    pub async fn post_card(&self, url: &str) -> Option<crate::social_posts::PostCard> {
-        self.post_cards.card(url).await
+    /// and the servers that speak its API), a PeerTube or Streamable video, or
+    /// a Reddit or Imgur post with the key for it in `keys`; none for other links.
+    pub async fn post_card(
+        &self,
+        url: &str,
+        keys: &crate::social_posts::SiteKeys,
+    ) -> Option<crate::social_posts::PostCard> {
+        self.post_cards.card(url, keys).await
     }
 
     pub async fn personal_pack(&self) -> crate::emotes::Pack {

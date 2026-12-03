@@ -45,7 +45,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -681581009;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1638087845;
 
 // Section: executor
 
@@ -4770,6 +4770,7 @@ fn wire__crate__api__client__MiscordClient_post_card_impl(
                 flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MiscordClient>,
             >>::sse_decode(&mut deserializer);
             let api_url = <String>::sse_decode(&mut deserializer);
+            let api_keys = <crate::api::types::SiteKeys>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| async move {
                 transform_result_sse::<_, ()>(
@@ -4792,8 +4793,12 @@ fn wire__crate__api__client__MiscordClient_post_card_impl(
                         }
                         let api_that_guard = api_that_guard.unwrap();
                         let output_ok = Ok::<_, ()>(
-                            crate::api::client::MiscordClient::post_card(&*api_that_guard, api_url)
-                                .await,
+                            crate::api::client::MiscordClient::post_card(
+                                &*api_that_guard,
+                                api_url,
+                                api_keys,
+                            )
+                            .await,
                         )?;
                         std::result::Result::Ok(output_ok)
                     })()
@@ -14735,6 +14740,38 @@ fn wire__crate__api__screen__show_screen_impl(
         },
     )
 }
+fn wire__crate__api__types__site_keys_default_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "site_keys_default",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok = Ok::<_, ()>(crate::api::types::SiteKeys::default())?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__screen__sound_apps_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -17848,6 +17885,8 @@ impl SseDecode for crate::api::types::PostNetwork {
             1 => crate::api::types::PostNetwork::Fediverse,
             2 => crate::api::types::PostNetwork::PeerTube,
             3 => crate::api::types::PostNetwork::Streamable,
+            4 => crate::api::types::PostNetwork::Reddit,
+            5 => crate::api::types::PostNetwork::Imgur,
             _ => unreachable!("Invalid variant for PostNetwork: {}", inner),
         };
     }
@@ -18696,6 +18735,18 @@ impl SseDecode for crate::api::types::SignOut {
                 unimplemented!("");
             }
         }
+    }
+}
+
+impl SseDecode for crate::api::types::SiteKeys {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_imgurClientId = <Option<String>>::sse_decode(deserializer);
+        let mut var_redditClientId = <Option<String>>::sse_decode(deserializer);
+        return crate::api::types::SiteKeys {
+            imgur_client_id: var_imgurClientId,
+            reddit_client_id: var_redditClientId,
+        };
     }
 }
 
@@ -20346,22 +20397,23 @@ fn pde_ffi_dispatcher_primary_impl(
         254 => {
             wire__crate__api__types__server_profile_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        260 => wire__crate__api__screen__sound_apps_impl(port, ptr, rust_vec_len, data_len),
-        261 => {
+        260 => wire__crate__api__types__site_keys_default_impl(port, ptr, rust_vec_len, data_len),
+        261 => wire__crate__api__screen__sound_apps_impl(port, ptr, rust_vec_len, data_len),
+        262 => {
             wire__crate__api__spelling__spelling_languages_impl(port, ptr, rust_vec_len, data_len)
         }
-        262 => wire__crate__api__camera__start_camera_impl(port, ptr, rust_vec_len, data_len),
-        263 => wire__crate__api__auth__start_oauth_login_impl(port, ptr, rust_vec_len, data_len),
-        264 => wire__crate__api__auth__start_qr_login_impl(port, ptr, rust_vec_len, data_len),
-        265 => wire__crate__api__auth__start_sso_login_impl(port, ptr, rust_vec_len, data_len),
-        268 => wire__crate__api__types__unread_default_impl(port, ptr, rust_vec_len, data_len),
-        269 => wire__crate__api__timeline_types__upload_options_default_impl(
+        263 => wire__crate__api__camera__start_camera_impl(port, ptr, rust_vec_len, data_len),
+        264 => wire__crate__api__auth__start_oauth_login_impl(port, ptr, rust_vec_len, data_len),
+        265 => wire__crate__api__auth__start_qr_login_impl(port, ptr, rust_vec_len, data_len),
+        266 => wire__crate__api__auth__start_sso_login_impl(port, ptr, rust_vec_len, data_len),
+        269 => wire__crate__api__types__unread_default_impl(port, ptr, rust_vec_len, data_len),
+        270 => wire__crate__api__timeline_types__upload_options_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        270 => wire__crate__api__timeline_types__video_details_default_impl(
+        271 => wire__crate__api__timeline_types__video_details_default_impl(
             port,
             ptr,
             rust_vec_len,
@@ -20512,8 +20564,8 @@ fn pde_ffi_dispatcher_sync_impl(
         257 => wire__crate__api__calls__set_push_to_talk_impl(ptr, rust_vec_len, data_len),
         258 => wire__crate__api__camera__show_camera_impl(ptr, rust_vec_len, data_len),
         259 => wire__crate__api__screen__show_screen_impl(ptr, rust_vec_len, data_len),
-        266 => wire__crate__api__camera__stop_camera_impl(ptr, rust_vec_len, data_len),
-        267 => wire__crate__api__screen__stop_capturing_screen_impl(ptr, rust_vec_len, data_len),
+        267 => wire__crate__api__camera__stop_camera_impl(ptr, rust_vec_len, data_len),
+        268 => wire__crate__api__screen__stop_capturing_screen_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -22139,6 +22191,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::PostNetwork {
             Self::Fediverse => 1.into_dart(),
             Self::PeerTube => 2.into_dart(),
             Self::Streamable => 3.into_dart(),
+            Self::Reddit => 4.into_dart(),
+            Self::Imgur => 5.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -23166,6 +23220,24 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::SignOut {
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::types::SignOut {}
 impl flutter_rust_bridge::IntoIntoDart<crate::api::types::SignOut> for crate::api::types::SignOut {
     fn into_into_dart(self) -> crate::api::types::SignOut {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::SiteKeys {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.imgur_client_id.into_into_dart().into_dart(),
+            self.reddit_client_id.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::types::SiteKeys {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::SiteKeys>
+    for crate::api::types::SiteKeys
+{
+    fn into_into_dart(self) -> crate::api::types::SiteKeys {
         self
     }
 }
@@ -25910,6 +25982,8 @@ impl SseEncode for crate::api::types::PostNetwork {
                 crate::api::types::PostNetwork::Fediverse => 1,
                 crate::api::types::PostNetwork::PeerTube => 2,
                 crate::api::types::PostNetwork::Streamable => 3,
+                crate::api::types::PostNetwork::Reddit => 4,
+                crate::api::types::PostNetwork::Imgur => 5,
                 _ => {
                     unimplemented!("");
                 }
@@ -26574,6 +26648,14 @@ impl SseEncode for crate::api::types::SignOut {
                 unimplemented!("");
             }
         }
+    }
+}
+
+impl SseEncode for crate::api::types::SiteKeys {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<String>>::sse_encode(self.imgur_client_id, serializer);
+        <Option<String>>::sse_encode(self.reddit_client_id, serializer);
     }
 }
 

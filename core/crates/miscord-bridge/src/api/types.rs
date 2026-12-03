@@ -1684,6 +1684,25 @@ pub enum PostNetwork {
     Fediverse,
     PeerTube,
     Streamable,
+    Reddit,
+    Imgur,
+}
+
+/// The keys people bring for the sites that ask every app for one; see
+/// `miscord_core::social_posts::SiteKeys`.
+#[derive(Debug, Clone, Default)]
+pub struct SiteKeys {
+    pub imgur_client_id: Option<String>,
+    pub reddit_client_id: Option<String>,
+}
+
+impl From<SiteKeys> for miscord_core::social_posts::SiteKeys {
+    fn from(k: SiteKeys) -> Self {
+        Self {
+            imgur_client_id: k.imgur_client_id,
+            reddit_client_id: k.reddit_client_id,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1726,6 +1745,8 @@ impl From<miscord_core::social_posts::PostCard> for PostCard {
                 N::Fediverse => PostNetwork::Fediverse,
                 N::PeerTube => PostNetwork::PeerTube,
                 N::Streamable => PostNetwork::Streamable,
+                N::Reddit => PostNetwork::Reddit,
+                N::Imgur => PostNetwork::Imgur,
             },
             site: c.site,
             author_name: c.author_name,

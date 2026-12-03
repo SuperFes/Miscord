@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/media.dart';
 import 'package:miscord/src/rust/api/timeline_types.dart';
 import 'package:miscord/src/rust/api/types.dart';
+import 'package:miscord/src/site_keys.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/timeline/message_tile.dart';
 import 'package:miscord/src/timeline/post_cards.dart';
@@ -59,6 +60,12 @@ void main() {
     ]) {
       expect(postLinkNetwork(url), isNull, reason: url);
     }
+    expect(postLinkNetwork('https://www.reddit.com/r/aww/comments/1abcdef/a_cat/'), PostNetwork.reddit);
+    expect(postLinkNetwork('https://redd.it/1abcdef'), PostNetwork.reddit);
+    expect(postLinkNetwork('https://imgur.com/AbC1234'), PostNetwork.imgur);
+    expect(postLinkNetwork('https://imgur.com/gallery/a-cat-on-a-shelf-XyZ98'), PostNetwork.imgur);
+    expect(postLinkNetwork('https://imgur.com/upload'), isNull);
+    expect(postLinkNetwork('https://www.reddit.com/r/aww/'), isNull);
     expect(compactCount(49), '49');
     expect(compactCount(1857), '1.9K');
     expect(compactCount(12000), '12K');
@@ -141,5 +148,30 @@ void main() {
     shown = actions.previewsOf(event);
     expect(shown.posts, isEmpty);
     expect(shown.urls, [bsky, toot, 'https://example.org/about']);
+  });
+
+  test('Reddit and Imgur links get cards only with the user\'s own key', () {
+    final actions = MessageActions(
+      onReact: (_, _) {},
+      onReply: (_) {},
+      onEdit: (_) {},
+      onDelete: (_) {},
+      onNeedReply: (_) {},
+      roomName: (_) => null,
+      linkPreviews: true,
+    );
+    const reddit = 'https://www.reddit.com/r/aww/comments/1abcdef/a_cat/';
+    const imgur = 'https://imgur.com/a/XyZ98';
+    final event = _message('$reddit $imgur');
+    var shown = actions.previewsOf(event);
+    expect(shown.posts, isEmpty);
+    expect(shown.urls, [reddit, imgur]);
+
+    redditClientId.value = 'abc';
+    imgurClientId.value = 'def';
+    addTearDown(() => redditClientId.value = imgurClientId.value = null);
+    shown = actions.previewsOf(event);
+    expect(shown.posts, [reddit, imgur]);
+    expect(shown.urls, isEmpty);
   });
 }

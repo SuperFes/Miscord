@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../media.dart';
 import '../rust/api/types.dart';
+import '../site_keys.dart';
 import '../theme.dart';
 import 'attachments.dart';
 import 'message_tile.dart' show formatStamp, showImageViewer;
@@ -57,12 +58,21 @@ final _peerTube = RegExp(
   r'^https://[a-z0-9.-]+\.[a-z0-9-]+/(w|videos/watch)/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[A-Za-z0-9]{20,24})/?$',
   caseSensitive: false,
 );
+final _reddit = RegExp(
+  r'^https://((www|old|new)\.)?reddit\.com/(r/[A-Za-z0-9_]+/)?comments/[a-z0-9]{4,12}(/[^\s]*)?$|^https://redd\.it/[a-z0-9]{4,12}/?$',
+  caseSensitive: false,
+);
+final _imgur = RegExp(
+  r'^https://((www|m)\.)?imgur\.com/((a|gallery)/[A-Za-z0-9-]*[A-Za-z0-9]{5,10}|(?=[A-Za-z0-9]*[A-Z0-9])[A-Za-z0-9]{5,10})/?$',
+);
 final _streamable = RegExp(r'^https://(www\.)?streamable\.com/((e|o)/)?[A-Za-z0-9]{3,12}/?$');
 
 /// The network [url] links to a post on, when it's one the core makes a
 /// card for (it has the last word: an address, or this machine, gets none).
 PostNetwork? postLinkNetwork(String url) {
   if (_bluesky.hasMatch(url)) return PostNetwork.bluesky;
+  if (_reddit.hasMatch(url)) return PostNetwork.reddit;
+  if (_imgur.hasMatch(url)) return PostNetwork.imgur;
   if (_streamable.hasMatch(url)) return PostNetwork.streamable;
   if (_peerTube.hasMatch(url)) return PostNetwork.peerTube;
   if (_fediverse.hasMatch(url)) return PostNetwork.fediverse;
@@ -74,6 +84,9 @@ bool wantsPostCard(String url) => switch (postLinkNetwork(url)) {
   PostNetwork.bluesky => blueskyPostsEnabled.value,
   PostNetwork.fediverse || PostNetwork.peerTube => fediversePostsEnabled.value,
   PostNetwork.streamable => streamableEnabled.value,
+  // Only with the user's own key; without one, the ordinary preview.
+  PostNetwork.reddit => redditClientId.value != null,
+  PostNetwork.imgur => imgurClientId.value != null,
   null => false,
 };
 
@@ -137,6 +150,8 @@ class PostCardView extends StatefulWidget {
   static const mastodonPurple = Color(0xFF6364FF);
   static const peerTubeOrange = Color(0xFFF1680D);
   static const streamableBlue = Color(0xFF0F90FA);
+  static const redditOrange = Color(0xFFFF4500);
+  static const imgurGreen = Color(0xFF1BB76E);
   static const maxWidth = 520.0;
 
   @override
@@ -162,6 +177,8 @@ class _PostCardViewState extends State<PostCardView> {
       PostNetwork.fediverse => PostCardView.mastodonPurple,
       PostNetwork.peerTube => PostCardView.peerTubeOrange,
       PostNetwork.streamable => PostCardView.streamableBlue,
+      PostNetwork.reddit => PostCardView.redditOrange,
+      PostNetwork.imgur => PostCardView.imgurGreen,
     };
     final title = card.title;
     final warning = card.warning;
@@ -265,6 +282,7 @@ class _PostCardViewState extends State<PostCardView> {
                         icon: switch (card.network) {
                           PostNetwork.bluesky => Icons.favorite_border_rounded,
                           PostNetwork.peerTube => Icons.thumb_up_outlined,
+                          PostNetwork.reddit => Icons.arrow_upward_rounded,
                           _ => Icons.star_border_rounded,
                         },
                         count: n,
