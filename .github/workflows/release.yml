@@ -81,7 +81,16 @@ jobs:
           restore-keys: rust-linux-${{ runner.arch }}-
 
       - run: flutter config --no-analytics --enable-linux-desktop
-      - run: flutter build linux --release --build-name "${{ steps.version.outputs.build_name }}" --build-number "${{ github.run_number }}" --dart-define=KLIPY_KEY="${{ secrets.KLIPY_KEY || secrets.KLIPPY_KEY }}" --dart-define=GIPHY_KEY="${{ secrets.GIPHY_KEY }}" --dart-define=GIFBOX_KEY="${{ secrets.GIFBOX_KEY }}"
+      - name: Build
+        env:
+          KLIPY_KEY: ${{ secrets.KLIPY_KEY || secrets.KLIPPY_KEY }}
+          GIPHY_KEY: ${{ secrets.GIPHY_KEY }}
+          GIFBOX_KEY: ${{ secrets.GIFBOX_KEY }}
+        # Keys by the environment, never pasted into the script, where a
+        # stray quote or backtick in one broke the shell; and without any.
+        run: |
+          clean() { local k="${1//[\`\"\' ]/}"; printf '%s' "${k//$'\n'/}"; }
+          flutter build linux --release --build-name "${{ steps.version.outputs.build_name }}" --build-number "${{ github.run_number }}" --dart-define=KLIPY_KEY="$(clean "$KLIPY_KEY")" --dart-define=GIPHY_KEY="$(clean "$GIPHY_KEY")" --dart-define=GIFBOX_KEY="$(clean "$GIFBOX_KEY")"
       - run: linux/packaging/build-appimage.sh "${{ steps.version.outputs.version }}"
 
       - uses: actions/upload-artifact@v7
@@ -160,7 +169,8 @@ jobs:
           CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
         run: |
           # GIF searches; each one's secret missing leaves it out.
-          args=(--release --build-name "${{ steps.version.outputs.build_name }}" --build-number "$GITHUB_RUN_NUMBER" --dart-define=KLIPY_KEY="$KLIPY_KEY" --dart-define=GIPHY_KEY="$GIPHY_KEY" --dart-define=GIFBOX_KEY="$GIFBOX_KEY")
+          clean() { local k="${1//[\`\"\' ]/}"; printf '%s' "${k//$'\n'/}"; }
+          args=(--release --build-name "${{ steps.version.outputs.build_name }}" --build-number "$GITHUB_RUN_NUMBER" --dart-define=KLIPY_KEY="$(clean "$KLIPY_KEY")" --dart-define=GIPHY_KEY="$(clean "$GIPHY_KEY")" --dart-define=GIFBOX_KEY="$(clean "$GIFBOX_KEY")")
           # One APK per CPU, small downloads; and one for every CPU, for
           # anyone who doesn't know which they have.
           flutter build apk "${args[@]}" --split-per-abi
@@ -261,8 +271,15 @@ jobs:
         env:
           CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
       - run: flutter config --no-analytics --enable-windows-desktop
-      - run: flutter build windows --release --build-name "${{ steps.version.outputs.build_name }}" --build-number "${{ github.run_number }}" --dart-define=KLIPY_KEY="${{ secrets.KLIPY_KEY || secrets.KLIPPY_KEY }}" --dart-define=GIPHY_KEY="${{ secrets.GIPHY_KEY }}" --dart-define=GIFBOX_KEY="${{ secrets.GIFBOX_KEY }}"
+      - name: Build
+        shell: bash
+        run: |
+          clean() { local k="${1//[\`\"\' ]/}"; k="${k//$'\r'/}"; printf '%s' "${k//$'\n'/}"; }
+          flutter build windows --release --build-name "${{ steps.version.outputs.build_name }}" --build-number "${{ github.run_number }}" --dart-define=KLIPY_KEY="$(clean "$KLIPY_KEY")" --dart-define=GIPHY_KEY="$(clean "$GIPHY_KEY")" --dart-define=GIFBOX_KEY="$(clean "$GIFBOX_KEY")"
         env:
+          KLIPY_KEY: ${{ secrets.KLIPY_KEY || secrets.KLIPPY_KEY }}
+          GIPHY_KEY: ${{ secrets.GIPHY_KEY }}
+          GIFBOX_KEY: ${{ secrets.GIFBOX_KEY }}
           # LiveKit's WebRTC is built against the static C runtime, so the
           # Rust library (and the C and C++ it compiles) must be too.
           CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
