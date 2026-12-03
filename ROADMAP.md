@@ -82,6 +82,31 @@ What's missing before Miscord can replace another client for everyday chat.
   - [x] Bundle our own previews when sending, where previews are allowed
         (up to two seconds' wait for the homeserver; not on replies or in
         threads yet)
+- [ ] **Media that plays in place**, as Discord's embeds: a link's video,
+      song or pictures play in the message rather than sending you to the
+      site or its app. Asked of the site by the device (as code cards are),
+      so behind a Settings → Privacy switch, per site; the official embed
+      or open API wherever there is one, nothing that breaks a site's terms
+  - [ ] Open platforms first, their media fetched directly: direct links
+        (`.mp4`, `.webm`, `.mp3`, `.ogg`…), Bluesky (AT Protocol posts, their
+        pictures and HLS video), Mastodon and the fediverse (a post's
+        media through its server's API), PeerTube, Reddit (`v.redd.it`
+        video, galleries), Imgur, Streamable
+  - [ ] Official embed players where a site only allows those, in a web
+        view on the platforms that have one (Android's WebView, Windows'
+        WebView2, WebKitGTK on Linux), a poster frame and play button until
+        tapped: YouTube (`youtube-nocookie.com`, Shorts too), Vimeo, TikTok,
+        Spotify, SoundCloud, Bandcamp, Twitch clips and VODs (its player
+        wants a parent domain: check it can work in an app)
+  - [ ] Twitter/X: the official embed (publish.twitter.com oEmbed); its API
+        costs money. Fix-up services (FxTwitter/vxTwitter) play video
+        directly but are third parties: only as a choice someone makes
+  - [ ] Instagram: Meta's oEmbed needs an app token and review; until then
+        a card with the post's picture where the homeserver's preview has
+        it. Fix-up services (InstaFix) only as an opt-in, as for X
+  - [ ] A post's text, author and counts in the card (Discord's tweet
+        embeds), and galleries swiped through; the player's sound starts
+        muted, as Discord's
 - [x] **Notifications** while Miscord is running: system notifications on
       desktop and Android ("Mira (#general, Nerd Haven)"), conversation-style
       on Android with separate channels for DMs, mentions, messages and
