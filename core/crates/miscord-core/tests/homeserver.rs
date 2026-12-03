@@ -1657,6 +1657,13 @@ async fn private_read_receipts_clear_unreads_but_stay_private() {
         friend.sync_once(Default::default()).await.unwrap();
         room.load_user_receipt(ReceiptType::Read, &ReceiptThread::Unthreaded, &me).await.unwrap().map(|(id, _)| id)
     };
+    // Where our "new" line sits: our own account data in the room.
+    let fully_read = async || {
+        use matrix_sdk::ruma::events::fully_read::FullyReadEventContent;
+        owner.sync_once(Default::default()).await.unwrap();
+        let raw = owner.get_room(&shared).unwrap().account_data_static::<FullyReadEventContent>().await.unwrap();
+        raw.and_then(|r| r.deserialize().ok()).map(|e| e.content.event_id)
+    };
 
     let session = start(&hs, &localpart(&owner), &scratch_dir(), false).await;
     wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
@@ -1667,13 +1674,15 @@ async fn private_read_receipts_clear_unreads_but_stay_private() {
     channel.mark_read().await.unwrap();
     wait_for(&session, "the count to clear", unread(0)).await;
     assert_eq!(public_receipt().await, Some(first.clone()));
+    assert_eq!(fully_read().await, Some(first.clone()), "the new line moves with reading");
 
     session.set_privacy(PrivacySettings { read_receipts: false, ..Default::default() }).unwrap();
-    room.send(RoomMessageEventContent::text_plain("second")).await.unwrap();
+    let second = room.send(RoomMessageEventContent::text_plain("second")).await.unwrap().response.event_id;
     wait_for(&session, "the second message", unread(1)).await;
     channel.mark_read().await.unwrap();
     wait_for(&session, "the count to clear again", unread(0)).await;
     assert_eq!(public_receipt().await, Some(first.clone()));
+    assert_eq!(fully_read().await, Some(second), "the new line moves with private receipts too");
 
     // Marking the room read from its menu is private too.
     room.send(RoomMessageEventContent::text_plain("third")).await.unwrap();

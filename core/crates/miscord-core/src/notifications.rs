@@ -280,7 +280,10 @@ pub async fn mark_room_read(client: &Client, room: &Room, receipt: ReceiptType) 
         .await
         .map_err(|e| Error::Notifications(e.to_string()))?;
     if let Some(event_id) = latest {
-        room.send_single_receipt(receipt, ReceiptThread::Unthreaded, event_id)
+        room.send_single_receipt(receipt, ReceiptThread::Unthreaded, event_id.clone())
+            .await?;
+        // Where the "new" line goes, on all our devices: our own, never seen by others.
+        room.send_single_receipt(ReceiptType::FullyRead, ReceiptThread::Unthreaded, event_id)
             .await?;
     }
     Ok(())
