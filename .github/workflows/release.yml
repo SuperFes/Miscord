@@ -81,7 +81,7 @@ jobs:
           restore-keys: rust-linux-${{ runner.arch }}-
 
       - run: flutter config --no-analytics --enable-linux-desktop
-      - run: flutter build linux --release --build-name "${{ steps.version.outputs.build_name }}" --build-number "${{ github.run_number }}" --dart-define=KLIPY_KEY="${{ secrets.KLIPY_KEY }}" --dart-define=GIPHY_KEY="${{ secrets.GIPHY_KEY }}" --dart-define=GIFBOX_KEY="${{ secrets.GIFBOX_KEY }}"
+      - run: flutter build linux --release --build-name "${{ steps.version.outputs.build_name }}" --build-number "${{ github.run_number }}" --dart-define=KLIPY_KEY="${{ secrets.KLIPY_KEY || secrets.KLIPPY_KEY }}" --dart-define=GIPHY_KEY="${{ secrets.GIPHY_KEY }}" --dart-define=GIFBOX_KEY="${{ secrets.GIFBOX_KEY }}"
       - run: linux/packaging/build-appimage.sh "${{ steps.version.outputs.version }}"
 
       - uses: actions/upload-artifact@v7
@@ -149,7 +149,7 @@ jobs:
           MISCORD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           MISCORD_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           MISCORD_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          KLIPY_KEY: ${{ secrets.KLIPY_KEY }}
+          KLIPY_KEY: ${{ secrets.KLIPY_KEY || secrets.KLIPPY_KEY }}
           GIPHY_KEY: ${{ secrets.GIPHY_KEY }}
           GIFBOX_KEY: ${{ secrets.GIFBOX_KEY }}
           VERSION: ${{ steps.version.outputs.version }}
@@ -261,7 +261,7 @@ jobs:
         env:
           CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
       - run: flutter config --no-analytics --enable-windows-desktop
-      - run: flutter build windows --release --build-name "${{ steps.version.outputs.build_name }}" --build-number "${{ github.run_number }}" --dart-define=KLIPY_KEY="${{ secrets.KLIPY_KEY }}" --dart-define=GIPHY_KEY="${{ secrets.GIPHY_KEY }}" --dart-define=GIFBOX_KEY="${{ secrets.GIFBOX_KEY }}"
+      - run: flutter build windows --release --build-name "${{ steps.version.outputs.build_name }}" --build-number "${{ github.run_number }}" --dart-define=KLIPY_KEY="${{ secrets.KLIPY_KEY || secrets.KLIPPY_KEY }}" --dart-define=GIPHY_KEY="${{ secrets.GIPHY_KEY }}" --dart-define=GIFBOX_KEY="${{ secrets.GIFBOX_KEY }}"
         env:
           # LiveKit's WebRTC is built against the static C runtime, so the
           # Rust library (and the C and C++ it compiles) must be too.
