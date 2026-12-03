@@ -3,7 +3,8 @@
 //! API (Pleroma, Akkoma, GoToSocial), each through the post's own server; and
 //! videos on PeerTube (through its server's API) and Streamable; and Reddit
 //! and Imgur posts, through their APIs with a key the user brings; and
-//! YouTube, Vimeo, TikTok, Spotify and SoundCloud, through their oEmbed. Asked
+//! YouTube, Vimeo, TikTok, Spotify and SoundCloud, through their oEmbed; and
+//! X posts' text, through X's oEmbed. Asked
 //! straight from the device without an account, as code cards are; answers
 //! are kept for a while.
 
@@ -46,6 +47,8 @@ pub enum PostLink {
     /// A video or song on a site that only allows its own player, described
     /// through its oEmbed: the link as the site's oEmbed wants it.
     Embed { site: EmbedSite, url: String },
+    /// A post on X (Twitter), by its author's handle and its ID.
+    X { user: String, id: String },
 }
 
 /// The sites whose links get a card from their oEmbed.
@@ -216,6 +219,25 @@ pub fn parse(url: &str) -> Option<PostLink> {
     if let Some(embed) = embed_link(&url, &host, &parts) {
         return Some(embed);
     }
+    if matches!(
+        host.as_str(),
+        "x.com" | "www.x.com" | "mobile.x.com" | "twitter.com" | "www.twitter.com" | "mobile.twitter.com"
+    ) {
+        let digits = |s: &str| (1..=20).contains(&s.len()) && s.chars().all(|c| c.is_ascii_digit());
+        let handle = |s: &str| (1..=15).contains(&s.len()) && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+        return match parts.as_slice() {
+            // A post, its photos or video (/photo/1), or the handle-less /i/status/….
+            [user, "status" | "statuses", id, ..] if handle(user) && digits(id) => Some(PostLink::X {
+                user: (*user).to_owned(),
+                id: (*id).to_owned(),
+            }),
+            ["i", "web", "status", id, ..] if digits(id) => Some(PostLink::X {
+                user: "i".into(),
+                id: (*id).to_owned(),
+            }),
+            _ => None,
+        };
+    }
     if host == "bsky.app" {
         return match parts.as_slice() {
             ["profile", actor, "post", rkey] if is_actor(actor) && is_rkey(rkey) => Some(PostLink::Bluesky {
@@ -304,6 +326,7 @@ pub enum PostNetwork {
     TikTok,
     Spotify,
     SoundCloud,
+    X,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -1088,6 +1111,66 @@ pub fn embed_card(url: &str, site: EmbedSite, oembed: &Value) -> Option<PostCard
     })
 }
 
+/// When X made a post, from its ID (a snowflake, since late 2010).
+fn x_post_ms(id: &str) -> Option<u64> {
+    const EPOCH_MS: u64 = 1_288_834_974_657;
+    let id: u64 = id.parse().ok()?;
+    // The older, counted IDs say nothing of when.
+    (id >= 1 << 40).then(|| (id >> 22) + EPOCH_MS)
+}
+
+/// An X post from X's oEmbed answer: who wrote it and what it says. The
+/// answer has no pictures, so links to them are left out of the text.
+pub fn x_card(url: &str, id: &str, oembed: &Value) -> Option<PostCard> {
+    let html = text(oembed, "html")?;
+    let open = html.find("<p")?;
+    let start = open + html[open..].find('>')? + 1;
+    let end = start + html[start..].find("</p>")?;
+    let body = html_text(&html[start..end]);
+    let body = body
+        .lines()
+        .map(|line| {
+            line.split(' ')
+                .filter(|word| !word.starts_with("pic.twitter.com/") && !word.starts_with("pic.x.com/"))
+                .collect::<Vec<_>>()
+                .join(" ")
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    // After the text: "&mdash; Name (@handle) <a …>date</a>".
+    let signature = html_text(&html[end..]);
+    let author_handle = signature
+        .rfind("(@")
+        .and_then(|at| {
+            let handle = &signature[at + 1..];
+            Some(handle[..handle.find(')')?].to_owned())
+        })
+        .unwrap_or_default();
+    let author_name = text(oembed, "author_name").unwrap_or_default();
+    if author_name.is_empty() && body.trim().is_empty() {
+        return None;
+    }
+    Some(PostCard {
+        url: url.to_owned(),
+        network: PostNetwork::X,
+        site: "X".into(),
+        author_name,
+        author_handle,
+        author_avatar: None,
+        text: clip(body.trim()),
+        warning: None,
+        sensitive: false,
+        created_ms: x_post_ms(id),
+        media: Vec::new(),
+        quote: None,
+        replies: None,
+        reposts: None,
+        likes: None,
+        title: None,
+        views: None,
+    })
+}
+
 /// The keys people bring for the sites that ask every app for one.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SiteKeys {
@@ -1220,6 +1303,16 @@ impl PostCards {
             PostLink::Embed { site, url: link } => {
                 let oembed = self.json(&site.oembed(link)).await?;
                 embed_card(url, *site, &oembed)
+            }
+            PostLink::X { user, id } => {
+                let post = format!("https://x.com/{user}/status/{id}");
+                let oembed = self
+                    .json(&format!(
+                        "https://publish.x.com/oembed?omit_script=1&dnt=true&url={}",
+                        encode(&post)
+                    ))
+                    .await?;
+                x_card(url, id, &oembed)
             }
             PostLink::Imgur { id, album } => {
                 let kind = if *album { "album" } else { "image" };
@@ -1668,6 +1761,31 @@ mod tests {
 
         // A TikTok that's gone answers with neither.
         assert!(embed_card("u", EmbedSite::TikTok, &json!({"type": "video"})).is_none());
+    }
+
+    #[test]
+    fn x_posts_become_cards() {
+        let x = |user: &str, id: &str| Some(PostLink::X { user: user.into(), id: id.into() });
+        assert_eq!(parse("https://x.com/jack/status/20"), x("jack", "20"));
+        assert_eq!(
+            parse("https://twitter.com/NASA/status/1856750476430725455/photo/1?s=20"),
+            x("NASA", "1856750476430725455")
+        );
+        assert_eq!(parse("https://mobile.x.com/i/web/status/123"), x("i", "123"));
+        for url in ["https://x.com/jack", "https://x.com/jack/status/abc", "http://x.com/jack/status/20"] {
+            assert_eq!(parse(url), None, "{url}");
+        }
+
+        let oembed = json!({"author_name": "jack", "html": "<blockquote class=\"twitter-tweet\" data-dnt=\"true\"><p lang=\"en\" dir=\"ltr\">just setting up my twttr<br>&amp; more <a href=\"https://t.co/abc\">pic.x.com/abc</a></p>&mdash; jack (@jack) <a href=\"https://x.com/jack/status/20\">March 21, 2006</a></blockquote>\n"});
+        let card = x_card("https://x.com/jack/status/20", "20", &oembed).unwrap();
+        assert_eq!(card.text, "just setting up my twttr\n& more");
+        assert_eq!((card.author_name.as_str(), card.author_handle.as_str()), ("jack", "@jack"));
+        assert_eq!(card.network, PostNetwork::X);
+        // Too old to say when from the ID.
+        assert_eq!(card.created_ms, None);
+        // 2024-11-13T17:26:24 UTC, from the snowflake.
+        assert_eq!(x_post_ms("1856750476430725455").map(|ms| ms / 1000), Some(1731518784));
+        assert!(x_card("u", "1", &json!({"html": ""})).is_none());
     }
 
     #[test]

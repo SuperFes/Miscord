@@ -1691,6 +1691,7 @@ pub enum PostNetwork {
     TikTok,
     Spotify,
     SoundCloud,
+    X,
 }
 
 /// The keys people bring for the sites that ask every app for one; see
@@ -1759,6 +1760,7 @@ impl From<miscord_core::social_posts::PostCard> for PostCard {
                 N::TikTok => PostNetwork::TikTok,
                 N::Spotify => PostNetwork::Spotify,
                 N::SoundCloud => PostNetwork::SoundCloud,
+                N::X => PostNetwork::X,
             },
             site: c.site,
             author_name: c.author_name,

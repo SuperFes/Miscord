@@ -1293,6 +1293,7 @@ enum PostNetwork {
   tikTok,
   spotify,
   soundCloud,
+  x,
 }
 
 /// What we may post in a room: whether at all, and how long to wait

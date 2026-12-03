@@ -38,7 +38,9 @@ import '../timeline/post_cards.dart'
         embedCardsEnabled,
         setEmbedCardsEnabled,
         setStreamableEnabled,
-        streamableEnabled;
+        setXPostsEnabled,
+        streamableEnabled,
+        xPostsEnabled;
 import '../gifs.dart';
 import '../spelling.dart';
 import '../theme.dart';
@@ -1385,6 +1387,19 @@ class _PrivacySectionState extends State<PrivacySection> {
             subtitle: detail(
               'Links show the video or song\'s picture, title and who made it; play opens it on the site. '
               'Miscord asks the site about each link itself, so it sees your device\'s address and the link.',
+            ),
+          ),
+        ),
+        ValueListenableBuilder(
+          valueListenable: xPostsEnabled,
+          builder: (context, on, _) => SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: on,
+            onChanged: (on) => setXPostsEnabled(on),
+            title: title('X (Twitter) posts'),
+            subtitle: detail(
+              'Links to X posts show who wrote them and what they say; X doesn\'t share their pictures without a paid key. '
+              'Miscord asks X about each link itself, so it sees your device\'s address and the link.',
             ),
           ),
         ),

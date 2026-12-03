@@ -21,10 +21,15 @@ final streamableEnabled = ValueNotifier(true);
 /// the site: those sites only allow their own players.
 final embedCardsEnabled = ValueNotifier(true);
 
+/// Whether links to X (Twitter) posts get cards with the post's text and
+/// author, from X's oEmbed: it doesn't give pictures, so they have none.
+final xPostsEnabled = ValueNotifier(true);
+
 const _blueskyKey = 'bluesky_posts_enabled';
 const _fediverseKey = 'fediverse_posts_enabled';
 const _streamableKey = 'streamable_enabled';
 const _embedKey = 'embed_cards_enabled';
+const _xKey = 'x_posts_enabled';
 
 Future<void> loadPostCardSettings() async {
   try {
@@ -33,6 +38,7 @@ Future<void> loadPostCardSettings() async {
     fediversePostsEnabled.value = prefs.getBool(_fediverseKey) ?? true;
     streamableEnabled.value = prefs.getBool(_streamableKey) ?? true;
     embedCardsEnabled.value = prefs.getBool(_embedKey) ?? true;
+    xPostsEnabled.value = prefs.getBool(_xKey) ?? true;
   } catch (e) {
     debugPrint('post cards: $e');
   }
@@ -60,6 +66,12 @@ Future<void> setEmbedCardsEnabled(bool on) async {
   embedCardsEnabled.value = on;
   final prefs = await SharedPreferences.getInstance();
   await prefs.setBool(_embedKey, on);
+}
+
+Future<void> setXPostsEnabled(bool on) async {
+  xPostsEnabled.value = on;
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setBool(_xKey, on);
 }
 
 final _youtube = RegExp(
@@ -91,12 +103,17 @@ final _reddit = RegExp(
 final _imgur = RegExp(
   r'^https://((www|m)\.)?imgur\.com/((a|gallery)/[A-Za-z0-9-]*[A-Za-z0-9]{5,10}|(?=[A-Za-z0-9]*[A-Z0-9])[A-Za-z0-9]{5,10})/?$',
 );
+final _x = RegExp(
+  r'^https://((www|mobile)\.)?(x|twitter)\.com/([A-Za-z0-9_]{1,15}/status(es)?|i/web/status)/\d{1,20}(/[^?#\s]*)?([?#].*)?$',
+  caseSensitive: false,
+);
 final _streamable = RegExp(r'^https://(www\.)?streamable\.com/((e|o)/)?[A-Za-z0-9]{3,12}/?$');
 
 /// The network [url] links to a post on, when it's one the core makes a
 /// card for (it has the last word: an address, or this machine, gets none).
 PostNetwork? postLinkNetwork(String url) {
   if (_bluesky.hasMatch(url)) return PostNetwork.bluesky;
+  if (_x.hasMatch(url)) return PostNetwork.x;
   if (_youtube.hasMatch(url)) return PostNetwork.youTube;
   if (_vimeo.hasMatch(url)) return PostNetwork.vimeo;
   if (_tiktok.hasMatch(url)) return PostNetwork.tikTok;
@@ -123,6 +140,7 @@ bool wantsPostCard(String url) => switch (postLinkNetwork(url)) {
   PostNetwork.tikTok ||
   PostNetwork.spotify ||
   PostNetwork.soundCloud => embedCardsEnabled.value,
+  PostNetwork.x => xPostsEnabled.value,
   null => false,
 };
 
@@ -193,6 +211,9 @@ class PostCardView extends StatefulWidget {
   static const tikTokPink = Color(0xFFFE2C55);
   static const spotifyGreen = Color(0xFF1DB954);
   static const soundCloudOrange = Color(0xFFFF5500);
+
+  /// X's own mark is black or white, which one of the themes would lose.
+  static const xGrey = Color(0xFF71767B);
   static const maxWidth = 520.0;
 
   @override
@@ -225,6 +246,7 @@ class _PostCardViewState extends State<PostCardView> {
       PostNetwork.tikTok => PostCardView.tikTokPink,
       PostNetwork.spotify => PostCardView.spotifyGreen,
       PostNetwork.soundCloud => PostCardView.soundCloudOrange,
+      PostNetwork.x => PostCardView.xGrey,
     };
     final title = card.title;
     final warning = card.warning;

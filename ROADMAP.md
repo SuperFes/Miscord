@@ -121,9 +121,11 @@ What's missing before Miscord can replace another client for everyday chat.
         tapped: YouTube (`youtube-nocookie.com`, Shorts too), Vimeo, TikTok,
         Spotify, SoundCloud, Bandcamp, Twitch clips and VODs (its player
         wants a parent domain: check it can work in an app)
-  - [ ] Twitter/X: the official embed (publish.twitter.com oEmbed); its API
-        costs money. Fix-up services (FxTwitter/vxTwitter) play video
-        directly but are third parties: only as a choice someone makes
+  - [x] Twitter/X: a card with the post's text, author and time, from
+        X's own oEmbed (publish.x.com); its API costs money
+  - [ ] X pictures and video: the oEmbed has none. Fix-up services
+        (FxTwitter/vxTwitter) play video directly but are third parties:
+        only as a choice someone makes
   - [ ] Instagram: Meta's oEmbed needs an app token and review; until then
         a card with the post's picture where the homeserver's preview has
         it. Fix-up services (InstaFix) only as an opt-in, as for X

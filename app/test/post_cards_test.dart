@@ -213,4 +213,34 @@ void main() {
     expect(shown.posts, isEmpty);
     expect(shown.urls, [youtube]);
   });
+
+  test('X posts get text cards unless switched off', () {
+    for (final url in [
+      'https://x.com/jack/status/20',
+      'https://twitter.com/NASA/status/1856750476430725455/photo/1?s=20',
+      'https://mobile.x.com/i/web/status/123',
+    ]) {
+      expect(postLinkNetwork(url), PostNetwork.x, reason: url);
+    }
+    for (final url in ['https://x.com/jack', 'https://x.com/jack/status/abc', 'http://x.com/jack/status/20']) {
+      expect(postLinkNetwork(url), isNull, reason: url);
+    }
+    final actions = MessageActions(
+      onReact: (_, _) {},
+      onReply: (_) {},
+      onEdit: (_) {},
+      onDelete: (_) {},
+      onNeedReply: (_) {},
+      roomName: (_) => null,
+      linkPreviews: true,
+    );
+    const post = 'https://x.com/jack/status/20';
+    final event = _message('the first one $post');
+    expect(actions.previewsOf(event).posts, [post]);
+    xPostsEnabled.value = false;
+    addTearDown(() => xPostsEnabled.value = true);
+    final shown = actions.previewsOf(event);
+    expect(shown.posts, isEmpty);
+    expect(shown.urls, [post]);
+  });
 }
