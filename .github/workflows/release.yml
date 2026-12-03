@@ -83,7 +83,7 @@ jobs:
       - run: flutter config --no-analytics --enable-linux-desktop
       - name: Build
         env:
-          KLIPY_KEY: ${{ secrets.KLIPY_KEY || secrets.KLIPPY_KEY }}
+          KLIPY_KEY: ${{ secrets.KLIPY_KEY }}
           GIPHY_KEY: ${{ secrets.GIPHY_KEY }}
           GIFBOX_KEY: ${{ secrets.GIFBOX_KEY }}
         # Keys by the environment, never pasted into the script, where a
@@ -158,7 +158,7 @@ jobs:
           MISCORD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           MISCORD_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           MISCORD_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          KLIPY_KEY: ${{ secrets.KLIPY_KEY || secrets.KLIPPY_KEY }}
+          KLIPY_KEY: ${{ secrets.KLIPY_KEY }}
           GIPHY_KEY: ${{ secrets.GIPHY_KEY }}
           GIFBOX_KEY: ${{ secrets.GIFBOX_KEY }}
           VERSION: ${{ steps.version.outputs.version }}
@@ -277,7 +277,7 @@ jobs:
           clean() { local k="${1//[\`\"\' ]/}"; k="${k//$'\r'/}"; printf '%s' "${k//$'\n'/}"; }
           flutter build windows --release --build-name "${{ steps.version.outputs.build_name }}" --build-number "${{ github.run_number }}" --dart-define=KLIPY_KEY="$(clean "$KLIPY_KEY")" --dart-define=GIPHY_KEY="$(clean "$GIPHY_KEY")" --dart-define=GIFBOX_KEY="$(clean "$GIFBOX_KEY")"
         env:
-          KLIPY_KEY: ${{ secrets.KLIPY_KEY || secrets.KLIPPY_KEY }}
+          KLIPY_KEY: ${{ secrets.KLIPY_KEY }}
           GIPHY_KEY: ${{ secrets.GIPHY_KEY }}
           GIFBOX_KEY: ${{ secrets.GIFBOX_KEY }}
           # LiveKit's WebRTC is built against the static C runtime, so the
