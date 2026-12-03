@@ -761,7 +761,7 @@ pub fn reddit_card(url: &str, post: &Value) -> Option<PostCard> {
             let preview = m
                 .get("p")
                 .and_then(Value::as_array)
-                .and_then(|sizes| sizes.iter().filter(|p| count(p, "x").unwrap_or(0) <= 640).last())
+                .and_then(|sizes| sizes.iter().rfind(|p| count(p, "x").unwrap_or(0) <= 640))
                 .and_then(|p| web_url(p, "u"));
             media.push(PostMedia {
                 kind,
@@ -792,7 +792,7 @@ pub fn reddit_card(url: &str, post: &Value) -> Option<PostCard> {
             preview: picture
                 .and_then(|p| p.get("resolutions"))
                 .and_then(Value::as_array)
-                .and_then(|sizes| sizes.iter().filter(|r| count(r, "width").unwrap_or(0) <= 640).last())
+                .and_then(|sizes| sizes.iter().rfind(|r| count(r, "width").unwrap_or(0) <= 640))
                 .and_then(|r| web_url(r, "url"))
                 .or_else(|| src.and_then(|s| web_url(s, "url"))),
             alt: Some(title.clone()),
