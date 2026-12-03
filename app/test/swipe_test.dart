@@ -104,12 +104,11 @@ void main() {
     expect(composer.hasFocus, isFalse);
   });
 
-  testWidgets('swiping left in a conversation brings in the member list', (tester) async {
+  testWidgets('swiping left in a conversation leaves the member list to its button', (tester) async {
     await _phone(tester);
     await tester.flingFrom(const Offset(300, 400), const Offset(-250, 0), 1500);
     await _settle(tester);
-    expect(find.byType(MemberList), findsOneWidget);
-    expect(find.text('Mira'), findsWidgets);
+    expect(find.byType(MemberList), findsNothing);
   });
 
   testWidgets('back goes from a conversation to the list', (tester) async {

@@ -7,9 +7,7 @@ import '../theme.dart';
 /// A message swiped left with a finger replies to it, as on Discord's phone
 /// app: it follows the finger, a reply arrow comes in behind it and fills
 /// once it's far enough (with a tick), and letting go there replies. Swipes
-/// right are left to whatever's around it (the phone's panes), as are
-/// swipes left that start off a message (the member list); a long one on a
-/// message is for the member list too, through [LongSwipeLeft].
+/// right are left to whatever's around it (the phone's panes).
 class SwipeToReply extends StatefulWidget {
   const SwipeToReply({super.key, required this.onReply, required this.child});
 
@@ -38,16 +36,10 @@ class _SwipeToReplyState extends State<SwipeToReply> with SingleTickerProviderSt
     super.dispose();
   }
 
-  /// Past this share of the width it's a swipe for the member list, as
-  /// anywhere else in the conversation, not a reply.
-  static const _longSwipe = 0.45;
-
-  bool get _long => _dragged > (context.size?.width ?? double.infinity) * _longSwipe;
-
   void _update(DragUpdateDetails d) {
     _dragged = (_dragged - (d.primaryDelta ?? 0)).clamp(0, double.infinity);
     _offset.value = _dragged <= trigger ? _dragged : trigger + (_dragged - trigger) / 2;
-    final armed = _offset.value >= trigger && !_long;
+    final armed = _offset.value >= trigger;
     if (armed != _armed) {
       setState(() => _armed = armed);
       if (armed) HapticFeedback.lightImpact();
@@ -55,11 +47,7 @@ class _SwipeToReplyState extends State<SwipeToReply> with SingleTickerProviderSt
   }
 
   void _end() {
-    if (_armed) {
-      widget.onReply();
-    } else if (_long) {
-      LongSwipeLeft.of(context)?.call();
-    }
+    if (_armed) widget.onReply();
     _dragged = 0;
     setState(() => _armed = false);
     _offset.animateTo(0, duration: const Duration(milliseconds: 180), curve: Curves.easeOutCubic);
@@ -117,19 +105,6 @@ class _SwipeToReplyState extends State<SwipeToReply> with SingleTickerProviderSt
       ),
     );
   }
-}
-
-/// What a long swipe left on a message does instead of replying: what a
-/// swipe left anywhere else in the conversation does (the member list).
-class LongSwipeLeft extends InheritedWidget {
-  const LongSwipeLeft({super.key, required this.onSwipe, required super.child});
-
-  final VoidCallback? onSwipe;
-
-  static VoidCallback? of(BuildContext context) => context.getInheritedWidgetOfExactType<LongSwipeLeft>()?.onSwipe;
-
-  @override
-  bool updateShouldNotify(LongSwipeLeft old) => false;
 }
 
 /// A horizontal drag that only takes swipes left: one going right is turned

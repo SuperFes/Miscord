@@ -62,7 +62,6 @@ class RoomView extends StatefulWidget {
     this.threadRequests,
     this.shownThread,
     this.onOpenMessage,
-    this.membersSwipe,
     this.onOpenServer,
     this.onAuditLog,
   });
@@ -119,9 +118,6 @@ class RoomView extends StatefulWidget {
 
   /// Opens a message found by search, wherever it is.
   final ValueChanged<MessageNotification>? onOpenMessage;
-
-  /// Fires when a swipe asks for the member list (on a phone).
-  final Listenable? membersSwipe;
 
   /// Opens a server, from the mutual ones beside a DM.
   final ValueChanged<String>? onOpenServer;
@@ -203,7 +199,6 @@ class _RoomViewState extends State<RoomView> {
   void initState() {
     super.initState();
     _reveal = _channelReveal;
-    widget.membersSwipe?.addListener(_swipedForMembers);
     widget.threadRequests?.addListener(_threadRequested);
     _open();
     _showRequestedThread();
@@ -224,10 +219,6 @@ class _RoomViewState extends State<RoomView> {
   @override
   void didUpdateWidget(RoomView old) {
     super.didUpdateWidget(old);
-    if (old.membersSwipe != widget.membersSwipe) {
-      old.membersSwipe?.removeListener(_swipedForMembers);
-      widget.membersSwipe?.addListener(_swipedForMembers);
-    }
     final moved = old.roomId != widget.roomId || old.kind != widget.kind;
     if (moved || !identical(old.reveal, widget.reveal)) _reveal = _channelReveal;
     if (moved && (widget.serverId == null || old.serverId != widget.serverId)) {
@@ -261,7 +252,6 @@ class _RoomViewState extends State<RoomView> {
   @override
   void dispose() {
     _presence?.unfollow(this);
-    widget.membersSwipe?.removeListener(_swipedForMembers);
     widget.threadRequests?.removeListener(_threadRequested);
     _pinsSub?.cancel();
     _controller?.dispose();
@@ -789,10 +779,6 @@ class _RoomViewState extends State<RoomView> {
     );
   }
 
-  void _swipedForMembers() {
-    if (!_wide && mounted) _toggleMembers(false);
-  }
-
   /// The other person in a one-to-one DM, once the members have loaded.
   Member? get _partner {
     final me = widget.client.userId();
@@ -824,7 +810,7 @@ class _RoomViewState extends State<RoomView> {
       });
       return;
     }
-    // From the right, like Discord's: a swipe left brings it in too.
+    // From the right, like Discord's.
     showGeneralDialog<void>(
       context: context,
       barrierDismissible: true,

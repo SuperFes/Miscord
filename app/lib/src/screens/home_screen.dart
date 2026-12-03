@@ -274,9 +274,6 @@ class _HomeScreenState extends State<HomeScreen> {
   /// On mobile: whether the conversation is showing instead of the sidebar.
   bool _mobileChat = false;
 
-  /// A swipe left in a conversation, asking for its member list.
-  final _membersSwipe = Pulse();
-
   /// Rooms and servers visited lately, newest first, for the quick switcher.
   var _recent = <String>[];
   static const _maxRecent = 20;
@@ -914,7 +911,6 @@ class _HomeScreenState extends State<HomeScreen> {
       ..onDeafen = null
       ..show(const TrayState());
     _securitySub?.cancel();
-    _membersSwipe.dispose();
     _presence.dispose();
     _profiles.dispose();
     _recentEmoji.dispose();
@@ -1995,7 +1991,6 @@ class _HomeScreenState extends State<HomeScreen> {
                                     resolveRoom: _roomName,
                                     onMatrixLink: _openMatrixLink,
                                     onOpenMessage: _openMessage,
-                                    membersSwipe: _membersSwipe,
                                     onOpenServer: _openServer,
                                     onAuditLog: _auditLog,
                                     onBack: back,
@@ -2053,9 +2048,6 @@ class _HomeScreenState extends State<HomeScreen> {
                                                   chat: _room != null || invite != null ? chat : null,
                                                   showChat: _mobileChat,
                                                   onShowChat: (show) => setState(() => _mobileChat = show),
-                                                  onSwipeLeft: room != null && !room.mentions
-                                                      ? _membersSwipe.fire
-                                                      : null,
                                                 )
                                               : Row(
                                                   children: [
@@ -2257,7 +2249,6 @@ class _Conversation extends StatelessWidget {
     this.onMessage,
     this.onEditProfile,
     this.onOpenMessage,
-    this.membersSwipe,
     this.onOpenServer,
     this.onAuditLog,
     this.packsVersion = 0,
@@ -2271,7 +2262,6 @@ class _Conversation extends StatelessWidget {
   final FollowedThreads? followed;
   final ValueListenable<ThreadRequest?>? threadRequests;
   final ValueNotifier<ShownThread?>? shownThread;
-  final Listenable? membersSwipe;
   final ValueChanged<String>? onOpenServer;
   final ValueChanged<String>? onAuditLog;
   final _OpenRoom? room;
@@ -2328,7 +2318,6 @@ class _Conversation extends StatelessWidget {
       threadRequests: threadRequests,
       shownThread: shownThread,
       onOpenMessage: onOpenMessage,
-      membersSwipe: membersSwipe,
       onOpenServer: onOpenServer,
       onAuditLog: onAuditLog,
     );

@@ -1,26 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../timeline/swipe_to_reply.dart' show LongSwipeLeft;
-
-/// Something that happens, for widgets that listen for it: a swipe asking
-/// for the member list.
-class Pulse extends ChangeNotifier {
-  void fire() => notifyListeners();
-}
-
 /// A swipe faster than this (logical pixels a second) goes all the way.
 const _flingVelocity = 700.0;
 
-/// How far a swipe left in the conversation goes before it opens the side
-/// panel, as a share of the width.
-const _sidePanelSwipe = 0.2;
-
 /// The phone layout, Discord-style: the conversation lies over the server
 /// and channel list. Swipe right to slide it away to the list, left from the
-/// list to bring it back; it follows the finger. A swipe left in the
-/// conversation calls [onSwipeLeft] (the member list), unless it starts on
-/// a message, where a short one replies and only a long one gets there (see
-/// SwipeToReply). Both sides keep
+/// list to bring it back; it follows the finger. A swipe left on a message
+/// replies (SwipeToReply); the member list is its button's. Both sides keep
 /// their state while hidden.
 class SwipePanes extends StatefulWidget {
   const SwipePanes({
@@ -29,7 +15,6 @@ class SwipePanes extends StatefulWidget {
     required this.chat,
     required this.showChat,
     required this.onShowChat,
-    this.onSwipeLeft,
   });
 
   final Widget sidebar;
@@ -38,7 +23,6 @@ class SwipePanes extends StatefulWidget {
   final Widget? chat;
   final bool showChat;
   final ValueChanged<bool> onShowChat;
-  final VoidCallback? onSwipeLeft;
 
   @override
   State<SwipePanes> createState() => _SwipePanesState();
@@ -55,10 +39,6 @@ class _SwipePanesState extends State<SwipePanes> with SingleTickerProviderStateM
 
   /// Holds whatever has focus in the conversation, such as the composer.
   final _chatFocus = FocusNode(debugLabel: 'conversation', canRequestFocus: false, skipTraversal: true);
-
-  /// A swipe left that started with the conversation in front: it doesn't
-  /// move the panes; past [_sidePanelSwipe] it opens the side panel.
-  double? _leftward;
 
   bool get _wantsChat => widget.showChat && widget.chat != null;
 
@@ -87,16 +67,11 @@ class _SwipePanesState extends State<SwipePanes> with SingleTickerProviderStateM
   void _start(DragStartDetails _) {
     if (widget.chat == null) return;
     setState(() => _dragging = true);
-    _leftward = null;
   }
 
   void _update(DragUpdateDetails d, double width) {
     if (!_dragging) return;
     final dx = d.primaryDelta ?? 0;
-    if (_leftward != null || (_shown.value == 1 && dx < 0 && widget.onSwipeLeft != null)) {
-      _leftward = (_leftward ?? 0) + dx;
-      return;
-    }
     _shown.value -= dx / width;
   }
 
@@ -104,11 +79,6 @@ class _SwipePanesState extends State<SwipePanes> with SingleTickerProviderStateM
     if (!_dragging) return;
     setState(() => _dragging = false);
     final velocity = d.primaryVelocity ?? 0;
-    if (_leftward case final dx?) {
-      _leftward = null;
-      if (dx < -width * _sidePanelSwipe || velocity < -_flingVelocity) widget.onSwipeLeft?.call();
-      return;
-    }
     final chat = velocity > _flingVelocity
         ? false
         : velocity < -_flingVelocity
@@ -149,10 +119,7 @@ class _SwipePanesState extends State<SwipePanes> with SingleTickerProviderStateM
                               if (t < 1) BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 12),
                             ],
                           ),
-                          child: Focus(
-                            focusNode: _chatFocus,
-                            child: LongSwipeLeft(onSwipe: widget.onSwipeLeft, child: chat),
-                          ),
+                          child: Focus(focusNode: _chatFocus, child: chat),
                         ),
                       ),
                     ),
