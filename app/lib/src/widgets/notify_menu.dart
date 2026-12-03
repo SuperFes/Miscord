@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../rust/api/types.dart';
 import '../theme.dart';
+import 'window_root.dart';
 
 /// What a channel or server menu can do about notifications.
 class NotifyActions {
@@ -97,6 +98,7 @@ void showContextMenu(BuildContext context, Offset position, List<Widget> items) 
       ),
     ),
   );
-  Overlay.of(context, rootOverlay: true).insert(entry);
+  // In the window it was opened in: the call's own, when it's popped out.
+  windowOverlay(context).insert(entry);
   WidgetsBinding.instance.addPostFrameCallback((_) => controller.open());
 }

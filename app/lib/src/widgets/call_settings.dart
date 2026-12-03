@@ -11,6 +11,7 @@ import '../soundboard.dart';
 import '../theme.dart';
 import '../voice.dart';
 import 'avatar.dart';
+import 'window_root.dart';
 
 /// The call's settings at hand: a panel above the controls on desktop, a
 /// sheet from the bottom on a phone.
@@ -44,7 +45,9 @@ Future<void> showCallSettings(BuildContext context, Voice voice) {
     );
   }
   return showDialog<void>(
-    context: context,
+    // In the window the call is in, when it's popped out.
+    context: windowNavigator(context).context,
+    useRootNavigator: false,
     barrierColor: Colors.transparent,
     builder: (route) => Dialog(
       alignment: Alignment.bottomCenter,
@@ -334,7 +337,9 @@ Future<void> showSoundboard(BuildContext context, Voice voice) {
     );
   }
   return showDialog<void>(
-    context: context,
+    // In the window the call is in, when it's popped out.
+    context: windowNavigator(context).context,
+    useRootNavigator: false,
     barrierColor: Colors.transparent,
     builder: (route) => Dialog(
       alignment: Alignment.bottomCenter,
