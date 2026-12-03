@@ -520,7 +520,8 @@ final samplePostCards = <String, PostCard>{
     authorHandle: '@kiki.example',
     text: 'My face when someone says they\'re "not really a cat person."',
     sensitive: false,
-    createdMs: BigInt.from(1795113216814),
+    // From the sample clock, so it reads the same in every time zone.
+    createdMs: BigInt.from(_base - 1300 * 60000),
     media: const [],
     quote: const QuotedPost(authorName: 'Hoagie', authorHandle: '@hoagie.example', text: 'Dogs are people too'),
     replies: 49,
