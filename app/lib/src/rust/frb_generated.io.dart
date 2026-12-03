@@ -386,10 +386,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PersonVolume dco_decode_box_autoadd_person_volume(dynamic raw);
 
   @protected
+  PostCard dco_decode_box_autoadd_post_card(dynamic raw);
+
+  @protected
   PrivacySettings dco_decode_box_autoadd_privacy_settings(dynamic raw);
 
   @protected
   ProfileEdit dco_decode_box_autoadd_profile_edit(dynamic raw);
+
+  @protected
+  QuotedPost dco_decode_box_autoadd_quoted_post(dynamic raw);
 
   @protected
   ReplyPreview dco_decode_box_autoadd_reply_preview(dynamic raw);
@@ -641,6 +647,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Policy> dco_decode_list_policy(dynamic raw);
 
   @protected
+  List<PostMedia> dco_decode_list_post_media(dynamic raw);
+
+  @protected
   List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
 
   @protected
@@ -793,6 +802,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   NotifyLevel? dco_decode_opt_box_autoadd_notify_level(dynamic raw);
 
   @protected
+  PostCard? dco_decode_opt_box_autoadd_post_card(dynamic raw);
+
+  @protected
+  QuotedPost? dco_decode_opt_box_autoadd_quoted_post(dynamic raw);
+
+  @protected
   ReplyPreview? dco_decode_opt_box_autoadd_reply_preview(dynamic raw);
 
   @protected
@@ -856,6 +871,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Policy dco_decode_policy(dynamic raw);
 
   @protected
+  PostCard dco_decode_post_card(dynamic raw);
+
+  @protected
+  PostMedia dco_decode_post_media(dynamic raw);
+
+  @protected
+  PostMediaKind dco_decode_post_media_kind(dynamic raw);
+
+  @protected
+  PostNetwork dco_decode_post_network(dynamic raw);
+
+  @protected
   Posting dco_decode_posting(dynamic raw);
 
   @protected
@@ -881,6 +908,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   QrStep dco_decode_qr_step(dynamic raw);
+
+  @protected
+  QuotedPost dco_decode_quoted_post(dynamic raw);
 
   @protected
   Reaction dco_decode_reaction(dynamic raw);
@@ -1424,12 +1454,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  PostCard sse_decode_box_autoadd_post_card(SseDeserializer deserializer);
+
+  @protected
   PrivacySettings sse_decode_box_autoadd_privacy_settings(
     SseDeserializer deserializer,
   );
 
   @protected
   ProfileEdit sse_decode_box_autoadd_profile_edit(SseDeserializer deserializer);
+
+  @protected
+  QuotedPost sse_decode_box_autoadd_quoted_post(SseDeserializer deserializer);
 
   @protected
   ReplyPreview sse_decode_box_autoadd_reply_preview(
@@ -1721,6 +1757,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Policy> sse_decode_list_policy(SseDeserializer deserializer);
 
   @protected
+  List<PostMedia> sse_decode_list_post_media(SseDeserializer deserializer);
+
+  @protected
   List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
 
   @protected
@@ -1901,6 +1940,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  PostCard? sse_decode_opt_box_autoadd_post_card(SseDeserializer deserializer);
+
+  @protected
+  QuotedPost? sse_decode_opt_box_autoadd_quoted_post(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ReplyPreview? sse_decode_opt_box_autoadd_reply_preview(
     SseDeserializer deserializer,
   );
@@ -1982,6 +2029,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Policy sse_decode_policy(SseDeserializer deserializer);
 
   @protected
+  PostCard sse_decode_post_card(SseDeserializer deserializer);
+
+  @protected
+  PostMedia sse_decode_post_media(SseDeserializer deserializer);
+
+  @protected
+  PostMediaKind sse_decode_post_media_kind(SseDeserializer deserializer);
+
+  @protected
+  PostNetwork sse_decode_post_network(SseDeserializer deserializer);
+
+  @protected
   Posting sse_decode_posting(SseDeserializer deserializer);
 
   @protected
@@ -2007,6 +2066,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   QrStep sse_decode_qr_step(SseDeserializer deserializer);
+
+  @protected
+  QuotedPost sse_decode_quoted_post(SseDeserializer deserializer);
 
   @protected
   Reaction sse_decode_reaction(SseDeserializer deserializer);
@@ -2639,6 +2701,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_post_card(
+    PostCard self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_privacy_settings(
     PrivacySettings self,
     SseSerializer serializer,
@@ -2647,6 +2715,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_profile_edit(
     ProfileEdit self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_quoted_post(
+    QuotedPost self,
     SseSerializer serializer,
   );
 
@@ -3023,6 +3097,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_policy(List<Policy> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_post_media(
+    List<PostMedia> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer);
 
   @protected
@@ -3252,6 +3332,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_post_card(
+    PostCard? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_quoted_post(
+    QuotedPost? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_reply_preview(
     ReplyPreview? self,
     SseSerializer serializer,
@@ -3360,6 +3452,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_policy(Policy self, SseSerializer serializer);
 
   @protected
+  void sse_encode_post_card(PostCard self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_post_media(PostMedia self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_post_media_kind(PostMediaKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_post_network(PostNetwork self, SseSerializer serializer);
+
+  @protected
   void sse_encode_posting(Posting self, SseSerializer serializer);
 
   @protected
@@ -3391,6 +3495,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_qr_step(QrStep self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_quoted_post(QuotedPost self, SseSerializer serializer);
 
   @protected
   void sse_encode_reaction(Reaction self, SseSerializer serializer);

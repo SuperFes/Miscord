@@ -410,6 +410,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Our own pack, which may have no images yet. Its ID is `user`.
   Future<ImagePack> personalPack();
 
+  /// The card for a link to a Bluesky or fediverse post; none for other links.
+  Future<PostCard?> postCard({required String url});
+
   /// What we may post in a room: at all, and how often.
   Future<Posting> posting({required String roomId});
 

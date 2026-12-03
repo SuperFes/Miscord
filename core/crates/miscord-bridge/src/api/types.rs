@@ -1649,3 +1649,108 @@ impl From<miscord_core::code_links::CodeCard> for CodeCard {
         }
     }
 }
+
+/// A card for a link to a Bluesky or fediverse post; see
+/// `miscord_core::social_posts`.
+#[derive(Debug, Clone)]
+pub struct PostCard {
+    pub url: String,
+    pub network: PostNetwork,
+    /// "Bluesky", or the fediverse server's name.
+    pub site: String,
+    pub author_name: String,
+    /// `@handle`, or `@user@server` on the fediverse.
+    pub author_handle: String,
+    pub author_avatar: Option<String>,
+    pub text: String,
+    /// A content warning the text sits behind.
+    pub warning: Option<String>,
+    /// The pictures and videos are shown blurred until asked for.
+    pub sensitive: bool,
+    pub created_ms: Option<u64>,
+    pub media: Vec<PostMedia>,
+    pub quote: Option<QuotedPost>,
+    pub replies: Option<u32>,
+    pub reposts: Option<u32>,
+    pub likes: Option<u32>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PostNetwork {
+    Bluesky,
+    Fediverse,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PostMediaKind {
+    Image,
+    Video,
+    /// A short silent loop: Mastodon's GIFs, which are videos.
+    Gif,
+    Audio,
+}
+
+#[derive(Debug, Clone)]
+pub struct PostMedia {
+    pub kind: PostMediaKind,
+    /// The whole thing: a picture, a video file or an HLS playlist.
+    pub url: String,
+    /// A smaller picture of it, to show before it's opened or played.
+    pub preview: Option<String>,
+    pub alt: Option<String>,
+    pub width: Option<u32>,
+    pub height: Option<u32>,
+}
+
+#[derive(Debug, Clone)]
+pub struct QuotedPost {
+    pub author_name: String,
+    pub author_handle: String,
+    pub text: String,
+}
+
+impl From<miscord_core::social_posts::PostCard> for PostCard {
+    fn from(c: miscord_core::social_posts::PostCard) -> Self {
+        use miscord_core::social_posts::{PostMediaKind as K, PostNetwork as N};
+        Self {
+            url: c.url,
+            network: match c.network {
+                N::Bluesky => PostNetwork::Bluesky,
+                N::Fediverse => PostNetwork::Fediverse,
+            },
+            site: c.site,
+            author_name: c.author_name,
+            author_handle: c.author_handle,
+            author_avatar: c.author_avatar,
+            text: c.text,
+            warning: c.warning,
+            sensitive: c.sensitive,
+            created_ms: c.created_ms,
+            media: c
+                .media
+                .into_iter()
+                .map(|m| PostMedia {
+                    kind: match m.kind {
+                        K::Image => PostMediaKind::Image,
+                        K::Video => PostMediaKind::Video,
+                        K::Gif => PostMediaKind::Gif,
+                        K::Audio => PostMediaKind::Audio,
+                    },
+                    url: m.url,
+                    preview: m.preview,
+                    alt: m.alt,
+                    width: m.width,
+                    height: m.height,
+                })
+                .collect(),
+            quote: c.quote.map(|q| QuotedPost {
+                author_name: q.author_name,
+                author_handle: q.author_handle,
+                text: q.text,
+            }),
+            replies: c.replies,
+            reposts: c.reposts,
+            likes: c.likes,
+        }
+    }
+}

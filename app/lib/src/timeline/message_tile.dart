@@ -38,6 +38,7 @@ import 'uploads.dart';
 import 'code_cards.dart';
 import 'gif_player.dart';
 import 'linked_media.dart';
+import 'post_cards.dart';
 import 'super_reactions.dart';
 
 /// Reactions offered in the hover bar and long-press sheet.
@@ -117,10 +118,9 @@ class MessageActions {
   /// pages it links to, fetched by the homeserver; its links to code, which
   /// get cards of their own instead; and its links straight to videos and
   /// songs, which get players.
-  ({List<LinkPreview> bundled, List<String> urls, List<String> code, List<String> media}) previewsOf(
-    EventEntry event,
-  ) {
-    const none = (bundled: <LinkPreview>[], urls: <String>[], code: <String>[], media: <String>[]);
+  ({List<LinkPreview> bundled, List<String> urls, List<String> code, List<String> media, List<String> posts})
+  previewsOf(EventEntry event) {
+    const none = (bundled: <LinkPreview>[], urls: <String>[], code: <String>[], media: <String>[], posts: <String>[]);
     if (event.content case EntryContent_Text(:final body, :final html)) {
       final links = previewUrls(
         body,
@@ -138,7 +138,11 @@ class MessageActions {
                 if (linkedMediaKind(url) != null) url,
             ]
           : const <String>[];
-      bool notCode(String url) => !code.contains(url) && !media.contains(url);
+      final posts = [
+        for (final url in links)
+          if (wantsPostCard(url)) url,
+      ];
+      bool notCode(String url) => !code.contains(url) && !media.contains(url) && !posts.contains(url);
       if (event.bundledPreviews case final bundled?) {
         return (
           bundled: bundledPreviews
@@ -150,6 +154,7 @@ class MessageActions {
           urls: const [],
           code: code,
           media: media,
+          posts: posts,
         );
       }
       return (
@@ -157,6 +162,7 @@ class MessageActions {
         urls: linkPreviews ? links.where(notCode).toList() : const [],
         code: code,
         media: media,
+        posts: posts,
       );
     }
     return none;
@@ -973,6 +979,15 @@ class _Content extends StatelessWidget {
               CodeCards(urls: previews.code, onOpen: (url) => actions.openLink(context, url)),
             if (previews.media.isNotEmpty)
               LinkedMedia(urls: previews.media, onOpen: (url) => actions.openLink(context, url)),
+            if (previews.posts.isNotEmpty)
+              PostCards(
+                urls: previews.posts,
+                onOpen: (url) => actions.openLink(context, url),
+                // A post that can't be had gets its page's preview instead.
+                fallback: actions.linkPreviews
+                    ? (url) => LinkPreviews(urls: [url], onOpen: (url) => actions.openLink(context, url))
+                    : null,
+              ),
             if (previews.bundled.isNotEmpty || previews.urls.isNotEmpty)
               LinkPreviews(
                 urls: previews.urls,

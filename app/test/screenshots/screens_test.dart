@@ -38,6 +38,7 @@ import 'package:miscord/src/rust/api/timeline_types.dart';
 import 'package:miscord/src/screens/discover_screen.dart';
 import 'package:miscord/src/screens/emoji_manager.dart';
 import 'package:miscord/src/timeline/code_cards.dart';
+import 'package:miscord/src/timeline/post_cards.dart';
 import 'package:miscord/src/screens/home_screen.dart';
 import 'package:miscord/src/screens/login_screen.dart';
 import 'package:miscord/src/screens/profile_editor.dart';
@@ -62,6 +63,10 @@ import 'package:miscord/src/rust/api/types.dart'
         CodeCardState,
         CodeLabel,
         DeviceInfo,
+        PostCard,
+        PostMedia,
+        PostMediaKind,
+        PostNetwork,
         NotifyLevel,
         Recovery,
         RoomSettings,
@@ -742,6 +747,68 @@ class _FormattedClient extends FakeClient {
 
 /// Cards for links to code: a pull request, a commit, a closed issue and
 /// lines of a file.
+Future<void> _renderPostCards(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(600, 1200);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  PostMedia picture(String name) =>
+      PostMedia(kind: PostMediaKind.image, url: 'https://cdn.example/$name.jpg', alt: name, width: 1000, height: 1000);
+  final cards = [
+    samplePostCards['https://bsky.app/profile/kiki.example/post/3abc']!,
+    PostCard(
+      url: 'https://bsky.app/profile/kiki.example/post/3def',
+      network: PostNetwork.bluesky,
+      site: 'Bluesky',
+      authorName: 'Kiki',
+      authorHandle: '@kiki.example',
+      text: 'Five pictures from the window today',
+      sensitive: false,
+      media: [
+        for (final n in ['one', 'two', 'three', 'four', 'five']) picture(n),
+      ],
+      replies: 3,
+      reposts: 1,
+      likes: 40,
+    ),
+    const PostCard(
+      url: 'https://mastodon.example/@sage/1235',
+      network: PostNetwork.fediverse,
+      site: 'mastodon.example',
+      authorName: 'Sage',
+      authorHandle: '@sage@mastodon.example',
+      text: 'Sage on the stairs',
+      sensitive: false,
+      media: [
+        PostMedia(kind: PostMediaKind.video, url: 'https://files.mastodon.example/v.mp4', width: 1280, height: 720),
+      ],
+      replies: 0,
+      reposts: 2,
+      likes: 12,
+    ),
+    samplePostCards['https://mastodon.example/@sage/1234']!,
+  ];
+  await tester.pumpWidget(
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: _theme(),
+      home: Builder(
+        builder: (context) => Scaffold(
+          backgroundColor: context.colors.chat,
+          body: MediaScope(
+            cache: MediaCache(FixtureMedia()),
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [for (final card in cards) PostCardView(card: card, onOpen: (_) {})],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/post_cards.png'));
+}
+
 Future<void> _renderCodeCards(WidgetTester tester) async {
   tester.view.physicalSize = const Size(600, 640);
   tester.view.devicePixelRatio = 1;
@@ -821,6 +888,8 @@ void main() {
   testWidgets('login: browser sign-in offered', _renderLogin);
 
   testWidgets('cards for links to code', _renderCodeCards);
+
+  testWidgets('cards for links to posts', _renderPostCards);
 
   testWidgets('desktop: server, channel, members', (tester) async {
     await _render(tester, const Size(1440, 900), 'home_desktop.png');

@@ -266,6 +266,8 @@ pub struct Session {
     packs: crate::emotes::PackCache,
     /// Cards for links to code, kept a while.
     code_cards: crate::code_links::CodeCards,
+    /// Cards for links to Bluesky and fediverse posts, kept a while.
+    post_cards: crate::social_posts::PostCards,
     /// The background sweep that fills the search index has started.
     search_sweep: AtomicBool,
     /// Whether our profile's old field names have been moved this session.
@@ -693,6 +695,7 @@ impl Session {
             sliding: OnceCell::new(),
             packs: Default::default(),
             code_cards: Default::default(),
+            post_cards: Default::default(),
             search_sweep: AtomicBool::new(false),
             profile_moved: AtomicBool::new(false),
             privacy: Arc::new(crate::privacy::Privacy::load(data_dir)),
@@ -3311,6 +3314,12 @@ impl Session {
     /// of a file on GitHub, GitLab or Codeberg); none for other links.
     pub async fn code_card(&self, url: &str) -> Option<crate::code_links::CodeCard> {
         self.code_cards.card(url).await
+    }
+
+    /// The card for a link to a post on Bluesky or the fediverse (Mastodon
+    /// and the servers that speak its API); none for other links.
+    pub async fn post_card(&self, url: &str) -> Option<crate::social_posts::PostCard> {
+        self.post_cards.card(url).await
     }
 
     pub async fn personal_pack(&self) -> crate::emotes::Pack {

@@ -91,10 +91,17 @@ What's missing before Miscord can replace another client for everyday chat.
         `.ogg`, `.flac`…) get the attachment players in the message instead
         of a preview, fetched only once play is pressed (Settings → Privacy
         → Play linked videos and songs)
-  - [ ] Open platforms next, their media fetched directly: Bluesky (AT Protocol posts, their
-        pictures and HLS video), Mastodon and the fediverse (a post's
-        media through its server's API), PeerTube, Reddit (`v.redd.it`
-        video, galleries), Imgur, Streamable
+  - [x] Bluesky and Mastodon posts as cards: the author, the text, a
+        quoted post, the counts, pictures in a grid (opened full size) and
+        video played in place (Bluesky's HLS too). Content warnings hide the
+        text and sensitive media stay covered, nothing fetched, until shown.
+        Bluesky through its public AppView, the fediverse through the post's
+        own server (Mastodon's API, which Pleroma, Akkoma and GoToSocial
+        speak too), never an address or this machine; a post that can't be
+        had falls back to the link's preview (Settings → Privacy → Bluesky
+        posts, Mastodon and fediverse posts)
+  - [ ] More open platforms, their media fetched directly: PeerTube, Reddit
+        (`v.redd.it` video, galleries), Imgur, Streamable
   - [ ] Official embed players where a site only allows those, in a web
         view on the platforms that have one (Android's WebView, Windows'
         WebView2, WebKitGTK on Linux), a poster frame and play button until

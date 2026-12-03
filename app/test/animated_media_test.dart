@@ -5,7 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/media.dart';
-import 'package:miscord/src/rust/api/types.dart' show CodeCard, LinkPreview, StreamSource;
+import 'package:miscord/src/rust/api/types.dart' show CodeCard, LinkPreview, PostCard, StreamSource;
 
 /// Hands out the animated fixture for every thumbnail, noting what was asked.
 class _GifMedia implements MediaLoader {
@@ -29,6 +29,9 @@ class _GifMedia implements MediaLoader {
 
   @override
   Future<CodeCard?> codeCard(String url) async => null;
+
+  @override
+  Future<PostCard?> postCard(String url) async => null;
 
   @override
   Future<StreamSource?> stream(String sourceJson) async => null;

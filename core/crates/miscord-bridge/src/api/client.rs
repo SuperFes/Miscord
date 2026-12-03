@@ -614,6 +614,12 @@ impl MiscordClient {
         on_runtime(async move { session.code_card(&url).await }).await.map(Into::into)
     }
 
+    /// The card for a link to a Bluesky or fediverse post; none for other links.
+    pub async fn post_card(&self, url: String) -> Option<crate::api::types::PostCard> {
+        let session = self.session.clone();
+        on_runtime(async move { session.post_card(&url).await }).await.map(Into::into)
+    }
+
     pub async fn link_preview(&self, url: String) -> anyhow::Result<Option<LinkPreview>> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.link_preview(&url).await }).await?.map(Into::into))

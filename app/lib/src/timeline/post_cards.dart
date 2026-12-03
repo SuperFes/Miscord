@@ -1,0 +1,563 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../media.dart';
+import '../rust/api/types.dart';
+import '../theme.dart';
+import 'attachments.dart';
+import 'message_tile.dart' show formatStamp, showImageViewer;
+
+/// Whether links to Bluesky posts get cards, and links to Mastodon and other
+/// fediverse posts: choices in Settings → Privacy, since Bluesky, or the
+/// post's own server, is asked about each one straight from the device.
+final blueskyPostsEnabled = ValueNotifier(true);
+final fediversePostsEnabled = ValueNotifier(true);
+
+const _blueskyKey = 'bluesky_posts_enabled';
+const _fediverseKey = 'fediverse_posts_enabled';
+
+Future<void> loadPostCardSettings() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    blueskyPostsEnabled.value = prefs.getBool(_blueskyKey) ?? true;
+    fediversePostsEnabled.value = prefs.getBool(_fediverseKey) ?? true;
+  } catch (e) {
+    debugPrint('post cards: $e');
+  }
+}
+
+Future<void> setBlueskyPostsEnabled(bool on) async {
+  blueskyPostsEnabled.value = on;
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setBool(_blueskyKey, on);
+}
+
+Future<void> setFediversePostsEnabled(bool on) async {
+  fediversePostsEnabled.value = on;
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setBool(_fediverseKey, on);
+}
+
+final _bluesky = RegExp(r'^https://bsky\.app/profile/[A-Za-z0-9._:%-]+/post/[A-Za-z0-9._~-]+/?$');
+final _fediverse = RegExp(
+  r'^https://[a-z0-9.-]+\.[a-z0-9-]+/(@[^/@\s]+(@[^/\s]+)?/(\d{1,24}|statuses/[A-Za-z0-9._~-]+)|users/[^/\s]+/statuses/\d{1,24}|notice/[A-Za-z0-9._~-]+)/?$',
+  caseSensitive: false,
+);
+
+/// The network [url] links to a post on, when it's one the core makes a
+/// card for (it has the last word: an address, or this machine, gets none).
+PostNetwork? postLinkNetwork(String url) {
+  if (_bluesky.hasMatch(url)) return PostNetwork.bluesky;
+  if (_fediverse.hasMatch(url)) return PostNetwork.fediverse;
+  return null;
+}
+
+/// Whether [url] is a link to a post whose network's cards are turned on.
+bool wantsPostCard(String url) => switch (postLinkNetwork(url)) {
+  PostNetwork.bluesky => blueskyPostsEnabled.value,
+  PostNetwork.fediverse => fediversePostsEnabled.value,
+  null => false,
+};
+
+/// Cards for a message's links to posts, under it. A link whose post can't
+/// be had shows [fallback] instead, its ordinary preview, when given.
+class PostCards extends StatelessWidget {
+  const PostCards({super.key, required this.urls, required this.onOpen, this.fallback});
+
+  final List<String> urls;
+  final ValueChanged<String> onOpen;
+  final Widget Function(String url)? fallback;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [for (final url in urls) _CardLoader(key: ValueKey(url), url: url, onOpen: onOpen, fallback: fallback)],
+  );
+}
+
+class _CardLoader extends StatefulWidget {
+  const _CardLoader({super.key, required this.url, required this.onOpen, this.fallback});
+
+  final String url;
+  final ValueChanged<String> onOpen;
+  final Widget Function(String url)? fallback;
+
+  @override
+  State<_CardLoader> createState() => _CardLoaderState();
+}
+
+class _CardLoaderState extends State<_CardLoader> {
+  Future<PostCard?>? _card;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _card ??= MediaScope.maybeOf(context)?.postCard(widget.url);
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<PostCard?>(
+    future: _card,
+    builder: (context, snap) => switch ((snap.connectionState, snap.data)) {
+      (_, final card?) => PostCardView(card: card, onOpen: widget.onOpen),
+      (ConnectionState.done, null) => widget.fallback?.call(widget.url) ?? const SizedBox.shrink(),
+      // Nothing until it's here, as for link previews.
+      _ => const SizedBox.shrink(),
+    },
+  );
+}
+
+/// One post's card, as Discord's embeds of them: who posted it, what they
+/// said, its pictures and videos played in place, and how it's doing.
+class PostCardView extends StatefulWidget {
+  const PostCardView({super.key, required this.card, required this.onOpen});
+
+  final PostCard card;
+  final ValueChanged<String> onOpen;
+
+  static const blueskyBlue = Color(0xFF1185FE);
+  static const mastodonPurple = Color(0xFF6364FF);
+  static const maxWidth = 520.0;
+
+  @override
+  State<PostCardView> createState() => _PostCardViewState();
+}
+
+class _PostCardViewState extends State<PostCardView> {
+  /// The text behind a content warning has been opened.
+  bool _textShown = false;
+
+  /// Sensitive pictures and videos have been asked for.
+  bool _mediaShown = false;
+
+  PostCard get card => widget.card;
+
+  void _open() => widget.onOpen(card.url);
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final edge = card.network == PostNetwork.bluesky ? PostCardView.blueskyBlue : PostCardView.mastodonPurple;
+    final warning = card.warning;
+    final showText = warning == null || _textShown;
+    final footer = [card.site, if (card.createdMs case final ms?) formatStamp(context, ms)].join(' · ');
+    return Container(
+      constraints: const BoxConstraints(maxWidth: PostCardView.maxWidth),
+      margin: const EdgeInsets.only(top: 6),
+      decoration: ShapeDecoration(color: c.sidebar, shape: context.shapes.control()),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 12, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                InkWell(
+                  onTap: _open,
+                  borderRadius: BorderRadius.circular(4),
+                  child: Row(
+                    children: [
+                      _WebAvatar(url: card.authorAvatar, name: card.authorName),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: card.authorName,
+                                style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
+                              ),
+                              TextSpan(
+                                text: '  ${card.authorHandle}',
+                                style: TextStyle(color: c.textMuted, fontSize: 13),
+                              ),
+                            ],
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (warning != null) ...[
+                  const SizedBox(height: 8),
+                  _WarningBar(
+                    warning: warning,
+                    shown: _textShown,
+                    onToggle: () => setState(() => _textShown = !_textShown),
+                  ),
+                ],
+                if (showText && card.text.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  SelectableText(card.text, style: TextStyle(color: c.text, fontSize: 14.5, height: 1.35)),
+                ],
+                if (showText && card.media.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  _Sensitive(
+                    hidden: card.sensitive && !_mediaShown,
+                    onShow: () => setState(() => _mediaShown = true),
+                    child: _PostMediaView(card: card, onOpenPost: _open),
+                  ),
+                ],
+                if (showText && card.quote != null) ...[const SizedBox(height: 8), _Quote(quote: card.quote!)],
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (card.replies case final n?) _Stat(icon: Icons.chat_bubble_outline_rounded, count: n),
+                    if (card.reposts case final n?) _Stat(icon: Icons.repeat_rounded, count: n),
+                    if (card.likes case final n?)
+                      _Stat(
+                        icon: card.network == PostNetwork.bluesky
+                            ? Icons.favorite_border_rounded
+                            : Icons.star_border_rounded,
+                        count: n,
+                      ),
+                    Text(footer, style: TextStyle(color: c.textMuted, fontSize: 12)),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          Positioned(left: 0, top: 0, bottom: 0, width: 4, child: ColoredBox(color: edge)),
+        ],
+      ),
+    );
+  }
+}
+
+/// 1234 → "1.2K", as the sites count them.
+String compactCount(int n) {
+  String short(double v, String unit) {
+    final text = v >= 100 ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
+    return '${text.endsWith('.0') ? text.substring(0, text.length - 2) : text}$unit';
+  }
+
+  if (n >= 1000000) return short(n / 1000000, 'M');
+  if (n >= 1000) return short(n / 1000, 'K');
+  return '$n';
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat({required this.icon, required this.count});
+
+  final IconData icon;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: c.textMuted),
+        const SizedBox(width: 4),
+        Text(compactCount(count), style: TextStyle(color: c.textMuted, fontSize: 12)),
+      ],
+    );
+  }
+}
+
+/// A profile picture from the web, or the name's first letter.
+class _WebAvatar extends StatefulWidget {
+  const _WebAvatar({required this.url, required this.name});
+
+  final String? url;
+  final String name;
+
+  @override
+  State<_WebAvatar> createState() => _WebAvatarState();
+}
+
+class _WebAvatarState extends State<_WebAvatar> {
+  Future<ImageProvider?>? _image;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final url = widget.url;
+    if (url != null) _image ??= MediaScope.maybeOf(context)?.network(url);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final letter = Container(
+      color: c.border,
+      alignment: Alignment.center,
+      child: Text(
+        widget.name.isEmpty ? '?' : widget.name.characters.first.toUpperCase(),
+        style: TextStyle(color: c.text, fontSize: 12, fontWeight: FontWeight.w600),
+      ),
+    );
+    return ClipOval(
+      child: SizedBox.square(
+        dimension: 24,
+        child: FutureBuilder<ImageProvider?>(
+          future: _image,
+          builder: (context, snap) => switch (snap.data) {
+            final image? => Image(image: image, fit: BoxFit.cover, errorBuilder: (_, _, _) => letter),
+            null => letter,
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _WarningBar extends StatelessWidget {
+  const _WarningBar({required this.warning, required this.shown, required this.onToggle});
+
+  final String warning;
+  final bool shown;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
+      decoration: ShapeDecoration(color: c.chat, shape: context.shapes.control()),
+      child: Row(
+        children: [
+          Icon(Icons.warning_amber_rounded, size: 16, color: c.textMuted),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              warning,
+              style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
+            ),
+          ),
+          TextButton(onPressed: onToggle, child: Text(shown ? 'Hide' : 'Show')),
+        ],
+      ),
+    );
+  }
+}
+
+/// Pictures and videos marked sensitive, covered until asked for: nothing
+/// under the cover is fetched or played before that.
+class _Sensitive extends StatelessWidget {
+  const _Sensitive({required this.hidden, required this.onShow, required this.child});
+
+  final bool hidden;
+  final VoidCallback onShow;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!hidden) return child;
+    final c = context.colors;
+    return Container(
+      height: 140,
+      constraints: const BoxConstraints(maxWidth: 480),
+      alignment: Alignment.center,
+      decoration: ShapeDecoration(color: c.chat, shape: context.shapes.surface(8)),
+      child: FilledButton.tonalIcon(
+        onPressed: onShow,
+        icon: const Icon(Icons.visibility_outlined, size: 18),
+        label: const Text('Sensitive media · Show'),
+      ),
+    );
+  }
+}
+
+/// A post's pictures in a grid, and its videos and sounds as players.
+class _PostMediaView extends StatelessWidget {
+  const _PostMediaView({required this.card, required this.onOpenPost});
+
+  final PostCard card;
+  final VoidCallback onOpenPost;
+
+  static const _maxTiles = 4;
+
+  @override
+  Widget build(BuildContext context) {
+    final images = [
+      for (final m in card.media)
+        if (m.kind == PostMediaKind.image) m,
+    ];
+    final players = [
+      for (final m in card.media)
+        if (m.kind != PostMediaKind.image) m,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (images.length == 1)
+          _Picture(media: images.single, size: fitSize(images.single.width, images.single.height, const Size(480, 360)))
+        else if (images.isNotEmpty)
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final width = constraints.maxWidth.clamp(0.0, 400.0);
+              final tile = (width - 4) / 2;
+              final shown = images.take(_maxTiles).toList();
+              final more = images.length - shown.length;
+              return Wrap(
+                spacing: 4,
+                runSpacing: 4,
+                children: [
+                  for (var i = 0; i < shown.length; i++)
+                    _Picture(
+                      media: shown[i],
+                      size: Size.square(tile),
+                      // The last tile says how many more there are; it opens the post.
+                      more: i == shown.length - 1 && more > 0 ? more : 0,
+                      onMore: onOpenPost,
+                    ),
+                ],
+              );
+            },
+          ),
+        for (final m in players)
+          switch (m.kind) {
+            PostMediaKind.audio => AudioAttachment(
+              key: ValueKey(m.url),
+              filename: m.alt ?? 'Audio',
+              link: m.url,
+              onOpenLink: onOpenPost,
+            ),
+            _ => VideoAttachment(
+              key: ValueKey(m.url),
+              filename: m.alt ?? (m.kind == PostMediaKind.gif ? 'GIF' : 'Video'),
+              link: m.url,
+              posterUrl: m.preview,
+              width: m.width,
+              height: m.height,
+              onOpenLink: onOpenPost,
+            ),
+          },
+      ],
+    );
+  }
+}
+
+class _Picture extends StatefulWidget {
+  const _Picture({required this.media, required this.size, this.more = 0, this.onMore});
+
+  final PostMedia media;
+  final Size size;
+  final int more;
+  final VoidCallback? onMore;
+
+  @override
+  State<_Picture> createState() => _PictureState();
+}
+
+class _PictureState extends State<_Picture> {
+  Future<ImageProvider?>? _image;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _image ??= MediaScope.maybeOf(context)?.network(widget.media.preview ?? widget.media.url);
+  }
+
+  void _view() {
+    final cache = MediaScope.maybeOf(context);
+    final full = widget.media.url;
+    showImageViewer(
+      context,
+      cache?.network(full) ?? Future.value(null),
+      filename: widget.media.alt ?? Uri.tryParse(full)?.pathSegments.lastOrNull ?? 'Picture',
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final more = widget.more;
+    return Tooltip(
+      message: widget.media.alt ?? '',
+      waitDuration: const Duration(milliseconds: 800),
+      child: GestureDetector(
+        onTap: more > 0 ? widget.onMore : _view,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: ShapeClip(
+            shape: context.shapes.surface(8),
+            child: SizedBox.fromSize(
+              size: widget.size,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ColoredBox(color: c.chat),
+                  FutureBuilder<ImageProvider?>(
+                    future: _image,
+                    builder: (context, snap) => switch (snap.data) {
+                      final image? => Image(image: image, fit: BoxFit.cover, gaplessPlayback: true),
+                      null => const SizedBox.shrink(),
+                    },
+                  ),
+                  if (more > 0)
+                    ColoredBox(
+                      color: Colors.black54,
+                      child: Center(
+                        child: Text(
+                          '+$more',
+                          style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Quote extends StatelessWidget {
+  const _Quote({required this.quote});
+
+  final QuotedPost quote;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+      decoration: ShapeDecoration(
+        color: c.chat,
+        shape: context.shapes.control().copyWith(side: BorderSide(color: c.border)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: quote.authorName,
+                  style: TextStyle(color: c.text, fontWeight: FontWeight.w600, fontSize: 13),
+                ),
+                TextSpan(
+                  text: '  ${quote.authorHandle}',
+                  style: TextStyle(color: c.textMuted, fontSize: 12),
+                ),
+              ],
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          if (quote.text.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              quote.text,
+              maxLines: 6,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: c.text, fontSize: 13.5),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}

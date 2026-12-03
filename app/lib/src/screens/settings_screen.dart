@@ -28,6 +28,8 @@ import '../quiet_hours.dart';
 import '../rust/api/spelling.dart';
 import '../timeline/code_cards.dart' show codeCardsEnabled, setCodeCardsEnabled;
 import '../timeline/linked_media.dart' show linkedMediaEnabled, setLinkedMediaEnabled;
+import '../timeline/post_cards.dart'
+    show blueskyPostsEnabled, fediversePostsEnabled, setBlueskyPostsEnabled, setFediversePostsEnabled;
 import '../gifs.dart';
 import '../spelling.dart';
 import '../theme.dart';
@@ -1322,6 +1324,32 @@ class _PrivacySectionState extends State<PrivacySection> {
             subtitle: detail(
               'Links straight to a video or audio file (.mp4, .webm, .mp3…) get a player in the message. '
               'Nothing is fetched until you press play; then the site sees your device\'s address.',
+            ),
+          ),
+        ),
+        ValueListenableBuilder(
+          valueListenable: blueskyPostsEnabled,
+          builder: (context, on, _) => SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: on,
+            onChanged: (on) => setBlueskyPostsEnabled(on),
+            title: title('Bluesky posts'),
+            subtitle: detail(
+              'Links to Bluesky posts show the post, its pictures and video. '
+              'Miscord asks Bluesky about each link itself, so it sees your device\'s address and the link.',
+            ),
+          ),
+        ),
+        ValueListenableBuilder(
+          valueListenable: fediversePostsEnabled,
+          builder: (context, on, _) => SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: on,
+            onChanged: (on) => setFediversePostsEnabled(on),
+            title: title('Mastodon and fediverse posts'),
+            subtitle: detail(
+              'Links to posts on Mastodon and servers like it show the post, its pictures and video. '
+              'Miscord asks the post\'s server about each link itself, so it sees your device\'s address and the link.',
             ),
           ),
         ),

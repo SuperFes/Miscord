@@ -10,7 +10,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'types.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `from_flags`, `from_warnings`, `to_flags`, `visible`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 /// A page of the account's website.
 enum AccountPage { account, sessions }
@@ -1125,6 +1125,145 @@ enum Permission {
   prioritySpeaker,
 }
 
+/// A card for a link to a Bluesky or fediverse post; see
+/// `miscord_core::social_posts`.
+class PostCard {
+  final String url;
+  final PostNetwork network;
+
+  /// "Bluesky", or the fediverse server's name.
+  final String site;
+  final String authorName;
+
+  /// `@handle`, or `@user@server` on the fediverse.
+  final String authorHandle;
+  final String? authorAvatar;
+  final String text;
+
+  /// A content warning the text sits behind.
+  final String? warning;
+
+  /// The pictures and videos are shown blurred until asked for.
+  final bool sensitive;
+  final BigInt? createdMs;
+  final List<PostMedia> media;
+  final QuotedPost? quote;
+  final int? replies;
+  final int? reposts;
+  final int? likes;
+
+  const PostCard({
+    required this.url,
+    required this.network,
+    required this.site,
+    required this.authorName,
+    required this.authorHandle,
+    this.authorAvatar,
+    required this.text,
+    this.warning,
+    required this.sensitive,
+    this.createdMs,
+    required this.media,
+    this.quote,
+    this.replies,
+    this.reposts,
+    this.likes,
+  });
+
+  @override
+  int get hashCode =>
+      url.hashCode ^
+      network.hashCode ^
+      site.hashCode ^
+      authorName.hashCode ^
+      authorHandle.hashCode ^
+      authorAvatar.hashCode ^
+      text.hashCode ^
+      warning.hashCode ^
+      sensitive.hashCode ^
+      createdMs.hashCode ^
+      media.hashCode ^
+      quote.hashCode ^
+      replies.hashCode ^
+      reposts.hashCode ^
+      likes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PostCard &&
+          runtimeType == other.runtimeType &&
+          url == other.url &&
+          network == other.network &&
+          site == other.site &&
+          authorName == other.authorName &&
+          authorHandle == other.authorHandle &&
+          authorAvatar == other.authorAvatar &&
+          text == other.text &&
+          warning == other.warning &&
+          sensitive == other.sensitive &&
+          createdMs == other.createdMs &&
+          media == other.media &&
+          quote == other.quote &&
+          replies == other.replies &&
+          reposts == other.reposts &&
+          likes == other.likes;
+}
+
+class PostMedia {
+  final PostMediaKind kind;
+
+  /// The whole thing: a picture, a video file or an HLS playlist.
+  final String url;
+
+  /// A smaller picture of it, to show before it's opened or played.
+  final String? preview;
+  final String? alt;
+  final int? width;
+  final int? height;
+
+  const PostMedia({
+    required this.kind,
+    required this.url,
+    this.preview,
+    this.alt,
+    this.width,
+    this.height,
+  });
+
+  @override
+  int get hashCode =>
+      kind.hashCode ^
+      url.hashCode ^
+      preview.hashCode ^
+      alt.hashCode ^
+      width.hashCode ^
+      height.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PostMedia &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          url == other.url &&
+          preview == other.preview &&
+          alt == other.alt &&
+          width == other.width &&
+          height == other.height;
+}
+
+enum PostMediaKind {
+  image,
+  video,
+
+  /// A short silent loop: Mastodon's GIFs, which are videos.
+  gif,
+  audio,
+}
+
+enum PostNetwork { bluesky, fediverse }
+
 /// What we may post in a room: whether at all, and how long to wait
 /// between messages.
 class Posting {
@@ -1323,6 +1462,31 @@ class PublicServer {
           members == other.members &&
           knock == other.knock &&
           via == other.via;
+}
+
+class QuotedPost {
+  final String authorName;
+  final String authorHandle;
+  final String text;
+
+  const QuotedPost({
+    required this.authorName,
+    required this.authorHandle,
+    required this.text,
+  });
+
+  @override
+  int get hashCode =>
+      authorName.hashCode ^ authorHandle.hashCode ^ text.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is QuotedPost &&
+          runtimeType == other.runtimeType &&
+          authorName == other.authorName &&
+          authorHandle == other.authorHandle &&
+          text == other.text;
 }
 
 /// An emoji we've used (or a custom emoji's `mxc://` URI), and how often.

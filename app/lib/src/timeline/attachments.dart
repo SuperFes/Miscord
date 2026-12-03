@@ -296,12 +296,7 @@ mixin _Playback<T extends StatefulWidget> on State<T> {
       error = null;
     });
     try {
-      final media = await NowPlaying.instance.open(
-        sourceJson: source,
-        filename: filename,
-        video: isVideo,
-        media: open,
-      );
+      final media = await NowPlaying.instance.open(sourceJson: source, filename: filename, video: isVideo, media: open);
       if (!mounted) return false;
       setState(() => _adopt(media));
       await media.player.play();
@@ -348,11 +343,15 @@ class VideoAttachment extends StatefulWidget {
     this.size,
     this.link,
     this.onOpenLink,
+    this.posterUrl,
   });
 
   final String filename;
   final String? sourceJson;
   final String? thumbnailJson;
+
+  /// A picture of a linked video from the web, shown until it plays.
+  final String? posterUrl;
 
   /// A link straight to the video, played from its site instead of an
   /// attachment; [onOpenLink] opens it in the browser.
@@ -374,10 +373,12 @@ class _VideoAttachmentState extends State<VideoAttachment> with _Playback {
   bool _hover = false;
 
   @override
-  String? get playbackSource => widget.sourceJson ?? switch (widget.link) {
-    final link? => linkSource(link),
-    null => null,
-  };
+  String? get playbackSource =>
+      widget.sourceJson ??
+      switch (widget.link) {
+        final link? => linkSource(link),
+        null => null,
+      };
 
   @override
   bool get isVideo => true;
@@ -393,7 +394,12 @@ class _VideoAttachmentState extends State<VideoAttachment> with _Playback {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final thumb = widget.thumbnailJson;
-    if (thumb != null) _poster ??= MediaScope.maybeOf(context)?.attachment(thumb, 800);
+    final posterUrl = widget.posterUrl;
+    if (thumb != null) {
+      _poster ??= MediaScope.maybeOf(context)?.attachment(thumb, 800);
+    } else if (posterUrl != null) {
+      _poster ??= MediaScope.maybeOf(context)?.network(posterUrl);
+    }
   }
 
   @override
@@ -605,10 +611,12 @@ class _AudioAttachmentState extends State<AudioAttachment> with _Playback {
   double? _dragging;
 
   @override
-  String? get playbackSource => widget.sourceJson ?? switch (widget.link) {
-    final link? => linkSource(link),
-    null => null,
-  };
+  String? get playbackSource =>
+      widget.sourceJson ??
+      switch (widget.link) {
+        final link? => linkSource(link),
+        null => null,
+      };
 
   @override
   void created(Player player) {

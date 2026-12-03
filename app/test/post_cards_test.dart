@@ -1,0 +1,135 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/media.dart';
+import 'package:miscord/src/rust/api/timeline_types.dart';
+import 'package:miscord/src/rust/api/types.dart';
+import 'package:miscord/src/theme.dart';
+import 'package:miscord/src/timeline/message_tile.dart';
+import 'package:miscord/src/timeline/post_cards.dart';
+
+import 'screenshots/fake_client.dart';
+
+EventEntry _message(String body) => EventEntry(
+  id: const ItemId.event(r'$posts'),
+  sender: '@me:x',
+  timestampMs: BigInt.zero,
+  isOwn: true,
+  editable: true,
+  canReply: true,
+  highlighted: false,
+  content: EntryContent.text(body: body, emote: false, notice: false, edited: false, emojiOnly: false),
+  reactions: const [],
+  sendState: const SendState.sent(),
+  readBy: const [],
+);
+
+void main() {
+  test('links to posts are told apart from other links', () {
+    for (final url in [
+      'https://bsky.app/profile/bsky.app/post/3n2opitysuc2j',
+      'https://bsky.app/profile/did:plc:z72i7hdynmk6r22z27h6tvur/post/3n2opitysuc2j',
+    ]) {
+      expect(postLinkNetwork(url), PostNetwork.bluesky, reason: url);
+    }
+    for (final url in [
+      'https://mastodon.social/@Mastodon/116929144390213579',
+      'https://mastodon.social/@someone@example.org/1234',
+      'https://example.org/users/a/statuses/99',
+      'https://pleroma.example/notice/AbC123',
+      'https://gts.example/@me/statuses/01HXYZ',
+    ]) {
+      expect(postLinkNetwork(url), PostNetwork.fediverse, reason: url);
+    }
+    for (final url in [
+      'https://bsky.app/profile/bsky.app',
+      'http://mastodon.social/@Mastodon/1',
+      'https://mastodon.social/@Mastodon',
+      'https://medium.com/@someone/a-story-1a2b3c',
+      'https://example.org/cat.mp4',
+    ]) {
+      expect(postLinkNetwork(url), isNull, reason: url);
+    }
+    expect(compactCount(49), '49');
+    expect(compactCount(1857), '1.9K');
+    expect(compactCount(12000), '12K');
+    expect(compactCount(2500000), '2.5M');
+  });
+
+  testWidgets('a post shows its author, text, quote and counts; a warning hides the text until shown', (tester) async {
+    final opened = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: MediaScope(
+            cache: MediaCache(FixtureMedia()),
+            child: SingleChildScrollView(
+              child: PostCards(
+                urls: const [
+                  'https://bsky.app/profile/kiki.example/post/3abc',
+                  'https://mastodon.example/@sage/1234',
+                  'https://mastodon.example/@gone/999',
+                ],
+                onOpen: opened.add,
+                fallback: (url) => Text('preview of $url'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byType(PostCardView), findsNWidgets(2));
+    expect(find.textContaining('@kiki.example'), findsOneWidget);
+    expect(find.textContaining('not really a cat person'), findsOneWidget);
+    expect(find.textContaining('Dogs are people too'), findsOneWidget);
+    expect(find.text('1.9K'), findsOneWidget);
+    expect(find.textContaining('Bluesky'), findsOneWidget);
+
+    // The fediverse post's text sits behind its warning.
+    expect(find.text('Film spoilers'), findsOneWidget);
+    expect(find.textContaining('The spoilers are behind here'), findsNothing);
+    await tester.tap(find.text('Show'));
+    await tester.pump();
+    expect(find.textContaining('The spoilers are behind here'), findsOneWidget);
+
+    // A post that can't be had falls back to the link's preview.
+    expect(find.text('preview of https://mastodon.example/@gone/999'), findsOneWidget);
+
+    // The author opens the post.
+    await tester.tap(find.textContaining('@kiki.example'));
+    expect(opened, ['https://bsky.app/profile/kiki.example/post/3abc']);
+  });
+
+  test('a message shows cards for its links to posts instead of previews, each network unless switched off', () {
+    final actions = MessageActions(
+      onReact: (_, _) {},
+      onReply: (_) {},
+      onEdit: (_) {},
+      onDelete: (_) {},
+      onNeedReply: (_) {},
+      roomName: (_) => null,
+      linkPreviews: true,
+    );
+    const bsky = 'https://bsky.app/profile/bsky.app/post/3n2opitysuc2j';
+    const toot = 'https://mastodon.social/@Mastodon/116929144390213579';
+    final event = _message('$bsky and $toot and https://example.org/about');
+    var shown = actions.previewsOf(event);
+    expect(shown.posts, [bsky, toot]);
+    expect(shown.urls, ['https://example.org/about']);
+
+    blueskyPostsEnabled.value = false;
+    addTearDown(() => blueskyPostsEnabled.value = true);
+    shown = actions.previewsOf(event);
+    expect(shown.posts, [toot]);
+    expect(shown.urls, [bsky, 'https://example.org/about']);
+
+    fediversePostsEnabled.value = false;
+    addTearDown(() => fediversePostsEnabled.value = true);
+    shown = actions.previewsOf(event);
+    expect(shown.posts, isEmpty);
+    expect(shown.urls, [bsky, toot, 'https://example.org/about']);
+  });
+}

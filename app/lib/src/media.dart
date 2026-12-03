@@ -33,6 +33,9 @@ abstract class MediaLoader {
 
   /// The card for a link to code; null for other links.
   Future<CodeCard?> codeCard(String url) async => null;
+
+  /// The card for a link to a Bluesky or fediverse post; null for other links.
+  Future<PostCard?> postCard(String url) async => null;
 }
 
 class ClientMediaLoader implements MediaLoader {
@@ -65,6 +68,9 @@ class ClientMediaLoader implements MediaLoader {
 
   @override
   Future<CodeCard?> codeCard(String url) => client.codeCard(url: url);
+
+  @override
+  Future<PostCard?> postCard(String url) => client.postCard(url: url);
 }
 
 /// Folder for attachments downloaded to play or open in another app. They
@@ -231,6 +237,21 @@ class MediaCache {
     });
     _codeCards[url] = future;
     if (_codeCards.length > _capacity) _codeCards.remove(_codeCards.keys.first);
+    return future;
+  }
+
+  final _postCards = <String, Future<PostCard?>>{};
+
+  /// A link's post card, asked for once per run, as code cards are.
+  Future<PostCard?> postCard(String url) {
+    final hit = _postCards.remove(url);
+    if (hit != null) return _postCards[url] = hit;
+    final future = loader.postCard(url).catchError((Object e) {
+      debugPrint('post card $url failed: $e');
+      return null;
+    });
+    _postCards[url] = future;
+    if (_postCards.length > _capacity) _postCards.remove(_postCards.keys.first);
     return future;
   }
 

@@ -510,6 +510,39 @@ final sampleThreads = [
 ];
 
 /// Nerd Haven's emoji, and a sticker pack.
+/// Cards for the links to posts in tests.
+final samplePostCards = <String, PostCard>{
+  'https://bsky.app/profile/kiki.example/post/3abc': PostCard(
+    url: 'https://bsky.app/profile/kiki.example/post/3abc',
+    network: PostNetwork.bluesky,
+    site: 'Bluesky',
+    authorName: 'Kiki',
+    authorHandle: '@kiki.example',
+    text: 'My face when someone says they\'re "not really a cat person."',
+    sensitive: false,
+    createdMs: BigInt.from(1795113216814),
+    media: const [],
+    quote: const QuotedPost(authorName: 'Hoagie', authorHandle: '@hoagie.example', text: 'Dogs are people too'),
+    replies: 49,
+    reposts: 112,
+    likes: 1857,
+  ),
+  'https://mastodon.example/@sage/1234': PostCard(
+    url: 'https://mastodon.example/@sage/1234',
+    network: PostNetwork.fediverse,
+    site: 'mastodon.example',
+    authorName: 'Sage',
+    authorHandle: '@sage@mastodon.example',
+    text: 'The spoilers are behind here',
+    warning: 'Film spoilers',
+    sensitive: true,
+    media: const [],
+    replies: 2,
+    reposts: 0,
+    likes: 5,
+  ),
+};
+
 /// Cards for the links to code in the sample messages.
 const sampleCodeCards = <String, CodeCard>{
   'https://github.com/matrix-org/matrix-spec-proposals/pull/2312': CodeCard(
@@ -2142,6 +2175,9 @@ class FixtureMedia implements MediaLoader {
 
   @override
   Future<CodeCard?> codeCard(String url) async => sampleCodeCards[url];
+
+  @override
+  Future<PostCard?> postCard(String url) async => samplePostCards[url];
 
   @override
   Future<StreamSource?> stream(String sourceJson) async => null;
