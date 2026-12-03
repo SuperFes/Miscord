@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -11,6 +12,7 @@ import 'package:miscord/src/rust/api/calls.dart';
 import 'package:miscord/src/rust/api/camera.dart';
 import 'package:miscord/src/rust/api/screen.dart';
 import 'package:miscord/src/theme.dart';
+import 'package:miscord/src/soundboard.dart';
 import 'package:miscord/src/voice.dart';
 import 'package:miscord/src/widgets/voice_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -22,6 +24,18 @@ class _FakeBackend implements VoiceBackend {
 
   @override
   Stream<List<RoomCall>> watchCalls() => calls.stream;
+
+  final clips = <(int, int)>[];
+
+  @override
+  bool playClip(Int16List samples, int rate) {
+    clips.add((samples.length, rate));
+    log.add('clip');
+    return true;
+  }
+
+  @override
+  void stopClips() => log.add('stop clips');
 
   final speakers = StreamController<List<RoomCall>>();
 
@@ -241,6 +255,42 @@ void main() {
     expect(voice.roomId, isNull);
     expect(voice.state, isNull);
     expect(backend.log.last, 'leave');
+  });
+
+  test('soundboard clips play while connected and heard, never muted or deafened', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final backend = _FakeBackend();
+    final voice = Voice(backend, ownId: '@me:x');
+    await pumpEventQueue();
+    expect(await voice.playClip(soundClips.first), isFalse, reason: 'not in a call');
+    voice.join('!a');
+    backend.states['!a']!.add(_connected('!a'));
+    await pumpEventQueue();
+    expect(voice.canPlayClips, isTrue);
+    expect(await voice.playClip(soundClips.first), isTrue);
+    expect(backend.clips.single.$2, 24000);
+    expect(backend.clips.single.$1, greaterThan(24000), reason: 'the whole clip, over a second of it');
+
+    voice.setMuted(true);
+    expect(await voice.playClip(soundClips.first), isFalse);
+    voice.setMuted(false);
+    voice.setDeafened(true);
+    expect(await voice.playClip(soundClips.first), isFalse);
+    expect(backend.clips, hasLength(1));
+    voice.stopClips();
+    expect(backend.log.last, 'stop clips');
+  });
+
+  test('every clip is a WAV Miscord can read, and nothing else is', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    for (final clip in soundClips) {
+      final sound = await loadClip(clip);
+      expect(sound, isNotNull, reason: clip.id);
+      expect(sound!.samples.length, greaterThan(sound.rate ~/ 2), reason: clip.id);
+    }
+    expect(soundClips.map((c) => c.id).toSet(), hasLength(soundClips.length));
+    expect(readWav(ByteData.sublistView(Uint8List.fromList('RIFF....WAVEjunk'.codeUnits))), isNull);
+    expect(readWav(ByteData(4)), isNull);
   });
 
   test('a failed join says why, and can be dismissed', () async {

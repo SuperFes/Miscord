@@ -104,6 +104,8 @@ flutter:
     - assets/licenses/
     # Each version's notes, for What's new; also the GitHub release's notes.
     - assets/notes/
+    # The soundboard's clips, made by ../scripts/soundboard.py.
+    - assets/soundboard/
     - assets/fonts/Inter-LICENSE.txt
 
   # Inter, SIL Open Font License (assets/fonts/Inter-LICENSE.txt).

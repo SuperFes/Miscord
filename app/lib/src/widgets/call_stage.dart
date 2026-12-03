@@ -418,6 +418,14 @@ class _Controls extends StatelessWidget {
             ),
           ),
           if (connected) ...[round(CameraButton(voice: voice)), round(ScreenButton(voice: voice))],
+          if (connected)
+            round(
+              IconButton(
+                tooltip: 'Soundboard',
+                onPressed: () => showSoundboard(context, voice),
+                icon: Icon(Icons.campaign_rounded, color: c.text),
+              ),
+            ),
           round(
             IconButton(
               tooltip: 'Call settings',

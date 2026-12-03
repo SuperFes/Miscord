@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge.dart' show AnyhowException;
@@ -9,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'call_platform.dart';
 import 'global_shortcut.dart';
+import 'soundboard.dart';
 import 'rust/api/calls.dart';
 import 'rust/api/camera.dart' as camera;
 import 'rust/api/camera.dart' show CameraDevice;
@@ -260,6 +262,11 @@ abstract interface class VoiceBackend {
 
   /// The desktop's ringtone on or off.
   void setRinging(bool ringing);
+
+  /// Plays a soundboard clip in the call we're in, to everyone and to us;
+  /// false when it couldn't be.
+  bool playClip(Int16List samples, int rate);
+  void stopClips();
 }
 
 class RustVoiceBackend implements VoiceBackend {
@@ -360,6 +367,12 @@ class RustVoiceBackend implements VoiceBackend {
 
   @override
   Future<void> leave() => client.leaveCall();
+
+  @override
+  bool playClip(Int16List samples, int rate) => client.playCallClip(samples: samples, rate: rate);
+
+  @override
+  void stopClips() => client.stopCallClips();
 
   @override
   void setMuted(bool muted) => client.setCallMuted(muted: muted);
@@ -486,6 +499,21 @@ class Voice extends ChangeNotifier {
 
   VoicePrefs get prefs => _prefs;
   bool get muted => _muted;
+
+  /// A soundboard clip can be played now: connected, and neither muted nor
+  /// deafened, as the others would hear it.
+  bool get canPlayClips => state?.phase == CallPhase.connected && !_muted && !_deafened;
+
+  /// Plays [clip] to everyone in the call, and to us; false when it can't be.
+  Future<bool> playClip(SoundClip clip) async {
+    if (!canPlayClips) return false;
+    final sound = await loadClip(clip);
+    if (sound == null || !canPlayClips) return false;
+    return _backend.playClip(sound.samples, sound.rate);
+  }
+
+  /// Stops our clips, for everyone.
+  void stopClips() => _backend.stopClips();
   bool get deafened => _deafened;
 
   Future<void> _load() async {

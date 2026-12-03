@@ -1268,6 +1268,9 @@ pub struct CallAudio {
     pub input: Arc<Mutex<crate::audio::InputSettings>>,
     /// The microphone's latest level, for the meter.
     pub level: tokio::sync::watch::Receiver<crate::audio::Level>,
+    /// Soundboard clips still to send, mixed in after the microphone's
+    /// filters so noise suppression leaves them be.
+    board: Arc<Mutex<std::collections::VecDeque<i16>>>,
     /// Why there's no microphone, such as Android's permission refused:
     /// the others are still heard.
     pub microphone_error: Option<String>,
@@ -1289,6 +1292,25 @@ impl Drop for CallAudio {
 
 #[cfg(voice)]
 impl CallAudio {
+    /// Plays a soundboard clip, `samples` of mono sound at `rate`, to
+    /// everyone in the call and to us. False when it can't be: muted, or
+    /// without a microphone to send it through.
+    pub fn play_clip(&self, samples: &[i16], rate: u32) -> bool {
+        if self.track.is_none() || self.input.lock().unwrap().muted {
+            return false;
+        }
+        let samples = crate::audio::resample(samples, rate);
+        crate::audio::overlay(&mut self.board.lock().unwrap(), &samples);
+        self.mixer.lock().unwrap().clip(&samples);
+        true
+    }
+
+    /// Stops the clips playing, for everyone.
+    pub fn stop_clips(&self) {
+        self.board.lock().unwrap().clear();
+        self.mixer.lock().unwrap().stop_clips();
+    }
+
     /// Mutes the microphone: silence goes out, and the others see it muted.
     pub fn set_muted(&self, muted: bool) {
         self.input.lock().unwrap().muted = muted;
@@ -1339,6 +1361,8 @@ impl CallAudio {
 
         // Out: the microphone first, so a call goes on without it.
         let (frames_tx, mut frames_rx) = tokio::sync::mpsc::unbounded_channel::<[i16; FRAME]>();
+        let board = Arc::new(Mutex::new(std::collections::VecDeque::new()));
+        let sending = board.clone();
         let processing = input_settings.clone();
         let mut processor = InputProcessor::new(settings);
         let cleaning = webrtc.clone();
@@ -1349,6 +1373,16 @@ impl CallAudio {
             let mut frame: [f32; FRAME] = std::array::from_fn(|i| f32::from(raw[i]));
             let level = processor.process(&mut frame);
             let _ = level_tx.send(level);
+            // Clips go out over what the filters left, and stop at a mute.
+            let mut clips = sending.lock().unwrap();
+            if processor.settings.muted {
+                clips.clear();
+            }
+            let take = clips.len().min(FRAME);
+            for (f, c) in frame.iter_mut().zip(clips.drain(..take)) {
+                *f = (*f + f32::from(c)).clamp(-32768.0, 32767.0);
+            }
+            drop(clips);
             let _ = frames_tx.send(std::array::from_fn(|i| frame[i] as i16));
         }) {
             Ok(microphone) => {
@@ -1472,6 +1506,7 @@ impl CallAudio {
             mixer,
             input: input_settings,
             level,
+            board,
             microphone_error,
             track,
             _microphone: microphone,

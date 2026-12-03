@@ -788,6 +788,33 @@ impl MiscordClient {
         }
     }
 
+    /// Plays a soundboard clip, mono `samples` at `rate`, to everyone in
+    /// the call and to us; false when it can't be (muted, deafened, no
+    /// microphone, or not in a call).
+    #[frb(sync)]
+    pub fn play_call_clip(&self, samples: Vec<i16>, rate: u32) -> bool {
+        let guard = ACTIVE.lock().unwrap();
+        let Some(active) = guard.as_ref() else { return false };
+        if active.muted || active.deafened {
+            return false;
+        }
+        #[cfg(voice)]
+        if let Some(audio) = &active.audio {
+            return audio.play_clip(&samples, rate);
+        }
+        let _ = (samples, rate);
+        false
+    }
+
+    /// Stops our soundboard clips, for everyone.
+    #[frb(sync)]
+    pub fn stop_call_clips(&self) {
+        #[cfg(voice)]
+        if let Some(audio) = ACTIVE.lock().unwrap().as_ref().and_then(|a| a.audio.as_ref()) {
+            audio.stop_clips();
+        }
+    }
+
     /// Deafens: nobody is heard, and our microphone is off too.
     #[frb(sync)]
     pub fn set_call_deafened(&self, deafened: bool) {

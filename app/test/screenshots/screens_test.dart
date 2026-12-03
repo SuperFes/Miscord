@@ -971,6 +971,28 @@ void main() {
     expect(find.text('Noise suppression'), findsOneWidget);
   });
 
+  testWidgets('desktop: the soundboard, from the call\'s controls', (tester) async {
+    final client = FakeClient()
+      ..calls = const [
+        RoomCall(roomId: '!hangout', userIds: ['@kai:example.org', '@lena:example.org', me]),
+      ];
+    await _render(
+      tester,
+      const Size(1440, 900),
+      'soundboard.png',
+      client: client,
+      capture: find.byType(MaterialApp),
+      then: (tester) async {
+        await tester.tap(find.text('Hacking Hangout'));
+        for (var i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 300));
+        }
+        await tester.tap(find.byTooltip('Soundboard').first);
+      },
+    );
+    expect(find.text('Sad trombone'), findsOneWidget);
+  });
+
   testWidgets('desktop: a message formatted in HTML', (tester) async {
     await _render(tester, const Size(1440, 900), 'formatted_message.png', client: _FormattedClient());
   });
@@ -1723,6 +1745,12 @@ class _BoundShortcut extends ChangeNotifier implements GlobalShortcut {
 class _NoVoice implements VoiceBackend {
   @override
   Stream<List<RoomCall>> watchCalls() => const Stream.empty();
+
+  @override
+  bool playClip(Int16List samples, int rate) => false;
+
+  @override
+  void stopClips() {}
 
   @override
   Future<List<CameraDevice>> cameras() async => const [CameraDevice(id: '/dev/video0', name: 'Integrated Camera')];

@@ -263,6 +263,40 @@ impl InputProcessor {
 /// One participant's sound waiting to be played.
 type Queue = VecDeque<i16>;
 
+/// The longest a queue of soundboard clips gets, in samples: a few played
+/// together, not a minute of them piled up.
+pub const MAX_CLIPS: usize = 10 * RATE as usize;
+
+/// Mixes `samples` into `queue` from its front, over what's there, and
+/// past its end.
+pub fn overlay(queue: &mut Queue, samples: &[i16]) {
+    for (queued, s) in queue.iter_mut().zip(samples) {
+        *queued = queued.saturating_add(*s);
+    }
+    let extra = samples.len().saturating_sub(queue.len());
+    queue.extend(&samples[samples.len() - extra..]);
+    queue.truncate(MAX_CLIPS);
+}
+
+/// Mono samples at `rate` turned into the call's [`RATE`], by drawing
+/// straight lines between them: plenty for short sound effects.
+pub fn resample(samples: &[i16], rate: u32) -> Vec<i16> {
+    if rate == RATE || samples.is_empty() || rate == 0 {
+        return samples.to_vec();
+    }
+    let step = rate as f64 / RATE as f64;
+    let len = ((samples.len() as f64) / step) as usize;
+    (0..len)
+        .map(|i| {
+            let at = i as f64 * step;
+            let j = at as usize;
+            let next = samples.get(j + 1).copied().unwrap_or(samples[j]);
+            let frac = at - j as f64;
+            (f64::from(samples[j]) * (1.0 - frac) + f64::from(next) * frac) as i16
+        })
+        .collect()
+}
+
 /// How loud one person is wanted, whichever of their devices they're on.
 #[derive(Debug, Clone, Copy)]
 struct Person {
@@ -459,6 +493,8 @@ pub struct Mixer {
     duck_hold: u32,
     /// Chimes still to play.
     cues: Queue,
+    /// Soundboard clips we played, still to hear ourselves.
+    clips: Queue,
     /// Chimes are played; off, [`Mixer::cue`] does nothing.
     pub sounds: bool,
     /// Output volume, 0 to 2.
@@ -478,6 +514,7 @@ impl Default for Mixer {
             duck: 1.0,
             duck_hold: 0,
             cues: Queue::new(),
+            clips: Queue::new(),
             sounds: true,
             volume: 1.0,
             deafened: false,
@@ -521,13 +558,19 @@ impl Mixer {
         if !self.sounds {
             return;
         }
-        let samples = cue.samples();
         // Over whatever chime is still playing, not after it.
-        for (queued, s) in self.cues.iter_mut().zip(&samples) {
-            *queued = queued.saturating_add(*s);
-        }
-        let extra = samples.len().saturating_sub(self.cues.len());
-        self.cues.extend(&samples[samples.len() - extra..]);
+        overlay(&mut self.cues, &cue.samples());
+    }
+
+    /// Plays a soundboard clip of ours, as the others hear it: at the
+    /// output volume, and not while deafened.
+    pub fn clip(&mut self, samples: &[i16]) {
+        overlay(&mut self.clips, samples);
+    }
+
+    /// Stops our clips playing.
+    pub fn stop_clips(&mut self) {
+        self.clips.clear();
     }
 
     /// A participant left: forgets what they had queued.
@@ -592,6 +635,10 @@ impl Mixer {
         for (c, s) in cues.iter_mut().zip(self.cues.drain(..take)) {
             *c = f32::from(s);
         }
+        let take = self.clips.len().min(FRAME);
+        for (i, s) in self.clips.drain(..take).enumerate() {
+            sum[i] += f32::from(s);
+        }
         let mut out = [0i16; FRAME];
         for ((o, s), c) in out.iter_mut().zip(sum).zip(cues) {
             // Chimes follow the output volume, deafened or not.
@@ -604,6 +651,37 @@ impl Mixer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn clips_are_resampled_to_the_call_and_overlaid() {
+        let up = resample(&[0, 1000, 2000], 24_000);
+        assert_eq!(up.len(), 6);
+        assert_eq!(&up[..4], &[0, 500, 1000, 1500]);
+        assert_eq!(resample(&[5, 6], RATE), [5, 6]);
+
+        let mut queue = Queue::from(vec![100, 100]);
+        overlay(&mut queue, &[1, 2, 3]);
+        assert_eq!(Vec::from(queue.clone()), [101, 102, 3], "over what's there, then past it");
+        overlay(&mut queue, &vec![1; MAX_CLIPS * 2]);
+        assert_eq!(queue.len(), MAX_CLIPS, "never more than ten seconds");
+    }
+
+    #[test]
+    fn our_clips_are_heard_at_the_output_volume_but_not_deafened() {
+        let mut mixer = Mixer {
+            volume: 0.5,
+            ..Default::default()
+        };
+        mixer.clip(&[2_000; FRAME]);
+        assert_eq!(mixer.mix()[0], 1_000);
+        mixer.deafened = true;
+        mixer.clip(&[2_000; FRAME]);
+        assert_eq!(mixer.mix()[0], 0);
+        mixer.deafened = false;
+        mixer.clip(&[2_000; FRAME * 3]);
+        mixer.stop_clips();
+        assert_eq!(mixer.mix()[0], 0);
+    }
 
     fn tone(hz: f32, amplitude: f32, frames: usize) -> Vec<[f32; FRAME]> {
         let mut phase = 0f32;

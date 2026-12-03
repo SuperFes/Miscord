@@ -557,6 +557,11 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
   - [ ] A soundboard for voice channels, and an entrance sound: a short
         clip of your own (from the soundboard) everyone hears as you join
         a voice channel, as Discord's; each listener can turn others' off
+    - [x] The soundboard: thirteen clips made for Miscord
+          (scripts/soundboard.py, CC0), played to everyone from the call's
+          controls or Call settings, mixed in after the microphone's
+          filters; not while muted or deafened
+    - [ ] Clips of your own, an entrance sound, and turning others' off
   - [ ] Upload size, message length and stream quality are the
         homeserver's limits, shown as such, never a paywall
 
@@ -807,13 +812,14 @@ Element Call's in the same rooms, encryption included.
       disconnect) with what went wrong said there; elsewhere on desktop,
       a pop-out in a corner (dragged aside) shows the call's screen or
       camera, or who's in it, with its controls and the way back
-  - [ ] Everything at hand in the call, as Discord's carets: a small
-        chevron beside the microphone opens the input and output device
-        and their volumes (with the live meter), one beside the camera
-        picks the camera; hovering a tile shows a speaker icon that opens
-        that person's volume (remembered between calls, as now) and a
-        screen tile's opens its sound's. Right-click keeps working, and
-        Settings → Voice & Video keeps the full set
+  - [x] Everything at hand in the call: one Call settings button (in the
+        call's controls and the voice panel; a panel on desktop, a sheet on
+        phones) with the input and output devices and their volumes, the
+        camera, noise suppression and the other filters, and everyone's
+        volume and muting; hovering a tile shows a speaker icon that opens
+        that person's volume, a screen tile's its sound's. Right-click and
+        long-press keep working, and Settings → Voice & Video keeps the full
+        set
   - [x] Pop the call out into a window of its own, as Discord's: Pop out
         in the call's controls and the corner pop-out, the call filling a
         window (its size remembered) while its channel says so with Show

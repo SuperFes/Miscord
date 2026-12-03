@@ -7,6 +7,7 @@ import '../profiles.dart';
 import '../rust/api/calls.dart';
 import '../rust/api/camera.dart';
 import '../screens/voice_settings.dart';
+import '../soundboard.dart';
 import '../theme.dart';
 import '../voice.dart';
 import 'avatar.dart';
@@ -148,6 +149,19 @@ class _CallSettingsPanelState extends State<CallSettingsPanel> {
                 style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: 16),
               ),
             ),
+            if (voice.state?.phase == CallPhase.connected)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(40)),
+                  onPressed: () {
+                    Navigator.pop(context);
+                    showSoundboard(context, voice);
+                  },
+                  icon: const Icon(Icons.campaign_rounded, size: 18),
+                  label: const Text('Soundboard'),
+                ),
+              ),
             heading('Microphone'),
             if (_pickDevices)
               DevicePicker(
@@ -304,6 +318,122 @@ class _PersonRow extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The soundboard: a clip to play to everyone in the call, from a panel
+/// above the controls on desktop or a sheet on a phone.
+Future<void> showSoundboard(BuildContext context, Voice voice) {
+  if (MediaQuery.sizeOf(context).width < 600) {
+    return showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: context.colors.elevated,
+      shape: context.shapes.corners(const BorderRadius.vertical(top: Radius.circular(16))),
+      builder: (route) => SafeArea(child: Soundboard(voice: voice)),
+    );
+  }
+  return showDialog<void>(
+    context: context,
+    barrierColor: Colors.transparent,
+    builder: (route) => Dialog(
+      alignment: Alignment.bottomCenter,
+      insetPadding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
+      backgroundColor: context.colors.elevated,
+      shape: context.shapes.surface(12).copyWith(side: BorderSide(color: context.colors.border)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: Soundboard(voice: voice),
+      ),
+    ),
+  );
+}
+
+/// Miscord's clips as buttons, each played to everyone in the call at a
+/// tap; while muted or deafened they wait, as the others wouldn't hear.
+class Soundboard extends StatelessWidget {
+  const Soundboard({super.key, required this.voice});
+
+  final Voice voice;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return ListenableBuilder(
+      listenable: voice,
+      builder: (context, _) {
+        final ready = voice.canPlayClips;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Soundboard',
+                      style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: 16),
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: ready ? voice.stopClips : null,
+                    icon: const Icon(Icons.stop_rounded, size: 18),
+                    label: const Text('Stop'),
+                  ),
+                ],
+              ),
+              Text(
+                ready
+                    ? 'Everyone in the call hears it.'
+                    : voice.deafened
+                    ? 'Undeafen to play sounds.'
+                    : voice.muted
+                    ? 'Unmute to play sounds: the others wouldn\'t hear them.'
+                    : 'Join a call to play sounds.',
+                style: TextStyle(color: c.textMuted, fontSize: 13),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final clip in soundClips)
+                    SizedBox(
+                      width: 88,
+                      height: 72,
+                      child: Material(
+                        color: c.panel,
+                        shape: context.shapes.control(10),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: ready ? () => voice.playClip(clip) : null,
+                          child: Opacity(
+                            opacity: ready ? 1 : 0.45,
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(clip.emoji, style: const TextStyle(fontSize: 24)),
+                                const SizedBox(height: 4),
+                                Text(
+                                  clip.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(color: c.text, fontSize: 12),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

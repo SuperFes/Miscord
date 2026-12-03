@@ -424,6 +424,11 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Our own pack, which may have no images yet. Its ID is `user`.
   Future<ImagePack> personalPack();
 
+  /// Plays a soundboard clip, mono `samples` at `rate`, to everyone in
+  /// the call and to us; false when it can't be (muted, deafened, no
+  /// microphone, or not in a call).
+  bool playCallClip({required List<int> samples, required int rate});
+
   /// The card for a link to a post: Bluesky, the fediverse, PeerTube,
   /// Streamable, and Reddit and Imgur with the user's key in `keys`.
   Future<PostCard?> postCard({required String url, required SiteKeys keys});
@@ -838,6 +843,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Start the background sync loop. Calling it again while running does nothing.
   Stream<SyncStatus> startSync();
+
+  /// Stops our soundboard clips, for everyone.
+  void stopCallClips();
 
   /// Where a player can stream an unencrypted attachment from, so a big
   /// video starts at once; none for encrypted ones.
