@@ -285,6 +285,31 @@ pub enum Recovery {
     Incomplete,
 }
 
+/// How the server wants to know it's you before an identity reset.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum IdentityResetAuth {
+    /// It didn't ask: the reset is done.
+    None,
+    /// The account's password.
+    Password,
+    /// Approval on the account's page, at `url`.
+    Browser { url: String },
+    /// A way Miscord can't offer; the account's own page can do it.
+    Unsupported,
+}
+
+impl From<miscord_core::session::IdentityResetAuth> for IdentityResetAuth {
+    fn from(auth: miscord_core::session::IdentityResetAuth) -> Self {
+        use miscord_core::session::IdentityResetAuth as Core;
+        match auth {
+            Core::None => Self::None,
+            Core::Password => Self::Password,
+            Core::Browser { url } => Self::Browser { url },
+            Core::Unsupported => Self::Unsupported,
+        }
+    }
+}
+
 /// Whether this session can read encrypted messages.
 #[derive(Debug, Clone, Copy)]
 pub struct Security {

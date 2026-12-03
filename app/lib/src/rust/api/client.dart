@@ -157,6 +157,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// account's keys can, so matching emoji with it verifies them.
   Future<bool> canVouch();
 
+  /// Gives up on a reset waiting to know it's you.
+  Future<void> cancelIdentityReset();
+
   /// The server's link, landing in one of its channels in Miscord; none
   /// when the server is invite-only.
   Future<String?> channelInviteLink({
@@ -262,6 +265,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Sets up secure backup; returns the recovery key to write down (the
   /// passphrase works too, when given).
   Future<String> enableRecovery({String? passphrase});
+
+  /// Finishes the reset with the password, or once it's approved in the
+  /// browser (waiting up to two minutes).
+  Future<void> finishIdentityReset({String? password});
 
   /// Makes someone an owner of a server; with `step_down`, we keep only
   /// what our roles give us.
@@ -817,6 +824,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// The DM with these people, created if needed (a group DM for several).
   /// Returns its room ID.
   Future<String> startDm({required List<String> userIds});
+
+  /// Starts again with a new identity, when every other session and the
+  /// recovery key are lost; says how the server wants to know it's you.
+  Future<IdentityResetAuth> startIdentityReset();
 
   /// Start the background sync loop. Calling it again while running does nothing.
   Stream<SyncStatus> startSync();

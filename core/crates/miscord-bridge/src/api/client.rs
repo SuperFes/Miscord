@@ -14,7 +14,7 @@ use tokio::task::JoinHandle;
 use futures_util::StreamExt;
 
 use crate::api::types::{
-    AuditEntry, Ban, ServerTemplate, ChannelOverride, ChannelOverrides, DownloadProgress, OverrideWarning, Posting, JoinRequest, StreamSource, OwnLinkPreviews,
+    AuditEntry, Ban, IdentityResetAuth, ServerTemplate, ChannelOverride, ChannelOverrides, DownloadProgress, OverrideWarning, Posting, JoinRequest, StreamSource, OwnLinkPreviews,
     AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, MutualServer, NameColor, LinkedRoom, NotifyDefaults, NotifyLevel, Permission,
     PresenceStatus, PrivacySettings, Profile, RecentEmoji, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerGuide, ServerLook, ServerProfile, ServerRoles, ServerTag, ServerTagState, SessionEvent, SuperReaction, WearableTag, SignOut,
     SyncStatus, UserCard, UserPresence, to_flags,
@@ -410,6 +410,27 @@ impl MiscordClient {
     pub async fn reset_recovery_key(&self, passphrase: Option<String>) -> anyhow::Result<String> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.reset_recovery_key(passphrase.as_deref()).await }).await?)
+    }
+
+    /// Starts again with a new identity, when every other session and the
+    /// recovery key are lost; says how the server wants to know it's you.
+    pub async fn start_identity_reset(&self) -> anyhow::Result<IdentityResetAuth> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.start_identity_reset().await }).await?.into())
+    }
+
+    /// Finishes the reset with the password, or once it's approved in the
+    /// browser (waiting up to two minutes).
+    pub async fn finish_identity_reset(&self, password: Option<String>) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        on_runtime(async move { session.finish_identity_reset(password.as_deref()).await }).await?;
+        Ok(())
+    }
+
+    /// Gives up on a reset waiting to know it's you.
+    pub async fn cancel_identity_reset(&self) {
+        let session = self.session.clone();
+        on_runtime(async move { session.cancel_identity_reset().await }).await;
     }
 
     /// Verify this session with the recovery key or passphrase.

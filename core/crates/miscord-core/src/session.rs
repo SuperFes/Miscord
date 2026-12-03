@@ -174,6 +174,20 @@ impl From<RecoveryState> for Recovery {
     }
 }
 
+/// How the server wants to know it's us before an identity reset.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum IdentityResetAuth {
+    /// It didn't ask: the reset is done.
+    None,
+    /// The account's password.
+    Password,
+    /// Approval on the account's page, at `url`, for browser sign-ins.
+    Browser { url: String },
+    /// A way Miscord can't offer (single sign-on through another site,
+    /// say); the reset can be finished from the account's own page.
+    Unsupported,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct Security {
     /// This session is verified by the account's cross-signing identity.
@@ -282,6 +296,8 @@ pub struct Session {
     /// When our status clears itself: 0 for never, [`STATUS_UNKNOWN`]
     /// until the profile has been looked at.
     status_expires: AtomicU64,
+    /// An identity reset waiting for the user to prove it's them.
+    identity_reset: Mutex<Option<Arc<matrix_sdk::encryption::recovery::IdentityResetHandle>>>,
     /// Server levels set here, until sync brings them back.
     written_server_levels: Mutex<std::collections::BTreeMap<String, NotifyLevel>>,
     /// Servers whose run-out timeouts are being lifted.
@@ -705,6 +721,7 @@ impl Session {
             presence_handler: AtomicBool::new(false),
             verification_handler: AtomicBool::new(false),
             status_expires: AtomicU64::new(STATUS_UNKNOWN),
+            identity_reset: Mutex::default(),
             written_server_levels: Mutex::default(),
             lifting: Mutex::default(),
             roles: Default::default(),
@@ -3602,6 +3619,68 @@ impl Session {
             None => reset,
         };
         reset.await.map_err(|e| Error::Recovery(e.to_string()))
+    }
+
+    /// Starts again with a new identity, for when every other session and
+    /// the recovery key are gone: the old backup and cross-signing keys are
+    /// dropped, so messages only they could open stay locked, and everyone
+    /// who'd verified us sees a new identity. The server usually wants to
+    /// know it's us first: then this says how, and
+    /// [`Self::finish_identity_reset`] carries on.
+    pub async fn start_identity_reset(&self) -> Result<IdentityResetAuth> {
+        use matrix_sdk::encryption::CrossSigningResetAuthType;
+        let recovery = self.client.encryption().recovery();
+        let handle = recovery.reset_identity().await.map_err(|e| Error::Recovery(e.to_string()))?;
+        let Some(handle) = handle else {
+            *self.identity_reset.lock().unwrap() = None;
+            return Ok(IdentityResetAuth::None);
+        };
+        let auth = match handle.auth_type() {
+            CrossSigningResetAuthType::OAuth(oauth) => {
+                IdentityResetAuth::Browser { url: oauth.approval_url.to_string() }
+            }
+            CrossSigningResetAuthType::Uiaa(uiaa) => {
+                let password = uiaa.auth_info().flows.iter().any(|flow| {
+                    flow.stages.iter().all(|stage| *stage == matrix_sdk::ruma::api::client::uiaa::AuthType::Password)
+                });
+                if password { IdentityResetAuth::Password } else { IdentityResetAuth::Unsupported }
+            }
+        };
+        *self.identity_reset.lock().unwrap() = Some(Arc::new(handle));
+        Ok(auth)
+    }
+
+    /// Finishes the reset [`Self::start_identity_reset`] began: with the
+    /// account's password, or once it's been approved in the browser (this
+    /// waits up to two minutes for that).
+    pub async fn finish_identity_reset(&self, password: Option<&str>) -> Result<()> {
+        use matrix_sdk::encryption::CrossSigningResetAuthType;
+        use matrix_sdk::ruma::api::client::uiaa::{MatrixUserIdentifier, UserIdentifier};
+        let handle = self.identity_reset.lock().unwrap().clone();
+        let handle = handle.ok_or_else(|| Error::Recovery("no reset under way".into()))?;
+        let auth = match (handle.auth_type(), password) {
+            (CrossSigningResetAuthType::OAuth(oauth), _) => oauth.as_auth_data(),
+            (CrossSigningResetAuthType::Uiaa(uiaa), Some(password)) => {
+                let user_id = self.client.user_id().ok_or(Error::NotLoggedIn)?;
+                uiaa.as_password_auth_data(
+                    UserIdentifier::Matrix(MatrixUserIdentifier::new(user_id.to_string())),
+                    password.to_owned(),
+                )
+            }
+            (CrossSigningResetAuthType::Uiaa(_), None) => return Err(Error::Recovery("the password is needed".into())),
+        };
+        handle.reset(auth).await.map_err(|e| Error::Recovery(e.to_string()))?;
+        self.identity_reset.lock().unwrap().take();
+        Ok(())
+    }
+
+    /// Gives up on a reset that was waiting to know it's us. The old
+    /// backup is already gone by then; setting up recovery makes a new one.
+    pub async fn cancel_identity_reset(&self) {
+        let handle = self.identity_reset.lock().unwrap().take();
+        if let Some(handle) = handle {
+            handle.cancel().await;
+        }
     }
 
     /// Sessions that signed in to our account since we last looked, not

@@ -942,7 +942,9 @@ Element Call's in the same rooms, encryption included.
 - [x] Set up recovery for accounts that don't have it (the banner and
       Settings → Secure backup), with an optional passphrase; a new
       recovery key when the old is lost
-  - [ ] Reset identity, for when every session and the key are lost
+  - [x] Reset identity, for when every session and the key are lost
+        ("Lost your recovery key and every other session?" under Verify:
+        the password or the account page's approval, then a new key)
 - [x] Sessions in Settings: this one and the others with name, last seen,
       IP and verified / not verified / no encryption, inactive after 90
       days; rename, sign out (password when the server asks, the account

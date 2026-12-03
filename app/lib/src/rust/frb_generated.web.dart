@@ -532,6 +532,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlatformInt64 dco_decode_i_64(dynamic raw);
 
   @protected
+  IdentityResetAuth dco_decode_identity_reset_auth(dynamic raw);
+
+  @protected
   ImagePack dco_decode_image_pack(dynamic raw);
 
   @protected
@@ -1624,6 +1627,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
+
+  @protected
+  IdentityResetAuth sse_decode_identity_reset_auth(
+    SseDeserializer deserializer,
+  );
 
   @protected
   ImagePack sse_decode_image_pack(SseDeserializer deserializer);
@@ -2926,6 +2934,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_identity_reset_auth(
+    IdentityResetAuth self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_image_pack(ImagePack self, SseSerializer serializer);

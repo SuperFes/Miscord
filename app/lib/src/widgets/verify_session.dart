@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
@@ -195,6 +196,23 @@ class _VerifyDialogState extends State<VerifyDialog> {
               ),
             ),
             if (_error != null) ...[const SizedBox(height: 12), Text(_error!, style: TextStyle(color: c.mention))],
+            const SizedBox(height: 8),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                onPressed: _busy
+                    ? null
+                    : () {
+                        final navigator = Navigator.of(context)..pop();
+                        showDialog<void>(
+                          context: navigator.context,
+                          barrierDismissible: false,
+                          builder: (_) => ResetIdentityDialog(client: widget.client),
+                        );
+                      },
+                child: const Text('Lost your recovery key and every other session?'),
+              ),
+            ),
           ],
         ),
       ),
@@ -222,12 +240,225 @@ class _VerifyDialogState extends State<VerifyDialog> {
   }
 }
 
+/// Where a reset of identity has got to.
+enum _ResetStep { warning, starting, password, browser, unsupported, finishing }
+
+/// Starts again with a new identity, when every other session and the
+/// recovery key are lost: warns what goes, asks the server's way of
+/// knowing it's you (the password, or approval on the account's page), then
+/// sets up a new recovery key.
+class ResetIdentityDialog extends StatefulWidget {
+  const ResetIdentityDialog({super.key, required this.client});
+
+  final MiscordClient client;
+
+  @override
+  State<ResetIdentityDialog> createState() => _ResetIdentityDialogState();
+}
+
+class _ResetIdentityDialogState extends State<ResetIdentityDialog> {
+  final _password = TextEditingController();
+  var _step = _ResetStep.warning;
+  String? _url;
+  String? _error;
+
+  /// The server has been asked: closing now has to say we gave up.
+  bool _started = false;
+
+  @override
+  void dispose() {
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _start() async {
+    setState(() {
+      _step = _ResetStep.starting;
+      _error = null;
+    });
+    try {
+      final auth = await widget.client.startIdentityReset();
+      _started = true;
+      if (!mounted) return;
+      switch (auth) {
+        case IdentityResetAuth_None():
+          _done();
+        case IdentityResetAuth_Password():
+          setState(() => _step = _ResetStep.password);
+        case IdentityResetAuth_Browser(:final url):
+          setState(() {
+            _url = url;
+            _step = _ResetStep.browser;
+          });
+        case IdentityResetAuth_Unsupported():
+          setState(() => _step = _ResetStep.unsupported);
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _step = _ResetStep.warning;
+          _error = '$e';
+        });
+      }
+    }
+  }
+
+  Future<void> _finish({String? password}) async {
+    final back = _step;
+    setState(() {
+      _step = _ResetStep.finishing;
+      _error = null;
+    });
+    try {
+      await widget.client.finishIdentityReset(password: password);
+      if (mounted) _done();
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _step = back;
+          _error = back == _ResetStep.password ? 'That password didn\'t work. ($e)' : '$e';
+        });
+      }
+    }
+  }
+
+  Future<void> _approve() async {
+    final url = _url;
+    if (url == null) return;
+    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    // Waits, asking now and then, until it's approved.
+    await _finish();
+  }
+
+  /// The new identity is in place: a new recovery key next.
+  void _done() {
+    final navigator = Navigator.of(context)..pop();
+    showDialog<void>(
+      context: navigator.context,
+      barrierDismissible: false,
+      builder: (_) => RecoveryDialog(client: widget.client, afterReset: true),
+    );
+  }
+
+  void _cancel() {
+    if (_started) widget.client.cancelIdentityReset();
+    Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final busy = _step == _ResetStep.starting || _step == _ResetStep.finishing;
+    Widget text(String s) => Text(s, style: TextStyle(color: c.textMuted, height: 1.4));
+    final body = switch (_step) {
+      _ResetStep.warning || _ResetStep.starting => [
+        text(
+          'Only do this if you have no other signed-in session and no recovery key or passphrase. '
+          'You\'ll get a new identity and a new recovery key:',
+        ),
+        const SizedBox(height: 10),
+        text(
+          '• Encrypted messages from before can\'t be read again, here or on new sessions.\n'
+          '• People who verified you will see your identity changed, and can verify you again.\n'
+          '• Your other sessions, if any turn up, will need verifying again.',
+        ),
+      ],
+      _ResetStep.password => [
+        text('Enter your account\'s password to confirm it\'s you.'),
+        const SizedBox(height: 16),
+        TextField(
+          controller: _password,
+          autofocus: true,
+          obscureText: true,
+          enableSuggestions: false,
+          autocorrect: false,
+          onSubmitted: (p) => p.isEmpty ? null : _finish(password: p),
+          decoration: const InputDecoration(labelText: 'Password'),
+        ),
+      ],
+      _ResetStep.browser => [
+        text(
+          'Your homeserver wants you to approve this on your account\'s page. Open it, approve the reset, '
+          'and come back: Miscord carries on by itself.',
+        ),
+      ],
+      _ResetStep.unsupported => [
+        text(
+          'Your homeserver confirms it\'s you in a way Miscord can\'t offer here. Your old backup is gone '
+          'already; reset your identity from another Matrix app, then verify this session with its new '
+          'recovery key.',
+        ),
+      ],
+      _ResetStep.finishing => [
+        text(_url != null ? 'Waiting for you to approve it on your account\'s page…' : 'Making your new identity…'),
+        const SizedBox(height: 16),
+        const Center(child: SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2))),
+      ],
+    };
+    return AlertDialog(
+      backgroundColor: c.sidebar,
+      title: const Text('Reset your identity'),
+      content: SizedBox(
+        width: 460,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ...body,
+            if (_error case final error?) ...[
+              const SizedBox(height: 12),
+              Text(error, style: TextStyle(color: c.mention)),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: _step == _ResetStep.starting ? null : _cancel, child: const Text('Cancel')),
+        switch (_step) {
+          _ResetStep.warning || _ResetStep.starting => FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: c.mention,
+              foregroundColor: Colors.white,
+              minimumSize: const Size(110, 40),
+            ),
+            onPressed: busy ? null : _start,
+            child: busy
+                ? const SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  )
+                : const Text('Reset'),
+          ),
+          _ResetStep.password => ListenableBuilder(
+            listenable: _password,
+            builder: (context, _) => FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size(110, 40)),
+              onPressed: _password.text.isEmpty ? null : () => _finish(password: _password.text),
+              child: const Text('Confirm'),
+            ),
+          ),
+          _ResetStep.browser => FilledButton.icon(
+            style: FilledButton.styleFrom(minimumSize: const Size(110, 40)),
+            onPressed: _approve,
+            icon: const Icon(Icons.open_in_new_rounded, size: 18),
+            label: const Text('Open account page'),
+          ),
+          _ResetStep.unsupported || _ResetStep.finishing => const SizedBox.shrink(),
+        },
+      ],
+    );
+  }
+}
+
 /// Sets up secure backup, or makes a new recovery key, and shows the key
 /// once to write down.
 class RecoveryDialog extends StatefulWidget {
-  const RecoveryDialog({super.key, required this.client, this.replacing = false});
+  const RecoveryDialog({super.key, required this.client, this.replacing = false, this.afterReset = false});
 
   final MiscordClient client;
+
+  /// The identity was just reset: this sets up its new backup.
+  final bool afterReset;
 
   /// The account has backup already: a new key replaces the old.
   final bool replacing;
@@ -278,6 +509,8 @@ class _RecoveryDialogState extends State<RecoveryDialog> {
             ? 'Save your recovery key'
             : widget.replacing
             ? 'Make a new recovery key'
+            : widget.afterReset
+            ? 'Your identity is new: set up backup'
             : 'Set up secure backup',
       ),
       content: SizedBox(

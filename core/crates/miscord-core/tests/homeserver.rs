@@ -4330,6 +4330,53 @@ async fn setting_up_recovery_lets_a_new_session_in() {
     until(third, |s| s.verified, "the passphrase lets it in").await;
 }
 
+/// With every session and the recovery key lost, a new session starts a
+/// new identity: the password proves it's us, it's verified at once, and a
+/// new recovery key lets the next session in where the old one can't.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_lost_identity_can_be_reset() {
+    use futures_util::StreamExt;
+    use miscord_core::session::{IdentityResetAuth, Recovery, Security};
+
+    let hs = homeserver_or_skip!();
+    let user = register(&hs, "amnesiac").await;
+    let name = localpart(&user);
+    let until = |session: Arc<Session>, f: fn(&Security) -> bool, what: &'static str| async move {
+        tokio::time::timeout(WAIT, async {
+            let mut security = Box::pin(session.security());
+            while let Some(s) = security.next().await {
+                if f(&s) {
+                    return;
+                }
+            }
+        })
+        .await
+        .unwrap_or_else(|_| panic!("{what}"));
+    };
+    let first = start(&hs, &name, &scratch_dir(), false).await;
+    until(first.clone(), |s| s.verified, "the first session sets up the identity").await;
+    let old_key = first.enable_recovery(None).await.unwrap();
+    until(first.clone(), |s| s.recovery == Recovery::Enabled, "backup on").await;
+    drop(first);
+
+    // The first session and its key are lost.
+    let second = start(&hs, &name, &scratch_dir(), false).await;
+    until(second.clone(), |s| !s.verified && s.recovery == Recovery::Incomplete, "locked out").await;
+    assert!(second.finish_identity_reset(Some(PASSWORD)).await.is_err(), "nothing to finish yet");
+    assert_eq!(second.start_identity_reset().await.unwrap(), IdentityResetAuth::Password);
+    assert!(second.finish_identity_reset(Some("wrong")).await.is_err(), "the wrong password");
+    second.finish_identity_reset(Some(PASSWORD)).await.unwrap();
+    until(second.clone(), |s| s.verified, "the new identity vouches for this session").await;
+    let new_key = second.enable_recovery(None).await.unwrap();
+    until(second.clone(), |s| s.recovery == Recovery::Enabled, "a new backup").await;
+
+    let third = start(&hs, &name, &scratch_dir(), false).await;
+    until(third.clone(), |s| s.recovery == Recovery::Incomplete, "a new session, locked out").await;
+    assert!(third.recover(&old_key).await.is_err(), "the old key belongs to the old identity");
+    third.recover(&new_key).await.unwrap();
+    until(third, |s| s.verified, "the new key lets it in").await;
+}
+
 /// A sign-in to our account is announced, until dismissed; sessions from
 /// before Miscord first looked aren't.
 #[tokio::test(flavor = "multi_thread")]

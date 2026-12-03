@@ -13,6 +13,342 @@ part of 'types.dart';
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
+mixin _$IdentityResetAuth {
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is IdentityResetAuth);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'IdentityResetAuth()';
+}
+
+
+}
+
+/// @nodoc
+class $IdentityResetAuthCopyWith<$Res>  {
+$IdentityResetAuthCopyWith(IdentityResetAuth _, $Res Function(IdentityResetAuth) __);
+}
+
+
+/// Adds pattern-matching-related methods to [IdentityResetAuth].
+extension IdentityResetAuthPatterns on IdentityResetAuth {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( IdentityResetAuth_None value)?  none,TResult Function( IdentityResetAuth_Password value)?  password,TResult Function( IdentityResetAuth_Browser value)?  browser,TResult Function( IdentityResetAuth_Unsupported value)?  unsupported,required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case IdentityResetAuth_None() when none != null:
+return none(_that);case IdentityResetAuth_Password() when password != null:
+return password(_that);case IdentityResetAuth_Browser() when browser != null:
+return browser(_that);case IdentityResetAuth_Unsupported() when unsupported != null:
+return unsupported(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( IdentityResetAuth_None value)  none,required TResult Function( IdentityResetAuth_Password value)  password,required TResult Function( IdentityResetAuth_Browser value)  browser,required TResult Function( IdentityResetAuth_Unsupported value)  unsupported,}){
+final _that = this;
+switch (_that) {
+case IdentityResetAuth_None():
+return none(_that);case IdentityResetAuth_Password():
+return password(_that);case IdentityResetAuth_Browser():
+return browser(_that);case IdentityResetAuth_Unsupported():
+return unsupported(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( IdentityResetAuth_None value)?  none,TResult? Function( IdentityResetAuth_Password value)?  password,TResult? Function( IdentityResetAuth_Browser value)?  browser,TResult? Function( IdentityResetAuth_Unsupported value)?  unsupported,}){
+final _that = this;
+switch (_that) {
+case IdentityResetAuth_None() when none != null:
+return none(_that);case IdentityResetAuth_Password() when password != null:
+return password(_that);case IdentityResetAuth_Browser() when browser != null:
+return browser(_that);case IdentityResetAuth_Unsupported() when unsupported != null:
+return unsupported(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  none,TResult Function()?  password,TResult Function( String url)?  browser,TResult Function()?  unsupported,required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case IdentityResetAuth_None() when none != null:
+return none();case IdentityResetAuth_Password() when password != null:
+return password();case IdentityResetAuth_Browser() when browser != null:
+return browser(_that.url);case IdentityResetAuth_Unsupported() when unsupported != null:
+return unsupported();case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  none,required TResult Function()  password,required TResult Function( String url)  browser,required TResult Function()  unsupported,}) {final _that = this;
+switch (_that) {
+case IdentityResetAuth_None():
+return none();case IdentityResetAuth_Password():
+return password();case IdentityResetAuth_Browser():
+return browser(_that.url);case IdentityResetAuth_Unsupported():
+return unsupported();}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  none,TResult? Function()?  password,TResult? Function( String url)?  browser,TResult? Function()?  unsupported,}) {final _that = this;
+switch (_that) {
+case IdentityResetAuth_None() when none != null:
+return none();case IdentityResetAuth_Password() when password != null:
+return password();case IdentityResetAuth_Browser() when browser != null:
+return browser(_that.url);case IdentityResetAuth_Unsupported() when unsupported != null:
+return unsupported();case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class IdentityResetAuth_None extends IdentityResetAuth {
+  const IdentityResetAuth_None(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is IdentityResetAuth_None);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'IdentityResetAuth.none()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class IdentityResetAuth_Password extends IdentityResetAuth {
+  const IdentityResetAuth_Password(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is IdentityResetAuth_Password);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'IdentityResetAuth.password()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class IdentityResetAuth_Browser extends IdentityResetAuth {
+  const IdentityResetAuth_Browser({required this.url}): super._();
+  
+
+ final  String url;
+
+/// Create a copy of IdentityResetAuth
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$IdentityResetAuth_BrowserCopyWith<IdentityResetAuth_Browser> get copyWith => _$IdentityResetAuth_BrowserCopyWithImpl<IdentityResetAuth_Browser>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is IdentityResetAuth_Browser&&(identical(other.url, url) || other.url == url));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,url);
+}
+
+@override
+String toString() {
+    return 'IdentityResetAuth.browser(url: $url)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $IdentityResetAuth_BrowserCopyWith<$Res> implements $IdentityResetAuthCopyWith<$Res> {
+  factory $IdentityResetAuth_BrowserCopyWith(IdentityResetAuth_Browser value, $Res Function(IdentityResetAuth_Browser) _then) = _$IdentityResetAuth_BrowserCopyWithImpl;
+@useResult
+$Res call({
+ String url
+});
+
+
+
+
+}
+/// @nodoc
+class _$IdentityResetAuth_BrowserCopyWithImpl<$Res>
+    implements $IdentityResetAuth_BrowserCopyWith<$Res> {
+  _$IdentityResetAuth_BrowserCopyWithImpl(this._self, this._then);
+
+  final IdentityResetAuth_Browser _self;
+  final $Res Function(IdentityResetAuth_Browser) _then;
+
+/// Create a copy of IdentityResetAuth
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? url = null,}) {
+  return _then(IdentityResetAuth_Browser(
+url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class IdentityResetAuth_Unsupported extends IdentityResetAuth {
+  const IdentityResetAuth_Unsupported(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is IdentityResetAuth_Unsupported);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'IdentityResetAuth.unsupported()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
 mixin _$ProfileEdit {
 
  Object? get field0;
