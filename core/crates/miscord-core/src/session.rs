@@ -4,7 +4,7 @@
 //! the session as JSON for the caller to keep in the platform keychain, and
 //! the caller supplies the passphrase that encrypts the local sqlite store.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -920,6 +920,44 @@ impl Session {
         crate::calls::decline(&self.joined_room(room_id)?, &self.rings).await
     }
 
+    /// Says no to the ring `event_id` in `room_id`, which this process may
+    /// never have seen (a notification's Decline while Miscord was closed).
+    pub async fn decline_ring(&self, room_id: &str, event_id: &str) -> Result<()> {
+        crate::calls::decline_ring(&self.joined_room(room_id)?, &self.rings, event_id).await
+    }
+
+    /// Rings us again for `ring`, which a notification brought while
+    /// Miscord was closed, until it ends or the call does.
+    pub fn restore_ring(&self, ring: crate::calls::Ring) {
+        let Ok(id) = matrix_sdk::ruma::OwnedRoomId::try_from(ring.room_id.as_str()) else { return };
+        let Some(room) = self.client.get_room(&id) else { return };
+        let people = crate::calls::participants(&room);
+        let me = self.client.user_id().map(|u| u.to_string());
+        if people.is_empty() || me.is_some_and(|me| people.contains(&me)) {
+            return;
+        }
+        self.rings.ring(ring);
+    }
+
+    /// The calls ringing us now that someone's still in, as a background
+    /// check found them.
+    pub fn ringing(&self) -> Vec<crate::calls::Ring> {
+        let me = self.client.user_id().map(|u| u.to_string());
+        self.rings
+            .subscribe()
+            .borrow()
+            .values()
+            .filter(|ring| {
+                let Ok(id) = matrix_sdk::ruma::OwnedRoomId::try_from(ring.room_id.as_str()) else { return false };
+                self.client.get_room(&id).is_some_and(|room| {
+                    let people = crate::calls::participants(&room);
+                    !people.is_empty() && !me.as_ref().is_some_and(|me| people.contains(me))
+                })
+            })
+            .cloned()
+            .collect()
+    }
+
     pub fn super_reactions(&self) -> broadcast::Receiver<crate::super_reactions::SuperReaction> {
         self.super_reactions.subscribe()
     }
@@ -991,6 +1029,8 @@ impl Session {
             let sliding = self.sliding_service().await?;
             self.presence.quiet(&self.client).await;
             self.register_notification_handler().await;
+            // A call ringing us, which the push may have been for.
+            let catching = crate::calls::catch_rings(&self.client, self.rings.clone());
             self.notify.live.store(true, Ordering::SeqCst);
             let synced = match &sliding {
                 Some(service) => {
@@ -1041,14 +1081,18 @@ impl Session {
                 }
             };
             self.notify.live.store(false, Ordering::SeqCst);
+            self.client.remove_event_handler(catching);
             match synced {
                 Ok(result) => result?,
                 Err(_) => warn!("background sync timed out"),
             }
         }
         let pending: Vec<_> = self.notify.pending.lock().unwrap().drain(..).collect();
+        // A ringing call rings rather than saying it started.
+        let ringing: HashSet<String> = self.ringing().into_iter().map(|r| r.room_id).collect();
         Ok(pending
             .into_iter()
+            .filter(|n| !(ringing.contains(&n.room_id) && n.body == crate::notifications::STARTED_A_CALL))
             .filter(|n| {
                 let Ok(id) = matrix_sdk::ruma::OwnedRoomId::try_from(n.room_id.as_str()) else { return false };
                 self.client.get_room(&id).is_some_and(|room| {

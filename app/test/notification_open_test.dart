@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/clock.dart';
 import 'package:miscord/src/notifications.dart';
+import 'package:miscord/src/rust/api/calls.dart';
 import 'package:miscord/src/rust/api/timeline_types.dart';
 import 'package:miscord/src/rust/api/timeline.dart';
 import 'package:miscord/src/rust/api/types.dart';
@@ -15,9 +16,12 @@ import 'package:miscord/src/timeline/threads.dart';
 import 'screenshots/fake_client.dart';
 
 class _Notifier implements Notifier {
-  _Notifier(this.launch);
+  _Notifier(this.launch, {this.ring, this.rings = const []});
 
   final NotificationTarget? launch;
+  final RingResponse? ring;
+  final List<IncomingCall> rings;
+  final stopped = <String>[];
 
   @override
   Future<void> show(MessageNotification n, RoomPlace place, {Uint8List? avatar}) async {}
@@ -30,6 +34,15 @@ class _Notifier implements Notifier {
 
   @override
   Future<void> clear(String roomId) async {}
+
+  @override
+  Future<List<IncomingCall>> ringing() async => rings;
+
+  @override
+  Future<RingResponse?> launchRing() async => ring;
+
+  @override
+  Future<void> stopRinging(String roomId) async => stopped.add(roomId);
 }
 
 MessageNotification _n({String? event, String? thread}) => MessageNotification(
@@ -73,6 +86,7 @@ Future<ValueChanged<NotificationTarget>> _home(
   NotificationTarget? launch,
   FakeClient? client,
   void Function(ValueChanged<NotificationTarget>? markRead)? markRead,
+  _Notifier? notifier,
 }) async {
   tester.view.physicalSize = const Size(1440, 900);
   tester.view.devicePixelRatio = 1;
@@ -86,10 +100,10 @@ Future<ValueChanged<NotificationTarget>> _home(
         media: FixtureMedia(),
         onSessionChanged: () {},
         onLogout: () {},
-        notifications: ({required onOpen, onMarkRead, onReply}) async {
+        notifications: ({required onOpen, onMarkRead, onReply, onRing}) async {
           open = onOpen;
           markRead?.call(onMarkRead);
-          return _Notifier(launch);
+          return notifier ?? _Notifier(launch);
         },
       ),
     ),
@@ -134,6 +148,46 @@ void main() {
     expect(decodeTarget(encodeTarget(_n(event: r'$e'))), (room: '!miscord', event: r'$e', thread: null));
     expect(decodeTarget('!old'), (room: '!old', event: null, thread: null), reason: 'from before threads');
     expect(decodeTarget(''), isNull);
+  });
+
+  test('a ring\'s payload carries its room, event, caller and end, and is no message\'s', () {
+    const call = IncomingCall(roomId: '!dm1', caller: '@kai:example.org', eventId: r'$ring', untilMs: 1234);
+    expect(decodeRing(encodeRing(call)), call);
+    const old = IncomingCall(roomId: '!dm1', caller: '@kai:example.org', untilMs: 1234);
+    expect(decodeRing(encodeRing(old)), old, reason: 'the older form has no event');
+    expect(decodeTarget(encodeRing(call)), isNull);
+    expect(decodeRing(encodeTarget(_n())), isNull);
+    expect(ringNotificationId('!dm1'), isNot(notificationId('!dm1')));
+  });
+
+  const ring = IncomingCall(roomId: '!dm1', caller: '@kai:example.org', eventId: r'$ring', untilMs: 1234);
+
+  testWidgets('a ring that launched the app rings on in it, in its DM', (tester) async {
+    final client = FakeClient();
+    final notifier = _Notifier(null, ring: (call: ring, action: RingAction.open), rings: const [ring]);
+    await _home(tester, client: client, notifier: notifier);
+    expect(client.restoredRings, [ring]);
+    expect(notifier.stopped, contains('!dm1'));
+    expect(tester.widget<RoomView>(find.byType(RoomView)).roomId, '!dm1');
+  });
+
+  testWidgets('a ring\'s Decline tells the caller', (tester) async {
+    final client = FakeClient();
+    await _home(
+      tester,
+      client: client,
+      notifier: _Notifier(null, ring: (call: ring, action: RingAction.decline)),
+    );
+    expect(client.declinedRings, [('!dm1', r'$ring')]);
+    expect(client.restoredRings, isEmpty);
+  });
+
+  testWidgets('rings put up while closed ring on once Miscord opens', (tester) async {
+    final client = FakeClient();
+    final notifier = _Notifier(null, rings: const [ring]);
+    await _home(tester, client: client, notifier: notifier);
+    expect(client.restoredRings, [ring]);
+    expect(notifier.stopped, ['!dm1']);
   });
 
   testWidgets('a thread reply\'s notification opens the thread', (tester) async {

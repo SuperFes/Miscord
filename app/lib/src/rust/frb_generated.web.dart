@@ -331,6 +331,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AuditEntry dco_decode_audit_entry(dynamic raw);
 
   @protected
+  BackgroundFound dco_decode_background_found(dynamic raw);
+
+  @protected
   Ban dco_decode_ban(dynamic raw);
 
   @protected
@@ -362,6 +365,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int dco_decode_box_autoadd_i_32(dynamic raw);
+
+  @protected
+  IncomingCall dco_decode_box_autoadd_incoming_call(dynamic raw);
 
   @protected
   ItemId dco_decode_box_autoadd_item_id(dynamic raw);
@@ -1413,6 +1419,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AuditEntry sse_decode_audit_entry(SseDeserializer deserializer);
 
   @protected
+  BackgroundFound sse_decode_background_found(SseDeserializer deserializer);
+
+  @protected
   Ban sse_decode_ban(SseDeserializer deserializer);
 
   @protected
@@ -1446,6 +1455,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int sse_decode_box_autoadd_i_32(SseDeserializer deserializer);
+
+  @protected
+  IncomingCall sse_decode_box_autoadd_incoming_call(
+    SseDeserializer deserializer,
+  );
 
   @protected
   ItemId sse_decode_box_autoadd_item_id(SseDeserializer deserializer);
@@ -2650,6 +2664,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_audit_entry(AuditEntry self, SseSerializer serializer);
 
   @protected
+  void sse_encode_background_found(
+    BackgroundFound self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_ban(Ban self, SseSerializer serializer);
 
   @protected
@@ -2694,6 +2714,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_i_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_incoming_call(
+    IncomingCall self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_box_autoadd_item_id(ItemId self, SseSerializer serializer);

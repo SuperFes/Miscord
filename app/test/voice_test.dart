@@ -529,7 +529,7 @@ void main() {
   test('a call ringing us rings until declined, answered, or over, but not over a call', () async {
     final backend = _FakeBackend();
     final voice = Voice(backend, ownId: '@me:x');
-    const ring = IncomingCall(roomId: '!dm', caller: '@kai:x');
+    const ring = IncomingCall(roomId: '!dm', caller: '@kai:x', untilMs: 0);
     backend.rings.add(const [ring]);
     await pumpEventQueue();
     expect(voice.rings, [ring]);
@@ -547,7 +547,7 @@ void main() {
     expect(backend.log.where((l) => l.startsWith('ringing')).last, 'ringing false');
 
     // In a call, another rings quietly: the card, no ringtone.
-    backend.rings.add(const [ring, IncomingCall(roomId: '!other', caller: '@lena:x')]);
+    backend.rings.add(const [ring, IncomingCall(roomId: '!other', caller: '@lena:x', untilMs: 0)]);
     await pumpEventQueue();
     expect(voice.rings.map((r) => r.roomId), ['!other']);
     expect(backend.log.where((l) => l.startsWith('ringing')).last, 'ringing false');
@@ -562,7 +562,7 @@ void main() {
     final backend = _FakeBackend();
     final platform = _FakePlatform();
     final voice = Voice(backend, ownId: '@me:x', platform: platform);
-    backend.rings.add(const [IncomingCall(roomId: '!dm', caller: '@kai:x')]);
+    backend.rings.add(const [IncomingCall(roomId: '!dm', caller: '@kai:x', untilMs: 0)]);
     await pumpEventQueue();
     expect(platform.log, ['ring true']);
     voice.dispose();

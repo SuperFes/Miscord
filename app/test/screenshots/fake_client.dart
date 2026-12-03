@@ -1492,6 +1492,17 @@ class FakeClient implements MiscordClient {
   @override
   Future<void> declineCall({required String roomId}) async {}
 
+  /// Rings restored from a notification, and rings declined from one.
+  final restoredRings = <IncomingCall>[];
+  final declinedRings = <(String, String)>[];
+
+  @override
+  void restoreRing({required IncomingCall call}) => restoredRings.add(call);
+
+  @override
+  Future<void> declineRing({required String roomId, required String eventId}) async =>
+      declinedRings.add((roomId, eventId));
+
   @override
   Future<void> leaveCall() async {}
 

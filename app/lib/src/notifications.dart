@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart' show WidgetsFlutterBinding;
 import 'clock.dart';
 import 'dirs.dart';
 import 'quiet_hours.dart';
+import 'rust/api/calls.dart' show IncomingCall;
 import 'rust/api/client.dart' as rust;
 import 'rust/api/timeline_types.dart' show Draft, TimelineKind;
 import 'rust/api/types.dart';
@@ -44,7 +45,7 @@ String encodeTarget(MessageNotification n) => [n.roomId, n.eventId ?? '', n.thre
 
 /// The target in a payload; older ones are just the room.
 NotificationTarget? decodeTarget(String? payload) {
-  if (payload == null || payload.isEmpty) return null;
+  if (payload == null || payload.isEmpty || payload.startsWith(_ringPayload)) return null;
   final parts = payload.split('\n');
   String? part(int i) => i < parts.length && parts[i].isNotEmpty ? parts[i] : null;
   return (room: parts.first, event: part(1), thread: part(2));
@@ -52,6 +53,37 @@ NotificationTarget? decodeTarget(String? payload) {
 
 /// Stable per-room ID, so a room's newest message replaces its last one.
 int notificationId(String roomId) => roomId.hashCode & 0x7fffffff;
+
+/// A ring's notification, apart from its room's messages.
+int ringNotificationId(String roomId) => notificationId('ring $roomId');
+
+/// What was done with a ringing call's notification: tapped (or shown full
+/// screen), or Accept or Decline pressed.
+enum RingAction { open, answer, decline }
+
+typedef RingResponse = ({IncomingCall call, RingAction action});
+
+/// Room IDs start with `!`, so this can't be mistaken for one.
+const _ringPayload = 'ring\n';
+
+/// A ring's payload: room, ring event, caller and when it stops, a line each.
+String encodeRing(IncomingCall call) =>
+    '$_ringPayload${[call.roomId, call.eventId ?? '', call.caller, call.untilMs].join('\n')}';
+
+IncomingCall? decodeRing(String? payload) {
+  if (payload == null || !payload.startsWith(_ringPayload)) return null;
+  final parts = payload.substring(_ringPayload.length).split('\n');
+  if (parts.length < 4) return null;
+  final until = int.tryParse(parts[3]);
+  if (until == null) return null;
+  return IncomingCall(roomId: parts[0], eventId: parts[1].isEmpty ? null : parts[1], caller: parts[2], untilMs: until);
+}
+
+RingAction ringAction(String? actionId) => switch (actionId) {
+  answerCallAction => RingAction.answer,
+  declineCallAction => RingAction.decline,
+  _ => RingAction.open,
+};
 
 /// Shows notifications through the platform.
 abstract interface class Notifier {
@@ -66,6 +98,15 @@ abstract interface class Notifier {
 
   /// Removes a room's notification, once it's been read.
   Future<void> clear(String roomId);
+
+  /// The calls whose ring is showing, put up while Miscord was closed.
+  Future<List<IncomingCall>> ringing();
+
+  /// What was done with the ring's notification that launched the app.
+  Future<RingResponse?> launchRing();
+
+  /// Takes down [roomId]'s ring.
+  Future<void> stopRinging(String roomId);
 }
 
 /// The system's notifications: the desktop's notification server on Linux,
@@ -88,6 +129,7 @@ class SystemNotifier implements Notifier {
     required ValueChanged<NotificationTarget> onOpen,
     ValueChanged<NotificationTarget>? onMarkRead,
     void Function(NotificationTarget target, String text)? onReply,
+    ValueChanged<RingResponse>? onRing,
     bool askPermission = true,
   }) async {
     if (kIsWeb || !(Platform.isLinux || Platform.isAndroid || Platform.isMacOS || Platform.isWindows)) return null;
@@ -105,6 +147,10 @@ class SystemNotifier implements Notifier {
           ),
         ),
         onDidReceiveNotificationResponse: (response) {
+          if (decodeRing(response.payload) case final call?) {
+            onRing?.call((call: call, action: ringAction(response.actionId)));
+            return;
+          }
           final target = decodeTarget(response.payload);
           if (target == null) return;
           // Android's Reply carries the text typed in the notification.
@@ -204,6 +250,71 @@ class SystemNotifier implements Notifier {
     );
   }
 
+  /// Rings for [call] from [callerName], while Miscord is closed: the
+  /// phone's ringtone over and over, full screen over the lock screen where
+  /// Android lets us, with Accept and Decline, until the ring's over.
+  /// Android only; quiet hours keep it quiet, as they do messages.
+  Future<void> ring(IncomingCall call, String callerName, {String? place}) async {
+    if (!Platform.isAndroid || (await QuietHours.load()).covers(clock())) return;
+    final left = call.untilMs - clock().millisecondsSinceEpoch;
+    if (left <= 0) return;
+    final details = NotificationDetails(
+      android: AndroidNotificationDetails(
+        _calls.id,
+        _calls.name,
+        channelDescription: _calls.description,
+        importance: Importance.max,
+        priority: Priority.max,
+        category: AndroidNotificationCategory.call,
+        // The phone's ringtone, at its volume, ringing until answered.
+        sound: const UriAndroidNotificationSound('content://settings/system/ringtone'),
+        audioAttributesUsage: AudioAttributesUsage.notificationRingtone,
+        additionalFlags: Int32List.fromList([_insistent]),
+        fullScreenIntent: true,
+        ongoing: true,
+        autoCancel: false,
+        timeoutAfter: left,
+        actions: const [
+          AndroidNotificationAction(declineCallAction, 'Decline', cancelNotification: true),
+          AndroidNotificationAction(answerCallAction, 'Accept', showsUserInterface: true, cancelNotification: true),
+        ],
+      ),
+    );
+    await _plugin.show(
+      id: ringNotificationId(call.roomId),
+      title: callerName,
+      body: place == null || place == callerName ? 'Incoming call' : 'Incoming call in $place',
+      notificationDetails: details,
+      payload: encodeRing(call),
+    );
+  }
+
+  @override
+  Future<List<IncomingCall>> ringing() async {
+    try {
+      final active = await _plugin.getActiveNotifications();
+      return [for (final n in active) ?decodeRing(n.payload)];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  @override
+  Future<RingResponse?> launchRing() async {
+    try {
+      final details = await _plugin.getNotificationAppLaunchDetails();
+      if (details == null || !details.didNotificationLaunchApp) return null;
+      final response = details.notificationResponse;
+      final call = decodeRing(response?.payload);
+      return call == null ? null : (call: call, action: ringAction(response?.actionId));
+    } on UnimplementedError {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> stopRinging(String roomId) => _plugin.cancel(id: ringNotificationId(roomId));
+
   @override
   Future<NotificationTarget?> launchTarget() async {
     try {
@@ -271,8 +382,10 @@ Future<void> answerNotification(
 void answerInBackground(NotificationResponse response) => unawaited(_answerInBackground(response));
 
 Future<void> _answerInBackground(NotificationResponse response) async {
+  final call = decodeRing(response.payload);
   final target = decodeTarget(response.payload);
-  if (target == null) return;
+  // Only Decline comes here: Accept opens the app.
+  if (target == null && (call?.eventId == null || ringAction(response.actionId) != RingAction.decline)) return;
   try {
     WidgetsFlutterBinding.ensureInitialized();
     DartPluginRegistrant.ensureInitialized();
@@ -284,7 +397,11 @@ Future<void> _answerInBackground(NotificationResponse response) async {
     final client = await store.restore();
     if (client == null) return;
     try {
-      await answerNotification(client, target, response.actionId, response.input);
+      if (call case IncomingCall(:final roomId, eventId: final eventId?)) {
+        await client.declineRing(roomId: roomId, eventId: eventId);
+      } else if (target != null) {
+        await answerNotification(client, target, response.actionId, response.input);
+      }
     } finally {
       await store.save(client);
     }
@@ -298,6 +415,16 @@ const markReadAction = 'read';
 
 /// The one that opens its room to write back.
 const replyAction = 'reply';
+
+/// A ringing call's: answering, which opens Miscord into the call.
+const answerCallAction = 'answer';
+
+/// And saying no, which tells the caller.
+const declineCallAction = 'decline';
+
+/// Android's `Notification.FLAG_INSISTENT`: the sound repeats until it's
+/// answered or taken down.
+const _insistent = 4;
 
 /// A Linux notification's picture from avatar bytes: the notification
 /// server takes raw pixels. Null when they don't decode.
@@ -342,6 +469,12 @@ const _Channel _messages = (
   name: 'Messages',
   description: 'Other messages in channels set to notify for everything',
   importance: Importance.defaultImportance,
+);
+const _Channel _calls = (
+  id: 'calls',
+  name: 'Calls',
+  description: 'Someone calling you while Miscord is closed',
+  importance: Importance.max,
 );
 const _Channel _invites = (
   id: 'invites',

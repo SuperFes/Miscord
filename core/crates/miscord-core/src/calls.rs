@@ -533,18 +533,7 @@ pub async fn follow(client: Client, calls: watch::Sender<ActiveCalls>, rings: Ar
             }
         })
     };
-    let ring_handler = {
-        let rings = rings.clone();
-        client.add_event_handler(move |event: Raw<matrix_sdk::ruma::events::AnySyncTimelineEvent>, room: Room| {
-            let rings = rings.clone();
-            async move {
-                let Ok(json) = event.deserialize_as::<Value>() else { return };
-                if let Some(ring) = ring_in(&json, &room) {
-                    rings.ring(ring);
-                }
-            }
-        })
-    };
+    let ring_handler = catch_rings(&client, rings.clone());
     // The handler goes when this does.
     struct Remove(Client, Option<matrix_sdk::event_handler::EventHandlerHandle>);
     impl Drop for Remove {
@@ -571,6 +560,33 @@ pub async fn follow(client: Client, calls: watch::Sender<ActiveCalls>, rings: Ar
         });
         tokio::time::sleep(CALLS_SWEEP).await;
     }
+}
+
+/// Rings `rings` for the calls ringing us in what sync brings. The
+/// handler stays until it's removed.
+pub fn catch_rings(client: &Client, rings: Arc<Rings>) -> matrix_sdk::event_handler::EventHandlerHandle {
+    client.add_event_handler(move |event: Raw<matrix_sdk::ruma::events::AnySyncTimelineEvent>, room: Room| {
+        let rings = rings.clone();
+        async move {
+            let Ok(json) = event.deserialize_as::<Value>() else { return };
+            if let Some(ring) = ring_in(&json, &room) {
+                rings.ring(ring);
+            }
+        }
+    })
+}
+
+/// Declines the ring `event_id` in `room`, telling the caller (MSC4310),
+/// as from a notification's Decline while Miscord was closed, when this
+/// process never saw the ring itself.
+pub async fn decline_ring(room: &Room, rings: &Rings, event_id: &str) -> Result<()> {
+    rings.stop(room.room_id().as_str());
+    room.send_raw(
+        DECLINE_EVENT,
+        json!({ "m.relates_to": { "rel_type": "m.reference", "event_id": event_id } }),
+    )
+    .await?;
+    Ok(())
 }
 
 /// Rings everyone in `room` for the call our membership `membership`
@@ -625,7 +641,7 @@ impl Rings {
     }
 
     /// Starts ringing for `ring`, unless it's over or was answered.
-    fn ring(self: &Arc<Self>, ring: Ring) {
+    pub(crate) fn ring(self: &Arc<Self>, ring: Ring) {
         let now = now_ms();
         if ring.until_ms <= now || self.quiet.lock().unwrap().get(&ring.room_id).is_some_and(|&until| until > now) {
             return;

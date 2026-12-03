@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `attenuate`, `ended`, `hang_up`, `input`, `no_microphone`, `pump`, `start_audio`, `state_of`, `tracing_warn`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Active`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
 
 /// Plays the ringtone through the default speakers, or stops it. Phones
 /// play their own.
@@ -275,10 +275,22 @@ class IncomingCall {
   /// Who started the call.
   final String caller;
 
-  const IncomingCall({required this.roomId, required this.caller});
+  /// The ring's event, for declining; none for the older form.
+  final String? eventId;
+
+  /// When it stops ringing, in ms since the epoch.
+  final PlatformInt64 untilMs;
+
+  const IncomingCall({
+    required this.roomId,
+    required this.caller,
+    this.eventId,
+    required this.untilMs,
+  });
 
   @override
-  int get hashCode => roomId.hashCode ^ caller.hashCode;
+  int get hashCode =>
+      roomId.hashCode ^ caller.hashCode ^ eventId.hashCode ^ untilMs.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -286,7 +298,9 @@ class IncomingCall {
       other is IncomingCall &&
           runtimeType == other.runtimeType &&
           roomId == other.roomId &&
-          caller == other.caller;
+          caller == other.caller &&
+          eventId == other.eventId &&
+          untilMs == other.untilMs;
 }
 
 /// What the microphone sounds like, for a meter.

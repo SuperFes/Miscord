@@ -165,6 +165,7 @@ class HomeScreen extends StatefulWidget {
     required ValueChanged<NotificationTarget> onOpen,
     ValueChanged<NotificationTarget>? onMarkRead,
     void Function(NotificationTarget target, String text)? onReply,
+    ValueChanged<RingResponse>? onRing,
   })?
   notifications;
 
@@ -610,6 +611,7 @@ class _HomeScreenState extends State<HomeScreen> {
       onOpen: _openTarget,
       onMarkRead: (t) => _try(() => widget.client.markRead(roomId: t.room)),
       onReply: (t, text) => _try(() => answerNotification(widget.client, t, replyAction, text)),
+      onRing: _onRing,
     );
     if (notifier == null || !mounted) return;
     _notifier = notifier;
@@ -617,6 +619,15 @@ class _HomeScreenState extends State<HomeScreen> {
     // Shown by a background check while the app was closed.
     (await notifier.showing()).forEach(_notified.shown);
     _launchTarget = await notifier.launchTarget();
+    final launchRing = await notifier.launchRing();
+    // Rings put up while Miscord was closed ring on in here, with the
+    // incoming call's Accept and Decline.
+    for (final call in await notifier.ringing()) {
+      if (call.roomId == launchRing?.call.roomId) continue;
+      unawaited(notifier.stopRinging(call.roomId));
+      _try(() async => widget.client.restoreRing(call: call));
+    }
+    if (launchRing != null) _onRing(launchRing);
     _openLaunchRoom();
     _clearReadNotifications();
   }
@@ -625,11 +636,42 @@ class _HomeScreenState extends State<HomeScreen> {
   /// list has arrived.
   NotificationTarget? _launchTarget;
 
+  /// The call a ring's Accept answered, joined once the server list has
+  /// arrived.
+  String? _launchAnswer;
+
   void _openLaunchRoom() {
+    if (_list == null) return;
+    if (_launchAnswer case final roomId?) {
+      _launchAnswer = null;
+      _launchTarget = null;
+      _answer(roomId);
+      return;
+    }
     final target = _launchTarget;
-    if (target == null || _list == null) return;
+    if (target == null) return;
     _launchTarget = null;
     _openTarget(target);
+  }
+
+  /// A ring's notification, put up while Miscord was closed: Accept joins
+  /// the call, Decline tells the caller, and a tap rings on in here.
+  void _onRing(RingResponse response) {
+    final call = response.call;
+    unawaited(_notifier?.stopRinging(call.roomId));
+    switch (response.action) {
+      case RingAction.answer:
+        _launchAnswer = call.roomId;
+      case RingAction.decline:
+        if (call.eventId case final eventId?) {
+          _try(() => widget.client.declineRing(roomId: call.roomId, eventId: eventId));
+        }
+        return;
+      case RingAction.open:
+        _try(() async => widget.client.restoreRing(call: call));
+        _launchTarget = (room: call.roomId, event: null, thread: null);
+    }
+    _openLaunchRoom();
   }
 
   Future<void> _onNotification(MessageNotification n) async {

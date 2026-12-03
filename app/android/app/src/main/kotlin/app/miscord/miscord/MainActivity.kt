@@ -29,6 +29,24 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         restored = savedInstanceState != null
         super.onCreate(savedInstanceState)
+        overLockScreen(intent)
+    }
+
+    // A call ringing us opens over the lock screen, as the phone's own
+    // calls do (the notification's full-screen intent, or Accept); only
+    // until we're out of sight again, so Miscord isn't left usable there.
+    private fun overLockScreen(intent: Intent?) {
+        val ring = (intent?.action == "SELECT_NOTIFICATION" || intent?.action == "SELECT_FOREGROUND_NOTIFICATION") &&
+            intent.getStringExtra("payload")?.startsWith("ring\n") == true
+        if (!ring) return
+        setShowWhenLocked(true)
+        setTurnScreenOn(true)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        setShowWhenLocked(false)
+        setTurnScreenOn(false)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -139,6 +157,7 @@ class MainActivity : FlutterActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        overLockScreen(intent)
         onRedirect(intent)
         incoming?.handle(intent)
     }

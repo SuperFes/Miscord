@@ -21,6 +21,13 @@ use crate::api::types::{
 };
 use crate::frb_generated::StreamSink;
 
+/// What a background check found: messages to notify, and calls ringing us.
+#[derive(Debug, Clone)]
+pub struct BackgroundFound {
+    pub notifications: Vec<MessageNotification>,
+    pub rings: Vec<crate::api::calls::IncomingCall>,
+}
+
 /// matrix-sdk wants a multi-threaded tokio runtime; we own one rather than
 /// depend on whichever executor the bridge happens to use.
 pub(crate) static RUNTIME: LazyLock<Runtime> = LazyLock::new(|| Runtime::new().expect("tokio runtime"));
@@ -135,12 +142,20 @@ impl MiscordClient {
     }
 
     /// For a background task or a push: catch up once and return what
-    /// should notify. Save [`MiscordClient::session_json`] afterwards, as
-    /// tokens may have been refreshed.
-    pub async fn background_check(&self) -> anyhow::Result<Vec<MessageNotification>> {
+    /// should notify, and the calls ringing us. Save
+    /// [`MiscordClient::session_json`] afterwards, as tokens may have been
+    /// refreshed.
+    pub async fn background_check(&self) -> anyhow::Result<BackgroundFound> {
         let session = self.session.clone();
-        let found = on_runtime(async move { session.background_check(Duration::from_secs(25)).await }).await?;
-        Ok(found.into_iter().map(Into::into).collect())
+        on_runtime(async move {
+            let found = session.background_check(Duration::from_secs(25)).await?;
+            Ok::<_, miscord_core::Error>(BackgroundFound {
+                notifications: found.into_iter().map(Into::into).collect(),
+                rings: session.ringing().iter().map(Into::into).collect(),
+            })
+        })
+        .await
+        .map_err(Into::into)
     }
 
     /// Start the background sync loop. Calling it again while running does nothing.

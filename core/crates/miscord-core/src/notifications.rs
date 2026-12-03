@@ -533,6 +533,9 @@ fn message_body(msgtype: &MessageType) -> Body {
     })
 }
 
+/// What a call's start says, as a message.
+pub(crate) const STARTED_A_CALL: &str = "Started a call";
+
 /// A one-line description of a timeline event.
 pub(crate) fn body(event: &AnySyncTimelineEvent) -> Option<Body> {
     let AnySyncTimelineEvent::MessageLike(event) = event else {
@@ -549,7 +552,7 @@ pub(crate) fn body(event: &AnySyncTimelineEvent) -> Option<Body> {
             Body::Plain("Started a poll".to_owned())
         }
         AnySyncMessageLikeEvent::CallInvite(_) | AnySyncMessageLikeEvent::CallNotify(_) => {
-            Body::Plain("Started a call".to_owned())
+            Body::Plain(STARTED_A_CALL.to_owned())
         }
         _ => return None,
     })

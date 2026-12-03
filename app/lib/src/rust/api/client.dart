@@ -16,6 +16,7 @@ import 'types.dart';
 import 'verification.dart';
 
 // These functions are ignored because they are not marked as `pub`: `live_session`, `new`, `on_runtime`, `register`, `session`, `shared_session`, `unregister`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `fmt`
 
 /// Password login. Save [`MiscordClient::session_json`] afterwards.
 Future<MiscordClient> login({
@@ -128,9 +129,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   Future<List<AuditEntry>> auditLog({required String serverId});
 
   /// For a background task or a push: catch up once and return what
-  /// should notify. Save [`MiscordClient::session_json`] afterwards, as
-  /// tokens may have been refreshed.
-  Future<List<MessageNotification>> backgroundCheck();
+  /// should notify, and the calls ringing us. Save
+  /// [`MiscordClient::session_json`] afterwards, as tokens may have been
+  /// refreshed.
+  Future<BackgroundFound> backgroundCheck();
 
   /// Bans someone from a server and its channels.
   Future<void> banMember({
@@ -213,6 +215,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Decline an invite; `block` also ignores whoever sent it.
   Future<void> declineInvite({required String roomId, required bool block});
+
+  /// Says no to the ring `event_id` in `room_id`, from a notification's
+  /// Decline while Miscord was closed; the caller is told.
+  Future<void> declineRing({required String roomId, required String eventId});
 
   /// Deletes a category; its channels move to the top of the server.
   Future<void> deleteCategory({
@@ -505,6 +511,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// A new recovery key (and passphrase, when given); the old ones stop
   /// working.
   Future<String> resetRecoveryKey({String? passphrase});
+
+  /// Rings us again for `call`, from the notification that opened
+  /// Miscord, unless it's over.
+  void restoreRing({required IncomingCall call});
 
   /// While sync is reconnecting, skip the rest of the wait and try now.
   void retrySyncNow();
@@ -965,4 +975,23 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// The tags of the servers we're in that have one, to pick one to wear.
   Future<List<WearableTag>> wearableTags();
+}
+
+/// What a background check found: messages to notify, and calls ringing us.
+class BackgroundFound {
+  final List<MessageNotification> notifications;
+  final List<IncomingCall> rings;
+
+  const BackgroundFound({required this.notifications, required this.rings});
+
+  @override
+  int get hashCode => notifications.hashCode ^ rings.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BackgroundFound &&
+          runtimeType == other.runtimeType &&
+          notifications == other.notifications &&
+          rings == other.rings;
 }

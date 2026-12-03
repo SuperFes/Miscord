@@ -1403,7 +1403,9 @@ void main() {
                     ),
                     child: Stack(
                       children: [
-                        Positioned.fill(child: ProfileEffectLayer(effect: effect.id, colors: colors)),
+                        Positioned.fill(
+                          child: ProfileEffectLayer(effect: effect.id, colors: colors),
+                        ),
                         Positioned(
                           left: 12,
                           bottom: 10,
@@ -1477,7 +1479,7 @@ void main() {
   });
 
   testWidgets('phone: someone calling, over the DMs', (tester) async {
-    final client = FakeClient()..rings = const [IncomingCall(roomId: '!dm2', caller: '@jonas:example.org')];
+    final client = FakeClient()..rings = const [IncomingCall(roomId: '!dm2', caller: '@jonas:example.org', untilMs: 0)];
     await _render(tester, const Size(400, 860), 'call_incoming_phone.png', server: null, room: null, client: client);
   });
 

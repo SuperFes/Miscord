@@ -882,8 +882,21 @@ Element Call's in the same rooms, encryption included.
   - [x] Ringing: MSC4075 out and in, an incoming-call card over every
         screen with Accept and Decline (MSC4310), a ringtone (the phone's
         own on Android, ringing or vibrating as it's set)
-  - [ ] Ringing while Miscord is closed: a full-screen call notification
-        on Android, from a push
+  - [x] Ringing while Miscord is closed: a full-screen call notification
+        on Android, from a push (UnifiedPush): the phone's ringtone until
+        the ring's over, over the lock screen, Accept joining the call and
+        Decline telling the caller; tapped, or with Miscord opened, it
+        rings on in the app
+    - [ ] Tried on a real phone with a real call
+    - [ ] Unencrypted DMs: the homeserver's default push rules don't push
+          for a ring event there (encrypted ones push as messages do); a
+          push rule of ours for MSC4075's events would
+    - [ ] Android 14+ may hold back full-screen notifications from apps
+          not in the Play Store's calling category: then it's a heads-up
+          notification that still rings. A word in Settings → Notifications
+          if Android says no (`canUseFullScreenIntent`), with the way to allow it
+    - [ ] Stopping at once when the caller hangs up or we answer on another
+          device (today it rings out its lifetime, 30 s at most)
   - [ ] Video calls
 - [ ] **Game-night quality**, for servers that have the bandwidth (today
       the microphone is mono at Opus's speech default with silence

@@ -11,7 +11,6 @@ import 'package:workmanager/workmanager.dart';
 import 'notifications.dart';
 import 'dirs.dart';
 import 'rust/api/client.dart' as rust;
-import 'rust/api/types.dart' show MessageNotification;
 import 'rust/frb_generated.dart';
 import 'session_store.dart';
 
@@ -221,17 +220,29 @@ Future<void> notifyFromBackground() async {
     final store = SessionStore();
     final client = await store.restore();
     if (client == null) return;
-    final List<MessageNotification> found;
+    final rust.BackgroundFound found;
+    final callers = <String, String>{};
     try {
       found = await client.backgroundCheck();
+      // Who's calling, by name.
+      for (final call in found.rings) {
+        try {
+          callers[call.caller] = (await client.userCard(userId: call.caller)).displayName ?? call.caller;
+        } catch (_) {
+          callers[call.caller] = call.caller;
+        }
+      }
     } finally {
       // Short-lived tokens may have been refreshed even if the check failed;
       // the old ones stop working.
       await store.save(client);
     }
-    if (found.isEmpty) return;
+    if (found.notifications.isEmpty && found.rings.isEmpty) return;
     final notifier = await SystemNotifier.create(onOpen: (_) {}, askPermission: false);
-    for (final n in found) {
+    for (final call in found.rings) {
+      await notifier?.ring(call, callers[call.caller] ?? call.caller);
+    }
+    for (final n in found.notifications) {
       await notifier?.show(n, (channel: null, server: null));
     }
   } catch (e) {

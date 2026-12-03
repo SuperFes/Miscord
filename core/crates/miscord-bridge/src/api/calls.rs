@@ -34,6 +34,21 @@ pub struct IncomingCall {
     pub room_id: String,
     /// Who started the call.
     pub caller: String,
+    /// The ring's event, for declining; none for the older form.
+    pub event_id: Option<String>,
+    /// When it stops ringing, in ms since the epoch.
+    pub until_ms: i64,
+}
+
+impl From<&miscord_core::calls::Ring> for IncomingCall {
+    fn from(r: &miscord_core::calls::Ring) -> Self {
+        Self {
+            room_id: r.room_id.clone(),
+            caller: r.caller.clone(),
+            event_id: r.event_id.clone(),
+            until_ms: r.until_ms as i64,
+        }
+    }
 }
 
 /// A microphone or a speaker.
@@ -515,14 +530,7 @@ impl MiscordClient {
         let mut rx = self.session().rings();
         RUNTIME.spawn(async move {
             loop {
-                let rings: Vec<IncomingCall> = rx
-                    .borrow_and_update()
-                    .values()
-                    .map(|r| IncomingCall {
-                        room_id: r.room_id.clone(),
-                        caller: r.caller.clone(),
-                    })
-                    .collect();
+                let rings: Vec<IncomingCall> = rx.borrow_and_update().values().map(Into::into).collect();
                 if sink.add(rings).is_err() || rx.changed().await.is_err() {
                     break;
                 }
@@ -534,6 +542,26 @@ impl MiscordClient {
     pub async fn decline_call(&self, room_id: String) -> anyhow::Result<()> {
         let session = self.session();
         on_runtime(async move { session.decline_call(&room_id).await }).await?;
+        Ok(())
+    }
+
+    /// Rings us again for `call`, from the notification that opened
+    /// Miscord, unless it's over.
+    #[frb(sync)]
+    pub fn restore_ring(&self, call: IncomingCall) {
+        self.session().restore_ring(miscord_core::calls::Ring {
+            room_id: call.room_id,
+            caller: call.caller,
+            event_id: call.event_id,
+            until_ms: call.until_ms.max(0) as u64,
+        });
+    }
+
+    /// Says no to the ring `event_id` in `room_id`, from a notification's
+    /// Decline while Miscord was closed; the caller is told.
+    pub async fn decline_ring(&self, room_id: String, event_id: String) -> anyhow::Result<()> {
+        let session = self.session();
+        on_runtime(async move { session.decline_ring(&room_id, &event_id).await }).await?;
         Ok(())
     }
 

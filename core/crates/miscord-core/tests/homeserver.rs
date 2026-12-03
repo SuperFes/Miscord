@@ -4171,6 +4171,77 @@ async fn a_dm_call_rings_the_other_person() {
     call.leave().await.unwrap();
 }
 
+/// A call ringing us while Miscord is closed: the push's background check
+/// finds it, rather than a "Started a call" message, and its notification's
+/// Decline reaches the caller from a process that never saw the ring.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_background_check_finds_a_call_ringing_us() {
+    let hs = homeserver_or_skip!();
+    let alice = register(&hs, "bgringer").await;
+    let bob = register(&hs, "bgringee").await;
+    let bob_id = bob.user_id().unwrap().to_string();
+    let a = start(&hs, &localpart(&alice), &scratch_dir(), false).await;
+    let dir = scratch_dir();
+    let (b, secret) = Session::login(&dir, &hs, &localpart(&bob), PASSWORD, None).await.unwrap();
+    let b = Arc::new(b);
+    let syncing = b.clone();
+    let task = tokio::spawn(async move { syncing.sync(|_| {}).await });
+    let dm = a.start_dm(std::slice::from_ref(&bob_id)).await.unwrap();
+    wait_for(&b, "the invite", |list| list.invites.iter().any(|r| r.room_id == dm)).await;
+    b.accept_invite(&dm).await.unwrap();
+    wait_for(&a, "bob in the DM", |list| list.direct_messages.iter().any(|r| r.room_id == dm)).await;
+    wait_for(&b, "the DM", |list| list.direct_messages.iter().any(|r| r.room_id == dm)).await;
+    let room_id = <&matrix_sdk::ruma::RoomId>::try_from(dm.as_str()).unwrap();
+    tokio::time::timeout(WAIT, async {
+        while !a.client().get_room(room_id).unwrap().is_direct().await.unwrap_or(false) {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("alice sees a DM");
+    task.abort();
+    let _ = task.await;
+    drop(b);
+
+    // Closed: a fresh process, woken by the push.
+    let b = Session::restore(&dir, &secret, None).await.unwrap();
+    assert!(b.background_check(Duration::from_secs(20)).await.unwrap().iter().all(|n| n.room_id != dm));
+    assert!(b.ringing().is_empty());
+    let call = a.join_call(&dm).await.unwrap();
+    let found = b.background_check(Duration::from_secs(20)).await.unwrap();
+    let rings = b.ringing();
+    assert_eq!(rings.len(), 1, "{rings:?}");
+    assert_eq!((rings[0].room_id.as_str(), rings[0].caller.as_str()), (dm.as_str(), alice.user_id().unwrap().as_str()));
+    let event_id = rings[0].event_id.clone().expect("the newer form, which can be declined");
+    assert!(
+        found.iter().all(|n| !(n.room_id == dm && n.body == "Started a call")),
+        "it rings rather than saying it started: {found:?}"
+    );
+
+    // Declined from the notification.
+    b.decline_ring(&dm, &event_id).await.unwrap();
+    assert!(b.ringing().is_empty());
+    // Alice's side hears of it, as a decline of that ring.
+    let room = a.client().get_room(room_id).unwrap();
+    tokio::time::timeout(WAIT, async {
+        loop {
+            let page = room.messages(matrix_sdk::room::MessagesOptions::backward()).await.unwrap();
+            let declines = page.chunk.iter().any(|e| {
+                let json: serde_json::Value = e.raw().deserialize_as().unwrap();
+                json["type"] == "org.matrix.msc4310.rtc.decline"
+                    && json["content"]["m.relates_to"]["event_id"] == event_id.as_str()
+            });
+            if declines {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(300)).await;
+        }
+    })
+    .await
+    .expect("alice hears it was declined");
+    call.leave().await.unwrap();
+}
+
 /// A new session asks an old one to verify it: both show the same seven
 /// emoji, both say they match, and the new one is verified.
 #[tokio::test(flavor = "multi_thread")]
