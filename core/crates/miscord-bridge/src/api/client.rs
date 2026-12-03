@@ -685,6 +685,13 @@ impl MiscordClient {
         Ok(on_runtime(async move { session.upload_picture(data, &filename).await }).await?)
     }
 
+    /// When they joined the server, in milliseconds since the epoch; none
+    /// when it can't be told.
+    pub async fn member_since(&self, server_id: String, user_id: String) -> anyhow::Result<Option<u64>> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.member_since(&server_id, &user_id).await }).await?)
+    }
+
     /// Someone's profile card as a server shows it: the bio and banner they
     /// set for that server over their profile's.
     pub async fn user_card_in(&self, user_id: String, server_id: String) -> anyhow::Result<UserCard> {

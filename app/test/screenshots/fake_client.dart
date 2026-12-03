@@ -1750,6 +1750,12 @@ class FakeClient implements MiscordClient {
   @override
   Future<ServerRoles> serverRoles({required String serverId}) async => serverRolesValue;
 
+  /// When everyone joined a server: 3 March 2025, midday UTC.
+  BigInt? memberSinceValue = BigInt.from(DateTime.utc(2025, 3, 3, 12).millisecondsSinceEpoch);
+
+  @override
+  Future<BigInt?> memberSince({required String serverId, required String userId}) async => memberSinceValue;
+
   @override
   Future<void> timeoutMember({
     required String serverId,

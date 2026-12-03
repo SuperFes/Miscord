@@ -197,6 +197,15 @@ pub struct Security {
 
 pub type Result<T, E = Error> = std::result::Result<T, E>;
 
+/// How far back [`Session::member_since`] follows someone's membership
+/// changes before giving up.
+const MEMBER_HISTORY_STEPS: usize = 40;
+
+/// A field of a member event's content.
+fn member_field<'a>(event: &'a serde_json::Value, field: &str) -> Option<&'a str> {
+    event.get("content")?.get(field)?.as_str()
+}
+
 /// What the caller stores in the keychain to restore a session later.
 /// One of `session` (password login) and `oauth` is set.
 #[derive(Serialize, Deserialize)]
@@ -296,6 +305,9 @@ pub struct Session {
     /// When our status clears itself: 0 for never, [`STATUS_UNKNOWN`]
     /// until the profile has been looked at.
     status_expires: AtomicU64,
+    /// When people joined servers, by the membership event they were
+    /// found from: none when it couldn't be told.
+    member_since: Mutex<HashMap<String, Option<u64>>>,
     /// An identity reset waiting for the user to prove it's them.
     identity_reset: Mutex<Option<Arc<matrix_sdk::encryption::recovery::IdentityResetHandle>>>,
     /// Server levels set here, until sync brings them back.
@@ -721,6 +733,7 @@ impl Session {
             presence_handler: AtomicBool::new(false),
             verification_handler: AtomicBool::new(false),
             status_expires: AtomicU64::new(STATUS_UNKNOWN),
+            member_since: Mutex::default(),
             identity_reset: Mutex::default(),
             written_server_levels: Mutex::default(),
             lifting: Mutex::default(),
@@ -3926,6 +3939,62 @@ impl Session {
         card.bio = extras.bio.or(card.bio);
         card.banner_url = extras.banner_url.or(card.banner_url);
         Ok(card)
+    }
+
+    /// When `user_id` joined the server, in milliseconds since the epoch.
+    /// Their membership event is only its latest change (a nickname, a
+    /// server profile put back), so the chain of changes is followed back
+    /// to the join. None when it can't be told: they aren't in it, or
+    /// history from then can't be seen.
+    pub async fn member_since(&self, server_id: &str, user_id: &str) -> Result<Option<u64>> {
+        use matrix_sdk::deserialized_responses::RawAnySyncOrStrippedState;
+        use matrix_sdk::ruma::events::StateEventType;
+
+        let space = self.joined_room(server_id)?;
+        let mut state = space.get_state_event(StateEventType::RoomMember, user_id).await?;
+        if state.is_none() {
+            // Members are loaded lazily: theirs may not be here yet.
+            space.sync_members().await?;
+            state = space.get_state_event(StateEventType::RoomMember, user_id).await?;
+        }
+        let Some(RawAnySyncOrStrippedState::Sync(raw)) = state else {
+            return Ok(None);
+        };
+        let mut event: serde_json::Value = serde_json::from_str(raw.json().get()).unwrap_or_default();
+        let Some(latest) = event.get("event_id").and_then(serde_json::Value::as_str).map(str::to_owned) else {
+            return Ok(None);
+        };
+        if let Some(known) = self.member_since.lock().unwrap().get(&latest) {
+            return Ok(*known);
+        }
+        if member_field(&event, "membership") != Some("join") {
+            return Ok(None);
+        }
+        let mut since = None;
+        // Each nickname or picture change is a step; past this many, give up.
+        for _ in 0..MEMBER_HISTORY_STEPS {
+            let ts = event.get("origin_server_ts").and_then(serde_json::Value::as_u64);
+            let before = event.pointer("/unsigned/prev_content/membership").and_then(serde_json::Value::as_str);
+            if before.is_some_and(|m| m != "join") {
+                since = ts;
+                break;
+            }
+            let replaces = event.pointer("/unsigned/replaces_state").and_then(serde_json::Value::as_str);
+            let Some(replaces) = replaces.and_then(|id| matrix_sdk::ruma::EventId::parse(id).ok()) else {
+                // Nothing before it: the first membership there was.
+                since = if before.is_none() { ts } else { None };
+                break;
+            };
+            let Ok(previous) = space.event(&replaces, None).await else { break };
+            let previous: serde_json::Value = serde_json::from_str(previous.raw().json().get()).unwrap_or_default();
+            if member_field(&previous, "membership") != Some("join") {
+                since = ts;
+                break;
+            }
+            event = previous;
+        }
+        self.member_since.lock().unwrap().insert(latest, since);
+        Ok(since)
     }
 
     /// Puts our server profiles and name colours back into all our

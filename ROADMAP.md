@@ -295,9 +295,9 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
         a private note about each person on their card (Discord's "Note",
         in `com.miscord.notes` account data, so only our devices have it);
         mutual servers were already on DM profiles
-  - [ ] "Member since" for the server: a membership event's time is its
-        latest change (a nickname, say), not the join, so it needs the
-        first join found in the room's history
+  - [x] "Member since" for the server: a membership event's time is its
+        latest change (a nickname, say), not the join, so the chain of
+        changes (`replaces_state`) is followed back to the join
 - [x] **Mentions inbox** per server and globally (Armada's Mentions view):
       a Mentions shortcut with the unread count, mentions grouped by channel,
       unread ones marked, "unread only", dismiss one or clear all; the

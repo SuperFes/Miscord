@@ -4377,6 +4377,53 @@ async fn a_lost_identity_can_be_reset() {
     until(third, |s| s.verified, "the new key lets it in").await;
 }
 
+/// "Member since" is the join, however many times the member has changed
+/// their server nickname since.
+#[tokio::test(flavor = "multi_thread")]
+async fn member_since_is_the_join_not_the_latest_change() {
+    use miscord_core::profiles::ServerProfile;
+    use miscord_core::servers::Access;
+    let now = || SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64;
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "host").await;
+    let joiner = register(&hs, "newbie").await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let guest = start(&hs, &localpart(&joiner), &scratch_dir(), true).await;
+    let guest_id = joiner.user_id().unwrap().to_string();
+    let open = session.create_server("Clubhouse", None, Access::Link, true).await.unwrap();
+    let link = session.server_invite_link(&open).await.unwrap().unwrap();
+
+    let before = now();
+    guest.join_server(&link, &[]).await.unwrap();
+    let joined = now();
+    tokio::time::sleep(Duration::from_millis(1500)).await;
+    let renamed = now();
+    for name in ["Newbie", "Old hand"] {
+        let profile = ServerProfile { name: Some(name.into()), ..Default::default() };
+        guest.set_server_profile(&open, profile).await.unwrap();
+    }
+
+    // The owner sees the latest name, and still the join.
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        let members = session.client().get_room(&matrix_sdk::ruma::RoomId::parse(&open).unwrap()).unwrap();
+        let member = members.get_member_no_sync(joiner.user_id().unwrap()).await.unwrap();
+        if member.and_then(|m| m.display_name().map(str::to_owned)).as_deref() == Some("Old hand") {
+            break;
+        }
+        assert!(tokio::time::Instant::now() < deadline, "the owner never saw the new name");
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    for (who, view) in [("owner", &session), ("member", &guest)] {
+        let since = view.member_since(&open, &guest_id).await.unwrap().expect("a join time");
+        assert!(since + 5000 >= before && since <= joined + 5000, "{who}: {since} not near the join {before}..{joined}");
+        assert!(since < renamed, "{who}: {since} is a rename, not the join");
+    }
+    let host_since = guest.member_since(&open, owner.user_id().unwrap().as_str()).await.unwrap();
+    assert!(host_since.is_some_and(|t| t <= before), "the owner was there first: {host_since:?}");
+    assert_eq!(session.member_since(&open, "@nobody:example.org").await.unwrap(), None);
+}
+
 /// A sign-in to our account is announced, until dismissed; sessions from
 /// before Miscord first looked aren't.
 #[tokio::test(flavor = "multi_thread")]

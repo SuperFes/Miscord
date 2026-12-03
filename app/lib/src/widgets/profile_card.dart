@@ -58,6 +58,7 @@ Future<void> showProfileCard(
           ? () => client.userCard(userId: user.userId)
           : () => client.userCardIn(userId: user.userId, serverId: serverId),
       loadRoles: serverId == null ? null : () => client.serverRoles(serverId: serverId),
+      loadMemberSince: serverId == null ? null : () => client.memberSince(serverId: serverId, userId: user.userId),
       setRole: serverId == null
           ? null
           : (roleId, has) async {
@@ -139,6 +140,10 @@ class _BesidePoint extends SingleChildLayoutDelegate {
 }
 
 /// Someone's local time from their time zone's offset, like "10:42 PM".
+/// The day someone joined a server, as "Mar 3, 2025".
+String memberSinceText(BuildContext context, DateTime since) =>
+    '${MaterialLocalizations.of(context).formatShortMonthDay(since)}, ${since.year}';
+
 String localTime(BuildContext context, int utcOffsetMinutes) {
   final time = clock().toUtc().add(Duration(minutes: utcOffsetMinutes));
   return MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(time));
@@ -151,6 +156,7 @@ class ProfileCard extends StatefulWidget {
     required this.user,
     required this.load,
     this.loadRoles,
+    this.loadMemberSince,
     this.setRole,
     this.sheet = false,
     this.panel = false,
@@ -176,6 +182,10 @@ class ProfileCard extends StatefulWidget {
   /// Fetches the roles of the server they were clicked in, if any.
   final Future<ServerRoles> Function()? loadRoles;
 
+  /// When they joined the server they were clicked in, in milliseconds
+  /// since the epoch, if it can be told.
+  final Future<BigInt?> Function()? loadMemberSince;
+
   /// Gives them a role or takes it away.
   final Future<void> Function(String roleId, bool has)? setRole;
 
@@ -195,6 +205,7 @@ class _ProfileCardState extends State<ProfileCard> {
   UserCard? _card;
   ServerRoles? _roles;
   bool? _verified;
+  DateTime? _memberSince;
 
   @override
   void initState() {
@@ -211,6 +222,14 @@ class _ProfileCardState extends State<ProfileCard> {
           if (mounted) setState(() => _roles = roles);
         })
         .catchError((Object e) => debugPrint('roles for ${widget.user.userId}: $e'));
+    if (widget.loadMemberSince case final load?) {
+      // Clients without it throw at once; the card goes on without.
+      Future.sync(load)
+          .then((ms) {
+            if (ms != null && mounted) setState(() => _memberSince = DateTime.fromMillisecondsSinceEpoch(ms.toInt()));
+          })
+          .catchError((Object e) => debugPrint('member since for ${widget.user.userId}: $e'));
+    }
     if (widget.loadVerified case final load?) {
       // Clients without it throw at once; the card goes on without.
       Future.sync(load)
@@ -256,6 +275,7 @@ class _ProfileCardState extends State<ProfileCard> {
       verified: _verified,
       onVerify: widget.onVerify,
       roles: _roles,
+      memberSince: _memberSince,
       onSetRole: widget.setRole == null || _roles?.canManage != true ? null : _setRole,
       note: switch (widget.notes) {
         final notes? => NoteField(key: ValueKey(widget.user.userId), userId: widget.user.userId, notes: notes),
@@ -411,6 +431,7 @@ class ProfileCardView extends StatelessWidget {
     this.verified,
     this.onVerify,
     this.roles,
+    this.memberSince,
     this.onSetRole,
     this.banner,
     this.avatar,
@@ -438,6 +459,9 @@ class ProfileCardView extends StatelessWidget {
 
   /// The roles of the server they were clicked in; theirs are listed.
   final ServerRoles? roles;
+
+  /// When they joined the server the card is shown in.
+  final DateTime? memberSince;
 
   /// Gives or takes a role, from the ROLES section; null when we may not.
   final void Function(ServerRole role, bool has)? onSetRole;
@@ -523,6 +547,8 @@ class ProfileCardView extends StatelessWidget {
             style: TextStyle(color: c.text, fontSize: 14),
           ),
         ),
+      if (memberSince case final since?)
+        section('MEMBER SINCE', Text(memberSinceText(context, since), style: TextStyle(color: c.text, fontSize: 14))),
       if (note case final note?) section('NOTE (ONLY YOU CAN SEE IT)', note),
     ];
 

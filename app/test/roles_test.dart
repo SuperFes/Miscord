@@ -49,6 +49,7 @@ Future<void> _card(WidgetTester tester, FakeClient client, {String userId = _kai
               user: (userId: userId, name: null, avatarUrl: null, role: role),
               load: () => client.userCard(userId: userId),
               loadRoles: () => client.serverRoles(serverId: '!haven'),
+              loadMemberSince: () => client.memberSince(serverId: '!haven', userId: userId),
               setRole: (roleId, has) =>
                   client.setRoleMembers(serverId: '!haven', roleId: roleId, userIds: [userId], has: has),
             ),
@@ -110,6 +111,17 @@ void main() {
     await _settle(tester);
     expect(client.serverCalls.last, 'take !role-mod $_kai');
     expect(find.text('Moderator'), findsNothing);
+  });
+
+  testWidgets('a card in a server says when they joined it, or nothing when that can\'t be told', (tester) async {
+    final client = FakeClient();
+    await _card(tester, client);
+    expect(find.text('MEMBER SINCE'), findsOneWidget);
+    expect(find.text('Mar 3, 2025'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await _card(tester, FakeClient()..memberSinceValue = null, userId: '@mira:example.org');
+    expect(find.text('MEMBER SINCE'), findsNothing);
   });
 
   testWidgets('without roles, a card shows their power in the room beside "+"', (tester) async {
