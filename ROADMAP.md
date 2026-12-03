@@ -562,6 +562,9 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
           controls or Call settings, mixed in after the microphone's
           filters; not while muted or deafened
     - [ ] Clips of your own, an entrance sound, and turning others' off
+    - [ ] Recorded clips in place of the synthesized ones, which sound a
+          little robotic: CC0 recordings (Kenney's packs, Freesound's CC0
+          uploads) fetched by hand, since kenney.nl turns scripts away
   - [ ] Upload size, message length and stream quality are the
         homeserver's limits, shown as such, never a paywall
 
