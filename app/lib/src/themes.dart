@@ -37,7 +37,15 @@ class AppTheme {
         for (final MapEntry(:key, :value) in raw.entries)
           if (value is String) key: ?parseHexColor(value),
       };
-      final background = colors['background'];
+      final wash = switch (json['gradient']) {
+        final List<dynamic> list => [
+          for (final value in list.take(4))
+            if (value is String) ?parseHexColor(value),
+        ],
+        _ => const <Color>[],
+      };
+      final gradient = wash.length >= 2 ? wash : null;
+      final background = colors['background'] ?? (gradient == null ? null : averageColor(gradient));
       final foreground = colors['foreground'];
       final accent = colors['accent'];
       if (background == null || foreground == null || accent == null) return null;
@@ -64,6 +72,7 @@ class AppTheme {
         border: colors['border'] ?? Color.lerp(background, foreground, 0.2)!,
         accent: accent,
         selectionBackground: colors['selectionBackground'] ?? accent.withAlpha(0x60),
+        wash: gradient,
       );
       final name = json['name'];
       return AppTheme(
@@ -83,7 +92,7 @@ class AppTheme {
 final List<AppTheme> builtInThemes = [
   AppTheme.miscordDark,
   AppTheme.miscordLight,
-  for (final p in palettes) AppTheme(id: p.id, name: p.name, colors: p.colors),
+  for (final p in [...palettes, ...gradientPalettes]) AppTheme(id: p.id, name: p.name, colors: p.colors),
 ];
 
 /// An editor-style palette: a background and text, eight hues, and the
@@ -111,7 +120,12 @@ class ThemePalette {
     required this.border,
     required this.accent,
     required this.selectionBackground,
+    this.wash,
   });
+
+  /// A gradient theme's colours, top-left to bottom-right; null for a flat
+  /// one. [background] is then their average.
+  final List<Color>? wash;
 
   final String id;
   final String name;
@@ -160,9 +174,124 @@ class ThemePalette {
       online: green,
       warning: yellow,
       link: blue,
+      wash: switch (wash) {
+        // The surfaces veil the wash as much as they'd differ from the
+        // background, so they come out the same where it's the average.
+        final colors? => Wash(
+          colors,
+          rail: shade.withValues(alpha: dark ? 0.45 : 0.11),
+          sidebar: shade.withValues(alpha: dark ? 0.22 : 0.06),
+          chat: const Color(0x00000000),
+        ),
+        null => null,
+      },
     );
   }
 }
+
+/// The average of [colors].
+Color averageColor(List<Color> colors) {
+  double mean(double Function(Color) of) => colors.map(of).reduce((a, b) => a + b) / colors.length;
+  return Color.from(alpha: 1, red: mean((c) => c.r), green: mean((c) => c.g), blue: mean((c) => c.b));
+}
+
+/// A gradient theme: [wash] behind everything, text in [foreground], and
+/// the other colours Miscord's own for its brightness unless given.
+ThemePalette gradientPalette({
+  required String id,
+  required String name,
+  required List<Color> wash,
+  required Color foreground,
+  required Color accent,
+  Color? subtleForeground,
+}) {
+  final background = averageColor(wash);
+  final dark = background.computeLuminance() < 0.4;
+  final base = dark ? MiscordColors.dark : MiscordColors.light;
+  return ThemePalette(
+    id: id,
+    name: name,
+    brightness: dark ? Brightness.dark : Brightness.light,
+    background: background,
+    foreground: foreground,
+    subtleForeground: subtleForeground ?? Color.lerp(foreground, background, 0.45)!,
+    red: base.mention,
+    orange: base.warning,
+    yellow: base.warning,
+    green: base.online,
+    cyan: base.link,
+    blue: base.link,
+    purple: accent,
+    magenta: accent,
+    chromeBackground: background,
+    chromeBackgroundEmphasis: background,
+    chromeForeground: foreground,
+    border: Color.lerp(background, foreground, 0.2)!,
+    accent: accent,
+    selectionBackground: accent.withAlpha(0x60),
+    wash: wash,
+  );
+}
+
+/// Miscord's gradient themes, like Discord's paid client themes.
+final gradientPalettes = [
+  gradientPalette(
+    id: 'aurora',
+    name: 'Aurora',
+    wash: const [Color(0xFF0B3A3E), Color(0xFF1B2152), Color(0xFF3A1650)],
+    foreground: const Color(0xFFEEF1F7),
+    accent: const Color(0xFF4FD8B8),
+  ),
+  gradientPalette(
+    id: 'ember',
+    name: 'Ember',
+    wash: const [Color(0xFF2E0E22), Color(0xFF4A1818), Color(0xFF55300F)],
+    foreground: const Color(0xFFF7EEE8),
+    accent: const Color(0xFFFF8A4C),
+  ),
+  gradientPalette(
+    id: 'deep-sea',
+    name: 'Deep Sea',
+    wash: const [Color(0xFF041E36), Color(0xFF07384A), Color(0xFF0E2550)],
+    foreground: const Color(0xFFE9F3F8),
+    accent: const Color(0xFF3FC1E8),
+  ),
+  gradientPalette(
+    id: 'nightshade',
+    name: 'Nightshade',
+    wash: const [Color(0xFF170F33), Color(0xFF3A1244)],
+    foreground: const Color(0xFFF2ECF7),
+    accent: const Color(0xFFE36BD9),
+  ),
+  gradientPalette(
+    id: 'evergreen',
+    name: 'Evergreen',
+    wash: const [Color(0xFF0B271C), Color(0xFF1F2E14)],
+    foreground: const Color(0xFFEDF3E9),
+    accent: const Color(0xFF7ED957),
+  ),
+  gradientPalette(
+    id: 'cotton-candy',
+    name: 'Cotton Candy',
+    wash: const [Color(0xFFFFE2F0), Color(0xFFE7E2FF), Color(0xFFDAF1FF)],
+    foreground: const Color(0xFF1E1B2E),
+    accent: const Color(0xFF7A45F0),
+  ),
+  gradientPalette(
+    id: 'peach',
+    name: 'Peach',
+    wash: const [Color(0xFFFFE6D2), Color(0xFFFFD9E1)],
+    foreground: const Color(0xFF2A1A1A),
+    accent: const Color(0xFFD9452F),
+  ),
+  gradientPalette(
+    id: 'mint',
+    name: 'Mint',
+    wash: const [Color(0xFFDDF6EA), Color(0xFFE1EEFF)],
+    foreground: const Color(0xFF14231E),
+    accent: const Color(0xFF138467),
+  ),
+];
 
 /// Near-black or white text, whichever reads better on [color].
 Color readableOn(Color color) {

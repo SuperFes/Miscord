@@ -422,7 +422,7 @@ class _ServerRailState extends State<ServerRail> {
     final items = railItems(_servers, widget.folders);
     return Container(
       width: 72,
-      color: c.rail,
+      color: c.railFill,
       child: Column(
         children: [
           const SizedBox(height: 12),

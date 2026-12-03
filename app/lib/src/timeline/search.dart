@@ -248,7 +248,7 @@ class _SearchPanelState extends State<SearchPanel> {
   Widget build(BuildContext context) {
     final c = context.colors;
     return Container(
-      color: c.chat,
+      color: c.chatFill,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

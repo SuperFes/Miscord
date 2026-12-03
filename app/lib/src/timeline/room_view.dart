@@ -917,7 +917,7 @@ class _RoomViewState extends State<RoomView> {
             },
           },
           child: Container(
-            color: c.chat,
+            color: c.chatFill,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

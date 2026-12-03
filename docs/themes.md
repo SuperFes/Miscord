@@ -34,6 +34,28 @@ the reload button picks up any changes you make.
 Only `background`, `foreground` and `accent` are needed. Whether the theme
 is dark or light goes by the background. Colours are `#rrggbb`.
 
+### Gradients
+
+Add `gradient`, two to four colours, for a gradient theme like Aurora or
+Cotton Candy. The colours run from the top-left corner to the bottom-right,
+behind the server rail, the channel list and the conversation, which veil it
+a little as a flat theme's surfaces would. `background` can then be left
+out; it's the gradient's average, used for menus, dialogs and settings.
+
+```json
+{
+  "name": "Lagoon",
+  "gradient": ["#06283d", "#0b4a52", "#123a5c"],
+  "colors": {
+    "foreground": "#eaf6f8",
+    "accent": "#3fc1e8"
+  }
+}
+```
+
+Pick gradient colours the text reads well on at every point, not only on
+average.
+
 ### Palette colours
 
 These are the same colours as the NED editor's palettes. Miscord works out

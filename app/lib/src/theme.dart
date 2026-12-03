@@ -2,6 +2,8 @@ import 'emoji_style.dart';
 
 import 'dart:ui' show lerpDouble;
 
+import 'package:flutter/foundation.dart' show listEquals;
+
 import 'package:material_ui/material_ui.dart';
 
 import 'themes.dart' show readableOn;
@@ -28,7 +30,17 @@ class MiscordColors extends ThemeExtension<MiscordColors> {
     required this.online,
     required this.warning,
     required this.link,
+    this.wash,
   });
+
+  /// A gradient theme's colours across the app, or null for a flat one.
+  final Wash? wash;
+
+  /// What the rail, sidebar and conversation are filled with: their colour,
+  /// or on a gradient theme a veil over the wash painted behind them.
+  Color get railFill => wash?.rail ?? rail;
+  Color get sidebarFill => wash?.sidebar ?? sidebar;
+  Color get chatFill => wash?.chat ?? chat;
 
   final Color rail;
   final Color sidebar;
@@ -115,6 +127,7 @@ class MiscordColors extends ThemeExtension<MiscordColors> {
     online: online,
     warning: warning,
     link: link,
+    wash: wash,
   );
 
   /// These colours with [accent] in place of the app's, and text on it
@@ -140,6 +153,7 @@ class MiscordColors extends ThemeExtension<MiscordColors> {
     online: colors['online'] ?? online,
     warning: colors['warning'] ?? warning,
     link: colors['link'] ?? link,
+    wash: wash,
   );
 
   @override
@@ -164,8 +178,84 @@ class MiscordColors extends ThemeExtension<MiscordColors> {
       online: l(online, other.online),
       warning: l(warning, other.warning),
       link: l(link, other.link),
+      wash: t < 0.5 ? wash : other.wash,
     );
   }
+}
+
+/// A gradient theme's wash: two or three colours from the top-left corner
+/// to the bottom-right, painted behind the rail, sidebar and conversation,
+/// which veil it as much as a flat theme's surfaces differ from its
+/// background.
+@immutable
+class Wash {
+  const Wash(this.colors, {required this.rail, required this.sidebar, required this.chat});
+
+  final List<Color> colors;
+  final Color rail;
+  final Color sidebar;
+  final Color chat;
+
+  @override
+  bool operator ==(Object other) =>
+      other is Wash &&
+      listEquals(other.colors, colors) &&
+      other.rail == rail &&
+      other.sidebar == sidebar &&
+      other.chat == chat;
+
+  @override
+  int get hashCode => Object.hash(Object.hashAll(colors), rail, sidebar, chat);
+}
+
+/// Paints a [Wash]'s colours across its box.
+///
+/// Each step is a two-colour gradient, the next laid over the last fading
+/// in, since on some Linux GPUs a gradient through more stops jumps to its
+/// last colour part of the way (see FlairWash).
+class WashPainter extends CustomPainter {
+  const WashPainter(this.colors);
+
+  final List<Color> colors;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    if (colors.length == 1) {
+      canvas.drawRect(rect, Paint()..color = colors.first);
+      return;
+    }
+    final steps = colors.length - 1;
+    Alignment at(double t) => Alignment(-1 + 2 * t, -1 + 2 * t);
+    for (var i = 0; i < steps; i++) {
+      final to = colors[i + 1];
+      canvas.drawRect(
+        rect,
+        Paint()
+          ..shader = LinearGradient(
+            begin: at(i / steps),
+            end: at((i + 1) / steps),
+            colors: [i == 0 ? colors.first : to.withValues(alpha: 0), to],
+          ).createShader(rect),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(WashPainter old) => !listEquals(old.colors, colors);
+}
+
+/// Paints the theme's wash, if it has one, behind [child].
+class ThemeWash extends StatelessWidget {
+  const ThemeWash({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => switch (context.colors.wash) {
+    final wash? => CustomPaint(painter: WashPainter(wash.colors), child: child),
+    null => child,
+  };
 }
 
 /// How corners look across the app: Element's circles, Discord's rounded

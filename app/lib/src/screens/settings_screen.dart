@@ -655,7 +655,7 @@ class _AppearanceSectionState extends State<AppearanceSection> {
         SnackBar(
           content: Text(
             theme == null
-                ? 'That isn\'t a theme Miscord can read: it needs a background, foreground and accent.'
+                ? 'That isn\'t a theme Miscord can read: it needs a background (or a gradient), foreground and accent.'
                 : 'Added ${theme.name}.',
           ),
         ),
@@ -752,7 +752,7 @@ class _AppearanceSectionState extends State<AppearanceSection> {
             Expanded(
               child: detail(
                 'Add your own themes as JSON files in the themes folder: a name and colours, at least '
-                'background, foreground and accent.',
+                'background, foreground and accent, or a gradient.',
               ),
             ),
             const SizedBox(width: 12),
@@ -1073,52 +1073,58 @@ class ThemeChoice extends StatelessWidget {
             children: [
               SizedBox(
                 height: 64,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Container(
-                      width: 14,
-                      color: t.rail,
-                      padding: const EdgeInsets.only(top: 6),
-                      alignment: Alignment.topCenter,
-                      child: Container(
-                        width: 8,
-                        height: 8,
-                        decoration: ShapeDecoration(color: t.accent, shape: shapes.icon(8)),
-                      ),
-                    ),
-                    Container(
-                      width: 30,
-                      color: t.sidebar,
-                      padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [line(18, t.textFaint), line(22, t.selected), line(16, t.textFaint)],
-                      ),
-                    ),
-                    Expanded(
-                      child: Container(
-                        color: t.chat,
-                        padding: const EdgeInsets.fromLTRB(6, 8, 6, 6),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            line(28, t.text),
-                            line(44, t.textMuted),
-                            line(20, t.link),
-                            const Spacer(),
-                            Row(
-                              children: [
-                                Expanded(child: line(double.infinity, t.panel)),
-                                const SizedBox(width: 4),
-                                line(12, t.accent),
-                              ],
-                            ),
-                          ],
+                child: CustomPaint(
+                  painter: switch (t.wash) {
+                    final wash? => WashPainter(wash.colors),
+                    null => null,
+                  },
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Container(
+                        width: 14,
+                        color: t.railFill,
+                        padding: const EdgeInsets.only(top: 6),
+                        alignment: Alignment.topCenter,
+                        child: Container(
+                          width: 8,
+                          height: 8,
+                          decoration: ShapeDecoration(color: t.accent, shape: shapes.icon(8)),
                         ),
                       ),
-                    ),
-                  ],
+                      Container(
+                        width: 30,
+                        color: t.sidebarFill,
+                        padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [line(18, t.textFaint), line(22, t.selected), line(16, t.textFaint)],
+                        ),
+                      ),
+                      Expanded(
+                        child: Container(
+                          color: t.chatFill,
+                          padding: const EdgeInsets.fromLTRB(6, 8, 6, 6),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              line(28, t.text),
+                              line(44, t.textMuted),
+                              line(20, t.link),
+                              const Spacer(),
+                              Row(
+                                children: [
+                                  Expanded(child: line(double.infinity, t.panel)),
+                                  const SizedBox(width: 4),
+                                  line(12, t.accent),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               Padding(

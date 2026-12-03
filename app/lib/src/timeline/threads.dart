@@ -380,7 +380,7 @@ class _ThreadPanelState extends State<ThreadPanel> {
     final controller = _controller;
     final following = _following;
     return Container(
-      color: c.chat,
+      color: c.chatFill,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -605,7 +605,7 @@ class _ThreadListPanelState extends State<ThreadListPanel> {
       );
     }
     return Container(
-      color: c.chat,
+      color: c.chatFill,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

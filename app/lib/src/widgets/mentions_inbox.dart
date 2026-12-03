@@ -145,7 +145,7 @@ class _MentionsInboxState extends State<MentionsInbox> {
     final c = context.colors;
     final shown = _shown;
     return Container(
-      color: c.chat,
+      color: c.chatFill,
       child: Column(
         children: [
           RoomHeader(

@@ -303,7 +303,8 @@ class _MemberListState extends State<MemberList> {
       width: fill ? null : 248,
       margin: fill ? null : const EdgeInsets.fromLTRB(0, 8, 8, 8),
       decoration: ShapeDecoration(
-        color: c.sidebar,
+        // As a drawer it lies over the conversation, so stays solid.
+        color: fill ? c.sidebar : c.sidebarFill,
         shape: context.shapes
             .corners(fill ? const BorderRadius.horizontal(left: Radius.circular(16)) : BorderRadius.circular(12))
             .copyWith(side: fill ? BorderSide.none : BorderSide(color: c.border)),

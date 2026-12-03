@@ -190,6 +190,11 @@ void main() {
       expect(contrast(c.text, c.chat), greaterThan(4), reason: '${theme.name} text');
       expect(contrast(c.textMuted, c.chat), greaterThan(3), reason: '${theme.name} muted text');
       expect(contrast(c.onAccent, c.accent), greaterThan(3), reason: '${theme.name} accent');
+      // A gradient's text reads on every part of it, not only its average.
+      for (final color in c.wash?.colors ?? const <Color>[]) {
+        expect(contrast(c.text, color), greaterThan(7), reason: '${theme.name} text on $color');
+        expect(contrast(c.textMuted, color), greaterThan(3), reason: '${theme.name} muted text on $color');
+      }
       // Surfaces step away from the conversation in order.
       if (theme.brightness == Brightness.dark) {
         expect(c.rail.computeLuminance(), lessThanOrEqualTo(c.sidebar.computeLuminance()), reason: theme.name);
@@ -216,6 +221,31 @@ void main() {
     expect(AppTheme.fromJson('x', '{"colors": {"background": "#ffffff"}}'), isNull);
     expect(AppTheme.fromJson('x', 'not json'), isNull);
     expect(AppTheme.fromJson('x', '[]'), isNull);
+  });
+
+  test('a theme file can have a gradient, and its background is then optional', () {
+    final theme = AppTheme.fromJson(
+      'file:wash.json',
+      '{"name": "Wash", "gradient": ["#200020", "#002020", "bad", 4], '
+          '"colors": {"foreground": "#ffffff", "accent": "#ff8800"}}',
+    )!;
+    final c = theme.colors;
+    expect(c.wash!.colors, const [Color(0xFF200020), Color(0xFF002020)]);
+    expect(theme.brightness, Brightness.dark);
+    // The panes veil the wash; everything else stays solid.
+    expect(c.chatFill.a, 0);
+    expect(c.railFill.a, lessThan(1));
+    expect(c.chat.a, 1);
+    expect(c.rail.a, 1);
+    // An accent of the user's keeps the gradient.
+    expect(c.withAccent(const Color(0xFF00FF00)).wash, c.wash);
+    // One colour isn't a gradient.
+    expect(
+      AppTheme.fromJson('x', '{"gradient": ["#000000"], "colors": {"foreground": "#ffffff", "accent": "#ff8800"}}'),
+      isNull,
+    );
+    expect(AppTheme.miscordDark.colors.wash, isNull);
+    expect(AppTheme.miscordDark.colors.chatFill, AppTheme.miscordDark.colors.chat);
   });
 
   test('pastel colours are darkened on light backgrounds until readable', () {

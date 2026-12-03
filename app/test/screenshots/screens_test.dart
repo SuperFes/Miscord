@@ -974,7 +974,7 @@ void main() {
     });
   }
 
-  for (final id in ['miscord-light', 'nord', 'catppuccin-latte', 'gruvbox-dark', 'fuchsia']) {
+  for (final id in ['miscord-light', 'nord', 'catppuccin-latte', 'gruvbox-dark', 'fuchsia', 'aurora', 'cotton-candy']) {
     testWidgets('desktop in the $id theme', (tester) async {
       final theme = builtInThemes.firstWhere((t) => t.id == id);
       await _render(tester, const Size(1440, 900), 'theme_$id.png', appTheme: theme);

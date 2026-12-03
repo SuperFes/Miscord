@@ -215,7 +215,7 @@ class _PinnedPanelState extends State<PinnedPanel> {
       );
     }
     return Container(
-      color: c.chat,
+      color: c.chatFill,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

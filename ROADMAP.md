@@ -482,8 +482,10 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
       where there is one, so other clients can show it too, and in
       `com.miscord.*` profile fields where it's Miscord's alone
   - [x] Themes, light mode, accent colours and following the desktop (above)
-  - [ ] Gradient themes, like Nitro's client themes: two or three colours
-        washed across the app's surfaces, built in and in theme files
+  - [x] Gradient themes, like Nitro's client themes: two or three colours
+        washed across the app's surfaces, built in (Aurora, Ember, Deep
+        Sea, Nightshade, Evergreen, Cotton Candy, Peach, Mint) and in theme
+        files (`gradient`)
   - [x] Profile themes: two profile colours for a gradient card and banner
         edge, beside the existing accent
   - [ ] Avatar decorations and profile effects: frames around an avatar and
