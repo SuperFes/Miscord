@@ -136,9 +136,13 @@ What's missing before Miscord can replace another client for everyday chat.
         a card with the post's picture where the homeserver's preview has
         it. Its fix-up sites (InstaFix) only answer Discord's bot, and
         Miscord won't pretend to be Discord
-  - [ ] A post's text, author and counts in the card (Discord's tweet
-        embeds), and galleries swiped through; the player's sound starts
-        muted, as Discord's
+  - [x] A post's text, author and counts in the card (Discord's tweet
+        embeds); its pictures swiped through full size (arrows and the
+        keyboard on desktop, with the count and alt text); its videos and
+        GIFs play by themselves without sound while on screen, a tap for
+        sound and controls from where it got to (Settings → Privacy → Play
+        videos in posts by themselves, on by default; off, nothing is
+        fetched until play is pressed)
 - [x] **Notifications** while Miscord is running: system notifications on
       desktop and Android ("Mira (#general, Nerd Haven)"), conversation-style
       on Android with separate channels for DMs, mentions, messages and

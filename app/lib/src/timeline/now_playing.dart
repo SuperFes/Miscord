@@ -28,6 +28,10 @@ const playbackSpeeds = [1.0, 1.25, 1.5, 2.0, 0.5, 0.75];
 /// The attachments with players, and the one played last. Only one plays
 /// at a time; once the message it's in is out of sight, it carries on in
 /// the [MiniPlayer].
+/// media_kit has been set up: off in tests, which have no libmpv, and in a
+/// push's background run.
+bool mediaPlayersReady = false;
+
 class NowPlaying extends ChangeNotifier {
   NowPlaying._();
 

@@ -344,11 +344,16 @@ class VideoAttachment extends StatefulWidget {
     this.link,
     this.onOpenLink,
     this.posterUrl,
+    this.mutedPreview = false,
   });
 
   final String filename;
   final String? sourceJson;
   final String? thumbnailJson;
+
+  /// A linked video plays by itself, silent and looping, while it's on
+  /// screen; a tap plays it properly, with sound and controls.
+  final bool mutedPreview;
 
   /// A picture of a linked video from the web, shown until it plays.
   final String? posterUrl;
@@ -371,6 +376,89 @@ class VideoAttachment extends StatefulWidget {
 class _VideoAttachmentState extends State<VideoAttachment> with _Playback {
   Future<ImageProvider?>? _poster;
   bool _hover = false;
+
+  /// The silent preview, apart from [NowPlaying]: it never pauses what the
+  /// user is playing, nor carries on in the mini player.
+  Player? _preview;
+  VideoController? _previewVideo;
+  ScrollPosition? _scroll;
+  bool _routeActive = true;
+
+  bool get _wantsPreview =>
+      widget.mutedPreview && mediaPlayersReady && widget.link != null && widget.sourceJson == null && playing == null;
+
+  /// Most of it is in sight, in its scrolling list or the window.
+  bool _onScreen() {
+    final box = context.findRenderObject();
+    if (!_routeActive || box is! RenderBox || !box.attached || !box.hasSize) return false;
+    final rect = box.localToGlobal(Offset.zero) & box.size;
+    final viewport = Scrollable.maybeOf(context)?.context.findRenderObject();
+    final view = viewport is RenderBox && viewport.hasSize
+        ? viewport.localToGlobal(Offset.zero) & viewport.size
+        : Offset.zero & MediaQuery.sizeOf(context);
+    final seen = rect.intersect(view);
+    return seen.width > 0 && seen.height >= rect.height / 2;
+  }
+
+  void _checkPreview() {
+    if (!mounted) return;
+    if (!_wantsPreview) {
+      _stopPreview();
+      return;
+    }
+    final onScreen = _onScreen();
+    final preview = _preview;
+    if (preview == null) {
+      if (onScreen) unawaited(_startPreview());
+    } else if (onScreen != preview.state.playing) {
+      unawaited(onScreen ? preview.play() : preview.pause());
+    }
+  }
+
+  Future<void> _startPreview() async {
+    final link = widget.link;
+    if (link == null) return;
+    final preview = Player();
+    setState(() {
+      _preview = preview;
+      _previewVideo = VideoController(preview);
+    });
+    try {
+      await preview.setVolume(0);
+      await preview.setPlaylistMode(PlaylistMode.loop);
+      await preview.open(Media(link));
+    } catch (e) {
+      debugPrint('preview: $e');
+      if (mounted && _preview == preview) _stopPreview();
+    }
+  }
+
+  void _stopPreview() {
+    final preview = _preview;
+    if (preview == null) return;
+    _preview = null;
+    _previewVideo = null;
+    unawaited(preview.dispose());
+    if (mounted) setState(() {});
+  }
+
+  /// A tap on the preview plays it properly, from where it had got to.
+  Future<void> _playFromPreview() async {
+    final link = widget.link;
+    if (link == null) return;
+    final at = _preview?.state.position ?? Duration.zero;
+    _stopPreview();
+    if (await startLink(link, widget.filename) && at > const Duration(seconds: 1)) {
+      await player?.seek(at);
+    }
+  }
+
+  @override
+  void dispose() {
+    _scroll?.removeListener(_checkPreview);
+    unawaited(_preview?.dispose());
+    super.dispose();
+  }
 
   @override
   String? get playbackSource =>
@@ -400,6 +488,24 @@ class _VideoAttachmentState extends State<VideoAttachment> with _Playback {
     } else if (posterUrl != null) {
       _poster ??= MediaScope.maybeOf(context)?.network(posterUrl);
     }
+    if (widget.mutedPreview) {
+      _routeActive = TickerMode.valuesOf(context).enabled;
+      final scroll = Scrollable.maybeOf(context)?.position;
+      if (scroll != _scroll) {
+        _scroll?.removeListener(_checkPreview);
+        _scroll = scroll?..addListener(_checkPreview);
+      }
+      WidgetsBinding.instance.addPostFrameCallback((_) => _checkPreview());
+    }
+  }
+
+  @override
+  void didUpdateWidget(VideoAttachment old) {
+    super.didUpdateWidget(old);
+    if (old.mutedPreview != widget.mutedPreview || old.link != widget.link) {
+      if (old.link != widget.link) _stopPreview();
+      WidgetsBinding.instance.addPostFrameCallback((_) => _checkPreview());
+    }
   }
 
   @override
@@ -411,8 +517,30 @@ class _VideoAttachmentState extends State<VideoAttachment> with _Playback {
     final size = fitSize(widget.width, widget.height, VideoAttachment.max);
     final duration = widget.duration;
 
+    final preview = _previewVideo;
     final Widget body;
-    if (video != null) {
+    if (video == null && preview != null) {
+      body = GestureDetector(
+        onTap: _playFromPreview,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Video(controller: preview, fill: Colors.black, controls: NoVideoControls),
+              const Positioned(
+                right: 8,
+                bottom: 8,
+                child: Tooltip(
+                  message: 'Playing without sound · Tap for sound',
+                  child: _Badge(text: 'Muted', icon: Icons.volume_off_rounded),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    } else if (video != null) {
       final speed = SpeedButton(player: video.player, color: Colors.white);
       final controls = MaterialDesktopVideoControlsThemeData(
         seekBarPositionColor: c.accent,

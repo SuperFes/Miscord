@@ -32,6 +32,8 @@ import '../site_keys.dart';
 import '../timeline/post_cards.dart'
     show
         blueskyPostsEnabled,
+        cardVideosAutoplay,
+        setCardVideosAutoplay,
         fediversePostsEnabled,
         setBlueskyPostsEnabled,
         setFediversePostsEnabled,
@@ -1337,6 +1339,19 @@ class _PrivacySectionState extends State<PrivacySection> {
             subtitle: detail(
               'Links straight to a video or audio file (.mp4, .webm, .mp3…) get a player in the message. '
               'Nothing is fetched until you press play; then the site sees your device\'s address.',
+            ),
+          ),
+        ),
+        ValueListenableBuilder(
+          valueListenable: cardVideosAutoplay,
+          builder: (context, on, _) => SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: on,
+            onChanged: (on) => setCardVideosAutoplay(on),
+            title: title('Play videos in posts by themselves'),
+            subtitle: detail(
+              'Videos and GIFs in post cards play without sound while they\'re on screen; tap one for sound. '
+              'Off, nothing is fetched until you press play.',
             ),
           ),
         ),

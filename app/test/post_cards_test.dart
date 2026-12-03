@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/media.dart';
@@ -288,5 +289,49 @@ void main() {
     expect(wantsPostCard('https://lemmy.world/post/1'), isFalse);
     expect(wantsPostCard('https://misskey.io/notes/auaopvdp7gs802a1'), isFalse);
     expect(wantsPostCard('https://yewtu.be/watch?v=dQw4w9WgXcQ'), isTrue);
+  });
+
+  testWidgets('a post\'s pictures are swiped through, or gone through with the arrows', (tester) async {
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const pictures = [
+      PostMedia(kind: PostMediaKind.image, url: 'https://cdn.example/one.jpg', alt: 'The first'),
+      PostMedia(kind: PostMediaKind.image, url: 'https://cdn.example/two.jpg', alt: 'The second'),
+      PostMedia(kind: PostMediaKind.image, url: 'https://cdn.example/three.jpg'),
+    ];
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(onPressed: () => showPictureGallery(context, pictures, 1), child: const Text('open')),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 / 3'), findsOneWidget);
+    expect(find.text('The second'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Previous'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 / 3'), findsOneWidget);
+    expect(find.text('The first'), findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
+    expect(find.text('3 / 3'), findsOneWidget);
+
+    await tester.fling(find.byType(PageView), const Offset(600, 0), 2000);
+    await tester.pumpAndSettle();
+    expect(find.text('2 / 3'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PictureGallery), findsNothing);
   });
 }

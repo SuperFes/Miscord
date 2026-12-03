@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -6,7 +7,7 @@ import '../rust/api/types.dart';
 import '../site_keys.dart';
 import '../theme.dart';
 import 'attachments.dart';
-import 'message_tile.dart' show formatStamp, showImageViewer;
+import 'message_tile.dart' show formatStamp;
 
 /// Whether links to Bluesky posts get cards; links to Mastodon, PeerTube
 /// and other fediverse posts; and Streamable videos: choices in Settings →
@@ -28,12 +29,18 @@ final embedCardsEnabled = ValueNotifier(true);
 final xPostsEnabled = ValueNotifier(true);
 final xViaFxTwitter = ValueNotifier(true);
 
+/// Whether the videos and GIFs in cards play by themselves, without sound,
+/// while they're on screen (a tap gives the sound and controls); otherwise
+/// nothing is fetched until play is pressed.
+final cardVideosAutoplay = ValueNotifier(true);
+
 const _blueskyKey = 'bluesky_posts_enabled';
 const _fediverseKey = 'fediverse_posts_enabled';
 const _streamableKey = 'streamable_enabled';
 const _embedKey = 'embed_cards_enabled';
 const _xKey = 'x_posts_enabled';
 const _fxTwitterKey = 'x_via_fxtwitter';
+const _autoplayKey = 'card_videos_autoplay';
 
 Future<void> loadPostCardSettings() async {
   try {
@@ -44,6 +51,7 @@ Future<void> loadPostCardSettings() async {
     embedCardsEnabled.value = prefs.getBool(_embedKey) ?? true;
     xPostsEnabled.value = prefs.getBool(_xKey) ?? true;
     xViaFxTwitter.value = prefs.getBool(_fxTwitterKey) ?? true;
+    cardVideosAutoplay.value = prefs.getBool(_autoplayKey) ?? true;
   } catch (e) {
     debugPrint('post cards: $e');
   }
@@ -77,6 +85,12 @@ Future<void> setXPostsEnabled(bool on) async {
   xPostsEnabled.value = on;
   final prefs = await SharedPreferences.getInstance();
   await prefs.setBool(_xKey, on);
+}
+
+Future<void> setCardVideosAutoplay(bool on) async {
+  cardVideosAutoplay.value = on;
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setBool(_autoplayKey, on);
 }
 
 Future<void> setXViaFxTwitter(bool on) async {
@@ -577,7 +591,11 @@ class _PostMediaView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (images.length == 1)
-          _Picture(media: images.single, size: fitSize(images.single.width, images.single.height, const Size(480, 360)))
+          _Picture(
+            media: images.single,
+            size: fitSize(images.single.width, images.single.height, const Size(480, 360)),
+            onTap: () => showPictureGallery(context, images, 0),
+          )
         else if (images.isNotEmpty)
           LayoutBuilder(
             builder: (context, constraints) {
@@ -593,9 +611,9 @@ class _PostMediaView extends StatelessWidget {
                     _Picture(
                       media: shown[i],
                       size: Size.square(tile),
-                      // The last tile says how many more there are; it opens the post.
+                      // The last tile says how many more there are, swiped through from it.
                       more: i == shown.length - 1 && more > 0 ? more : 0,
-                      onMore: onOpenPost,
+                      onTap: () => showPictureGallery(context, images, i),
                     ),
                 ],
               );
@@ -622,6 +640,7 @@ class _PostMediaView extends StatelessWidget {
               width: m.width,
               height: m.height,
               onOpenLink: onOpenPost,
+              mutedPreview: cardVideosAutoplay.value,
             ),
           },
       ],
@@ -630,12 +649,12 @@ class _PostMediaView extends StatelessWidget {
 }
 
 class _Picture extends StatefulWidget {
-  const _Picture({required this.media, required this.size, this.more = 0, this.onMore});
+  const _Picture({required this.media, required this.size, required this.onTap, this.more = 0});
 
   final PostMedia media;
   final Size size;
   final int more;
-  final VoidCallback? onMore;
+  final VoidCallback onTap;
 
   @override
   State<_Picture> createState() => _PictureState();
@@ -650,16 +669,6 @@ class _PictureState extends State<_Picture> {
     _image ??= MediaScope.maybeOf(context)?.network(widget.media.preview ?? widget.media.url);
   }
 
-  void _view() {
-    final cache = MediaScope.maybeOf(context);
-    final full = widget.media.url;
-    showImageViewer(
-      context,
-      cache?.network(full) ?? Future.value(null),
-      filename: widget.media.alt ?? Uri.tryParse(full)?.pathSegments.lastOrNull ?? 'Picture',
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -668,7 +677,7 @@ class _PictureState extends State<_Picture> {
       message: widget.media.alt ?? '',
       waitDuration: const Duration(milliseconds: 800),
       child: GestureDetector(
-        onTap: more > 0 ? widget.onMore : _view,
+        onTap: widget.onTap,
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
           child: ShapeClip(
@@ -843,6 +852,191 @@ class _EmbedPosterState extends State<_EmbedPoster> {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A post's pictures full size, swiped through (or with the arrows, on
+/// screen or the keyboard), from the [start]th.
+void showPictureGallery(BuildContext context, List<PostMedia> pictures, int start) {
+  final cache = MediaScope.maybeOf(context);
+  showDialog<void>(
+    context: context,
+    barrierColor: Colors.black87,
+    builder: (_) => PictureGallery(pictures: pictures, start: start, cache: cache),
+  );
+}
+
+class PictureGallery extends StatefulWidget {
+  const PictureGallery({super.key, required this.pictures, required this.start, this.cache});
+
+  final List<PostMedia> pictures;
+  final int start;
+  final MediaCache? cache;
+
+  @override
+  State<PictureGallery> createState() => _PictureGalleryState();
+}
+
+class _PictureGalleryState extends State<PictureGallery> {
+  late final _pages = PageController(initialPage: widget.start);
+  late int _index = widget.start;
+  final _images = <int, Future<ImageProvider?>>{};
+  final _zoom = <int, TransformationController>{};
+
+  /// The picture shown is zoomed in, so a drag moves it, not to the next.
+  bool _zoomed = false;
+
+  int get _count => widget.pictures.length;
+
+  Future<ImageProvider?> _image(int i) =>
+      _images[i] ??= widget.cache?.network(widget.pictures[i].url) ?? Future.value(null);
+
+  TransformationController _zoomOf(int i) => _zoom[i] ??= TransformationController()
+    ..addListener(() {
+      final zoomed = _zoom[i]!.value.getMaxScaleOnAxis() > 1.01;
+      if (i == _index && zoomed != _zoomed) setState(() => _zoomed = zoomed);
+    });
+
+  void _go(int by) {
+    final to = (_index + by).clamp(0, _count - 1);
+    if (to != _index) _pages.animateToPage(to, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+  }
+
+  void _turned(int i) {
+    // The one left goes back to fitting the screen.
+    _zoom[_index]?.value = Matrix4.identity();
+    setState(() {
+      _index = i;
+      _zoomed = false;
+    });
+  }
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    for (final z in _zoom.values) {
+      z.dispose();
+    }
+    super.dispose();
+  }
+
+  Widget _arrow(IconData icon, String tooltip, VoidCallback? onPressed) => IconButton.filled(
+    tooltip: tooltip,
+    onPressed: onPressed,
+    style: IconButton.styleFrom(
+      backgroundColor: Colors.black54,
+      foregroundColor: Colors.white,
+      disabledBackgroundColor: Colors.transparent,
+      disabledForegroundColor: Colors.transparent,
+    ),
+    icon: Icon(icon, size: 28),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final alt = widget.pictures[_index].alt;
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.arrowLeft): () => _go(-1),
+        const SingleActivator(LogicalKeyboardKey.arrowRight): () => _go(1),
+      },
+      child: Focus(
+        autofocus: true,
+        child: Stack(
+          children: [
+            PageView.builder(
+              controller: _pages,
+              itemCount: _count,
+              physics: _zoomed ? const NeverScrollableScrollPhysics() : null,
+              onPageChanged: _turned,
+              itemBuilder: (context, i) {
+                // The ones either side are on their way.
+                if (i + 1 < _count) _image(i + 1);
+                if (i > 0) _image(i - 1);
+                return GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => Navigator.pop(context),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 56, 24, 56),
+                    child: FutureBuilder<ImageProvider?>(
+                      future: _image(i),
+                      builder: (context, snap) => switch (snap) {
+                        AsyncSnapshot(connectionState: ConnectionState.waiting) => const Center(
+                          child: CircularProgressIndicator(),
+                        ),
+                        AsyncSnapshot(data: final image?) => InteractiveViewer(
+                          transformationController: _zoomOf(i),
+                          maxScale: 8,
+                          child: Center(
+                            // A tap on the picture itself doesn't close it.
+                            child: GestureDetector(
+                              onTap: () {},
+                              child: Image(image: image, semanticLabel: widget.pictures[i].alt),
+                            ),
+                          ),
+                        ),
+                        _ => const Center(
+                          child: Text('Couldn\'t load the picture', style: TextStyle(color: Colors.white70)),
+                        ),
+                      },
+                    ),
+                  ),
+                );
+              },
+            ),
+            Positioned(
+              top: 8,
+              left: 16,
+              right: 8,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _count > 1 ? '${_index + 1} / $_count' : '',
+                      style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Close',
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close_rounded, color: Colors.white),
+                  ),
+                ],
+              ),
+            ),
+            if (_count > 1) ...[
+              Positioned(
+                left: 8,
+                top: 0,
+                bottom: 0,
+                child: Center(child: _arrow(Icons.chevron_left_rounded, 'Previous', _index > 0 ? () => _go(-1) : null)),
+              ),
+              Positioned(
+                right: 8,
+                top: 0,
+                bottom: 0,
+                child: Center(
+                  child: _arrow(Icons.chevron_right_rounded, 'Next', _index < _count - 1 ? () => _go(1) : null),
+                ),
+              ),
+            ],
+            if (alt != null)
+              Positioned(
+                left: 24,
+                right: 24,
+                bottom: 12,
+                child: Text(
+                  alt,
+                  textAlign: TextAlign.center,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.white, fontSize: 13.5),
+                ),
+              ),
+          ],
         ),
       ),
     );

@@ -28,6 +28,7 @@ import 'src/incoming.dart';
 import 'src/gifs.dart';
 import 'src/timeline/code_cards.dart' show loadCodeCardSettings;
 import 'src/timeline/linked_media.dart' show loadLinkedMediaSettings;
+import 'src/timeline/now_playing.dart' show mediaPlayersReady;
 import 'src/site_keys.dart' show loadSiteKeys;
 import 'src/timeline/post_cards.dart' show loadPostCardSettings;
 import 'src/server_folders.dart' show loadOpenFolders;
@@ -46,6 +47,7 @@ Future<void> main(List<String> args) async {
   // A push woke the app to fetch a message; there's no window to show.
   if (args.contains('--unifiedpush-bg')) return;
   MediaKit.ensureInitialized();
+  mediaPlayersReady = true;
   registerLicenses();
   unawaited(clearMediaFiles());
   unawaited(loadSpelling());
