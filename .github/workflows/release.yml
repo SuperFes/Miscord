@@ -153,6 +153,11 @@ jobs:
           GIPHY_KEY: ${{ secrets.GIPHY_KEY }}
           GIFBOX_KEY: ${{ secrets.GIFBOX_KEY }}
           VERSION: ${{ steps.version.outputs.version }}
+          # The Rust core three times over, once per CPU: the whole-program
+          # optimisation's fat form outgrows the runner (it was shut down
+          # mid-build), the thin one keeps most of its saving.
+          CARGO_PROFILE_RELEASE_LTO: thin
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
         run: |
           # GIF searches; each one's secret missing leaves it out.
           args=(--release --build-name "${{ steps.version.outputs.build_name }}" --build-number "$GITHUB_RUN_NUMBER" --dart-define=KLIPY_KEY="$KLIPY_KEY" --dart-define=GIPHY_KEY="$GIPHY_KEY" --dart-define=GIFBOX_KEY="$GIFBOX_KEY")
