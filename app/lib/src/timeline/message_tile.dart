@@ -37,6 +37,7 @@ import 'threads.dart';
 import 'uploads.dart';
 import 'code_cards.dart';
 import 'gif_player.dart';
+import 'linked_media.dart';
 import 'super_reactions.dart';
 
 /// Reactions offered in the hover bar and long-press sheet.
@@ -113,10 +114,13 @@ class MessageActions {
   final ValueChanged<EventEntry>? onRemovePreviews;
 
   /// The previews [event] shows: the ones its sender bundled, or else the
-  /// pages it links to, fetched by the homeserver; and its links to code,
-  /// which get cards of their own instead.
-  ({List<LinkPreview> bundled, List<String> urls, List<String> code}) previewsOf(EventEntry event) {
-    const none = (bundled: <LinkPreview>[], urls: <String>[], code: <String>[]);
+  /// pages it links to, fetched by the homeserver; its links to code, which
+  /// get cards of their own instead; and its links straight to videos and
+  /// songs, which get players.
+  ({List<LinkPreview> bundled, List<String> urls, List<String> code, List<String> media}) previewsOf(
+    EventEntry event,
+  ) {
+    const none = (bundled: <LinkPreview>[], urls: <String>[], code: <String>[], media: <String>[]);
     if (event.content case EntryContent_Text(:final body, :final html)) {
       final links = previewUrls(
         body,
@@ -128,7 +132,13 @@ class MessageActions {
                 if (isCodeLink(url)) url,
             ]
           : const <String>[];
-      bool notCode(String url) => !code.contains(url);
+      final media = linkedMediaEnabled.value
+          ? [
+              for (final url in links)
+                if (linkedMediaKind(url) != null) url,
+            ]
+          : const <String>[];
+      bool notCode(String url) => !code.contains(url) && !media.contains(url);
       if (event.bundledPreviews case final bundled?) {
         return (
           bundled: bundledPreviews
@@ -139,9 +149,15 @@ class MessageActions {
               : const [],
           urls: const [],
           code: code,
+          media: media,
         );
       }
-      return (bundled: const [], urls: linkPreviews ? links.where(notCode).toList() : const [], code: code);
+      return (
+        bundled: const [],
+        urls: linkPreviews ? links.where(notCode).toList() : const [],
+        code: code,
+        media: media,
+      );
     }
     return none;
   }
@@ -955,6 +971,8 @@ class _Content extends StatelessWidget {
             ?edit,
             if (previews.code.isNotEmpty)
               CodeCards(urls: previews.code, onOpen: (url) => actions.openLink(context, url)),
+            if (previews.media.isNotEmpty)
+              LinkedMedia(urls: previews.media, onOpen: (url) => actions.openLink(context, url)),
             if (previews.bundled.isNotEmpty || previews.urls.isNotEmpty)
               LinkPreviews(
                 urls: previews.urls,

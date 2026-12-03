@@ -27,6 +27,7 @@ import 'src/session_store.dart';
 import 'src/incoming.dart';
 import 'src/gifs.dart';
 import 'src/timeline/code_cards.dart' show loadCodeCardSettings;
+import 'src/timeline/linked_media.dart' show loadLinkedMediaSettings;
 import 'src/server_folders.dart' show loadOpenFolders;
 import 'src/spelling.dart';
 import 'src/call_window.dart';
@@ -50,6 +51,7 @@ Future<void> main(List<String> args) async {
   unawaited(loadEmojiStyle());
   unawaited(loadGifSettings());
   unawaited(loadCodeCardSettings());
+  unawaited(loadLinkedMediaSettings());
   unawaited(loadOpenFolders());
   unawaited(CallWindow.instance.loadSize());
   unawaited(IncomingHub.instance.start());

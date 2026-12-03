@@ -87,8 +87,11 @@ What's missing before Miscord can replace another client for everyday chat.
       site or its app. Asked of the site by the device (as code cards are),
       so behind a Settings → Privacy switch, per site; the official embed
       or open API wherever there is one, nothing that breaks a site's terms
-  - [ ] Open platforms first, their media fetched directly: direct links
-        (`.mp4`, `.webm`, `.mp3`, `.ogg`…), Bluesky (AT Protocol posts, their
+  - [x] Direct links to videos and songs (`.mp4`, `.webm`, `.mov`, `.mp3`,
+        `.ogg`, `.flac`…) get the attachment players in the message instead
+        of a preview, fetched only once play is pressed (Settings → Privacy
+        → Play linked videos and songs)
+  - [ ] Open platforms next, their media fetched directly: Bluesky (AT Protocol posts, their
         pictures and HLS video), Mastodon and the fediverse (a post's
         media through its server's API), PeerTube, Reddit (`v.redd.it`
         video, galleries), Imgur, Streamable

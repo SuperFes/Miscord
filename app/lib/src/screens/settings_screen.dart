@@ -27,6 +27,7 @@ import '../rust/api/types.dart';
 import '../quiet_hours.dart';
 import '../rust/api/spelling.dart';
 import '../timeline/code_cards.dart' show codeCardsEnabled, setCodeCardsEnabled;
+import '../timeline/linked_media.dart' show linkedMediaEnabled, setLinkedMediaEnabled;
 import '../gifs.dart';
 import '../spelling.dart';
 import '../theme.dart';
@@ -1308,6 +1309,19 @@ class _PrivacySectionState extends State<PrivacySection> {
             subtitle: detail(
               'Issues, pull requests, commits and lines of code on GitHub, GitLab and Codeberg show as cards. '
               'Miscord asks the site about each link itself, so it sees your device\'s address and the link.',
+            ),
+          ),
+        ),
+        ValueListenableBuilder(
+          valueListenable: linkedMediaEnabled,
+          builder: (context, on, _) => SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: on,
+            onChanged: (on) => setLinkedMediaEnabled(on),
+            title: title('Play linked videos and songs'),
+            subtitle: detail(
+              'Links straight to a video or audio file (.mp4, .webm, .mp3…) get a player in the message. '
+              'Nothing is fetched until you press play; then the site sees your device\'s address.',
             ),
           ),
         ),

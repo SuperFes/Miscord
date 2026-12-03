@@ -132,6 +132,15 @@ List<Widget> _fileButtons(BuildContext context, String sourceJson, String filena
   ];
 }
 
+/// Opens a linked video or song on its site.
+Widget _openLinkButton(VoidCallback onPressed, {Color? color}) => IconButton(
+  icon: const Icon(Icons.open_in_new_rounded, size: 20),
+  tooltip: 'Open link',
+  color: color,
+  visualDensity: VisualDensity.compact,
+  onPressed: onPressed,
+);
+
 /// A spinner that fills as [progress] does, and spins while the size is
 /// unknown.
 class DownloadSpinner extends StatelessWidget {
@@ -176,12 +185,13 @@ class _Card extends StatelessWidget {
 }
 
 class _FileHeader extends StatelessWidget {
-  const _FileHeader({required this.filename, this.size, this.sourceJson, this.subtitle});
+  const _FileHeader({required this.filename, this.size, this.sourceJson, this.subtitle, this.onOpenLink});
 
   final String filename;
   final int? size;
   final String? sourceJson;
   final String? subtitle;
+  final VoidCallback? onOpenLink;
 
   @override
   Widget build(BuildContext context) {
@@ -207,7 +217,10 @@ class _FileHeader extends StatelessWidget {
             ],
           ),
         ),
-        if (source != null) ..._fileButtons(context, source, filename),
+        if (source != null)
+          ..._fileButtons(context, source, filename)
+        else if (onOpenLink case final open?)
+          _openLinkButton(open),
       ],
     );
   }
@@ -228,6 +241,10 @@ class FileAttachment extends StatelessWidget {
   );
 }
 
+/// What [NowPlaying] knows a linked video or song by, beside attachments'
+/// sources.
+String linkSource(String url) => 'link:$url';
+
 /// Plays one attachment through [NowPlaying], which keeps its player once
 /// the message scrolls away; showing the message again picks it back up.
 mixin _Playback<T extends StatefulWidget> on State<T> {
@@ -237,7 +254,7 @@ mixin _Playback<T extends StatefulWidget> on State<T> {
   bool loading = false;
   String? error;
 
-  /// The attachment played; null while it's uploading.
+  /// The attachment played (or a [linkSource]); null while it's uploading.
   String? get playbackSource;
   bool get isVideo => false;
 
@@ -259,23 +276,31 @@ mixin _Playback<T extends StatefulWidget> on State<T> {
   /// homeserver, encrypted ones are downloaded and decrypted first.
   Future<bool> start(String sourceJson, String filename) async {
     final cache = MediaScope.maybeOf(context);
-    if (cache == null || loading) return false;
+    if (cache == null) return false;
+    return _open(sourceJson, filename, () async {
+      final stream = await cache.loader.stream(sourceJson).catchError((Object _) => null);
+      if (stream != null) {
+        return Media(stream.url, httpHeaders: {'Authorization': ?stream.authorization});
+      }
+      return Media(await cache.file(sourceJson, filename));
+    });
+  }
+
+  /// Starts playing what a link points straight at, streamed from its site.
+  Future<bool> startLink(String url, String filename) => _open(linkSource(url), filename, () async => Media(url));
+
+  Future<bool> _open(String source, String filename, Future<Media> Function() open) async {
+    if (loading) return false;
     setState(() {
       loading = true;
       error = null;
     });
     try {
       final media = await NowPlaying.instance.open(
-        sourceJson: sourceJson,
+        sourceJson: source,
         filename: filename,
         video: isVideo,
-        media: () async {
-          final stream = await cache.loader.stream(sourceJson).catchError((Object _) => null);
-          if (stream != null) {
-            return Media(stream.url, httpHeaders: {'Authorization': ?stream.authorization});
-          }
-          return Media(await cache.file(sourceJson, filename));
-        },
+        media: open,
       );
       if (!mounted) return false;
       setState(() => _adopt(media));
@@ -321,11 +346,18 @@ class VideoAttachment extends StatefulWidget {
     this.height,
     this.duration,
     this.size,
+    this.link,
+    this.onOpenLink,
   });
 
   final String filename;
   final String? sourceJson;
   final String? thumbnailJson;
+
+  /// A link straight to the video, played from its site instead of an
+  /// attachment; [onOpenLink] opens it in the browser.
+  final String? link;
+  final VoidCallback? onOpenLink;
   final int? width;
   final int? height;
   final Duration? duration;
@@ -342,10 +374,20 @@ class _VideoAttachmentState extends State<VideoAttachment> with _Playback {
   bool _hover = false;
 
   @override
-  String? get playbackSource => widget.sourceJson;
+  String? get playbackSource => widget.sourceJson ?? switch (widget.link) {
+    final link? => linkSource(link),
+    null => null,
+  };
 
   @override
   bool get isVideo => true;
+
+  /// Starts it, or null when there's nothing to play yet.
+  VoidCallback? get _play => switch ((widget.sourceJson, widget.link)) {
+    (final source?, _) => () => start(source, widget.filename),
+    (null, final link?) => () => startLink(link, widget.filename),
+    _ => null,
+  };
 
   @override
   void didChangeDependencies() {
@@ -358,6 +400,7 @@ class _VideoAttachmentState extends State<VideoAttachment> with _Playback {
   Widget build(BuildContext context) {
     final c = context.colors;
     final source = widget.sourceJson;
+    final play = _play;
     final video = playing?.video;
     final size = fitSize(widget.width, widget.height, VideoAttachment.max);
     final duration = widget.duration;
@@ -398,9 +441,9 @@ class _VideoAttachmentState extends State<VideoAttachment> with _Playback {
     } else {
       final poster = _poster;
       body = GestureDetector(
-        onTap: source == null ? null : () => start(source, widget.filename),
+        onTap: play,
         child: MouseRegion(
-          cursor: source == null ? MouseCursor.defer : SystemMouseCursors.click,
+          cursor: play == null ? MouseCursor.defer : SystemMouseCursors.click,
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -421,7 +464,7 @@ class _VideoAttachmentState extends State<VideoAttachment> with _Playback {
                     style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w500),
                   ),
                 ),
-              if (source != null)
+              if (play != null)
                 Center(
                   child: Container(
                     width: 56,
@@ -431,7 +474,7 @@ class _VideoAttachmentState extends State<VideoAttachment> with _Playback {
                         ? Padding(
                             padding: const EdgeInsets.all(16),
                             child: DownloadSpinner(
-                              progress: MediaScope.maybeOf(context)?.download(source),
+                              progress: source == null ? null : MediaScope.maybeOf(context)?.download(source),
                               color: Colors.white,
                             ),
                           )
@@ -465,7 +508,7 @@ class _VideoAttachmentState extends State<VideoAttachment> with _Playback {
                 fit: StackFit.expand,
                 children: [
                   body,
-                  if (source != null && (_hover || video == null))
+                  if ((source != null || widget.onOpenLink != null) && (_hover || video == null))
                     Positioned(
                       top: 6,
                       right: 6,
@@ -473,7 +516,9 @@ class _VideoAttachmentState extends State<VideoAttachment> with _Playback {
                         decoration: ShapeDecoration(color: Colors.black54, shape: context.shapes.control()),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
-                          children: _fileButtons(context, source, widget.filename, color: Colors.white),
+                          children: source != null
+                              ? _fileButtons(context, source, widget.filename, color: Colors.white)
+                              : [_openLinkButton(widget.onOpenLink!, color: Colors.white)],
                         ),
                       ),
                     ),
@@ -531,10 +576,23 @@ class GifBadge extends StatelessWidget {
 /// A voice message or song: the file card with a play button, time and
 /// seek bar underneath.
 class AudioAttachment extends StatefulWidget {
-  const AudioAttachment({super.key, required this.filename, this.sourceJson, this.duration, this.size});
+  const AudioAttachment({
+    super.key,
+    required this.filename,
+    this.sourceJson,
+    this.duration,
+    this.size,
+    this.link,
+    this.onOpenLink,
+  });
 
   final String filename;
   final String? sourceJson;
+
+  /// A link straight to the song, played from its site instead of an
+  /// attachment; [onOpenLink] opens it in the browser.
+  final String? link;
+  final VoidCallback? onOpenLink;
   final Duration? duration;
   final int? size;
 
@@ -547,7 +605,10 @@ class _AudioAttachmentState extends State<AudioAttachment> with _Playback {
   double? _dragging;
 
   @override
-  String? get playbackSource => widget.sourceJson;
+  String? get playbackSource => widget.sourceJson ?? switch (widget.link) {
+    final link? => linkSource(link),
+    null => null,
+  };
 
   @override
   void created(Player player) {
@@ -559,10 +620,13 @@ class _AudioAttachmentState extends State<AudioAttachment> with _Playback {
   void _toggle() {
     final player = this.player;
     final source = widget.sourceJson;
+    final link = widget.link;
     if (player != null) {
       unawaited(player.playOrPause());
     } else if (source != null) {
       unawaited(start(source, widget.filename));
+    } else if (link != null) {
+      unawaited(startLink(link, widget.filename));
     }
   }
 
@@ -579,6 +643,7 @@ class _AudioAttachmentState extends State<AudioAttachment> with _Playback {
             size: widget.size,
             sourceJson: widget.sourceJson,
             subtitle: error == null ? null : 'Couldn\'t play it',
+            onOpenLink: widget.onOpenLink,
           ),
           const SizedBox(height: 6),
           Builder(
@@ -600,7 +665,7 @@ class _AudioAttachmentState extends State<AudioAttachment> with _Playback {
                       padding: EdgeInsets.zero,
                       style: IconButton.styleFrom(backgroundColor: c.accent, foregroundColor: c.onAccent),
                       tooltip: playing ? 'Pause' : 'Play',
-                      onPressed: widget.sourceJson == null || loading ? null : _toggle,
+                      onPressed: (widget.sourceJson == null && widget.link == null) || loading ? null : _toggle,
                       icon: loading
                           ? SizedBox.square(
                               dimension: 16,
