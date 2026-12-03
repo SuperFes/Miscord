@@ -186,7 +186,13 @@ Future<bool> emojiInColour() async {
   final painter = TextPainter(
     text: TextSpan(
       text: '❤️',
-      style: TextStyle(fontSize: 30, color: const Color(0xFF000000), fontFamilyFallback: emojiFonts),
+      // Behind Inter, as in messages: a plain glyph of its own would win.
+      style: TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 30,
+        color: const Color(0xFF000000),
+        fontFamilyFallback: emojiFonts,
+      ),
     ),
     textDirection: TextDirection.ltr,
   )..layout();

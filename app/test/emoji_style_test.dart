@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart' show ByteData, FontLoader;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/emoji_style.dart';
@@ -39,5 +42,23 @@ void main() {
     expect(find.text('Your device\'s'), findsOneWidget);
     expect(find.text('Twemoji · 1.5 MB'), findsOneWidget);
     expect(find.textContaining('aren\'t all in colour'), findsOneWidget);
+  });
+
+  // Inter had plain glyphs of its own for some emoji (❤, ⚠, ☀...), which
+  // won over the emoji font: a white heart in every message and menu.
+  testWidgets('a heart in Inter text comes out in colour, from the emoji font', (tester) async {
+    await tester.runAsync(() async {
+      Future<void> load(String family, List<String> paths) async {
+        final loader = FontLoader(family);
+        for (final path in paths) {
+          loader.addFont(File(path).readAsBytes().then(ByteData.sublistView));
+        }
+        await loader.load();
+      }
+
+      await load('Inter', ['assets/fonts/Inter-Regular.ttf']);
+      await load('Noto Color Emoji', ['test/fixtures/fonts/Noto-COLRv1.ttf']);
+      expect(await emojiInColour(), isTrue);
+    });
   });
 }

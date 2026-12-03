@@ -107,6 +107,8 @@ flutter:
     - assets/fonts/Inter-LICENSE.txt
 
   # Inter, SIL Open Font License (assets/fonts/Inter-LICENSE.txt).
+  # Modified: ❤ ♥ ⚠ ☀ ⬆ ⬜ ▪ ▶ ◀ ⏏ are unmapped, so they come from the colour
+  # emoji font; Flutter takes the first font with a glyph, emoji or not.
   fonts:
     - family: Inter
       fonts:
