@@ -1276,9 +1276,24 @@ enum PostMediaKind {
   /// A short silent loop: Mastodon's GIFs, which are videos.
   gif,
   audio,
+
+  /// A picture of a video or song that plays on its site: `url` is the link.
+  embed,
 }
 
-enum PostNetwork { bluesky, fediverse, peerTube, streamable, reddit, imgur }
+enum PostNetwork {
+  bluesky,
+  fediverse,
+  peerTube,
+  streamable,
+  reddit,
+  imgur,
+  youTube,
+  vimeo,
+  tikTok,
+  spotify,
+  soundCloud,
+}
 
 /// What we may post in a room: whether at all, and how long to wait
 /// between messages.

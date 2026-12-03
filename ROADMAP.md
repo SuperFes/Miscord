@@ -110,6 +110,11 @@ What's missing before Miscord can replace another client for everyday chat.
         ordinary preview
   - [ ] Reddit's share links (`/r/…/s/…`) and bare `v.redd.it` links, which
         need following to the post first
+  - [x] Cards for the sites that only allow their own players, from their
+        oEmbed: YouTube (Shorts and YouTube Music too), Vimeo, TikTok,
+        Spotify, SoundCloud: the picture, title, who made it, Vimeo's
+        length, and a play button that opens it on the site (Settings →
+        Privacy → YouTube, Vimeo, TikTok, Spotify and SoundCloud)
   - [ ] Official embed players where a site only allows those, in a web
         view on the platforms that have one (Android's WebView, Windows'
         WebView2, WebKitGTK on Linux), a poster frame and play button until

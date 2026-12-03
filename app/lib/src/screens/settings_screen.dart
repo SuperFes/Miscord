@@ -35,6 +35,8 @@ import '../timeline/post_cards.dart'
         fediversePostsEnabled,
         setBlueskyPostsEnabled,
         setFediversePostsEnabled,
+        embedCardsEnabled,
+        setEmbedCardsEnabled,
         setStreamableEnabled,
         streamableEnabled;
 import '../gifs.dart';
@@ -1370,6 +1372,19 @@ class _PrivacySectionState extends State<PrivacySection> {
             subtitle: detail(
               'Links to Streamable videos play in the message. '
               'Miscord asks Streamable about each link itself, so it sees your device\'s address and the link.',
+            ),
+          ),
+        ),
+        ValueListenableBuilder(
+          valueListenable: embedCardsEnabled,
+          builder: (context, on, _) => SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: on,
+            onChanged: (on) => setEmbedCardsEnabled(on),
+            title: title('YouTube, Vimeo, TikTok, Spotify and SoundCloud'),
+            subtitle: detail(
+              'Links show the video or song\'s picture, title and who made it; play opens it on the site. '
+              'Miscord asks the site about each link itself, so it sees your device\'s address and the link.',
             ),
           ),
         ),

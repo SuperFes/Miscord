@@ -16,9 +16,15 @@ final blueskyPostsEnabled = ValueNotifier(true);
 final fediversePostsEnabled = ValueNotifier(true);
 final streamableEnabled = ValueNotifier(true);
 
+/// Whether links to YouTube, Vimeo, TikTok, Spotify and SoundCloud get cards
+/// from the site's oEmbed (a picture, the title, who made it). They open on
+/// the site: those sites only allow their own players.
+final embedCardsEnabled = ValueNotifier(true);
+
 const _blueskyKey = 'bluesky_posts_enabled';
 const _fediverseKey = 'fediverse_posts_enabled';
 const _streamableKey = 'streamable_enabled';
+const _embedKey = 'embed_cards_enabled';
 
 Future<void> loadPostCardSettings() async {
   try {
@@ -26,6 +32,7 @@ Future<void> loadPostCardSettings() async {
     blueskyPostsEnabled.value = prefs.getBool(_blueskyKey) ?? true;
     fediversePostsEnabled.value = prefs.getBool(_fediverseKey) ?? true;
     streamableEnabled.value = prefs.getBool(_streamableKey) ?? true;
+    embedCardsEnabled.value = prefs.getBool(_embedKey) ?? true;
   } catch (e) {
     debugPrint('post cards: $e');
   }
@@ -49,6 +56,25 @@ Future<void> setStreamableEnabled(bool on) async {
   await prefs.setBool(_streamableKey, on);
 }
 
+Future<void> setEmbedCardsEnabled(bool on) async {
+  embedCardsEnabled.value = on;
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setBool(_embedKey, on);
+}
+
+final _youtube = RegExp(
+  r'^https://((www|m|music)\.)?youtube\.com/(watch\?(.*&)?v=|shorts/|live/|embed/)[A-Za-z0-9_-]{11}([?&#/].*)?$|^https://youtu\.be/[A-Za-z0-9_-]{11}([?#].*)?$',
+);
+final _vimeo = RegExp(
+  r'^https://((www|player)\.)?vimeo\.com/(video/|channels/[^/]+/|groups/[^/]+/videos/)?\d{1,20}([?#/].*)?$',
+);
+final _tiktok = RegExp(r'^https://((www|m)\.)?tiktok\.com/@[^/\s]+/video/\d{1,20}([?#].*)?$');
+final _spotify = RegExp(
+  r'^https://open\.spotify\.com/(intl-[a-z-]+/)?(track|album|playlist|episode|show|artist)/[A-Za-z0-9]{10,40}([?#].*)?$',
+);
+final _soundcloud = RegExp(
+  r'^https://((www|m)\.)?soundcloud\.com/(?!(discover|search|you|stream|upload|settings|pages|charts|messages|notifications|people|terms-of-use)/)[A-Za-z0-9_-]+/(sets/)?[A-Za-z0-9_-]+/?([?#].*)?$',
+);
 final _bluesky = RegExp(r'^https://bsky\.app/profile/[A-Za-z0-9._:%-]+/post/[A-Za-z0-9._~-]+/?$');
 final _fediverse = RegExp(
   r'^https://[a-z0-9.-]+\.[a-z0-9-]+/(@[^/@\s]+(@[^/\s]+)?/(\d{1,24}|statuses/[A-Za-z0-9._~-]+)|users/[^/\s]+/statuses/\d{1,24}|notice/[A-Za-z0-9._~-]+)/?$',
@@ -71,6 +97,11 @@ final _streamable = RegExp(r'^https://(www\.)?streamable\.com/((e|o)/)?[A-Za-z0-
 /// card for (it has the last word: an address, or this machine, gets none).
 PostNetwork? postLinkNetwork(String url) {
   if (_bluesky.hasMatch(url)) return PostNetwork.bluesky;
+  if (_youtube.hasMatch(url)) return PostNetwork.youTube;
+  if (_vimeo.hasMatch(url)) return PostNetwork.vimeo;
+  if (_tiktok.hasMatch(url)) return PostNetwork.tikTok;
+  if (_spotify.hasMatch(url)) return PostNetwork.spotify;
+  if (_soundcloud.hasMatch(url)) return PostNetwork.soundCloud;
   if (_reddit.hasMatch(url)) return PostNetwork.reddit;
   if (_imgur.hasMatch(url)) return PostNetwork.imgur;
   if (_streamable.hasMatch(url)) return PostNetwork.streamable;
@@ -87,6 +118,11 @@ bool wantsPostCard(String url) => switch (postLinkNetwork(url)) {
   // Only with the user's own key; without one, the ordinary preview.
   PostNetwork.reddit => redditClientId.value != null,
   PostNetwork.imgur => imgurClientId.value != null,
+  PostNetwork.youTube ||
+  PostNetwork.vimeo ||
+  PostNetwork.tikTok ||
+  PostNetwork.spotify ||
+  PostNetwork.soundCloud => embedCardsEnabled.value,
   null => false,
 };
 
@@ -152,6 +188,11 @@ class PostCardView extends StatefulWidget {
   static const streamableBlue = Color(0xFF0F90FA);
   static const redditOrange = Color(0xFFFF4500);
   static const imgurGreen = Color(0xFF1BB76E);
+  static const youTubeRed = Color(0xFFFF0000);
+  static const vimeoBlue = Color(0xFF1AB7EA);
+  static const tikTokPink = Color(0xFFFE2C55);
+  static const spotifyGreen = Color(0xFF1DB954);
+  static const soundCloudOrange = Color(0xFFFF5500);
   static const maxWidth = 520.0;
 
   @override
@@ -179,6 +220,11 @@ class _PostCardViewState extends State<PostCardView> {
       PostNetwork.streamable => PostCardView.streamableBlue,
       PostNetwork.reddit => PostCardView.redditOrange,
       PostNetwork.imgur => PostCardView.imgurGreen,
+      PostNetwork.youTube => PostCardView.youTubeRed,
+      PostNetwork.vimeo => PostCardView.vimeoBlue,
+      PostNetwork.tikTok => PostCardView.tikTokPink,
+      PostNetwork.spotify => PostCardView.spotifyGreen,
+      PostNetwork.soundCloud => PostCardView.soundCloudOrange,
     };
     final title = card.title;
     final warning = card.warning;
@@ -485,6 +531,7 @@ class _PostMediaView extends StatelessWidget {
           ),
         for (final m in players)
           switch (m.kind) {
+            PostMediaKind.embed => _EmbedPoster(key: ValueKey(m.url), media: m, site: card.site, onOpen: onOpenPost),
             PostMediaKind.audio => AudioAttachment(
               key: ValueKey(m.url),
               filename: m.alt ?? 'Audio',
@@ -631,6 +678,100 @@ class _Quote extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// A picture of a video or song that only plays on its site, with a play
+/// button that opens it there.
+class _EmbedPoster extends StatefulWidget {
+  const _EmbedPoster({super.key, required this.media, required this.site, required this.onOpen});
+
+  final PostMedia media;
+  final String site;
+  final VoidCallback onOpen;
+
+  @override
+  State<_EmbedPoster> createState() => _EmbedPosterState();
+}
+
+class _EmbedPosterState extends State<_EmbedPoster> {
+  Future<ImageProvider?>? _image;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final preview = widget.media.preview;
+    if (preview != null) _image ??= MediaScope.maybeOf(context)?.network(preview);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final media = widget.media;
+    final size = fitSize(media.width, media.height, const Size(480, 320));
+    return Tooltip(
+      message: 'Play on ${widget.site}',
+      waitDuration: const Duration(milliseconds: 800),
+      child: GestureDetector(
+        onTap: widget.onOpen,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: ShapeClip(
+            shape: context.shapes.surface(8),
+            child: SizedBox.fromSize(
+              size: size,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ColoredBox(color: c.chat),
+                  FutureBuilder<ImageProvider?>(
+                    future: _image,
+                    builder: (context, snap) => switch (snap.data) {
+                      final image? => Image(image: image, fit: BoxFit.cover, gaplessPlayback: true),
+                      null => const SizedBox.shrink(),
+                    },
+                  ),
+                  Center(
+                    child: Container(
+                      width: 56,
+                      height: 56,
+                      decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+                      child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 34),
+                    ),
+                  ),
+                  const Positioned(
+                    top: 6,
+                    right: 6,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+                      child: Padding(
+                        padding: EdgeInsets.all(6),
+                        child: Icon(Icons.open_in_new_rounded, color: Colors.white, size: 16),
+                      ),
+                    ),
+                  ),
+                  if (media.durationSecs case final secs?)
+                    Positioned(
+                      left: 8,
+                      bottom: 8,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(4)),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          child: Text(
+                            formatDuration(Duration(seconds: secs)),
+                            style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

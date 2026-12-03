@@ -17871,6 +17871,7 @@ impl SseDecode for crate::api::types::PostMediaKind {
             1 => crate::api::types::PostMediaKind::Video,
             2 => crate::api::types::PostMediaKind::Gif,
             3 => crate::api::types::PostMediaKind::Audio,
+            4 => crate::api::types::PostMediaKind::Embed,
             _ => unreachable!("Invalid variant for PostMediaKind: {}", inner),
         };
     }
@@ -17887,6 +17888,11 @@ impl SseDecode for crate::api::types::PostNetwork {
             3 => crate::api::types::PostNetwork::Streamable,
             4 => crate::api::types::PostNetwork::Reddit,
             5 => crate::api::types::PostNetwork::Imgur,
+            6 => crate::api::types::PostNetwork::YouTube,
+            7 => crate::api::types::PostNetwork::Vimeo,
+            8 => crate::api::types::PostNetwork::TikTok,
+            9 => crate::api::types::PostNetwork::Spotify,
+            10 => crate::api::types::PostNetwork::SoundCloud,
             _ => unreachable!("Invalid variant for PostNetwork: {}", inner),
         };
     }
@@ -22168,6 +22174,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::PostMediaKind {
             Self::Video => 1.into_dart(),
             Self::Gif => 2.into_dart(),
             Self::Audio => 3.into_dart(),
+            Self::Embed => 4.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -22193,6 +22200,11 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::PostNetwork {
             Self::Streamable => 3.into_dart(),
             Self::Reddit => 4.into_dart(),
             Self::Imgur => 5.into_dart(),
+            Self::YouTube => 6.into_dart(),
+            Self::Vimeo => 7.into_dart(),
+            Self::TikTok => 8.into_dart(),
+            Self::Spotify => 9.into_dart(),
+            Self::SoundCloud => 10.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -25964,6 +25976,7 @@ impl SseEncode for crate::api::types::PostMediaKind {
                 crate::api::types::PostMediaKind::Video => 1,
                 crate::api::types::PostMediaKind::Gif => 2,
                 crate::api::types::PostMediaKind::Audio => 3,
+                crate::api::types::PostMediaKind::Embed => 4,
                 _ => {
                     unimplemented!("");
                 }
@@ -25984,6 +25997,11 @@ impl SseEncode for crate::api::types::PostNetwork {
                 crate::api::types::PostNetwork::Streamable => 3,
                 crate::api::types::PostNetwork::Reddit => 4,
                 crate::api::types::PostNetwork::Imgur => 5,
+                crate::api::types::PostNetwork::YouTube => 6,
+                crate::api::types::PostNetwork::Vimeo => 7,
+                crate::api::types::PostNetwork::TikTok => 8,
+                crate::api::types::PostNetwork::Spotify => 9,
+                crate::api::types::PostNetwork::SoundCloud => 10,
                 _ => {
                     unimplemented!("");
                 }

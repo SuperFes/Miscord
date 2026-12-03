@@ -66,6 +66,25 @@ void main() {
     expect(postLinkNetwork('https://imgur.com/gallery/a-cat-on-a-shelf-XyZ98'), PostNetwork.imgur);
     expect(postLinkNetwork('https://imgur.com/upload'), isNull);
     expect(postLinkNetwork('https://www.reddit.com/r/aww/'), isNull);
+    for (final (url, network) in [
+      ('https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42', PostNetwork.youTube),
+      ('https://youtu.be/dQw4w9WgXcQ', PostNetwork.youTube),
+      ('https://youtube.com/shorts/aqz-KE-bpKQ', PostNetwork.youTube),
+      ('https://vimeo.com/76979871', PostNetwork.vimeo),
+      ('https://www.tiktok.com/@scout2015/video/6718335390845095173', PostNetwork.tikTok),
+      ('https://open.spotify.com/intl-de/track/4cOdK2wGLETKBW3PvgPWqT?si=x', PostNetwork.spotify),
+      ('https://soundcloud.com/forss/flickermood', PostNetwork.soundCloud),
+    ]) {
+      expect(postLinkNetwork(url), network, reason: url);
+    }
+    for (final url in [
+      'https://www.youtube.com/@RickAstleyYT',
+      'https://vimeo.com/staff',
+      'https://soundcloud.com/discover/sets',
+      'https://soundcloud.com/forss',
+    ]) {
+      expect(postLinkNetwork(url), isNull, reason: url);
+    }
     expect(compactCount(49), '49');
     expect(compactCount(1857), '1.9K');
     expect(compactCount(12000), '12K');
@@ -173,5 +192,25 @@ void main() {
     shown = actions.previewsOf(event);
     expect(shown.posts, [reddit, imgur]);
     expect(shown.urls, isEmpty);
+  });
+
+  test('YouTube and the other players\' links get cards unless switched off', () {
+    final actions = MessageActions(
+      onReact: (_, _) {},
+      onReply: (_) {},
+      onEdit: (_) {},
+      onDelete: (_) {},
+      onNeedReply: (_) {},
+      roomName: (_) => null,
+      linkPreviews: true,
+    );
+    const youtube = 'https://youtu.be/dQw4w9WgXcQ';
+    final event = _message('watch $youtube');
+    expect(actions.previewsOf(event).posts, [youtube]);
+    embedCardsEnabled.value = false;
+    addTearDown(() => embedCardsEnabled.value = true);
+    final shown = actions.previewsOf(event);
+    expect(shown.posts, isEmpty);
+    expect(shown.urls, [youtube]);
   });
 }

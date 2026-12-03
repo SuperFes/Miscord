@@ -2,7 +2,8 @@
 //! its public AppView, and Mastodon and the fediverse servers that speak its
 //! API (Pleroma, Akkoma, GoToSocial), each through the post's own server; and
 //! videos on PeerTube (through its server's API) and Streamable; and Reddit
-//! and Imgur posts, through their APIs with a key the user brings. Asked
+//! and Imgur posts, through their APIs with a key the user brings; and
+//! YouTube, Vimeo, TikTok, Spotify and SoundCloud, through their oEmbed. Asked
 //! straight from the device without an account, as code cards are; answers
 //! are kept for a while.
 
@@ -42,6 +43,128 @@ pub enum PostLink {
     Reddit { id: String },
     /// An Imgur picture or album (a gallery post is an album).
     Imgur { id: String, album: bool },
+    /// A video or song on a site that only allows its own player, described
+    /// through its oEmbed: the link as the site's oEmbed wants it.
+    Embed { site: EmbedSite, url: String },
+}
+
+/// The sites whose links get a card from their oEmbed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub enum EmbedSite {
+    YouTube,
+    Vimeo,
+    TikTok,
+    Spotify,
+    SoundCloud,
+}
+
+impl EmbedSite {
+    fn oembed(self, url: &str) -> String {
+        let url = encode(url);
+        match self {
+            EmbedSite::YouTube => format!("https://www.youtube.com/oembed?format=json&url={url}"),
+            EmbedSite::Vimeo => format!("https://vimeo.com/api/oembed.json?url={url}"),
+            EmbedSite::TikTok => format!("https://www.tiktok.com/oembed?url={url}"),
+            EmbedSite::Spotify => format!("https://open.spotify.com/oembed?url={url}"),
+            EmbedSite::SoundCloud => format!("https://soundcloud.com/oembed?format=json&url={url}"),
+        }
+    }
+
+    fn name(self) -> &'static str {
+        match self {
+            EmbedSite::YouTube => "YouTube",
+            EmbedSite::Vimeo => "Vimeo",
+            EmbedSite::TikTok => "TikTok",
+            EmbedSite::Spotify => "Spotify",
+            EmbedSite::SoundCloud => "SoundCloud",
+        }
+    }
+}
+
+/// A link to a YouTube, Vimeo, TikTok, Spotify or SoundCloud video or song,
+/// as the site's oEmbed wants it.
+fn embed_link(url: &Url, host: &str, parts: &[&str]) -> Option<PostLink> {
+    let embed = |site, url: String| Some(PostLink::Embed { site, url });
+    let youtube_id = |s: &str| s.len() == 11 && s.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'));
+    let digits = |s: &str| (1..=20).contains(&s.len()) && s.chars().all(|c| c.is_ascii_digit());
+    match host {
+        "youtube.com" | "www.youtube.com" | "m.youtube.com" | "music.youtube.com" => {
+            let id = match parts {
+                ["watch"] => url.query_pairs().find(|(k, _)| k == "v").map(|(_, v)| v.into_owned())?,
+                ["shorts" | "live" | "embed", id] => (*id).to_owned(),
+                _ => return None,
+            };
+            if !youtube_id(&id) {
+                return None;
+            }
+            match parts {
+                ["shorts", _] => embed(EmbedSite::YouTube, format!("https://www.youtube.com/shorts/{id}")),
+                _ => embed(EmbedSite::YouTube, format!("https://www.youtube.com/watch?v={id}")),
+            }
+        }
+        "youtu.be" => match parts {
+            [id] if youtube_id(id) => embed(EmbedSite::YouTube, format!("https://www.youtube.com/watch?v={id}")),
+            _ => None,
+        },
+        "vimeo.com" | "www.vimeo.com" | "player.vimeo.com" => {
+            let id = match parts {
+                [id] | ["video", id] | ["channels", _, id] | ["groups", _, "videos", id] => *id,
+                _ => return None,
+            };
+            digits(id).then(|| PostLink::Embed {
+                site: EmbedSite::Vimeo,
+                url: format!("https://vimeo.com/{id}"),
+            })
+        }
+        "tiktok.com" | "www.tiktok.com" | "m.tiktok.com" => match parts {
+            [user, "video", id] if user.starts_with('@') && digits(id) => {
+                embed(EmbedSite::TikTok, format!("https://www.tiktok.com/{user}/video/{id}"))
+            }
+            _ => None,
+        },
+        "open.spotify.com" => {
+            // A country first, sometimes: /intl-de/track/….
+            let parts = match parts {
+                [intl, rest @ ..] if intl.starts_with("intl-") => rest,
+                _ => parts,
+            };
+            match parts {
+                [
+                    kind @ ("track" | "album" | "playlist" | "episode" | "show" | "artist"),
+                    id,
+                ] if (10..=40).contains(&id.len()) && id.chars().all(|c| c.is_ascii_alphanumeric()) => {
+                    embed(EmbedSite::Spotify, format!("https://open.spotify.com/{kind}/{id}"))
+                }
+                _ => None,
+            }
+        }
+        "soundcloud.com" | "www.soundcloud.com" | "m.soundcloud.com" => {
+            // Its own pages aren't someone's tracks.
+            const PAGES: [&str; 12] = [
+                "discover",
+                "search",
+                "you",
+                "stream",
+                "upload",
+                "settings",
+                "pages",
+                "charts",
+                "messages",
+                "notifications",
+                "people",
+                "terms-of-use",
+            ];
+            let ok = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'));
+            match parts {
+                [user, track] | [user, "sets", track] if !PAGES.contains(user) && ok(user) && ok(track) => {
+                    let path = parts.join("/");
+                    embed(EmbedSite::SoundCloud, format!("https://soundcloud.com/{path}"))
+                }
+                _ => None,
+            }
+        }
+        _ => None,
+    }
 }
 
 /// A PeerTube video's ID: a UUID, or the 22-character short form.
@@ -90,6 +213,9 @@ pub fn parse(url: &str) -> Option<PostLink> {
     }
     let host = url.host_str()?.to_lowercase();
     let parts: Vec<&str> = url.path_segments()?.filter(|s| !s.is_empty()).collect();
+    if let Some(embed) = embed_link(&url, &host, &parts) {
+        return Some(embed);
+    }
     if host == "bsky.app" {
         return match parts.as_slice() {
             ["profile", actor, "post", rkey] if is_actor(actor) && is_rkey(rkey) => Some(PostLink::Bluesky {
@@ -173,6 +299,11 @@ pub enum PostNetwork {
     Streamable,
     Reddit,
     Imgur,
+    YouTube,
+    Vimeo,
+    TikTok,
+    Spotify,
+    SoundCloud,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -182,6 +313,8 @@ pub enum PostMediaKind {
     /// A short silent loop: Mastodon's GIFs, which are videos.
     Gif,
     Audio,
+    /// A picture of a video or song that plays on its site: `url` is the link.
+    Embed,
 }
 
 /// A picture, video or sound on a post.
@@ -903,6 +1036,58 @@ pub fn imgur_card(url: &str, data: &Value) -> Option<PostCard> {
     })
 }
 
+/// A video or song from its site's oEmbed answer: a picture of it to open on
+/// the site, its title, and who made it.
+pub fn embed_card(url: &str, site: EmbedSite, oembed: &Value) -> Option<PostCard> {
+    let title = text(oembed, "title")?;
+    let thumbnail = web_url(oembed, "thumbnail_url")?;
+    // YouTube's thumbnails are 4:3 with bars; the video is 16:9.
+    let (width, height) = match site {
+        EmbedSite::YouTube => (Some(1280), Some(720)),
+        _ => (count(oembed, "thumbnail_width"), count(oembed, "thumbnail_height")),
+    };
+    let description = text(oembed, "description").map(|d| html_text(&d)).unwrap_or_default();
+    let description = match description.char_indices().nth(MAX_DESCRIPTION) {
+        Some((end, _)) => format!("{}…", description[..end].trim_end()),
+        None => description,
+    };
+    Some(PostCard {
+        url: url.to_owned(),
+        network: match site {
+            EmbedSite::YouTube => PostNetwork::YouTube,
+            EmbedSite::Vimeo => PostNetwork::Vimeo,
+            EmbedSite::TikTok => PostNetwork::TikTok,
+            EmbedSite::Spotify => PostNetwork::Spotify,
+            EmbedSite::SoundCloud => PostNetwork::SoundCloud,
+        },
+        site: site.name().into(),
+        author_name: text(oembed, "author_name").unwrap_or_default(),
+        author_handle: text(oembed, "author_unique_id")
+            .map(|h| format!("@{h}"))
+            .unwrap_or_default(),
+        author_avatar: None,
+        text: description,
+        warning: None,
+        sensitive: false,
+        created_ms: None,
+        media: vec![PostMedia {
+            kind: PostMediaKind::Embed,
+            url: url.to_owned(),
+            preview: Some(thumbnail),
+            alt: Some(title.clone()),
+            width,
+            height,
+            duration_secs: count(oembed, "duration").filter(|d| *d > 0),
+        }],
+        quote: None,
+        replies: None,
+        reposts: None,
+        likes: None,
+        title: Some(title),
+        views: None,
+    })
+}
+
 /// The keys people bring for the sites that ask every app for one.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SiteKeys {
@@ -1031,6 +1216,10 @@ impl PostCards {
                     )
                     .await?;
                 reddit_card(url, listing.pointer("/data/children/0/data")?)
+            }
+            PostLink::Embed { site, url: link } => {
+                let oembed = self.json(&site.oembed(link)).await?;
+                embed_card(url, *site, &oembed)
             }
             PostLink::Imgur { id, album } => {
                 let kind = if *album { "album" } else { "image" };
@@ -1200,7 +1389,53 @@ mod tests {
             parse("https://imgur.com/gallery/a-cat-on-a-shelf-XyZ98"),
             imgur("XyZ98", true)
         );
+        let embed = |site, url: &str| Some(PostLink::Embed { site, url: url.into() });
+        let watch = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
+        assert_eq!(
+            parse("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42"),
+            embed(EmbedSite::YouTube, watch)
+        );
+        assert_eq!(
+            parse("https://youtu.be/dQw4w9WgXcQ?si=x"),
+            embed(EmbedSite::YouTube, watch)
+        );
+        assert_eq!(
+            parse("https://music.youtube.com/watch?v=dQw4w9WgXcQ"),
+            embed(EmbedSite::YouTube, watch)
+        );
+        assert_eq!(
+            parse("https://youtube.com/shorts/aqz-KE-bpKQ"),
+            embed(EmbedSite::YouTube, "https://www.youtube.com/shorts/aqz-KE-bpKQ")
+        );
+        assert_eq!(
+            parse("https://player.vimeo.com/video/76979871"),
+            embed(EmbedSite::Vimeo, "https://vimeo.com/76979871")
+        );
+        assert_eq!(
+            parse("https://www.tiktok.com/@scout2015/video/6718335390845095173?lang=en"),
+            embed(
+                EmbedSite::TikTok,
+                "https://www.tiktok.com/@scout2015/video/6718335390845095173"
+            )
+        );
+        assert_eq!(
+            parse("https://open.spotify.com/intl-de/track/4cOdK2wGLETKBW3PvgPWqT?si=abc"),
+            embed(
+                EmbedSite::Spotify,
+                "https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT"
+            )
+        );
+        assert_eq!(
+            parse("https://soundcloud.com/forss/flickermood"),
+            embed(EmbedSite::SoundCloud, "https://soundcloud.com/forss/flickermood")
+        );
         for url in [
+            "https://www.youtube.com/@RickAstleyYT",
+            "https://www.youtube.com/watch?v=short",
+            "https://vimeo.com/staff",
+            "https://open.spotify.com/user/someone",
+            "https://soundcloud.com/discover/sets",
+            "https://soundcloud.com/forss",
             "https://www.reddit.com/r/aww/",
             "https://www.reddit.com/r/aww/s/AbCdEf",
             "https://imgur.com/upload",
@@ -1406,6 +1641,33 @@ mod tests {
         assert_eq!(card.media[1].url, "https://i.imgur.com/Gif5678.mp4");
         assert_eq!(card.views, Some(900));
         assert!(imgur_card("u", &json!({"images": []})).is_none());
+    }
+
+    #[test]
+    fn oembeds_become_cards() {
+        let youtube = json!({"title": "Never Gonna Give You Up", "author_name": "Rick Astley",
+                             "thumbnail_url": "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg",
+                             "thumbnail_width": 480, "thumbnail_height": 360});
+        let card = embed_card("https://youtu.be/dQw4w9WgXcQ", EmbedSite::YouTube, &youtube).unwrap();
+        assert_eq!(
+            (card.title.as_deref(), card.author_name.as_str()),
+            (Some("Never Gonna Give You Up"), "Rick Astley")
+        );
+        assert_eq!(card.network, PostNetwork::YouTube);
+        assert_eq!(card.media[0].kind, PostMediaKind::Embed);
+        assert_eq!(card.media[0].url, "https://youtu.be/dQw4w9WgXcQ");
+        assert_eq!((card.media[0].width, card.media[0].height), (Some(1280), Some(720)));
+
+        let vimeo = json!({"title": "The New Vimeo Player", "author_name": "Vimeo", "duration": 62,
+                           "description": "Rebuilt &amp; faster", "thumbnail_url": "https://i.vimeocdn.com/video/1.jpg",
+                           "thumbnail_width": 295, "thumbnail_height": 166});
+        let card = embed_card("https://vimeo.com/76979871", EmbedSite::Vimeo, &vimeo).unwrap();
+        assert_eq!(card.text, "Rebuilt & faster");
+        assert_eq!(card.media[0].duration_secs, Some(62));
+        assert_eq!((card.media[0].width, card.media[0].height), (Some(295), Some(166)));
+
+        // A TikTok that's gone answers with neither.
+        assert!(embed_card("u", EmbedSite::TikTok, &json!({"type": "video"})).is_none());
     }
 
     #[test]

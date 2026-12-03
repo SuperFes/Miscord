@@ -748,7 +748,7 @@ class _FormattedClient extends FakeClient {
 /// Cards for links to code: a pull request, a commit, a closed issue and
 /// lines of a file.
 Future<void> _renderPostCards(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(600, 1700);
+  tester.view.physicalSize = const Size(600, 2050);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   PostMedia picture(String name) =>
@@ -806,6 +806,26 @@ Future<void> _renderPostCards(WidgetTester tester) async {
       ],
       likes: 31,
       views: 1204,
+    ),
+    const PostCard(
+      url: 'https://youtu.be/aaaaaaaaaaa',
+      network: PostNetwork.youTube,
+      site: 'YouTube',
+      authorName: 'Blender',
+      authorHandle: '',
+      title: 'Big Buck Bunny, the open movie',
+      text: '',
+      sensitive: false,
+      media: [
+        PostMedia(
+          kind: PostMediaKind.embed,
+          url: 'https://youtu.be/aaaaaaaaaaa',
+          preview: 'https://i.ytimg.com/vi/aaaaaaaaaaa/hqdefault.jpg',
+          width: 1280,
+          height: 720,
+          durationSecs: 634,
+        ),
+      ],
     ),
   ];
   await tester.pumpWidget(

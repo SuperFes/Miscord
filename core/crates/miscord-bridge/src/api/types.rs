@@ -1686,6 +1686,11 @@ pub enum PostNetwork {
     Streamable,
     Reddit,
     Imgur,
+    YouTube,
+    Vimeo,
+    TikTok,
+    Spotify,
+    SoundCloud,
 }
 
 /// The keys people bring for the sites that ask every app for one; see
@@ -1712,6 +1717,8 @@ pub enum PostMediaKind {
     /// A short silent loop: Mastodon's GIFs, which are videos.
     Gif,
     Audio,
+    /// A picture of a video or song that plays on its site: `url` is the link.
+    Embed,
 }
 
 #[derive(Debug, Clone)]
@@ -1747,6 +1754,11 @@ impl From<miscord_core::social_posts::PostCard> for PostCard {
                 N::Streamable => PostNetwork::Streamable,
                 N::Reddit => PostNetwork::Reddit,
                 N::Imgur => PostNetwork::Imgur,
+                N::YouTube => PostNetwork::YouTube,
+                N::Vimeo => PostNetwork::Vimeo,
+                N::TikTok => PostNetwork::TikTok,
+                N::Spotify => PostNetwork::Spotify,
+                N::SoundCloud => PostNetwork::SoundCloud,
             },
             site: c.site,
             author_name: c.author_name,
@@ -1765,6 +1777,7 @@ impl From<miscord_core::social_posts::PostCard> for PostCard {
                         K::Video => PostMediaKind::Video,
                         K::Gif => PostMediaKind::Gif,
                         K::Audio => PostMediaKind::Audio,
+                        K::Embed => PostMediaKind::Embed,
                     },
                     url: m.url,
                     preview: m.preview,
