@@ -28,6 +28,7 @@ import '../quiet_hours.dart';
 import '../rust/api/spelling.dart';
 import '../timeline/code_cards.dart' show codeCardsEnabled, setCodeCardsEnabled;
 import '../timeline/linked_media.dart' show linkedMediaEnabled, setLinkedMediaEnabled;
+import '../timeline/receipts.dart' show showReadReceipts, setShowReadReceipts;
 import '../site_keys.dart';
 import '../timeline/post_cards.dart'
     show
@@ -1273,6 +1274,19 @@ class _PrivacySectionState extends State<PrivacySection> {
           subtitle: detail(
             'Others see how far you\'ve read. Turned off, your receipts are private: your other devices still '
             'know what you\'ve read, nobody else does.',
+          ),
+        ),
+        ValueListenableBuilder(
+          valueListenable: showReadReceipts,
+          builder: (context, on, _) => SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: on,
+            onChanged: (on) => setShowReadReceipts(on),
+            title: title('Show read receipts'),
+            subtitle: detail(
+              'Little faces beside messages show who has read up to there. Just on this device; it doesn\'t '
+              'change what others see of you.',
+            ),
           ),
         ),
         SwitchListTile(

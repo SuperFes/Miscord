@@ -31,6 +31,7 @@ import 'src/timeline/linked_media.dart' show loadLinkedMediaSettings;
 import 'src/timeline/now_playing.dart' show mediaPlayersReady;
 import 'src/site_keys.dart' show loadSiteKeys;
 import 'src/timeline/post_cards.dart' show loadPostCardSettings;
+import 'src/timeline/receipts.dart' show loadReceiptSettings;
 import 'src/server_folders.dart' show loadOpenFolders;
 import 'src/spelling.dart';
 import 'src/call_window.dart';
@@ -57,6 +58,7 @@ Future<void> main(List<String> args) async {
   unawaited(loadCodeCardSettings());
   unawaited(loadLinkedMediaSettings());
   unawaited(loadPostCardSettings());
+  unawaited(loadReceiptSettings());
   unawaited(loadSiteKeys());
   unawaited(loadOpenFolders());
   unawaited(CallWindow.instance.loadSize());

@@ -68,7 +68,12 @@ class MessageActions {
     this.deleteOthers = false,
     this.onReport,
     this.onWave,
+    this.oneToOne = false,
   });
+
+  /// A DM with one other person: their receipt on our message reads "Seen",
+  /// as messaging apps have it, rather than a lone face.
+  final bool oneToOne;
 
   final void Function(EventEntry event, String key) onReact;
 
@@ -544,7 +549,11 @@ class _MessageTileState extends State<MessageTile> {
   Widget? _receipts() {
     final readBy = widget.event.readBy;
     if (readBy.isEmpty) return null;
-    return ReadReceipts(userIds: readBy, memberOf: widget.actions.memberOf);
+    return ReadReceipts(
+      userIds: readBy,
+      memberOf: widget.actions.memberOf,
+      seen: widget.actions.oneToOne && widget.event.isOwn,
+    );
   }
 
   @override

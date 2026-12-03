@@ -1000,6 +1000,7 @@ class _RoomViewState extends State<RoomView> {
                                     pins: widget._activity ? null : _pinActions,
                                     deleteOthers: _canDeleteOthers,
                                     voice: widget.voice,
+                                    oneToOne: widget._oneToOne,
                                     symbol: _symbol,
                                     onNotLoaded: _openAround,
                                     onJumpToPresent: _backToLive,

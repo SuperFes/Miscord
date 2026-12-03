@@ -89,6 +89,7 @@ class MessageList extends StatefulWidget {
     this.voice = false,
     this.symbol,
     this.onWave,
+    this.oneToOne = false,
   });
 
   final TimelineController controller;
@@ -96,6 +97,9 @@ class MessageList extends StatefulWidget {
 
   /// Waves at someone who joined, from their join line.
   final void Function(String userId, String name)? onWave;
+
+  /// A DM with one other person; see [MessageActions.oneToOne].
+  final bool oneToOne;
   final ValueChanged<String> onError;
   final String? Function(String roomId) resolveRoom;
   final Member? Function(String userId)? memberOf;
@@ -503,6 +507,7 @@ class _MessageListState extends State<MessageList> {
     packs: _c.packs,
     pins: widget.pins,
     deleteOthers: widget.deleteOthers,
+    oneToOne: widget.oneToOne,
   );
 
   @override

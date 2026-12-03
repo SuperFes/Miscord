@@ -1,8 +1,29 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../rust/api/types.dart';
 import '../theme.dart';
 import '../widgets/avatar.dart';
+
+/// Whether others' read receipts show beside messages, on this device.
+final showReadReceipts = ValueNotifier(true);
+
+const _showKey = 'show_read_receipts';
+
+Future<void> loadReceiptSettings() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    showReadReceipts.value = prefs.getBool(_showKey) ?? true;
+  } catch (e) {
+    debugPrint('receipts: $e');
+  }
+}
+
+Future<void> setShowReadReceipts(bool on) async {
+  showReadReceipts.value = on;
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setBool(_showKey, on);
+}
 
 /// Read receipt avatars this size, overlapping by [_overlap].
 const _size = 18.0;
@@ -22,7 +43,10 @@ String readersSummary(List<String> names) {
 /// Small faces of the people who have read up to a message, most recent at
 /// the right. Hover for names; tap for the full list.
 class ReadReceipts extends StatelessWidget {
-  const ReadReceipts({super.key, required this.userIds, this.memberOf});
+  const ReadReceipts({super.key, required this.userIds, this.memberOf, this.seen = false});
+
+  /// Says "Seen" beside the face, for our message in a DM with one person.
+  final bool seen;
 
   final List<String> userIds;
   final Member? Function(String userId)? memberOf;
@@ -71,7 +95,12 @@ class ReadReceipts extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: showReadReceipts,
+    builder: (context, show, _) => show ? _faces(context) : const SizedBox.shrink(),
+  );
+
+  Widget _faces(BuildContext context) {
     final c = context.colors;
     final count = userIds.length;
     final faces = count > _maxFaces ? userIds.take(_maxFaces - 1).toList() : userIds;
@@ -102,6 +131,15 @@ class ReadReceipts extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (seen) ...[
+                Icon(Icons.done_all_rounded, size: 14, color: c.textMuted),
+                const SizedBox(width: 3),
+                Text(
+                  'Seen',
+                  style: TextStyle(color: c.textMuted, fontSize: 11, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(width: 4),
+              ],
               if (extra > 0)
                 Padding(
                   padding: const EdgeInsets.only(right: 2),
