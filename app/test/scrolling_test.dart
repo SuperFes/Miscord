@@ -87,6 +87,12 @@ class _Timeline implements RoomTimeline {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// Opened around an older message, with nothing newer left to load.
+class _CaughtUp extends _Timeline {
+  @override
+  Future<bool> paginateForward({required int count}) async => true;
+}
+
 /// A short room whose history can't be fetched at first.
 class _Unreachable extends _Timeline {
   var fails = true;
@@ -177,6 +183,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('replying'), findsOneWidget);
     expect(find.text('Jump to present'), findsNothing);
+  });
+
+  testWidgets('a timeline opened around a message hands over to the live one once caught up', (tester) async {
+    var live = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: MessageList(
+            controller: TimelineController(_CaughtUp(), focused: true),
+            roomName: 'general',
+            onError: (e) => fail(e),
+            resolveRoom: (_) => null,
+            onJumpToPresent: () => live++,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // The live timeline sends read receipts and gets new messages; this one doesn't.
+    expect(live, 1);
   });
 
   testWidgets('tapping a reply loads and shows the quoted message', (tester) async {

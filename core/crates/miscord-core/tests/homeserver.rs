@@ -1683,6 +1683,53 @@ async fn private_read_receipts_clear_unreads_but_stay_private() {
     assert_eq!(public_receipt().await, Some(first));
 }
 
+/// Someone reading our message shows on it in our open timeline, live,
+/// over sliding sync as over plain sync.
+async fn receipts_reach_an_open_timeline(sliding: bool) {
+    use matrix_sdk::ruma::api::client::receipt::create_receipt::v3::ReceiptType;
+    use matrix_sdk::ruma::events::receipt::ReceiptThread;
+    use miscord_core::timeline::TimelineKind;
+
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "sender").await;
+    let friend = register(&hs, "looker").await;
+    let me = owner.user_id().unwrap().to_owned();
+    let friend_id = friend.user_id().unwrap().to_string();
+    let shared = create_room(&friend, "seen", false, std::slice::from_ref(&me)).await;
+    owner.join_room_by_id(&shared).await.unwrap();
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), sliding).await;
+    wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
+    let timeline = session.timeline(shared.as_str(), TimelineKind::Standalone, None).await.unwrap();
+
+    let ours = owner.get_room(&shared).unwrap();
+    owner.sync_once(Default::default()).await.unwrap();
+    let ours = ours.send(RoomMessageEventContent::text_plain("did you see this?")).await.unwrap().response.event_id;
+    friend.sync_once(Default::default()).await.unwrap();
+    let room = friend.get_room(&shared).unwrap();
+    room.send_single_receipt(ReceiptType::Read, ReceiptThread::Unthreaded, ours.clone()).await.unwrap();
+
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        let (entries, _) = timeline.subscribe().await;
+        let seen = entries.iter().any(|e| format!("{e:?}").contains(&friend_id) && format!("{e:?}").contains("did you see this?"));
+        if seen {
+            break;
+        }
+        assert!(tokio::time::Instant::now() < deadline, "sliding {sliding}: no receipt on our message: {entries:#?}");
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn receipts_reach_an_open_timeline_over_sliding_sync() {
+    receipts_reach_an_open_timeline(true).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn receipts_reach_an_open_timeline_over_plain_sync() {
+    receipts_reach_an_open_timeline(false).await;
+}
+
 /// A closed DM leaves the list until someone writes again or it's opened;
 /// group DMs can be renamed and left; servers in common are found.
 #[tokio::test(flavor = "multi_thread")]

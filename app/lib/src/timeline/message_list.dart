@@ -265,6 +265,7 @@ class _MessageListState extends State<MessageList> {
       _restore = null;
       WidgetsBinding.instance.addPostFrameCallback((_) => _reveal(position.eventId, fromBottom: position.fromBottom));
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) => _catchUp());
     if (_atBottom && _restore == null) _scheduleRead();
     // Rows loaded above can nudge the ones on screen without any scrolling.
     _rememberSoon();
@@ -274,9 +275,32 @@ class _MessageListState extends State<MessageList> {
     }
   }
 
+  /// Opened around a message near the newest: newer history fills in
+  /// without waiting for a scroll, and once it's all there and we're at
+  /// the bottom, the live timeline takes over.
+  void _catchUp() {
+    if (!mounted || !_c.focused || !_scroll.hasClients) return;
+    if (!_c.reachedEnd && _scroll.position.extentBefore < 600) {
+      _guard(_c.loadNewer);
+    } else if (_atBottom) {
+      _scheduleRead();
+    }
+  }
+
+  /// A caught-up focused timeline has asked for the live one.
+  bool _wentLive = false;
+
   void _scheduleRead() {
-    // Older messages, not what's new.
-    if (_c.focused) return;
+    // Older messages, not what's new. Once newer history has caught up to
+    // the newest, the live timeline takes over: it gets new messages, and
+    // what's on screen is read.
+    if (_c.focused) {
+      if (_c.reachedEnd && !_wentLive) {
+        _wentLive = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) => widget.onJumpToPresent?.call());
+      }
+      return;
+    }
     _readTimer?.cancel();
     // Receipts are best effort: one that doesn't go out is sent with the
     // next read, and isn't worth an error.
