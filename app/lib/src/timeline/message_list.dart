@@ -281,11 +281,18 @@ class _MessageListState extends State<MessageList> {
   void _catchUp() {
     if (!mounted || !_c.focused || !_scroll.hasClients) return;
     if (!_c.reachedEnd && _scroll.position.extentBefore < 600) {
-      _guard(_c.loadNewer);
+      // Quietly, and once: a failure is left to scrolling to try again.
+      if (_catchUpFailed) return;
+      _c.loadNewer().catchError((Object e) {
+        _catchUpFailed = true;
+        debugPrint('newer history: $e');
+      });
     } else if (_atBottom) {
       _scheduleRead();
     }
   }
+
+  bool _catchUpFailed = false;
 
   /// A caught-up focused timeline has asked for the live one.
   bool _wentLive = false;
