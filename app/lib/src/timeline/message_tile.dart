@@ -391,6 +391,19 @@ class _MessageTileState extends State<MessageTile> {
                         }),
                         icon: Text(r, style: const TextStyle(fontSize: 26)),
                       ),
+                    // Every emoji, and the server's, as the hover bar's button.
+                    IconButton(
+                      tooltip: 'Add reaction',
+                      onPressed: () => run(
+                        () => showEmojiSheet(
+                          context,
+                          packs: a.packs,
+                          onPick: (r) => a.onReact(e, r),
+                          onPickImage: (image) => a.onReact(e, image.url),
+                        ),
+                      ),
+                      icon: Icon(Icons.add_reaction_outlined, size: 26, color: context.colors.textMuted),
+                    ),
                   ],
                 ),
               ),
@@ -412,7 +425,7 @@ class _MessageTileState extends State<MessageTile> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                           children: [
-                            for (final r in quickReactionsFor(context, 5, quickReactions, listen: false))
+                            for (final r in quickReactionsFor(context, 4, quickReactions, listen: false))
                               IconButton(
                                 tooltip: 'Super reaction',
                                 onPressed: () => run(() {
@@ -421,6 +434,18 @@ class _MessageTileState extends State<MessageTile> {
                                 }),
                                 icon: Text(r, style: const TextStyle(fontSize: 22)),
                               ),
+                            IconButton(
+                              tooltip: 'Super reaction with any emoji',
+                              onPressed: () => run(
+                                () => showEmojiSheet(
+                                  context,
+                                  packs: a.packs,
+                                  onPick: (r) => a.onSuperReact!(e, r),
+                                  onPickImage: (image) => a.onSuperReact!(e, image.url),
+                                ),
+                              ),
+                              icon: Icon(Icons.add_reaction_outlined, size: 22, color: context.colors.textMuted),
+                            ),
                           ],
                         ),
                       ),

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/screens/home_screen.dart';
 import 'package:miscord/src/theme.dart';
+import 'package:miscord/src/widgets/emoji_picker.dart';
 
 import 'screenshots/fake_client.dart';
 
@@ -36,6 +37,45 @@ void main() {
     expect(find.text('Copy text'), findsOneWidget);
     expect(find.text('Reply'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the phone\'s message menu opens every emoji to react with, as the desktop\'s bar does', (tester) async {
+    tester.view.physicalSize = const Size(400, 860);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: HomeScreen(
+          client: FakeClient(),
+          media: FixtureMedia(),
+          onSessionChanged: () {},
+          onLogout: () {},
+          initialServer: '!haven',
+          initialRoom: '!miscord',
+        ),
+      ),
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    await tester.longPress(find.textContaining('ship it', findRichText: true).first);
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.byType(EmojiGrid), findsNothing);
+    await tester.tap(find.byTooltip('Add reaction').last);
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    // The menu's gone, the picker's up in its place.
+    expect(find.text('Copy text'), findsNothing);
+    expect(find.byType(EmojiGrid), findsOneWidget);
+    await tester.tap(find.byWidgetPredicate((w) => w is EmojiGlyph && w.emoji == '😀').first);
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.byType(EmojiGrid), findsNothing);
   });
 
   testWidgets('right-clicking message text on desktop shows a working menu', (tester) async {

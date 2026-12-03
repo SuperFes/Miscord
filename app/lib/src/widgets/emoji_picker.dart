@@ -125,10 +125,58 @@ class EmojiPickerAnchor extends StatelessWidget {
   }
 }
 
+/// The emoji picker in a sheet from the bottom, as phones show it: from the
+/// message menu, which has no room to open one beside a button. Closes on
+/// a pick.
+Future<void> showEmojiSheet(
+  BuildContext context, {
+  required ValueChanged<String> onPick,
+  List<ImagePack> packs = const [],
+  ValueChanged<PackImage>? onPickImage,
+}) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  showDragHandle: true,
+  builder: (sheet) => SafeArea(
+    child: Padding(
+      // Up with the keyboard, for searching.
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheet).bottom),
+      child: LayoutBuilder(
+        builder: (context, box) => EmojiGrid(
+          width: box.maxWidth,
+          height: (MediaQuery.sizeOf(sheet).height * 0.6).clamp(300, 520),
+          onPick: (emoji) {
+            Navigator.pop(sheet);
+            onPick(emoji);
+          },
+          packs: onPickImage == null ? const [] : packs,
+          onPickImage: onPickImage == null
+              ? null
+              : (image) {
+                  Navigator.pop(sheet);
+                  onPickImage(image);
+                },
+        ),
+      ),
+    ),
+  ),
+);
+
 class EmojiGrid extends StatefulWidget {
-  const EmojiGrid({super.key, required this.onPick, this.packs = const [], this.onPickImage});
+  const EmojiGrid({
+    super.key,
+    required this.onPick,
+    this.packs = const [],
+    this.onPickImage,
+    this.width = 352,
+    this.height = 400,
+  });
 
   final ValueChanged<String> onPick;
+
+  /// Its size: a popup's by default; a phone's sheet gives it the width.
+  final double width;
+  final double height;
 
   /// Custom emoji packs, as tabs before the standard categories.
   final List<ImagePack> packs;
@@ -473,8 +521,8 @@ class _EmojiGridState extends State<EmojiGrid> {
     );
 
     return SizedBox(
-      width: 352,
-      height: 400,
+      width: widget.width,
+      height: widget.height,
       child: Stack(
         children: [
           Column(
