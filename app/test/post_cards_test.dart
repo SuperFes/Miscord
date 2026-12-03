@@ -62,6 +62,9 @@ void main() {
     }
     expect(postLinkNetwork('https://www.reddit.com/r/aww/comments/1abcdef/a_cat/'), PostNetwork.reddit);
     expect(postLinkNetwork('https://redd.it/1abcdef'), PostNetwork.reddit);
+    expect(postLinkNetwork('https://www.reddit.com/r/aww/s/AbCdEf1234'), PostNetwork.reddit);
+    expect(postLinkNetwork('https://v.redd.it/60z6plfyqyih1'), PostNetwork.reddit);
+    expect(postLinkNetwork('https://v.redd.it/60z6plfyqyih1/DASH_720.mp4'), isNull);
     expect(postLinkNetwork('https://imgur.com/AbC1234'), PostNetwork.imgur);
     expect(postLinkNetwork('https://imgur.com/gallery/a-cat-on-a-shelf-XyZ98'), PostNetwork.imgur);
     expect(postLinkNetwork('https://imgur.com/upload'), isNull);

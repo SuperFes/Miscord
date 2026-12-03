@@ -132,7 +132,9 @@ final _peerTube = RegExp(
   caseSensitive: false,
 );
 final _reddit = RegExp(
-  r'^https://((www|old|new)\.)?(reddit|rxddit|vxreddit)\.com/(r/[A-Za-z0-9_]+/)?comments/[a-z0-9]{4,12}(/[^\s]*)?$|^https://redd\.it/[a-z0-9]{4,12}/?$',
+  r'^https://((www|old|new)\.)?(reddit|rxddit|vxreddit)\.com/(r/[A-Za-z0-9_]+/)?comments/[a-z0-9]{4,12}(/[^\s]*)?$|^https://redd\.it/[a-z0-9]{4,12}/?$'
+  // Share links and bare videos, which Reddit redirects to their post.
+  r'|^https://(www\.)?reddit\.com/r/[A-Za-z0-9_]+/s/[A-Za-z0-9]{5,16}/?([?#].*)?$|^https://v\.redd\.it/[A-Za-z0-9]{5,16}/?$',
   caseSensitive: false,
 );
 final _imgur = RegExp(

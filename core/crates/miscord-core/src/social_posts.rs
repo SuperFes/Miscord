@@ -47,6 +47,9 @@ pub enum PostLink {
     Streamable { code: String },
     /// A Reddit post, by its ID (the part after `t3_`).
     Reddit { id: String },
+    /// A Reddit share link (`/r/…/s/…`) or a bare `v.redd.it` video, which
+    /// Reddit redirects to its post.
+    RedditShare { url: String },
     /// An Imgur picture or album (a gallery post is an album).
     Imgur { id: String, album: bool },
     /// A video or song on a site that only allows its own player, described
@@ -283,6 +286,23 @@ pub fn parse(url: &str) -> Option<PostLink> {
         };
         let ok = (3..=12).contains(&code.len()) && code.chars().all(|c| c.is_ascii_alphanumeric());
         return ok.then(|| PostLink::Streamable { code: code.to_owned() });
+    }
+    let code = |s: &str| (5..=16).contains(&s.len()) && s.chars().all(|c| c.is_ascii_alphanumeric());
+    if host == "v.redd.it" {
+        return match parts.as_slice() {
+            [id] if code(id) => Some(PostLink::RedditShare {
+                url: format!("https://v.redd.it/{id}"),
+            }),
+            _ => None,
+        };
+    }
+    if matches!(host.as_str(), "reddit.com" | "www.reddit.com")
+        && let ["r", sub, "s", share] = parts.as_slice()
+    {
+        let sub_ok = sub.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+        return (sub_ok && code(share)).then(|| PostLink::RedditShare {
+            url: format!("https://www.reddit.com/r/{sub}/s/{share}"),
+        });
     }
     if matches!(
         host.as_str(),
@@ -1765,7 +1785,7 @@ impl PostCards {
     pub async fn card(&self, url: &str, keys: &SiteKeys) -> Option<PostCard> {
         let link = parse(url)?;
         let key = match &link {
-            PostLink::Reddit { .. } => Some(keys.reddit_client_id.clone()?),
+            PostLink::Reddit { .. } | PostLink::RedditShare { .. } => Some(keys.reddit_client_id.clone()?),
             PostLink::Imgur { .. } => Some(keys.imgur_client_id.clone()?),
             PostLink::X { .. } if keys.fx_twitter => Some("fx".to_owned()),
             _ => None,
@@ -1865,17 +1885,10 @@ impl PostCards {
                 let video = self.json(&format!("https://api.streamable.com/videos/{code}")).await?;
                 streamable_card(url, &video)
             }
-            PostLink::Reddit { id } => {
-                let token = self.reddit_token(key?).await?;
-                let listing = self
-                    .send(
-                        self.http
-                            .get(format!("https://oauth.reddit.com/api/info?id=t3_{id}&raw_json=1"))
-                            .header("user-agent", reddit_user_agent())
-                            .bearer_auth(token),
-                    )
-                    .await?;
-                reddit_card(url, listing.pointer("/data/children/0/data")?)
+            PostLink::Reddit { id } => self.reddit(url, id, key?).await,
+            PostLink::RedditShare { url: link } => {
+                let id = self.reddit_post_behind(link).await?;
+                self.reddit(url, &id, key?).await
             }
             PostLink::Embed { site, url: link } => {
                 let oembed = self.json(&site.oembed(link)).await?;
@@ -1909,6 +1922,43 @@ impl PostCards {
                 imgur_card(url, answer.get("data")?)
             }
         }
+    }
+
+    async fn reddit(&self, url: &str, id: &str, client_id: &str) -> Option<PostCard> {
+        let token = self.reddit_token(client_id).await?;
+        let listing = self
+            .send(
+                self.http
+                    .get(format!("https://oauth.reddit.com/api/info?id=t3_{id}&raw_json=1"))
+                    .header("user-agent", reddit_user_agent())
+                    .bearer_auth(token),
+            )
+            .await?;
+        reddit_card(url, listing.pointer("/data/children/0/data")?)
+    }
+
+    /// The post a share link or `v.redd.it` video goes to, from where Reddit
+    /// redirects it (`v.redd.it` by way of `/video/…`), never leaving Reddit.
+    async fn reddit_post_behind(&self, link: &str) -> Option<String> {
+        let mut at = Url::parse(link).ok()?;
+        for _ in 0..3 {
+            let response = self.http.head(at.clone()).send().await.ok()?;
+            if !response.status().is_redirection() {
+                tracing::debug!("reddit link {}: {}", at.path(), response.status());
+                return None;
+            }
+            let next = at.join(response.headers().get("location")?.to_str().ok()?).ok()?;
+            if let Some(PostLink::Reddit { id }) = parse(next.as_str()) {
+                return Some(id);
+            }
+            if next.scheme() != "https"
+                || !matches!(next.host_str(), Some("www.reddit.com" | "reddit.com" | "v.redd.it"))
+            {
+                return None;
+            }
+            at = next;
+        }
+        None
     }
 
     /// A token for Reddit's API as an installed app with no account, asked
@@ -2149,7 +2199,6 @@ mod tests {
             "https://soundcloud.com/discover/sets",
             "https://soundcloud.com/forss",
             "https://www.reddit.com/r/aww/",
-            "https://www.reddit.com/r/aww/s/AbCdEf",
             "https://imgur.com/upload",
             "https://en.wikipedia.org/w/index.php",
             "https://streamable.com/login/x",
@@ -2555,6 +2604,14 @@ mod tests {
                 url: "https://www.tiktok.com/@scout2015/video/6718335390845095173".into()
             })
         );
+        let share = |url: &str| Some(PostLink::RedditShare { url: url.into() });
+        assert_eq!(parse("https://v.redd.it/60z6plfyqyih1"), share("https://v.redd.it/60z6plfyqyih1"));
+        assert_eq!(
+            parse("https://reddit.com/r/aww/s/AbCdEf1234?utm=x"),
+            share("https://www.reddit.com/r/aww/s/AbCdEf1234")
+        );
+        assert_eq!(parse("https://v.redd.it/60z6plfyqyih1/DASH_720.mp4"), None);
+        assert_eq!(parse("https://www.reddit.com/r/aww/s/"), None);
         assert_eq!(
             parse("https://redlib.example/r/aww/comments/1abcdef/a_cat/"),
             Some(PostLink::Reddit { id: "1abcdef".into() })
@@ -2680,3 +2737,4 @@ mod tests {
         assert!(activity_pub_card("https://x.example/p/a/1", &json!({"type": "Person"}), &actor).is_none());
     }
 }
+

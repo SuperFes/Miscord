@@ -108,8 +108,8 @@ What's missing before Miscord can replace another client for everyday chat.
         key the user brings, kept in the keychain: Settings → Privacy →
         Reddit app ID, Imgur Client ID. Without one, their links get the
         ordinary preview
-  - [ ] Reddit's share links (`/r/…/s/…`) and bare `v.redd.it` links, which
-        need following to the post first
+  - [x] Reddit's share links (`/r/…/s/…`) and bare `v.redd.it` links,
+        followed through Reddit's redirects to the post first
   - [x] Cards for the sites that only allow their own players, from their
         oEmbed: YouTube (Shorts and YouTube Music too), Vimeo, TikTok,
         Spotify, SoundCloud: the picture, title, who made it, Vimeo's
