@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data' show BytesBuilder;
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -197,6 +198,10 @@ class MediaCache {
   Future<ImageProvider?> attachment(String sourceJson, int? maxSize) =>
       _get('a:$maxSize:$sourceJson', () => loader.attachment(sourceJson, maxSize));
 
+  /// A picture from the web, whole: a GIF from the GIF search. Held in
+  /// memory, as the rest are, so a GIF's frames can be counted.
+  Future<ImageProvider?> network(String url) => _get('n:$url', () => _download(url));
+
   final _previews = <String, Future<LinkPreview?>>{}; // insertion-ordered, so LRU
 
   /// A link's preview, asked for once per run: scrolling back over a link
@@ -386,5 +391,24 @@ class _MxcImageState extends State<MxcImage> {
         );
       },
     );
+  }
+}
+
+/// The most a picture from the web may be.
+const _downloadLimit = 20 * 1000 * 1000;
+
+Future<Uint8List> _download(String url) async {
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
+  try {
+    final response = await (await client.getUrl(Uri.parse(url))).close();
+    if (response.statusCode != 200) throw HttpException('HTTP ${response.statusCode}', uri: Uri.parse(url));
+    final bytes = BytesBuilder(copy: false);
+    await for (final chunk in response) {
+      bytes.add(chunk);
+      if (bytes.length > _downloadLimit) throw HttpException('too big', uri: Uri.parse(url));
+    }
+    return bytes.takeBytes();
+  } finally {
+    client.close();
   }
 }

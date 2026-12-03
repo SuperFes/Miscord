@@ -489,27 +489,43 @@ class _VideoAttachmentState extends State<VideoAttachment> with _Playback {
 
 /// White text on a dark pill, for a video's length or a GIF label.
 class _Badge extends StatelessWidget {
-  const _Badge({required this.text});
+  const _Badge({required this.text, this.icon});
 
   final String text;
+  final IconData? icon;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-    decoration: ShapeDecoration(color: Colors.black.withValues(alpha: 0.65), shape: context.shapes.control(4)),
-    child: Text(
+  Widget build(BuildContext context) {
+    final label = Text(
       text,
       style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700),
-    ),
-  );
+    );
+    return Container(
+      padding: EdgeInsets.fromLTRB(icon == null ? 6 : 3, 2, 6, 2),
+      decoration: ShapeDecoration(color: Colors.black.withValues(alpha: 0.65), shape: context.shapes.control(4)),
+      child: icon == null
+          ? label
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, color: Colors.white, size: 15),
+                label,
+              ],
+            ),
+    );
+  }
 }
 
-/// The "GIF" label on animated images.
+/// The "GIF" label on animated images; with a play arrow on one that's
+/// resting, to say a tap plays it again.
 class GifBadge extends StatelessWidget {
-  const GifBadge({super.key});
+  const GifBadge({super.key, this.paused = false});
+
+  final bool paused;
 
   @override
-  Widget build(BuildContext context) => const _Badge(text: 'GIF');
+  Widget build(BuildContext context) =>
+      paused ? const _Badge(text: 'GIF', icon: Icons.play_arrow_rounded) : const _Badge(text: 'GIF');
 }
 
 /// A voice message or song: the file card with a play button, time and
