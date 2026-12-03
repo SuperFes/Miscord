@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'rust/api/types.dart' show SiteKeys;
+import 'timeline/post_cards.dart' show xViaFxTwitter;
 
 /// Keys people bring for the sites that ask every app for one: with one,
 /// links to that site's posts show as cards; without, they get the ordinary
@@ -42,5 +43,6 @@ String? _clean(String? key) {
   return clean == null || clean.isEmpty ? null : clean;
 }
 
-/// The keys as they stand, for the core.
-SiteKeys currentSiteKeys() => SiteKeys(imgurClientId: imgurClientId.value, redditClientId: redditClientId.value);
+/// The keys as they stand, and who may be asked about X posts, for the core.
+SiteKeys currentSiteKeys() =>
+    SiteKeys(imgurClientId: imgurClientId.value, redditClientId: redditClientId.value, fxTwitter: xViaFxTwitter.value);

@@ -39,8 +39,10 @@ import '../timeline/post_cards.dart'
         setEmbedCardsEnabled,
         setStreamableEnabled,
         setXPostsEnabled,
+        setXViaFxTwitter,
         streamableEnabled,
-        xPostsEnabled;
+        xPostsEnabled,
+        xViaFxTwitter;
 import '../gifs.dart';
 import '../spelling.dart';
 import '../theme.dart';
@@ -1398,8 +1400,24 @@ class _PrivacySectionState extends State<PrivacySection> {
             onChanged: (on) => setXPostsEnabled(on),
             title: title('X (Twitter) posts'),
             subtitle: detail(
-              'Links to X posts show who wrote them and what they say; X doesn\'t share their pictures without a paid key. '
-              'Miscord asks X about each link itself, so it sees your device\'s address and the link.',
+              'Links to X posts show who wrote them and what they say. '
+              'Miscord asks about each link itself, so whoever it asks sees your device\'s address and the link.',
+            ),
+          ),
+        ),
+        ValueListenableBuilder(
+          valueListenable: xPostsEnabled,
+          builder: (context, xOn, _) => ValueListenableBuilder(
+            valueListenable: xViaFxTwitter,
+            builder: (context, on, _) => SwitchListTile(
+              contentPadding: const EdgeInsets.only(left: 16),
+              value: on,
+              onChanged: xOn ? (on) => setXViaFxTwitter(on) : null,
+              title: title('Pictures and video through FxTwitter'),
+              subtitle: detail(
+                'X only shares a post\'s text for free. FxTwitter, a third-party service, has its pictures, video and '
+                'counts, so Miscord asks it first; off, only X is asked.',
+              ),
             ),
           ),
         ),

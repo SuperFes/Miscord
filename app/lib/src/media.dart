@@ -9,6 +9,7 @@ import 'dirs.dart';
 import 'rust/api/client.dart';
 import 'rust/api/types.dart';
 import 'site_keys.dart';
+import 'timeline/post_cards.dart' show xViaFxTwitter;
 
 /// Fetches image bytes for avatars, server icons and attachments.
 ///
@@ -245,8 +246,9 @@ class MediaCache {
 
   /// A link's post card, asked for once per run, as code cards are.
   Future<PostCard?> postCard(String url) {
-    // A link asked about without a key is asked again once there's one.
-    final key = '${imgurClientId.value != null}${redditClientId.value != null}|$url';
+    // A link asked about without a key is asked again once there's one, and
+    // an X post again once FxTwitter is let in or out.
+    final key = '${imgurClientId.value != null}${redditClientId.value != null}${xViaFxTwitter.value}|$url';
     final hit = _postCards.remove(key);
     if (hit != null) return _postCards[key] = hit;
     final future = loader.postCard(url).catchError((Object e) {

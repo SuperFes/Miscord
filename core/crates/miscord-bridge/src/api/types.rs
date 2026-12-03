@@ -1700,6 +1700,8 @@ pub enum PostNetwork {
 pub struct SiteKeys {
     pub imgur_client_id: Option<String>,
     pub reddit_client_id: Option<String>,
+    /// Ask FxTwitter, a third party, about X posts before X itself.
+    pub fx_twitter: bool,
 }
 
 impl From<SiteKeys> for miscord_core::social_posts::SiteKeys {
@@ -1707,6 +1709,7 @@ impl From<SiteKeys> for miscord_core::social_posts::SiteKeys {
         Self {
             imgur_client_id: k.imgur_client_id,
             reddit_client_id: k.reddit_client_id,
+            fx_twitter: k.fx_twitter,
         }
     }
 }

@@ -21,15 +21,19 @@ final streamableEnabled = ValueNotifier(true);
 /// the site: those sites only allow their own players.
 final embedCardsEnabled = ValueNotifier(true);
 
-/// Whether links to X (Twitter) posts get cards with the post's text and
-/// author, from X's oEmbed: it doesn't give pictures, so they have none.
+/// Whether links to X (Twitter) posts get cards; and whether FxTwitter, a
+/// third party, is asked first, for their pictures, video and counts. X's
+/// own oEmbed, asked otherwise (or when FxTwitter can't answer), only has
+/// the text and who wrote it.
 final xPostsEnabled = ValueNotifier(true);
+final xViaFxTwitter = ValueNotifier(true);
 
 const _blueskyKey = 'bluesky_posts_enabled';
 const _fediverseKey = 'fediverse_posts_enabled';
 const _streamableKey = 'streamable_enabled';
 const _embedKey = 'embed_cards_enabled';
 const _xKey = 'x_posts_enabled';
+const _fxTwitterKey = 'x_via_fxtwitter';
 
 Future<void> loadPostCardSettings() async {
   try {
@@ -39,6 +43,7 @@ Future<void> loadPostCardSettings() async {
     streamableEnabled.value = prefs.getBool(_streamableKey) ?? true;
     embedCardsEnabled.value = prefs.getBool(_embedKey) ?? true;
     xPostsEnabled.value = prefs.getBool(_xKey) ?? true;
+    xViaFxTwitter.value = prefs.getBool(_fxTwitterKey) ?? true;
   } catch (e) {
     debugPrint('post cards: $e');
   }
@@ -72,6 +77,12 @@ Future<void> setXPostsEnabled(bool on) async {
   xPostsEnabled.value = on;
   final prefs = await SharedPreferences.getInstance();
   await prefs.setBool(_xKey, on);
+}
+
+Future<void> setXViaFxTwitter(bool on) async {
+  xViaFxTwitter.value = on;
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setBool(_fxTwitterKey, on);
 }
 
 final _youtube = RegExp(

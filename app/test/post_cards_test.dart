@@ -243,4 +243,11 @@ void main() {
     expect(shown.posts, isEmpty);
     expect(shown.urls, [post]);
   });
+
+  test('FxTwitter is asked about X posts unless switched off', () {
+    expect(currentSiteKeys().fxTwitter, isTrue);
+    xViaFxTwitter.value = false;
+    addTearDown(() => xViaFxTwitter.value = true);
+    expect(currentSiteKeys().fxTwitter, isFalse);
+  });
 }

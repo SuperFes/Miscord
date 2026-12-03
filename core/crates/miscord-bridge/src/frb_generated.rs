@@ -18750,9 +18750,11 @@ impl SseDecode for crate::api::types::SiteKeys {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_imgurClientId = <Option<String>>::sse_decode(deserializer);
         let mut var_redditClientId = <Option<String>>::sse_decode(deserializer);
+        let mut var_fxTwitter = <bool>::sse_decode(deserializer);
         return crate::api::types::SiteKeys {
             imgur_client_id: var_imgurClientId,
             reddit_client_id: var_redditClientId,
+            fx_twitter: var_fxTwitter,
         };
     }
 }
@@ -23243,6 +23245,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::SiteKeys {
         [
             self.imgur_client_id.into_into_dart().into_dart(),
             self.reddit_client_id.into_into_dart().into_dart(),
+            self.fx_twitter.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -26677,6 +26680,7 @@ impl SseEncode for crate::api::types::SiteKeys {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <Option<String>>::sse_encode(self.imgur_client_id, serializer);
         <Option<String>>::sse_encode(self.reddit_client_id, serializer);
+        <bool>::sse_encode(self.fx_twitter, serializer);
     }
 }
 

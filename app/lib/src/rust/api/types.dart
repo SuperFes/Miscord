@@ -2212,13 +2212,21 @@ class SiteKeys {
   final String? imgurClientId;
   final String? redditClientId;
 
-  const SiteKeys({this.imgurClientId, this.redditClientId});
+  /// Ask FxTwitter, a third party, about X posts before X itself.
+  final bool fxTwitter;
+
+  const SiteKeys({
+    this.imgurClientId,
+    this.redditClientId,
+    required this.fxTwitter,
+  });
 
   static Future<SiteKeys> default_() =>
       RustLib.instance.api.crateApiTypesSiteKeysDefault();
 
   @override
-  int get hashCode => imgurClientId.hashCode ^ redditClientId.hashCode;
+  int get hashCode =>
+      imgurClientId.hashCode ^ redditClientId.hashCode ^ fxTwitter.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2226,7 +2234,8 @@ class SiteKeys {
       other is SiteKeys &&
           runtimeType == other.runtimeType &&
           imgurClientId == other.imgurClientId &&
-          redditClientId == other.redditClientId;
+          redditClientId == other.redditClientId &&
+          fxTwitter == other.fxTwitter;
 }
 
 /// An attachment a player can stream: its address, and the

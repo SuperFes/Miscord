@@ -4,7 +4,8 @@
 //! videos on PeerTube (through its server's API) and Streamable; and Reddit
 //! and Imgur posts, through their APIs with a key the user brings; and
 //! YouTube, Vimeo, TikTok, Spotify and SoundCloud, through their oEmbed; and
-//! X posts' text, through X's oEmbed. Asked
+//! X posts, through FxTwitter (a third party, when the user lets it) or X's
+//! own oEmbed, which only has the text. Asked
 //! straight from the device without an account, as code cards are; answers
 //! are kept for a while.
 
@@ -1171,13 +1172,147 @@ pub fn x_card(url: &str, id: &str, oembed: &Value) -> Option<PostCard> {
     })
 }
 
-/// The keys people bring for the sites that ask every app for one.
+/// The best way to play an X video: its HLS stream, else its largest MP4 up
+/// to 1080p.
+fn fx_video_url(video: &Value) -> Option<String> {
+    let formats = video.get("formats").and_then(Value::as_array);
+    let hls = formats.into_iter().flatten().find(|f| {
+        f.get("container").and_then(Value::as_str) == Some("m3u8")
+    });
+    if let Some(url) = hls.and_then(|f| web_url(f, "url")) {
+        return Some(url);
+    }
+    formats
+        .into_iter()
+        .flatten()
+        .filter(|f| f.get("container").and_then(Value::as_str) == Some("mp4"))
+        .filter(|f| {
+            // The size is in the address: …/vid/avc1/1280x720/….
+            let url = f.get("url").and_then(Value::as_str).unwrap_or_default();
+            let small_side = url
+                .split('/')
+                .find_map(|part| {
+                    let (w, h) = part.split_once('x')?;
+                    Some(w.parse::<u32>().ok()?.min(h.parse::<u32>().ok()?))
+                })
+                .unwrap_or(0);
+            small_side <= 1080
+        })
+        .max_by_key(|f| f.get("bitrate").and_then(Value::as_u64).unwrap_or(0))
+        .and_then(|f| web_url(f, "url"))
+        .or_else(|| web_url(video, "url"))
+}
+
+/// A picture on X's server at another size: `orig` may be many megabytes.
+fn x_picture(url: &str, size: &str) -> String {
+    match url.split_once("?name=") {
+        Some((base, _)) => format!("{base}?name={size}"),
+        None => url.to_owned(),
+    }
+}
+
+fn fx_media(item: &Value) -> Option<PostMedia> {
+    let (width, height) = (count(item, "width"), count(item, "height"));
+    let thumbnail = web_url(item, "thumbnail_url");
+    let duration = item.get("duration").and_then(Value::as_f64).map(|d| d.round() as u32);
+    match item.get("type")?.as_str()? {
+        "photo" => {
+            let url = web_url(item, "url")?;
+            Some(PostMedia {
+                kind: PostMediaKind::Image,
+                preview: Some(x_picture(&url, "medium")),
+                url: x_picture(&url, "large"),
+                alt: text(item, "altText"),
+                width,
+                height,
+                duration_secs: None,
+            })
+        }
+        "video" => Some(PostMedia {
+            kind: PostMediaKind::Video,
+            url: fx_video_url(item)?,
+            preview: thumbnail,
+            alt: text(item, "altText"),
+            width,
+            height,
+            duration_secs: duration.filter(|d| *d > 0),
+        }),
+        // X's GIFs are short silent MP4s.
+        "gif" => Some(PostMedia {
+            kind: PostMediaKind::Gif,
+            url: web_url(item, "url")?,
+            preview: thumbnail,
+            alt: text(item, "altText"),
+            width,
+            height,
+            duration_secs: None,
+        }),
+        _ => None,
+    }
+}
+
+/// An X post from FxTwitter's answer (its API's `status`): the author, the
+/// text, pictures, video, a quoted post and the counts.
+pub fn fx_twitter_card(url: &str, status: &Value) -> Option<PostCard> {
+    if status.get("type").and_then(Value::as_str) != Some("status") {
+        return None;
+    }
+    let author = status.get("author")?;
+    let handle = text(author, "screen_name")?;
+    let media = status
+        .pointer("/media/all")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(fx_media)
+        .take(MAX_MEDIA)
+        .collect();
+    let quote = status
+        .get("quote")
+        .filter(|q| q.get("type").and_then(Value::as_str) == Some("status"))
+        .and_then(|q| {
+            let author = q.get("author")?;
+            Some(QuotedPost {
+                author_name: text(author, "name").unwrap_or_default(),
+                author_handle: format!("@{}", text(author, "screen_name")?),
+                text: clip(&text(q, "text").unwrap_or_default()),
+            })
+        });
+    Some(PostCard {
+        url: url.to_owned(),
+        network: PostNetwork::X,
+        site: "X".into(),
+        author_name: text(author, "name").unwrap_or_else(|| handle.clone()),
+        author_handle: format!("@{handle}"),
+        author_avatar: web_url(author, "avatar_url"),
+        text: clip(&text(status, "text").unwrap_or_default()),
+        warning: None,
+        sensitive: status.get("possibly_sensitive").and_then(Value::as_bool).unwrap_or(false),
+        created_ms: status
+            .get("created_timestamp")
+            .and_then(Value::as_u64)
+            .map(|s| s * 1000),
+        media,
+        quote,
+        replies: count(status, "replies"),
+        reposts: count(status, "reposts").or_else(|| count(status, "retweets")),
+        likes: count(status, "likes"),
+        title: None,
+        views: count(status, "views"),
+    })
+}
+
+/// The keys people bring for the sites that ask every app for one, and
+/// whether a third party may be asked in a site's place.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SiteKeys {
     /// An Imgur app's Client ID.
     pub imgur_client_id: Option<String>,
     /// A Reddit "installed app"'s ID, which has no secret.
     pub reddit_client_id: Option<String>,
+    /// Ask FxTwitter about X posts (it has their pictures and video), before
+    /// X's own oEmbed (which only has the text).
+    pub fx_twitter: bool,
 }
 
 /// What Reddit asks every app to send: what it is, and its version.
@@ -1234,6 +1369,7 @@ impl PostCards {
         let key = match &link {
             PostLink::Reddit { .. } => Some(keys.reddit_client_id.clone()?),
             PostLink::Imgur { .. } => Some(keys.imgur_client_id.clone()?),
+            PostLink::X { .. } if keys.fx_twitter => Some("fx".to_owned()),
             _ => None,
         };
         // A link asked about with one key is asked again with another.
@@ -1305,6 +1441,12 @@ impl PostCards {
                 embed_card(url, *site, &oembed)
             }
             PostLink::X { user, id } => {
+                if key == Some("fx")
+                    && let Some(answer) = self.json(&format!("https://api.fxtwitter.com/2/status/{id}")).await
+                    && let Some(card) = answer.get("status").and_then(|status| fx_twitter_card(url, status))
+                {
+                    return Some(card);
+                }
                 let post = format!("https://x.com/{user}/status/{id}");
                 let oembed = self
                     .json(&format!(
@@ -1786,6 +1928,51 @@ mod tests {
         // 2024-11-13T17:26:24 UTC, from the snowflake.
         assert_eq!(x_post_ms("1856750476430725455").map(|ms| ms / 1000), Some(1731518784));
         assert!(x_card("u", "1", &json!({"html": ""})).is_none());
+    }
+
+    #[test]
+    fn fx_twitter_posts_become_cards() {
+        let status = json!({
+            "type": "status", "text": "Hubble on your birthday\n\nTake a look", "created_timestamp": 1142974214,
+            "possibly_sensitive": false, "replies": 3, "reposts": 12, "likes": 1857, "views": 90000,
+            "author": {"name": "NASA", "screen_name": "NASA", "avatar_url": "https://pbs.twimg.com/profile_images/1/a_200x200.jpg"},
+            "media": {"all": [
+                {"type": "photo", "url": "https://pbs.twimg.com/media/HYk.jpg?name=orig", "width": 2948, "height": 2321,
+                 "altText": "A swirling galaxy"},
+                {"type": "video", "url": "https://video.twimg.com/v/vid/avc1/3840x2160/big.mp4", "width": 3840, "height": 2160,
+                 "thumbnail_url": "https://pbs.twimg.com/thumb.jpg", "duration": 27.12, "formats": [
+                    {"url": "https://video.twimg.com/v/vid/avc1/1920x1080/hd.mp4?tag=29", "bitrate": 10368000, "container": "mp4"},
+                    {"url": "https://video.twimg.com/v/vid/avc1/3840x2160/big.mp4?tag=29", "bitrate": 25128000, "container": "mp4"},
+                    {"url": "https://video.twimg.com/v/vid/avc1/1280x720/sd.mp4?tag=29", "bitrate": 2176000, "container": "mp4"}]},
+                {"type": "gif", "url": "https://video.twimg.com/tweet_video/loop.mp4", "width": 480, "height": 270,
+                 "thumbnail_url": "https://pbs.twimg.com/loop.jpg"},
+                {"type": "mosaic_photo", "formats": {"webp": "https://mosaic.example/x.webp"}}
+            ]},
+            "quote": {"type": "status", "text": "the quoted one", "author": {"name": "Hubble", "screen_name": "NASAHubble"}}
+        });
+        let card = fx_twitter_card("https://x.com/NASA/status/1", &status).unwrap();
+        assert_eq!((card.author_name.as_str(), card.author_handle.as_str()), ("NASA", "@NASA"));
+        assert_eq!(card.text, "Hubble on your birthday\n\nTake a look");
+        assert_eq!(card.created_ms, Some(1_142_974_214_000));
+        assert_eq!((card.replies, card.reposts, card.likes, card.views), (Some(3), Some(12), Some(1857), Some(90000)));
+        let kinds: Vec<_> = card.media.iter().map(|m| m.kind).collect();
+        assert_eq!(kinds, [PostMediaKind::Image, PostMediaKind::Video, PostMediaKind::Gif]);
+        assert_eq!(card.media[0].url, "https://pbs.twimg.com/media/HYk.jpg?name=large");
+        assert_eq!(card.media[0].preview.as_deref(), Some("https://pbs.twimg.com/media/HYk.jpg?name=medium"));
+        assert_eq!(card.media[0].alt.as_deref(), Some("A swirling galaxy"));
+        // No HLS here: the biggest MP4 up to 1080p.
+        assert_eq!(card.media[1].url, "https://video.twimg.com/v/vid/avc1/1920x1080/hd.mp4?tag=29");
+        assert_eq!(card.media[1].duration_secs, Some(27));
+        let quote = card.quote.unwrap();
+        assert_eq!((quote.author_handle.as_str(), quote.text.as_str()), ("@NASAHubble", "the quoted one"));
+
+        // With HLS, that.
+        let video = json!({"url": "https://video.twimg.com/a.mp4", "formats": [
+            {"url": "https://video.twimg.com/pl/a.m3u8", "container": "m3u8"},
+            {"url": "https://video.twimg.com/vid/avc1/640x360/a.mp4", "bitrate": 832000, "container": "mp4"}]});
+        assert_eq!(fx_video_url(&video).as_deref(), Some("https://video.twimg.com/pl/a.m3u8"));
+        // A post that's gone.
+        assert!(fx_twitter_card("u", &json!({"type": "tombstone", "reason": "deleted"})).is_none());
     }
 
     #[test]
