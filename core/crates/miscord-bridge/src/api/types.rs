@@ -1673,12 +1673,17 @@ pub struct PostCard {
     pub replies: Option<u32>,
     pub reposts: Option<u32>,
     pub likes: Option<u32>,
+    /// A video's title, over its description in `text`.
+    pub title: Option<String>,
+    pub views: Option<u32>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PostNetwork {
     Bluesky,
     Fediverse,
+    PeerTube,
+    Streamable,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1700,6 +1705,8 @@ pub struct PostMedia {
     pub alt: Option<String>,
     pub width: Option<u32>,
     pub height: Option<u32>,
+    /// A video's length, when the site says.
+    pub duration_secs: Option<u32>,
 }
 
 #[derive(Debug, Clone)]
@@ -1717,6 +1724,8 @@ impl From<miscord_core::social_posts::PostCard> for PostCard {
             network: match c.network {
                 N::Bluesky => PostNetwork::Bluesky,
                 N::Fediverse => PostNetwork::Fediverse,
+                N::PeerTube => PostNetwork::PeerTube,
+                N::Streamable => PostNetwork::Streamable,
             },
             site: c.site,
             author_name: c.author_name,
@@ -1741,6 +1750,7 @@ impl From<miscord_core::social_posts::PostCard> for PostCard {
                     alt: m.alt,
                     width: m.width,
                     height: m.height,
+                    duration_secs: m.duration_secs,
                 })
                 .collect(),
             quote: c.quote.map(|q| QuotedPost {
@@ -1751,6 +1761,8 @@ impl From<miscord_core::social_posts::PostCard> for PostCard {
             replies: c.replies,
             reposts: c.reposts,
             likes: c.likes,
+            title: c.title,
+            views: c.views,
         }
     }
 }

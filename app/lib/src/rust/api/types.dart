@@ -1152,6 +1152,10 @@ class PostCard {
   final int? reposts;
   final int? likes;
 
+  /// A video's title, over its description in `text`.
+  final String? title;
+  final int? views;
+
   const PostCard({
     required this.url,
     required this.network,
@@ -1168,6 +1172,8 @@ class PostCard {
     this.replies,
     this.reposts,
     this.likes,
+    this.title,
+    this.views,
   });
 
   @override
@@ -1186,7 +1192,9 @@ class PostCard {
       quote.hashCode ^
       replies.hashCode ^
       reposts.hashCode ^
-      likes.hashCode;
+      likes.hashCode ^
+      title.hashCode ^
+      views.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1207,7 +1215,9 @@ class PostCard {
           quote == other.quote &&
           replies == other.replies &&
           reposts == other.reposts &&
-          likes == other.likes;
+          likes == other.likes &&
+          title == other.title &&
+          views == other.views;
 }
 
 class PostMedia {
@@ -1222,6 +1232,9 @@ class PostMedia {
   final int? width;
   final int? height;
 
+  /// A video's length, when the site says.
+  final int? durationSecs;
+
   const PostMedia({
     required this.kind,
     required this.url,
@@ -1229,6 +1242,7 @@ class PostMedia {
     this.alt,
     this.width,
     this.height,
+    this.durationSecs,
   });
 
   @override
@@ -1238,7 +1252,8 @@ class PostMedia {
       preview.hashCode ^
       alt.hashCode ^
       width.hashCode ^
-      height.hashCode;
+      height.hashCode ^
+      durationSecs.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1250,7 +1265,8 @@ class PostMedia {
           preview == other.preview &&
           alt == other.alt &&
           width == other.width &&
-          height == other.height;
+          height == other.height &&
+          durationSecs == other.durationSecs;
 }
 
 enum PostMediaKind {
@@ -1262,7 +1278,7 @@ enum PostMediaKind {
   audio,
 }
 
-enum PostNetwork { bluesky, fediverse }
+enum PostNetwork { bluesky, fediverse, peerTube, streamable }
 
 /// What we may post in a room: whether at all, and how long to wait
 /// between messages.

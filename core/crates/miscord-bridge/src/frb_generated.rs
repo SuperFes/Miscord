@@ -17779,6 +17779,8 @@ impl SseDecode for crate::api::types::PostCard {
         let mut var_replies = <Option<u32>>::sse_decode(deserializer);
         let mut var_reposts = <Option<u32>>::sse_decode(deserializer);
         let mut var_likes = <Option<u32>>::sse_decode(deserializer);
+        let mut var_title = <Option<String>>::sse_decode(deserializer);
+        let mut var_views = <Option<u32>>::sse_decode(deserializer);
         return crate::api::types::PostCard {
             url: var_url,
             network: var_network,
@@ -17795,6 +17797,8 @@ impl SseDecode for crate::api::types::PostCard {
             replies: var_replies,
             reposts: var_reposts,
             likes: var_likes,
+            title: var_title,
+            views: var_views,
         };
     }
 }
@@ -17808,6 +17812,7 @@ impl SseDecode for crate::api::types::PostMedia {
         let mut var_alt = <Option<String>>::sse_decode(deserializer);
         let mut var_width = <Option<u32>>::sse_decode(deserializer);
         let mut var_height = <Option<u32>>::sse_decode(deserializer);
+        let mut var_durationSecs = <Option<u32>>::sse_decode(deserializer);
         return crate::api::types::PostMedia {
             kind: var_kind,
             url: var_url,
@@ -17815,6 +17820,7 @@ impl SseDecode for crate::api::types::PostMedia {
             alt: var_alt,
             width: var_width,
             height: var_height,
+            duration_secs: var_durationSecs,
         };
     }
 }
@@ -17840,6 +17846,8 @@ impl SseDecode for crate::api::types::PostNetwork {
         return match inner {
             0 => crate::api::types::PostNetwork::Bluesky,
             1 => crate::api::types::PostNetwork::Fediverse,
+            2 => crate::api::types::PostNetwork::PeerTube,
+            3 => crate::api::types::PostNetwork::Streamable,
             _ => unreachable!("Invalid variant for PostNetwork: {}", inner),
         };
     }
@@ -22063,6 +22071,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::PostCard {
             self.replies.into_into_dart().into_dart(),
             self.reposts.into_into_dart().into_dart(),
             self.likes.into_into_dart().into_dart(),
+            self.title.into_into_dart().into_dart(),
+            self.views.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -22085,6 +22095,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::PostMedia {
             self.alt.into_into_dart().into_dart(),
             self.width.into_into_dart().into_dart(),
             self.height.into_into_dart().into_dart(),
+            self.duration_secs.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -22126,6 +22137,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::PostNetwork {
         match self {
             Self::Bluesky => 0.into_dart(),
             Self::Fediverse => 1.into_dart(),
+            Self::PeerTube => 2.into_dart(),
+            Self::Streamable => 3.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -25852,6 +25865,8 @@ impl SseEncode for crate::api::types::PostCard {
         <Option<u32>>::sse_encode(self.replies, serializer);
         <Option<u32>>::sse_encode(self.reposts, serializer);
         <Option<u32>>::sse_encode(self.likes, serializer);
+        <Option<String>>::sse_encode(self.title, serializer);
+        <Option<u32>>::sse_encode(self.views, serializer);
     }
 }
 
@@ -25864,6 +25879,7 @@ impl SseEncode for crate::api::types::PostMedia {
         <Option<String>>::sse_encode(self.alt, serializer);
         <Option<u32>>::sse_encode(self.width, serializer);
         <Option<u32>>::sse_encode(self.height, serializer);
+        <Option<u32>>::sse_encode(self.duration_secs, serializer);
     }
 }
 
@@ -25892,6 +25908,8 @@ impl SseEncode for crate::api::types::PostNetwork {
             match self {
                 crate::api::types::PostNetwork::Bluesky => 0,
                 crate::api::types::PostNetwork::Fediverse => 1,
+                crate::api::types::PostNetwork::PeerTube => 2,
+                crate::api::types::PostNetwork::Streamable => 3,
                 _ => {
                     unimplemented!("");
                 }

@@ -7,20 +7,24 @@ import '../theme.dart';
 import 'attachments.dart';
 import 'message_tile.dart' show formatStamp, showImageViewer;
 
-/// Whether links to Bluesky posts get cards, and links to Mastodon and other
-/// fediverse posts: choices in Settings → Privacy, since Bluesky, or the
-/// post's own server, is asked about each one straight from the device.
+/// Whether links to Bluesky posts get cards; links to Mastodon, PeerTube
+/// and other fediverse posts; and Streamable videos: choices in Settings →
+/// Privacy, since the site, or the post's own server, is asked about each one
+/// straight from the device.
 final blueskyPostsEnabled = ValueNotifier(true);
 final fediversePostsEnabled = ValueNotifier(true);
+final streamableEnabled = ValueNotifier(true);
 
 const _blueskyKey = 'bluesky_posts_enabled';
 const _fediverseKey = 'fediverse_posts_enabled';
+const _streamableKey = 'streamable_enabled';
 
 Future<void> loadPostCardSettings() async {
   try {
     final prefs = await SharedPreferences.getInstance();
     blueskyPostsEnabled.value = prefs.getBool(_blueskyKey) ?? true;
     fediversePostsEnabled.value = prefs.getBool(_fediverseKey) ?? true;
+    streamableEnabled.value = prefs.getBool(_streamableKey) ?? true;
   } catch (e) {
     debugPrint('post cards: $e');
   }
@@ -38,16 +42,29 @@ Future<void> setFediversePostsEnabled(bool on) async {
   await prefs.setBool(_fediverseKey, on);
 }
 
+Future<void> setStreamableEnabled(bool on) async {
+  streamableEnabled.value = on;
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setBool(_streamableKey, on);
+}
+
 final _bluesky = RegExp(r'^https://bsky\.app/profile/[A-Za-z0-9._:%-]+/post/[A-Za-z0-9._~-]+/?$');
 final _fediverse = RegExp(
   r'^https://[a-z0-9.-]+\.[a-z0-9-]+/(@[^/@\s]+(@[^/\s]+)?/(\d{1,24}|statuses/[A-Za-z0-9._~-]+)|users/[^/\s]+/statuses/\d{1,24}|notice/[A-Za-z0-9._~-]+)/?$',
   caseSensitive: false,
 );
+final _peerTube = RegExp(
+  r'^https://[a-z0-9.-]+\.[a-z0-9-]+/(w|videos/watch)/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[A-Za-z0-9]{20,24})/?$',
+  caseSensitive: false,
+);
+final _streamable = RegExp(r'^https://(www\.)?streamable\.com/((e|o)/)?[A-Za-z0-9]{3,12}/?$');
 
 /// The network [url] links to a post on, when it's one the core makes a
 /// card for (it has the last word: an address, or this machine, gets none).
 PostNetwork? postLinkNetwork(String url) {
   if (_bluesky.hasMatch(url)) return PostNetwork.bluesky;
+  if (_streamable.hasMatch(url)) return PostNetwork.streamable;
+  if (_peerTube.hasMatch(url)) return PostNetwork.peerTube;
   if (_fediverse.hasMatch(url)) return PostNetwork.fediverse;
   return null;
 }
@@ -55,7 +72,8 @@ PostNetwork? postLinkNetwork(String url) {
 /// Whether [url] is a link to a post whose network's cards are turned on.
 bool wantsPostCard(String url) => switch (postLinkNetwork(url)) {
   PostNetwork.bluesky => blueskyPostsEnabled.value,
-  PostNetwork.fediverse => fediversePostsEnabled.value,
+  PostNetwork.fediverse || PostNetwork.peerTube => fediversePostsEnabled.value,
+  PostNetwork.streamable => streamableEnabled.value,
   null => false,
 };
 
@@ -117,6 +135,8 @@ class PostCardView extends StatefulWidget {
 
   static const blueskyBlue = Color(0xFF1185FE);
   static const mastodonPurple = Color(0xFF6364FF);
+  static const peerTubeOrange = Color(0xFFF1680D);
+  static const streamableBlue = Color(0xFF0F90FA);
   static const maxWidth = 520.0;
 
   @override
@@ -137,7 +157,13 @@ class _PostCardViewState extends State<PostCardView> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final edge = card.network == PostNetwork.bluesky ? PostCardView.blueskyBlue : PostCardView.mastodonPurple;
+    final edge = switch (card.network) {
+      PostNetwork.bluesky => PostCardView.blueskyBlue,
+      PostNetwork.fediverse => PostCardView.mastodonPurple,
+      PostNetwork.peerTube => PostCardView.peerTubeOrange,
+      PostNetwork.streamable => PostCardView.streamableBlue,
+    };
+    final title = card.title;
     final warning = card.warning;
     final showText = warning == null || _textShown;
     final footer = [card.site, if (card.createdMs case final ms?) formatStamp(context, ms)].join(' · ');
@@ -153,34 +179,48 @@ class _PostCardViewState extends State<PostCardView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                InkWell(
-                  onTap: _open,
-                  borderRadius: BorderRadius.circular(4),
-                  child: Row(
-                    children: [
-                      _WebAvatar(url: card.authorAvatar, name: card.authorName),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text.rich(
-                          TextSpan(
-                            children: [
-                              TextSpan(
-                                text: card.authorName,
-                                style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
-                              ),
-                              TextSpan(
-                                text: '  ${card.authorHandle}',
-                                style: TextStyle(color: c.textMuted, fontSize: 13),
-                              ),
-                            ],
+                if (card.authorName.isNotEmpty)
+                  InkWell(
+                    onTap: _open,
+                    borderRadius: BorderRadius.circular(4),
+                    child: Row(
+                      children: [
+                        _WebAvatar(url: card.authorAvatar, name: card.authorName),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text.rich(
+                            TextSpan(
+                              children: [
+                                TextSpan(
+                                  text: card.authorName,
+                                  style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
+                                ),
+                                TextSpan(
+                                  text: '  ${card.authorHandle}',
+                                  style: TextStyle(color: c.textMuted, fontSize: 13),
+                                ),
+                              ],
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
+                if (title != null) ...[
+                  if (card.authorName.isNotEmpty) const SizedBox(height: 6),
+                  InkWell(
+                    onTap: _open,
+                    borderRadius: BorderRadius.circular(4),
+                    child: Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: c.link, fontWeight: FontWeight.w600, fontSize: 15),
+                    ),
+                  ),
+                ],
                 if (warning != null) ...[
                   const SizedBox(height: 8),
                   _WarningBar(
@@ -191,7 +231,16 @@ class _PostCardViewState extends State<PostCardView> {
                 ],
                 if (showText && card.text.isNotEmpty) ...[
                   const SizedBox(height: 6),
-                  SelectableText(card.text, style: TextStyle(color: c.text, fontSize: 14.5, height: 1.35)),
+                  // A video's description, under its title, is kept short.
+                  if (title != null)
+                    Text(
+                      card.text,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: c.textMuted, fontSize: 13.5, height: 1.35),
+                    )
+                  else
+                    SelectableText(card.text, style: TextStyle(color: c.text, fontSize: 14.5, height: 1.35)),
                 ],
                 if (showText && card.media.isNotEmpty) ...[
                   const SizedBox(height: 8),
@@ -208,13 +257,16 @@ class _PostCardViewState extends State<PostCardView> {
                   runSpacing: 4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
+                    if (card.views case final n?) _Stat(icon: Icons.visibility_outlined, count: n),
                     if (card.replies case final n?) _Stat(icon: Icons.chat_bubble_outline_rounded, count: n),
                     if (card.reposts case final n?) _Stat(icon: Icons.repeat_rounded, count: n),
                     if (card.likes case final n?)
                       _Stat(
-                        icon: card.network == PostNetwork.bluesky
-                            ? Icons.favorite_border_rounded
-                            : Icons.star_border_rounded,
+                        icon: switch (card.network) {
+                          PostNetwork.bluesky => Icons.favorite_border_rounded,
+                          PostNetwork.peerTube => Icons.thumb_up_outlined,
+                          _ => Icons.star_border_rounded,
+                        },
                         count: n,
                       ),
                     Text(footer, style: TextStyle(color: c.textMuted, fontSize: 12)),
@@ -426,6 +478,10 @@ class _PostMediaView extends StatelessWidget {
               filename: m.alt ?? (m.kind == PostMediaKind.gif ? 'GIF' : 'Video'),
               link: m.url,
               posterUrl: m.preview,
+              duration: switch (m.durationSecs) {
+                final s? => Duration(seconds: s),
+                null => null,
+              },
               width: m.width,
               height: m.height,
               onOpenLink: onOpenPost,

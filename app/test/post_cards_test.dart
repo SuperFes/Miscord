@@ -41,6 +41,16 @@ void main() {
       expect(postLinkNetwork(url), PostNetwork.fediverse, reason: url);
     }
     for (final url in [
+      'https://framatube.org/w/xqB8CSkHKC6BiNP245scrf',
+      'https://tube.example/videos/watch/fe7accb1-c856-4589-a065-c1a0f21de334',
+    ]) {
+      expect(postLinkNetwork(url), PostNetwork.peerTube, reason: url);
+    }
+    expect(postLinkNetwork('https://streamable.com/moo'), PostNetwork.streamable);
+    expect(postLinkNetwork('https://streamable.com/e/abc123'), PostNetwork.streamable);
+    for (final url in [
+      'https://en.wikipedia.org/w/index.php',
+      'https://streamable.com/login/x',
       'https://bsky.app/profile/bsky.app',
       'http://mastodon.social/@Mastodon/1',
       'https://mastodon.social/@Mastodon',

@@ -748,7 +748,7 @@ class _FormattedClient extends FakeClient {
 /// Cards for links to code: a pull request, a commit, a closed issue and
 /// lines of a file.
 Future<void> _renderPostCards(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(600, 1200);
+  tester.view.physicalSize = const Size(600, 1700);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   PostMedia picture(String name) =>
@@ -786,6 +786,27 @@ Future<void> _renderPostCards(WidgetTester tester) async {
       likes: 12,
     ),
     samplePostCards['https://mastodon.example/@sage/1234']!,
+    const PostCard(
+      url: 'https://tube.example/w/xqB8CSkHKC6BiNP245scrf',
+      network: PostNetwork.peerTube,
+      site: 'tube.example',
+      authorName: 'ZIKMU',
+      authorHandle: '@zikmu@tube.example',
+      title: 'Building a cat tree from offcuts',
+      text: 'Everything from the scrap pile, no new wood. Parts list and plans in the comments.',
+      sensitive: false,
+      media: [
+        PostMedia(
+          kind: PostMediaKind.video,
+          url: 'https://tube.example/master.m3u8',
+          width: 1280,
+          height: 720,
+          durationSecs: 754,
+        ),
+      ],
+      likes: 31,
+      views: 1204,
+    ),
   ];
   await tester.pumpWidget(
     MaterialApp(

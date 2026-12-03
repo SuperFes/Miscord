@@ -37,6 +37,12 @@ void main() {
     expect(linkedMediaName('https://example.org/clips/cat.mp4?t=3'), 'cat.mp4');
   });
 
+  test('Imgur\'s .gifv links play as their .mp4', () {
+    expect(linkedMediaKind('https://i.imgur.com/abc.gifv'), LinkedMediaKind.video);
+    expect(linkedMediaPlayUrl('https://i.imgur.com/abc.gifv'), 'https://i.imgur.com/abc.mp4');
+    expect(linkedMediaPlayUrl('https://example.org/a.mp4'), 'https://example.org/a.mp4');
+  });
+
   testWidgets('linked media get players, named after their files, and open on their site', (tester) async {
     final opened = <String>[];
     await tester.pumpWidget(

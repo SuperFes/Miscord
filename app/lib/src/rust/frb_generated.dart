@@ -13719,8 +13719,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PostCard dco_decode_post_card(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 15)
-      throw Exception('unexpected arr length: expect 15 but see ${arr.length}');
+    if (arr.length != 17)
+      throw Exception('unexpected arr length: expect 17 but see ${arr.length}');
     return PostCard(
       url: dco_decode_String(arr[0]),
       network: dco_decode_post_network(arr[1]),
@@ -13737,6 +13737,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       replies: dco_decode_opt_box_autoadd_u_32(arr[12]),
       reposts: dco_decode_opt_box_autoadd_u_32(arr[13]),
       likes: dco_decode_opt_box_autoadd_u_32(arr[14]),
+      title: dco_decode_opt_String(arr[15]),
+      views: dco_decode_opt_box_autoadd_u_32(arr[16]),
     );
   }
 
@@ -13744,8 +13746,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PostMedia dco_decode_post_media(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return PostMedia(
       kind: dco_decode_post_media_kind(arr[0]),
       url: dco_decode_String(arr[1]),
@@ -13753,6 +13755,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       alt: dco_decode_opt_String(arr[3]),
       width: dco_decode_opt_box_autoadd_u_32(arr[4]),
       height: dco_decode_opt_box_autoadd_u_32(arr[5]),
+      durationSecs: dco_decode_opt_box_autoadd_u_32(arr[6]),
     );
   }
 
@@ -17580,6 +17583,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_replies = sse_decode_opt_box_autoadd_u_32(deserializer);
     var var_reposts = sse_decode_opt_box_autoadd_u_32(deserializer);
     var var_likes = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_title = sse_decode_opt_String(deserializer);
+    var var_views = sse_decode_opt_box_autoadd_u_32(deserializer);
     return PostCard(
       url: var_url,
       network: var_network,
@@ -17596,6 +17601,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       replies: var_replies,
       reposts: var_reposts,
       likes: var_likes,
+      title: var_title,
+      views: var_views,
     );
   }
 
@@ -17608,6 +17615,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_alt = sse_decode_opt_String(deserializer);
     var var_width = sse_decode_opt_box_autoadd_u_32(deserializer);
     var var_height = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_durationSecs = sse_decode_opt_box_autoadd_u_32(deserializer);
     return PostMedia(
       kind: var_kind,
       url: var_url,
@@ -17615,6 +17623,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       alt: var_alt,
       width: var_width,
       height: var_height,
+      durationSecs: var_durationSecs,
     );
   }
 
@@ -21474,6 +21483,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_u_32(self.replies, serializer);
     sse_encode_opt_box_autoadd_u_32(self.reposts, serializer);
     sse_encode_opt_box_autoadd_u_32(self.likes, serializer);
+    sse_encode_opt_String(self.title, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.views, serializer);
   }
 
   @protected
@@ -21485,6 +21496,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_String(self.alt, serializer);
     sse_encode_opt_box_autoadd_u_32(self.width, serializer);
     sse_encode_opt_box_autoadd_u_32(self.height, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.durationSecs, serializer);
   }
 
   @protected

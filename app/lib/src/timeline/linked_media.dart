@@ -28,7 +28,7 @@ Future<void> setLinkedMediaEnabled(bool on) async {
 /// What a link straight to a file plays as.
 enum LinkedMediaKind { video, audio }
 
-const _video = {'mp4', 'm4v', 'webm', 'mkv', 'mov', 'ogv'};
+const _video = {'mp4', 'm4v', 'webm', 'mkv', 'mov', 'ogv', 'gifv'};
 const _audio = {'mp3', 'm4a', 'aac', 'ogg', 'oga', 'opus', 'flac', 'wav'};
 
 /// The kind of media [url] links straight to, from its file's extension:
@@ -43,6 +43,13 @@ LinkedMediaKind? linkedMediaKind(String url) {
   if (_video.contains(ext)) return LinkedMediaKind.video;
   if (_audio.contains(ext)) return LinkedMediaKind.audio;
   return null;
+}
+
+/// Where [url]'s media plays from: Imgur's `.gifv` pages are their `.mp4`.
+String linkedMediaPlayUrl(String url) {
+  final uri = Uri.tryParse(url);
+  if (uri == null || !uri.path.toLowerCase().endsWith('.gifv')) return url;
+  return uri.replace(path: '${uri.path.substring(0, uri.path.length - 5)}.mp4').toString();
 }
 
 /// The file's name in [url], for the player's title.
@@ -68,7 +75,7 @@ class LinkedMedia extends StatelessWidget {
           LinkedMediaKind.video => VideoAttachment(
             key: ValueKey(url),
             filename: linkedMediaName(url),
-            link: url,
+            link: linkedMediaPlayUrl(url),
             onOpenLink: () => onOpen(url),
           ),
           LinkedMediaKind.audio => AudioAttachment(

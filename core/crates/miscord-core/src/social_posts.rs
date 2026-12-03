@@ -1,6 +1,7 @@
 //! Cards for links to posts on the open social networks: Bluesky, through
 //! its public AppView, and Mastodon and the fediverse servers that speak its
-//! API (Pleroma, Akkoma, GoToSocial), each through the post's own server. Asked
+//! API (Pleroma, Akkoma, GoToSocial), each through the post's own server; and
+//! videos on PeerTube (through its server's API) and Streamable. Asked
 //! straight from the device without an account, as code cards are; answers
 //! are kept for a while.
 
@@ -32,6 +33,24 @@ pub enum PostLink {
     Bluesky { actor: String, rkey: String },
     /// A post on a server with Mastodon's API, by that server's ID for it.
     Fediverse { host: String, id: String },
+    /// A video on a PeerTube server, by its UUID or short UUID.
+    PeerTube { host: String, id: String },
+    /// A Streamable video, by its short code.
+    Streamable { code: String },
+}
+
+/// A PeerTube video's ID: a UUID, or the 22-character short form.
+fn is_video_id(s: &str) -> bool {
+    let uuid = s.len() == 36
+        && s.char_indices().all(|(i, c)| {
+            if matches!(i, 8 | 13 | 18 | 23) {
+                c == '-'
+            } else {
+                c.is_ascii_hexdigit()
+            }
+        });
+    let short = (20..=24).contains(&s.len()) && s.chars().all(|c| c.is_ascii_alphanumeric());
+    uuid || short
 }
 
 fn is_rkey(s: &str) -> bool {
@@ -75,8 +94,25 @@ pub fn parse(url: &str) -> Option<PostLink> {
             _ => None,
         };
     }
+    if host == "streamable.com" || host == "www.streamable.com" {
+        let code = match parts.as_slice() {
+            [code] | ["e" | "o", code] => *code,
+            _ => return None,
+        };
+        let ok = (3..=12).contains(&code.len()) && code.chars().all(|c| c.is_ascii_alphanumeric());
+        return ok.then(|| PostLink::Streamable { code: code.to_owned() });
+    }
     if !is_public_host(&host) {
         return None;
+    }
+    match parts.as_slice() {
+        ["w", id] | ["videos", "watch", id] if is_video_id(id) => {
+            return Some(PostLink::PeerTube {
+                host,
+                id: (*id).to_owned(),
+            });
+        }
+        _ => {}
     }
     let digits = |s: &str| (1..=24).contains(&s.len()) && s.chars().all(|c| c.is_ascii_digit());
     let id = match parts.as_slice() {
@@ -100,6 +136,8 @@ pub fn parse(url: &str) -> Option<PostLink> {
 pub enum PostNetwork {
     Bluesky,
     Fediverse,
+    PeerTube,
+    Streamable,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -122,6 +160,8 @@ pub struct PostMedia {
     pub alt: Option<String>,
     pub width: Option<u32>,
     pub height: Option<u32>,
+    /// A video's length, when the site says.
+    pub duration_secs: Option<u32>,
 }
 
 /// A post another one quotes.
@@ -155,6 +195,9 @@ pub struct PostCard {
     pub replies: Option<u32>,
     pub reposts: Option<u32>,
     pub likes: Option<u32>,
+    /// A video's title, over its description in `text`.
+    pub title: Option<String>,
+    pub views: Option<u32>,
 }
 
 fn text(v: &Value, key: &str) -> Option<String> {
@@ -208,6 +251,7 @@ fn bluesky_media(view: &Value, media: &mut Vec<PostMedia>) {
             alt: text(i, "alt"),
             width,
             height,
+            duration_secs: None,
         })
     };
     let video = |v: &Value| {
@@ -219,6 +263,7 @@ fn bluesky_media(view: &Value, media: &mut Vec<PostMedia>) {
             alt: text(v, "alt"),
             width,
             height,
+            duration_secs: None,
         })
     };
     match kind {
@@ -301,6 +346,8 @@ pub fn bluesky_card(url: &str, post: &Value) -> Option<PostCard> {
         replies: count(post, "replyCount"),
         reposts: count(post, "repostCount"),
         likes: count(post, "likeCount"),
+        title: None,
+        views: None,
     })
 }
 
@@ -433,6 +480,7 @@ fn fediverse_media(attachment: &Value) -> Option<PostMedia> {
         alt: text(attachment, "description"),
         width: original.and_then(|o| count(o, "width")),
         height: original.and_then(|o| count(o, "height")),
+        duration_secs: None,
     })
 }
 
@@ -481,6 +529,149 @@ pub fn fediverse_card(url: &str, host: &str, status: &Value) -> Option<PostCard>
         replies: count(status, "replies_count"),
         reposts: count(status, "reblogs_count"),
         likes: count(status, "favourites_count"),
+        title: None,
+        views: None,
+    })
+}
+
+/// The most of a video's description a card shows.
+const MAX_DESCRIPTION: usize = 300;
+
+/// A PeerTube address on the server that answered, made whole.
+fn on_host(host: &str, path: Option<String>) -> Option<String> {
+    let path = path?;
+    if path.starts_with("https://") {
+        Some(path)
+    } else if path.starts_with('/') {
+        Some(format!("https://{host}{path}"))
+    } else {
+        None
+    }
+}
+
+/// A video from PeerTube's `GET /api/v1/videos/:id`, played from its HLS
+/// playlist, or else its largest file up to 1080p.
+pub fn peertube_card(url: &str, host: &str, video: &Value) -> Option<PostCard> {
+    let title = text(video, "name")?;
+    let hls = video
+        .get("streamingPlaylists")
+        .and_then(Value::as_array)
+        .and_then(|lists| lists.iter().find_map(|p| web_url(p, "playlistUrl")));
+    let file = || {
+        video
+            .get("files")
+            .and_then(Value::as_array)?
+            .iter()
+            .filter_map(|f| {
+                let height = f.pointer("/resolution/id").and_then(Value::as_u64)?;
+                (1..=1080).contains(&height).then_some((height, web_url(f, "fileUrl")?))
+            })
+            .max_by_key(|(height, _)| *height)
+            .map(|(_, url)| url)
+    };
+    let stream = hls.or_else(file)?;
+    let preview = on_host(host, text(video, "previewPath")).or_else(|| on_host(host, text(video, "thumbnailPath")));
+    let account = video.get("account");
+    let channel = video.get("channel");
+    let owner = channel.or(account)?;
+    let name = text(owner, "name")?;
+    let owner_host = text(owner, "host").unwrap_or_else(|| host.to_owned());
+    // The smallest picture of the channel (or account) that's at least 48 pixels.
+    let avatar = [channel, account].into_iter().flatten().find_map(|o| {
+        o.get("avatars")
+            .and_then(Value::as_array)?
+            .iter()
+            .filter(|a| count(a, "width").unwrap_or(0) >= 48)
+            .min_by_key(|a| count(a, "width").unwrap_or(u32::MAX))
+            .and_then(|a| web_url(a, "fileUrl").or_else(|| on_host(host, text(a, "path"))))
+    });
+    let description = text(video, "description").unwrap_or_default();
+    let description = match description.char_indices().nth(MAX_DESCRIPTION) {
+        Some((end, _)) => format!("{}…", description[..end].trim_end()),
+        None => description,
+    };
+    // PeerTube gives an aspect ratio rather than a size.
+    let (width, height) = match video.get("aspectRatio").and_then(Value::as_f64) {
+        Some(ratio) if ratio > 0.0 => (Some((720.0 * ratio).round() as u32), Some(720)),
+        _ => (None, None),
+    };
+    Some(PostCard {
+        url: url.to_owned(),
+        network: PostNetwork::PeerTube,
+        site: host.to_owned(),
+        author_name: text(owner, "displayName").unwrap_or_else(|| name.clone()),
+        author_handle: format!("@{name}@{owner_host}"),
+        author_avatar: avatar,
+        text: description,
+        warning: None,
+        sensitive: video.get("nsfw").and_then(Value::as_bool).unwrap_or(false),
+        created_ms: time_ms(video, "publishedAt"),
+        media: vec![PostMedia {
+            kind: PostMediaKind::Video,
+            url: stream,
+            preview,
+            alt: Some(title.clone()),
+            width,
+            height,
+            duration_secs: count(video, "duration").filter(|d| *d > 0),
+        }],
+        quote: None,
+        replies: None,
+        reposts: None,
+        likes: count(video, "likes"),
+        title: Some(title),
+        views: count(video, "views"),
+    })
+}
+
+/// Streamable's addresses, which sometimes come as `//cdn…` or `https:https://cdn…`.
+fn streamable_url(s: Option<String>) -> Option<String> {
+    let s = s?;
+    let rest = s.trim_start_matches("https:").trim_start_matches("http:");
+    let rest = rest.strip_prefix("//")?;
+    Some(format!("https://{rest}"))
+}
+
+/// A video from Streamable's `GET https://api.streamable.com/videos/:code`;
+/// none until it's done processing.
+pub fn streamable_card(url: &str, video: &Value) -> Option<PostCard> {
+    if video.get("status").and_then(Value::as_u64) != Some(2) {
+        return None;
+    }
+    let files = video.get("files")?;
+    let file = ["mp4", "mp4-mobile"].iter().find_map(|k| {
+        let f = files.get(*k)?;
+        Some((streamable_url(text(f, "url"))?, f))
+    });
+    let (stream, file) = file?;
+    let title = text(video, "title");
+    let duration = file.get("duration").and_then(Value::as_f64).filter(|d| *d > 0.0);
+    Some(PostCard {
+        url: url.to_owned(),
+        network: PostNetwork::Streamable,
+        site: "Streamable".into(),
+        author_name: String::new(),
+        author_handle: String::new(),
+        author_avatar: None,
+        text: String::new(),
+        warning: None,
+        sensitive: false,
+        created_ms: None,
+        media: vec![PostMedia {
+            kind: PostMediaKind::Video,
+            url: stream,
+            preview: streamable_url(text(video, "thumbnail_url")),
+            alt: title.clone(),
+            width: count(file, "width").filter(|w| *w > 0),
+            height: count(file, "height").filter(|h| *h > 0),
+            duration_secs: duration.map(|d| d.round() as u32),
+        }],
+        quote: None,
+        replies: None,
+        reposts: None,
+        likes: None,
+        title,
+        views: None,
     })
 }
 
@@ -546,6 +737,14 @@ impl PostCards {
             PostLink::Fediverse { host, id } => {
                 let status = self.json(&format!("https://{host}/api/v1/statuses/{id}")).await?;
                 fediverse_card(url, host, &status)
+            }
+            PostLink::PeerTube { host, id } => {
+                let video = self.json(&format!("https://{host}/api/v1/videos/{id}")).await?;
+                peertube_card(url, host, &video)
+            }
+            PostLink::Streamable { code } => {
+                let video = self.json(&format!("https://api.streamable.com/videos/{code}")).await?;
+                streamable_card(url, &video)
             }
         }
     }
@@ -630,7 +829,31 @@ mod tests {
             parse("https://gts.example/@me/statuses/01HXYZ"),
             fedi("gts.example", "01HXYZ")
         );
+        assert_eq!(
+            parse("https://framatube.org/w/xqB8CSkHKC6BiNP245scrf"),
+            Some(PostLink::PeerTube {
+                host: "framatube.org".into(),
+                id: "xqB8CSkHKC6BiNP245scrf".into()
+            })
+        );
+        assert_eq!(
+            parse("https://tube.example/videos/watch/fe7accb1-c856-4589-a065-c1a0f21de334"),
+            Some(PostLink::PeerTube {
+                host: "tube.example".into(),
+                id: "fe7accb1-c856-4589-a065-c1a0f21de334".into()
+            })
+        );
+        assert_eq!(
+            parse("https://streamable.com/moo"),
+            Some(PostLink::Streamable { code: "moo".into() })
+        );
+        assert_eq!(
+            parse("https://streamable.com/e/abc123"),
+            Some(PostLink::Streamable { code: "abc123".into() })
+        );
         for url in [
+            "https://en.wikipedia.org/w/index.php",
+            "https://streamable.com/login/x",
             "https://bsky.app/profile/bsky.app",
             "http://mastodon.social/@Mastodon/1",
             "https://mastodon.social/@Mastodon",
@@ -705,6 +928,65 @@ mod tests {
         assert_eq!(card.media.len(), 2, "plain http pictures are left out");
         assert_eq!(card.media[0].preview.as_deref(), Some("https://cdn.bsky.app/t1"));
         assert!(!card.sensitive);
+    }
+
+    #[test]
+    fn videos_become_cards() {
+        let video = json!({
+            "name": "Myra", "description": "A song", "duration": 173, "views": 7, "likes": 2, "nsfw": false,
+            "publishedAt": "2026-12-02T21:13:31.027Z", "aspectRatio": 1.7778,
+            "previewPath": "/lazy-static/previews/p.jpg",
+            "channel": {"displayName": "ZIKMU", "name": "eloi_channel", "host": "tube.example",
+                        "avatars": [{"width": 1500, "fileUrl": "https://framatube.org/big.png"},
+                                    {"width": 48, "path": "/lazy-static/avatars/small.png"}]},
+            "files": [{"resolution": {"id": 0}, "fileUrl": "https://tube.example/audio.mp4"},
+                      {"resolution": {"id": 720}, "fileUrl": "https://tube.example/720.mp4"},
+                      {"resolution": {"id": 2160}, "fileUrl": "https://tube.example/4k.mp4"}],
+            "streamingPlaylists": []
+        });
+        let card = peertube_card("https://framatube.org/w/x", "framatube.org", &video).unwrap();
+        assert_eq!(card.title.as_deref(), Some("Myra"));
+        assert_eq!(card.author_name, "ZIKMU");
+        assert_eq!(card.author_handle, "@eloi_channel@tube.example");
+        assert_eq!(
+            card.author_avatar.as_deref(),
+            Some("https://framatube.org/lazy-static/avatars/small.png")
+        );
+        assert_eq!(
+            card.media[0].url, "https://tube.example/720.mp4",
+            "the largest file up to 1080p"
+        );
+        assert_eq!(
+            card.media[0].preview.as_deref(),
+            Some("https://framatube.org/lazy-static/previews/p.jpg")
+        );
+        assert_eq!((card.media[0].width, card.media[0].height), (Some(1280), Some(720)));
+        assert_eq!(card.media[0].duration_secs, Some(173));
+        assert_eq!((card.views, card.likes), (Some(7), Some(2)));
+
+        let mut with_hls = video.clone();
+        with_hls["streamingPlaylists"] = json!([{"playlistUrl": "https://tube.example/master.m3u8"}]);
+        let card = peertube_card("u", "framatube.org", &with_hls).unwrap();
+        assert_eq!(card.media[0].url, "https://tube.example/master.m3u8");
+
+        let streamable = json!({
+            "status": 2, "title": "Please don't eat me!",
+            "thumbnail_url": "//cdn.streamable.com/image/t.jpg",
+            "files": {"mp4": {"url": "https:https://cdn.streamable.com/video/v.mp4?sig=1",
+                              "width": 852, "height": 480, "duration": 12.4}}
+        });
+        let card = streamable_card("https://streamable.com/moo", &streamable).unwrap();
+        assert_eq!(card.title.as_deref(), Some("Please don't eat me!"));
+        assert_eq!(card.media[0].url, "https://cdn.streamable.com/video/v.mp4?sig=1");
+        assert_eq!(
+            card.media[0].preview.as_deref(),
+            Some("https://cdn.streamable.com/image/t.jpg")
+        );
+        assert_eq!(card.media[0].duration_secs, Some(12));
+        assert!(
+            streamable_card("u", &json!({"status": 1, "files": {}})).is_none(),
+            "still processing"
+        );
     }
 
     #[test]

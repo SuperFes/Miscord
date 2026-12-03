@@ -29,7 +29,13 @@ import '../rust/api/spelling.dart';
 import '../timeline/code_cards.dart' show codeCardsEnabled, setCodeCardsEnabled;
 import '../timeline/linked_media.dart' show linkedMediaEnabled, setLinkedMediaEnabled;
 import '../timeline/post_cards.dart'
-    show blueskyPostsEnabled, fediversePostsEnabled, setBlueskyPostsEnabled, setFediversePostsEnabled;
+    show
+        blueskyPostsEnabled,
+        fediversePostsEnabled,
+        setBlueskyPostsEnabled,
+        setFediversePostsEnabled,
+        setStreamableEnabled,
+        streamableEnabled;
 import '../gifs.dart';
 import '../spelling.dart';
 import '../theme.dart';
@@ -1346,10 +1352,23 @@ class _PrivacySectionState extends State<PrivacySection> {
             contentPadding: EdgeInsets.zero,
             value: on,
             onChanged: (on) => setFediversePostsEnabled(on),
-            title: title('Mastodon and fediverse posts'),
+            title: title('Mastodon, PeerTube and fediverse posts'),
             subtitle: detail(
-              'Links to posts on Mastodon and servers like it show the post, its pictures and video. '
+              'Links to posts on Mastodon and servers like it, and to PeerTube videos, show the post, its pictures and video. '
               'Miscord asks the post\'s server about each link itself, so it sees your device\'s address and the link.',
+            ),
+          ),
+        ),
+        ValueListenableBuilder(
+          valueListenable: streamableEnabled,
+          builder: (context, on, _) => SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: on,
+            onChanged: (on) => setStreamableEnabled(on),
+            title: title('Streamable videos'),
+            subtitle: detail(
+              'Links to Streamable videos play in the message. '
+              'Miscord asks Streamable about each link itself, so it sees your device\'s address and the link.',
             ),
           ),
         ),
