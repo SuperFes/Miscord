@@ -26,16 +26,27 @@ for var in MISCORD_UID MISCORD_GID; do
 done
 
 # Settings added to .env.example since this .env was made, at their defaults.
-for var in BOX_SUBNET SMTP_HOST SMTP_PORT SMTP_MODE SMTP_USER SMTP_PASSWORD SMTP_FROM; do
+for var in BOX_SUBNET SMTP_HOST SMTP_PORT SMTP_MODE SMTP_USER SMTP_PASSWORD SMTP_FROM \
+    DRAUPNIR_MANAGER DRAUPNIR_IMAGE; do
     grep -q "^$var=" .env || grep "^$var=" .env.example >>.env
 done
 set -a
 . ./.env
 set +a
 case "$SMTP_MODE" in tls | starttls | plain) ;; *) echo "SMTP_MODE must be tls, starttls or plain" >&2; exit 1 ;; esac
+case "$DRAUPNIR_MANAGER" in "" | "@"*":$MISCORD_DOMAIN") ;; *) echo "DRAUPNIR_MANAGER must be a Matrix ID on this server, @you:$MISCORD_DOMAIN" >&2; exit 1 ;; esac
+
+# The bots that are on, as compose profiles.
+PROFILES=
+[ -z "$DRAUPNIR_MANAGER" ] || PROFILES=draupnir
+if grep -q '^COMPOSE_PROFILES=' .env; then
+    sed -i "s/^COMPOSE_PROFILES=.*/COMPOSE_PROFILES=$PROFILES/" .env
+else
+    printf 'COMPOSE_PROFILES=%s\n' "$PROFILES" >>.env
+fi
 
 umask 077
-mkdir -p data/synapse/media_store data/mas data/livekit data/ntfy/cache data/caddy
+mkdir -p data/synapse/media_store data/mas data/livekit data/ntfy/cache data/caddy data/draupnir/config
 
 random() { head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
 
@@ -361,6 +372,63 @@ push.$D {
 }
 EOF
 } >data/caddy/Caddyfile
+
+# Draupnir: its config, and the first time, its account and access token.
+# Making the account takes MAS and Synapse running, so they're started here.
+if [ -n "$DRAUPNIR_MANAGER" ]; then
+    cat >data/draupnir/config/production.yaml <<EOF
+homeserverUrl: "http://synapse:8008"
+rawHomeserverUrl: "http://synapse:8008"
+dataPath: /data/storage
+initialManager: "$DRAUPNIR_MANAGER"
+# Only the management room's members can invite it to rooms.
+autojoinOnlyIfManager: true
+recordIgnoredInvites: false
+# The rooms it looks after are the ones it's asked to protect.
+protectAllJoinedRooms: false
+EOF
+    if [ ! -s data/draupnir/access-token ]; then
+        echo "Making Draupnir's account..."
+        docker compose up -d synapse mas >/dev/null 2>&1
+        mas() { docker compose exec -T mas mas-cli manage "$@" 2>&1; }
+        tries=0
+        until mas list-admin-users >/dev/null; do
+            tries=$((tries + 1))
+            [ $tries -lt 60 ] || { echo "MAS didn't start: docker compose logs mas" >&2; exit 1; }
+            sleep 2
+        done
+        # Already there from an earlier try, register-user refuses: fine.
+        mas register-user draupnir --yes --display-name Draupnir >/dev/null || true
+        # A bot bans in many rooms at once, more than the message rate limit
+        # allows: an admin token, used once to lift the limit for it, then
+        # its sessions ended and a token without admin rights issued.
+        admin=$(mas issue-compatibility-token draupnir --yes-i-want-to-grant-synapse-admin-privileges |
+            grep -o 'mct_[A-Za-z0-9_]*' | head -1)
+        [ -n "$admin" ] || { echo "couldn't make a token for Draupnir" >&2; exit 1; }
+        tries=0
+        until docker compose exec -T synapse curl -sf -X POST -H "Authorization: Bearer $admin" -d '{}' \
+            "http://localhost:8008/_synapse/admin/v1/users/@draupnir:$D/override_ratelimit" >/dev/null; do
+            tries=$((tries + 1))
+            [ $tries -lt 30 ] || { echo "couldn't lift Draupnir's rate limit" >&2; break; }
+            sleep 2
+        done
+        mas kill-sessions draupnir >/dev/null
+        mas issue-compatibility-token draupnir | grep -o 'mct_[A-Za-z0-9_]*' | head -1 >data/draupnir/access-token
+        [ -s data/draupnir/access-token ] || { echo "couldn't make a token for Draupnir" >&2; exit 1; }
+        # A new Draupnir answers every command twice until it's restarted
+        # (its issue #502): started here, and restarted once it's up.
+        echo "Starting Draupnir the first time..."
+        docker compose up -d draupnir >/dev/null 2>&1
+        tries=0
+        until docker compose logs draupnir 2>&1 | grep -q 'Startup complete'; do
+            tries=$((tries + 1))
+            [ $tries -lt 90 ] || { echo "Draupnir didn't start: docker compose logs draupnir" >&2; exit 1; }
+            sleep 2
+        done
+        docker compose restart draupnir >/dev/null 2>&1
+        echo "Draupnir has invited $DRAUPNIR_MANAGER to its management room."
+    fi
+fi
 
 # The services read their config when they start, and compose restarts them
 # only for changes of its own (images, ports), not for these files.

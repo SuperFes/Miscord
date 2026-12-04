@@ -70,6 +70,19 @@ services:
       - ./data/ntfy/server.yml:/etc/ntfy/server.yml:ro
       - ./data/ntfy/cache:/var/cache/ntfy
 
+  # Bots, each in a compose profile of its own: setup.sh turns them on
+  # (COMPOSE_PROFILES in .env) from their settings.
+  draupnir:
+    image: ${DRAUPNIR_IMAGE}
+    profiles: [draupnir]
+    restart: unless-stopped
+    user: ${MISCORD_UID}:${MISCORD_GID}
+    command: [bot, --draupnir-config, /data/config/production.yaml, --access-token-path, /data/access-token]
+    volumes:
+      - ./data/draupnir:/data
+    depends_on:
+      synapse: {condition: service_healthy}
+
   caddy:
     image: ${CADDY_IMAGE}
     restart: unless-stopped

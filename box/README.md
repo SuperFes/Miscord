@@ -9,10 +9,11 @@ A Matrix homeserver with everything Miscord uses, in one Docker Compose stack:
 | LiveKit + Element's JWT service | voice, video and screen sharing (MatrixRTC) |
 | ntfy | UnifiedPush: notifications and ringing on Android, without Google |
 | Caddy | certificates, discovery (`.well-known`) and routing |
+| Draupnir (optional) | moderation: bans, redactions and ban lists across rooms |
 
-Still to come: bots (hookshot, Draupnir, maubot), going live (LiveKit
-Ingress/Egress), the Discord bridge, and TURN over TLS for the strictest
-networks.
+Still to come: more bots (hookshot, maubot, Draupnir's Synapse module),
+going live (LiveKit Ingress/Egress), the Discord bridge, and TURN over TLS for
+the strictest networks.
 
 ## What it needs
 
@@ -48,6 +49,18 @@ resets forgotten passwords (`./manage.sh set-password you`). With
 confirms an address and people reset their own passwords by email. Any mail
 provider's SMTP relay works; many want `SMTP_FROM` to be an address of
 theirs, or a domain you've verified with them.
+
+## Moderation (Draupnir)
+
+Set `DRAUPNIR_MANAGER` in `.env` to your Matrix ID (make the account first),
+then run `./setup.sh`: it makes Draupnir's account and starts it, and Draupnir
+invites you to its management room. There, `!draupnir help` lists its
+commands. To have it look after a room, invite it, give it moderator (or
+admin) rights, then `!draupnir rooms add <room>`. Bans go on a ban list:
+`!draupnir list create bans bans` makes one, then
+`!draupnir ban @someone:example.org bans spam` bans them from every room
+Draupnir looks after. Anyone in the management room can command it, so keep
+it to people you trust.
 
 ## Running it
 
