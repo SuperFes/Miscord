@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
@@ -22,6 +23,7 @@ import '../widgets/avatar.dart' show parseHexColor;
 import '../widgets/verify_session.dart' show RecoveryDialog;
 import 'profile_editor.dart' show AccentPicker;
 import '../background.dart';
+import '../call_platform.dart' show allowRingingFullScreen, canRingFullScreen;
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../quiet_hours.dart';
@@ -249,14 +251,24 @@ class _PageTitle extends InheritedWidget {
 /// How notifications arrive while Miscord is closed, and where the
 /// per-channel levels live.
 class NotificationSettings extends StatefulWidget {
-  const NotificationSettings({super.key, required this.client, this.supported, this.distributors});
+  const NotificationSettings({
+    super.key,
+    required this.client,
+    this.supported,
+    this.distributors,
+    this.fullScreenCalls,
+    this.allowFullScreenCalls,
+  });
 
   final MiscordClient client;
 
-  /// Overrides for tests: whether background delivery exists here, and
-  /// which UnifiedPush distributors are installed.
+  /// Overrides for tests: whether background delivery exists here, which
+  /// UnifiedPush distributors are installed, and whether calls may ring
+  /// full screen and how to allow it.
   final bool? supported;
   final Future<List<String>> Function()? distributors;
+  final Future<bool> Function()? fullScreenCalls;
+  final VoidCallback? allowFullScreenCalls;
 
   @override
   State<NotificationSettings> createState() => _NotificationSettingsState();
@@ -267,6 +279,9 @@ class _NotificationSettingsState extends State<NotificationSettings> {
   List<String> _distributors = const [];
   String? _distributor;
   bool _applying = false;
+  bool _fullScreenCalls = true;
+  // Back from Android's settings, perhaps having allowed it.
+  late final _lifecycle = AppLifecycleListener(onResume: _checkFullScreenCalls);
 
   bool get _supported => widget.supported ?? backgroundDeliverySupported;
 
@@ -274,6 +289,20 @@ class _NotificationSettingsState extends State<NotificationSettings> {
   void initState() {
     super.initState();
     _load();
+    _lifecycle;
+    _checkFullScreenCalls();
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  Future<void> _checkFullScreenCalls() async {
+    if (!_supported) return;
+    final allowed = await (widget.fullScreenCalls ?? canRingFullScreen)();
+    if (mounted && allowed != _fullScreenCalls) setState(() => _fullScreenCalls = allowed);
   }
 
   Future<void> _load() async {
@@ -382,6 +411,25 @@ class _NotificationSettingsState extends State<NotificationSettings> {
                               : (d) {
                                   if (d != null && d != _distributor) _choose(Delivery.unifiedPush, distributor: d);
                                 },
+                        ),
+                      ],
+                    ),
+                  ),
+                if (delivery == Delivery.unifiedPush && !_fullScreenCalls)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 48, top: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Calls ring as a pop-up notification rather than full screen over the lock screen: '
+                          'Android hasn\'t allowed Miscord full-screen notifications.',
+                          style: TextStyle(color: c.textMuted, height: 1.3),
+                        ),
+                        const SizedBox(height: 4),
+                        TextButton(
+                          onPressed: widget.allowFullScreenCalls ?? () => unawaited(allowRingingFullScreen()),
+                          child: const Text('Allow full-screen calls'),
                         ),
                       ],
                     ),

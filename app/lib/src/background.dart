@@ -245,10 +245,25 @@ Future<void> notifyFromBackground() async {
     for (final n in found.notifications) {
       await notifier?.show(n, (channel: null, server: null));
     }
+    if (found.rings.isEmpty || notifier == null) return;
+    // Taken down as soon as the caller hangs up, or we answer or decline
+    // on another device, rather than ringing out. If Android freezes us
+    // first, the notification still times out with the ring.
+    try {
+      await client
+          .followRings()
+          .forEach((room) => notifier.stopRinging(room))
+          .timeout(_followRingsAtMost, onTimeout: () {});
+    } finally {
+      await store.save(client);
+    }
   } catch (e) {
     debugPrint('background check: $e');
   }
 }
+
+/// Longer than any ring: a safety net should following never end.
+const _followRingsAtMost = Duration(minutes: 3);
 
 Future<void> _ensureRust() async {
   if (RustLib.instance.initialized) return;

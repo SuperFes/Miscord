@@ -1,11 +1,14 @@
 package app.miscord.miscord
 
 import android.Manifest
+import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -117,6 +120,21 @@ class MainActivity : FlutterActivity() {
                 }
                 "ring" -> {
                     if (call.arguments == true) Ringer.start(this) else Ringer.stop()
+                    result.success(null)
+                }
+                // Whether a call ringing while we're closed may take the
+                // whole screen: Android 14 lets the user (or the Play Store)
+                // take that away.
+                "fullScreenCalls" -> result.success(
+                    Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
+                        getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
+                )
+                "allowFullScreenCalls" -> {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                        startActivity(
+                            Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:$packageName"))
+                        )
+                    }
                     result.success(null)
                 }
                 else -> result.notImplemented()

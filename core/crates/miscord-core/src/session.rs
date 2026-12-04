@@ -280,6 +280,8 @@ pub struct Session {
     notification_handler: AtomicBool,
     /// The continuous sync loop is running.
     syncing: AtomicBool,
+    /// [`Session::follow_rings`] is syncing.
+    following: AtomicBool,
     /// Cuts short the wait before the sync loop's next try.
     retry: tokio::sync::Notify,
     /// Sliding sync, once we know the server offers it; `None` inside when
@@ -412,7 +414,11 @@ pub struct LinkedRoom {
     pub knock: bool,
 }
 
-/// Clears [`Session::syncing`] however the sync loop ends.
+/// How long a push during [`Session::follow_rings`] waits for its message
+/// to come through that sync.
+const PUSHED_WAIT: Duration = Duration::from_secs(5);
+
+/// Clears [`Session::syncing`] (or another such flag) however its loop ends.
 struct SyncingGuard<'a>(&'a AtomicBool);
 
 impl Drop for SyncingGuard<'_> {
@@ -433,11 +439,34 @@ fn sliding_sync_error(e: &matrix_sdk_ui::sync_service::Error) -> Option<&matrix_
 
 /// Stops sliding sync however its loop ends, cancelled included: its
 /// requests run on tasks of their own that would otherwise carry on.
-struct StopOnDrop(Arc<SyncService>);
+struct StopOnDrop(Option<Arc<SyncService>>);
+
+impl StopOnDrop {
+    fn new(service: &Arc<SyncService>) -> Self {
+        Self(Some(service.clone()))
+    }
+
+    /// Stops it now, and not again once dropped: a stop left to run on its
+    /// own could catch the next check's start, which then never ends. Not
+    /// for long either: should matrix-sdk's stop never return, a push's
+    /// check mustn't hang on it.
+    async fn now(mut self) {
+        if let Some(service) = self.0.take()
+            && tokio::time::timeout(Duration::from_secs(5), service.stop()).await.is_err()
+        {
+            warn!("sliding sync didn't stop; leaving it");
+        }
+    }
+
+    /// Leaves it running, for whoever runs it now.
+    fn leave(mut self) {
+        self.0.take();
+    }
+}
 
 impl Drop for StopOnDrop {
     fn drop(&mut self) {
-        let service = self.0.clone();
+        let Some(service) = self.0.take() else { return };
         if let Ok(runtime) = tokio::runtime::Handle::try_current() {
             runtime.spawn(async move { service.stop().await });
         }
@@ -719,6 +748,7 @@ impl Session {
             new_sessions: watch::Sender::new(Vec::new()),
             notification_handler: AtomicBool::new(false),
             syncing: AtomicBool::new(false),
+            following: AtomicBool::new(false),
             retry: tokio::sync::Notify::new(),
             sliding: OnceCell::new(),
             packs: Default::default(),
@@ -1025,6 +1055,17 @@ impl Session {
                 return Ok(Vec::new());
             }
             let _ = tokio::time::timeout(timeout, self.described()).await;
+        } else if self.following.load(Ordering::SeqCst) {
+            // A push while a ring is followed, whose sync brings what it
+            // was for: soon, though not before the push.
+            let before = self.notify.pending.lock().unwrap().len();
+            let _ = tokio::time::timeout(timeout.min(PUSHED_WAIT), async {
+                while self.notify.pending.lock().unwrap().len() <= before {
+                    tokio::time::sleep(Duration::from_millis(200)).await;
+                }
+            })
+            .await;
+            let _ = tokio::time::timeout(timeout, self.settled()).await;
         } else {
             let sliding = self.sliding_service().await?;
             self.presence.quiet(&self.client).await;
@@ -1036,7 +1077,7 @@ impl Session {
                 Some(service) => {
                     let mut responses = service.room_list_service().state();
                     service.start().await;
-                    let _stop = StopOnDrop(service.clone());
+                    let stop = StopOnDrop::new(service);
                     // A stopped room list asks without waiting for news, so the
                     // first response comes straight back.
                     let first = async {
@@ -1051,8 +1092,8 @@ impl Session {
                     // Syncing on while a message waits for its key, which
                     // comes that way.
                     let left = timeout.saturating_sub(started.elapsed());
-                    let _ = tokio::time::timeout(left, self.described()).await;
-                    service.stop().await;
+                    let _ = tokio::time::timeout(left, self.settled()).await;
+                    stop.now().await;
                     synced
                 }
                 // The server answers at once with whatever is new.
@@ -1072,7 +1113,7 @@ impl Session {
                     };
                     let _ = tokio::time::timeout(left, async {
                         tokio::select! {
-                            () = self.described() => {}
+                            () = self.settled() => {}
                             () = more => {}
                         }
                     })
@@ -1104,6 +1145,98 @@ impl Session {
                 })
             })
             .collect())
+    }
+
+    /// Syncs on while the calls a background check found ring us, calling
+    /// `ended` with each room whose ring stops: the caller hung up, we
+    /// joined on another device or declined on one, or it rang out. Ends
+    /// once none rings, or as soon as the app syncs in this process.
+    pub async fn follow_rings(&self, ended: impl Fn(String) + Send) -> Result<()> {
+        let mut watched: HashSet<String> = self.ringing().into_iter().map(|r| r.room_id).collect();
+        if watched.is_empty() || self.is_syncing() {
+            return Ok(());
+        }
+        if self.following.swap(true, Ordering::SeqCst) {
+            return Ok(());
+        }
+        let _following = SyncingGuard(&self.following);
+        // Messages that come meanwhile notify, as in a check.
+        self.notify.live.store(true, Ordering::SeqCst);
+        let mut feed = self.rings.subscribe();
+        let until = feed.borrow().values().map(|r| r.until_ms).max().unwrap_or(0);
+        let left = Duration::from_millis(until.saturating_sub(crate::calls::now_ms())) + Duration::from_secs(2);
+        let catching = crate::calls::catch_rings(&self.client, self.rings.clone());
+        let ending = crate::calls::end_rings(&self.client, self.rings.clone());
+        let stopped = async {
+            loop {
+                let gone: Vec<String> = {
+                    let now = feed.borrow_and_update();
+                    watched.iter().filter(|room| !now.contains_key(*room)).cloned().collect()
+                };
+                for room in gone {
+                    watched.remove(&room);
+                    ended(room);
+                }
+                if watched.is_empty() || feed.changed().await.is_err() {
+                    break;
+                }
+            }
+        };
+        // The app shares this session while it's open in this process.
+        let app_opened = async {
+            while !self.is_syncing() {
+                tokio::time::sleep(Duration::from_millis(250)).await;
+            }
+        };
+        let done = async {
+            tokio::select! {
+                () = stopped => {}
+                () = app_opened => {}
+            }
+        };
+        let result = match self.sliding_service().await {
+            Ok(Some(service)) => {
+                service.start().await;
+                let stop = StopOnDrop::new(&service);
+                let _ = tokio::time::timeout(left, done).await;
+                if self.is_syncing() {
+                    // The app's sync now, on this same service.
+                    stop.leave();
+                } else {
+                    stop.now().await;
+                }
+                Ok(())
+            }
+            Ok(None) => {
+                let more = async {
+                    let settings = SyncSettings::default().timeout(Duration::from_secs(10));
+                    loop {
+                        if self.client.sync_once(settings.clone()).await.is_err() {
+                            tokio::time::sleep(Duration::from_millis(500)).await;
+                        }
+                    }
+                };
+                let _ = tokio::time::timeout(left, async {
+                    tokio::select! {
+                        () = done => {}
+                        () = more => {}
+                    }
+                })
+                .await;
+                Ok(())
+            }
+            Err(e) => Err(e.into()),
+        };
+        self.notify.live.store(false, Ordering::SeqCst);
+        self.client.remove_event_handler(catching);
+        self.client.remove_event_handler(ending);
+        result
+    }
+
+    /// Once no notification is still being worked out, nor a ring
+    /// waiting for its key.
+    async fn settled(&self) {
+        tokio::join!(self.described(), self.rings.deciphered());
     }
 
     /// Once no notification is still being worked out.
@@ -1626,7 +1759,7 @@ impl Session {
         };
         match sliding {
             Some(service) => {
-                let _stop = StopOnDrop(service.clone());
+                let _stop = StopOnDrop::new(&service);
                 self.sync_sliding(&service, backoff, on_state).await
             }
             None => self.sync_v2(backoff, on_state).await,

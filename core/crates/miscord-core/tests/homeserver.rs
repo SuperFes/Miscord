@@ -4208,7 +4208,7 @@ async fn a_background_check_finds_a_call_ringing_us() {
     assert!(b.background_check(Duration::from_secs(20)).await.unwrap().iter().all(|n| n.room_id != dm));
     assert!(b.ringing().is_empty());
     let call = a.join_call(&dm).await.unwrap();
-    let found = b.background_check(Duration::from_secs(20)).await.unwrap();
+    let found = rung(&b).await;
     let rings = b.ringing();
     assert_eq!(rings.len(), 1, "{rings:?}");
     assert_eq!((rings[0].room_id.as_str(), rings[0].caller.as_str()), (dm.as_str(), alice.user_id().unwrap().as_str()));
@@ -4239,6 +4239,173 @@ async fn a_background_check_finds_a_call_ringing_us() {
     })
     .await
     .expect("alice hears it was declined");
+    call.leave().await.unwrap();
+}
+
+/// A ring in an unencrypted DM notifies through the homeserver's default
+/// push rules (it mentions the room, which both people in a DM may), so a
+/// closed phone gets a push for it as in an encrypted DM.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_ring_in_an_unencrypted_dm_pushes() {
+    use matrix_sdk::ruma::api::client::push::get_notifications;
+    use matrix_sdk::ruma::api::client::room::create_room::v3::RoomPreset;
+
+    let hs = homeserver_or_skip!();
+    let alice = register(&hs, "plainringer").await;
+    let bob = register(&hs, "plainringee").await;
+    let a = start(&hs, &localpart(&alice), &scratch_dir(), false).await;
+    // As another app might make it.
+    let mut request = CreateRoom::new();
+    request.is_direct = true;
+    request.preset = Some(RoomPreset::TrustedPrivateChat);
+    request.invite = vec![bob.user_id().unwrap().to_owned()];
+    let room = a.client().create_room(request).await.unwrap();
+    room.set_is_direct(true).await.unwrap();
+    let room_id = room.room_id().to_owned();
+    bob.join_room_by_id(&room_id).await.unwrap();
+    let dm = room_id.to_string();
+    wait_for(&a, "bob in the DM", |list| list.direct_messages.iter().any(|r| r.room_id == dm)).await;
+    tokio::time::timeout(WAIT, async {
+        while !a.client().get_room(&room_id).unwrap().is_direct().await.unwrap_or(false) {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("alice sees a DM");
+    assert!(!a.client().get_room(&room_id).unwrap().encryption_state().is_encrypted());
+
+    let call = a.join_call(room_id.as_str()).await.unwrap();
+    tokio::time::timeout(WAIT, async {
+        loop {
+            let notifications = bob.send(get_notifications::v3::Request::new()).await.unwrap().notifications;
+            let rung = notifications.iter().any(|n| {
+                n.room_id == room_id
+                    && n.event.get_field::<String>("type").ok().flatten().as_deref() == Some(miscord_core::calls::RING_EVENT)
+            });
+            if rung {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(300)).await;
+        }
+    })
+    .await
+    .expect("bob's homeserver notifies him of the ring");
+    call.leave().await.unwrap();
+}
+
+/// Checks as a push would until the ring, which the call sends just after
+/// joining, has come; what the checks would have notified.
+async fn rung(session: &Session) -> Vec<miscord_core::notifications::MessageNotification> {
+    tokio::time::timeout(WAIT, async {
+        let mut found = Vec::new();
+        while session.ringing().is_empty() {
+            found.extend(session.background_check(Duration::from_secs(5)).await.unwrap());
+        }
+        found
+    })
+    .await
+    .expect("it rings")
+}
+
+/// While a closed Miscord rings for a call, it syncs on, and stops the
+/// ring at once when the caller hangs up, or when we decline on another
+/// device, rather than ringing out.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_ring_while_closed_stops_when_the_call_does() {
+    let hs = homeserver_or_skip!();
+    let alice = register(&hs, "hangupper").await;
+    let bob = register(&hs, "hungupon").await;
+    let bob_id = bob.user_id().unwrap().to_string();
+    let a = start(&hs, &localpart(&alice), &scratch_dir(), false).await;
+    let dir = scratch_dir();
+    let (b, secret) = Session::login(&dir, &hs, &localpart(&bob), PASSWORD, None).await.unwrap();
+    let b = Arc::new(b);
+    let syncing = b.clone();
+    let task = tokio::spawn(async move { syncing.sync(|_| {}).await });
+    let dm = a.start_dm(std::slice::from_ref(&bob_id)).await.unwrap();
+    wait_for(&b, "the invite", |list| list.invites.iter().any(|r| r.room_id == dm)).await;
+    b.accept_invite(&dm).await.unwrap();
+    wait_for(&a, "bob in the DM", |list| list.direct_messages.iter().any(|r| r.room_id == dm)).await;
+    let room_id = <&matrix_sdk::ruma::RoomId>::try_from(dm.as_str()).unwrap();
+    tokio::time::timeout(WAIT, async {
+        while !a.client().get_room(room_id).unwrap().is_direct().await.unwrap_or(false) {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("alice sees a DM");
+    task.abort();
+    let _ = task.await;
+    drop(b);
+    // Bob's phone, closed, and his laptop, open.
+    let phone = Arc::new(Session::restore(&dir, &secret, None).await.unwrap());
+    phone.background_check(Duration::from_secs(20)).await.unwrap();
+    let laptop = start(&hs, &localpart(&bob), &scratch_dir(), false).await;
+    wait_for(&laptop, "the DM", |list| list.direct_messages.iter().any(|r| r.room_id == dm)).await;
+
+    // Alice hangs up while it rings.
+    let call = a.join_call(&dm).await.unwrap();
+    rung(&phone).await;
+    let ended = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let started = tokio::time::Instant::now();
+    let following = {
+        let ended = ended.clone();
+        async { phone.follow_rings(move |room| ended.lock().unwrap().push(room)).await.unwrap() }
+    };
+    let hang_up = async {
+        tokio::time::sleep(Duration::from_secs(4)).await;
+        call.leave().await.unwrap();
+    };
+    // A message meanwhile, and its push: that sync brings it.
+    let message = async {
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        let text = matrix_sdk::ruma::events::room::message::RoomMessageEventContent::text_plain("pick up!");
+        a.client().get_room(room_id).unwrap().send(text).await.unwrap();
+        phone.background_check(Duration::from_secs(20)).await.unwrap()
+    };
+    let ((), (), found) = tokio::join!(following, hang_up, message);
+    assert!(found.iter().any(|n| n.body == "pick up!"), "{found:?}");
+    assert_eq!(*ended.lock().unwrap(), vec![dm.clone()]);
+    assert!(started.elapsed() < Duration::from_secs(20), "stopped with the call, not rung out: {:?}", started.elapsed());
+
+    // Declined on the laptop while it rings.
+    let call = a.join_call(&dm).await.unwrap();
+    rung(&phone).await;
+    let rings = phone.ringing();
+    assert_eq!(rings.len(), 1, "{rings:?}");
+    let event_id = rings[0].event_id.clone().unwrap();
+    ended.lock().unwrap().clear();
+    let started = tokio::time::Instant::now();
+    let following = {
+        let ended = ended.clone();
+        async { phone.follow_rings(move |room| ended.lock().unwrap().push(room)).await.unwrap() }
+    };
+    let decline = async {
+        tokio::time::sleep(Duration::from_secs(2)).await;
+        laptop.decline_ring(&dm, &event_id).await.unwrap();
+    };
+    tokio::join!(following, decline);
+    assert_eq!(*ended.lock().unwrap(), vec![dm.clone()]);
+    assert!(started.elapsed() < Duration::from_secs(20), "stopped with the decline: {:?}", started.elapsed());
+    call.leave().await.unwrap();
+
+    // Called straight back, which rings though the last was declined;
+    // and Miscord opened while it rings: the app's sync takes over, on the
+    // same session, and goes on.
+    let call = a.join_call(&dm).await.unwrap();
+    rung(&phone).await;
+    let started = tokio::time::Instant::now();
+    let following = async { phone.follow_rings(|_| {}).await.unwrap() };
+    let opened = async {
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        let app = phone.clone();
+        tokio::spawn(async move { app.sync(|_| {}).await })
+    };
+    let ((), app) = tokio::join!(following, opened);
+    assert!(started.elapsed() < Duration::from_secs(10), "made way for the app: {:?}", started.elapsed());
+    tokio::time::sleep(Duration::from_secs(3)).await;
+    assert!(!app.is_finished(), "the app's sync goes on");
+    app.abort();
     call.leave().await.unwrap();
 }
 

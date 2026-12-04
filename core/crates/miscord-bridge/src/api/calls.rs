@@ -553,6 +553,7 @@ impl MiscordClient {
             room_id: call.room_id,
             caller: call.caller,
             event_id: call.event_id,
+            call: None,
             until_ms: call.until_ms.max(0) as u64,
         });
     }

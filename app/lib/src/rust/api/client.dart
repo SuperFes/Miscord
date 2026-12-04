@@ -276,6 +276,12 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// browser (waiting up to two minutes).
   Future<void> finishIdentityReset({String? password});
 
+  /// After [Self::background_check] found calls ringing us, syncs on while
+  /// they ring, giving each room whose ring stopped (hung up, answered or
+  /// declined on another device, or rung out); ends once none rings, or
+  /// once the app syncs in this process.
+  Stream<String> followRings();
+
   /// Makes someone an owner of a server; with `step_down`, we keep only
   /// what our roles give us.
   Future<void> handOverServer({

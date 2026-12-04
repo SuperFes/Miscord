@@ -47,6 +47,8 @@ pub const OLD_RING_EVENT: &str = "org.matrix.msc4075.call.notify";
 pub const DECLINE_EVENT: &str = "org.matrix.msc4310.rtc.decline";
 /// How long a ring rings, as Element Call has it.
 const RING_LIFETIME_MS: u64 = 30_000;
+/// The longest a ring rings, whatever it asks for.
+const MAX_RING_MS: u64 = 120_000;
 
 /// How long after we vanish the homeserver takes our membership back.
 const LEAVE_DELAY_MS: u64 = 8_000;
@@ -304,7 +306,7 @@ pub fn identity(user: &str, device: &str) -> String {
     format!("{user}:{device}")
 }
 
-fn now_ms() -> u64 {
+pub(crate) fn now_ms() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64)
 }
 
@@ -503,10 +505,7 @@ async fn clear_leftovers(client: &Client, rooms: &[Room]) {
 pub fn refresh(calls: &watch::Sender<ActiveCalls>, rings: &Rings, room: &Room) {
     let people = participants(room);
     let id = room.room_id().as_str();
-    let me = room.client().user_id().map(|u| u.to_string());
-    if people.is_empty() || me.is_some_and(|me| people.contains(&me)) {
-        rings.stop(id);
-    }
+    stop_if_over(rings, room, &people);
     calls.send_if_modified(|calls| {
         if people.is_empty() {
             calls.remove(id).is_some()
@@ -517,6 +516,29 @@ pub fn refresh(calls: &watch::Sender<ActiveCalls>, rings: &Rings, room: &Room) {
             false
         }
     });
+}
+
+/// Stops `room`'s ring once its call, of `people`, is over or we're in it.
+fn stop_if_over(rings: &Rings, room: &Room, people: &[String]) {
+    let me = room.client().user_id().map(|u| u.to_string());
+    if people.is_empty() {
+        rings.call_over(room.room_id().as_str());
+    } else if me.is_some_and(|me| people.contains(&me)) {
+        rings.stop(room.room_id().as_str());
+    }
+}
+
+/// Stops a ring as soon as sync brings the call's end, or us joining it
+/// on another device: [`follow`]'s part in that, for when it isn't running.
+pub fn end_rings(client: &Client, rings: Arc<Rings>) -> matrix_sdk::event_handler::EventHandlerHandle {
+    client.add_event_handler(move |event: Raw<matrix_sdk::ruma::events::AnySyncStateEvent>, room: Room| {
+        let rings = rings.clone();
+        async move {
+            if event.get_field::<String>("type").ok().flatten().as_deref() == Some(MEMBER_EVENT) {
+                stop_if_over(&rings, &room, &participants(&room));
+            }
+        }
+    })
 }
 
 /// Keeps `calls` current: on every membership sync brings, and every so
@@ -562,18 +584,61 @@ pub async fn follow(client: Client, calls: watch::Sender<ActiveCalls>, rings: Ar
     }
 }
 
-/// Rings `rings` for the calls ringing us in what sync brings. The
+/// Rings `rings` for the calls ringing us in what sync brings, and stops
+/// one we decline on another device. The
 /// handler stays until it's removed.
 pub fn catch_rings(client: &Client, rings: Arc<Rings>) -> matrix_sdk::event_handler::EventHandlerHandle {
     client.add_event_handler(move |event: Raw<matrix_sdk::ruma::events::AnySyncTimelineEvent>, room: Room| {
         let rings = rings.clone();
         async move {
             let Ok(json) = event.deserialize_as::<Value>() else { return };
-            if let Some(ring) = ring_in(&json, &room) {
-                rings.ring(ring);
+            if json["type"] != "m.room.encrypted" {
+                caught(&rings, &room, &json);
+                return;
             }
+            // Here before its key, which sync brings next. Only a recent
+            // one can still be ringing.
+            let sent = json["origin_server_ts"].as_u64().unwrap_or(0);
+            if sent + MAX_RING_MS < now_ms() {
+                return;
+            }
+            let deciphering = Deciphering::new(&rings);
+            tokio::spawn(async move {
+                let _deciphering = deciphering;
+                if let Some((raw, _)) = crate::notifications::decrypted(&room, &event).await
+                    && let Ok(json) = raw.deserialize_as::<Value>()
+                {
+                    caught(&rings, &room, &json);
+                }
+            });
         }
     })
+}
+
+/// A ring for us in `event`, or our decline on another device.
+fn caught(rings: &Arc<Rings>, room: &Room, event: &Value) {
+    if event["type"] == DECLINE_EVENT && room.client().user_id().is_some_and(|me| event["sender"] == me.as_str()) {
+        rings.stop(room.room_id().as_str());
+    } else if let Some(ring) = ring_in(event, room) {
+        rings.ring(ring);
+    }
+}
+
+/// An encrypted event waiting for its key, which may be a ring, counted in
+/// [`Rings::deciphering`].
+struct Deciphering(Arc<Rings>);
+
+impl Deciphering {
+    fn new(rings: &Arc<Rings>) -> Self {
+        rings.deciphering.send_modify(|n| *n += 1);
+        Self(rings.clone())
+    }
+}
+
+impl Drop for Deciphering {
+    fn drop(&mut self) {
+        self.0.deciphering.send_modify(|n| *n -= 1);
+    }
 }
 
 /// Declines the ring `event_id` in `room`, telling the caller (MSC4310),
@@ -621,6 +686,9 @@ pub struct Ring {
     pub caller: String,
     /// The ring's event, for declining; none for the older form.
     pub event_id: Option<String>,
+    /// The caller's call membership it rings for, telling one call from
+    /// the next; none for the older form.
+    pub call: Option<String>,
     /// When it stops ringing, in ms since the epoch.
     pub until_ms: u64,
 }
@@ -629,9 +697,13 @@ pub struct Ring {
 #[derive(Debug, Default)]
 pub struct Rings {
     feed: watch::Sender<BTreeMap<String, Ring>>,
-    /// Rooms whose ring was answered or declined, until that ring's end,
-    /// so its other form doesn't ring again.
-    quiet: Mutex<HashMap<String, u64>>,
+    /// Rooms whose ring was answered or declined, with that ring's end
+    /// and call, so the call's other form doesn't ring again until then;
+    /// a new call does.
+    quiet: Mutex<HashMap<String, (u64, Option<String>)>>,
+    /// Encrypted events still waiting for their keys, any of which may be
+    /// a ring.
+    deciphering: watch::Sender<usize>,
 }
 
 impl Rings {
@@ -643,15 +715,20 @@ impl Rings {
     /// Starts ringing for `ring`, unless it's over or was answered.
     pub(crate) fn ring(self: &Arc<Self>, ring: Ring) {
         let now = now_ms();
-        if ring.until_ms <= now || self.quiet.lock().unwrap().get(&ring.room_id).is_some_and(|&until| until > now) {
+        let same_call = |(until, call): &(u64, Option<String>)| {
+            *until > now && (ring.call.is_none() || call.is_none() || ring.call == *call)
+        };
+        if ring.until_ms <= now || self.quiet.lock().unwrap().get(&ring.room_id).is_some_and(same_call) {
             return;
         }
         let rings = self.clone();
         let (room_id, until) = (ring.room_id.clone(), ring.until_ms);
         self.feed.send_modify(|feed| {
             // The newer form's event, for declining, wins over the older's.
-            let event_id = ring.event_id.clone().or_else(|| feed.get(&ring.room_id).and_then(|r| r.event_id.clone()));
-            feed.insert(ring.room_id.clone(), Ring { event_id, ..ring });
+            let earlier = feed.get(&ring.room_id);
+            let event_id = ring.event_id.clone().or_else(|| earlier.and_then(|r| r.event_id.clone()));
+            let call = ring.call.clone().or_else(|| earlier.and_then(|r| r.call.clone()));
+            feed.insert(ring.room_id.clone(), Ring { event_id, call, ..ring });
         });
         tokio::spawn(async move {
             tokio::time::sleep(Duration::from_millis(until.saturating_sub(now_ms()))).await;
@@ -666,6 +743,18 @@ impl Rings {
         });
     }
 
+    /// Once no event that may be a ring is waiting for its key.
+    pub async fn deciphered(&self) {
+        let _ = self.deciphering.subscribe().wait_for(|n| *n == 0).await;
+    }
+
+    /// Stops `room_id`'s ring, its call over: the next call there rings,
+    /// however soon.
+    pub fn call_over(&self, room_id: &str) {
+        self.stop(room_id);
+        self.quiet.lock().unwrap().remove(room_id);
+    }
+
     /// Stops `room_id`'s ring: answered, declined, or the call's over.
     pub fn stop(&self, room_id: &str) -> Option<Ring> {
         let mut stopped = None;
@@ -674,7 +763,7 @@ impl Rings {
             stopped.is_some()
         });
         if let Some(ring) = &stopped {
-            self.quiet.lock().unwrap().insert(room_id.to_owned(), ring.until_ms);
+            self.quiet.lock().unwrap().insert(room_id.to_owned(), (ring.until_ms, ring.call.clone()));
         }
         stopped
     }
@@ -696,20 +785,23 @@ pub async fn decline(room: &Room, rings: &Rings) -> Result<()> {
 fn ring_in(event: &Value, room: &Room) -> Option<Ring> {
     let me = room.client().user_id()?.to_owned();
     let sender = event["sender"].as_str()?;
-    // Ours, or we're in the call already, on this device or another.
-    if sender == me.as_str() || room.active_room_call_participants().contains(&me) {
+    // Ours, or we're in the call already, on this device or another; or
+    // it's over already, as sync brings it.
+    let people = room.active_room_call_participants();
+    if sender == me.as_str() || people.contains(&me) || people.is_empty() {
         return None;
     }
     let content = &event["content"];
     let sent = event["origin_server_ts"].as_u64()?;
-    let (until, event_id) = match event["type"].as_str()? {
+    let (until, event_id, call) = match event["type"].as_str()? {
         RING_EVENT if content["notification_type"] == "ring" => {
             // The sender's clock may be off: never later than the server's.
             let start = content["sender_ts"].as_u64().unwrap_or(sent).min(sent);
-            let lifetime = content["lifetime"].as_u64().unwrap_or(RING_LIFETIME_MS).min(120_000);
-            (start + lifetime, event["event_id"].as_str().map(str::to_owned))
+            let lifetime = content["lifetime"].as_u64().unwrap_or(RING_LIFETIME_MS).min(MAX_RING_MS);
+            let call = content["m.relates_to"]["event_id"].as_str().map(str::to_owned);
+            (start + lifetime, event["event_id"].as_str().map(str::to_owned), call)
         }
-        OLD_RING_EVENT if content["notify_type"] == "ring" => (sent + RING_LIFETIME_MS, None),
+        OLD_RING_EVENT if content["notify_type"] == "ring" => (sent + RING_LIFETIME_MS, None, None),
         _ => return None,
     };
     // Rung for everyone, or us by name.
@@ -720,6 +812,7 @@ fn ring_in(event: &Value, room: &Room) -> Option<Ring> {
         room_id: room.room_id().to_string(),
         caller: sender.to_owned(),
         event_id,
+        call,
         until_ms: until,
     })
 }
@@ -1598,6 +1691,32 @@ impl MicTest {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_stopped_ring_stays_stopped_but_a_new_call_rings() {
+        let rings = Arc::new(Rings::default());
+        let ring = |until_ms, call: Option<&str>| Ring {
+            room_id: "!dm".into(),
+            caller: "@kai:x".into(),
+            event_id: call.map(|_| "$ring".into()),
+            call: call.map(Into::into),
+            until_ms,
+        };
+        let until = now_ms() + 30_000;
+        rings.ring(ring(until, Some("$call1")));
+        assert!(rings.stop("!dm").is_some(), "declined");
+        rings.ring(ring(until + 500, None));
+        assert!(rings.subscribe().borrow().is_empty(), "the same call's older form");
+        rings.ring(ring(until + 5_000, Some("$call2")));
+        assert!(rings.subscribe().borrow().contains_key("!dm"), "called again, straight after hanging up");
+
+        assert!(rings.stop("!dm").is_some());
+        rings.call_over("!dm");
+        rings.ring(ring(until + 6_000, None));
+        assert!(rings.subscribe().borrow().contains_key("!dm"), "an older form's new call, once that call's seen over");
+    }
+
     #[test]
     fn tls_has_a_crypto_provider() {
         super::tls();

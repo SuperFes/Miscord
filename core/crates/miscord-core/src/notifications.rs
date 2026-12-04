@@ -380,7 +380,7 @@ fn is_encrypted(event: &AnySyncTimelineEvent) -> bool {
 /// `raw`, encrypted, decrypted once its key is here (from the sender, or
 /// the key backup, which asking starts), with what the push rules say of
 /// it; `None` if the key doesn't come in time.
-async fn decrypted(
+pub(crate) async fn decrypted(
     room: &Room,
     raw: &Raw<AnySyncTimelineEvent>,
 ) -> Option<(Raw<AnySyncTimelineEvent>, Option<Vec<matrix_sdk::ruma::push::Action>>)> {

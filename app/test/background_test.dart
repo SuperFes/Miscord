@@ -21,13 +21,24 @@ class _Client implements MiscordClient {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Future<void> _pump(WidgetTester tester, {List<String> distributors = const []}) async {
+Future<void> _pump(
+  WidgetTester tester, {
+  List<String> distributors = const [],
+  Future<bool> Function()? fullScreenCalls,
+  VoidCallback? allowFullScreenCalls,
+}) async {
   await tester.pumpWidget(
     MaterialApp(
       theme: buildTheme(Brightness.dark),
       home: Scaffold(
         body: SingleChildScrollView(
-          child: NotificationSettings(client: _Client(), supported: true, distributors: () async => distributors),
+          child: NotificationSettings(
+            client: _Client(),
+            supported: true,
+            distributors: () async => distributors,
+            fullScreenCalls: fullScreenCalls ?? () async => true,
+            allowFullScreenCalls: allowFullScreenCalls,
+          ),
         ),
       ),
     ),
@@ -94,6 +105,34 @@ void main() {
       await _pump(tester, distributors: ['io.heckel.ntfy', 'org.unifiedpush.distributor.nextpush']);
       expect(find.text('Distributor'), findsOneWidget);
       expect(find.text('ntfy'), findsOneWidget);
+    });
+
+    testWidgets('with UnifiedPush, says when calls can\'t ring full screen, and opens where to allow it', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({Delivery.preferenceKey: Delivery.unifiedPush.name});
+      var allowed = false;
+      await _pump(
+        tester,
+        distributors: ['io.heckel.ntfy'],
+        fullScreenCalls: () async => allowed,
+        allowFullScreenCalls: () => allowed = true,
+      );
+      const note = 'Calls ring as a pop-up notification';
+      expect(find.textContaining(note), findsOneWidget);
+      await tester.ensureVisible(find.text('Allow full-screen calls'));
+      await tester.tap(find.text('Allow full-screen calls'));
+      // Back from Android's settings.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.textContaining(note), findsNothing, reason: 'allowed');
+    });
+
+    testWidgets('without UnifiedPush, nothing rings while closed, so nothing to say', (tester) async {
+      SharedPreferences.setMockInitialValues({Delivery.preferenceKey: Delivery.hourly.name});
+      await _pump(tester, distributors: ['io.heckel.ntfy'], fullScreenCalls: () async => false);
+      expect(find.textContaining('Calls ring as a pop-up notification'), findsNothing);
     });
   });
 }

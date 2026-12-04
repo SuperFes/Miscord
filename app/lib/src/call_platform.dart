@@ -1,7 +1,8 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:material_ui/material_ui.dart';
 
 import 'rust/api/camera.dart' show CameraDevice;
 import 'rust/api/screen.dart' show ScreenEvent;
@@ -47,6 +48,25 @@ class AndroidCallPlatform implements CallPlatform {
   void _invoke(String method, [Object? argument]) =>
       _call.invokeMethod<void>(method, argument).catchError((Object e) => debugPrint('call service: $e'));
 }
+
+/// Whether a call ringing while Miscord is closed may take the whole
+/// screen, over the lock screen. Android 14 lets the user, or the Play
+/// Store, take that away; it rings as a pop-up notification then.
+Future<bool> canRingFullScreen() async {
+  if (kIsWeb || !Platform.isAndroid) return true;
+  try {
+    return await AndroidCallPlatform._call.invokeMethod<bool>('fullScreenCalls') ?? true;
+  } catch (e) {
+    debugPrint('full-screen calls: $e');
+    return true;
+  }
+}
+
+/// Opens Android's setting for [canRingFullScreen].
+Future<void> allowRingingFullScreen() =>
+    AndroidCallPlatform._call.invokeMethod<void>('allowFullScreenCalls').catchError((Object e) {
+      debugPrint('full-screen calls setting: $e');
+    });
 
 /// Android's cameras, through Camera2 in the app (android/…/Cameras.kt),
 /// which hands each frame to the core.

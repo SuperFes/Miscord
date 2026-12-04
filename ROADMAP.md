@@ -888,15 +888,19 @@ Element Call's in the same rooms, encryption included.
         Decline telling the caller; tapped, or with Miscord opened, it
         rings on in the app
     - [ ] Tried on a real phone with a real call
-    - [ ] Unencrypted DMs: the homeserver's default push rules don't push
-          for a ring event there (encrypted ones push as messages do); a
-          push rule of ours for MSC4075's events would
-    - [ ] Android 14+ may hold back full-screen notifications from apps
-          not in the Play Store's calling category: then it's a heads-up
-          notification that still rings. A word in Settings → Notifications
-          if Android says no (`canUseFullScreenIntent`), with the way to allow it
-    - [ ] Stopping at once when the caller hangs up or we answer on another
-          device (today it rings out its lifetime, 30 s at most)
+    - [x] Unencrypted DMs push too: a ring mentions the room, which the
+          default `.m.rule.is_room_mention` notifies for (tested against
+          Synapse); no rule of ours needed
+    - [x] Android 14+ may hold back full-screen notifications: then it's a
+          heads-up notification that still rings, and Settings →
+          Notifications says so (`canUseFullScreenIntent`), with a button
+          to Android's setting for it
+    - [x] Stops at once when the caller hangs up, or we answer or decline
+          on another device: the push's process syncs on while it rings
+          (Android may freeze it first; the ring's timeout is the backstop)
+    - [x] A ring that arrives before its key is decrypted once the key comes,
+          rather than lost; a new call rings even right after the last one
+          was declined
   - [ ] Video calls
 - [ ] **Game-night quality**, for servers that have the bandwidth (today
       the microphone is mono at Opus's speech default with silence

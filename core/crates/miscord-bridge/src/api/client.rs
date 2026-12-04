@@ -158,6 +158,23 @@ impl MiscordClient {
         .map_err(Into::into)
     }
 
+    /// After [Self::background_check] found calls ringing us, syncs on while
+    /// they ring, giving each room whose ring stopped (hung up, answered or
+    /// declined on another device, or rung out); ends once none rings, or
+    /// once the app syncs in this process.
+    pub async fn follow_rings(&self, ended: StreamSink<String>) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        on_runtime(async move {
+            session
+                .follow_rings(move |room| {
+                    let _ = ended.add(room);
+                })
+                .await
+        })
+        .await
+        .map_err(Into::into)
+    }
+
     /// Start the background sync loop. Calling it again while running does nothing.
     #[frb(sync)]
     pub fn start_sync(&self, status: StreamSink<SyncStatus>) {
