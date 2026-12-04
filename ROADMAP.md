@@ -1168,7 +1168,11 @@ config in room state), which a Miscord homeserver would ship.
           homeserver's own name and RSS/Atom feeds, for this server's users.
           Tested: a webhook POSTed to through Caddy, a feed, connections
           kept over a restart, turned off and on
-    - [ ] hookshot in encrypted rooms (Redis), and GitHub/GitLab
+    - [x] hookshot in encrypted rooms: Valkey (Redis) for its cache, its
+          device made by Synapse (MSC4190, as MAS has no appservice login).
+          Tested: a command, its reply, the admin DM and a webhook's post all
+          encrypted, the same device after a restart and after off and on
+    - [ ] hookshot's GitHub and GitLab (an app each, set up by the admin)
     - [x] maubot, optional (`MAUBOT=true`): its page under the homeserver's
           name, `./manage.sh bot NAME` for bot accounts (rate limit lifted;
           Draupnir's goes through it too). Tested: a plugin uploaded, a bot

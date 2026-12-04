@@ -27,7 +27,7 @@ done
 
 # Settings added to .env.example since this .env was made, at their defaults.
 for var in BOX_SUBNET SMTP_HOST SMTP_PORT SMTP_MODE SMTP_USER SMTP_PASSWORD SMTP_FROM \
-    DRAUPNIR_MANAGER DRAUPNIR_IMAGE HOOKSHOT HOOKSHOT_IMAGE MAUBOT MAUBOT_IMAGE; do
+    DRAUPNIR_MANAGER DRAUPNIR_IMAGE HOOKSHOT HOOKSHOT_IMAGE MAUBOT MAUBOT_IMAGE REDIS_IMAGE; do
     grep -q "^$var=" .env || grep "^$var=" .env.example >>.env
 done
 set -a
@@ -50,7 +50,7 @@ else
 fi
 
 umask 077
-mkdir -p data/synapse/media_store data/mas data/livekit data/ntfy/cache data/caddy data/draupnir/config data/hookshot data/maubot
+mkdir -p data/synapse/media_store data/mas data/livekit data/ntfy/cache data/caddy data/draupnir/config data/hookshot data/redis data/maubot
 
 random() { head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
 
@@ -168,6 +168,10 @@ experimental_features:
   msc4133_enabled: true   # custom profile fields
   msc4502_enabled: true   # the JWT service's membership checks
   msc4512_enabled: true   # requests proxied to the JWT service
+  # For bots that encrypt as an application service (hookshot): to-device
+  # messages, device lists and one-time key counts sent to them.
+  msc2409_to_device_messages_enabled: true
+  msc3202_transaction_extensions: true
 EOF
 cat >data/synapse/lk-jwt.yaml <<EOF
 id: lk-jwt-service
@@ -401,8 +405,8 @@ EOF
 } >data/caddy/Caddyfile
 
 # hookshot: webhooks (at https://matrix.$D/hookshot/webhook/...) and feeds,
-# for this server's users to set up in rooms where they may, no encryption
-# (that needs Redis): it posts in unencrypted rooms only.
+# for this server's users to set up in rooms where they may, encrypted rooms
+# too (its keys in data/hookshot/cryptostore, its cache in Redis).
 if [ "$HOOKSHOT" = true ]; then
     if [ ! -f data/hookshot/passkey.pem ]; then
         # Encrypts the tokens people log in to other services with.
@@ -419,6 +423,11 @@ url: http://hookshot:9993
 sender_localpart: hookshot
 rate_limited: false
 receive_ephemeral: true
+de.sorunome.msc2409.push_ephemeral: true
+# Encryption: device lists and key counts (MSC3202), its device made by
+# Synapse without a login, which MAS doesn't offer (MSC4190).
+org.matrix.msc3202: true
+io.element.msc4190: true
 namespaces:
   rooms: []
   aliases: []
@@ -434,6 +443,10 @@ bridge:
   port: 9993
   bindAddress: 0.0.0.0
 passFile: /data/passkey.pem
+cache:
+  redisUri: redis://redis:6379
+encryption:
+  storagePath: /data/cryptostore
 logging:
   level: info
   colorize: false
@@ -565,9 +578,11 @@ fi
 
 # Bots turned off: compose leaves a service whose profile is off running, so
 # they're stopped here (their data stays, for turning them on again).
-for bot in draupnir hookshot maubot; do
-    case ",$PROFILES," in *",$bot,"*) continue ;; esac
-    [ -z "$(docker compose ps -q "$bot" 2>/dev/null)" ] || docker compose rm -sf "$bot" >/dev/null 2>&1
+for svc in draupnir hookshot redis maubot; do
+    profile=$svc
+    [ $svc != redis ] || profile=hookshot
+    case ",$PROFILES," in *",$profile,"*) continue ;; esac
+    [ -z "$(docker compose ps -q "$svc" 2>/dev/null)" ] || docker compose rm -sf "$svc" >/dev/null 2>&1
 done
 
 # The services read their config when they start, and compose restarts them

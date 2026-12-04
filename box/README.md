@@ -10,7 +10,7 @@ A Matrix homeserver with everything Miscord uses, in one Docker Compose stack:
 | ntfy | UnifiedPush: notifications and ringing on Android, without Google |
 | Caddy | certificates, discovery (`.well-known`) and routing |
 | Draupnir (optional) | moderation: bans, redactions and ban lists across rooms |
-| hookshot (optional) | webhooks and RSS/Atom feeds posted into rooms |
+| hookshot + Valkey (optional) | webhooks and RSS/Atom feeds posted into rooms |
 | maubot (optional) | bots made of plugins: reminders, polls, dice, karma, and so on |
 
 Still to come: Draupnir's Synapse module,
@@ -76,7 +76,8 @@ it moderator rights, then:
 - `!hookshot feed https://example.org/feed.xml Name` posts the feed's new
   entries, checked every ten minutes.
 
-It posts only in unencrypted rooms (encryption needs Redis, still to come).
+It works in encrypted rooms too: its keys are in `data/hookshot/cryptostore`
+and its cache in Valkey (an open-source Redis), which runs alongside it.
 Anyone with an account here can add webhooks and feeds to rooms where they
 can give hookshot moderator rights.
 

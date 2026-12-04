@@ -83,6 +83,21 @@ services:
     depends_on:
       synapse: {condition: service_healthy}
 
+  # Valkey (Redis, open source): hookshot's cache, which its encryption needs.
+  redis:
+    image: ${REDIS_IMAGE}
+    profiles: [hookshot]
+    restart: unless-stopped
+    user: ${MISCORD_UID}:${MISCORD_GID}
+    command: [valkey-server, --appendonly, "yes", --dir, /data]
+    volumes:
+      - ./data/redis:/data
+    healthcheck:
+      test: [CMD, valkey-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
   hookshot:
     image: ${HOOKSHOT_IMAGE}
     profiles: [hookshot]
@@ -92,6 +107,7 @@ services:
       - ./data/hookshot:/data
     depends_on:
       synapse: {condition: service_healthy}
+      redis: {condition: service_healthy}
 
   maubot:
     image: ${MAUBOT_IMAGE}
