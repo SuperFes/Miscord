@@ -6,6 +6,9 @@
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" tools:node="remove" />
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" tools:node="remove" />
     <!-- Android 13+ asks before an app may show notifications. -->
+    <!-- Downloads into Download/Miscord on Android 9; later versions go
+         through MediaStore, which needs no permission. -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Voice channels: the microphone, routing the sound to a headset or
          the speaker, and CallService keeping a call going in the background. -->

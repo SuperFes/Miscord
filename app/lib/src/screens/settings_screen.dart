@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../about.dart';
 import '../app_icon.dart';
+import '../downloads.dart';
 import '../upload_settings.dart';
 import '../appearance.dart';
 import '../dirs.dart';
@@ -183,9 +184,15 @@ class SettingsScreen extends StatelessWidget {
         _LinkTile(
           icon: Icons.chat_bubble_outline_rounded,
           title: 'Messages',
-          subtitle: 'Uploads, and spelling and grammar in the message box',
-          onTap: () =>
-              _open(context, 'Messages', [const UploadSection(), const SizedBox(height: 32), const SpellingSection()]),
+          subtitle: Platform.isAndroid
+              ? 'Uploads, where downloads go, and spelling and grammar in the message box'
+              : 'Uploads, and spelling and grammar in the message box',
+          onTap: () => _open(context, 'Messages', [
+            const UploadSection(),
+            if (Platform.isAndroid) ...[const SizedBox(height: 32), const DownloadSection()],
+            const SizedBox(height: 32),
+            const SpellingSection(),
+          ]),
         ),
         _LinkTile(
           icon: Icons.bug_report_outlined,
@@ -1723,6 +1730,110 @@ class _UploadSectionState extends State<UploadSection> {
             style: TextStyle(color: c.textMuted, height: 1.3),
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// Where downloads go, on Android.
+class DownloadSection extends StatefulWidget {
+  const DownloadSection({super.key});
+
+  @override
+  State<DownloadSection> createState() => _DownloadSectionState();
+}
+
+class _DownloadSectionState extends State<DownloadSection> {
+  DownloadPlace? _place;
+  String? _folder;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final chosen = await downloadPlace();
+    String? folder;
+    if (chosen case (DownloadPlace.folder, final tree?)) folder = await downloadFolderName(tree);
+    if (!mounted) return;
+    setState(() {
+      _place = chosen?.$1;
+      _folder = folder;
+    });
+  }
+
+  Future<void> _choose(DownloadPlace place) async {
+    String? tree;
+    if (place == DownloadPlace.folder) {
+      final picked = await pickDownloadFolder();
+      if (picked == null) return;
+      tree = picked.tree;
+    }
+    await setDownloadPlace(place, tree: tree);
+    await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    Widget option(DownloadPlace place, String title, String subtitle) => RadioListTile<DownloadPlace>(
+      contentPadding: EdgeInsets.zero,
+      value: place,
+      title: Text(
+        title,
+        style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+      ),
+      subtitle: Text(subtitle, style: TextStyle(color: c.textMuted, height: 1.3)),
+    );
+    final folder = _place == DownloadPlace.folder;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _sectionHeading(context, 'Downloads'),
+        if (_place == null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              'Not chosen yet: Miscord asks on your first download.',
+              style: TextStyle(color: c.textMuted, height: 1.3),
+            ),
+          ),
+        RadioGroup<DownloadPlace>(
+          groupValue: _place,
+          onChanged: (place) {
+            if (place != null) _choose(place);
+          },
+          child: Column(
+            children: [
+              option(
+                DownloadPlace.downloads,
+                'Download/Miscord',
+                'In your Downloads, where your file manager finds them',
+              ),
+              option(
+                DownloadPlace.folder,
+                'A folder you pick',
+                !folder
+                    ? 'Every download goes there'
+                    : _folder == null
+                    ? 'The folder is gone, or Miscord may no longer use it: pick another'
+                    : 'Now: $_folder',
+              ),
+              option(DownloadPlace.ask, 'Ask each time', 'Choose the place for every file'),
+            ],
+          ),
+        ),
+        if (folder)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => _choose(DownloadPlace.folder),
+              icon: const Icon(Icons.folder_open_rounded, size: 18),
+              label: const Text('Pick another folder'),
+            ),
+          ),
       ],
     );
   }

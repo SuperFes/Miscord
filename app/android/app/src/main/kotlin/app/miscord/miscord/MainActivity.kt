@@ -25,6 +25,7 @@ class MainActivity : FlutterActivity() {
     private var incoming: Incoming? = null
     private var cameras: Cameras? = null
     private var screens: Screens? = null
+    private var downloads: Downloads? = null
 
     // Brought back after Android stopped it, with the intent it had then.
     private var restored = false
@@ -57,6 +58,7 @@ class MainActivity : FlutterActivity() {
         VideoViews(flutterEngine)
         cameras = Cameras(this, flutterEngine)
         screens = Screens(this, flutterEngine)
+        downloads = Downloads(this, flutterEngine)
         auth = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "miscord/auth").apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -151,6 +153,10 @@ class MainActivity : FlutterActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == Downloads.STORAGE_REQUEST) {
+            downloads?.onPermission(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
+            return
+        }
         if (requestCode == Cameras.CAMERA_REQUEST) {
             cameras?.onPermission(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
             return
@@ -165,6 +171,7 @@ class MainActivity : FlutterActivity() {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == Screens.SCREEN_REQUEST) screens?.onResult(resultCode, data)
+        downloads?.onResult(requestCode, resultCode, data)
     }
 
     override fun onResume() {

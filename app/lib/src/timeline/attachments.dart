@@ -3,12 +3,14 @@ import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../downloads.dart';
 import '../media.dart';
 import '../rust/api/timeline_types.dart';
 import '../theme.dart';
@@ -33,13 +35,34 @@ Size fitSize(int? width, int? height, Size max, {Size fallback = const Size(400,
   return Size(w * scale, h * scale);
 }
 
-/// Asks where to save an attachment (on Android, uses the downloads folder)
-/// and downloads it there.
+/// Asks where to save an attachment and downloads it there. On Android it
+/// goes where the user chose downloads to go (asked the first time):
+/// Download/Miscord, a folder of theirs, or wherever the Save dialog says.
 Future<void> saveAttachment(BuildContext context, String sourceJson, String filename) async {
   final cache = MediaScope.maybeOf(context);
   if (cache == null) return;
   final messenger = ScaffoldMessenger.of(context);
   try {
+    if (!kIsWeb && Platform.isAndroid) {
+      var chosen = await downloadPlace();
+      // A picked folder that's gone, or no longer ours: ask again.
+      if (chosen case (DownloadPlace.folder, final tree) when tree == null || await downloadFolderName(tree) == null) {
+        chosen = null;
+      }
+      if (chosen == null) {
+        if (!context.mounted) return;
+        chosen = await askDownloadPlace(context);
+        if (chosen == null) return;
+      }
+      final (place, tree) = chosen;
+      final file = await cache.file(sourceJson, filename);
+      final where = await placeDownload(place: place, tree: tree, file: file, name: safeFilename(filename));
+      if (where == null) return; // cancelled
+      messenger.showSnackBar(
+        SnackBar(content: Text(place == DownloadPlace.ask ? 'Saved $filename' : 'Saved $filename to $where')),
+      );
+      return;
+    }
     String? path;
     try {
       path = (await getSaveLocation(suggestedName: filename))?.path;
@@ -50,6 +73,8 @@ Future<void> saveAttachment(BuildContext context, String sourceJson, String file
     }
     await cache.saveTo(sourceJson, path);
     messenger.showSnackBar(SnackBar(content: Text('Saved $filename')));
+  } on PlatformException catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text('Couldn\'t save $filename: ${e.message ?? e.code}')));
   } catch (e) {
     messenger.showSnackBar(SnackBar(content: Text('Couldn\'t save $filename: $e')));
   }
