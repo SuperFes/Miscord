@@ -69,6 +69,7 @@ HOOKSHOT_HS_TOKEN=$(random)
 MAUBOT_PASSWORD=$(random)
 MAUBOT_SECRET=$(random)
 MAUBOT_PICKLE_KEY=$(random)
+DRAUPNIR_ANTISPAM_TOKEN=$(random)
 LIVEKIT_KEY=miscord
 LIVEKIT_SECRET=$(random)
 EOF
@@ -76,7 +77,7 @@ fi
 . ./data/secrets.env
 # Secrets added since this secrets.env was made.
 for var in LK_JWT_AS_TOKEN LK_JWT_HS_TOKEN HOOKSHOT_AS_TOKEN HOOKSHOT_HS_TOKEN \
-    MAUBOT_PASSWORD MAUBOT_SECRET MAUBOT_PICKLE_KEY; do
+    MAUBOT_PASSWORD MAUBOT_SECRET MAUBOT_PICKLE_KEY DRAUPNIR_ANTISPAM_TOKEN; do
     grep -q "^$var=" data/secrets.env || printf '%s=%s\n' $var "$(random)" >>data/secrets.env
 done
 . ./data/secrets.env
@@ -173,6 +174,24 @@ experimental_features:
   msc2409_to_device_messages_enabled: true
   msc3202_transaction_extensions: true
 EOF
+# Draupnir's module: Synapse asks Draupnir about each invite, and tells it
+# about joins and events (for its room takedowns). If Draupnir is down,
+# everything goes through.
+if [ -n "$DRAUPNIR_MANAGER" ]; then
+    cat >>data/synapse/homeserver.yaml <<EOF
+
+modules:
+  - module: synapse_http_antispam.HTTPAntispam
+    config:
+      base_url: http://draupnir:8080/api/1/spam_check
+      authorization: "$DRAUPNIR_ANTISPAM_TOKEN"
+      enabled_callbacks: [user_may_invite, user_may_join_room, check_event_for_spam]
+      fail_open: {user_may_invite: true, user_may_join_room: true, check_event_for_spam: true}
+      async: {user_may_join_room: true, check_event_for_spam: true}
+EOF
+fi
+# Synapse's image: SYNAPSE_IMAGE with the module (synapse/Dockerfile).
+docker compose build -q synapse >/dev/null 2>&1 || { echo "couldn't build Synapse's image: docker compose build synapse" >&2; exit 1; }
 cat >data/synapse/lk-jwt.yaml <<EOF
 id: lk-jwt-service
 as_token: "$LK_JWT_AS_TOKEN"
@@ -495,6 +514,14 @@ autojoinOnlyIfManager: true
 recordIgnoredInvites: false
 # The rooms it looks after are the ones it's asked to protect.
 protectAllJoinedRooms: false
+# Synapse's module asks it about invites, on the box's network only.
+web:
+  enabled: true
+  address: 0.0.0.0
+  port: 8080
+  synapseHTTPAntispam:
+    enabled: true
+    authorization: "$DRAUPNIR_ANTISPAM_TOKEN"
 EOF
     if [ ! -s data/draupnir/access-token ]; then
         echo "Making Draupnir's account..."

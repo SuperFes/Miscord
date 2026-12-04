@@ -13,8 +13,7 @@ A Matrix homeserver with everything Miscord uses, in one Docker Compose stack:
 | hookshot + Valkey (optional) | webhooks and RSS/Atom feeds posted into rooms |
 | maubot (optional) | bots made of plugins: reminders, polls, dice, karma, and so on |
 
-Still to come: Draupnir's Synapse module,
-going live (LiveKit Ingress/Egress), the Discord bridge, and TURN over TLS for
+Still to come: going live (LiveKit Ingress/Egress), the Discord bridge, and TURN over TLS for
 the strictest networks.
 
 ## What it needs
@@ -64,6 +63,12 @@ admin) rights, then `!draupnir rooms add <room>`. Bans go on a ban list:
 Draupnir looks after. Anyone in the management room can command it, so keep
 it to people you trust.
 
+Synapse also asks Draupnir about every invite. With
+`!draupnir protections enable BlockInvitationsOnServerProtection`, someone
+banned for spam (a ban whose reason is `spam` or `advertising`) can't invite
+anyone here, not even into a new room of their own. If Draupnir is down,
+invites go through as usual.
+
 ## Webhooks and feeds (hookshot)
 
 Set `HOOKSHOT=true` in `.env`, run `./setup.sh`, then
@@ -109,8 +114,10 @@ running `./setup.sh` stops it; its data stays for turning it on again.
 - **Changing settings:** edit `.env`, run `./setup.sh` again, then
   `docker compose up -d --force-recreate` (the services read their
   configuration only when they start).
-- **Updating:** change the image versions in `.env`, then `docker compose pull`
-  and `docker compose up -d`.
+- **Updating:** change the image versions in `.env`, then
+  `docker compose pull --ignore-buildable` and `docker compose up -d --build`
+  (Synapse's image is built here, from `SYNAPSE_IMAGE` with Draupnir's module
+  added).
 - **Backups:** `data/` holds the configuration, secrets, signing keys and
   uploaded media. The database is in Docker's `miscord_postgres` volume:
   `docker compose exec postgres pg_dumpall -U postgres > backup.sql`. Losing

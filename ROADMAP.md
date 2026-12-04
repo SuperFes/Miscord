@@ -1161,9 +1161,11 @@ config in room state), which a Miscord homeserver would ship.
     - [x] Draupnir, optional (`DRAUPNIR_MANAGER`): setup makes its account
           (rate limit lifted with a one-off admin token) and Draupnir its
           management room. Tested: a protected room, a ban list, a ban
-    - [ ] Draupnir's Synapse module (synapse-http-antispam: blocks invites
-          and messages from banned users before they land), which needs a
-          Synapse image of our own
+    - [x] Draupnir's Synapse module (synapse-http-antispam), in a Synapse
+          image built from `SYNAPSE_IMAGE`; failing open. Tested: with
+          BlockInvitationsOnServerProtection, an invite from a user banned
+          for spam refused and others let through, invites going through
+          while Draupnir is down, the block kept over its restart
     - [x] hookshot, optional (`HOOKSHOT=true`): webhooks under the
           homeserver's own name and RSS/Atom feeds, for this server's users.
           Tested: a webhook POSTed to through Caddy, a feed, connections
