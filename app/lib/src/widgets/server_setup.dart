@@ -24,6 +24,8 @@ class ServerActions {
     this.arrange,
     this.addMembers,
     this.inviteToChannel,
+    this.streamFromObs,
+    this.canGoLive,
     this.leaveChannel,
     this.serverProfile,
     this.joinRequests,
@@ -66,6 +68,11 @@ class ServerActions {
   /// Invites people to [channel], landing them in it: to the server first,
   /// for those not in it.
   final void Function(Server server, Channel channel)? inviteToChannel;
+
+  /// Gives a stream key for going live in voice [channel] from OBS; none
+  /// offered when it says the server can't take streams.
+  final void Function(Server server, Channel channel)? streamFromObs;
+  final bool Function()? canGoLive;
 
   /// Leaves [channel], which stays listed to join again (unless private).
   final void Function(Server server, Channel channel)? leaveChannel;

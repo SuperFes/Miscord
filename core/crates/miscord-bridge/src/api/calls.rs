@@ -164,6 +164,9 @@ pub struct CallVideo {
     pub track_sid: String,
     /// A screen, rather than a camera.
     pub screen: bool,
+    /// Not end-to-end encrypted in a call that is: a stream from OBS, which
+    /// comes in through the server.
+    pub unencrypted: bool,
 }
 
 /// How big a shown video's frames are, for laying it out.
@@ -453,6 +456,7 @@ fn state_of(active: &Active) -> CallState {
                 participant: v.identity,
                 track_sid: v.track_sid,
                 screen: v.screen,
+                unencrypted: v.unencrypted,
             })
             .collect(),
         camera: active.call.sending_camera(),

@@ -65,6 +65,9 @@ pub struct Video {
     pub track_sid: String,
     /// A screen, rather than a camera.
     pub screen: bool,
+    /// Not end-to-end encrypted in a call that is: a stream from OBS, which
+    /// comes in through the server.
+    pub unencrypted: bool,
 }
 
 /// How many watch each video, by track; the others are turned off at the
@@ -138,6 +141,8 @@ impl Call {
 
     /// The cameras and screens shared in the call now, but for muted ones.
     pub fn videos(&self) -> Vec<Video> {
+        use livekit::e2ee::EncryptionType;
+        let encrypts = self.encrypts();
         let mut videos: Vec<Video> = self
             .livekit()
             .remote_participants()
@@ -151,7 +156,8 @@ impl Call {
                     .map(move |t| Video {
                         identity: identity.clone(),
                         track_sid: t.sid().to_string(),
-                        screen: t.source() == TrackSource::Screenshare,
+                        screen: crate::calls::source_of(&identity, t.source()) == TrackSource::Screenshare,
+                        unencrypted: encrypts && t.encryption_type() == EncryptionType::None,
                     })
             })
             .collect();
@@ -171,7 +177,7 @@ impl Call {
         let screens = watched.screens.clone();
         // A screen's sound is heard from when it's found until it's no longer watched.
         let hear = move |participant: &str, publication: &RemoteTrackPublication| {
-            if publication.source() == TrackSource::Screenshare {
+            if crate::calls::source_of(participant, publication.source()) == TrackSource::Screenshare {
                 screens.add(participant);
                 *screen_found.lock().unwrap() = Some(participant.to_owned());
             }

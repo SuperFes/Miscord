@@ -422,8 +422,11 @@ if [ "$HOOKSHOT" = true ]; then
 		reverse_proxy hookshot:9000
 	}'
 fi
-CLIENT_WELL_KNOWN=$(printf '{"m.homeserver":{"base_url":"%s"},"org.matrix.msc2965.authentication":{"issuer":"%s/","account":"%s/account/"},"org.matrix.msc4143.rtc_foci":[{"type":"livekit","livekit_service_url":"%s"}]}' \
-    "$HOMESERVER" "$AUTH" "$AUTH" "$JWT")
+# Going live: Miscord finds the stream-key service here.
+LIVE_WELL_KNOWN=
+[ "$LIVE" = false ] || LIVE_WELL_KNOWN=$(printf ',"com.miscord.live":{"stream_key_url":"https://rtc.%s%s/live/stream_key"}' "$D" "$PORT")
+CLIENT_WELL_KNOWN=$(printf '{"m.homeserver":{"base_url":"%s"},"org.matrix.msc2965.authentication":{"issuer":"%s/","account":"%s/account/"},"org.matrix.msc4143.rtc_foci":[{"type":"livekit","livekit_service_url":"%s"}]%s}' \
+    "$HOMESERVER" "$AUTH" "$AUTH" "$JWT" "$LIVE_WELL_KNOWN")
 {
     echo "{"
     echo "	http_port $HTTP_PORT"

@@ -17,7 +17,7 @@ use crate::api::types::{
     AuditEntry, Ban, IdentityResetAuth, ServerTemplate, ChannelOverride, ChannelOverrides, DownloadProgress, OverrideWarning, Posting, JoinRequest, StreamSource, OwnLinkPreviews,
     AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, MutualServer, NameColor, LinkedRoom, NotifyDefaults, NotifyLevel, Permission,
     PresenceStatus, PrivacySettings, Profile, RecentEmoji, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerGuide, ServerLook, ServerProfile, ServerRoles, ServerTag, ServerTagState, SessionEvent, SuperReaction, WearableTag, SignOut,
-    SyncStatus, UserCard, UserPresence, to_flags,
+    StreamKey, SyncStatus, UserCard, UserPresence, to_flags,
 };
 use crate::frb_generated::StreamSink;
 
@@ -1270,6 +1270,26 @@ impl MiscordClient {
     pub async fn pin_dm(&self, room_id: String, pinned: bool) -> anyhow::Result<()> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.pin_dm(&room_id, pinned).await }).await?)
+    }
+
+    /// Whether the server takes streams from OBS into calls (going live).
+    pub async fn can_go_live(&self) -> bool {
+        let session = self.session.clone();
+        on_runtime(async move { session.can_go_live().await }).await
+    }
+
+    /// Our stream key for going live in a room's call: the same each time
+    /// until `reset`, which makes a new one and stops the old one working.
+    pub async fn stream_key(&self, room_id: String, reset: bool) -> anyhow::Result<StreamKey> {
+        let session = self.session.clone();
+        let key = on_runtime(async move { session.stream_key(&room_id, reset).await }).await?;
+        Ok(StreamKey { url: key.url, key: key.key })
+    }
+
+    /// Take our stream key for a room's call away.
+    pub async fn remove_stream_key(&self, room_id: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.remove_stream_key(&room_id).await }).await?)
     }
 
     /// Bring a closed DM back to the list, on opening it.

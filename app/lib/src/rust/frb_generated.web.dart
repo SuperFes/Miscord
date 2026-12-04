@@ -1047,6 +1047,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SsoProvider dco_decode_sso_provider(dynamic raw);
 
   @protected
+  StreamKey dco_decode_stream_key(dynamic raw);
+
+  @protected
   StreamSource dco_decode_stream_source(dynamic raw);
 
   @protected
@@ -2235,6 +2238,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SsoProvider sse_decode_sso_provider(SseDeserializer deserializer);
+
+  @protected
+  StreamKey sse_decode_stream_key(SseDeserializer deserializer);
 
   @protected
   StreamSource sse_decode_stream_source(SseDeserializer deserializer);
@@ -3714,6 +3720,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_sso_provider(SsoProvider self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_stream_key(StreamKey self, SseSerializer serializer);
 
   @protected
   void sse_encode_stream_source(StreamSource self, SseSerializer serializer);

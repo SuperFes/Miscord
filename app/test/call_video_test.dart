@@ -123,8 +123,20 @@ CallState _call(List<CallVideo> videos) => CallState(
   screen: false,
 );
 
-const _camera = CallVideo(userId: '@ann:x', participant: '@ann:x:A', trackSid: 'TR_cam', screen: false);
-const _screen = CallVideo(userId: '@bo:x', participant: '@bo:x:B', trackSid: 'TR_screen', screen: true);
+const _camera = CallVideo(
+  userId: '@ann:x',
+  participant: '@ann:x:A',
+  trackSid: 'TR_cam',
+  screen: false,
+  unencrypted: false,
+);
+const _screen = CallVideo(
+  userId: '@bo:x',
+  participant: '@bo:x:B',
+  trackSid: 'TR_screen',
+  screen: true,
+  unencrypted: false,
+);
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -250,6 +262,47 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('User volume'), findsOneWidget);
     expect(find.text('Stream volume'), findsNothing);
+  });
+
+  testWidgets('a stream from OBS is its streamer\'s stream, marked when it isn\'t end-to-end encrypted', (
+    tester,
+  ) async {
+    final backend = _Backend();
+    final voice = Voice(backend, ownId: '@me:x');
+    addTearDown(voice.dispose);
+    voice.join('!voice');
+    const stream = CallVideo(
+      userId: '@bo:x',
+      participant: '@bo:x:obs',
+      trackSid: 'TR_obs',
+      screen: true,
+      unencrypted: true,
+    );
+    backend.state.add(_call([_screen, stream]));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: SizedBox(
+            width: 800,
+            child: ListenableBuilder(
+              listenable: voice,
+              builder: (context, _) => CallStage(voice: voice, roomId: '!voice', textures: _Textures()),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.textContaining('\'s stream'), findsOneWidget);
+    expect(find.textContaining('\'s screen'), findsOneWidget, reason: 'a screen shared from the app stays a screen');
+    expect(find.byIcon(Icons.cast_rounded), findsOneWidget);
+    expect(
+      find.byTooltip('Not end-to-end encrypted: it comes in through the server'),
+      findsOneWidget,
+      reason: 'only the stream',
+    );
   });
 
   testWidgets('our own camera is a tile of its own, mirrored, while it\'s on', (tester) async {

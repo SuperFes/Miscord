@@ -68,6 +68,7 @@ import '../widgets/server_rail.dart';
 import '../widgets/server_profile.dart';
 import '../widgets/ownership.dart';
 import '../widgets/server_setup.dart';
+import '../widgets/stream_key_dialog.dart';
 import '../widgets/share_picker.dart';
 import '../widgets/swipe_panes.dart';
 import '../widgets/user_panel.dart';
@@ -297,11 +298,18 @@ class _HomeScreenState extends State<HomeScreen> {
   final _shownThread = ValueNotifier<ShownThread?>(null);
   static final _noFolders = ValueNotifier(const <ServerFolder>[]);
 
+  /// The server takes streams from OBS into calls (going live).
+  bool _canGoLive = false;
+
   @override
   void initState() {
     super.initState();
     EmojiGlyph.warmUp();
     loadSkinTone();
+    // Future.sync: a client that can't say (throwing at once) just can't.
+    Future.sync(widget.client.canGoLive).then((can) {
+      if (can && mounted) setState(() => _canGoLive = true);
+    }, onError: (Object e) => debugPrint('going live: $e'));
     _serverId = widget.initialServer;
     try {
       _folders = ServerFolders(ClientAccountSettings(widget.client, ServerFolders.kind));
@@ -1768,6 +1776,8 @@ class _HomeScreenState extends State<HomeScreen> {
     addMembers: (server, roomId, name) =>
         showAddMembersDialog(context, widget.client, server, roomId: roomId, name: name),
     inviteToChannel: (server, channel) => showChannelInviteDialog(context, widget.client, server, channel),
+    streamFromObs: (server, channel) => showStreamKeyDialog(context, widget.client, channel),
+    canGoLive: () => _canGoLive,
     leaveChannel: (server, channel) => _leaveRoom(
       channel.roomId,
       channel.kind == ChannelKind.text ? '#${channel.name ?? 'channel'}' : channel.name ?? 'the channel',

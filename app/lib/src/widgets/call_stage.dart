@@ -242,12 +242,18 @@ class _CallStageState extends State<CallStage> {
         ),
       );
     }
+    // A stream from OBS (going live), through the server.
+    final stream = tile.video?.participant.endsWith(':obs') ?? false;
     final label = mine
-        ? (tile.screen
+        ? (stream
+              ? 'Your stream'
+              : tile.screen
               ? 'Your screen'
               : tile.own
               ? 'Your camera'
               : 'You')
+        : stream
+        ? '$name\'s stream'
         : tile.screen
         ? '$name\'s screen'
         : name;
@@ -315,7 +321,19 @@ class _CallStageState extends State<CallStage> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       if (tile.screen) ...[
-                        const Icon(Icons.screen_share_rounded, size: 14, color: Colors.white),
+                        Icon(stream ? Icons.cast_rounded : Icons.screen_share_rounded, size: 14, color: Colors.white),
+                        const SizedBox(width: 4),
+                      ],
+                      if (tile.video?.unencrypted ?? false) ...[
+                        const Tooltip(
+                          message: 'Not end-to-end encrypted: it comes in through the server',
+                          child: Icon(
+                            Icons.lock_open_rounded,
+                            size: 14,
+                            color: Colors.white,
+                            semanticLabel: 'Not end-to-end encrypted',
+                          ),
+                        ),
                         const SizedBox(width: 4),
                       ],
                       Text(

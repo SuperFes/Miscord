@@ -243,11 +243,16 @@ class CallVideo {
   /// A screen, rather than a camera.
   final bool screen;
 
+  /// Not end-to-end encrypted in a call that is: a stream from OBS, which
+  /// comes in through the server.
+  final bool unencrypted;
+
   const CallVideo({
     required this.userId,
     required this.participant,
     required this.trackSid,
     required this.screen,
+    required this.unencrypted,
   });
 
   @override
@@ -255,7 +260,8 @@ class CallVideo {
       userId.hashCode ^
       participant.hashCode ^
       trackSid.hashCode ^
-      screen.hashCode;
+      screen.hashCode ^
+      unencrypted.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -265,7 +271,8 @@ class CallVideo {
           userId == other.userId &&
           participant == other.participant &&
           trackSid == other.trackSid &&
-          screen == other.screen;
+          screen == other.screen &&
+          unencrypted == other.unencrypted;
 }
 
 /// Someone calling us, in a DM.

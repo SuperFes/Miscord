@@ -3352,6 +3352,21 @@ impl Session {
         list.pinned_dms = pinned.into_iter().map(|(_, _, id)| id).collect();
     }
 
+    /// Whether the server takes streams from OBS into calls (going live).
+    pub async fn can_go_live(&self) -> bool {
+        crate::live::service_url(&self.client).await.is_some()
+    }
+
+    /// Our stream key for going live in `room_id`'s call; see [`crate::live`].
+    pub async fn stream_key(&self, room_id: &str, reset: bool) -> Result<crate::live::StreamKey> {
+        crate::live::stream_key(&self.client, room_id, reset).await
+    }
+
+    /// Takes our stream key for `room_id`'s call away.
+    pub async fn remove_stream_key(&self, room_id: &str) -> Result<()> {
+        crate::live::remove_stream_key(&self.client, room_id).await
+    }
+
     /// Brings a closed DM back to the list; cheap when it isn't closed.
     pub async fn reopen_dm(&self, room_id: &str) -> Result<()> {
         if !self.servers.borrow().closed_direct_messages.iter().any(|dm| dm.room_id == room_id) {

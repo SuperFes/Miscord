@@ -73,9 +73,9 @@ fn failed(what: &str) -> impl Fn(matrix_sdk::reqwest::Error) -> Error + '_ {
     move |e| Error::Timeline(format!("{what}: {e}"))
 }
 
-/// The JWT service of the homeserver's LiveKit focus: from its newer
-/// transports endpoint, else its well-known.
-pub async fn livekit_service_url(client: &Client) -> Result<String> {
+/// The first thing `find` finds in the homeserver's client well-known: the
+/// one at the user's server name, else at the homeserver's address.
+pub(crate) async fn from_well_known(client: &Client, find: impl Fn(&Value) -> Option<String>) -> Option<String> {
     let http = matrix_sdk::reqwest::Client::new();
     let homeserver = client.homeserver();
     let base = homeserver.as_str().trim_end_matches('/');
@@ -92,20 +92,24 @@ pub async fn livekit_service_url(client: &Client) -> Result<String> {
         let Ok(json) = serde_json::from_slice::<Value>(&bytes) else {
             continue;
         };
-        let foci = json
-            .get("org.matrix.msc4143.rtc_foci")
-            .or_else(|| json.get("m.rtc_foci"));
-        let found = foci.and_then(Value::as_array).into_iter().flatten().find_map(|f| {
-            let livekit = matches!(f["type"].as_str(), Some("livekit" | "m.livekit"));
-            livekit.then(|| f["livekit_service_url"].as_str()).flatten()
-        });
-        if let Some(found) = found {
-            return Ok(found.trim_end_matches('/').to_owned());
+        if let Some(found) = find(&json) {
+            return Some(found);
         }
     }
-    Err(Error::Timeline(
-        "this homeserver has no LiveKit server for calls".into(),
-    ))
+    None
+}
+
+/// The JWT service of the homeserver's LiveKit focus, from its well-known.
+pub async fn livekit_service_url(client: &Client) -> Result<String> {
+    let found = from_well_known(client, |json| {
+        let foci = json.get("org.matrix.msc4143.rtc_foci").or_else(|| json.get("m.rtc_foci"));
+        foci.and_then(Value::as_array).into_iter().flatten().find_map(|f| {
+            let livekit = matches!(f["type"].as_str(), Some("livekit" | "m.livekit"));
+            livekit.then(|| f["livekit_service_url"].as_str()).flatten().map(|u| u.trim_end_matches('/').to_owned())
+        })
+    })
+    .await;
+    found.ok_or_else(|| Error::Timeline("this homeserver has no LiveKit server for calls".into()))
 }
 
 /// A LiveKit address and token for the call in `room_id`, from the JWT
@@ -157,6 +161,27 @@ pub fn is_listener(identity: &str) -> bool {
     identity.ends_with(LISTENING)
 }
 
+/// After a user's ID in the participant of a stream from OBS (going live,
+/// through the server's ingress): their screen, not someone more in the call.
+pub const STREAM: &str = ":obs";
+
+/// A stream from OBS: see [`STREAM`].
+pub fn is_stream(identity: &str) -> bool {
+    identity.starts_with('@') && identity.ends_with(STREAM)
+}
+
+/// What a track is: as it's published, but a stream's camera and microphone
+/// (as LiveKit's WHIP labels everything it takes) are its streamer's screen
+/// and its sound.
+pub fn source_of(identity: &str, source: livekit::prelude::TrackSource) -> livekit::prelude::TrackSource {
+    use livekit::prelude::TrackSource;
+    match source {
+        TrackSource::Camera if is_stream(identity) => TrackSource::Screenshare,
+        TrackSource::Microphone if is_stream(identity) => TrackSource::ScreenshareAudio,
+        source => source,
+    }
+}
+
 /// The chime for `identity` connecting to the call or leaving it: none for
 /// a Miscord listening for who speaks, as any does with the call's channel
 /// on screen, since nobody joined.
@@ -202,7 +227,7 @@ impl Listener {
                         let mut users: Vec<String> = watching
                             .remote_participants()
                             .values()
-                            .filter(|p| p.is_speaking() && !is_listener(&p.identity().0))
+                            .filter(|p| p.is_speaking() && !is_listener(&p.identity().0) && !is_stream(&p.identity().0))
                             .map(|p| crate::audio::user_of(&p.identity().0).to_owned())
                             .collect();
                         users.sort();
@@ -1119,6 +1144,12 @@ impl Call {
         }
     }
 
+    /// Whether the call's media is end-to-end encrypted, as in an encrypted
+    /// room.
+    pub fn encrypts(&self) -> bool {
+        self.keys.is_some()
+    }
+
     /// Everyone else connected, by participant.
     pub fn participants(&self) -> Vec<Participant> {
         use livekit::prelude::TrackKind;
@@ -1126,7 +1157,7 @@ impl Call {
             .livekit
             .remote_participants()
             .values()
-            .filter(|p| !is_listener(&p.identity().0))
+            .filter(|p| !is_listener(&p.identity().0) && !is_stream(&p.identity().0))
             .map(|p| Participant {
                 identity: p.identity().0,
                 speaking: p.is_speaking(),
@@ -1568,7 +1599,8 @@ impl CallAudio {
         for participant in call.livekit.remote_participants().values() {
             for publication in participant.track_publications().values() {
                 if let Some(RemoteTrack::Audio(track)) = publication.track() {
-                    let who = queue_of(&participant.identity().0, publication.source());
+                    let identity = participant.identity().0;
+                    let who = queue_of(&identity, source_of(&identity, publication.source()));
                     tasks.push(listen(track, who, mixer.clone()));
                 }
             }
@@ -1582,7 +1614,8 @@ impl CallAudio {
                         publication,
                         participant,
                     }) => {
-                        let who = queue_of(&participant.identity().0, publication.source());
+                        let identity = participant.identity().0;
+                        let who = queue_of(&identity, source_of(&identity, publication.source()));
                         listening.push(listen(track, who, incoming.clone()));
                     }
                     Ok(RoomEvent::ParticipantConnected(p)) => {
@@ -1692,6 +1725,19 @@ impl MicTest {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_stream_from_obs_is_its_streamers_screen() {
+        use livekit::prelude::TrackSource;
+        let obs = "@mira:example.org:obs";
+        assert!(is_stream(obs));
+        assert!(!is_stream("@mira:example.org:DEVICE"));
+        assert!(!is_stream("ingress:obs"), "not a user's");
+        assert_eq!(source_of(obs, TrackSource::Camera), TrackSource::Screenshare);
+        assert_eq!(source_of(obs, TrackSource::Microphone), TrackSource::ScreenshareAudio);
+        assert_eq!(source_of("@mira:example.org:DEVICE", TrackSource::Camera), TrackSource::Camera);
+        assert_eq!(crate::audio::user_of(&crate::audio::screen_queue(obs)), "@mira:example.org");
+    }
 
     #[tokio::test]
     async fn a_stopped_ring_stays_stopped_but_a_new_call_rings() {

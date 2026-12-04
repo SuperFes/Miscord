@@ -253,6 +253,13 @@ pub struct RoomSummary {
     pub pinned: bool,
 }
 
+/// Where OBS sends a stream (WHIP), and the key it sends as its bearer token.
+#[derive(Debug, Clone)]
+pub struct StreamKey {
+    pub url: String,
+    pub key: String,
+}
+
 /// A room, DM or server someone invited us to.
 #[derive(Debug, Clone)]
 pub struct Invite {

@@ -149,6 +149,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Whether the server lets us set pronouns, bio, banner and status.
   Future<bool> canEditProfileExtras();
 
+  /// Whether the server takes streams from OBS into calls (going live).
+  Future<bool> canGoLive();
+
   /// Whether we may notify everyone in a room with `@room`.
   Future<bool> canMentionRoom({required String roomId});
 
@@ -495,6 +498,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Stop pushes to `pushkey`.
   Future<void> removePusher({required String pushkey});
+
+  /// Take our stream key for a room's call away.
+  Future<void> removeStreamKey({required String roomId});
 
   Future<void> renameDevice({required String deviceId, required String name});
 
@@ -869,6 +875,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Where a player can stream an unencrypted attachment from, so a big
   /// video starts at once; none for encrypted ones.
   Future<StreamSource?> streamAttachment({required String sourceJson});
+
+  /// Our stream key for going live in a room's call: the same each time
+  /// until `reset`, which makes a new one and stops the old one working.
+  Future<StreamKey> streamKey({required String roomId, required bool reset});
 
   /// Whether we follow the thread from `root`: every reply in it notifies,
   /// even where the channel only notifies for mentions.
