@@ -27,18 +27,20 @@ done
 
 # Settings added to .env.example since this .env was made, at their defaults.
 for var in BOX_SUBNET SMTP_HOST SMTP_PORT SMTP_MODE SMTP_USER SMTP_PASSWORD SMTP_FROM \
-    DRAUPNIR_MANAGER DRAUPNIR_IMAGE; do
+    DRAUPNIR_MANAGER DRAUPNIR_IMAGE HOOKSHOT HOOKSHOT_IMAGE; do
     grep -q "^$var=" .env || grep "^$var=" .env.example >>.env
 done
 set -a
 . ./.env
 set +a
 case "$SMTP_MODE" in tls | starttls | plain) ;; *) echo "SMTP_MODE must be tls, starttls or plain" >&2; exit 1 ;; esac
+case "$HOOKSHOT" in true | false) ;; *) echo "HOOKSHOT must be true or false" >&2; exit 1 ;; esac
 case "$DRAUPNIR_MANAGER" in "" | "@"*":$MISCORD_DOMAIN") ;; *) echo "DRAUPNIR_MANAGER must be a Matrix ID on this server, @you:$MISCORD_DOMAIN" >&2; exit 1 ;; esac
 
 # The bots that are on, as compose profiles.
 PROFILES=
 [ -z "$DRAUPNIR_MANAGER" ] || PROFILES=draupnir
+[ "$HOOKSHOT" = false ] || PROFILES=${PROFILES:+$PROFILES,}hookshot
 if grep -q '^COMPOSE_PROFILES=' .env; then
     sed -i "s/^COMPOSE_PROFILES=.*/COMPOSE_PROFILES=$PROFILES/" .env
 else
@@ -46,7 +48,7 @@ else
 fi
 
 umask 077
-mkdir -p data/synapse/media_store data/mas data/livekit data/ntfy/cache data/caddy data/draupnir/config
+mkdir -p data/synapse/media_store data/mas data/livekit data/ntfy/cache data/caddy data/draupnir/config data/hookshot
 
 random() { head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
 
@@ -60,22 +62,25 @@ SYNAPSE_MACAROON=$(random)
 SYNAPSE_FORM_SECRET=$(random)
 LK_JWT_AS_TOKEN=$(random)
 LK_JWT_HS_TOKEN=$(random)
+HOOKSHOT_AS_TOKEN=$(random)
+HOOKSHOT_HS_TOKEN=$(random)
 LIVEKIT_KEY=miscord
 LIVEKIT_SECRET=$(random)
 EOF
 fi
 . ./data/secrets.env
-if [ -z "${LK_JWT_AS_TOKEN:-}" ]; then
-    printf 'LK_JWT_AS_TOKEN=%s\nLK_JWT_HS_TOKEN=%s\n' "$(random)" "$(random)" >>data/secrets.env
-    . ./data/secrets.env
-fi
+# Secrets added since this secrets.env was made.
+for var in LK_JWT_AS_TOKEN LK_JWT_HS_TOKEN HOOKSHOT_AS_TOKEN HOOKSHOT_HS_TOKEN; do
+    grep -q "^$var=" data/secrets.env || printf '%s=%s\n' $var "$(random)" >>data/secrets.env
+done
+. ./data/secrets.env
 
 if [ ! -f data/synapse/signing.key ]; then
-    docker run --rm --entrypoint generate_signing_key "$SYNAPSE_IMAGE" >data/synapse/signing.key
+    docker run --rm -q --entrypoint generate_signing_key "$SYNAPSE_IMAGE" >data/synapse/signing.key
 fi
 # MAS's signing keys and encryption secret, from its own generator.
 if [ ! -f data/mas/secrets.yaml ]; then
-    docker run --rm "$MAS_IMAGE" config generate 2>/dev/null |
+    docker run --rm -q "$MAS_IMAGE" config generate 2>/dev/null |
         awk '/^secrets:/ {on = 1} /^[a-z_]+:/ && !/^secrets:/ {on = 0} on' >data/mas/secrets.yaml
     grep -q '^  keys:' data/mas/secrets.yaml || { echo "couldn't make MAS's keys" >&2; rm data/mas/secrets.yaml; exit 1; }
 fi
@@ -141,7 +146,7 @@ user_directory: {enabled: true, search_all_users: true}
 # application service: Synapse vouches for room membership to it (MSC4502),
 # passes it /rtc/livekit requests (MSC4512), and lets it send the leave
 # a dropped participant scheduled.
-app_service_config_files: [/data/lk-jwt.yaml]
+app_service_config_files: [/data/lk-jwt.yaml$([ "$HOOKSHOT" = false ] || echo ', /data/hookshot.yaml')]
 matrix_rtc:
   transports: [{type: livekit, livekit_service_url: "$JWT"}]
 max_event_delay_duration: 24h
@@ -307,6 +312,14 @@ web-root: disable
 EOF
 
 # Caddy: certificates, discovery (.well-known) and routing.
+HOOKSHOT_ROUTE=
+if [ "$HOOKSHOT" = true ]; then
+    HOOKSHOT_ROUTE='
+	# Webhooks for hookshot, which takes them at /webhook.
+	handle_path /hookshot/* {
+		reverse_proxy hookshot:9000
+	}'
+fi
 CLIENT_WELL_KNOWN=$(printf '{"m.homeserver":{"base_url":"%s"},"org.matrix.msc2965.authentication":{"issuer":"%s/","account":"%s/account/"},"org.matrix.msc4143.rtc_foci":[{"type":"livekit","livekit_service_url":"%s"}]}' \
     "$HOMESERVER" "$AUTH" "$AUTH" "$JWT")
 {
@@ -345,7 +358,7 @@ matrix.$D {
 	}
 	handle /_synapse/client/* {
 		reverse_proxy synapse:8008
-	}
+	}$HOOKSHOT_ROUTE
 	handle {
 		respond 404
 	}
@@ -372,6 +385,75 @@ push.$D {
 }
 EOF
 } >data/caddy/Caddyfile
+
+# hookshot: webhooks (at https://matrix.$D/hookshot/webhook/...) and feeds,
+# for this server's users to set up in rooms where they may, no encryption
+# (that needs Redis): it posts in unencrypted rooms only.
+if [ "$HOOKSHOT" = true ]; then
+    if [ ! -f data/hookshot/passkey.pem ]; then
+        # Encrypts the tokens people log in to other services with.
+        docker run --rm -q --entrypoint node "$HOOKSHOT_IMAGE" -e \
+            "process.stdout.write(require('crypto').generateKeyPairSync('rsa',{modulusLength:4096}).privateKey.export({type:'pkcs8',format:'pem'}))" \
+            >data/hookshot/passkey.pem
+        grep -q 'PRIVATE KEY' data/hookshot/passkey.pem || { echo "couldn't make hookshot's key" >&2; rm data/hookshot/passkey.pem; exit 1; }
+    fi
+    cat >data/synapse/hookshot.yaml <<EOF
+id: hookshot
+as_token: "$HOOKSHOT_AS_TOKEN"
+hs_token: "$HOOKSHOT_HS_TOKEN"
+url: http://hookshot:9993
+sender_localpart: hookshot
+rate_limited: false
+receive_ephemeral: true
+namespaces:
+  rooms: []
+  aliases: []
+  users:
+    - {regex: '@_webhooks_.*:$(printf '%s' "$D" | sed 's/\./\\./g')', exclusive: true}
+EOF
+    cp data/synapse/hookshot.yaml data/hookshot/registration.yml
+    cat >data/hookshot/config.yml <<EOF
+bridge:
+  domain: "$D"
+  url: http://synapse:8008
+  mediaUrl: "$HOMESERVER"
+  port: 9993
+  bindAddress: 0.0.0.0
+passFile: /data/passkey.pem
+logging:
+  level: info
+  colorize: false
+listeners:
+  - port: 9000
+    bindAddress: 0.0.0.0
+    resources: [webhooks]
+bot:
+  displayname: Hookshot
+permissions:
+  # This server's users may add webhooks and feeds to rooms they moderate.
+  - actor: "$D"
+    services:
+      - service: "*"
+        level: manageConnections
+generic:
+  enabled: true
+  outbound: false
+  urlPrefix: "$HOMESERVER/hookshot/webhook/"
+  userIdPrefix: _webhooks_
+  allowJsTransformationFunctions: false
+  waitForComplete: false
+  enableHttpGet: false
+  includeHookBody: true
+  payloadSizeLimit: 1mb
+feeds:
+  enabled: true
+  pollIntervalSeconds: 600
+  pollTimeoutSeconds: 30
+  pollConcurrency: 4
+EOF
+else
+    rm -f data/synapse/hookshot.yaml
+fi
 
 # Draupnir: its config, and the first time, its account and access token.
 # Making the account takes MAS and Synapse running, so they're started here.
@@ -429,6 +511,13 @@ EOF
         echo "Draupnir has invited $DRAUPNIR_MANAGER to its management room."
     fi
 fi
+
+# Bots turned off: compose leaves a service whose profile is off running, so
+# they're stopped here (their data stays, for turning them on again).
+for bot in draupnir hookshot; do
+    case ",$PROFILES," in *",$bot,"*) continue ;; esac
+    [ -z "$(docker compose ps -q "$bot" 2>/dev/null)" ] || docker compose rm -sf "$bot" >/dev/null 2>&1
+done
 
 # The services read their config when they start, and compose restarts them
 # only for changes of its own (images, ports), not for these files.

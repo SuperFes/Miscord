@@ -1164,7 +1164,12 @@ config in room state), which a Miscord homeserver would ship.
     - [ ] Draupnir's Synapse module (synapse-http-antispam: blocks invites
           and messages from banned users before they land), which needs a
           Synapse image of our own
-    - [ ] Bots: hookshot, maubot
+    - [x] hookshot, optional (`HOOKSHOT=true`): webhooks under the
+          homeserver's own name and RSS/Atom feeds, for this server's users.
+          Tested: a webhook POSTed to through Caddy, a feed, connections
+          kept over a restart, turned off and on
+    - [ ] hookshot in encrypted rooms (Redis), and GitHub/GitLab
+    - [ ] maubot
     - [ ] Going live: Redis, LiveKit Ingress and Egress
     - [ ] mautrix-discord in bot mode (a Discord server's admin adds it);
           puppeting your own account off, as Discord bans self-bots

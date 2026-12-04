@@ -83,6 +83,16 @@ services:
     depends_on:
       synapse: {condition: service_healthy}
 
+  hookshot:
+    image: ${HOOKSHOT_IMAGE}
+    profiles: [hookshot]
+    restart: unless-stopped
+    user: ${MISCORD_UID}:${MISCORD_GID}
+    volumes:
+      - ./data/hookshot:/data
+    depends_on:
+      synapse: {condition: service_healthy}
+
   caddy:
     image: ${CADDY_IMAGE}
     restart: unless-stopped

@@ -10,8 +10,9 @@ A Matrix homeserver with everything Miscord uses, in one Docker Compose stack:
 | ntfy | UnifiedPush: notifications and ringing on Android, without Google |
 | Caddy | certificates, discovery (`.well-known`) and routing |
 | Draupnir (optional) | moderation: bans, redactions and ban lists across rooms |
+| hookshot (optional) | webhooks and RSS/Atom feeds posted into rooms |
 
-Still to come: more bots (hookshot, maubot, Draupnir's Synapse module),
+Still to come: more bots (maubot, Draupnir's Synapse module),
 going live (LiveKit Ingress/Egress), the Discord bridge, and TURN over TLS for
 the strictest networks.
 
@@ -61,6 +62,25 @@ admin) rights, then `!draupnir rooms add <room>`. Bans go on a ban list:
 `!draupnir ban @someone:example.org bans spam` bans them from every room
 Draupnir looks after. Anyone in the management room can command it, so keep
 it to people you trust.
+
+## Webhooks and feeds (hookshot)
+
+Set `HOOKSHOT=true` in `.env`, run `./setup.sh`, then
+`docker compose up -d --force-recreate`. In a room, invite `@hookshot`, give
+it moderator rights, then:
+
+- `!hookshot webhook builds` makes a webhook; hookshot sends you its secret
+  URL privately. Anything POSTed to it (`{"text": "..."}`, or any JSON) is
+  posted in the room.
+- `!hookshot feed https://example.org/feed.xml Name` posts the feed's new
+  entries, checked every ten minutes.
+
+It posts only in unencrypted rooms (encryption needs Redis, still to come).
+Anyone with an account here can add webhooks and feeds to rooms where they
+can give hookshot moderator rights.
+
+Turning a bot off (`HOOKSHOT=false`, or an empty `DRAUPNIR_MANAGER`) and
+running `./setup.sh` stops it; its data stays for turning it on again.
 
 ## Running it
 
