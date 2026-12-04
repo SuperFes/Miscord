@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../clock.dart';
 import '../upload_settings.dart';
 import '../rust/api/timeline.dart';
 import '../rust/api/timeline_types.dart';
@@ -64,6 +65,12 @@ bool continuesGroup(TimelineEntry? previous, TimelineEntry current) {
 /// We stop counting as typing after this long without a keystroke.
 const typingIdle = Duration(seconds: 5);
 
+/// Someone shown as typing is let go after this long, unless they stop
+/// and start again: a client that never says it stopped (or a "stopped"
+/// that never arrives) would leave them typing for good. Servers don't
+/// pass on a notice that only renews, so this is from when they started.
+const typingShownFor = Duration(seconds: 20);
+
 /// How often typing is reported while it continues. The SDK only sends a
 /// renewal every 3 seconds; this just keeps calls off every keystroke.
 const typingRenew = Duration(seconds: 1);
@@ -93,10 +100,7 @@ class TimelineController extends ChangeNotifier {
       applyDiffs(entries, diffs);
       notifyListeners();
     });
-    _typingSub = timeline.watchTyping().listen((users) {
-      typing = users;
-      notifyListeners();
-    });
+    _typingSub = timeline.watchTyping().listen(_typed);
     _checkPreviews();
     privacyVersion.addListener(_checkPreviews);
   }
@@ -131,6 +135,36 @@ class TimelineController extends ChangeNotifier {
 
   /// Who else is typing, as user IDs.
   List<String> typing = const [];
+
+  /// When each user the server says is typing started.
+  final Map<String, DateTime> _typingSince = {};
+  Timer? _typingExpiry;
+
+  void _typed(List<String> users) {
+    final now = clock();
+    _typingSince.removeWhere((id, _) => !users.contains(id));
+    for (final id in users) {
+      _typingSince.putIfAbsent(id, () => now);
+    }
+    _showTyping();
+  }
+
+  /// Shows who's typing, leaving out those started too long ago, and
+  /// looks again when the next of them is due to go.
+  void _showTyping() {
+    if (_disposed) return;
+    final now = clock();
+    final shown = [
+      for (final MapEntry(key: id, value: since) in _typingSince.entries)
+        if (now.difference(since) < typingShownFor) id,
+    ];
+    _typingExpiry?.cancel();
+    final due = [for (final id in shown) _typingSince[id]!.add(typingShownFor).difference(now)];
+    if (due.isNotEmpty) _typingExpiry = Timer(due.reduce((a, b) => a < b ? a : b), _showTyping);
+    if (listEquals(shown, typing)) return;
+    typing = shown;
+    notifyListeners();
+  }
 
   bool _composing = false;
   Timer? _composingIdle;
@@ -349,6 +383,7 @@ class TimelineController extends ChangeNotifier {
     composing(false);
     _composingIdle?.cancel();
     _composingRenew?.cancel();
+    _typingExpiry?.cancel();
     _sub.cancel();
     _typingSub.cancel();
     timeline.dispose();

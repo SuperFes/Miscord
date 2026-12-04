@@ -1,6 +1,10 @@
 import 'package:fake_async/fake_async.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'dart:async';
+
+import 'package:miscord/src/clock.dart';
 import 'package:miscord/src/rust/api/timeline.dart';
 import 'package:miscord/src/rust/api/timeline_types.dart';
 import 'package:miscord/src/theme.dart';
@@ -11,12 +15,13 @@ import 'package:miscord/src/timeline/typing.dart';
 /// Records the typing notices the controller asks for.
 class _Recorder implements RoomTimeline {
   final sent = <bool>[];
+  final typers = StreamController<List<String>>();
 
   @override
   Stream<List<TimelineDiff>> watch() => const Stream.empty();
 
   @override
-  Stream<List<String>> watchTyping() => const Stream.empty();
+  Stream<List<String>> watchTyping() => typers.stream;
 
   @override
   Future<void> setTyping({required bool typing}) async => sent.add(typing);
@@ -57,6 +62,34 @@ void main() {
       controller.composing(true);
       controller.dispose();
       expect(timeline.sent.last, false, reason: 'leaving the room stops typing');
+    });
+  });
+
+  test('someone typing is let go after 20 seconds, unless they start again', () {
+    fakeAsync((time) {
+      clock = time.getClock(DateTime(2026, 12, 4)).now;
+      addTearDown(() => clock = DateTime.now);
+      final timeline = _Recorder();
+      final controller = TimelineController(timeline);
+
+      timeline.typers.add(['@mira:example.org']);
+      time.elapse(const Duration(seconds: 10));
+      timeline.typers.add(['@mira:example.org', '@theo:example.org']);
+      time.flushMicrotasks();
+      expect(controller.typing, ['@mira:example.org', '@theo:example.org']);
+
+      time.elapse(const Duration(seconds: 10));
+      expect(controller.typing, ['@theo:example.org'], reason: 'Mira never said she stopped');
+
+      // Theo stops and starts again: shown afresh.
+      time.elapse(const Duration(seconds: 5));
+      timeline.typers.add(const []);
+      timeline.typers.add(['@theo:example.org']);
+      time.elapse(const Duration(seconds: 15));
+      expect(controller.typing, ['@theo:example.org']);
+      time.elapse(const Duration(seconds: 5));
+      expect(controller.typing, isEmpty);
+      controller.dispose();
     });
   });
 
