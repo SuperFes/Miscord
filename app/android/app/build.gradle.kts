@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "app.miscord.miscord"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications 23 compiles against 37, above Flutter's default.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

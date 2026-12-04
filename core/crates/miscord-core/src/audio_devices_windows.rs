@@ -42,9 +42,10 @@ fn failed(what: &str) -> Error {
     Error::Media(format!("audio: {what}"))
 }
 
-#[allow(deprecated)]
+/// A device's name, which is also its ID here, so the device picked before
+/// cpal had IDs of its own stays picked.
 fn name_of(device: &CpalDevice) -> Option<String> {
-    device.name().ok()
+    device.description().ok().map(|d| d.name().to_owned())
 }
 
 /// Asks Windows what there is.
@@ -163,7 +164,7 @@ pub fn record(device: Option<&str>, mut on_frame: impl FnMut(&[i16; FRAME]) + Se
     let thread = std::thread::Builder::new().name("miscord-mic".into()).spawn(move || {
         let (frames, received) = mpsc::channel::<[i16; FRAME]>();
         let channels = usize::from(config.channels.max(1));
-        let mut resampler = Resampler::new(config.sample_rate.0, RATE);
+        let mut resampler = Resampler::new(config.sample_rate, RATE);
         let mut pending: Vec<f32> = Vec::with_capacity(FRAME * 2);
         // Each callback's samples, mixed to mono, at 48 kHz, in whole frames.
         let mut take = move |mono: &mut dyn Iterator<Item = f32>| {
@@ -217,7 +218,7 @@ fn input_stream<S: SizedSample + Into<Float>>(
 ) -> Result<cpal::Stream> {
     device
         .build_input_stream(
-            config,
+            *config,
             move |data: &[S], _| {
                 let mut mono = data
                     .chunks(channels)
@@ -257,7 +258,7 @@ pub fn play(device: Option<&str>, mut next_frame: impl FnMut() -> [i16; FRAME] +
         .name("miscord-speaker".into())
         .spawn(move || {
             let channels = usize::from(config.channels.max(1));
-            let rate = config.sample_rate.0;
+            let rate = config.sample_rate;
             // Mono samples at the device's rate, waiting to be played.
             let queue = Arc::new(Mutex::new(VecDeque::<f32>::new()));
             let stream = match format {
@@ -309,7 +310,7 @@ fn output_stream<S: SizedSample + Send + 'static>(
 ) -> Result<cpal::Stream> {
     device
         .build_output_stream(
-            config,
+            *config,
             move |data: &mut [S], _| {
                 let mut queue = queue.lock().unwrap();
                 for frame in data.chunks_mut(channels) {

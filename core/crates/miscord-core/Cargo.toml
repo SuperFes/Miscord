@@ -19,7 +19,7 @@ tokio = { workspace = true, features = ["process", "io-util"] }
 tracing.workspace = true
 mime = "0.3"
 mime_guess = "2"
-imagesize = "0.14"
+imagesize = "0.15"
 # Thumbnails, blurhashes and smaller copies of pictures before they're sent.
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
 blurhash = "0.2"
@@ -31,7 +31,7 @@ nnnoiseless = "0.5"
 rustls = { version = "0.23", default-features = false, features = ["ring"] }
 getrandom = "0.3"
 # The code a new device shows for signing in from one already signed in.
-qrcode = { version = "0.14", default-features = false }
+qrcode = { version = "0.15", default-features = false }
 jiff = "1"
 # Spelling against the Hunspell dictionaries that are installed.
 spellbook = "0.4"
@@ -49,7 +49,7 @@ zune-jpeg = "0.5"
 
 # Microphones and speakers on Windows: WASAPI, through cpal.
 [target.'cfg(windows)'.dependencies]
-cpal = "0.16"
+cpal = "0.18"
 # Cameras: Media Foundation.
 windows = { version = "0.62", features = [
     "Win32_Foundation",

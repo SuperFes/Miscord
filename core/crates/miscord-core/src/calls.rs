@@ -909,6 +909,9 @@ fn tls() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
         // Someone else already chose: theirs is fine.
+        // ring, though rustls deprecates it now for lacking post-quantum key
+        // exchange: aws-lc-rs, its choice, isn't built for every platform yet.
+        #[allow(deprecated)]
         let _ = rustls::crypto::ring::default_provider().install_default();
     });
 }
