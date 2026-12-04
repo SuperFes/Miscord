@@ -10,9 +10,9 @@ A Matrix homeserver with everything Miscord uses, in one Docker Compose stack:
 | ntfy | UnifiedPush: notifications and ringing on Android, without Google |
 | Caddy | certificates, discovery (`.well-known`) and routing |
 
-Still to come: email (sign-up confirmation, password resets), bots (hookshot,
-Draupnir, maubot), going live (LiveKit Ingress/Egress), the Discord bridge,
-and TURN over TLS for the strictest networks.
+Still to come: bots (hookshot, Draupnir, maubot), going live (LiveKit
+Ingress/Egress), the Discord bridge, and TURN over TLS for the strictest
+networks.
 
 ## What it needs
 
@@ -40,10 +40,20 @@ With `REGISTRATION=token` (the default), others need a registration token to
 sign up: `./manage.sh issue-user-registration-token` makes a one-use token, and
 `--usage-limit 20 --expires-in 604800` makes one for 20 people over a week.
 
+## Email
+
+Optional. Without it, signing up doesn't ask for an address, and an admin
+resets forgotten passwords (`./manage.sh set-password you`). With
+`SMTP_HOST` and the rest of the `SMTP_` settings in `.env`, signing up
+confirms an address and people reset their own passwords by email. Any mail
+provider's SMTP relay works; many want `SMTP_FROM` to be an address of
+theirs, or a domain you've verified with them.
+
 ## Running it
 
 - **Changing settings:** edit `.env`, run `./setup.sh` again, then
-  `docker compose up -d`.
+  `docker compose up -d --force-recreate` (the services read their
+  configuration only when they start).
 - **Updating:** change the image versions in `.env`, then `docker compose pull`
   and `docker compose up -d`.
 - **Backups:** `data/` holds the configuration, secrets, signing keys and

@@ -1,7 +1,8 @@
 #!/bin/sh
 # Writes the box's configuration under data/ from .env: secrets and keys the
 # first time (kept after), and every service's config each run, so changing
-# .env and running this again (then `docker compose up -d`) applies it.
+# .env and running this again (then `docker compose up -d --force-recreate`)
+# applies it.
 set -eu
 cd "$(dirname "$0")"
 
@@ -24,9 +25,14 @@ for var in MISCORD_UID MISCORD_GID; do
     fi
 done
 
-# Settings added to .env.example since this .env was made.
-grep -q '^BOX_SUBNET=' .env || printf '\nBOX_SUBNET=172.30.77.0/24\n' >>.env
-BOX_SUBNET=$(sed -n 's/^BOX_SUBNET=//p' .env)
+# Settings added to .env.example since this .env was made, at their defaults.
+for var in BOX_SUBNET SMTP_HOST SMTP_PORT SMTP_MODE SMTP_USER SMTP_PASSWORD SMTP_FROM; do
+    grep -q "^$var=" .env || grep "^$var=" .env.example >>.env
+done
+set -a
+. ./.env
+set +a
+case "$SMTP_MODE" in tls | starttls | plain) ;; *) echo "SMTP_MODE must be tls, starttls or plain" >&2; exit 1 ;; esac
 
 umask 077
 mkdir -p data/synapse/media_store data/mas data/livekit data/ntfy/cache data/caddy
@@ -167,6 +173,9 @@ disable_existing_loggers: false
 EOF
 
 # MAS.
+FROM=${SMTP_FROM:-noreply@$D}
+# The SMTP password in a file of its own, out of the config.
+printf '%s' "$SMTP_PASSWORD" >data/mas/smtp-password
 case "$REGISTRATION" in
 token) REGISTER=true TOKEN=true ;;
 open) REGISTER=true TOKEN=false ;;
@@ -195,16 +204,41 @@ matrix:
 passwords:
   enabled: true
   minimum_complexity: 3
-# No email yet: registering doesn't ask for one, and there's no recovery by
-# email (an admin resets passwords with ./manage.sh).
+EOF
+    if [ -n "$SMTP_HOST" ]; then
+        # Signing up confirms an address, and forgotten passwords are reset
+        # by email.
+        cat <<EOF
 email:
-  from: '"Miscord" <noreply@$D>'
-  reply_to: '"Miscord" <noreply@$D>'
+  from: '"Miscord" <$FROM>'
+  reply_to: '"Miscord" <$FROM>'
+  transport: smtp
+  mode: $SMTP_MODE
+  hostname: "$SMTP_HOST"
+  port: $SMTP_PORT
+EOF
+        if [ -n "$SMTP_USER" ]; then
+            printf '  username: "%s"\n  password_file: /config/smtp-password\n' "$SMTP_USER"
+        fi
+        EMAIL=true
+    else
+        # No email: signing up doesn't ask for an address, and an admin
+        # resets passwords (./manage.sh set-password).
+        cat <<EOF
+email:
+  from: '"Miscord" <$FROM>'
+  reply_to: '"Miscord" <$FROM>'
   transport: blackhole
+EOF
+        EMAIL=false
+    fi
+    cat <<EOF
 account:
   password_registration_enabled: $REGISTER
   password_registration_token_required: $TOKEN
-  password_registration_email_required: false
+  password_registration_email_required: $EMAIL
+  password_recovery_enabled: $EMAIL
+  email_change_allowed: $EMAIL
 EOF
     cat data/mas/secrets.yaml
 } >data/mas/config.yaml
@@ -328,4 +362,10 @@ push.$D {
 EOF
 } >data/caddy/Caddyfile
 
-echo "Configuration written to data/. Next: docker compose up -d"
+# The services read their config when they start, and compose restarts them
+# only for changes of its own (images, ports), not for these files.
+if [ -n "$(docker compose ps -q 2>/dev/null)" ]; then
+    echo "Configuration written to data/. Next, to apply it: docker compose up -d --force-recreate"
+else
+    echo "Configuration written to data/. Next: docker compose up -d"
+fi

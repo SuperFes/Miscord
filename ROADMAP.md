@@ -1155,7 +1155,9 @@ config in room state), which a Miscord homeserver would ship.
         accounts and registration tokens. Tested on one machine
     - [ ] On a real host and domain, with Miscord on a phone (calls,
           ringing, push)
-    - [ ] Email through SMTP: sign-up confirmation, password resets
+    - [x] Email through SMTP, optional: with it, signing up confirms an
+          address and forgotten passwords are reset by email. Tested
+          against a local mail server, with and without a login
     - [ ] Bots: hookshot, Draupnir (with its Synapse module), maubot
     - [ ] Going live: Redis, LiveKit Ingress and Egress
     - [ ] mautrix-discord in bot mode (a Discord server's admin adds it);
