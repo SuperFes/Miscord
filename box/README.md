@@ -11,8 +11,9 @@ A Matrix homeserver with everything Miscord uses, in one Docker Compose stack:
 | Caddy | certificates, discovery (`.well-known`) and routing |
 | Draupnir (optional) | moderation: bans, redactions and ban lists across rooms |
 | hookshot (optional) | webhooks and RSS/Atom feeds posted into rooms |
+| maubot (optional) | bots made of plugins: reminders, polls, dice, karma, and so on |
 
-Still to come: more bots (maubot, Draupnir's Synapse module),
+Still to come: Draupnir's Synapse module,
 going live (LiveKit Ingress/Egress), the Discord bridge, and TURN over TLS for
 the strictest networks.
 
@@ -79,7 +80,27 @@ It posts only in unencrypted rooms (encryption needs Redis, still to come).
 Anyone with an account here can add webhooks and feeds to rooms where they
 can give hookshot moderator rights.
 
-Turning a bot off (`HOOKSHOT=false`, or an empty `DRAUPNIR_MANAGER`) and
+## Bots by plugin (maubot)
+
+Set `MAUBOT=true` in `.env`, run `./setup.sh`, then
+`docker compose up -d --force-recreate`. maubot's page is at
+`https://matrix.<your domain>/_matrix/maubot`: sign in as `admin` with
+`MAUBOT_PASSWORD` from `data/secrets.env`. A bot takes three steps:
+
+1. **An account:** `./manage.sh bot remindbot "Reminders"` makes it and prints
+   its user ID, access token and device ID.
+2. **A client:** on maubot's page, under Clients, add one with those three
+   and the homeserver `http://synapse:8008`. With the device ID, the bot works
+   in encrypted rooms too.
+3. **A plugin and an instance:** download a plugin's `.mbp` (they're listed
+   at [plugins.mau.bot](https://plugins.mau.bot)), upload it under Plugins,
+   then under Instances make one of it with your bot as its client.
+
+Then invite the bot to a room. Running `./manage.sh bot` again for the same
+bot ends its earlier sessions and prints a new token, to paste into its
+client.
+
+Turning a bot off (`HOOKSHOT=false`, `MAUBOT=false`, or an empty `DRAUPNIR_MANAGER`) and
 running `./setup.sh` stops it; its data stays for turning it on again.
 
 ## Running it
@@ -95,7 +116,8 @@ running `./setup.sh` stops it; its data stays for turning it on again.
   `data/synapse/signing.key` or `data/mas/secrets.yaml` signs everyone out and
   confuses other servers, so keep them with the backups.
 - **Admin commands:** `./manage.sh --help` lists them all (passwords, locking
-  accounts, admin rights).
+  accounts, admin rights). `./manage.sh bot NAME` makes an account for a bot
+  of your own and prints its access token, its rate limit lifted.
 
 ## Trying it on one machine
 

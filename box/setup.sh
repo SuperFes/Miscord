@@ -27,7 +27,7 @@ done
 
 # Settings added to .env.example since this .env was made, at their defaults.
 for var in BOX_SUBNET SMTP_HOST SMTP_PORT SMTP_MODE SMTP_USER SMTP_PASSWORD SMTP_FROM \
-    DRAUPNIR_MANAGER DRAUPNIR_IMAGE HOOKSHOT HOOKSHOT_IMAGE; do
+    DRAUPNIR_MANAGER DRAUPNIR_IMAGE HOOKSHOT HOOKSHOT_IMAGE MAUBOT MAUBOT_IMAGE; do
     grep -q "^$var=" .env || grep "^$var=" .env.example >>.env
 done
 set -a
@@ -35,12 +35,14 @@ set -a
 set +a
 case "$SMTP_MODE" in tls | starttls | plain) ;; *) echo "SMTP_MODE must be tls, starttls or plain" >&2; exit 1 ;; esac
 case "$HOOKSHOT" in true | false) ;; *) echo "HOOKSHOT must be true or false" >&2; exit 1 ;; esac
+case "$MAUBOT" in true | false) ;; *) echo "MAUBOT must be true or false" >&2; exit 1 ;; esac
 case "$DRAUPNIR_MANAGER" in "" | "@"*":$MISCORD_DOMAIN") ;; *) echo "DRAUPNIR_MANAGER must be a Matrix ID on this server, @you:$MISCORD_DOMAIN" >&2; exit 1 ;; esac
 
 # The bots that are on, as compose profiles.
 PROFILES=
 [ -z "$DRAUPNIR_MANAGER" ] || PROFILES=draupnir
 [ "$HOOKSHOT" = false ] || PROFILES=${PROFILES:+$PROFILES,}hookshot
+[ "$MAUBOT" = false ] || PROFILES=${PROFILES:+$PROFILES,}maubot
 if grep -q '^COMPOSE_PROFILES=' .env; then
     sed -i "s/^COMPOSE_PROFILES=.*/COMPOSE_PROFILES=$PROFILES/" .env
 else
@@ -48,7 +50,7 @@ else
 fi
 
 umask 077
-mkdir -p data/synapse/media_store data/mas data/livekit data/ntfy/cache data/caddy data/draupnir/config data/hookshot
+mkdir -p data/synapse/media_store data/mas data/livekit data/ntfy/cache data/caddy data/draupnir/config data/hookshot data/maubot
 
 random() { head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
 
@@ -64,13 +66,17 @@ LK_JWT_AS_TOKEN=$(random)
 LK_JWT_HS_TOKEN=$(random)
 HOOKSHOT_AS_TOKEN=$(random)
 HOOKSHOT_HS_TOKEN=$(random)
+MAUBOT_PASSWORD=$(random)
+MAUBOT_SECRET=$(random)
+MAUBOT_PICKLE_KEY=$(random)
 LIVEKIT_KEY=miscord
 LIVEKIT_SECRET=$(random)
 EOF
 fi
 . ./data/secrets.env
 # Secrets added since this secrets.env was made.
-for var in LK_JWT_AS_TOKEN LK_JWT_HS_TOKEN HOOKSHOT_AS_TOKEN HOOKSHOT_HS_TOKEN; do
+for var in LK_JWT_AS_TOKEN LK_JWT_HS_TOKEN HOOKSHOT_AS_TOKEN HOOKSHOT_HS_TOKEN \
+    MAUBOT_PASSWORD MAUBOT_SECRET MAUBOT_PICKLE_KEY; do
     grep -q "^$var=" data/secrets.env || printf '%s=%s\n' $var "$(random)" >>data/secrets.env
 done
 . ./data/secrets.env
@@ -312,6 +318,14 @@ web-root: disable
 EOF
 
 # Caddy: certificates, discovery (.well-known) and routing.
+MAUBOT_ROUTE=
+if [ "$MAUBOT" = true ]; then
+    MAUBOT_ROUTE='
+	# maubot: its page, its API and the web endpoints of its plugins.
+	handle /_matrix/maubot* {
+		reverse_proxy maubot:29316
+	}'
+fi
 HOOKSHOT_ROUTE=
 if [ "$HOOKSHOT" = true ]; then
     HOOKSHOT_ROUTE='
@@ -352,7 +366,7 @@ matrix.$D {
 	@compat path_regexp ^/_matrix/client/[^/]+/(login|logout|refresh)
 	handle @compat {
 		reverse_proxy mas:8080
-	}
+	}$MAUBOT_ROUTE
 	handle /_matrix/* {
 		reverse_proxy synapse:8008
 	}
@@ -472,30 +486,7 @@ EOF
     if [ ! -s data/draupnir/access-token ]; then
         echo "Making Draupnir's account..."
         docker compose up -d synapse mas >/dev/null 2>&1
-        mas() { docker compose exec -T mas mas-cli manage "$@" 2>&1; }
-        tries=0
-        until mas list-admin-users >/dev/null; do
-            tries=$((tries + 1))
-            [ $tries -lt 60 ] || { echo "MAS didn't start: docker compose logs mas" >&2; exit 1; }
-            sleep 2
-        done
-        # Already there from an earlier try, register-user refuses: fine.
-        mas register-user draupnir --yes --display-name Draupnir >/dev/null || true
-        # A bot bans in many rooms at once, more than the message rate limit
-        # allows: an admin token, used once to lift the limit for it, then
-        # its sessions ended and a token without admin rights issued.
-        admin=$(mas issue-compatibility-token draupnir --yes-i-want-to-grant-synapse-admin-privileges |
-            grep -o 'mct_[A-Za-z0-9_]*' | head -1)
-        [ -n "$admin" ] || { echo "couldn't make a token for Draupnir" >&2; exit 1; }
-        tries=0
-        until docker compose exec -T synapse curl -sf -X POST -H "Authorization: Bearer $admin" -d '{}' \
-            "http://localhost:8008/_synapse/admin/v1/users/@draupnir:$D/override_ratelimit" >/dev/null; do
-            tries=$((tries + 1))
-            [ $tries -lt 30 ] || { echo "couldn't lift Draupnir's rate limit" >&2; break; }
-            sleep 2
-        done
-        mas kill-sessions draupnir >/dev/null
-        mas issue-compatibility-token draupnir | grep -o 'mct_[A-Za-z0-9_]*' | head -1 >data/draupnir/access-token
+        ./manage.sh bot draupnir Draupnir | sed -n 's/^access_token: //p' >data/draupnir/access-token
         [ -s data/draupnir/access-token ] || { echo "couldn't make a token for Draupnir" >&2; exit 1; }
         # A new Draupnir answers every command twice until it's restarted
         # (its issue #502): started here, and restarted once it's up.
@@ -512,9 +503,69 @@ EOF
     fi
 fi
 
+# maubot: its config, with a database of its own (SQLite) and the bots' crypto
+# keys in it, so bots made with a device ID work in encrypted rooms.
+if [ "$MAUBOT" = true ]; then
+    cat >data/maubot/config.yaml <<EOF
+database: sqlite:/data/maubot.db
+crypto_database: default
+crypto_db_pickle_key: "$MAUBOT_PICKLE_KEY"
+plugin_directories:
+  upload: /data/plugins
+  load: [/data/plugins]
+  trash: /data/trash
+plugin_databases:
+  sqlite: /data/dbs
+  postgres: null
+server:
+  hostname: 0.0.0.0
+  port: 29316
+  public_url: "$HOMESERVER"
+  ui_base_path: /_matrix/maubot
+  plugin_base_path: /_matrix/maubot/plugin/
+  override_resource_path: /opt/maubot/frontend
+  unshared_secret: "$MAUBOT_SECRET"
+homeservers:
+  $D:
+    url: http://synapse:8008
+    secret: null
+# The password is hashed when maubot starts.
+admins:
+  root: ""
+  admin: "$MAUBOT_PASSWORD"
+api_features:
+  login: true
+  plugin: true
+  plugin_upload: true
+  instance: true
+  instance_database: true
+  client: true
+  client_proxy: true
+  client_auth: true
+  dev_open: false
+  log: true
+logging:
+  version: 1
+  formatters:
+    normal:
+      format: "[%(levelname)s@%(name)s] %(message)s"
+  handlers:
+    console:
+      class: logging.StreamHandler
+      formatter: normal
+  loggers:
+    maubot: {level: INFO}
+    mau: {level: INFO}
+    aiohttp: {level: WARNING}
+  root:
+    level: INFO
+    handlers: [console]
+EOF
+fi
+
 # Bots turned off: compose leaves a service whose profile is off running, so
 # they're stopped here (their data stays, for turning them on again).
-for bot in draupnir hookshot; do
+for bot in draupnir hookshot maubot; do
     case ",$PROFILES," in *",$bot,"*) continue ;; esac
     [ -z "$(docker compose ps -q "$bot" 2>/dev/null)" ] || docker compose rm -sf "$bot" >/dev/null 2>&1
 done

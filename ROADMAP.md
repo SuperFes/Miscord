@@ -1169,7 +1169,10 @@ config in room state), which a Miscord homeserver would ship.
           Tested: a webhook POSTed to through Caddy, a feed, connections
           kept over a restart, turned off and on
     - [ ] hookshot in encrypted rooms (Redis), and GitHub/GitLab
-    - [ ] maubot
+    - [x] maubot, optional (`MAUBOT=true`): its page under the homeserver's
+          name, `./manage.sh bot NAME` for bot accounts (rate limit lifted;
+          Draupnir's goes through it too). Tested: a plugin uploaded, a bot
+          answering in a plain room and an encrypted one, kept over a restart
     - [ ] Going live: Redis, LiveKit Ingress and Egress
     - [ ] mautrix-discord in bot mode (a Discord server's admin adds it);
           puppeting your own account off, as Discord bans self-bots

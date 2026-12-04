@@ -93,6 +93,19 @@ services:
     depends_on:
       synapse: {condition: service_healthy}
 
+  maubot:
+    image: ${MAUBOT_IMAGE}
+    profiles: [maubot]
+    restart: unless-stopped
+    # Starts as root to hand /data to UID:GID, then runs as them.
+    environment:
+      UID: ${MISCORD_UID}
+      GID: ${MISCORD_GID}
+    volumes:
+      - ./data/maubot:/data
+    depends_on:
+      synapse: {condition: service_healthy}
+
   caddy:
     image: ${CADDY_IMAGE}
     restart: unless-stopped
