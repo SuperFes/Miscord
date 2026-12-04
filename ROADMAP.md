@@ -1145,6 +1145,26 @@ config in room state), which a Miscord homeserver would ship.
       "already there"; and an "Add to server" flow for bots (invite, raise
       to the level it needs, open its settings widget), with bots
       publishing their `/` commands for the composer to suggest
+  - [x] The core, in `box/`: Synapse + Postgres, MAS (registration by
+        token, open or closed), LiveKit with Element's JWT service as an
+        application service (membership-checked call tokens, leaves sent
+        for dropped phones), ntfy for UnifiedPush and Caddy for
+        certificates and `.well-known`; `setup.sh` writes the secrets and
+        configs from one `.env`, `smoke.sh` checks it from outside (sign-in,
+        a call token, refusal outside the room, push), `manage.sh` for
+        accounts and registration tokens. Tested on one machine
+    - [ ] On a real host and domain, with Miscord on a phone (calls,
+          ringing, push)
+    - [ ] Email through SMTP: sign-up confirmation, password resets
+    - [ ] Bots: hookshot, Draupnir (with its Synapse module), maubot
+    - [ ] Going live: Redis, LiveKit Ingress and Egress
+    - [ ] mautrix-discord in bot mode (a Discord server's admin adds it);
+          puppeting your own account off, as Discord bans self-bots
+    - [ ] TURN over TLS on 443, for networks that block everything else
+    - [ ] Miscord asking for call tokens on MSC4195's stable endpoint
+          (`/_matrix/client/v1/rtc/livekit/…`, through the homeserver)
+          rather than the JWT service's `/sfu/get`, which it calls
+          deprecated
   - [ ] First, a parity survey: go through Discord (and Revolt, Guilded,
         Slack, TeamSpeak) feature by feature and list where Matrix acts
         oddly or falls short (history for newcomers below; also the

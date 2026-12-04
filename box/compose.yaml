@@ -1,0 +1,102 @@
+# Miscord's server in a box. Run ./setup.sh first: it writes the secrets and
+# every service's configuration under data/, from .env.
+
+name: miscord
+
+services:
+  postgres:
+    image: ${POSTGRES_IMAGE}
+    restart: unless-stopped
+    env_file: data/secrets.env
+    environment:
+      POSTGRES_USER: postgres
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ./postgres-init.sh:/docker-entrypoint-initdb.d/miscord.sh:ro
+    healthcheck:
+      test: [CMD, pg_isready, -U, postgres]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  synapse:
+    image: ${SYNAPSE_IMAGE}
+    restart: unless-stopped
+    environment:
+      SYNAPSE_CONFIG_PATH: /data/homeserver.yaml
+      UID: ${MISCORD_UID}
+      GID: ${MISCORD_GID}
+    volumes:
+      - ./data/synapse:/data
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  mas:
+    image: ${MAS_IMAGE}
+    restart: unless-stopped
+    user: ${MISCORD_UID}:${MISCORD_GID}
+    command: [server, --config, /config/config.yaml]
+    environment:
+      MAS_CONFIG: /config/config.yaml
+    volumes:
+      - ./data/mas:/config:ro
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  livekit:
+    image: ${LIVEKIT_IMAGE}
+    restart: unless-stopped
+    user: ${MISCORD_UID}:${MISCORD_GID}
+    command: [--config, /config/livekit.yaml]
+    volumes:
+      - ./data/livekit:/config:ro
+    ports:
+      # Media goes straight to LiveKit, not through Caddy, on the same port
+      # numbers inside and out: they're what LiveKit tells clients to use.
+      - ${LIVEKIT_TCP_PORT}:${LIVEKIT_TCP_PORT}/tcp
+      - ${LIVEKIT_UDP_PORT}:${LIVEKIT_UDP_PORT}/udp
+
+  lk-jwt:
+    image: ${LK_JWT_IMAGE}
+    restart: unless-stopped
+    env_file: data/lk-jwt.env
+
+  ntfy:
+    image: ${NTFY_IMAGE}
+    restart: unless-stopped
+    user: ${MISCORD_UID}:${MISCORD_GID}
+    command: [serve, --config, /etc/ntfy/server.yml]
+    volumes:
+      - ./data/ntfy/server.yml:/etc/ntfy/server.yml:ro
+      - ./data/ntfy/cache:/var/cache/ntfy
+
+  caddy:
+    image: ${CADDY_IMAGE}
+    restart: unless-stopped
+    ports:
+      - ${HTTP_PORT}:${HTTP_PORT}
+      - ${HTTPS_PORT}:${HTTPS_PORT}
+      - ${HTTPS_PORT}:${HTTPS_PORT}/udp
+    volumes:
+      - ./data/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    networks:
+      default:
+        # The services reach each other's public names through Caddy too
+        # (the JWT service checks call tokens against the homeserver's
+        # federation API), without leaving the host.
+        aliases:
+          - ${MISCORD_DOMAIN}
+          - matrix.${MISCORD_DOMAIN}
+          - auth.${MISCORD_DOMAIN}
+          - rtc.${MISCORD_DOMAIN}
+          - push.${MISCORD_DOMAIN}
+
+networks:
+  default:
+    ipam:
+      config: [{subnet: "${BOX_SUBNET}"}]
+
+volumes:
+  postgres:
+  caddy:

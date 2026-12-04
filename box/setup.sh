@@ -1,0 +1,331 @@
+#!/bin/sh
+# Writes the box's configuration under data/ from .env: secrets and keys the
+# first time (kept after), and every service's config each run, so changing
+# .env and running this again (then `docker compose up -d`) applies it.
+set -eu
+cd "$(dirname "$0")"
+
+[ -f .env ] || { echo "no .env: copy .env.example to .env and fill it in" >&2; exit 1; }
+set -a
+. ./.env
+set +a
+
+case "$TLS" in acme | internal) ;; *) echo "TLS must be acme or internal" >&2; exit 1 ;; esac
+case "$REGISTRATION" in token | open | closed) ;; *) echo "REGISTRATION must be token, open or closed" >&2; exit 1 ;; esac
+[ "$MISCORD_DOMAIN" != example.org ] || { echo "set MISCORD_DOMAIN in .env" >&2; exit 1; }
+
+# The services run as you, so the files below can stay readable only by you.
+for var in MISCORD_UID MISCORD_GID; do
+    value=$(if [ $var = MISCORD_UID ]; then id -u; else id -g; fi)
+    if grep -q "^$var=" .env; then
+        sed -i "s/^$var=.*/$var=$value/" .env
+    else
+        printf '%s=%s\n' $var "$value" >>.env
+    fi
+done
+
+# Settings added to .env.example since this .env was made.
+grep -q '^BOX_SUBNET=' .env || printf '\nBOX_SUBNET=172.30.77.0/24\n' >>.env
+BOX_SUBNET=$(sed -n 's/^BOX_SUBNET=//p' .env)
+
+umask 077
+mkdir -p data/synapse/media_store data/mas data/livekit data/ntfy/cache data/caddy
+
+random() { head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
+
+if [ ! -f data/secrets.env ]; then
+    cat >data/secrets.env <<EOF
+POSTGRES_PASSWORD=$(random)
+SYNAPSE_DB_PASSWORD=$(random)
+MAS_DB_PASSWORD=$(random)
+MAS_SYNAPSE_SECRET=$(random)
+SYNAPSE_MACAROON=$(random)
+SYNAPSE_FORM_SECRET=$(random)
+LK_JWT_AS_TOKEN=$(random)
+LK_JWT_HS_TOKEN=$(random)
+LIVEKIT_KEY=miscord
+LIVEKIT_SECRET=$(random)
+EOF
+fi
+. ./data/secrets.env
+if [ -z "${LK_JWT_AS_TOKEN:-}" ]; then
+    printf 'LK_JWT_AS_TOKEN=%s\nLK_JWT_HS_TOKEN=%s\n' "$(random)" "$(random)" >>data/secrets.env
+    . ./data/secrets.env
+fi
+
+if [ ! -f data/synapse/signing.key ]; then
+    docker run --rm --entrypoint generate_signing_key "$SYNAPSE_IMAGE" >data/synapse/signing.key
+fi
+# MAS's signing keys and encryption secret, from its own generator.
+if [ ! -f data/mas/secrets.yaml ]; then
+    docker run --rm "$MAS_IMAGE" config generate 2>/dev/null |
+        awk '/^secrets:/ {on = 1} /^[a-z_]+:/ && !/^secrets:/ {on = 0} on' >data/mas/secrets.yaml
+    grep -q '^  keys:' data/mas/secrets.yaml || { echo "couldn't make MAS's keys" >&2; rm data/mas/secrets.yaml; exit 1; }
+fi
+
+D=$MISCORD_DOMAIN
+if [ "$HTTPS_PORT" = 443 ]; then PORT=; else PORT=":$HTTPS_PORT"; fi
+HOMESERVER="https://matrix.$D$PORT"
+AUTH="https://auth.$D$PORT"
+JWT="https://rtc.$D$PORT/livekit/jwt"
+
+# Synapse.
+cat >data/synapse/homeserver.yaml <<EOF
+server_name: "$D"
+public_baseurl: "$HOMESERVER/"
+pid_file: /data/homeserver.pid
+signing_key_path: /data/signing.key
+log_config: /data/log.config
+media_store_path: /data/media_store
+report_stats: false
+suppress_key_server_warning: true
+macaroon_secret_key: "$SYNAPSE_MACAROON"
+form_secret: "$SYNAPSE_FORM_SECRET"
+
+listeners:
+  - port: 8008
+    type: http
+    tls: false
+    x_forwarded: true
+    bind_addresses: ['0.0.0.0']
+    resources: [{names: [client, federation], compress: false}]
+
+database:
+  name: psycopg2
+  args:
+    user: synapse
+    password: "$SYNAPSE_DB_PASSWORD"
+    dbname: synapse
+    host: postgres
+    cp_min: 5
+    cp_max: 10
+
+# Accounts, sign-in and sessions are MAS's.
+matrix_authentication_service:
+  enabled: true
+  endpoint: http://mas:8080/
+  secret: "$MAS_SYNAPSE_SECRET"
+
+# Synapse won't send to private addresses, but ntfy's address (push.$D, from
+# inside the box) is one: allow the box's own network.
+ip_range_whitelist: ["$BOX_SUBNET"]
+
+max_upload_size: 100M
+# Miscord makes its own link cards on the device.
+url_preview_enabled: false
+# Anyone may list a server in the directory, and find anyone on the
+# homeserver to message (a fresh account shares no rooms with anyone yet).
+room_list_publication_rules: [{action: allow}]
+user_directory: {enabled: true, search_all_users: true}
+
+# Calls (MatrixRTC): LiveKit as the focus, and delayed events so a crashed
+# client's membership goes away. Calls send a burst of state and keys on
+# joining, more than the default limits allow. The JWT service is an
+# application service: Synapse vouches for room membership to it (MSC4502),
+# passes it /rtc/livekit requests (MSC4512), and lets it send the leave
+# a dropped participant scheduled.
+app_service_config_files: [/data/lk-jwt.yaml]
+matrix_rtc:
+  transports: [{type: livekit, livekit_service_url: "$JWT"}]
+max_event_delay_duration: 24h
+rc_message: {per_second: 0.5, burst_count: 30}
+rc_delayed_event_mgmt: {per_second: 1, burst_count: 20}
+
+experimental_features:
+  msc4140_enabled: true   # delayed events
+  msc4143_enabled: true   # MatrixRTC's /rtc/transports
+  msc4108_enabled: true   # signing in with a QR code
+  msc4306_enabled: true   # thread subscriptions
+  msc3881_enabled: true   # a session's pusher switched off remotely
+  msc4133_enabled: true   # custom profile fields
+  msc4502_enabled: true   # the JWT service's membership checks
+  msc4512_enabled: true   # requests proxied to the JWT service
+EOF
+cat >data/synapse/lk-jwt.yaml <<EOF
+id: lk-jwt-service
+as_token: "$LK_JWT_AS_TOKEN"
+hs_token: "$LK_JWT_HS_TOKEN"
+sender_localpart: _lk_jwt_service
+namespaces:
+  users: [{exclusive: false, regex: '.*'}]
+url: null
+rate_limited: false
+io.element.msc4502.scopes: ["urn:matrix:client:io.element.msc4502:rooms:is_joined"]
+io.element.msc4512.proxy_prefix: rtc/livekit
+io.element.msc4512.proxy_url: http://lk-jwt:8080
+EOF
+cat >data/synapse/log.config <<'EOF'
+version: 1
+formatters:
+  precise: {format: '%(asctime)s - %(name)s - %(lineno)d - %(levelname)s - %(message)s'}
+handlers:
+  console: {class: logging.StreamHandler, formatter: precise}
+loggers:
+  synapse.storage.SQL: {level: WARNING}
+root: {level: INFO, handlers: [console]}
+disable_existing_loggers: false
+EOF
+
+# MAS.
+case "$REGISTRATION" in
+token) REGISTER=true TOKEN=true ;;
+open) REGISTER=true TOKEN=false ;;
+closed) REGISTER=false TOKEN=false ;;
+esac
+{
+    cat <<EOF
+http:
+  public_base: "$AUTH/"
+  issuer: "$AUTH/"
+  listeners:
+    - name: web
+      resources: [{name: discovery}, {name: human}, {name: oauth}, {name: compat}, {name: graphql}, {name: assets}]
+      binds: [{address: '[::]:8080'}]
+    - name: internal
+      resources: [{name: health}]
+      binds: [{address: '[::]:8081'}]
+  trusted_proxies: [172.16.0.0/12, 192.168.0.0/16, 10.0.0.0/8, fd00::/8]
+database:
+  uri: "postgresql://mas:$MAS_DB_PASSWORD@postgres/mas"
+matrix:
+  kind: synapse
+  homeserver: "$D"
+  endpoint: http://synapse:8008/
+  secret: "$MAS_SYNAPSE_SECRET"
+passwords:
+  enabled: true
+  minimum_complexity: 3
+# No email yet: registering doesn't ask for one, and there's no recovery by
+# email (an admin resets passwords with ./manage.sh).
+email:
+  from: '"Miscord" <noreply@$D>'
+  reply_to: '"Miscord" <noreply@$D>'
+  transport: blackhole
+account:
+  password_registration_enabled: $REGISTER
+  password_registration_token_required: $TOKEN
+  password_registration_email_required: false
+EOF
+    cat data/mas/secrets.yaml
+} >data/mas/config.yaml
+
+# LiveKit and its JWT service.
+{
+    cat <<EOF
+port: 7880
+rtc:
+  tcp_port: $LIVEKIT_TCP_PORT
+  udp_port: $LIVEKIT_UDP_PORT
+EOF
+    if [ -n "$LIVEKIT_NODE_IP" ]; then
+        echo "  node_ip: $LIVEKIT_NODE_IP"
+    else
+        echo "  use_external_ip: true"
+    fi
+    cat <<EOF
+keys:
+  $LIVEKIT_KEY: $LIVEKIT_SECRET
+# Rooms are the JWT service's to make, for this homeserver's users only.
+room: {auto_create: false}
+# Who leaves, so the JWT service can send their delayed leave at once.
+webhook:
+  api_key: $LIVEKIT_KEY
+  urls: [http://lk-jwt:8080/sfu_webhook]
+logging: {level: info}
+EOF
+} >data/livekit/livekit.yaml
+{
+    cat <<EOF
+LIVEKIT_URL=wss://rtc.$D$PORT/livekit/sfu
+LIVEKIT_KEY=$LIVEKIT_KEY
+LIVEKIT_SECRET=$LIVEKIT_SECRET
+LIVEKIT_FULL_ACCESS_HOMESERVERS=$D
+LIVEKIT_JWT_BIND=:8080
+LIVEKIT_AS_TOKEN=$LK_JWT_AS_TOKEN
+LIVEKIT_HS_TOKEN=$LK_JWT_HS_TOKEN
+LIVEKIT_HS_SERVER_NAME=$D
+LIVEKIT_SANITY_CHECK_INTERVAL_SECONDS=60
+EOF
+    # Caddy's own CA isn't one the JWT service trusts.
+    [ "$TLS" = acme ] || echo LIVEKIT_INSECURE_SKIP_VERIFY_TLS=YES_I_KNOW_WHAT_I_AM_DOING
+} >data/lk-jwt.env
+
+# ntfy, for UnifiedPush: Synapse sends pushes to its Matrix gateway, phones
+# hold a connection to it.
+cat >data/ntfy/server.yml <<EOF
+base-url: "https://push.$D$PORT"
+listen-http: ":8080"
+behind-proxy: true
+cache-file: /var/cache/ntfy/cache.db
+cache-duration: 12h
+web-root: disable
+EOF
+
+# Caddy: certificates, discovery (.well-known) and routing.
+CLIENT_WELL_KNOWN=$(printf '{"m.homeserver":{"base_url":"%s"},"org.matrix.msc2965.authentication":{"issuer":"%s/","account":"%s/account/"},"org.matrix.msc4143.rtc_foci":[{"type":"livekit","livekit_service_url":"%s"}]}' \
+    "$HOMESERVER" "$AUTH" "$AUTH" "$JWT")
+{
+    echo "{"
+    echo "	http_port $HTTP_PORT"
+    echo "	https_port $HTTPS_PORT"
+    [ -z "$ACME_EMAIL" ] || echo "	email $ACME_EMAIL"
+    [ "$TLS" = acme ] || echo "	local_certs"
+    echo "}"
+    # Servers look for .well-known on 443 whatever the port, so a box on
+    # another port (for testing) answers there too, for the services inside.
+    if [ -n "$PORT" ]; then SITE="$D, $D:443"; else SITE=$D; fi
+    cat <<EOF
+
+$SITE {
+	handle /.well-known/matrix/* {
+		header Content-Type application/json
+		header Access-Control-Allow-Origin *
+		respond /.well-known/matrix/server \`{"m.server":"matrix.$D:$HTTPS_PORT"}\`
+		respond /.well-known/matrix/client \`$CLIENT_WELL_KNOWN\`
+		respond 404
+	}
+	handle {
+		respond "A Miscord server: sign in as @you:$D"
+	}
+}
+
+matrix.$D {
+	# MAS answers the older password login, so clients without OIDC work.
+	@compat path_regexp ^/_matrix/client/[^/]+/(login|logout|refresh)
+	handle @compat {
+		reverse_proxy mas:8080
+	}
+	handle /_matrix/* {
+		reverse_proxy synapse:8008
+	}
+	handle /_synapse/client/* {
+		reverse_proxy synapse:8008
+	}
+	handle {
+		respond 404
+	}
+}
+
+auth.$D {
+	reverse_proxy mas:8080
+}
+
+rtc.$D {
+	handle_path /livekit/jwt/* {
+		reverse_proxy lk-jwt:8080
+	}
+	handle_path /livekit/sfu/* {
+		reverse_proxy livekit:7880
+	}
+	handle {
+		respond 404
+	}
+}
+
+push.$D {
+	reverse_proxy ntfy:8080
+}
+EOF
+} >data/caddy/Caddyfile
+
+echo "Configuration written to data/. Next: docker compose up -d"

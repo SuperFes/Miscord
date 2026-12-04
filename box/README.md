@@ -1,0 +1,64 @@
+# Miscord server in a box
+
+A Matrix homeserver with everything Miscord uses, in one Docker Compose stack:
+
+| Service | For |
+|---|---|
+| Synapse + Postgres | the homeserver |
+| MAS (Matrix Authentication Service) | accounts, sign-in (OIDC, QR codes, the older password login), sessions |
+| LiveKit + Element's JWT service | voice, video and screen sharing (MatrixRTC) |
+| ntfy | UnifiedPush: notifications and ringing on Android, without Google |
+| Caddy | certificates, discovery (`.well-known`) and routing |
+
+Still to come: email (sign-up confirmation, password resets), bots (hookshot,
+Draupnir, maubot), going live (LiveKit Ingress/Egress), the Discord bridge,
+and TURN over TLS for the strictest networks.
+
+## What it needs
+
+- A Linux host with Docker and Docker Compose, about 2 GB of memory to spare.
+- A domain whose name and four names under it point at the host: `example.org`,
+  `matrix.example.org`, `auth.example.org`, `rtc.example.org` and
+  `push.example.org` (a wildcard `*.example.org` covers the four).
+  Accounts will be `@you:example.org`.
+- Open in the firewall: TCP 80 and 443, UDP 443, and LiveKit's TCP 7881 and
+  UDP 7882 (both are settings in `.env`).
+
+## Setting it up
+
+```sh
+cp .env.example .env     # set MISCORD_DOMAIN, ACME_EMAIL, and look over the rest
+./setup.sh               # secrets, keys and every service's config, under data/
+docker compose up -d
+./smoke.sh               # checks it all from outside, as a client would
+./manage.sh register-user you --admin
+```
+
+Then sign in to Miscord with `example.org` as the server.
+
+With `REGISTRATION=token` (the default), others need a registration token to
+sign up: `./manage.sh issue-user-registration-token` makes a one-use token, and
+`--usage-limit 20 --expires-in 604800` makes one for 20 people over a week.
+
+## Running it
+
+- **Changing settings:** edit `.env`, run `./setup.sh` again, then
+  `docker compose up -d`.
+- **Updating:** change the image versions in `.env`, then `docker compose pull`
+  and `docker compose up -d`.
+- **Backups:** `data/` holds the configuration, secrets, signing keys and
+  uploaded media. The database is in Docker's `miscord_postgres` volume:
+  `docker compose exec postgres pg_dumpall -U postgres > backup.sql`. Losing
+  `data/synapse/signing.key` or `data/mas/secrets.yaml` signs everyone out and
+  confuses other servers, so keep them with the backups.
+- **Admin commands:** `./manage.sh --help` lists them all (passwords, locking
+  accounts, admin rights).
+
+## Trying it on one machine
+
+Set `MISCORD_DOMAIN=miscord.test`, `TLS=internal`, and ports that are free (for
+example `HTTP_PORT=8080`, `HTTPS_PORT=8443`, and `LIVEKIT_NODE_IP=127.0.0.1`).
+`./smoke.sh` reaches it without DNS. A phone or the app needs the five names in
+its hosts file and Caddy's root certificate trusted (`./smoke.sh` saves it to
+`data/caddy-root.crt`). Pushes go out only to servers whose certificates
+Synapse trusts, so test push on a real domain.
