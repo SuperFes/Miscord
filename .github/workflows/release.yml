@@ -81,6 +81,17 @@ jobs:
           restore-keys: rust-linux-${{ runner.arch }}-
 
       - run: flutter config --no-analytics --enable-linux-desktop
+      # Built from scratch (GitHub drops the Rust cache when the repo's caches
+      # outgrow their limit), LiveKit's WebRTC took more memory than the ARM
+      # runner has, and the runner was lost: "The operation was canceled".
+      - name: More swap
+        if: matrix.arch == 'aarch64'
+        run: |
+          sudo fallocate -l 12G /mnt/swapfile || sudo fallocate -l 12G /swapfile2
+          f=$( [ -f /mnt/swapfile ] && echo /mnt/swapfile || echo /swapfile2 )
+          sudo chmod 600 "$f" && sudo mkswap "$f" && sudo swapon "$f"
+          free -h
+          df -h / /mnt
       - name: Build
         env:
           KLIPY_KEY: ${{ secrets.KLIPY_KEY }}
