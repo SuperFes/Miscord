@@ -124,6 +124,13 @@ class _ComposerState extends State<Composer> implements ComposerHandle {
     _ => false,
   };
 
+  /// On a phone, while there's a message being written, the buttons for
+  /// files, GIFs and stickers fold into one, as on Discord, so the message
+  /// gets the width; that one brings them back until the message changes.
+  bool _toolsShown = false;
+  String _textBefore = '';
+  bool get _folded => _touch && _c.editing == null && _text.text.isNotEmpty && !_toolsShown;
+
   @override
   void initState() {
     super.initState();
@@ -181,6 +188,11 @@ class _ComposerState extends State<Composer> implements ComposerHandle {
   }
 
   void _onTextChange() {
+    // The text itself, not just the cursor, changed: fold the tools again.
+    if (_text.text != _textBefore) {
+      _textBefore = _text.text;
+      _toolsShown = false;
+    }
     _c.composing(_text.text.trim().isNotEmpty && _c.editing == null);
     if (_expandShortcode()) return;
     _updateSuggestions();
@@ -552,6 +564,7 @@ class _ComposerState extends State<Composer> implements ComposerHandle {
       if (_slowTimer?.isActive != true) _watchSlowMode();
     }
 
+    final folded = _folded;
     final box = Padding(
       // The typing indicator below fills the space under the box.
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -569,7 +582,16 @@ class _ComposerState extends State<Composer> implements ComposerHandle {
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                if (editing == null)
+                if (folded)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 6, bottom: 6),
+                    child: IconButton(
+                      tooltip: 'Files, GIFs and stickers',
+                      onPressed: () => setState(() => _toolsShown = true),
+                      icon: Icon(Icons.chevron_right_rounded, color: c.textMuted),
+                    ),
+                  )
+                else if (editing == null)
                   Padding(
                     padding: const EdgeInsets.only(left: 6, bottom: 6),
                     child: IconButton(
@@ -619,7 +641,7 @@ class _ComposerState extends State<Composer> implements ComposerHandle {
                     ),
                   ),
                 ),
-                if (gifSearch() case final search? when editing == null)
+                if (gifSearch() case final search? when editing == null && !folded)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 6),
                     child: GifPickerAnchor(
@@ -635,7 +657,7 @@ class _ComposerState extends State<Composer> implements ComposerHandle {
                       ),
                     ),
                   ),
-                if (stickersOf(_c.packs) case final stickers when stickers.isNotEmpty)
+                if (stickersOf(_c.packs) case final stickers when stickers.isNotEmpty && !folded)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 6),
                     child: StickerPickerAnchor(

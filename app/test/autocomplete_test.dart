@@ -225,6 +225,44 @@ void main() {
       expect(timeline.drafts.single.mentions, {'@Mira': 'https://matrix.to/#/@mira:example.org'});
     });
 
+    testWidgets('on a phone, the file, GIF and sticker buttons fold away while a message is written', (tester) async {
+      timeline = _Recorder();
+      controller = TimelineController(timeline);
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(platform: TargetPlatform.android, extensions: const [MiscordColors.dark]),
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.bottomCenter,
+              child: Composer(controller: controller, roomName: 'general', onError: (e) => fail(e)),
+            ),
+          ),
+        ),
+      );
+      expect(find.byTooltip('Upload a file'), findsOneWidget);
+      final empty = tester.getSize(find.byType(TextField)).width;
+
+      await tester.enterText(find.byType(TextField), 'a longer message');
+      await tester.pump();
+      expect(find.byTooltip('Upload a file'), findsNothing);
+      expect(find.byTooltip('Files, GIFs and stickers'), findsOneWidget);
+      expect(find.byTooltip('Emoji'), findsOneWidget, reason: 'emoji and Send stay');
+      expect(tester.getSize(find.byType(TextField)).width, greaterThanOrEqualTo(empty));
+
+      await tester.tap(find.byTooltip('Files, GIFs and stickers'));
+      await tester.pump();
+      expect(find.byTooltip('Upload a file'), findsOneWidget, reason: 'brought back');
+
+      await tester.enterText(find.byType(TextField), 'a longer message, still going');
+      await tester.pump();
+      expect(find.byTooltip('Upload a file'), findsNothing, reason: 'folded again as the message goes on');
+
+      await tester.enterText(find.byType(TextField), '');
+      await tester.pump();
+      expect(find.byTooltip('Upload a file'), findsOneWidget, reason: 'all there again with the box empty');
+    });
+
     testWidgets('where we may not post, the box says so', (tester) async {
       timeline = _Recorder();
       controller = TimelineController(timeline);
