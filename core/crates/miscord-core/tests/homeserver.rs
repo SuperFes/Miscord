@@ -4431,6 +4431,8 @@ async fn a_ring_while_closed_stops_when_the_call_does() {
     rung(&phone).await;
     let started = tokio::time::Instant::now();
     let following = async { phone.follow_rings(|_| {}).await.unwrap() };
+    // Yields the app's sync task itself, to see it carry on afterwards.
+    #[allow(clippy::async_yields_async)]
     let opened = async {
         tokio::time::sleep(Duration::from_secs(1)).await;
         let app = phone.clone();
