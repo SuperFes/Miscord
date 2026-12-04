@@ -12,9 +12,10 @@ A Matrix homeserver with everything Miscord uses, in one Docker Compose stack:
 | Draupnir (optional) | moderation: bans, redactions and ban lists across rooms |
 | hookshot + Valkey (optional) | webhooks and RSS/Atom feeds posted into rooms |
 | maubot (optional) | bots made of plugins: reminders, polls, dice, karma, and so on |
+| LiveKit Ingress + stream keys (optional) | going live: streaming from OBS into a voice channel |
 
-Still to come: going live (LiveKit Ingress/Egress), the Discord bridge, and TURN over TLS for
-the strictest networks.
+Still to come: recording and streaming out (LiveKit Egress), the Discord
+bridge, and TURN over TLS for the strictest networks.
 
 ## What it needs
 
@@ -106,8 +107,25 @@ Then invite the bot to a room. Running `./manage.sh bot` again for the same
 bot ends its earlier sessions and prints a new token, to paste into its
 client.
 
-Turning a bot off (`HOOKSHOT=false`, `MAUBOT=false`, or an empty `DRAUPNIR_MANAGER`) and
-running `./setup.sh` stops it; its data stays for turning it on again.
+## Going live (OBS)
+
+Set `LIVE=true` in `.env`, run `./setup.sh`, then
+`docker compose up -d --force-recreate`. In Miscord, a voice channel's menu
+gives you a stream key for it. In OBS (30 or newer), under Settings → Stream,
+pick the WHIP service and paste the server URL and the key as its bearer
+token; then Start Streaming. The stream shows in the channel's call as your
+screen, for everyone in it to watch, and stops when you stop streaming.
+
+OBS's video goes through as OBS encoded it (set its encoder to H.264 or VP8,
+and the bitrate the people watching can take), so the server does next to no
+work, and it takes LiveKit's ports: there are none more to open. A key is
+yours, for one channel, for anyone in that channel; getting a new one stops
+the old one working. In an encrypted channel the stream isn't end-to-end
+encrypted (the server sees it), and Miscord says so on it.
+
+Turning one of these off (`HOOKSHOT=false`, `MAUBOT=false`, `LIVE=false`, or
+an empty `DRAUPNIR_MANAGER`) and running `./setup.sh` stops it; its data stays
+for turning it on again.
 
 ## Running it
 

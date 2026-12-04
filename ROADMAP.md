@@ -1183,7 +1183,14 @@ config in room state), which a Miscord homeserver would ship.
           name, `./manage.sh bot NAME` for bot accounts (rate limit lifted;
           Draupnir's goes through it too). Tested: a plugin uploaded, a bot
           answering in a plain room and an encrypted one, kept over a restart
-    - [ ] Going live: Redis, LiveKit Ingress and Egress
+    - [x] Going live, optional (`LIVE=true`): LiveKit's ingress taking
+          WHIP from OBS, passed through untranscoded to LiveKit's own WHIP
+          (so no ports more), and a stream-key service checking who's in the
+          room as the JWT service does (OpenID, MSC4502); the stream joins
+          the call as `@user:server:obs`. Tested with a WHIP sender standing
+          in for OBS: published into the call's room, with or without anyone
+          in it; keys refused to outsiders and other servers, reset, removed
+    - [ ] Egress: recording a call, and sending it out to Twitch or YouTube
     - [ ] mautrix-discord in bot mode (a Discord server's admin adds it);
           puppeting your own account off, as Discord bans self-bots
     - [ ] TURN over TLS on 443, for networks that block everything else

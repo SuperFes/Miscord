@@ -27,7 +27,7 @@ done
 
 # Settings added to .env.example since this .env was made, at their defaults.
 for var in BOX_SUBNET SMTP_HOST SMTP_PORT SMTP_MODE SMTP_USER SMTP_PASSWORD SMTP_FROM \
-    DRAUPNIR_MANAGER DRAUPNIR_IMAGE HOOKSHOT HOOKSHOT_IMAGE MAUBOT MAUBOT_IMAGE REDIS_IMAGE; do
+    DRAUPNIR_MANAGER DRAUPNIR_IMAGE HOOKSHOT HOOKSHOT_IMAGE MAUBOT MAUBOT_IMAGE REDIS_IMAGE LIVE INGRESS_IMAGE; do
     grep -q "^$var=" .env || grep "^$var=" .env.example >>.env
 done
 set -a
@@ -36,6 +36,7 @@ set +a
 case "$SMTP_MODE" in tls | starttls | plain) ;; *) echo "SMTP_MODE must be tls, starttls or plain" >&2; exit 1 ;; esac
 case "$HOOKSHOT" in true | false) ;; *) echo "HOOKSHOT must be true or false" >&2; exit 1 ;; esac
 case "$MAUBOT" in true | false) ;; *) echo "MAUBOT must be true or false" >&2; exit 1 ;; esac
+case "$LIVE" in true | false) ;; *) echo "LIVE must be true or false" >&2; exit 1 ;; esac
 case "$DRAUPNIR_MANAGER" in "" | "@"*":$MISCORD_DOMAIN") ;; *) echo "DRAUPNIR_MANAGER must be a Matrix ID on this server, @you:$MISCORD_DOMAIN" >&2; exit 1 ;; esac
 
 # The bots that are on, as compose profiles.
@@ -43,6 +44,7 @@ PROFILES=
 [ -z "$DRAUPNIR_MANAGER" ] || PROFILES=draupnir
 [ "$HOOKSHOT" = false ] || PROFILES=${PROFILES:+$PROFILES,}hookshot
 [ "$MAUBOT" = false ] || PROFILES=${PROFILES:+$PROFILES,}maubot
+[ "$LIVE" = false ] || PROFILES=${PROFILES:+$PROFILES,}live
 if grep -q '^COMPOSE_PROFILES=' .env; then
     sed -i "s/^COMPOSE_PROFILES=.*/COMPOSE_PROFILES=$PROFILES/" .env
 else
@@ -50,7 +52,7 @@ else
 fi
 
 umask 077
-mkdir -p data/synapse/media_store data/mas data/livekit data/ntfy/cache data/caddy data/draupnir/config data/hookshot data/redis data/maubot
+mkdir -p data/synapse/media_store data/mas data/livekit data/ntfy/cache data/caddy data/draupnir/config data/hookshot data/redis data/maubot data/live
 
 random() { head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
 
@@ -70,6 +72,8 @@ MAUBOT_PASSWORD=$(random)
 MAUBOT_SECRET=$(random)
 MAUBOT_PICKLE_KEY=$(random)
 DRAUPNIR_ANTISPAM_TOKEN=$(random)
+LIVE_AS_TOKEN=$(random)
+LIVE_HS_TOKEN=$(random)
 LIVEKIT_KEY=miscord
 LIVEKIT_SECRET=$(random)
 EOF
@@ -77,7 +81,8 @@ fi
 . ./data/secrets.env
 # Secrets added since this secrets.env was made.
 for var in LK_JWT_AS_TOKEN LK_JWT_HS_TOKEN HOOKSHOT_AS_TOKEN HOOKSHOT_HS_TOKEN \
-    MAUBOT_PASSWORD MAUBOT_SECRET MAUBOT_PICKLE_KEY DRAUPNIR_ANTISPAM_TOKEN; do
+    MAUBOT_PASSWORD MAUBOT_SECRET MAUBOT_PICKLE_KEY DRAUPNIR_ANTISPAM_TOKEN \
+    LIVE_AS_TOKEN LIVE_HS_TOKEN; do
     grep -q "^$var=" data/secrets.env || printf '%s=%s\n' $var "$(random)" >>data/secrets.env
 done
 . ./data/secrets.env
@@ -153,7 +158,7 @@ user_directory: {enabled: true, search_all_users: true}
 # application service: Synapse vouches for room membership to it (MSC4502),
 # passes it /rtc/livekit requests (MSC4512), and lets it send the leave
 # a dropped participant scheduled.
-app_service_config_files: [/data/lk-jwt.yaml$([ "$HOOKSHOT" = false ] || echo ', /data/hookshot.yaml')]
+app_service_config_files: [/data/lk-jwt.yaml$([ "$HOOKSHOT" = false ] || echo ', /data/hookshot.yaml')$([ "$LIVE" = false ] || echo ', /data/live.yaml')]
 matrix_rtc:
   transports: [{type: livekit, livekit_service_url: "$JWT"}]
 max_event_delay_duration: 24h
@@ -312,7 +317,55 @@ webhook:
   urls: [http://lk-jwt:8080/sfu_webhook]
 logging: {level: info}
 EOF
+    # Going live: LiveKit reaches its ingress through Redis.
+    if [ "$LIVE" = true ]; then
+        cat <<EOF
+redis: {address: "redis:6379", db: 1}
+ingress:
+  whip_base_url: https://rtc.$D$PORT/w
+EOF
+    fi
 } >data/livekit/livekit.yaml
+
+# Going live: the ingress, which takes WHIP from OBS, and the stream-key
+# service, an application service so Synapse tells it who's in a room
+# (MSC4502), as the JWT service. Not transcoding, the ingress hands each
+# stream to LiveKit's own WHIP, so the media takes LiveKit's ports; its own
+# WebRTC settings (for transcoded streams) go unused.
+if [ "$LIVE" = true ]; then
+    cat >data/live/ingress.yaml <<EOF
+api_key: $LIVEKIT_KEY
+api_secret: $LIVEKIT_SECRET
+ws_url: ws://livekit:7880
+redis: {address: "redis:6379", db: 1}
+whip_port: 8080
+health_port: 8081
+logging: {level: info}
+# What a stream costs, in CPU cores, for its limit on how many it takes:
+# LiveKit's own figures (a stream passed through costs next to nothing).
+cpu_cost: {rtmp_cpu_cost: 2, whip_cpu_cost: 2, whip_bypass_transcoding_cpu_cost: 0.1, url_cpu_cost: 2}
+rtc_config: {udp_port: 7885, node_ip: 127.0.0.1}
+EOF
+    cat >data/live/live.env <<EOF
+MISCORD_DOMAIN=$D
+LIVE_AS_TOKEN=$LIVE_AS_TOKEN
+LIVEKIT_KEY=$LIVEKIT_KEY
+LIVEKIT_SECRET=$LIVEKIT_SECRET
+EOF
+    cat >data/synapse/live.yaml <<EOF
+id: miscord-live
+as_token: "$LIVE_AS_TOKEN"
+hs_token: "$LIVE_HS_TOKEN"
+sender_localpart: _miscord_live
+namespaces: {users: [], rooms: [], aliases: []}
+url: null
+rate_limited: false
+io.element.msc4502.scopes: ["urn:matrix:client:io.element.msc4502:rooms:is_joined"]
+EOF
+    docker compose build -q live >/dev/null 2>&1 || { echo "couldn't build the stream-key service: docker compose build live" >&2; exit 1; }
+else
+    rm -f data/synapse/live.yaml
+fi
 {
     cat <<EOF
 LIVEKIT_URL=wss://rtc.$D$PORT/livekit/sfu
@@ -341,6 +394,18 @@ web-root: disable
 EOF
 
 # Caddy: certificates, discovery (.well-known) and routing.
+LIVE_ROUTE=
+if [ "$LIVE" = true ]; then
+    LIVE_ROUTE='
+	# Going live: stream keys, and WHIP from OBS to the ingress.
+	handle /live/* {
+		reverse_proxy live:8080
+	}
+	@whip path /w /w/*
+	handle @whip {
+		reverse_proxy ingress:8080
+	}'
+fi
 MAUBOT_ROUTE=
 if [ "$MAUBOT" = true ]; then
     MAUBOT_ROUTE='
@@ -408,7 +473,7 @@ auth.$D {
 rtc.$D {
 	handle_path /livekit/jwt/* {
 		reverse_proxy lk-jwt:8080
-	}
+	}$LIVE_ROUTE
 	handle_path /livekit/sfu/* {
 		reverse_proxy livekit:7880
 	}
@@ -605,10 +670,17 @@ fi
 
 # Bots turned off: compose leaves a service whose profile is off running, so
 # they're stopped here (their data stays, for turning them on again).
-for svc in draupnir hookshot redis maubot; do
-    profile=$svc
-    [ $svc != redis ] || profile=hookshot
-    case ",$PROFILES," in *",$profile,"*) continue ;; esac
+for svc in draupnir hookshot redis maubot ingress live; do
+    case $svc in
+        redis) wanted="hookshot live" ;;
+        ingress) wanted=live ;;
+        *) wanted=$svc ;;
+    esac
+    keep=false
+    for p in $wanted; do
+        case ",$PROFILES," in *",$p,"*) keep=true ;; esac
+    done
+    [ $keep = false ] || continue
     [ -z "$(docker compose ps -q "$svc" 2>/dev/null)" ] || docker compose rm -sf "$svc" >/dev/null 2>&1
 done
 

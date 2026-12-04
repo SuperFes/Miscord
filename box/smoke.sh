@@ -12,13 +12,14 @@ set +a
 
 D=$MISCORD_DOMAIN
 if [ "$HTTPS_PORT" = 443 ]; then PORT=; else PORT=":$HTTPS_PORT"; fi
-CURL="curl -fsS --max-time 20"
+TLS_OPTS=
 if [ "$TLS" = internal ]; then
     docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt data/caddy-root.crt >/dev/null 2>&1
     # A test name like miscord.test has no DNS: every name goes to this
     # machine, keeping its name for TLS.
-    CURL="$CURL --cacert data/caddy-root.crt --connect-to ::127.0.0.1:"
+    TLS_OPTS="--cacert data/caddy-root.crt --connect-to ::127.0.0.1:"
 fi
+CURL="curl -fsS --max-time 20 $TLS_OPTS"
 
 failed=0
 pass() { printf '  ok    %s\n' "$1"; }
@@ -71,6 +72,23 @@ else
     pass "no token for someone outside the room"
 fi
 check "LiveKit answers through Caddy" sh -c "$CURL https://rtc.$D$PORT/livekit/sfu/ | grep -q OK"
+
+if [ "${LIVE:-false}" = true ]; then
+    echo "Going live"
+    live=$($CURL -X POST "https://rtc.$D$PORT/live/stream_key" -d "{\"room_id\":\"$room\",\"openid_token\":$openid}") \
+        && pass "a stream key" || fail "a stream key"
+    check "it's WHIP, through Caddy" sh -c "printf '%s' '$live' | jq -e '.url == \"https://rtc.$D$PORT/w\" and (.stream_key | length > 0)'"
+    if $CURL -o /dev/null -X POST "https://rtc.$D$PORT/live/stream_key" \
+        -d "{\"room_id\":\"$room\",\"openid_token\":$other_openid}" 2>/dev/null; then
+        fail "no stream key for someone outside the room"
+    else
+        pass "no stream key for someone outside the room"
+    fi
+    # A key it doesn't know, which the ingress itself refuses.
+    check "the ingress answers WHIP" sh -c "curl -s --max-time 20 $TLS_OPTS \
+        -X POST -H 'Content-Type: application/sdp' -H 'Authorization: Bearer x' https://rtc.$D$PORT/w -d x | grep -q 'ingress does not exist'"
+    $CURL -o /dev/null -X DELETE "https://rtc.$D$PORT/live/stream_key" -d "{\"room_id\":\"$room\",\"openid_token\":$openid}" || true
+fi
 
 echo "Push"
 check "ntfy's Matrix gateway" sh -c "$CURL -X POST -H 'Content-Type: application/json' https://push.$D$PORT/_matrix/push/v1/notify \

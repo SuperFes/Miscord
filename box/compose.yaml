@@ -87,10 +87,11 @@ services:
     depends_on:
       synapse: {condition: service_healthy}
 
-  # Valkey (Redis, open source): hookshot's cache, which its encryption needs.
+  # Valkey (Redis, open source): hookshot's cache, which its encryption
+  # needs, and how LiveKit talks to its ingress.
   redis:
     image: ${REDIS_IMAGE}
-    profiles: [hookshot]
+    profiles: [hookshot, live]
     restart: unless-stopped
     user: ${MISCORD_UID}:${MISCORD_GID}
     command: [valkey-server, --appendonly, "yes", --dir, /data]
@@ -112,6 +113,28 @@ services:
     depends_on:
       synapse: {condition: service_healthy}
       redis: {condition: service_healthy}
+
+  # Going live: LiveKit's ingress takes OBS's stream (WHIP) into a call.
+  ingress:
+    image: ${INGRESS_IMAGE}
+    profiles: [live]
+    restart: unless-stopped
+    environment:
+      INGRESS_CONFIG_FILE: /config/ingress.yaml
+    volumes:
+      - ./data/live:/config:ro
+    depends_on:
+      redis: {condition: service_healthy}
+
+  # Stream keys: who may stream into which call (live/live.py).
+  live:
+    image: miscord-live:local
+    build: ./live
+    profiles: [live]
+    restart: unless-stopped
+    env_file: data/live/live.env
+    depends_on:
+      synapse: {condition: service_healthy}
 
   maubot:
     image: ${MAUBOT_IMAGE}
