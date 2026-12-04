@@ -2,6 +2,7 @@
 
 #include <string>
 
+#include "scale_fix.h"
 #include "taskbar_icon.h"
 #include "video_texture.h"
 
@@ -265,11 +266,8 @@ static int my_application_command_line(GApplication* application,
 
 // Implements GApplication::startup.
 static void my_application_startup(GApplication* application) {
-  // MyApplication* self = MY_APPLICATION(object);
-
-  // Perform any actions required at application startup.
-
   G_APPLICATION_CLASS(my_application_parent_class)->startup(application);
+  scale_fix_install();
 }
 
 // Implements GApplication::shutdown.

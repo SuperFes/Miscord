@@ -9,6 +9,7 @@ project(runner LANGUAGES CXX)
 add_executable(${BINARY_NAME}
   "main.cc"
   "my_application.cc"
+  "scale_fix.cc"
   "taskbar_icon.cc"
   "video_texture.cc"
   "${FLUTTER_MANAGED_DIR}/generated_plugin_registrant.cc"
