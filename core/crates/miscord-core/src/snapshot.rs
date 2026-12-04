@@ -34,6 +34,8 @@ pub struct RoomSummary {
     pub member_count: u64,
     /// The other person in a one-to-one DM.
     pub dm_partner: Option<String>,
+    /// DMs only: pinned to the sidebar (the `m.favourite` tag).
+    pub pinned: bool,
 }
 
 impl From<&RoomSnapshot> for RoomSummary {
@@ -47,6 +49,7 @@ impl From<&RoomSnapshot> for RoomSummary {
             last_message: r.last_message.clone(),
             member_count: r.member_count,
             dm_partner: r.dm_partner.clone(),
+            pinned: r.pinned,
         }
     }
 }
@@ -76,6 +79,8 @@ pub struct ServerList {
     pub direct_messages: Vec<RoomSummary>,
     /// DMs closed from the list until someone writes again; see [`crate::dms`].
     pub closed_direct_messages: Vec<RoomSummary>,
+    /// Pinned DMs' room IDs, in the order they're pinned in.
+    pub pinned_dms: Vec<String>,
     pub invites: Vec<Invite>,
 }
 
@@ -200,6 +205,7 @@ pub async fn snapshot(room: &Room, settings: &NotificationSettings) -> RoomSnaps
         last_message: if dm { last_message(room).await } else { None },
         member_count: room.joined_members_count(),
         dm_partner: partner.map(|id| id.to_string()),
+        pinned: dm && room.is_favourite(),
         can_manage: space_powers.0,
         can_invite: space_powers.1,
         join_requests: if space_powers.1 && kind == RoomKind::Space { join_requests(room).await } else { 0 },
@@ -208,6 +214,14 @@ pub async fn snapshot(room: &Room, settings: &NotificationSettings) -> RoomSnaps
         announcement: joined && kind != RoomKind::Space && !is_direct && announcement(room).await,
         space_order: if kind == RoomKind::Space && joined { space_order(room).await } else { None },
     }
+}
+
+/// A pinned DM's place among the others: its favourite tag's order, 0 to 1,
+/// a missing one counted as 1.
+pub(crate) async fn pin_order(room: &Room) -> f64 {
+    use matrix_sdk::ruma::events::tag::TagName;
+    let tags = room.tags().await.ok().flatten().unwrap_or_default();
+    tags.get(&TagName::Favorite).and_then(|t| t.order).filter(|o| o.is_finite()).unwrap_or(1.0)
 }
 
 /// Where the user put a space among their servers (MSC3230), from its
@@ -357,6 +371,7 @@ pub fn build_list(
         orphans: orphan_rooms(&snapshots).into_iter().map(Into::into).collect(),
         direct_messages: direct_messages(&snapshots).into_iter().map(Into::into).collect(),
         closed_direct_messages: Vec::new(),
+        pinned_dms: Vec::new(),
         invites: Vec::new(),
     }
 }
@@ -433,6 +448,7 @@ pub async fn hierarchy(client: &Client, space_id: &str) -> Result<(Vec<RoomSnaps
                 last_message: None,
                 member_count: s.num_joined_members.into(),
                 dm_partner: None,
+                pinned: false,
                 can_manage: false,
                 can_invite: false,
                 join_requests: 0,

@@ -1739,6 +1739,41 @@ async fn receipts_reach_an_open_timeline_over_plain_sync() {
     receipts_reach_an_open_timeline(false).await;
 }
 
+/// Pinned DMs come in the order they were pinned in, as `m.favourite` tags
+/// another sign-in sees too; a pinned DM doesn't close; unpinning lets go.
+#[tokio::test(flavor = "multi_thread")]
+async fn dms_pin_to_the_sidebar() {
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "pinner").await;
+    let first = register(&hs, "pinned").await;
+    let second = register(&hs, "pinned").await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), false).await;
+    let a = session.start_dm(&[first.user_id().unwrap().to_string()]).await.unwrap();
+    let b = session.start_dm(&[second.user_id().unwrap().to_string()]).await.unwrap();
+    wait_for(&session, "both DMs", |list| {
+        [&a, &b].iter().all(|id| list.direct_messages.iter().any(|r| &&r.room_id == id))
+    })
+    .await;
+
+    session.pin_dm(&b, true).await.unwrap();
+    session.pin_dm(&a, true).await.unwrap();
+    let order = vec![b.clone(), a.clone()];
+    wait_for(&session, "both pinned, in that order", |list| list.pinned_dms == order).await;
+    assert!(session.servers().borrow().direct_messages.iter().filter(|r| r.pinned).count() == 2);
+
+    // Another sign-in, with nothing written there, sees the same.
+    let other = start(&hs, &localpart(&owner), &scratch_dir(), false).await;
+    wait_for(&other, "the pins on another sign-in", |list| list.pinned_dms == order).await;
+
+    session.close_dm(&b).await.unwrap();
+    assert!(session.servers().borrow().direct_messages.iter().any(|r| r.room_id == b), "a pinned DM stays listed");
+
+    session.pin_dm(&b, false).await.unwrap();
+    let a_only = vec![a.clone()];
+    wait_for(&session, "b unpinned", |list| list.pinned_dms == a_only).await;
+    wait_for(&other, "b unpinned on the other sign-in", |list| list.pinned_dms == a_only).await;
+}
+
 /// A closed DM leaves the list until someone writes again or it's opened;
 /// group DMs can be renamed and left; servers in common are found.
 #[tokio::test(flavor = "multi_thread")]

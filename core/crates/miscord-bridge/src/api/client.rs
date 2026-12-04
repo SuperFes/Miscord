@@ -1266,6 +1266,12 @@ impl MiscordClient {
         Ok(on_runtime(async move { session.close_dm(&room_id).await }).await?)
     }
 
+    /// Pin a DM to the sidebar (after the others), or unpin it.
+    pub async fn pin_dm(&self, room_id: String, pinned: bool) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.pin_dm(&room_id, pinned).await }).await?)
+    }
+
     /// Bring a closed DM back to the list, on opening it.
     pub async fn reopen_dm(&self, room_id: String) -> anyhow::Result<()> {
         let session = self.session.clone();

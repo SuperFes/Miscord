@@ -9,7 +9,7 @@ Unread _unread(int notifications, int highlights) => Unread(
 );
 
 RoomSummary _room(String id, Unread unread) =>
-    RoomSummary(roomId: id, unread: unread, notify: NotifyLevel.all, memberCount: BigInt.two);
+    RoomSummary(roomId: id, unread: unread, notify: NotifyLevel.all, memberCount: BigInt.two, pinned: false);
 
 void main() {
   test('the badge counts mentions, DM messages and invites, as Discord does', () {
@@ -19,6 +19,7 @@ void main() {
       orphans: [_room('!group', _unread(9, 1))],
       directMessages: [_room('!dm', _unread(3, 0)), _room('!quiet', _unread(0, 0))],
       closedDirectMessages: const [],
+      pinnedDms: const [],
       invites: const [Invite(roomId: '!invite', isServer: false, isDirect: false)],
     );
     expect(badgeCount(list), 1 + 3 + 1);

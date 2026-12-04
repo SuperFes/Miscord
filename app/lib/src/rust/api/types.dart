@@ -1762,6 +1762,9 @@ class RoomSummary {
   /// The other person in a one-to-one DM.
   final String? dmPartner;
 
+  /// DMs only: pinned to the sidebar (the `m.favourite` tag).
+  final bool pinned;
+
   const RoomSummary({
     required this.roomId,
     this.name,
@@ -1771,6 +1774,7 @@ class RoomSummary {
     this.lastMessage,
     required this.memberCount,
     this.dmPartner,
+    required this.pinned,
   });
 
   @override
@@ -1782,7 +1786,8 @@ class RoomSummary {
       notify.hashCode ^
       lastMessage.hashCode ^
       memberCount.hashCode ^
-      dmPartner.hashCode;
+      dmPartner.hashCode ^
+      pinned.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1796,7 +1801,8 @@ class RoomSummary {
           notify == other.notify &&
           lastMessage == other.lastMessage &&
           memberCount == other.memberCount &&
-          dmPartner == other.dmPartner;
+          dmPartner == other.dmPartner &&
+          pinned == other.pinned;
 }
 
 /// Whether this session can read encrypted messages.
@@ -1971,6 +1977,9 @@ class ServerList {
 
   /// Closed until someone writes again; for the quick switcher.
   final List<RoomSummary> closedDirectMessages;
+
+  /// Pinned DMs' room IDs, in the order they're pinned in.
+  final List<String> pinnedDms;
   final List<Invite> invites;
 
   const ServerList({
@@ -1978,6 +1987,7 @@ class ServerList {
     required this.orphans,
     required this.directMessages,
     required this.closedDirectMessages,
+    required this.pinnedDms,
     required this.invites,
   });
 
@@ -1990,6 +2000,7 @@ class ServerList {
       orphans.hashCode ^
       directMessages.hashCode ^
       closedDirectMessages.hashCode ^
+      pinnedDms.hashCode ^
       invites.hashCode;
 
   @override
@@ -2001,6 +2012,7 @@ class ServerList {
           orphans == other.orphans &&
           directMessages == other.directMessages &&
           closedDirectMessages == other.closedDirectMessages &&
+          pinnedDms == other.pinnedDms &&
           invites == other.invites;
 }
 

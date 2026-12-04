@@ -433,6 +433,7 @@ class _NoInvitesClient extends FakeClient {
         orphans: sampleServers.orphans,
         directMessages: sampleServers.directMessages,
         closedDirectMessages: sampleServers.closedDirectMessages,
+        pinnedDms: sampleServers.pinnedDms,
         invites: sampleServers.invites,
       ),
     );

@@ -249,6 +249,8 @@ pub struct RoomSummary {
     pub member_count: u64,
     /// The other person in a one-to-one DM.
     pub dm_partner: Option<String>,
+    /// DMs only: pinned to the sidebar (the `m.favourite` tag).
+    pub pinned: bool,
 }
 
 /// A room, DM or server someone invited us to.
@@ -274,6 +276,8 @@ pub struct ServerList {
     pub direct_messages: Vec<RoomSummary>,
     /// Closed until someone writes again; for the quick switcher.
     pub closed_direct_messages: Vec<RoomSummary>,
+    /// Pinned DMs' room IDs, in the order they're pinned in.
+    pub pinned_dms: Vec<String>,
     pub invites: Vec<Invite>,
 }
 
@@ -445,6 +449,7 @@ impl From<snapshot::RoomSummary> for RoomSummary {
             }),
             member_count: r.member_count,
             dm_partner: r.dm_partner,
+            pinned: r.pinned,
         }
     }
 }
@@ -472,6 +477,7 @@ impl From<snapshot::ServerList> for ServerList {
             orphans: l.orphans.into_iter().map(Into::into).collect(),
             direct_messages: l.direct_messages.into_iter().map(Into::into).collect(),
             closed_direct_messages: l.closed_direct_messages.into_iter().map(Into::into).collect(),
+            pinned_dms: l.pinned_dms,
             invites: l.invites.into_iter().map(Into::into).collect(),
         }
     }

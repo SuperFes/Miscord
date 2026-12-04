@@ -6,7 +6,7 @@ import 'home_list.dart' show isGroupDm;
 
 /// What a DM's menu can do besides notifications.
 class DmActions {
-  const DmActions({required this.close, required this.leave, required this.rename});
+  const DmActions({required this.close, required this.leave, required this.rename, required this.pin});
 
   /// Takes it off the list until someone writes again.
   final void Function(RoomSummary dm) close;
@@ -14,9 +14,13 @@ class DmActions {
   /// Leaves a group DM, once confirmed.
   final void Function(RoomSummary dm) leave;
   final void Function(RoomSummary dm) rename;
+
+  /// Pins it to the sidebar, under Home, or unpins it.
+  final void Function(RoomSummary dm, bool pinned) pin;
 }
 
-/// Menu entries for a DM: close it, or for a group rename or leave it.
+/// Menu entries for a DM: pin it to the sidebar, close it, or for a group
+/// rename or leave it. A pinned DM stays in the list, so it has no Close.
 List<Widget> dmMenuItems(BuildContext context, RoomSummary dm, DmActions actions) {
   final c = context.colors;
   Widget item(String label, VoidCallback onPressed, IconData icon, {bool danger = false}) => MenuItemButton(
@@ -36,7 +40,11 @@ List<Widget> dmMenuItems(BuildContext context, RoomSummary dm, DmActions actions
       child: Divider(height: 1, color: c.border),
     ),
     if (group) item('Rename group', () => actions.rename(dm), Icons.edit_rounded),
-    item('Close DM', () => actions.close(dm), Icons.close_rounded),
+    if (dm.pinned)
+      item('Unpin from sidebar', () => actions.pin(dm, false), Icons.push_pin_outlined)
+    else
+      item('Pin to sidebar', () => actions.pin(dm, true), Icons.push_pin_rounded),
+    if (!dm.pinned) item('Close DM', () => actions.close(dm), Icons.close_rounded),
     if (group) item('Leave group', () => actions.leave(dm), Icons.logout_rounded, danger: true),
   ];
 }

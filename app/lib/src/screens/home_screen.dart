@@ -860,6 +860,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _leaveIfOpen(dm.roomId);
       _try(() => widget.client.closeDm(roomId: dm.roomId));
     },
+    pin: (dm, pinned) => _try(() => widget.client.pinDm(roomId: dm.roomId, pinned: pinned)),
     rename: (dm) async {
       final name = await askGroupName(context, dm.name ?? '');
       if (name == null) return;
@@ -1906,6 +1907,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                         folders: folders,
                                         onFoldersChanged: _folders?.change,
                                         directMessages: _list?.directMessages ?? const [],
+                                        pinnedDms: _list?.pinnedDms ?? const [],
+                                        dmActions: _dmActions,
                                         invites: _list?.invites.length ?? 0,
                                         selected: _serverId,
                                         onSelect: (id) {

@@ -115,6 +115,8 @@ pub struct RoomSnapshot {
     pub member_count: u64,
     /// The other person in a one-to-one DM.
     pub dm_partner: Option<String>,
+    /// DMs only: pinned to the sidebar (the `m.favourite` tag).
+    pub pinned: bool,
     /// Spaces only: we may add and remove its rooms.
     pub can_manage: bool,
     /// Spaces only: we may invite people.

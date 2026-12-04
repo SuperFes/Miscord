@@ -301,6 +301,9 @@ pub struct Session {
     /// The threads we follow; see [`crate::thread_follows`].
     follows: Arc<crate::thread_follows::ThreadFollows>,
     closed_dms: crate::dms::ClosedDms,
+    /// DMs pinned or unpinned here (their order, or None), until sync brings
+    /// the tag back.
+    written_pins: Mutex<std::collections::BTreeMap<String, (Option<f64>, std::time::Instant)>>,
     presence: Arc<crate::presence::Presences>,
     presence_handler: AtomicBool,
     verification_handler: AtomicBool,
@@ -759,6 +762,7 @@ impl Session {
             privacy: Arc::new(crate::privacy::Privacy::load(data_dir)),
             follows: Default::default(),
             closed_dms: Default::default(),
+            written_pins: Mutex::default(),
             presence: Default::default(),
             presence_handler: AtomicBool::new(false),
             verification_handler: AtomicBool::new(false),
@@ -1690,6 +1694,7 @@ impl Session {
         }
         list.invites = invites(&self.client).await;
         self.let_in(&all, &mut list);
+        self.apply_pins(&mut list).await;
         crate::dms::apply(&mut list, &self.closed_dms.get(&self.client).await);
         self.servers.send_if_modified(|current| {
             let changed = *current != list;
@@ -3285,6 +3290,66 @@ impl Session {
         self.closed_dms.close(&self.client, room_id, newest).await?;
         self.refresh_servers().await;
         Ok(())
+    }
+
+    /// Pins a DM to the sidebar, after the others, or unpins it. Kept as
+    /// the room's `m.favourite` tag, so other devices (and clients) agree.
+    pub async fn pin_dm(&self, room_id: &str, pinned: bool) -> Result<()> {
+        let room = self.joined_room(room_id)?;
+        let order = if pinned {
+            let others: Vec<String> =
+                self.servers.borrow().pinned_dms.iter().filter(|id| *id != room_id).cloned().collect();
+            let mut last = None::<f64>;
+            for id in &others {
+                if let Ok(r) = self.joined_room(id) {
+                    let o = self.pin_order_of(&r).await;
+                    last = Some(last.map_or(o, |l| l.max(o)));
+                }
+            }
+            // Halfway from the last to 1, keeping within the spec's 0 to 1.
+            Some(last.map_or(0.5, |l| (l.min(1.0) + 1.0) / 2.0))
+        } else {
+            None
+        };
+        room.set_is_favourite(pinned, order).await?;
+        self.written_pins.lock().unwrap().insert(room_id.to_owned(), (order, std::time::Instant::now()));
+        if pinned {
+            self.closed_dms.reopen(&self.client, room_id).await?;
+        }
+        self.refresh_servers().await;
+        Ok(())
+    }
+
+    /// A pinned DM's order, counting one written here.
+    async fn pin_order_of(&self, room: &matrix_sdk::Room) -> f64 {
+        let written = self.written_pins.lock().unwrap().get(room.room_id().as_str()).and_then(|(o, _)| *o);
+        match written {
+            Some(o) => o,
+            None => crate::snapshot::pin_order(room).await,
+        }
+    }
+
+    /// Pins set here that sync hasn't brought back yet win, for a while;
+    /// then the pinned DMs are put in their order.
+    async fn apply_pins(&self, list: &mut ServerList) {
+        self.written_pins.lock().unwrap().retain(|id, (order, at)| {
+            let Some(dm) = list.direct_messages.iter_mut().find(|dm| &dm.room_id == id) else { return false };
+            if dm.pinned == order.is_some() || at.elapsed() > std::time::Duration::from_secs(30) {
+                return false;
+            }
+            dm.pinned = order.is_some();
+            true
+        });
+        let mut pinned = Vec::new();
+        for dm in list.direct_messages.iter().filter(|dm| dm.pinned) {
+            let order = match self.joined_room(&dm.room_id) {
+                Ok(room) => self.pin_order_of(&room).await,
+                Err(_) => 1.0,
+            };
+            pinned.push((order, dm.name.clone().unwrap_or_default().to_lowercase(), dm.room_id.clone()));
+        }
+        pinned.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+        list.pinned_dms = pinned.into_iter().map(|(_, _, id)| id).collect();
     }
 
     /// Brings a closed DM back to the list; cheap when it isn't closed.

@@ -189,6 +189,10 @@ What's missing before Miscord can replace another client for everyday chat.
   - [x] Close a DM (it comes back with a new message or when opened, kept
         in the account as `com.miscord.closed_dms`), leave a group DM, rename
         a group DM
+  - [x] Pin a DM to the sidebar (its menu, in the list or on the rail): it
+        stays under Home with its unread count, in the order pinned, and
+        doesn't close. Kept as the room's `m.favourite` tag, so other
+        devices and clients agree
   - [x] Invite people to a room or server (rooms and group DMs from their
         menu, with the room's link when anyone can join); room previews by
         link; servers anyone can ask to join (knock), with requests counted

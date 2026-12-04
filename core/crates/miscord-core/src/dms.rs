@@ -92,13 +92,14 @@ async fn stored(client: &Client) -> Closed {
 
 /// Moves closed DMs out of `list.direct_messages` into
 /// `list.closed_direct_messages`. One with a newer message than when it was
-/// closed, or anything to notify about, stays in the list.
+/// closed, anything to notify about, or a pin stays in the list.
 pub fn apply(list: &mut ServerList, closed: &Closed) {
     let (shut, open): (Vec<_>, Vec<_>) = std::mem::take(&mut list.direct_messages).into_iter().partition(|dm| {
-        closed.get(&dm.room_id).is_some_and(|&at| {
-            let newer = dm.last_message.as_ref().is_some_and(|m| m.timestamp > at);
-            !newer && dm.unread.notifications == 0 && dm.unread.highlights == 0
-        })
+        !dm.pinned
+            && closed.get(&dm.room_id).is_some_and(|&at| {
+                let newer = dm.last_message.as_ref().is_some_and(|m| m.timestamp > at);
+                !newer && dm.unread.notifications == 0 && dm.unread.highlights == 0
+            })
     });
     list.direct_messages = open;
     list.closed_direct_messages = shut;
@@ -130,6 +131,7 @@ mod tests {
             }),
             member_count: 2,
             dm_partner: None,
+            pinned: false,
         }
     }
 

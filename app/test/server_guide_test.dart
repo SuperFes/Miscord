@@ -40,6 +40,7 @@ class _Client extends FakeClient {
       orphans: sampleServers.orphans,
       directMessages: sampleServers.directMessages,
       closedDirectMessages: sampleServers.closedDirectMessages,
+      pinnedDms: sampleServers.pinnedDms,
       invites: sampleServers.invites,
     ),
   );

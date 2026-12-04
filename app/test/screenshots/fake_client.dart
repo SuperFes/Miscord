@@ -182,6 +182,7 @@ final sampleServers = ServerList(
   closedDirectMessages: [
     _dm('!dm4', 'Theo', last: _last('@theo:example.org', 'Theo', 'Thanks for the review!', -7 * 24 * 60)),
   ],
+  pinnedDms: const [],
   invites: const [
     Invite(
       roomId: '!cafe',
@@ -221,6 +222,7 @@ RoomSummary _dm(
   lastMessage: last,
   memberCount: BigInt.from(members),
   dmPartner: members == 2 ? _dmPartners[id]?.userId : null,
+  pinned: false,
 );
 
 /// A DM's newest message, [minutes] from 10:00 today.

@@ -6,15 +6,17 @@ import '../rust/api/types.dart';
 import '../server_folders.dart';
 import '../theme.dart';
 import 'avatar.dart' show userColor;
+import 'dm_actions.dart';
 import 'folder_settings.dart';
 import 'home_list.dart' show dmBadgeCount;
+import 'notify_menu.dart' show showContextMenu;
 import 'server_setup.dart' show ServerActions, sharesLinks;
 
 /// Most unread DMs shown under Home before the servers.
 const _maxRailDms = 5;
 
-/// The far-left column: home, unread DMs, one icon per server, and "add a
-/// server".
+/// The far-left column: home, pinned and unread DMs, one icon per server,
+/// and "add a server".
 class ServerRail extends StatefulWidget {
   const ServerRail({
     super.key,
@@ -23,6 +25,8 @@ class ServerRail extends StatefulWidget {
     required this.onSelect,
     required this.onAddServer,
     this.directMessages = const [],
+    this.pinnedDms = const [],
+    this.dmActions,
     this.invites = 0,
     this.onOpenDm,
     this.onDiscover,
@@ -46,9 +50,14 @@ class ServerRail extends StatefulWidget {
   /// What a server icon's menu (right-click, or long press) offers.
   final ServerActions? actions;
 
-  /// DMs with unread messages show under Home, as on Discord.
+  /// DMs with unread messages show under Home, as on Discord, after the
+  /// pinned ones (room IDs, in order), which always show.
   final List<RoomSummary> directMessages;
+  final List<String> pinnedDms;
   final ValueChanged<RoomSummary>? onOpenDm;
+
+  /// What a DM icon's menu offers; no menu without it.
+  final DmActions? dmActions;
 
   /// Pending invites, counted on the Home icon.
   final int invites;
@@ -211,7 +220,9 @@ class _ServerRailState extends State<ServerRail> {
               children: [
                 Icon(icon, size: 18, color: c.textMuted),
                 const SizedBox(width: 12),
-                Flexible(child: Text(label, style: TextStyle(color: c.text))),
+                Flexible(
+                  child: Text(label, style: TextStyle(color: c.text)),
+                ),
               ],
             ),
           ),
@@ -327,6 +338,35 @@ class _ServerRailState extends State<ServerRail> {
           );
   }
 
+  Widget _dmIcon(RoomSummary dm) => RailIcon(
+    key: ValueKey('dm:${dm.roomId}'),
+    tooltip: dm.name ?? 'Direct message',
+    selected: false,
+    mentions: dmBadgeCount(dm),
+    onTap: () => widget.onOpenDm?.call(dm),
+    onMenu: switch (widget.dmActions) {
+      // Its divider leads into the rest of a longer menu; here it's alone.
+      final actions? => (at) => showContextMenu(context, at, dmMenuItems(context, dm, actions).skip(1).toList()),
+      null => null,
+    },
+    child: SizedBox.expand(
+      child: HoverPlay(
+        child: MxcImage(
+          mxc: dm.avatarUrl,
+          size: 48,
+          placeholder: Container(
+            color: userColor(dm.roomId),
+            alignment: Alignment.center,
+            child: Text(
+              initials(dm.name ?? '?').characters.take(2).toString(),
+              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
   Widget _serverIcon(Server s) => RailIcon(
     tooltip: s.name ?? s.spaceId,
     selected: widget.selected == s.spaceId,
@@ -420,6 +460,9 @@ class _ServerRailState extends State<ServerRail> {
     final c = context.colors;
     final ServerRail(:selected, :invites, :onSelect, :directMessages, :onOpenDm, :onAddServer, :onDiscover) = widget;
     final items = railItems(_servers, widget.folders);
+    final byId = {for (final d in directMessages) d.roomId: d};
+    final pinned = [for (final id in widget.pinnedDms) ?byId[id]];
+    final unread = directMessages.where((d) => !d.pinned && dmBadgeCount(d) > 0).take(_maxRailDms);
     return Container(
       width: 72,
       color: c.railFill,
@@ -433,29 +476,7 @@ class _ServerRailState extends State<ServerRail> {
             onTap: () => onSelect(null),
             child: const Icon(Icons.forum_rounded, size: 26),
           ),
-          for (final dm in directMessages.where((d) => dmBadgeCount(d) > 0).take(_maxRailDms))
-            RailIcon(
-              tooltip: dm.name ?? 'Direct message',
-              selected: false,
-              mentions: dmBadgeCount(dm),
-              onTap: () => onOpenDm?.call(dm),
-              child: SizedBox.expand(
-                child: HoverPlay(
-                  child: MxcImage(
-                    mxc: dm.avatarUrl,
-                    size: 48,
-                    placeholder: Container(
-                      color: userColor(dm.roomId),
-                      alignment: Alignment.center,
-                      child: Text(
-                        initials(dm.name ?? '?').characters.take(2).toString(),
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+          for (final dm in [...pinned, ...unread]) _dmIcon(dm),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: SizedBox(width: 32, child: Divider(height: 1, thickness: 2, color: c.elevated)),

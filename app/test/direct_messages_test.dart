@@ -18,6 +18,7 @@ RoomSummary _dm({int members = 2, LastMessage? last, Unread? unread, NotifyLevel
       unread: unread ?? _none,
       notify: notify,
       lastMessage: last,
+      pinned: false,
       memberCount: BigInt.from(members),
     );
 
@@ -109,6 +110,7 @@ void main() {
               orphans: const [],
               directMessages: const [],
               closedDirectMessages: const [],
+              pinnedDms: const [],
               invites: const [_invite],
             ),
             selected: null,

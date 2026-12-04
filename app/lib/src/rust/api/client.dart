@@ -436,6 +436,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Our own pack, which may have no images yet. Its ID is `user`.
   Future<ImagePack> personalPack();
 
+  /// Pin a DM to the sidebar (after the others), or unpin it.
+  Future<void> pinDm({required String roomId, required bool pinned});
+
   /// Plays a soundboard clip, mono `samples` at `rate`, to everyone in
   /// the call and to us; false when it can't be (muted, deafened, no
   /// microphone, or not in a call).
