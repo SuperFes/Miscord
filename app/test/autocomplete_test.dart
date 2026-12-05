@@ -10,6 +10,7 @@ import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/timeline/autocomplete.dart';
 import 'package:miscord/src/timeline/composer.dart';
 import 'package:miscord/src/timeline/timeline_controller.dart';
+import 'package:miscord/src/widgets/emoji_picker.dart';
 
 final _unread = Unread(notifications: BigInt.zero, highlights: BigInt.zero, hasUnread: false);
 
@@ -225,7 +226,10 @@ void main() {
       expect(timeline.drafts.single.mentions, {'@Mira': 'https://matrix.to/#/@mira:example.org'});
     });
 
-    testWidgets('on a phone, the file, GIF and sticker buttons fold away while a message is written', (tester) async {
+    Future<void> phone(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       timeline = _Recorder();
       controller = TimelineController(timeline);
       addTearDown(controller.dispose);
@@ -240,27 +244,87 @@ void main() {
           ),
         ),
       );
+    }
+
+    double boxHeight(WidgetTester tester) => tester.getSize(find.byType(TextField)).height;
+
+    testWidgets('on a phone, the buttons stay round the box, and the emoji sits level with the text', (tester) async {
+      await phone(tester);
       expect(find.byTooltip('Upload a file'), findsOneWidget);
-      final empty = tester.getSize(find.byType(TextField)).width;
+      expect(find.byTooltip('Emoji'), findsOneWidget);
+      expect(find.byTooltip('Send'), findsOneWidget);
+      expect(boxHeight(tester), 44);
+      expect(tester.getCenter(find.byTooltip('Emoji')).dy, tester.getCenter(find.byType(TextField)).dy);
+      expect(tester.getCenter(find.byTooltip('Send')).dy, tester.getCenter(find.byType(TextField)).dy);
 
-      await tester.enterText(find.byType(TextField), 'a longer message');
+      await tester.enterText(find.byType(TextField), 'a message');
       await tester.pump();
-      expect(find.byTooltip('Upload a file'), findsNothing);
-      expect(find.byTooltip('Files, GIFs and stickers'), findsOneWidget);
-      expect(find.byTooltip('Emoji'), findsOneWidget, reason: 'emoji and Send stay');
-      expect(tester.getSize(find.byType(TextField)).width, greaterThanOrEqualTo(empty));
+      expect(find.byTooltip('Upload a file'), findsOneWidget, reason: 'nothing folds away any more');
+      expect(boxHeight(tester), 44);
+    });
 
-      await tester.tap(find.byTooltip('Files, GIFs and stickers'));
+    testWidgets('on a phone, the text takes the box\'s width, its last line clear of the emoji', (tester) async {
+      await phone(tester);
+      // The test font's letters are as wide as they're high, 15, and
+      // spaced 0.5 apart. The box is 400 - 2×10 - 2×(46 + 8) - 2 = 270 wide,
+      // its text 240, and the emoji takes the last 46 of that.
+      await tester.enterText(find.byType(TextField), 'a' * 12);
       await tester.pump();
-      expect(find.byTooltip('Upload a file'), findsOneWidget, reason: 'brought back');
+      expect(boxHeight(tester), 44, reason: '186 wide: clear of the emoji');
 
-      await tester.enterText(find.byType(TextField), 'a longer message, still going');
+      await tester.enterText(find.byType(TextField), 'a' * 13);
       await tester.pump();
-      expect(find.byTooltip('Upload a file'), findsNothing, reason: 'folded again as the message goes on');
+      expect(boxHeight(tester), 66, reason: 'under the emoji, which moves down a line');
 
-      await tester.enterText(find.byType(TextField), '');
+      await tester.enterText(find.byType(TextField), 'a' * 17);
       await tester.pump();
-      expect(find.byTooltip('Upload a file'), findsOneWidget, reason: 'all there again with the box empty');
+      expect(boxHeight(tester), 64, reason: 'two lines, the second short and beside the emoji');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('on a phone, emoji open where the keyboard goes, and Back puts them away', (tester) async {
+      await phone(tester);
+      await tester.tap(find.byTooltip('Emoji'));
+      await tester.pump();
+      expect(find.byTooltip('Keyboard'), findsOneWidget);
+      expect(find.byType(EmojiGrid), findsOneWidget);
+      expect(tester.getBottomLeft(find.byType(EmojiGrid)).dy, 800, reason: 'down to the bottom, in its place');
+
+      await tester.tap(find.byWidgetPredicate((w) => w is EmojiGlyph && w.emoji == '😀').first);
+      await tester.pump();
+      expect(tester.widget<TextField>(find.byType(TextField).first).controller!.text, '😀');
+      expect(find.byType(EmojiGrid), findsOneWidget, reason: 'open for more');
+
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expect(find.byType(EmojiGrid), findsNothing);
+      expect(find.byTooltip('Emoji'), findsOneWidget);
+
+      // Tapping the box hands back to the keyboard.
+      await tester.tap(find.byTooltip('Emoji'));
+      await tester.pump();
+      await tester.tap(find.byType(TextField).first);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(EmojiGrid), findsNothing);
+    });
+
+    testWidgets('on a phone, a long message can be written full screen', (tester) async {
+      await phone(tester);
+      await tester.enterText(find.byType(TextField), 'one');
+      await tester.pump();
+      expect(find.byKey(const ValueKey('full screen')), findsNothing, reason: 'not for a line');
+
+      await tester.enterText(find.byType(TextField), 'one\ntwo\nthree');
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('full screen')));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Back to the chat'), findsOneWidget);
+      expect(find.text('one\ntwo\nthree'), findsOneWidget, reason: 'the same text, and the box behind is out of sight');
+
+      await tester.tap(find.byTooltip('Send').last);
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Back to the chat'), findsNothing);
+      expect(timeline.sent, ['one\ntwo\nthree']);
     });
 
     testWidgets('where we may not post, the box says so', (tester) async {

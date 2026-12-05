@@ -29,7 +29,6 @@ import 'search.dart';
 import 'thread_reads.dart';
 import 'threads.dart';
 import 'timeline_controller.dart';
-import 'typing.dart';
 import 'uploads.dart';
 
 /// Below this width the member list opens as a sheet instead of a column.
@@ -1022,8 +1021,8 @@ class _RoomViewState extends State<RoomView> {
                                     null => null,
                                   },
                                   slowMode: _posting.exempt ? 0 : _posting.slowMode,
+                                  memberOf: (userId) => _memberById[userId],
                                 ),
-                                TypingIndicator(controller: controller, memberOf: (userId) => _memberById[userId]),
                               ],
                             ],
                           ),

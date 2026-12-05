@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,6 +22,7 @@ import 'emotes.dart';
 import 'formatting.dart';
 import 'message_body.dart' show editableText;
 import 'timeline_controller.dart';
+import 'typing.dart';
 import 'uploads.dart';
 
 /// Message box. Enter sends and Shift+Enter adds a line on desktop; on
@@ -46,6 +48,7 @@ class Composer extends StatefulWidget {
     this.canPost = true,
     this.slowMode = 0,
     this.timedOutUntil,
+    this.memberOf,
   });
 
   final TimelineController controller;
@@ -82,6 +85,9 @@ class Composer extends StatefulWidget {
   /// Seconds we wait between messages, 0 for none (or when we're exempt).
   final int slowMode;
 
+  /// Members by ID, for the names of who's typing.
+  final Member? Function(String userId)? memberOf;
+
   @override
   State<Composer> createState() => _ComposerState();
 }
@@ -99,7 +105,7 @@ abstract interface class ComposerHandle {
 /// and Ctrl+Shift+U; null with none.
 final activeComposer = ValueNotifier<ComposerHandle?>(null);
 
-class _ComposerState extends State<Composer> implements ComposerHandle {
+class _ComposerState extends State<Composer> with WidgetsBindingObserver implements ComposerHandle {
   final _text = SpellingController();
   final _focus = FocusNode();
   EventEntry? _lastEditing;
@@ -124,13 +130,6 @@ class _ComposerState extends State<Composer> implements ComposerHandle {
     _ => false,
   };
 
-  /// On a phone, while there's a message being written, the buttons for
-  /// files, GIFs and stickers fold into one, as on Discord, so the message
-  /// gets the width; that one brings them back until the message changes.
-  bool _toolsShown = false;
-  String _textBefore = '';
-  bool get _folded => _touch && _c.editing == null && _text.text.isNotEmpty && !_toolsShown;
-
   @override
   void initState() {
     super.initState();
@@ -139,6 +138,7 @@ class _ComposerState extends State<Composer> implements ComposerHandle {
     _focus.addListener(_updateSuggestions);
     _focus.addListener(_becomeActive);
     activeComposer.value = this;
+    WidgetsBinding.instance.addObserver(this);
     stagedShares.addListener(_takeShare);
     _takeShare();
   }
@@ -180,6 +180,10 @@ class _ComposerState extends State<Composer> implements ComposerHandle {
   void dispose() {
     if (identical(activeComposer.value, this)) activeComposer.value = null;
     _slowTimer?.cancel();
+    _handoffTimer?.cancel();
+    _measureTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    _panelFocus.dispose();
     _c.removeListener(_onControllerChange);
     stagedShares.removeListener(_takeShare);
     _text.dispose();
@@ -188,11 +192,6 @@ class _ComposerState extends State<Composer> implements ComposerHandle {
   }
 
   void _onTextChange() {
-    // The text itself, not just the cursor, changed: fold the tools again.
-    if (_text.text != _textBefore) {
-      _textBefore = _text.text;
-      _toolsShown = false;
-    }
     _c.composing(_text.text.trim().isNotEmpty && _c.editing == null);
     if (_expandShortcode()) return;
     _updateSuggestions();
@@ -308,7 +307,9 @@ class _ComposerState extends State<Composer> implements ComposerHandle {
       }
       _lastEditing = editing;
     }
-    if (editing != null || _c.replyingTo != null) _focus.requestFocus();
+    if (editing != null || _c.replyingTo != null) {
+      _panel != null ? _keyboardTakesOver() : _focus.requestFocus();
+    }
     setState(() {});
   }
 
@@ -424,7 +425,8 @@ class _ComposerState extends State<Composer> implements ComposerHandle {
       text: updated,
       selection: TextSelection.collapsed(offset: selection.start + text.length),
     );
-    _focus.requestFocus();
+    // Not from the panel, which stands in for the keyboard.
+    if (_panel == null) _focus.requestFocus();
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
@@ -475,6 +477,560 @@ class _ComposerState extends State<Composer> implements ComposerHandle {
     return KeyEventResult.ignored;
   }
 
+  // Lines are a fixed 20 high (emoji included), so the buttons, which
+  // sit level with the last line, line up with its text.
+  static const _fontSize = 15.0;
+  static const _lineHeight = 20.0;
+  static const _strut = StrutStyle(fontSize: _fontSize, height: _lineHeight / _fontSize, forceStrutHeight: true);
+  static const _maxLines = 8;
+
+  TextStyle _style(MiscordColors c) => TextStyle(color: c.text, fontSize: _fontSize, height: _lineHeight / _fontSize);
+
+  Widget _field(
+    MiscordColors c,
+    EventEntry? editing,
+    EdgeInsets padding, {
+    FocusNode? focus,
+    bool expands = false,
+    VoidCallback? onTap,
+  }) => Focus(
+    onKeyEvent: focus == null ? _onKey : null,
+    child: TextField(
+      controller: _text,
+      focusNode: focus ?? _focus,
+      autofocus: focus != null,
+      minLines: expands ? null : 1,
+      maxLines: expands ? null : _maxLines,
+      expands: expands,
+      textAlignVertical: TextAlignVertical.top,
+      onTap: onTap,
+      keyboardType: TextInputType.multiline,
+      textCapitalization: TextCapitalization.sentences,
+      // Phones check with the keyboard's checker; desktop
+      // underlines through the controller.
+      spellCheckConfiguration: checksHere || !spellingSettings.value.spelling ? null : const SpellCheckConfiguration(),
+      contextMenuBuilder: (context, state) => AdaptiveTextSelectionToolbar.buttonItems(
+        anchors: state.contextMenuAnchors,
+        buttonItems: [...spellingMenuItems(_text), ...state.contextMenuButtonItems, ...formatMenuItems(_text)],
+      ),
+      contentInsertionConfiguration: ContentInsertionConfiguration(
+        onContentInserted: _onContentInserted,
+        allowedMimeTypes: const ['image/png', 'image/jpeg', 'image/gif', 'image/webp'],
+      ),
+      style: _style(c),
+      strutStyle: _strut,
+      decoration: InputDecoration(
+        hintText: widget.hint ?? 'Message ${widget.roomPrefix}${widget.roomName}',
+        hintStyle: TextStyle(color: c.textFaint, fontSize: _fontSize, height: _lineHeight / _fontSize),
+        hintMaxLines: 1,
+        filled: false,
+        border: InputBorder.none,
+        isCollapsed: true,
+        contentPadding: padding,
+      ),
+    ),
+  );
+
+  // ---- Phones: the panel where the keyboard goes ----
+
+  /// What's open where the keyboard goes, or null for nothing (or the
+  /// keyboard itself).
+  _Tab? _panel;
+
+  /// The tab the panel opens on: the one last used.
+  static _Tab _lastTab = _Tab.emoji;
+
+  /// The keyboard is coming up in the panel's place, which stays until it's
+  /// all the way up, so the box doesn't drop and rise again.
+  bool _handoff = false;
+  Timer? _handoffTimer;
+  Timer? _measureTimer;
+
+  /// The keyboard's height when last fully up, which the panel takes.
+  static double _keyboardHeight = 0;
+
+  /// Has focus while the panel's own search does.
+  final _panelFocus = FocusNode(canRequestFocus: false, skipTraversal: true);
+
+  /// The keyboard's height now, above the system's navigation bar (which
+  /// the screen leaves room for anyway).
+  double get _keyboardNow {
+    final view = View.of(context);
+    return math.max(0, (view.viewInsets.bottom - view.viewPadding.bottom) / view.devicePixelRatio);
+  }
+
+  double get _panelHeight {
+    final screen = MediaQuery.sizeOf(context).height;
+    final remembered = _keyboardHeight > 120 ? _keyboardHeight : screen * 0.38;
+    return remembered.clamp(200.0, math.max(200.0, screen * 0.5));
+  }
+
+  @override
+  void didChangeMetrics() {
+    if (!mounted || !_touch) return;
+    final now = _keyboardNow;
+    _measureTimer?.cancel();
+    if (now > 120 && !_panelFocus.hasFocus) {
+      // Once it settles: on the way up and down it passes every height.
+      _measureTimer = Timer(const Duration(milliseconds: 300), () {
+        if (mounted && _keyboardNow > 120) _keyboardHeight = _keyboardNow;
+      });
+    }
+    if (_handoff && now >= _panelHeight - 1) {
+      _finishHandoff();
+    } else if (_panel != null) {
+      setState(() {});
+    }
+  }
+
+  void _openPanel(_Tab tab) {
+    _handoffTimer?.cancel();
+    setState(() {
+      _panel = tab;
+      _lastTab = tab;
+      _handoff = false;
+    });
+    // The box keeps focus, and its cursor, for emoji to go in at.
+    SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
+  }
+
+  /// Back to the keyboard from the panel.
+  void _keyboardTakesOver() {
+    if (_panel == null) return;
+    setState(() => _handoff = true);
+    if (_focus.hasFocus) {
+      SystemChannels.textInput.invokeMethod<void>('TextInput.show');
+    } else {
+      _focus.requestFocus();
+    }
+    _handoffTimer?.cancel();
+    // A keyboard shorter than the panel never reaches its height.
+    _handoffTimer = Timer(const Duration(milliseconds: 600), _finishHandoff);
+  }
+
+  void _finishHandoff() {
+    _handoffTimer?.cancel();
+    if (mounted && _panel != null) {
+      setState(() {
+        _panel = null;
+        _handoff = false;
+      });
+    }
+  }
+
+  /// Closes the panel, and the box with it: Back, or a tap elsewhere.
+  void _closePanel() {
+    _handoffTimer?.cancel();
+    if (_panel == null) return;
+    setState(() {
+      _panel = null;
+      _handoff = false;
+    });
+    _focus.unfocus();
+  }
+
+  static const _tabBarHeight = 44.0;
+
+  Widget _panelArea(MiscordColors c) {
+    final tab = _panel;
+    if (tab == null) return const SizedBox.shrink();
+    final full = _panelHeight;
+    final screen = MediaQuery.sizeOf(context).height;
+    // While its search has the keyboard, the panel sits on top of it;
+    // otherwise it gives way to the keyboard as it comes and goes.
+    final shown = _panelFocus.hasFocus
+        ? math.min(full, math.max(0.0, screen - _keyboardNow - 240))
+        : math.max(0.0, full - _keyboardNow);
+    return SizedBox(
+      height: shown,
+      child: ClipRect(
+        child: OverflowBox(
+          alignment: Alignment.topCenter,
+          minHeight: _panelFocus.hasFocus ? shown : full,
+          maxHeight: _panelFocus.hasFocus ? shown : full,
+          child: Focus(
+            focusNode: _panelFocus,
+            onFocusChange: (_) => setState(() {}),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: c.panel,
+                border: Border(top: BorderSide(color: c.border)),
+              ),
+              child: _panelContent(c, tab),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _panelContent(MiscordColors c, _Tab tab) {
+    final gifs = gifSearch();
+    final stickers = stickersOf(_c.packs);
+    final tabs = [
+      (_Tab.emoji, 'Emoji'),
+      if (gifs != null) (_Tab.gifs, 'GIFs'),
+      if (stickers.isNotEmpty) (_Tab.stickers, 'Stickers'),
+    ];
+    final current = tabs.any((t) => t.$1 == tab) ? tab : _Tab.emoji;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final bar = tabs.length > 1 ? _tabBarHeight : 0.0;
+        final size = Size(box.maxWidth, math.max(0, box.maxHeight - bar));
+        return Column(
+          children: [
+            if (tabs.length > 1)
+              SizedBox(
+                height: _tabBarHeight,
+                child: Row(
+                  children: [
+                    const SizedBox(width: 8),
+                    for (final (t, label) in tabs)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 4),
+                        child: TextButton(
+                          key: ValueKey('panel:${t.name}'),
+                          onPressed: () => setState(() => _panel = _lastTab = t),
+                          style: TextButton.styleFrom(
+                            backgroundColor: t == current ? c.text.withValues(alpha: 0.1) : null,
+                            foregroundColor: t == current ? c.text : c.textMuted,
+                            visualDensity: VisualDensity.compact,
+                            minimumSize: const Size(56, 34),
+                            shape: context.shapes.control(6),
+                          ),
+                          child: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            SizedBox.fromSize(
+              size: size,
+              child: switch (current) {
+                _Tab.emoji => EmojiGrid(
+                  width: size.width,
+                  height: size.height,
+                  onPick: _insert,
+                  packs: _c.packs,
+                  onPickImage: (image) => _insert(':${image.shortcode}: '),
+                ),
+                _Tab.gifs => GifPicker(
+                  search: gifs!,
+                  size: size,
+                  autofocus: false,
+                  onPick: (found) {
+                    _closePanel();
+                    _c.timeline
+                        .sendGif(gif: found.gif)
+                        .then((_) => _c.onSent?.call())
+                        .catchError((Object e) => widget.onError('Couldn\'t send the GIF: $e'));
+                  },
+                ),
+                _Tab.stickers => StickerGrid(
+                  packs: stickers,
+                  size: size,
+                  onPick: (image) {
+                    _closePanel();
+                    _c.timeline
+                        .sendSticker(image: image)
+                        .then((_) => _c.onSent?.call())
+                        .catchError((Object e) => widget.onError('Couldn\'t send the sticker: $e'));
+                  },
+                ),
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  // ---- Phones: writing full screen ----
+
+  Future<void> _openFull() async {
+    if (_panel != null) {
+      _handoffTimer?.cancel();
+      setState(() {
+        _panel = null;
+        _handoff = false;
+      });
+    }
+    final c = context.colors;
+    final editing = _c.editing;
+    final fullFocus = FocusNode();
+    final send = await Navigator.of(context).push<bool>(
+      PageRouteBuilder(
+        transitionDuration: const Duration(milliseconds: 220),
+        reverseTransitionDuration: const Duration(milliseconds: 180),
+        pageBuilder: (context, _, _) => _FullEditor(
+          title: editing != null
+              ? 'Editing message'
+              : widget.hint ?? 'Message ${widget.roomPrefix}${widget.roomName}',
+          text: _text,
+          canSend: () => _canSend,
+          sendLabel: editing != null ? 'Save' : 'Send',
+          field: _field(c, editing, const EdgeInsets.fromLTRB(16, 12, 16, 16), focus: fullFocus, expands: true),
+        ),
+        transitionsBuilder: (context, animation, _, child) => SlideTransition(
+          position: Tween(
+            begin: const Offset(0, 1),
+            end: Offset.zero,
+          ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)),
+          child: child,
+        ),
+      ),
+    );
+    fullFocus.dispose();
+    if (!mounted) return;
+    if (send == true) {
+      await _send();
+    } else {
+      _focus.requestFocus();
+    }
+  }
+
+  // ---- The box ----
+
+  /// Space the in-box buttons take on the right of the last line.
+  static const _buttonZone = 46.0;
+
+  /// The last line's width would run under the buttons in the box: a long
+  /// message's text takes the box's whole width, and only its last line
+  /// keeps clear of them, by moving them a line down when it's long.
+  ({int lines, bool crowded}) _measure(double width) {
+    final text = _text.text;
+    if (text.isEmpty) return (lines: 1, crowded: false);
+    final painter = TextPainter(
+      // As the field draws it: the theme's text style under ours.
+      text: TextSpan(text: text, style: Theme.of(context).textTheme.bodyLarge?.merge(_style(context.colors))),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      strutStyle: _strut,
+    )..layout(maxWidth: math.max(0, width));
+    final lines = painter.computeLineMetrics();
+    painter.dispose();
+    final last = lines.isEmpty ? 0.0 : lines.last.width;
+    return (lines: lines.length, crowded: lines.length > _maxLines || last > width - _buttonZone);
+  }
+
+  Widget _phoneBox(MiscordColors c, Widget? banner, EventEntry? editing) {
+    final open = _panel != null && !_handoff;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          if (editing == null)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: _RoundButton(tooltip: 'Upload a file', icon: Icons.add_rounded, onPressed: _pick),
+            ),
+          Expanded(
+            // Kept as the button before it comes and goes, as when an
+            // edit starts: a new field would lose the keyboard.
+            key: const ValueKey('field'),
+            child: Container(
+              decoration: ShapeDecoration(
+                color: c.panel,
+                shape: context.shapes.surface(22).copyWith(side: BorderSide(color: c.border)),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ?banner,
+                  if (_c.attachments.isNotEmpty && editing == null)
+                    AttachmentTray(files: _c.attachments, onRemove: _c.detach),
+                  LayoutBuilder(
+                    builder: (context, box) {
+                      // 14 each side, and the cursor's 2.
+                      final (:lines, :crowded) = _measure(box.maxWidth - 30);
+                      final empty = _text.text.isEmpty;
+                      final padding = EdgeInsets.fromLTRB(
+                        14,
+                        12,
+                        empty ? 14 + _buttonZone : 14,
+                        crowded ? 12 + 22 : 12,
+                      );
+                      return GestureDetector(
+                        // Swiping the box up writes full screen, as on Slack.
+                        onVerticalDragEnd: (d) {
+                          if ((d.primaryVelocity ?? 0) < -300) _openFull();
+                        },
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            _field(c, editing, padding, onTap: _panel != null ? _keyboardTakesOver : null),
+                            if (lines >= 3)
+                              Positioned(
+                                top: 0,
+                                left: 0,
+                                right: 0,
+                                child: Center(
+                                  child: Semantics(
+                                    button: true,
+                                    label: 'Write full screen',
+                                    child: GestureDetector(
+                                      key: const ValueKey('full screen'),
+                                      behavior: HitTestBehavior.opaque,
+                                      onTap: _openFull,
+                                      child: SizedBox(
+                                        width: 56,
+                                        height: 12,
+                                        child: Center(
+                                          child: Container(
+                                            width: 28,
+                                            height: 3,
+                                            decoration: BoxDecoration(
+                                              color: c.textFaint.withValues(alpha: 0.6),
+                                              borderRadius: BorderRadius.circular(2),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            // Its touch target reaches 4 past the 40 drawn.
+                            Positioned(
+                              right: -2,
+                              bottom: -2,
+                              child: IconButton(
+                                tooltip: open ? 'Keyboard' : 'Emoji',
+                                constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+                                padding: EdgeInsets.zero,
+                                onPressed: open ? _keyboardTakesOver : () => _openPanel(_lastTab),
+                                icon: Icon(
+                                  open ? Icons.keyboard_rounded : Icons.emoji_emotions_outlined,
+                                  color: open ? c.text : c.textMuted,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(left: 8),
+            child: _RoundButton(
+              tooltip: editing != null ? 'Save' : 'Send',
+              icon: editing != null ? Icons.check_rounded : Icons.send_rounded,
+              filled: _canSend,
+              onPressed: _send,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _desktopBox(MiscordColors c, Widget? banner, EventEntry? editing) {
+    // Buttons sit in a slot as high as one line of the box, level with its
+    // last line.
+    Widget slot(Widget button) => SizedBox(height: 48, child: Center(child: button));
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Container(
+        decoration: ShapeDecoration(
+          color: c.panel,
+          shape: context.shapes.surface(12).copyWith(side: BorderSide(color: c.border)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ?banner,
+            if (_c.attachments.isNotEmpty && editing == null)
+              AttachmentTray(files: _c.attachments, onRemove: _c.detach),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                if (editing == null)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 6),
+                    child: slot(
+                      IconButton(
+                        tooltip: 'Upload a file',
+                        onPressed: _pick,
+                        icon: Icon(Icons.add_circle_rounded, color: c.textMuted),
+                      ),
+                    ),
+                  ),
+                Expanded(
+                  // Kept as the buttons around it come and go, as when an
+                  // edit starts: a new field would lose the keyboard.
+                  key: const ValueKey('field'),
+                  child: _field(c, editing, EdgeInsets.fromLTRB(editing == null ? 4 : 16, 14, 8, 14)),
+                ),
+                if (gifSearch() case final search? when editing == null)
+                  slot(
+                    GifPickerAnchor(
+                      search: search,
+                      onPick: (found) => _c.timeline
+                          .sendGif(gif: found.gif)
+                          .then((_) => _c.onSent?.call())
+                          .catchError((Object e) => widget.onError('Couldn\'t send the GIF: $e')),
+                      builder: (context, toggle, open) => IconButton(
+                        tooltip: 'GIFs and stickers',
+                        onPressed: toggle,
+                        icon: Icon(Icons.gif_box_outlined, color: open ? c.text : c.textMuted),
+                      ),
+                    ),
+                  ),
+                if (stickersOf(_c.packs) case final stickers when stickers.isNotEmpty)
+                  slot(
+                    StickerPickerAnchor(
+                      packs: stickers,
+                      onPick: (image) => _c.timeline
+                          .sendSticker(image: image)
+                          .then((_) => _c.onSent?.call())
+                          .catchError((Object e) => widget.onError('Couldn\'t send the sticker: $e')),
+                      builder: (context, toggle, open) => IconButton(
+                        tooltip: 'Stickers',
+                        onPressed: toggle,
+                        icon: Icon(Icons.sticky_note_2_outlined, color: open ? c.text : c.textMuted),
+                      ),
+                    ),
+                  ),
+                slot(
+                  EmojiPickerAnchor(
+                    onPick: _insert,
+                    packs: _c.packs,
+                    onPickImage: (image) => _insert(':${image.shortcode}: '),
+                    closeOnPick: false,
+                    builder: (context, toggle, open) => IconButton(
+                      tooltip: 'Emoji',
+                      onPressed: toggle,
+                      icon: Icon(Icons.emoji_emotions_outlined, color: open ? c.text : c.textMuted),
+                    ),
+                  ),
+                ),
+                if (_canSend)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: slot(
+                      IconButton(
+                        tooltip: editing != null ? 'Save' : 'Send',
+                        onPressed: _send,
+                        icon: Icon(editing != null ? Icons.check_rounded : Icons.send_rounded, color: c.accent),
+                      ),
+                    ),
+                  )
+                else
+                  const SizedBox(width: 6),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -514,30 +1070,46 @@ class _ComposerState extends State<Composer> implements ComposerHandle {
       );
     }
 
+    final typing = TypingIndicator(controller: _c, memberOf: widget.memberOf, overlay: _touch);
+    // On a phone, who's typing shows just above the box, over the
+    // messages, so the box sits right on the keyboard; on a computer, in
+    // a strip under it, as on Discord.
+    Widget withTyping(Widget box, {Widget? below}) => _touch
+        ? Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Column(mainAxisSize: MainAxisSize.min, children: [box, const SizedBox(height: 8), ?below]),
+              Positioned(left: 0, right: 0, top: -typingStripHeight, child: IgnorePointer(child: typing)),
+            ],
+          )
+        : Column(mainAxisSize: MainAxisSize.min, children: [box, typing]);
+
     final timedOut = widget.timedOutUntil;
     if (!widget.canPost || timedOut != null) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-          decoration: ShapeDecoration(
-            color: c.panel,
-            shape: context.shapes.surface(12).copyWith(side: BorderSide(color: c.border)),
-          ),
-          child: Row(
-            children: [
-              Icon(timedOut != null ? Icons.timer_outlined : Icons.campaign_rounded, size: 20, color: c.textFaint),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  timedOut != null
-                      ? 'You\'re timed out until ${formatStamp(context, BigInt.from(timedOut.millisecondsSinceEpoch))}. '
-                            'You can still read.'
-                      : 'You can\'t post in ${widget.roomPrefix}${widget.roomName}. Only some roles can.',
-                  style: TextStyle(color: c.textFaint, fontSize: 15),
+      return withTyping(
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: _touch ? 10 : 16),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: ShapeDecoration(
+              color: c.panel,
+              shape: context.shapes.surface(_touch ? 22 : 12).copyWith(side: BorderSide(color: c.border)),
+            ),
+            child: Row(
+              children: [
+                Icon(timedOut != null ? Icons.timer_outlined : Icons.campaign_rounded, size: 20, color: c.textFaint),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    timedOut != null
+                        ? 'You\'re timed out until ${formatStamp(context, BigInt.from(timedOut.millisecondsSinceEpoch))}. '
+                              'You can still read.'
+                        : 'You can\'t post in ${widget.roomPrefix}${widget.roomName}. Only some roles can.',
+                    style: TextStyle(color: c.textFaint, fontSize: _fontSize),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       );
@@ -564,148 +1136,9 @@ class _ComposerState extends State<Composer> implements ComposerHandle {
       if (_slowTimer?.isActive != true) _watchSlowMode();
     }
 
-    final folded = _folded;
-    final box = Padding(
-      // The typing indicator below fills the space under the box.
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Container(
-        decoration: ShapeDecoration(
-          color: c.panel,
-          shape: context.shapes.surface(12).copyWith(side: BorderSide(color: c.border)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ?banner,
-            if (_c.attachments.isNotEmpty && editing == null)
-              AttachmentTray(files: _c.attachments, onRemove: _c.detach),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                if (folded)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 6, bottom: 6),
-                    child: IconButton(
-                      tooltip: 'Files, GIFs and stickers',
-                      onPressed: () => setState(() => _toolsShown = true),
-                      icon: Icon(Icons.chevron_right_rounded, color: c.textMuted),
-                    ),
-                  )
-                else if (editing == null)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 6, bottom: 6),
-                    child: IconButton(
-                      tooltip: 'Upload a file',
-                      onPressed: _pick,
-                      icon: Icon(Icons.add_circle_rounded, color: c.textMuted),
-                    ),
-                  ),
-                Expanded(
-                  // Kept as the buttons around it come and go, as when an
-                  // edit starts: a new field would lose the keyboard.
-                  key: const ValueKey('field'),
-                  child: Focus(
-                    onKeyEvent: _onKey,
-                    child: TextField(
-                      controller: _text,
-                      focusNode: _focus,
-                      minLines: 1,
-                      maxLines: 8,
-                      keyboardType: TextInputType.multiline,
-                      textCapitalization: TextCapitalization.sentences,
-                      // Phones check with the keyboard's checker; desktop
-                      // underlines through the controller.
-                      spellCheckConfiguration: checksHere || !spellingSettings.value.spelling
-                          ? null
-                          : const SpellCheckConfiguration(),
-                      contextMenuBuilder: (context, state) => AdaptiveTextSelectionToolbar.buttonItems(
-                        anchors: state.contextMenuAnchors,
-                        buttonItems: [
-                          ...spellingMenuItems(_text),
-                          ...state.contextMenuButtonItems,
-                          ...formatMenuItems(_text),
-                        ],
-                      ),
-                      contentInsertionConfiguration: ContentInsertionConfiguration(
-                        onContentInserted: _onContentInserted,
-                        allowedMimeTypes: const ['image/png', 'image/jpeg', 'image/gif', 'image/webp'],
-                      ),
-                      style: TextStyle(color: c.text, fontSize: 15),
-                      decoration: InputDecoration(
-                        hintText: widget.hint ?? 'Message ${widget.roomPrefix}${widget.roomName}',
-                        hintStyle: TextStyle(color: c.textFaint),
-                        filled: false,
-                        border: InputBorder.none,
-                        contentPadding: EdgeInsets.fromLTRB(editing == null ? 4 : 16, 15, 8, 15),
-                      ),
-                    ),
-                  ),
-                ),
-                if (gifSearch() case final search? when editing == null && !folded)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: GifPickerAnchor(
-                      search: search,
-                      onPick: (found) => _c.timeline
-                          .sendGif(gif: found.gif)
-                          .then((_) => _c.onSent?.call())
-                          .catchError((Object e) => widget.onError('Couldn\'t send the GIF: $e')),
-                      builder: (context, toggle, open) => IconButton(
-                        tooltip: 'GIFs and stickers',
-                        onPressed: toggle,
-                        icon: Icon(Icons.gif_box_outlined, color: open ? c.text : c.textMuted),
-                      ),
-                    ),
-                  ),
-                if (stickersOf(_c.packs) case final stickers when stickers.isNotEmpty && !folded)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: StickerPickerAnchor(
-                      packs: stickers,
-                      onPick: (image) => _c.timeline
-                          .sendSticker(image: image)
-                          .then((_) => _c.onSent?.call())
-                          .catchError((Object e) => widget.onError('Couldn\'t send the sticker: $e')),
-                      builder: (context, toggle, open) => IconButton(
-                        tooltip: 'Stickers',
-                        onPressed: toggle,
-                        icon: Icon(Icons.sticky_note_2_outlined, color: open ? c.text : c.textMuted),
-                      ),
-                    ),
-                  ),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: EmojiPickerAnchor(
-                    onPick: _insert,
-                    packs: _c.packs,
-                    onPickImage: (image) => _insert(':${image.shortcode}: '),
-                    closeOnPick: false,
-                    builder: (context, toggle, open) => IconButton(
-                      tooltip: 'Emoji',
-                      onPressed: toggle,
-                      icon: Icon(Icons.emoji_emotions_outlined, color: open ? c.text : c.textMuted),
-                    ),
-                  ),
-                ),
-                if (_touch || _canSend)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 6, right: 4),
-                    child: IconButton(
-                      tooltip: editing != null ? 'Save' : 'Send',
-                      onPressed: _send,
-                      icon: Icon(editing != null ? Icons.check_rounded : Icons.send_rounded, color: c.accent),
-                    ),
-                  )
-                else
-                  const SizedBox(width: 6),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
+    final box = _touch ? _phoneBox(c, banner, editing) : _desktopBox(c, banner, editing);
 
-    return LayoutBuilder(
+    final composer = LayoutBuilder(
       builder: (context, constraints) {
         _width = constraints.maxWidth - 32;
         return CompositedTransformTarget(
@@ -735,10 +1168,25 @@ class _ComposerState extends State<Composer> implements ComposerHandle {
                 ),
               );
             },
-            child: box,
+            child: withTyping(box, below: _touch ? _panelArea(c) : null),
           ),
         );
       },
+    );
+    if (!_touch) return composer;
+    return PopScope(
+      // Back closes the panel first, as it would the keyboard.
+      canPop: _panel == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _closePanel();
+      },
+      child: TapRegion(
+        // A tap on the messages puts the panel away.
+        onTapOutside: (_) {
+          if (_panel != null && !_handoff) _closePanel();
+        },
+        child: composer,
+      ),
     );
   }
 }
@@ -769,6 +1217,114 @@ class _Banner extends StatelessWidget {
             icon: Icon(Icons.close_rounded, size: 18, color: c.textMuted),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// What the panel where a phone's keyboard goes shows.
+enum _Tab { emoji, gifs, stickers }
+
+/// A round button beside a phone's message box.
+class _RoundButton extends StatelessWidget {
+  const _RoundButton({required this.tooltip, required this.icon, required this.onPressed, this.filled = false});
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  /// In the accent colour: Send, once there's something to send.
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      // As high as a line of the box, its border included.
+      constraints: const BoxConstraints.tightFor(width: 46, height: 46),
+      padding: EdgeInsets.zero,
+      style: IconButton.styleFrom(
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        backgroundColor: filled ? c.accent : c.panel,
+        shape: CircleBorder(side: filled ? BorderSide.none : BorderSide(color: c.border)),
+      ),
+      icon: Icon(icon, size: 22, color: filled ? c.onAccent : c.textMuted),
+    );
+  }
+}
+
+/// The message box full screen, for writing at length on a phone: swiped
+/// up to from the box. Pops true to send.
+class _FullEditor extends StatelessWidget {
+  const _FullEditor({
+    required this.title,
+    required this.text,
+    required this.canSend,
+    required this.sendLabel,
+    required this.field,
+  });
+
+  final String title;
+  final TextEditingController text;
+  final bool Function() canSend;
+  final String sendLabel;
+  final Widget field;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Scaffold(
+      backgroundColor: c.chat,
+      body: SafeArea(
+        child: Column(
+          children: [
+            GestureDetector(
+              // Swiping the top down goes back to the chat.
+              onVerticalDragEnd: (d) {
+                if ((d.primaryVelocity ?? 0) > 300) Navigator.pop(context, false);
+              },
+              child: Container(
+                height: 56,
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.border))),
+                child: Row(
+                  children: [
+                    IconButton(
+                      tooltip: 'Back to the chat',
+                      onPressed: () => Navigator.pop(context, false),
+                      icon: Icon(Icons.keyboard_arrow_down_rounded, color: c.textMuted),
+                    ),
+                    Expanded(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: c.text, fontWeight: FontWeight.w600, fontSize: 16),
+                      ),
+                    ),
+                    ListenableBuilder(
+                      listenable: text,
+                      builder: (context, _) => Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: _RoundButton(
+                          tooltip: sendLabel,
+                          icon: sendLabel == 'Save' ? Icons.check_rounded : Icons.send_rounded,
+                          filled: canSend(),
+                          onPressed: () {
+                            if (canSend()) Navigator.pop(context, true);
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Expanded(child: field),
+          ],
+        ),
       ),
     );
   }

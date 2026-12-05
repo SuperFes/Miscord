@@ -163,6 +163,7 @@ Future<void> _render(
   AppearanceSettings? look,
   FakeClient? client,
   Future<void> Function(WidgetTester tester)? beforeCapture,
+  TargetPlatform? platform,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -171,7 +172,7 @@ Future<void> _render(
   await tester.pumpWidget(
     MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: _theme(shape, appTheme),
+      theme: _theme(shape, appTheme).copyWith(platform: platform),
       home: AppearanceScope(
         appearance: Appearance(look ?? const AppearanceSettings()),
         child: DefaultTextStyle.merge(
@@ -1434,6 +1435,17 @@ void main() {
       'emoji_picker.png',
       then: (t) => t.tap(find.byTooltip('Emoji')),
       capture: find.byType(MaterialApp),
+      platform: TargetPlatform.linux,
+    );
+  });
+
+  testWidgets('phone: emoji where the keyboard goes', (tester) async {
+    await _render(
+      tester,
+      const Size(400, 860),
+      'emoji_panel_phone.png',
+      then: (t) => t.tap(find.byTooltip('Emoji')),
+      capture: find.byType(MaterialApp),
     );
   });
 
@@ -1446,6 +1458,7 @@ void main() {
       'sticker_picker.png',
       then: (t) => t.tap(find.byTooltip('Stickers')),
       capture: find.byType(MaterialApp),
+      platform: TargetPlatform.linux,
     );
   });
 

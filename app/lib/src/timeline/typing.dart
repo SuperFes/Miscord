@@ -11,12 +11,16 @@ import 'timeline_controller.dart';
 /// the box doesn't jump.
 const typingStripHeight = 24.0;
 
-/// Discord's "Mira is typing…" line under the message box.
+/// Discord's "Mira is typing…" line under the message box (on a phone,
+/// over the messages just above it).
 class TypingIndicator extends StatelessWidget {
-  const TypingIndicator({super.key, required this.controller, this.memberOf});
+  const TypingIndicator({super.key, required this.controller, this.memberOf, this.overlay = false});
 
   final TimelineController controller;
   final Member? Function(String userId)? memberOf;
+
+  /// Over the messages: fades them out behind the line while it shows.
+  final bool overlay;
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +31,7 @@ class TypingIndicator extends StatelessWidget {
         builder: (context, _) {
           final names = [for (final id in controller.typing) displayName(id, memberOf?.call(id)?.name)];
           if (names.isEmpty) return const SizedBox.shrink();
-          return Padding(
+          final line = Padding(
             padding: const EdgeInsets.fromLTRB(18, 0, 16, 0),
             child: Row(
               children: [
@@ -36,6 +40,19 @@ class TypingIndicator extends StatelessWidget {
                 Expanded(child: TypingText(names: names)),
               ],
             ),
+          );
+          if (!overlay) return line;
+          final chat = context.colors.chat;
+          return DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [chat.withValues(alpha: 0), chat.withValues(alpha: 0.92), chat],
+                stops: const [0, 0.45, 1],
+              ),
+            ),
+            child: line,
           );
         },
       ),

@@ -38,10 +38,17 @@ class GifPickerAnchor extends StatelessWidget {
 }
 
 class GifPicker extends StatefulWidget {
-  const GifPicker({super.key, required this.search, required this.onPick});
+  const GifPicker({super.key, required this.search, required this.onPick, this.size, this.autofocus = true});
 
   final GifSearch search;
   final ValueChanged<FoundGif> onPick;
+
+  /// Its size: a popup's by default; a phone's panel gives its own.
+  final Size? size;
+
+  /// Whether the search takes the keyboard as it opens: not on a phone,
+  /// where the panel stands in for the keyboard.
+  final bool autofocus;
 
   @override
   State<GifPicker> createState() => _GifPickerState();
@@ -174,8 +181,8 @@ class _GifPickerState extends State<GifPicker> {
     final screen = MediaQuery.sizeOf(context);
     final browsing = _view is _Browse;
     return SizedBox(
-      width: math.min(420, screen.width - 16),
-      height: math.min(460, screen.height * 0.6),
+      width: widget.size?.width ?? math.min(420, screen.width - 16),
+      height: widget.size?.height ?? math.min(460, screen.height * 0.6),
       child: Column(
         children: [
           Padding(
@@ -207,7 +214,7 @@ class _GifPickerState extends State<GifPicker> {
             padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
             child: TextField(
               controller: _query,
-              autofocus: true,
+              autofocus: widget.autofocus,
               onChanged: _typed,
               onSubmitted: (text) {
                 _typing?.cancel();

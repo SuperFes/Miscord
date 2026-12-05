@@ -17,7 +17,6 @@ import 'message_list.dart';
 import 'pins.dart';
 import 'thread_reads.dart';
 import 'timeline_controller.dart';
-import 'typing.dart';
 
 const threadIcon = Icons.forum_outlined;
 
@@ -423,8 +422,8 @@ class _ThreadPanelState extends State<ThreadPanel> {
               onError: widget.onError,
               members: widget.members,
               channels: widget.channels,
+              memberOf: widget.memberOf,
             ),
-            TypingIndicator(controller: controller, memberOf: widget.memberOf),
           ],
         ],
       ),

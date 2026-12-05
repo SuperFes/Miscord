@@ -124,10 +124,13 @@ class StickerPickerAnchor extends StatelessWidget {
 }
 
 class StickerGrid extends StatefulWidget {
-  const StickerGrid({super.key, required this.packs, required this.onPick});
+  const StickerGrid({super.key, required this.packs, required this.onPick, this.size = const Size(360, 360)});
 
   final List<(ImagePack, List<PackImage>)> packs;
   final ValueChanged<PackImage> onPick;
+
+  /// A popup's by default; a phone's panel gives its own.
+  final Size size;
 
   @override
   State<StickerGrid> createState() => _StickerGridState();
@@ -142,8 +145,8 @@ class _StickerGridState extends State<StickerGrid> {
     final selected = _pack.clamp(0, widget.packs.length - 1);
     final (pack, stickers) = widget.packs[selected];
     return SizedBox(
-      width: 360,
-      height: 360,
+      width: widget.size.width,
+      height: widget.size.height,
       child: Column(
         children: [
           if (widget.packs.length > 1)

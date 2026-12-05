@@ -219,6 +219,20 @@ What's missing before Miscord can replace another client for everyday chat.
         (`m.emote`, "* Sam waves", and edits as one), `/shrug`,
         `/tableflip`, `/unflip`, `/spoiler`; `//` for a leading slash.
         Typing `/` lists them
+- [x] **The message box on phones**: round buttons beside it (files, and
+      Send), the text the box's whole width, its last line moving the emoji
+      button a line down only when it would run under it; emoji, GIFs and
+      stickers in a panel where the keyboard goes, at its height, so the box
+      doesn't jump between them; who's typing just above it, over the
+      messages; swiping it up (or the handle on a long message) writes full
+      screen, as on Slack
+  - [ ] Recent photos and the camera in the "+" panel, as on Discord and
+        Signal (needs a photo library plugin and its permission)
+  - [ ] Long-press Send: send without pinging, send later (MSC4140 delayed
+        events)
+  - [ ] Voice messages (MSC3245): a mic in Send's place while the box is
+        empty, hold to record, slide to cancel or lock
+  - [ ] Suggestions (`@`, `#`, `:`) while writing full screen
 - [x] **Spelling and grammar** in the message box: on desktop, misspellings
       underlined from the Hunspell dictionaries installed (language picked in
       Settings, the system's by default), grammar from Harper (`harper-ls`)
