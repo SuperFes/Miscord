@@ -7,6 +7,7 @@ import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import '../widgets/avatar.dart';
+import '../widgets/bots.dart';
 import '../widgets/moderation.dart';
 import '../widgets/ownership.dart';
 import '../widgets/server_setup.dart';
@@ -194,6 +195,9 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   /// The server's roles, for opening a private channel to them.
   List<ServerRole> _serverRoles = const [];
 
+  /// The bots our homeserver offers; a server's page lists them if any.
+  List<ServerBot> _bots = const [];
+
   bool get _server => widget.kind == SettingsKind.server;
   bool get _channel => widget.kind == SettingsKind.textChannel || widget.kind == SettingsKind.voiceChannel;
 
@@ -234,9 +238,11 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
           : await widget.client
                 .channelOverrides(channelId: widget.roomId)
                 .then<ChannelOverrides?>((o) => o, onError: (_) => null);
+      final bots = _server ? await offeredBots(widget.client, widget.roomId) : const <ServerBot>[];
       if (!mounted) return;
       setState(() {
         _saved = settings;
+        _bots = bots;
         _overrides = overrides;
         _serverRoles = [...?roles?.roles.where((r) => !r.everyone)];
         _reset();
@@ -1186,6 +1192,29 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
               context: context,
               builder: (_) =>
                   BansDialog(client: widget.client, serverId: widget.roomId, serverName: _saved?.name ?? 'the server'),
+            ),
+          ),
+        ],
+        if (_bots.isNotEmpty && saved.canChangeLook) ...[
+          gap(),
+          ListTile(
+            tileColor: c.sidebar,
+            shape: context.shapes.surface(8),
+            leading: Icon(Icons.smart_toy_outlined, color: c.textMuted),
+            title: Text('Bots', style: TextStyle(color: c.text)),
+            subtitle: Text(
+              'Add your homeserver\'s bots to channels: ${_bots.map((b) => b.name).join(', ')}',
+              style: TextStyle(color: c.textMuted, fontSize: 12),
+            ),
+            trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
+            onTap: () => showDialog<void>(
+              context: context,
+              builder: (_) => BotsDialog(
+                client: widget.client,
+                serverId: widget.roomId,
+                serverName: _saved?.name ?? 'the server',
+                channels: widget.welcomeChoices,
+              ),
             ),
           ),
         ],

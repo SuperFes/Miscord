@@ -162,6 +162,8 @@ services:
       - ${HTTPS_PORT}:${HTTPS_PORT}/udp
     volumes:
       - ./data/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # The bots on offer (./manage.sh offer), served as they change.
+      - ./data/caddy/public:/srv:ro
       - caddy:/data
     networks:
       default:

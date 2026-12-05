@@ -75,6 +75,14 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// through an authentication service; `None` for password accounts.
   Future<String?> accountPage({required AccountPage page});
 
+  /// Adds an offered bot to channels of a server: raised to the level it
+  /// needs there, and invited.
+  Future<void> addBot({
+    required String serverId,
+    required String userId,
+    required List<String> channels,
+  });
+
   /// Adds people to a private channel or category.
   Future<void> addMembers({
     required String roomId,
@@ -491,6 +499,13 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Verify this session with the recovery key or passphrase.
   Future<void> recover({required String key});
 
+  /// Takes a bot out of channels of a server, and back down there.
+  Future<void> removeBot({
+    required String serverId,
+    required String userId,
+    required List<String> channels,
+  });
+
   Future<void> removePackImage({
     required String packId,
     required String shortcode,
@@ -567,6 +582,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// People to message, from the homeserver's user directory.
   Future<List<Profile>> searchUsers({required String term});
+
+  /// The bots our homeserver offers, each with the channels of the
+  /// server it's in or invited to; none when it offers none.
+  Future<List<ServerBot>> serverBots({required String serverId});
 
   /// A link anyone can join the server with; none when it's invite-only.
   Future<String?> serverInviteLink({required String serverId});

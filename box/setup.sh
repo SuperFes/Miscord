@@ -446,8 +446,12 @@ fi
 # Going live: Miscord finds the stream-key service here.
 LIVE_WELL_KNOWN=
 [ "$LIVE" = false ] || LIVE_WELL_KNOWN=$(printf ',"com.miscord.live":{"stream_key_url":"https://rtc.%s%s/live/stream_key"}' "$D" "$PORT")
-CLIENT_WELL_KNOWN=$(printf '{"m.homeserver":{"base_url":"%s"},"org.matrix.msc2965.authentication":{"issuer":"%s/","account":"%s/account/"},"org.matrix.msc4143.rtc_foci":[{"type":"livekit","livekit_service_url":"%s"}]%s}' \
-    "$HOMESERVER" "$AUTH" "$AUTH" "$JWT" "$LIVE_WELL_KNOWN")
+# The bots this server offers, for Miscord's "Add to server" (./manage.sh
+# offer, and hookshot when it's on).
+BOTS_WELL_KNOWN=$(printf ',"com.miscord.bots":{"url":"https://%s%s/.well-known/miscord/bots.json"}' "$D" "$PORT")
+./manage.sh offers
+CLIENT_WELL_KNOWN=$(printf '{"m.homeserver":{"base_url":"%s"},"org.matrix.msc2965.authentication":{"issuer":"%s/","account":"%s/account/"},"org.matrix.msc4143.rtc_foci":[{"type":"livekit","livekit_service_url":"%s"}]%s%s}' \
+    "$HOMESERVER" "$AUTH" "$AUTH" "$JWT" "$LIVE_WELL_KNOWN" "$BOTS_WELL_KNOWN")
 {
     echo "{"
     echo "	http_port $HTTP_PORT"
@@ -492,6 +496,12 @@ $SITE {
 		respond /.well-known/matrix/server \`{"m.server":"matrix.$D:$HTTPS_PORT"}\`
 		respond /.well-known/matrix/client \`$CLIENT_WELL_KNOWN\`
 		respond 404
+	}
+	handle /.well-known/miscord/bots.json {
+		header Access-Control-Allow-Origin *
+		root * /srv
+		rewrite * /bots.json
+		file_server
 	}
 	handle {
 		respond "A Miscord server: sign in as @you:$D"

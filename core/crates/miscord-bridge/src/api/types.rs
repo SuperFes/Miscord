@@ -1531,6 +1531,37 @@ impl From<miscord_core::moderation::Ban> for Ban {
     }
 }
 
+/// A bot the homeserver offers for adding to a server, and the server's
+/// channels it's in or invited to.
+#[derive(Debug, Clone)]
+pub struct ServerBot {
+    pub user_id: String,
+    pub name: String,
+    /// What it does.
+    pub description: String,
+    /// How to use it once it's in: its commands, say.
+    pub usage: String,
+    /// The power level it gets in the channels it's added to.
+    pub level: i64,
+    pub avatar_url: Option<String>,
+    pub channels: Vec<String>,
+}
+
+impl From<miscord_core::bots::ServerBot> for ServerBot {
+    fn from(b: miscord_core::bots::ServerBot) -> Self {
+        let bot = b.bot;
+        Self {
+            user_id: bot.user_id,
+            name: bot.name,
+            description: bot.description,
+            usage: bot.usage,
+            level: bot.level,
+            avatar_url: bot.avatar_url,
+            channels: b.channels,
+        }
+    }
+}
+
 /// What kind of thing an audit log entry is, for its icon.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AuditAction {

@@ -1224,6 +1224,40 @@ class FakeClient implements MiscordClient {
   Future<void> answerJoinRequest({required String serverId, required String userId, required bool accept}) async =>
       answered.add('${accept ? 'let in' : 'turned away'} $userId');
 
+  /// The bots on offer, and the adding and removing asked for.
+  var botsNow = <ServerBot>[];
+  final botChanges = <String>[];
+
+  @override
+  Future<List<ServerBot>> serverBots({required String serverId}) async => [...botsNow];
+
+  ServerBot _withChannels(ServerBot b, List<String> channels) => ServerBot(
+    userId: b.userId,
+    name: b.name,
+    description: b.description,
+    usage: b.usage,
+    level: b.level,
+    avatarUrl: b.avatarUrl,
+    channels: channels,
+  );
+
+  @override
+  Future<void> addBot({required String serverId, required String userId, required List<String> channels}) async {
+    botChanges.add('add $userId to ${channels.join(',')}');
+    botsNow = [
+      for (final b in botsNow) b.userId == userId ? _withChannels(b, {...b.channels, ...channels}.toList()) : b,
+    ];
+  }
+
+  @override
+  Future<void> removeBot({required String serverId, required String userId, required List<String> channels}) async {
+    botChanges.add('remove $userId from ${channels.join(',')}');
+    botsNow = [
+      for (final b in botsNow)
+        b.userId == userId ? _withChannels(b, b.channels.where((c) => !channels.contains(c)).toList()) : b,
+    ];
+  }
+
   /// Who's banned, and the kicks, bans and unbans asked for.
   var bansNow = <Ban>[];
   final moderated = <String>[];

@@ -6152,3 +6152,45 @@ async fn sessions_say_what_they_are_and_can_be_silenced() {
     laptop.set_device_notifications(&phone_id, true).await.unwrap();
     assert!(phone_seen().await.notifications);
 }
+
+/// Adding a bot to a channel raises it to the level it needs and invites
+/// it, never lowering it; removing takes it out and back down.
+#[tokio::test(flavor = "multi_thread")]
+async fn bots_are_added_raised_and_removed() {
+    use matrix_sdk::config::SyncSettings;
+    use matrix_sdk::ruma::events::room::power_levels::UserPowerLevel;
+    use matrix_sdk::ruma::Int;
+
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "botowner").await;
+    let bot = register(&hs, "helperbot").await;
+    let bot_id = bot.user_id().unwrap().to_owned();
+    let channel = create_room(&owner, "bots", false, &[]).await;
+    owner.sync_once(SyncSettings::default()).await.unwrap();
+    let room = owner.get_room(&channel).unwrap();
+    let level = |room: matrix_sdk::Room, user: OwnedUserId| async move {
+        room.sync_up().await;
+        match room.power_levels().await.unwrap().for_user(&user) {
+            UserPowerLevel::Int(l) => i64::from(l),
+            _ => i64::MAX,
+        }
+    };
+
+    miscord_core::bots::add(&room, &bot_id, 50).await.unwrap();
+    owner.sync_once(SyncSettings::default()).await.unwrap();
+    assert_eq!(level(room.clone(), bot_id.clone()).await, 50);
+    assert!(miscord_core::bots::in_or_invited(&room, &bot_id).await, "invited");
+    bot.join_room_by_id(&channel).await.unwrap();
+
+    // Already higher: left as it is, and not invited again.
+    room.update_power_levels(vec![(&bot_id, Int::from(75))]).await.unwrap();
+    owner.sync_once(SyncSettings::default()).await.unwrap();
+    miscord_core::bots::add(&room, &bot_id, 50).await.unwrap();
+    owner.sync_once(SyncSettings::default()).await.unwrap();
+    assert_eq!(level(room.clone(), bot_id.clone()).await, 75, "never lowered");
+
+    miscord_core::bots::remove(&room, &bot_id).await.unwrap();
+    owner.sync_once(SyncSettings::default()).await.unwrap();
+    assert_eq!(level(room.clone(), bot_id.clone()).await, 0);
+    assert!(!miscord_core::bots::in_or_invited(&room, &bot_id).await, "out");
+}

@@ -14,7 +14,7 @@ use tokio::task::JoinHandle;
 use futures_util::StreamExt;
 
 use crate::api::types::{
-    AuditEntry, Ban, IdentityResetAuth, ServerTemplate, ChannelOverride, ChannelOverrides, DownloadProgress, OverrideWarning, Posting, JoinRequest, StreamSource, OwnLinkPreviews,
+    AuditEntry, Ban, ServerBot, IdentityResetAuth, ServerTemplate, ChannelOverride, ChannelOverrides, DownloadProgress, OverrideWarning, Posting, JoinRequest, StreamSource, OwnLinkPreviews,
     AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, MutualServer, NameColor, LinkedRoom, NotifyDefaults, NotifyLevel, Permission,
     PresenceStatus, PrivacySettings, Profile, RecentEmoji, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerGuide, ServerLook, ServerProfile, ServerRoles, ServerTag, ServerTagState, SessionEvent, SuperReaction, WearableTag, SignOut,
     StreamKey, SyncStatus, UserCard, UserPresence, to_flags,
@@ -1059,6 +1059,27 @@ impl MiscordClient {
         let session = self.session.clone();
         let bans = on_runtime(async move { session.bans(&server_id).await }).await?;
         Ok(bans.into_iter().map(Into::into).collect())
+    }
+
+    /// The bots our homeserver offers, each with the channels of the
+    /// server it's in or invited to; none when it offers none.
+    pub async fn server_bots(&self, server_id: String) -> anyhow::Result<Vec<ServerBot>> {
+        let session = self.session.clone();
+        let bots = on_runtime(async move { session.server_bots(&server_id).await }).await?;
+        Ok(bots.into_iter().map(Into::into).collect())
+    }
+
+    /// Adds an offered bot to channels of a server: raised to the level it
+    /// needs there, and invited.
+    pub async fn add_bot(&self, server_id: String, user_id: String, channels: Vec<String>) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.add_bot(&server_id, &user_id, &channels).await }).await?)
+    }
+
+    /// Takes a bot out of channels of a server, and back down there.
+    pub async fn remove_bot(&self, server_id: String, user_id: String, channels: Vec<String>) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.remove_bot(&server_id, &user_id, &channels).await }).await?)
     }
 
     /// Gives a room or server an address on our homeserver (the name before

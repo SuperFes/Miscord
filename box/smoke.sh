@@ -37,6 +37,8 @@ foci=$(printf '%s' "$client" | jq -r '."org.matrix.msc4143.rtc_foci"[0].livekit_
 check "server .well-known" sh -c "$CURL https://$D$PORT/.well-known/matrix/server | jq -e '.\"m.server\"'"
 check "homeserver answers at $base" sh -c "$CURL $base/_matrix/client/versions | jq -e .versions"
 check "sign-in is MAS's" sh -c "$CURL $base/_matrix/client/v1/auth_metadata | jq -e '.issuer == \"https://auth.$D$PORT/\"'"
+bots=$(printf '%s' "$client" | jq -r '."com.miscord.bots".url')
+check "the bots on offer" sh -c "$CURL $bots | jq -e '.bots | type == \"array\"'"
 check "MAS's discovery" sh -c "$CURL https://auth.$D$PORT/.well-known/openid-configuration | jq -e .authorization_endpoint"
 
 echo "Account"

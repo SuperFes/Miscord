@@ -27,6 +27,7 @@ use serde::{Deserialize, Serialize};
 use tokio::sync::{OnceCell, broadcast, watch};
 use tracing::{debug, info, warn};
 
+use crate::bots::in_or_invited;
 use crate::model::members::MemberGroup;
 use crate::model::spaces::{NotifyLevel, RoomSnapshot};
 use crate::notifications::MessageNotification;
@@ -568,20 +569,6 @@ fn signature(server: &crate::model::spaces::Server) -> Vec<String> {
         .collect();
     ids.sort();
     ids
-}
-
-/// Joins a channel or category we were added to; a category's channels
-/// that its members join come along. Whether it's a category is for the
-/// caller to say: a room just joined doesn't know its type until it syncs.
-/// Whether `user` is in `room` or invited to it, asking the homeserver
-/// when the members haven't been loaded.
-async fn in_or_invited(room: &matrix_sdk::Room, user: &matrix_sdk::ruma::UserId) -> bool {
-    use matrix_sdk::ruma::events::room::member::MembershipState;
-    let member = match room.get_member_no_sync(user).await {
-        Ok(Some(m)) => Some(m),
-        _ => room.get_member(user).await.ok().flatten(),
-    };
-    member.is_some_and(|m| matches!(m.membership(), MembershipState::Join | MembershipState::Invite))
 }
 
 /// The rooms a restricted join rule lets the members of in.
@@ -2844,6 +2831,52 @@ impl Session {
             }
         }
         Ok(())
+    }
+
+    /// The bots our homeserver offers (see [`crate::bots`]), each with the
+    /// channels of `server_id` it's in or invited to.
+    pub async fn server_bots(&self, server_id: &str) -> Result<Vec<crate::bots::ServerBot>> {
+        let rooms = self.server_rooms(server_id);
+        let mut out = Vec::new();
+        for bot in crate::bots::offered(&self.client).await {
+            let user = crate::bots::user(&bot.user_id)?;
+            let mut channels = Vec::new();
+            for room in &rooms {
+                if in_or_invited(room, &user).await {
+                    channels.push(room.room_id().to_string());
+                }
+            }
+            out.push(crate::bots::ServerBot { bot, channels });
+        }
+        Ok(out)
+    }
+
+    /// Adds an offered bot to channels of `server_id`: raised to the level
+    /// it needs there, and invited.
+    pub async fn add_bot(&self, server_id: &str, user_id: &str, channels: &[String]) -> Result<()> {
+        let bot = crate::bots::offered(&self.client)
+            .await
+            .into_iter()
+            .find(|b| b.user_id == user_id)
+            .ok_or_else(|| Error::Invalid(format!("{user_id} isn't one of this server's bots")))?;
+        let user = crate::bots::user(user_id)?;
+        let rooms = self.bot_rooms(server_id, channels);
+        crate::bots::each(&rooms, |room| crate::bots::add(room, &user, bot.level)).await
+    }
+
+    /// Takes a bot out of channels of `server_id`, and back down there.
+    pub async fn remove_bot(&self, server_id: &str, user_id: &str, channels: &[String]) -> Result<()> {
+        let user = crate::bots::user(user_id)?;
+        let rooms = self.bot_rooms(server_id, channels);
+        crate::bots::each(&rooms, |room| crate::bots::remove(room, &user)).await
+    }
+
+    /// `channels` of `server_id` that we're in.
+    fn bot_rooms(&self, server_id: &str, channels: &[String]) -> Vec<matrix_sdk::Room> {
+        self.server_rooms(server_id)
+            .into_iter()
+            .filter(|r| channels.iter().any(|c| c == r.room_id().as_str()))
+            .collect()
     }
 
     /// What a server's or channel's settings page shows.

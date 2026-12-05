@@ -709,6 +709,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Server> dco_decode_list_server(dynamic raw);
 
   @protected
+  List<ServerBot> dco_decode_list_server_bot(dynamic raw);
+
+  @protected
   List<ServerRole> dco_decode_list_server_role(dynamic raw);
 
   @protected
@@ -995,6 +998,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ServerAccess dco_decode_server_access(dynamic raw);
+
+  @protected
+  ServerBot dco_decode_server_bot(dynamic raw);
 
   @protected
   ServerGuide dco_decode_server_guide(dynamic raw);
@@ -1854,6 +1860,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Server> sse_decode_list_server(SseDeserializer deserializer);
 
   @protected
+  List<ServerBot> sse_decode_list_server_bot(SseDeserializer deserializer);
+
+  @protected
   List<ServerRole> sse_decode_list_server_role(SseDeserializer deserializer);
 
   @protected
@@ -2188,6 +2197,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ServerAccess sse_decode_server_access(SseDeserializer deserializer);
+
+  @protected
+  ServerBot sse_decode_server_bot(SseDeserializer deserializer);
 
   @protected
   ServerGuide sse_decode_server_guide(SseDeserializer deserializer);
@@ -3257,6 +3269,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_server(List<Server> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_server_bot(
+    List<ServerBot> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_server_role(
     List<ServerRole> self,
     SseSerializer serializer,
@@ -3664,6 +3682,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_server_access(ServerAccess self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_server_bot(ServerBot self, SseSerializer serializer);
 
   @protected
   void sse_encode_server_guide(ServerGuide self, SseSerializer serializer);

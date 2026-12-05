@@ -73,8 +73,10 @@ invites go through as usual.
 ## Webhooks and feeds (hookshot)
 
 Set `HOOKSHOT=true` in `.env`, run `./setup.sh`, then
-`docker compose up -d --force-recreate`. In a room, invite `@hookshot`, give
-it moderator rights, then:
+`docker compose up -d --force-recreate`. In Miscord, a server's settings list
+it under Bots: adding it to channels gives it the moderator rights it needs
+and invites it. Elsewhere, invite `@hookshot` to a room and give it
+moderator rights. Then:
 
 - `!hookshot webhook builds` makes a webhook; hookshot sends you its secret
   URL privately. Anything POSTed to it (`{"text": "..."}`, or any JSON) is
@@ -103,9 +105,23 @@ Set `MAUBOT=true` in `.env`, run `./setup.sh`, then
    at [plugins.mau.bot](https://plugins.mau.bot)), upload it under Plugins,
    then under Instances make one of it with your bot as its client.
 
-Then invite the bot to a room. Running `./manage.sh bot` again for the same
-bot ends its earlier sessions and prints a new token, to paste into its
-client.
+Then invite the bot to a room (with auto-join on in its client, it accepts by
+itself). Running `./manage.sh bot` again for the same bot ends its earlier
+sessions and prints a new token, to paste into its client.
+
+To offer a bot to everyone on the server, so Miscord lists it in a server's
+settings under Bots, ready to add to channels:
+
+```sh
+./manage.sh offer remindbot "Reminders" "Reminds you of things, in the channel or privately" "!remind 1h stand up" 0
+./manage.sh unoffer remindbot
+```
+
+That's its account name, its name in the list, what it does, how to use it,
+and the power level it gets in the channels it's added to: 0 to chat, 50
+for a bot that moderates or keeps settings in the room. The list is served
+as it changes, from `data/caddy/public/bots.json`; hookshot is on it while
+it's on.
 
 ## Going live (OBS)
 

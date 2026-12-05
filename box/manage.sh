@@ -13,15 +13,81 @@
 #
 # makes an account for a bot (maubot's, or one of your own), lifts its rate
 # limit and prints its access token. Run again for the same bot, it ends the
-# bot's earlier sessions and prints a new token.
+# bot's earlier sessions and prints a new token. Then
+#
+#   ./manage.sh offer echobot "Echo bot" "Says back what you say" "!echo hello" 0
+#
+# offers it to this server's users: Miscord lists it in a server's settings,
+# under Bots, to add to channels (with a name, what it does, how to use it,
+# and the power level it needs there: 0 to chat, 50 to moderate or keep
+# state). ./manage.sh unoffer echobot stops offering it. hookshot is
+# offered by itself when it's on.
 set -eu
 cd "$(dirname "$0")"
 
-[ "${1:-}" = bot ] || exec docker compose exec mas mas-cli manage "$@"
+D=$(sed -n 's/^MISCORD_DOMAIN=//p' .env)
+
+# The bots on offer, data/bots.tsv (name, display name, description, usage,
+# level), as the JSON Miscord reads: data/caddy/public/bots.json, which
+# Caddy serves and the client .well-known points at.
+json() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
+write_bots() {
+    mkdir -p data/caddy/public
+    {
+        printf '{"bots":['
+        sep=
+        if grep -q '^HOOKSHOT=true' .env; then
+            printf '{"user_id":"@hookshot:%s","name":"Hookshot","description":"Posts what other services send it, by webhook (CI, monitoring, anything that can POST), and new entries of RSS and Atom feeds.","usage":"Webhook: send `!hookshot webhook NAME` in the channel, and Hookshot sends you its secret URL privately.\\nFeed: `!hookshot feed URL NAME`, checked every ten minutes.","level":50}' "$D"
+            sep=,
+        fi
+        if [ -f data/bots.tsv ]; then
+            while IFS="$(printf '\t')" read -r b_name b_display b_description b_usage b_level; do
+                [ -n "$b_name" ] || continue
+                printf '%s{"user_id":"@%s:%s","name":"%s","description":"%s","usage":"%s","level":%d}' \
+                    "$sep" "$b_name" "$D" "$(json "$b_display")" "$(json "$b_description")" "$(json "$b_usage")" "${b_level:-0}"
+                sep=,
+            done <data/bots.tsv
+        fi
+        printf ']}\n'
+    } >data/caddy/public/bots.json.new
+    mv data/caddy/public/bots.json.new data/caddy/public/bots.json
+}
+
+case "${1:-}" in
+offers)
+    write_bots
+    exit
+    ;;
+offer)
+    name=${2:?usage: ./manage.sh offer NAME DISPLAY_NAME DESCRIPTION [USAGE] [LEVEL]}
+    display=${3:?usage: ./manage.sh offer NAME DISPLAY_NAME DESCRIPTION [USAGE] [LEVEL]}
+    description=${4:?usage: ./manage.sh offer NAME DISPLAY_NAME DESCRIPTION [USAGE] [LEVEL]}
+    usage=${5:-}
+    level=${6:-0}
+    case "$level" in *[!0-9]* | "") echo "LEVEL is a number, 0 to 100" >&2; exit 1 ;; esac
+    tab=$(printf '\t')
+    case "$display$description$usage" in *"$tab"*) echo "no tabs, please" >&2; exit 1 ;; esac
+    touch data/bots.tsv
+    grep -v "^$name$tab" data/bots.tsv >data/bots.tsv.new || true
+    printf '%s\t%s\t%s\t%s\t%s\n' "$name" "$display" "$description" "$usage" "$level" >>data/bots.tsv.new
+    mv data/bots.tsv.new data/bots.tsv
+    write_bots
+    echo "@$name:$D is on offer: Miscord lists it under a server's Bots"
+    exit
+    ;;
+unoffer)
+    name=${2:?usage: ./manage.sh unoffer NAME}
+    [ -f data/bots.tsv ] && { grep -v "^$name$(printf '\t')" data/bots.tsv >data/bots.tsv.new || true; }
+    [ -f data/bots.tsv.new ] && mv data/bots.tsv.new data/bots.tsv
+    write_bots
+    exit
+    ;;
+bot) ;;
+*) exec docker compose exec mas mas-cli manage "$@" ;;
+esac
 
 name=${2:?usage: ./manage.sh bot NAME [DISPLAY NAME]}
 display=${3:-$name}
-D=$(sed -n 's/^MISCORD_DOMAIN=//p' .env)
 mas() { docker compose exec -T mas mas-cli manage "$@" 2>&1; }
 token() { grep -o 'mct_[A-Za-z0-9_]*' | head -1; }
 

@@ -17,6 +17,7 @@ pub mod audio_devices;
 #[path = "audio_devices_windows.rs"]
 pub mod audio_devices;
 pub mod auth;
+pub mod bots;
 pub mod call_video;
 pub mod camera;
 pub mod screen;

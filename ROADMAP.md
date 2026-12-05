@@ -1191,6 +1191,12 @@ config in room state), which a Miscord homeserver would ship.
           in for OBS: published into the call's room, with or without anyone
           in it; keys refused to outsiders and other servers, reset, removed
     - [ ] Egress: recording a call, and sending it out to Twitch or YouTube
+    - [x] "Add to server": the box offers bots in its client well-known
+          (`com.miscord.bots`, a list served as `./manage.sh offer` changes
+          it; hookshot when it's on), and a server's settings list them
+          under Bots, to add to channels (invited, raised to the level
+          each needs) or take out again, with how to use it shown once
+          added. Its settings widget waits for widgets
     - [ ] mautrix-discord in bot mode (a Discord server's admin adds it);
           puppeting your own account off, as Discord bans self-bots
     - [ ] TURN over TLS on 443, for networks that block everything else
