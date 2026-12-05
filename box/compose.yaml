@@ -150,7 +150,11 @@ services:
       synapse: {condition: service_healthy}
 
   caddy:
-    image: ${CADDY_IMAGE}
+    # With caddy-l4 (caddy/Dockerfile), for TURN over TLS on 443.
+    image: miscord-caddy:local
+    build:
+      context: ./caddy
+      args: {CADDY_IMAGE: "${CADDY_IMAGE}"}
     restart: unless-stopped
     ports:
       - ${HTTP_PORT}:${HTTP_PORT}
@@ -170,6 +174,7 @@ services:
           - auth.${MISCORD_DOMAIN}
           - rtc.${MISCORD_DOMAIN}
           - push.${MISCORD_DOMAIN}
+          - turn.${MISCORD_DOMAIN}
 
 networks:
   default:

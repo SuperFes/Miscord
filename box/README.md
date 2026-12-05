@@ -8,22 +8,22 @@ A Matrix homeserver with everything Miscord uses, in one Docker Compose stack:
 | MAS (Matrix Authentication Service) | accounts, sign-in (OIDC, QR codes, the older password login), sessions |
 | LiveKit + Element's JWT service | voice, video and screen sharing (MatrixRTC) |
 | ntfy | UnifiedPush: notifications and ringing on Android, without Google |
-| Caddy | certificates, discovery (`.well-known`) and routing |
+| Caddy (with caddy-l4) | certificates, discovery (`.well-known`), routing, and TURN over TLS on 443 |
 | Draupnir (optional) | moderation: bans, redactions and ban lists across rooms |
 | hookshot + Valkey (optional) | webhooks and RSS/Atom feeds posted into rooms |
 | maubot (optional) | bots made of plugins: reminders, polls, dice, karma, and so on |
 | LiveKit Ingress + stream keys (optional) | going live: streaming from OBS into a voice channel |
 
-Still to come: recording and streaming out (LiveKit Egress), the Discord
-bridge, and TURN over TLS for the strictest networks.
+Still to come: recording and streaming out (LiveKit Egress) and the Discord
+bridge.
 
 ## What it needs
 
 - A Linux host with Docker and Docker Compose, about 2 GB of memory to spare.
-- A domain whose name and four names under it point at the host: `example.org`,
-  `matrix.example.org`, `auth.example.org`, `rtc.example.org` and
-  `push.example.org` (a wildcard `*.example.org` covers the four).
-  Accounts will be `@you:example.org`.
+- A domain whose name and five names under it point at the host: `example.org`,
+  `matrix.example.org`, `auth.example.org`, `rtc.example.org`,
+  `push.example.org` and `turn.example.org` (a wildcard `*.example.org` covers
+  the five; `turn.` only with `TURN=true`). Accounts will be `@you:example.org`.
 - Open in the firewall: TCP 80 and 443, UDP 443, and LiveKit's TCP 7881 and
   UDP 7882 (both are settings in `.env`).
 
@@ -127,6 +127,27 @@ Turning one of these off (`HOOKSHOT=false`, `MAUBOT=false`, `LIVE=false`, or
 an empty `DRAUPNIR_MANAGER`) and running `./setup.sh` stops it; its data stays
 for turning it on again.
 
+## Calls from strict networks (TURN)
+
+Calls go straight to LiveKit's media ports, UDP 7882 or else TCP 7881. Some
+networks (hotels, offices, some mobile carriers) let nothing out but HTTPS,
+and there calls never connect. With `TURN=true` (the
+default) LiveKit's TURN server takes over for those callers, over TLS on port
+443: Caddy (built with caddy-l4) hands connections for `turn.example.org` to
+it and everything else to the sites as before, so there's no port more to
+open, and it looks like any other HTTPS to the network. Callers whose own
+ports work never touch it. Relays only reach LiveKit itself, so it's no open
+relay for anyone else.
+
+It needs `HTTPS_PORT=443`, as LiveKit always tells clients port 443,
+`turn.example.org` in DNS, and `ACME_EMAIL`. The certificate for
+`turn.example.org` comes from ZeroSSL, not Let's Encrypt (the other names
+stay with Let's Encrypt). Apps check TURN's certificate inside WebRTC, which
+on Linux and Android trusts only a list of roots built into it, and that
+list has no Let's Encrypt root. It does have Sectigo's, which ZeroSSL's
+certificates chain to. ZeroSSL is free and works over ACME too, and Caddy
+sets up its account with your email.
+
 ## Running it
 
 - **Changing settings:** edit `.env`, run `./setup.sh` again, then
@@ -149,7 +170,8 @@ for turning it on again.
 
 Set `MISCORD_DOMAIN=miscord.test`, `TLS=internal`, and ports that are free (for
 example `HTTP_PORT=8080`, `HTTPS_PORT=8443`, and `LIVEKIT_NODE_IP=127.0.0.1`).
-`./smoke.sh` reaches it without DNS. A phone or the app needs the five names in
+`./smoke.sh` reaches it without DNS. A phone or the app needs the six names in
 its hosts file and Caddy's root certificate trusted (`./smoke.sh` saves it to
 `data/caddy-root.crt`). Pushes go out only to servers whose certificates
-Synapse trusts, so test push on a real domain.
+Synapse trusts, so test push on a real domain. TURN too: apps won't trust
+Caddy's own certificate for it (`./smoke.sh` still checks it answers).

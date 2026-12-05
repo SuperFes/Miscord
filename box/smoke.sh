@@ -1,9 +1,10 @@
 #!/bin/sh
 # Checks a running box from outside, as a client would: discovery, sign-in
-# through MAS, a room, a call token from the JWT service, LiveKit and push.
+# through MAS, a room, a call token from the JWT service, LiveKit, TURN and
+# push.
 # Makes an account named smoke-<random>, locked again at the end.
 #
-#   ./smoke.sh            # needs curl and jq
+#   ./smoke.sh            # needs curl, jq and openssl
 set -eu
 cd "$(dirname "$0")"
 set -a
@@ -72,6 +73,19 @@ else
     pass "no token for someone outside the room"
 fi
 check "LiveKit answers through Caddy" sh -c "$CURL https://rtc.$D$PORT/livekit/sfu/ | grep -q OK"
+if [ "${TURN:-false}" = true ]; then
+    # A STUN binding request (no credentials needed) over TLS to turn.$D,
+    # which Caddy passes to LiveKit's TURN server: a binding success back.
+    if [ "$TLS" = internal ]; then
+        TURN_TLS="-connect 127.0.0.1:$HTTPS_PORT -CAfile data/caddy-root.crt"
+    else
+        TURN_TLS="-connect turn.$D:$HTTPS_PORT"
+    fi
+    stun=$( (printf '\000\001\000\000\041\022\244\102smoke-binder'; sleep 3) |
+        timeout 10 openssl s_client -quiet -no_ign_eof -verify_return_error -servername "turn.$D" $TURN_TLS 2>/dev/null |
+        head -c 2 | od -An -tx1 | tr -d ' \n')
+    if [ "$stun" = 0101 ]; then pass "TURN over TLS at turn.$D"; else fail "TURN over TLS at turn.$D: got '$stun'"; fi
+fi
 
 if [ "${LIVE:-false}" = true ]; then
     echo "Going live"

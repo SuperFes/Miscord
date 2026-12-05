@@ -27,7 +27,7 @@ done
 
 # Settings added to .env.example since this .env was made, at their defaults.
 for var in BOX_SUBNET SMTP_HOST SMTP_PORT SMTP_MODE SMTP_USER SMTP_PASSWORD SMTP_FROM \
-    DRAUPNIR_MANAGER DRAUPNIR_IMAGE HOOKSHOT HOOKSHOT_IMAGE MAUBOT MAUBOT_IMAGE REDIS_IMAGE LIVE INGRESS_IMAGE; do
+    DRAUPNIR_MANAGER DRAUPNIR_IMAGE HOOKSHOT HOOKSHOT_IMAGE MAUBOT MAUBOT_IMAGE REDIS_IMAGE LIVE INGRESS_IMAGE TURN; do
     grep -q "^$var=" .env || grep "^$var=" .env.example >>.env
 done
 set -a
@@ -37,6 +37,9 @@ case "$SMTP_MODE" in tls | starttls | plain) ;; *) echo "SMTP_MODE must be tls, 
 case "$HOOKSHOT" in true | false) ;; *) echo "HOOKSHOT must be true or false" >&2; exit 1 ;; esac
 case "$MAUBOT" in true | false) ;; *) echo "MAUBOT must be true or false" >&2; exit 1 ;; esac
 case "$LIVE" in true | false) ;; *) echo "LIVE must be true or false" >&2; exit 1 ;; esac
+case "$TURN" in true | false) ;; *) echo "TURN must be true or false" >&2; exit 1 ;; esac
+[ "$TURN" = false ] || [ "$TLS" = internal ] || [ -n "$ACME_EMAIL" ] ||
+    { echo "TURN=true needs ACME_EMAIL in .env: TURN's certificate comes from ZeroSSL, which asks for one (or set TURN=false)" >&2; exit 1; }
 case "$DRAUPNIR_MANAGER" in "" | "@"*":$MISCORD_DOMAIN") ;; *) echo "DRAUPNIR_MANAGER must be a Matrix ID on this server, @you:$MISCORD_DOMAIN" >&2; exit 1 ;; esac
 
 # The bots that are on, as compose profiles.
@@ -197,6 +200,8 @@ EOF
 fi
 # Synapse's image: SYNAPSE_IMAGE with the module (synapse/Dockerfile).
 docker compose build -q synapse >/dev/null 2>&1 || { echo "couldn't build Synapse's image: docker compose build synapse" >&2; exit 1; }
+# And Caddy with caddy-l4, for TURN over TLS on 443 (built either way).
+docker compose build -q caddy >/dev/null 2>&1 || { echo "couldn't build Caddy's image: docker compose build caddy" >&2; exit 1; }
 cat >data/synapse/lk-jwt.yaml <<EOF
 id: lk-jwt-service
 as_token: "$LK_JWT_AS_TOKEN"
@@ -325,6 +330,22 @@ ingress:
   whip_base_url: https://rtc.$D$PORT/w
 EOF
     fi
+    # TURN over TLS on 443, for networks that only let HTTPS out: Caddy
+    # takes the TLS for turn.$D and passes what's inside here, with the
+    # caller's address in a PROXY header. LiveKit offers it to every caller
+    # as turns:turn.$D:443, used only when nothing more direct gets through.
+    # Relays only reach LiveKit's own media ports, on this host.
+    if [ "$TURN" = true ]; then
+        cat <<EOF
+turn:
+  enabled: true
+  domain: turn.$D
+  tls_port: 5349
+  external_tls: true
+  proxy_protocol: true
+  proxy_protocol_trusted_cidrs: ["$BOX_SUBNET"]
+EOF
+    fi
 } >data/livekit/livekit.yaml
 
 # Going live: the ingress, which takes WHIP from OBS, and the stream-key
@@ -433,6 +454,31 @@ CLIENT_WELL_KNOWN=$(printf '{"m.homeserver":{"base_url":"%s"},"org.matrix.msc296
     echo "	https_port $HTTPS_PORT"
     [ -z "$ACME_EMAIL" ] || echo "	email $ACME_EMAIL"
     [ "$TLS" = acme ] || echo "	local_certs"
+    # TURN over TLS: connections for turn.$D go to LiveKit's TURN server
+    # (Caddy still answers the ACME checks for its certificate),
+    # everything else to the sites below.
+    if [ "$TURN" = true ]; then
+        cat <<EOF
+	servers {
+		listener_wrappers {
+			layer4 {
+				@turn {
+					tls sni turn.$D
+					not tls alpn acme-tls/1
+				}
+				route @turn {
+					tls
+					proxy {
+						proxy_protocol v2
+						upstream livekit:5349
+					}
+				}
+			}
+			tls
+		}
+	}
+EOF
+    fi
     echo "}"
     # Servers look for .well-known on 443 whatever the port, so a box on
     # another port (for testing) answers there too, for the services inside.
@@ -489,6 +535,27 @@ push.$D {
 	reverse_proxy ntfy:8080
 }
 EOF
+    # TURN's certificate: Caddy gets it for this name and hands TURN's TLS
+    # connections above to LiveKit before they'd reach this. From ZeroSSL,
+    # not Let's Encrypt: WebRTC checks TURN's certificate against roots of
+    # its own (on Linux and Android, where it has no OS store to ask), and
+    # Let's Encrypt's aren't among them; ZeroSSL's (Sectigo's USERTrust) are.
+    if [ "$TURN" = true ]; then
+        TURN_TLS=
+        [ "$TLS" = internal ] || TURN_TLS="
+	tls {
+		issuer acme {
+			dir https://acme.zerossl.com/v2/DV90
+			email $ACME_EMAIL
+		}
+	}"
+        cat <<EOF
+
+turn.$D {$TURN_TLS
+	respond 404
+}
+EOF
+    fi
 } >data/caddy/Caddyfile
 
 # hookshot: webhooks (at https://matrix.$D/hookshot/webhook/...) and feeds,
