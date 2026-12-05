@@ -29,7 +29,12 @@ bridge.
 
 ## Setting it up
 
+Point the names at the host and open the ports first: certificates are
+fetched as Caddy starts, and fail without them.
+
 ```sh
+git clone https://github.com/SuperFes/Miscord.git
+cd Miscord/box
 cp .env.example .env     # set MISCORD_DOMAIN, ACME_EMAIL, and look over the rest
 ./setup.sh               # secrets, keys and every service's config, under data/
 docker compose up -d
@@ -169,7 +174,11 @@ sets up its account with your email.
 - **Changing settings:** edit `.env`, run `./setup.sh` again, then
   `docker compose up -d --force-recreate` (the services read their
   configuration only when they start).
-- **Updating:** change the image versions in `.env`, then
+- **Updating the box:** `git pull`, then `./setup.sh` and
+  `docker compose up -d --build --force-recreate`. Your `.env` and `data/`
+  are yours and stay as they are; new settings take their defaults until you
+  add them (`.env.example` has them all).
+- **Updating the services:** change the image versions in `.env`, then
   `docker compose pull --ignore-buildable` and `docker compose up -d --build`
   (Synapse's image is built here, from `SYNAPSE_IMAGE` with Draupnir's module
   added).
