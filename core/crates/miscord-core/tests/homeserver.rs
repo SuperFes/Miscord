@@ -6198,7 +6198,20 @@ async fn bots_are_added_raised_and_removed() {
 /// A message from someone else marks its channel and server unread, even
 /// in a channel that only notifies on mentions, where the server counts
 /// nothing and only our own count of unread messages shows it.
-async fn new_messages_mark_channels_unread(sliding: bool, mentions_only: bool, away: bool) {
+/// Whether, and how, the app was away when a message came.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Away {
+    No,
+    /// Closed, then opened again.
+    Reopened,
+    /// Closed; a background check found it, then the app opened in the
+    /// same process.
+    Checked,
+    /// Closed; a background check found it, then the app opened afresh.
+    CheckedThenReopened,
+}
+
+async fn new_messages_mark_channels_unread(sliding: bool, mentions_only: bool, away: Away) {
     use matrix_sdk::notification_settings::RoomNotificationMode;
     let hs = homeserver_or_skip!();
     let owner = register(&hs, "owner").await;
@@ -6236,7 +6249,7 @@ async fn new_messages_mark_channels_unread(sliding: bool, mentions_only: bool, a
     assert!(!before.has_unread, "our own message isn't unread: {before:?}");
 
     tokio::time::sleep(Duration::from_secs(2)).await;
-    if away {
+    if away != Away::No {
         // Closed while it comes, then opened again.
         task.abort();
         let _ = task.await;
@@ -6245,6 +6258,17 @@ async fn new_messages_mark_channels_unread(sliding: bool, mentions_only: bool, a
         session = Arc::new(Session::restore(&dir, &secret, None).await.unwrap());
         if !sliding {
             session.disable_sliding_sync();
+        }
+        if away != Away::Reopened {
+            // A background check finds it first.
+            session.background_check(Duration::from_secs(15)).await.unwrap();
+        }
+        if away == Away::CheckedThenReopened {
+            drop(session);
+            session = Arc::new(Session::restore(&dir, &secret, None).await.unwrap());
+            if !sliding {
+                session.disable_sliding_sync();
+            }
         }
         let syncing = session.clone();
         task = tokio::spawn(async move { syncing.sync(|_| {}).await });
@@ -6260,35 +6284,55 @@ async fn new_messages_mark_channels_unread(sliding: bool, mentions_only: bool, a
 
 #[tokio::test(flavor = "multi_thread")]
 async fn sliding_sync_marks_channels_unread() {
-    new_messages_mark_channels_unread(true, false, false).await;
+    new_messages_mark_channels_unread(true, false, Away::No).await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn sliding_sync_marks_mentions_only_channels_unread() {
-    new_messages_mark_channels_unread(true, true, false).await;
+    new_messages_mark_channels_unread(true, true, Away::No).await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn plain_sync_marks_channels_unread() {
-    new_messages_mark_channels_unread(false, false, false).await;
+    new_messages_mark_channels_unread(false, false, Away::No).await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn plain_sync_marks_mentions_only_channels_unread() {
-    new_messages_mark_channels_unread(false, true, false).await;
+    new_messages_mark_channels_unread(false, true, Away::No).await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn sliding_sync_marks_channels_unread_while_away() {
-    new_messages_mark_channels_unread(true, false, true).await;
+    new_messages_mark_channels_unread(true, false, Away::Reopened).await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn sliding_sync_marks_mentions_only_channels_unread_while_away() {
-    new_messages_mark_channels_unread(true, true, true).await;
+    new_messages_mark_channels_unread(true, true, Away::Reopened).await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn plain_sync_marks_mentions_only_channels_unread_while_away() {
-    new_messages_mark_channels_unread(false, true, true).await;
+    new_messages_mark_channels_unread(false, true, Away::Reopened).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn sliding_sync_marks_channels_unread_after_a_background_check() {
+    new_messages_mark_channels_unread(true, false, Away::Checked).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn sliding_sync_marks_mentions_only_channels_unread_after_a_background_check() {
+    new_messages_mark_channels_unread(true, true, Away::Checked).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn sliding_sync_marks_channels_unread_after_a_background_check_and_reopening() {
+    new_messages_mark_channels_unread(true, false, Away::CheckedThenReopened).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn plain_sync_marks_channels_unread_after_a_background_check_and_reopening() {
+    new_messages_mark_channels_unread(false, false, Away::CheckedThenReopened).await;
 }
