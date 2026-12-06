@@ -56,11 +56,16 @@ class _SwipeToReplyState extends State<SwipeToReply> with SingleTickerProviderSt
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    // The device's touch slop, as GestureDetector uses: without it this
+    // waits for Flutter's default (18), and the panes around, on Android's
+    // smaller one, take the swipe first.
+    final settings = MediaQuery.maybeGestureSettingsOf(context);
     return RawGestureDetector(
       gestures: {
         _LeftwardDrag: GestureRecognizerFactoryWithHandlers<_LeftwardDrag>(
           () => _LeftwardDrag(supportedDevices: const {PointerDeviceKind.touch}),
           (r) => r
+            ..gestureSettings = settings
             ..onStart = ((_) => _offset.stop())
             ..onUpdate = _update
             ..onEnd = ((_) => _end())

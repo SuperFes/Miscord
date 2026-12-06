@@ -50,6 +50,9 @@ class _SwipeToDismissState extends State<SwipeToDismiss> with SingleTickerProvid
             _LeftwardDrag: GestureRecognizerFactoryWithHandlers<_LeftwardDrag>(
               _LeftwardDrag.new,
               (r) => r
+                // The device's touch slop, as the panes around use, or
+                // they take the swipe first.
+                ..gestureSettings = MediaQuery.maybeGestureSettingsOf(context)
                 ..onUpdate = _update
                 ..onEnd = _end,
             ),

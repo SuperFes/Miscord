@@ -13,6 +13,12 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: buildTheme(Brightness.dark),
+        // A phone's own touch slop, as Android gives it: smaller than
+        // Flutter's default, which the panes' GestureDetector picks up.
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(gestureSettings: const DeviceGestureSettings(touchSlop: 8)),
+          child: child!,
+        ),
         home: Scaffold(
           // The phone's panes, which take horizontal swipes too.
           body: GestureDetector(
