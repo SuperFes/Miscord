@@ -1018,7 +1018,8 @@ Element Call's in the same rooms, encryption included.
         spelling, downloads…); the account's carry its ID
   - [ ] Switching: swipe up on the profile box, or long-press its avatar
         (desktop: its menu), for the accounts with their badges and Add
-        account; the home screen is built afresh for the one picked, so no
+        account; and at the top of Settings, beside your profile there, so
+        it's where you'd look; the home screen is built afresh for the one picked, so no
         state carries over
   - [ ] Alerts: notifications from every account, each grouped and named by
         its account, a tap switching to it; the others' mentions (a count)
