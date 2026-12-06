@@ -73,16 +73,24 @@ const CACHE_STORES: [&str; 2] = ["matrix-sdk-event-cache.sqlite3", "matrix-sdk-m
 
 static CACHE_DIR: std::sync::RwLock<Option<PathBuf>> = std::sync::RwLock::new(None);
 
-/// Puts the message and media caches in `dir` (the system's cache folder)
-/// instead of beside the store. Called once at startup, before any session
-/// opens.
+/// Puts the message and media caches under `dir` (the system's cache
+/// folder) instead of beside the store, each store's in a folder named as
+/// its own data folder, so accounts never share one. Called once at
+/// startup, before any session opens.
 pub fn set_cache_dir(dir: PathBuf) {
     *CACHE_DIR.write().unwrap() = Some(dir);
 }
 
 /// Where the caches for the store in `data_dir` go.
 fn cache_dir(data_dir: &Path) -> PathBuf {
-    CACHE_DIR.read().unwrap().clone().unwrap_or_else(|| data_dir.join("store"))
+    cache_dir_under(CACHE_DIR.read().unwrap().as_deref(), data_dir)
+}
+
+fn cache_dir_under(base: Option<&Path>, data_dir: &Path) -> PathBuf {
+    match (base, data_dir.file_name()) {
+        (Some(base), Some(name)) => base.join(name),
+        _ => data_dir.join("store"),
+    }
 }
 
 /// Moves caches left beside the store by older versions into the cache
@@ -4474,6 +4482,14 @@ mod tests {
         assert!(!store.join("matrix-sdk-media.sqlite3").exists());
         assert_eq!(std::fs::read_to_string(cache.join("matrix-sdk-media.sqlite3")).unwrap(), "matrix-sdk-media.sqlite3");
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn each_store_has_its_own_cache_folder() {
+        let base = Path::new("/cache");
+        assert_eq!(cache_dir_under(Some(base), Path::new("/data/matrix")), Path::new("/cache/matrix"));
+        assert_eq!(cache_dir_under(Some(base), Path::new("/data/matrix-b2")), Path::new("/cache/matrix-b2"));
+        assert_eq!(cache_dir_under(None, Path::new("/data/matrix")), Path::new("/data/matrix/store"));
     }
 
     #[test]

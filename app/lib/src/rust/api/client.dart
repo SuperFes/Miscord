@@ -43,8 +43,9 @@ Future<MiscordClient> restore({
   storePassphrase: storePassphrase,
 );
 
-/// Puts the message and media caches in `dir`, the system's cache folder.
-/// Call once at startup, before restoring or signing in.
+/// Puts the message and media caches under `dir`, the system's cache
+/// folder, each account's in a folder named as its data folder. Call once
+/// at startup, before restoring or signing in.
 void setCacheDir({required String dir}) =>
     RustLib.instance.api.crateApiClientSetCacheDir(dir: dir);
 

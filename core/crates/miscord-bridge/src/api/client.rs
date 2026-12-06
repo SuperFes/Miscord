@@ -1402,8 +1402,9 @@ pub async fn restore(
     Ok(MiscordClient::new(shared_session(data_dir, session_json, store_passphrase).await?))
 }
 
-/// Puts the message and media caches in `dir`, the system's cache folder.
-/// Call once at startup, before restoring or signing in.
+/// Puts the message and media caches under `dir`, the system's cache
+/// folder, each account's in a folder named as its data folder. Call once
+/// at startup, before restoring or signing in.
 #[frb(sync)]
 pub fn set_cache_dir(dir: String) {
     miscord_core::session::set_cache_dir(dir.into());

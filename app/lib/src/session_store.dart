@@ -8,14 +8,91 @@ import 'dirs.dart';
 import 'rust/api/auth.dart' as rust;
 import 'rust/api/client.dart' as rust;
 
-/// Keeps the Matrix session and the local store's passphrase in the
-/// platform keychain, and knows where the local store lives.
-class SessionStore {
-  static const _sessionKey = 'matrix_session';
-  static const _passphraseKey = 'store_passphrase';
+/// The accounts signed in on this device, by ID. The first, [first], is
+/// the one signed in before there could be more: it keeps the keychain
+/// entries and data folder it always had. Each other has its own, named by
+/// its ID, so nothing of one account reaches another's.
+abstract final class Accounts {
+  static const first = '';
+  static const _othersKey = 'accounts';
+  static const _activeKey = 'active_account';
   static const _storage = FlutterSecureStorage();
 
-  Future<String> dataDir() async => '${(await Dirs.data()).path}${Platform.pathSeparator}matrix';
+  /// Every account with a saved session, the first first, then the others
+  /// in the order they were added.
+  static Future<List<String>> all() async {
+    final ids = [first, ...await _others()];
+    final saved = await Future.wait(ids.map((id) => SessionStore(id).savedSession()));
+    return [
+      for (final (i, id) in ids.indexed)
+        if (saved[i] != null) id,
+    ];
+  }
+
+  /// The account on screen: the one last switched to, or the first.
+  static Future<String> active() async {
+    final id = await _storage.read(key: _activeKey);
+    return id != null && (await _others()).contains(id) ? id : first;
+  }
+
+  static Future<void> setActive(String id) =>
+      id == first ? _storage.delete(key: _activeKey) : _storage.write(key: _activeKey, value: id);
+
+  /// A place for another account, to sign in with through its
+  /// [SessionStore]. Until it has a session it isn't in [all].
+  static Future<String> add() async {
+    final others = await _others();
+    final rng = Random.secure();
+    String id;
+    do {
+      id = List.generate(8, (_) => rng.nextInt(16).toRadixString(16)).join();
+    } while (others.contains(id));
+    await _storage.write(key: _othersKey, value: jsonEncode([...others, id]));
+    return id;
+  }
+
+  /// Forgets an account: its keychain entries and data folder. The first
+  /// only loses its session; its place stays for the next sign-in.
+  static Future<void> remove(String id) async {
+    final store = SessionStore(id);
+    await store.clear();
+    if (id == first) return;
+    await store.forgetLocalData();
+    await _storage.delete(key: store._passphraseKey);
+    final folder = Directory(await store.dataDir());
+    if (await folder.exists()) await folder.delete(recursive: true);
+    await _storage.write(key: _othersKey, value: jsonEncode((await _others())..remove(id)));
+    if (await _storage.read(key: _activeKey) == id) await setActive(first);
+  }
+
+  static Future<List<String>> _others() async {
+    final raw = await _storage.read(key: _othersKey);
+    if (raw == null) return [];
+    try {
+      return [for (final id in jsonDecode(raw) as List) id as String];
+    } on Object {
+      return [];
+    }
+  }
+}
+
+/// Keeps one account's Matrix session and its local store's passphrase in
+/// the platform keychain, and knows where its local store lives.
+class SessionStore {
+  SessionStore([this.account = Accounts.first]);
+
+  /// Which of [Accounts] this is.
+  final String account;
+
+  static const _storage = FlutterSecureStorage();
+
+  String get _sessionKey => account == Accounts.first ? 'matrix_session' : 'matrix_session.$account';
+  String get _passphraseKey => account == Accounts.first ? 'store_passphrase' : 'store_passphrase.$account';
+
+  /// Where the local store lives. Its caches go in a folder of the same
+  /// name in the cache folder (see `useDirs`).
+  Future<String> dataDir() async =>
+      '${(await Dirs.data()).path}${Platform.pathSeparator}${account == Accounts.first ? 'matrix' : 'matrix-$account'}';
 
   /// The passphrase that encrypts the local sqlite store, created on first use.
   Future<String> passphrase() async {

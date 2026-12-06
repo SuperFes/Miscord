@@ -1008,7 +1008,26 @@ Element Call's in the same rooms, encryption included.
         and its pusher switched off where the homeserver has MSC3881
   - [x] Sign out of every inactive session in one go
 - [x] Message shields: unverified device, decryption failures explained
-- [ ] Multiple accounts
+- [ ] Multiple accounts, one on screen at a time as on Discord, the others
+      still syncing and notifying. Nothing of one may reach another
+  - [x] Each account its own store, search index, cache folder and keychain
+        entries, in a list of accounts; the first keeps the folder and
+        entries it has, so nothing moves on updating
+  - [ ] Settings sorted into the account's (knocked rooms, last place, open
+        folders, dismissed mentions…) and the device's (appearance, voice,
+        spelling, downloads…); the account's carry its ID
+  - [ ] Switching: swipe up on the profile box, or long-press its avatar
+        (desktop: its menu), for the accounts with their badges and Add
+        account; the home screen is built afresh for the one picked, so no
+        state carries over
+  - [ ] Alerts: notifications from every account, each grouped and named by
+        its account, a tap switching to it; the others' mentions (a count)
+        and unreads (a dot) on your avatar in the profile box
+  - [ ] Background checks and UnifiedPush for each account (a registration
+        and pusher each)
+  - [ ] One call at a time across accounts: joining on one leaves the other's
+  - [ ] Tested against the test homeserver: two accounts, neither seeing the
+        other's rooms, settings or notifications
 - [x] Settings screen: profile, emoji, sessions, account, notifications and
       privacy
 

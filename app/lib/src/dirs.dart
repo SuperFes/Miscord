@@ -61,7 +61,9 @@ Future<void> useDirs() async {
       legacy: File('${(await Dirs.data()).path}/shared_preferences.json'),
     );
   }
-  rust.setCacheDir(dir: '${(await Dirs.cache()).path}${Platform.pathSeparator}matrix');
+  // Each account's caches go in a folder named as its data folder (the
+  // first's is `matrix`, as before).
+  rust.setCacheDir(dir: (await Dirs.cache()).path);
   // Desktops keep the log where their logs go; phones in the app's folder.
   if (Platform.isAndroid || Platform.isIOS) {
     rust.setLogDir(dir: '${(await Dirs.data()).path}${Platform.pathSeparator}logs');
