@@ -1139,6 +1139,128 @@ Element Call's in the same rooms, encryption included.
       diffs
 - [ ] Crash and error reporting that respects privacy (opt-in)
 
+## 7. What other apps have
+
+From a survey in December 2026 of Discord, Slack, Telegram, WhatsApp,
+Signal, Element, Zulip, iMessage and Guilded's leftovers, against this
+roadmap. Only what isn't planned above yet. **[C]** works in the client
+alone; **[B]** needs the server in a box (a bot, a module or its config);
+spec proposals named where Matrix already has one, so other clients see
+the same thing. Within each group, the most wanted first.
+
+**Messages**
+- [ ] **Polls** [C]: Matrix's own (`m.poll`, MSC3381, which Element and
+      others already show). Single or multiple choice, results hidden until
+      it ends, and an end time, as WhatsApp's timed votes. Anonymous votes
+      need someone to count them who isn't in the room's history: a bot
+      in the box [B]. Every app surveyed has polls
+- [ ] **Send later** [C/B]: pick a time from a long press on Send (as
+      Telegram, Slack and iMessage do). Sent by the homeserver with
+      MSC4140's delayed events, so it goes out with Miscord closed; the box
+      already turns them on, for 24 hours (raise it to weeks). A list of
+      what's scheduled per channel, to edit or cancel. Without them, held
+      on the device with a warning
+- [ ] **Forward a message** [C]: to any channel or DM, several at once,
+      marked "Forwarded" with where it's from if you can see it there
+      (Discord, Telegram, WhatsApp, Signal). Media re-sent without
+      uploading again where the room allows it
+- [ ] **Silent messages** [C]: `@silent`, or a long press on Send, as on
+      Discord and Telegram: no push for anyone. A `com.miscord.silent`
+      flag, plus a push rule Miscord adds for its users so their
+      homeservers don't push it; other apps notify as usual
+- [ ] **Save for later and reminders** [C]: bookmark a message (Slack's
+      Later, Telegram's Saved Messages) into a list kept in account data,
+      so it's on every device; "Remind me in 1 hour / tomorrow" brings it
+      back as a notification, through a delayed event to yourself where
+      the server allows, so every device hears it
+- [ ] **Unreads view** [C]: beside the mentions inbox, every unread
+      message across channels in one scroll, grouped by channel, with
+      "mark this channel read" (Slack's Unreads, Discord's inbox)
+- [ ] **Translate a message** [C/B]: from the message menu, into your
+      language; on the device with Firefox's Bergamot models (nothing
+      leaves it), or the box's LibreTranslate if its admin turns it on.
+      Optionally, translate a whole channel as it comes in
+- [ ] **Voice message transcripts** [B/C]: a "Transcript" under voice
+      messages, by Whisper on the box (opt-in by its admin, unencrypted
+      rooms) or on the device (whisper.cpp, small model, desktops and
+      newer phones). Needs voice messages first (section 1)
+- [ ] **Steal an emoji** [C]: tap a custom emoji or sticker in a message
+      to see its pack, and add it to yours or a server's you run (the
+      most used Discord bot feature there is)
+- [ ] **Checklists** [C]: a message whose items anyone (or only the
+      sender) can tick, as Telegram's, with relations like poll answers;
+      the task tracker (section 2) can collect them
+- [ ] **Message effects** [C]: `/confetti`, `/fireworks`, `/snow` over the
+      chat, the way Element sends and plays them, so they cross between
+      the two; off with Reduce motion
+- [ ] **Disappearing and view-once media** [C]: a timer per room, or a
+      picture that opens once (Signal, WhatsApp, Telegram), in MSC2228's
+      and MSC4425's fields. Said plainly that another app may keep it
+- [ ] **Drafts on every device** [C]: an unsent message follows you, in
+      account data (Slack, Telegram). Kept on the device today
+- [ ] Live location for a while, MSC3489 as Element shares it (a map card
+      that moves), for meet-ups
+
+**Servers**
+- [ ] **Forum channels** (from "Later" below, since people use them): a
+      channel of posts, each a thread with a title, tags from the channel
+      (in its state), sorted by activity, a gallery look for media
+      channels. Shown as plain threads in other apps
+- [ ] **AutoMod** [B]: rules per server in its settings: blocked words and
+      patterns, invite and link spam, mass mentions, new accounts posting
+      links. Each blocks (a redaction), warns, times out or tells a mod
+      channel. Kept in a state event; enforced by the box's bot (Draupnir's
+      protections where they fit), which must be in encrypted channels to
+      see them
+- [ ] **Join gate** [B]: Discord's membership screening and verification
+      levels. Newcomers read the rules and agree before they can post;
+      optionally an account older than N days, or a wait of 10 minutes.
+      A bot answers the knock, or lowers the newcomer's power until they
+      agree. Telegram's AI admins screening joiners are the same idea
+- [ ] **Message requests** [C]: DMs and invites from people you share no
+      server with go to Requests, avatars and links hidden, with Accept,
+      Delete and Report (Signal, Discord, Instagram); invite spam is
+      Matrix's worst. MSC4155's invite filtering where the homeserver has
+      it, which the box can turn on
+- [ ] **Follow an announcement channel** into a channel of your own
+      server, as on Discord [B]: a bot reposts each announcement, with
+      where it's from
+- [ ] **Voice channel status** [C]: a line under a voice channel saying
+      what it's for right now ("ranked grind", "watching Dune"), set by
+      whoever's in it; in its state
+- [ ] **A label of your own in a server** [C]: free text beside your name
+      there ("DM for builds", "EU"), not a role; Telegram, WhatsApp and
+      Signal all added member tags in 2026. In your member event
+- [ ] **Docs channel** [C]: pages in Markdown, kept in the room, editable
+      by a role, for rules, guides and FAQs (Slack canvases, Guilded's
+      docs); others see links. Live co-editing later
+- [ ] **Server insights** [B]: for admins, joins and leaves, who's
+      active, busy channels and hours (Discord's Server Insights), from
+      Synapse's admin API; counts only
+- [ ] Small games in voice channels, as widgets everyone in the call
+      plays together (Discord's Activities): our own, chess and a drawing
+      game first
+
+**Calls**
+- [ ] **Picture-in-picture on Android** [C]: a call, a stream or a video
+      keeps playing in a small window over other apps
+- [ ] **Raise a hand and react in a call** [C]: MatrixRTC's reactions and
+      raised hands as Element Call sends them, so they show in both
+- [ ] **Call links** [B]: a link anyone can join a call from in a browser,
+      without an account, for an evening with friends not on Matrix
+      (Signal, Element Call). The box serves Element Call's page with
+      guest access to that one call
+
+**The box, for everything else**
+- [ ] Bigger uploads: `MAX_UPLOAD` in `.env` (100 MB now; Discord gives
+      1 GB to those who pay), with how long media is kept
+- [ ] Virus scanning of uploads, optional: matrix-content-scanner in front
+      of the media repository, as Element's paying customers get
+- [ ] A catch-up summary, optional and off by default: "what did I miss"
+      over a channel, by a local model on the box (Ollama), only in
+      unencrypted channels, nothing sent anywhere else (Telegram, Slack
+      and Discord do this with someone else's AI)
+
 ## Maybe later
 
 Ideas worth keeping that wait until the list above is shorter.
@@ -1278,7 +1400,7 @@ config in room state), which a Miscord homeserver would ship.
         invite), or a server's own bot holds them to pass on, so it isn't
         "unable to decrypt" before the day someone arrived
 - [ ] Later: linked roles (a bot checks a linked account, then gives the
-      role), tournaments and brackets, forum channels (no MSC yet), a
+      role), tournaments and brackets (forum channels moved to section 7), a
       self-hosted unfurl proxy (saves rate limits and everyone's IP)
 
 [MSC4522]: https://github.com/matrix-org/matrix-spec-proposals/pull/4522
