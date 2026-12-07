@@ -162,25 +162,26 @@ class AboutSection extends StatelessWidget {
               UpdateSettings(check: updates),
               const SizedBox(height: 20),
             ],
-            if (v?.releasePage case final page?)
-              AboutLink(
-                icon: Icons.new_releases_outlined,
-                title: 'What\'s new in ${v!.version}',
-                subtitle: 'This version\'s release notes',
-                onTap: () async {
-                  final navigator = Navigator.of(context);
-                  final notes = await releaseNotes(v.version);
-                  if (notes == null) {
-                    await launchUrl(page, mode: LaunchMode.externalApplication);
-                  } else {
-                    await navigator.push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => WhatsNewPage(version: v.version, notes: notes),
-                      ),
-                    );
-                  }
-                },
-              ),
+            AboutLink(
+              icon: Icons.new_releases_outlined,
+              title: 'Changelog',
+              subtitle: v == null || v.dev
+                  ? 'What\'s new in each version'
+                  : 'What\'s new in ${v.version}, and each version before',
+              onTap: () async {
+                final navigator = Navigator.of(context);
+                final notes = await allReleaseNotes();
+                if (notes.isEmpty) {
+                  await launchUrl(Uri.parse('$repository/releases'), mode: LaunchMode.externalApplication);
+                } else {
+                  await navigator.push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => ChangelogPage(notes: notes, current: v?.version),
+                    ),
+                  );
+                }
+              },
+            ),
             AboutLink(
               icon: Icons.code_rounded,
               title: 'Source code',

@@ -1254,7 +1254,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  /// This version's notes, once, on the first launch after an update.
+  /// What's new, once, on the first launch after an update.
   Future<void> _showWhatsNew() async {
     final due = await whatsNewDue();
     if (due == null || !mounted) return;

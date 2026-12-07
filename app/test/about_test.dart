@@ -53,8 +53,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(find.text('Changelog'), findsOneWidget);
+    expect(find.text('What\'s new in 0.9.0, and each version before'), findsOneWidget);
     expect(find.text('Version 0.9.0 (build 123)'), findsOneWidget);
-    expect(find.text('What\'s new in 0.9.0'), findsOneWidget);
 
     final names = <String>{};
     await tester.runAsync(() async {

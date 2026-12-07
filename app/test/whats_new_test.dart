@@ -16,8 +16,49 @@ void main() {
     SharedPreferences.setMockInitialValues({'whatsNew.seen': '0.8.0'});
     final due = await whatsNewDue();
     expect(due?.$1, '0.9.0');
-    expect(due?.$2, contains('### Formatting'));
+    expect(due?.$2.map((n) => n.version), ['0.9.0']);
+    expect(due?.$2.single.notes, contains('### Formatting'));
     expect(await whatsNewDue(), isNull, reason: 'shown already');
+  });
+
+  test('skipping versions brings theirs too, newest first', () async {
+    AppVersion.debugCurrent = const AppVersion(version: '0.12.1', build: '1', platform: 'Linux x64');
+    SharedPreferences.setMockInitialValues({'whatsNew.seen': '0.10.0'});
+    expect((await whatsNewDue())?.$2.map((n) => n.version), ['0.12.1', '0.11.0', '0.10.1']);
+  });
+
+  test('versions in order, 0.10 after 0.9', () {
+    expect(versionAfter('0.10.0', '0.9.0'), isTrue);
+    expect(versionAfter('0.9.0', '0.10.0'), isFalse);
+    expect(versionAfter('0.12.3', '0.12.3'), isFalse);
+    expect(versionAfter('1.0.0', '0.17.0'), isTrue);
+  });
+
+  test('the changelog has every version bundled, newest first', () async {
+    final all = await allReleaseNotes();
+    final versions = all.map((n) => n.version).toList();
+    expect(versions.first, '0.17.0');
+    expect(versions, containsAllInOrder(['0.17.0', '0.12.3', '0.10.1', '0.9.0', '0.8.0', '0.4.0']));
+    expect(all.every((n) => !n.notes.contains('Full Changelog')), isTrue, reason: 'that link is the release page\'s');
+  });
+
+  testWidgets('the changelog page marks the version running', (tester) async {
+    final all = (await tester.runAsync(allReleaseNotes))!;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: ChangelogPage(notes: all, current: '0.17.0'),
+      ),
+    );
+    expect(find.text('Changelog'), findsOneWidget);
+    expect(find.byKey(const ValueKey('version-0.17.0')), findsOneWidget);
+    expect(find.text('This version'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('version-0.4.0')),
+      2000,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.byKey(const ValueKey('version-0.4.0')), findsOneWidget);
   });
 
   test('someone updating from before the notes were kept sees them too', () async {
@@ -45,7 +86,7 @@ void main() {
     tester.view.physicalSize = const Size(800, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final notes = (await tester.runAsync(() => releaseNotes('0.9.0')))!;
+    final notes = [(version: '0.9.0', notes: (await tester.runAsync(() => releaseNotes('0.9.0')))!)];
     await tester.pumpWidget(
       MaterialApp(
         theme: buildTheme(Brightness.dark),

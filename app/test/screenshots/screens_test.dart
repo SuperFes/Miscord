@@ -1616,7 +1616,7 @@ void main() {
     tester.view.physicalSize = const Size(720, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final notes = (await tester.runAsync(() => releaseNotes('0.9.0')))!;
+    final notes = [(version: '0.9.0', notes: (await tester.runAsync(() => releaseNotes('0.9.0')))!)];
     await tester.pumpWidget(
       MaterialApp(
         debugShowCheckedModeBanner: false,
