@@ -44,6 +44,7 @@ pub mod presence;
 pub mod privacy;
 pub mod recent_emoji;
 pub mod roles;
+pub mod scheduled;
 pub mod profiles;
 pub mod search;
 pub mod servers;

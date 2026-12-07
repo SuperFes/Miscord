@@ -156,7 +156,8 @@ room_list_publication_rules: [{action: allow}]
 user_directory: {enabled: true, search_all_users: true}
 
 # Calls (MatrixRTC): LiveKit as the focus, and delayed events so a crashed
-# client's membership goes away. Calls send a burst of state and keys on
+# client's membership goes away; delayed events also send messages later,
+# up to a month ahead. Calls send a burst of state and keys on
 # joining, more than the default limits allow. The JWT service is an
 # application service: Synapse vouches for room membership to it (MSC4502),
 # passes it /rtc/livekit requests (MSC4512), and lets it send the leave
@@ -164,7 +165,7 @@ user_directory: {enabled: true, search_all_users: true}
 app_service_config_files: [/data/lk-jwt.yaml$([ "$HOOKSHOT" = false ] || echo ', /data/hookshot.yaml')$([ "$LIVE" = false ] || echo ', /data/live.yaml')]
 matrix_rtc:
   transports: [{type: livekit, livekit_service_url: "$JWT"}]
-max_event_delay_duration: 24h
+max_event_delay_duration: 30d
 rc_message: {per_second: 0.5, burst_count: 30}
 rc_delayed_event_mgmt: {per_second: 1, burst_count: 20}
 

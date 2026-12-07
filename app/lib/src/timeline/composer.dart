@@ -17,10 +17,12 @@ import '../theme.dart';
 import '../widgets/avatar.dart';
 import '../widgets/emoji_picker.dart';
 import '../widgets/gif_picker.dart';
+import '../widgets/notify_menu.dart' show showContextMenu;
 import 'autocomplete.dart';
 import 'emotes.dart';
 import 'formatting.dart';
 import 'message_body.dart' show editableText;
+import 'send_later.dart';
 import 'timeline_controller.dart';
 import 'typing.dart';
 import 'uploads.dart';
@@ -367,6 +369,43 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
     } catch (e) {
       _text.text = text;
       widget.onError('$e');
+    }
+  }
+
+  /// Long-pressing or right-clicking Send offers more ways to send.
+  bool get _canSendLater =>
+      _c.later != null && !_c.focused && _c.editing == null && _c.attachments.isEmpty && _text.text.trim().isNotEmpty;
+
+  void _sendMenu(Offset position) {
+    if (!_canSendLater) return;
+    showContextMenu(context, position, [
+      MenuItemButton(
+        onPressed: _sendLater,
+        leadingIcon: Icon(Icons.schedule_send_rounded, size: 18, color: context.colors.textMuted),
+        style: MenuItemButton.styleFrom(minimumSize: const Size(200, 36)),
+        child: const Text('Send later…'),
+      ),
+    ]);
+  }
+
+  Future<void> _sendLater() async {
+    final at = await pickSendTime(context);
+    if (at == null || !mounted || !_canSendLater) return;
+    final text = _text.text;
+    final mentions = {for (final m in _mentions) m.text: m.href};
+    _text.clear();
+    try {
+      final message = await _c.submitLater(text, at, mentions: mentions);
+      _mentions.clear();
+      if (!message.onServer && mounted) {
+        widget.onError(
+          'Your homeserver can\'t send it later, so this device will, '
+          '${formatSendAt(context, at)}: keep Miscord running until then.',
+        );
+      }
+    } catch (e) {
+      if (_text.text.isEmpty) _text.text = text;
+      widget.onError('Couldn\'t schedule it: $e');
     }
   }
 
@@ -763,9 +802,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
         transitionDuration: const Duration(milliseconds: 220),
         reverseTransitionDuration: const Duration(milliseconds: 180),
         pageBuilder: (context, _, _) => _FullEditor(
-          title: editing != null
-              ? 'Editing message'
-              : widget.hint ?? 'Message ${widget.roomPrefix}${widget.roomName}',
+          title: editing != null ? 'Editing message' : widget.hint ?? 'Message ${widget.roomPrefix}${widget.roomName}',
           text: _text,
           canSend: () => _canSend,
           sendLabel: editing != null ? 'Save' : 'Send',
@@ -918,11 +955,15 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
           ),
           Padding(
             padding: const EdgeInsets.only(left: 8),
-            child: _RoundButton(
-              tooltip: editing != null ? 'Save' : 'Send',
-              icon: editing != null ? Icons.check_rounded : Icons.send_rounded,
-              filled: _canSend,
-              onPressed: _send,
+            child: GestureDetector(
+              onLongPressStart: (d) => _sendMenu(d.globalPosition),
+              onSecondaryTapUp: (d) => _sendMenu(d.globalPosition),
+              child: _RoundButton(
+                tooltip: editing != null ? 'Save' : 'Send',
+                icon: editing != null ? Icons.check_rounded : Icons.send_rounded,
+                filled: _canSend,
+                onPressed: _send,
+              ),
             ),
           ),
         ],
@@ -1014,10 +1055,14 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
                   Padding(
                     padding: const EdgeInsets.only(right: 4),
                     child: slot(
-                      IconButton(
-                        tooltip: editing != null ? 'Save' : 'Send',
-                        onPressed: _send,
-                        icon: Icon(editing != null ? Icons.check_rounded : Icons.send_rounded, color: c.accent),
+                      GestureDetector(
+                        onLongPressStart: (d) => _sendMenu(d.globalPosition),
+                        onSecondaryTapUp: (d) => _sendMenu(d.globalPosition),
+                        child: IconButton(
+                          tooltip: editing != null ? 'Save' : 'Send (right-click to send later)',
+                          onPressed: _send,
+                          icon: Icon(editing != null ? Icons.check_rounded : Icons.send_rounded, color: c.accent),
+                        ),
                       ),
                     ),
                   )
@@ -1079,7 +1124,12 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
             clipBehavior: Clip.none,
             children: [
               Column(mainAxisSize: MainAxisSize.min, children: [box, const SizedBox(height: 8), ?below]),
-              Positioned(left: 0, right: 0, top: -typingStripHeight, child: IgnorePointer(child: typing)),
+              Positioned(
+                left: 0,
+                right: 0,
+                top: -typingStripHeight,
+                child: IgnorePointer(child: typing),
+              ),
             ],
           )
         : Column(mainAxisSize: MainAxisSize.min, children: [box, typing]);
@@ -1134,6 +1184,10 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
         ),
       );
       if (_slowTimer?.isActive != true) _watchSlowMode();
+    }
+
+    if (banner == null && editing == null && _c.scheduled.isNotEmpty) {
+      banner = ScheduledBanner(controller: _c, onError: widget.onError);
     }
 
     final box = _touch ? _phoneBox(c, banner, editing) : _desktopBox(c, banner, editing);
@@ -1288,7 +1342,9 @@ class _FullEditor extends StatelessWidget {
               child: Container(
                 height: 56,
                 padding: const EdgeInsets.symmetric(horizontal: 4),
-                decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.border))),
+                decoration: BoxDecoration(
+                  border: Border(bottom: BorderSide(color: c.border)),
+                ),
                 child: Row(
                   children: [
                     IconButton(

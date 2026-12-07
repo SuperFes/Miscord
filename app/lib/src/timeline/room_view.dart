@@ -313,7 +313,8 @@ class _RoomViewState extends State<RoomView> {
       }
       final controller = TimelineController(timeline, focused: around != null)
         ..packs = _packs
-        ..roles = _mentionableRoles;
+        ..roles = _mentionableRoles
+        ..later = (client: widget.client, roomId: roomId, thread: null);
       if (around != null) controller.onSent = _backToLive;
       setState(() {
         _controller = controller;

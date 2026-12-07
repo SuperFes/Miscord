@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 
 import '../clock.dart';
 import '../upload_settings.dart';
+import '../rust/api/client.dart';
+import '../rust/api/scheduled.dart';
 import '../rust/api/timeline.dart';
 import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart' show ServerRole;
@@ -299,6 +301,91 @@ class TimelineController extends ChangeNotifier {
     if (!edit) onSent?.call();
   }
 
+  /// [text] as a draft to send, with the custom emoji and roles it may use.
+  Draft draftOf(String text, Map<String, String> mentions) => Draft(
+    text: text,
+    mentions: mentions,
+    emotes: text.contains(':') ? emoticonUrls(packs) : const {},
+    roles: {
+      for (final r in roles)
+        if (mentions.containsValue('$roleLink${r.id}')) r.id: RoleMention(color: r.color, members: r.members),
+    },
+  );
+
+  // ---- Sending later ----
+
+  /// Where messages sent later go: set by whoever opened the timeline.
+  /// Without it, there's no sending later here.
+  ({MiscordClient client, String roomId, String? thread})? get later => _later;
+  ({MiscordClient client, String roomId, String? thread})? _later;
+  set later(({MiscordClient client, String roomId, String? thread})? later) {
+    _later = later;
+    refreshScheduled();
+  }
+
+  /// Messages waiting to be sent here (in this thread, or outside threads
+  /// in a channel), soonest first.
+  List<ScheduledMessage> scheduled = const [];
+  Timer? _scheduledDue;
+
+  /// Looks again at what's waiting to be sent here.
+  Future<void> refreshScheduled() async {
+    final later = this.later;
+    if (later == null || focused) return;
+    final List<ScheduledMessage> all;
+    try {
+      all = await later.client.scheduledMessages(roomId: later.roomId);
+    } catch (e) {
+      debugPrint('scheduled messages: $e');
+      return;
+    }
+    if (_disposed) return;
+    scheduled = [
+      for (final m in all)
+        if (m.thread == later.thread) m,
+    ];
+    _scheduledDue?.cancel();
+    // Gone from the list once sent: look again just after the next is due.
+    if (scheduled.isNotEmpty) {
+      final due = DateTime.fromMillisecondsSinceEpoch(scheduled.first.sendAtMs.toInt()).difference(clock());
+      _scheduledDue = Timer(
+        due.isNegative ? const Duration(seconds: 5) : due + const Duration(seconds: 3),
+        refreshScheduled,
+      );
+    }
+    notifyListeners();
+  }
+
+  /// Sends [text] at [at] instead of now, as a reply to what's being
+  /// replied to. Files can't wait yet.
+  Future<ScheduledMessage> submitLater(String text, DateTime at, {Map<String, String> mentions = const {}}) async {
+    final later = this.later;
+    if (later == null) throw StateError('no sending later here');
+    composing(false);
+    final replyingTo = this.replyingTo;
+    final replyId = switch (replyingTo?.id) {
+      ItemId_Event(:final field0) => field0,
+      _ => null,
+    };
+    this.replyingTo = null;
+    notifyListeners();
+    try {
+      final message = await later.client.scheduleMessage(
+        roomId: later.roomId,
+        draft: draftOf(text.trim(), mentions),
+        replyTo: replyId,
+        thread: later.thread,
+        sendAtMs: BigInt.from(at.millisecondsSinceEpoch),
+      );
+      unawaited(refreshScheduled());
+      return message;
+    } catch (_) {
+      this.replyingTo = replyingTo;
+      notifyListeners();
+      rethrow;
+    }
+  }
+
   Future<void> _submit(String text, Map<String, String> mentions) async {
     composing(false);
     final editing = this.editing;
@@ -306,15 +393,7 @@ class TimelineController extends ChangeNotifier {
     this.editing = null;
     this.replyingTo = null;
     notifyListeners();
-    final draft = Draft(
-      text: text,
-      mentions: mentions,
-      emotes: text.contains(':') ? emoticonUrls(packs) : const {},
-      roles: {
-        for (final r in roles)
-          if (mentions.containsValue('$roleLink${r.id}')) r.id: RoleMention(color: r.color, members: r.members),
-      },
-    );
+    final draft = draftOf(text, mentions);
     if (editing != null) {
       if (text.isEmpty) {
         await timeline.redact(item: editing.id);
@@ -384,6 +463,7 @@ class TimelineController extends ChangeNotifier {
     _composingIdle?.cancel();
     _composingRenew?.cancel();
     _typingExpiry?.cancel();
+    _scheduledDue?.cancel();
     _sub.cancel();
     _typingSub.cancel();
     timeline.dispose();

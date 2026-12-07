@@ -8,6 +8,7 @@ import 'calls.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+import 'scheduled.dart';
 import 'screen.dart';
 import 'search.dart';
 import 'timeline.dart';
@@ -173,6 +174,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Gives up on a reset waiting to know it's you.
   Future<void> cancelIdentityReset();
+
+  /// Don't send a scheduled message.
+  Future<void> cancelScheduled({required String id});
 
   /// The server's link, landing in one of its channels in Miscord; none
   /// when the server is invite-only.
@@ -539,6 +543,13 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required List<String> seniorFirst,
   });
 
+  /// Change a scheduled message's text (with `draft`) or when it goes out.
+  Future<ScheduledMessage> reschedule({
+    required String id,
+    Draft? draft,
+    required BigInt sendAtMs,
+  });
+
   /// A new recovery key (and passphrase, when given); the old ones stop
   /// working.
   Future<String> resetRecoveryKey({String? passphrase});
@@ -572,6 +583,20 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required List<Permission> permissions,
   });
 
+  /// Send `draft` in a room at `send_at_ms`, as a reply to `reply_to` and
+  /// in `thread` (event IDs) where given.
+  Future<ScheduledMessage> scheduleMessage({
+    required String roomId,
+    required Draft draft,
+    String? replyTo,
+    String? thread,
+    required BigInt sendAtMs,
+  });
+
+  /// Messages waiting to be sent, soonest first: everywhere, or with
+  /// `room_id` in one room.
+  Future<List<ScheduledMessage>> scheduledMessages({String? roomId});
+
   /// Search messages in `room_ids`, or in every joined room when it's
   /// empty: encrypted rooms from what this device has seen, the others
   /// from the server too.
@@ -583,6 +608,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// People to message, from the homeserver's user directory.
   Future<List<Profile>> searchUsers({required String term});
+
+  /// Send a scheduled message now.
+  Future<void> sendScheduledNow({required String id});
 
   /// The bots our homeserver offers, each with the channels of the
   /// server it's in or invited to; none when it offers none.

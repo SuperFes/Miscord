@@ -6386,3 +6386,70 @@ async fn two_accounts_keep_apart() {
         e.unwrap().file_name().to_string_lossy().starts_with("matrix-sdk-event-cache")
     }));
 }
+
+/// Messages sent later wait on the homeserver, encrypted where the room
+/// is, listed (and read) from there; they can be changed, sent at once or
+/// cancelled, and go out by themselves when due. Too far off for the
+/// homeserver, they're held on the device instead.
+#[tokio::test(flavor = "multi_thread")]
+async fn messages_go_out_later() {
+    use matrix_sdk::ruma::events::room::encryption::RoomEncryptionEventContent;
+    use miscord_core::timeline::TimelineKind;
+
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "later").await;
+    let friend = register(&hs, "reader").await;
+    let me = owner.user_id().unwrap().to_owned();
+    let secret = create_room(&friend, "secret", false, std::slice::from_ref(&me)).await;
+    let plain = create_room(&friend, "plain", false, std::slice::from_ref(&me)).await;
+    owner.join_room_by_id(&secret).await.unwrap();
+    owner.join_room_by_id(&plain).await.unwrap();
+    friend.sync_once(Default::default()).await.unwrap();
+    friend.get_room(&secret).unwrap().send_state_event(RoomEncryptionEventContent::with_recommended_defaults()).await.unwrap();
+    let first = friend.get_room(&plain).unwrap().send(RoomMessageEventContent::text_plain("first")).await.unwrap();
+    let first = first.response.event_id.to_string();
+
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), false).await;
+    wait_for(&session, "both rooms", |list| list.orphans.len() == 2).await;
+    session.client().encryption().wait_for_e2ee_initialization_tasks().await;
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64;
+    let hour = 3_600_000;
+
+    let a = session.schedule_message(secret.as_str(), &Draft::from("**hidden** plans"), None, None, now + hour).await.unwrap();
+    assert!(a.on_server);
+    let b = session.schedule_message(plain.as_str(), &Draft::from("a reply"), Some(&first), None, now + 2 * hour).await.unwrap();
+    let all = session.scheduled_messages(None).await.unwrap();
+    let bodies: Vec<_> = all.iter().map(|s| s.body.as_deref()).collect();
+    assert_eq!(bodies, [Some("**hidden** plans"), Some("a reply")], "decrypted, soonest first");
+    assert_eq!(all[1].reply_to.as_deref(), Some(first.as_str()));
+    assert!(all[0].send_at_ms.abs_diff(now + hour) < 5000);
+    assert_eq!(session.scheduled_messages(Some(plain.as_str())).await.unwrap().len(), 1);
+
+    // Changing the text keeps it a reply; the old one is gone.
+    let b2 = session.reschedule(&b.id, Some(&Draft::from("a better reply")), now + 3 * hour).await.unwrap();
+    let all = session.scheduled_messages(None).await.unwrap();
+    assert_eq!(all.len(), 2);
+    assert_eq!(all[1].body.as_deref(), Some("a better reply"));
+    assert_eq!(all[1].reply_to.as_deref(), Some(first.as_str()));
+    session.cancel_scheduled(&b2.id).await.unwrap();
+
+    // Sent now: it arrives, readable by the friend's room as any message.
+    let live = session.timeline(secret.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    session.send_scheduled_now(&a.id).await.unwrap();
+    wait_for_entries(&live, "the message sent early", |e| texts(e).contains(&"**hidden** plans")).await;
+    assert!(session.scheduled_messages(None).await.unwrap().is_empty());
+
+    // Due in a few seconds, it goes out by itself.
+    session.schedule_message(plain.as_str(), &Draft::from("on time"), None, None, now + 2000).await.unwrap();
+    let plain_live = session.timeline(plain.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    wait_for_entries(&plain_live, "the message when due", |e| texts(e).contains(&"on time")).await;
+
+    // Past the homeserver's longest delay (a day here): held on the device.
+    let held = session.schedule_message(plain.as_str(), &Draft::from("next week"), None, None, now + 7 * 24 * hour).await.unwrap();
+    assert!(!held.on_server);
+    let listed = session.scheduled_messages(None).await.unwrap();
+    assert_eq!(listed.iter().map(|s| (s.body.as_deref(), s.on_server)).collect::<Vec<_>>(), [(Some("next week"), false)]);
+    session.send_scheduled_now(&held.id).await.unwrap();
+    wait_for_entries(&plain_live, "the held message", |e| texts(e).contains(&"next week")).await;
+    assert!(session.scheduled_messages(None).await.unwrap().is_empty());
+}

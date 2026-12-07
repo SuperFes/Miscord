@@ -1154,12 +1154,13 @@ the same thing. Within each group, the most wanted first.
       it ends, and an end time, as WhatsApp's timed votes. Anonymous votes
       need someone to count them who isn't in the room's history: a bot
       in the box [B]. Every app surveyed has polls
-- [ ] **Send later** [C/B]: pick a time from a long press on Send (as
-      Telegram, Slack and iMessage do). Sent by the homeserver with
-      MSC4140's delayed events, so it goes out with Miscord closed; the box
-      already turns them on, for 24 hours (raise it to weeks). A list of
-      what's scheduled per channel, to edit or cancel. Without them, held
-      on the device with a warning
+- [x] **Send later** [C/B]: pick a time from a long press (or right-click)
+      on Send (as Telegram, Slack and iMessage do). Sent by the homeserver
+      with MSC4140's delayed events, so it goes out with Miscord closed; the
+      box holds them up to 30 days. A line above the box per channel or
+      thread lists what's waiting, to change, send now or cancel; encrypted
+      ones are read back on the device. Without them (or past the server's
+      longest delay), held on the device with a warning. Files can't wait yet
 - [ ] **Forward a message** [C]: to any channel or DM, several at once,
       marked "Forwarded" with where it's from if you can see it there
       (Discord, Telegram, WhatsApp, Signal). Media re-sent without

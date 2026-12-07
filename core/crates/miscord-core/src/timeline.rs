@@ -1583,7 +1583,7 @@ impl RoomTimeline {
 }
 
 /// A text message from the composer, with its mentions.
-fn message(draft: &Draft) -> RoomMessageEventContentWithoutRelation {
+pub(crate) fn message(draft: &Draft) -> RoomMessageEventContentWithoutRelation {
     let (message, mentions) = draft.message();
     RoomMessageEventContentWithoutRelation::new(message).add_mentions(mentions)
 }

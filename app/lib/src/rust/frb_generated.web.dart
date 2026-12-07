@@ -10,6 +10,7 @@ import 'api/auth.dart';
 import 'api/calls.dart';
 import 'api/camera.dart';
 import 'api/client.dart';
+import 'api/scheduled.dart';
 import 'api/screen.dart';
 import 'api/search.dart';
 import 'api/spelling.dart';
@@ -705,6 +706,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<RoomSummary> dco_decode_list_room_summary(dynamic raw);
 
   @protected
+  List<ScheduledMessage> dco_decode_list_scheduled_message(dynamic raw);
+
+  @protected
   List<SearchHas> dco_decode_list_search_has(dynamic raw);
 
   @protected
@@ -973,6 +977,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RoomSummary dco_decode_room_summary(dynamic raw);
+
+  @protected
+  ScheduledMessage dco_decode_scheduled_message(dynamic raw);
 
   @protected
   ScreenEvent dco_decode_screen_event(dynamic raw);
@@ -1856,6 +1863,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<RoomSummary> sse_decode_list_room_summary(SseDeserializer deserializer);
 
   @protected
+  List<ScheduledMessage> sse_decode_list_scheduled_message(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<SearchHas> sse_decode_list_search_has(SseDeserializer deserializer);
 
   @protected
@@ -2172,6 +2184,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RoomSummary sse_decode_room_summary(SseDeserializer deserializer);
+
+  @protected
+  ScheduledMessage sse_decode_scheduled_message(SseDeserializer deserializer);
 
   @protected
   ScreenEvent sse_decode_screen_event(SseDeserializer deserializer);
@@ -3262,6 +3277,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_scheduled_message(
+    List<ScheduledMessage> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_search_has(
     List<SearchHas> self,
     SseSerializer serializer,
@@ -3657,6 +3678,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_room_summary(RoomSummary self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_scheduled_message(
+    ScheduledMessage self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_screen_event(ScreenEvent self, SseSerializer serializer);

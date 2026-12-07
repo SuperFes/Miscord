@@ -345,6 +345,7 @@ class _ThreadPanelState extends State<ThreadPanel> {
       setState(
         () => _controller = TimelineController(timeline)
           ..packs = widget.packs
+          ..later = (client: widget.client, roomId: widget.roomId, thread: rootId)
           ..onRead = (() => widget.reads?.read(rootId))
           // Replying follows a thread.
           ..onSent = () {

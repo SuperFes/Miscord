@@ -328,6 +328,8 @@ pub struct Session {
     written_server_levels: Mutex<std::collections::BTreeMap<String, NotifyLevel>>,
     /// Servers whose run-out timeouts are being lifted.
     lifting: Mutex<std::collections::HashSet<String>>,
+    /// Messages to send later that this device sends; see [`crate::scheduled`].
+    held: Arc<crate::scheduled::Held>,
     looks: Arc<crate::servers::LookCache>,
     roles: Arc<crate::roles::RolesCache>,
     super_reactions: broadcast::Sender<crate::super_reactions::SuperReaction>,
@@ -766,6 +768,7 @@ impl Session {
             identity_reset: Mutex::default(),
             written_server_levels: Mutex::default(),
             lifting: Mutex::default(),
+            held: Arc::new(crate::scheduled::Held::load(data_dir)),
             roles: Default::default(),
             looks: Default::default(),
         }
@@ -1713,6 +1716,7 @@ impl Session {
         self.notify.live.store(false, Ordering::SeqCst);
         self.register_notification_handler().await;
         self.register_presence_handler();
+        self.held.start(&self.client);
         if !self.verification_handler.swap(true, Ordering::SeqCst) {
             crate::verification::receive(&self.client, self.verifications.clone());
         }
@@ -3613,6 +3617,51 @@ impl Session {
     /// Pin a message, or unpin it.
     pub async fn set_pinned(&self, room_id: &str, event_id: &str, pinned: bool) -> Result<()> {
         crate::pins::set_pinned(&self.joined_room(room_id)?, event_id, pinned).await
+    }
+
+    /// Schedules a message to go out in a room at `send_at_ms`, replying to
+    /// `reply_to` and in `thread` (root event IDs) where given.
+    pub async fn schedule_message(
+        &self,
+        room_id: &str,
+        draft: &crate::compose::Draft,
+        reply_to: Option<&str>,
+        thread: Option<&str>,
+        send_at_ms: u64,
+    ) -> Result<crate::scheduled::Scheduled> {
+        let room = self.joined_room(room_id)?;
+        let placement = crate::scheduled::Placement {
+            reply_to: reply_to.map(matrix_sdk::ruma::OwnedEventId::try_from).transpose()?,
+            thread: thread.map(matrix_sdk::ruma::OwnedEventId::try_from).transpose()?,
+        };
+        let content = crate::scheduled::place(&room, crate::timeline::message(draft), &placement).await?;
+        crate::scheduled::schedule(&room, &self.held, serde_json::to_value(content)?, send_at_ms).await
+    }
+
+    /// Messages waiting to be sent, soonest first: everywhere, or in one room.
+    pub async fn scheduled_messages(&self, room_id: Option<&str>) -> Result<Vec<crate::scheduled::Scheduled>> {
+        crate::scheduled::list(&self.client, &self.held, room_id).await
+    }
+
+    /// Don't send a scheduled message.
+    pub async fn cancel_scheduled(&self, id: &str) -> Result<()> {
+        crate::scheduled::cancel(&self.client, &self.held, id).await
+    }
+
+    /// Send a scheduled message now.
+    pub async fn send_scheduled_now(&self, id: &str) -> Result<()> {
+        crate::scheduled::send_now(&self.client, &self.held, id).await
+    }
+
+    /// Change a scheduled message's text (with `draft`) or when it goes out.
+    pub async fn reschedule(
+        &self,
+        id: &str,
+        draft: Option<&crate::compose::Draft>,
+        send_at_ms: u64,
+    ) -> Result<crate::scheduled::Scheduled> {
+        let content = draft.map(crate::timeline::message);
+        crate::scheduled::reschedule(&self.client, &self.held, id, content, send_at_ms).await
     }
 
     /// The custom emoji and sticker packs usable in a room: the user's own,
