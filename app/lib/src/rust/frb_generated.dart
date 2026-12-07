@@ -12981,12 +12981,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   SuperReaction dco_decode_super_reaction(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 5) throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
     return SuperReaction(
       roomId: dco_decode_String(arr[0]),
       eventId: dco_decode_String(arr[1]),
       key: dco_decode_String(arr[2]),
       sender: dco_decode_String(arr[3]),
+      upgraded: dco_decode_bool(arr[4]),
     );
   }
 
@@ -17088,7 +17089,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_eventId = sse_decode_String(deserializer);
     var var_key = sse_decode_String(deserializer);
     var var_sender = sse_decode_String(deserializer);
-    return SuperReaction(roomId: var_roomId, eventId: var_eventId, key: var_key, sender: var_sender);
+    var var_upgraded = sse_decode_bool(deserializer);
+    return SuperReaction(
+      roomId: var_roomId,
+      eventId: var_eventId,
+      key: var_key,
+      sender: var_sender,
+      upgraded: var_upgraded,
+    );
   }
 
   @protected
@@ -20644,6 +20652,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.eventId, serializer);
     sse_encode_String(self.key, serializer);
     sse_encode_String(self.sender, serializer);
+    sse_encode_bool(self.upgraded, serializer);
   }
 
   @protected

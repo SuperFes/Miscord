@@ -11,6 +11,10 @@ use crate::session::{Error, Result};
 /// Marks a reaction as a super one.
 pub const SUPER: &str = "com.miscord.super";
 
+/// Marks a super reaction that took the place of the sender's plain one
+/// with the same emoji, which Miscord greets with its own animation.
+pub const UPGRADED: &str = "com.miscord.upgraded";
+
 /// How old a super reaction can be and still burst: catching up after
 /// startup shouldn't set off what was sent hours ago.
 const FRESH_MS: u64 = 60_000;
@@ -23,6 +27,8 @@ pub struct SuperReaction {
     pub event_id: String,
     pub key: String,
     pub sender: String,
+    /// It took the place of the sender's plain reaction.
+    pub upgraded: bool,
 }
 
 /// The super reaction in a raw timeline event, if it is one and is fresh
@@ -50,6 +56,7 @@ pub fn from_event(room_id: &str, event: &Value) -> Option<SuperReaction> {
         event_id: relates["event_id"].as_str()?.to_owned(),
         key: relates["key"].as_str()?.to_owned(),
         sender: event["sender"].as_str()?.to_owned(),
+        upgraded: event["content"][UPGRADED] == true,
     })
 }
 
@@ -69,18 +76,33 @@ pub async fn kept_for(room: &Room, message: &matrix_sdk::ruma::EventId) -> Vec<S
         .collect()
 }
 
-/// A super reaction's content.
-pub fn content(event_id: &str, key: &str) -> Value {
-    json!({
+/// A super reaction's content; `upgraded` when it replaces a plain one.
+pub fn content(event_id: &str, key: &str, upgraded: bool) -> Value {
+    let mut content = json!({
         "m.relates_to": { "rel_type": "m.annotation", "event_id": event_id, "key": key },
         SUPER: true,
-    })
+    });
+    if upgraded {
+        content[UPGRADED] = true.into();
+    }
+    content
 }
 
-/// Reacts to `event_id` with `key` as a super reaction.
+/// Reacts to `event_id` with `key` as a super reaction. Where we've
+/// reacted with `key` already, that one goes first, as a homeserver takes
+/// one reaction per emoji from each person: the plain one is upgraded.
+/// Already super, nothing changes.
 pub async fn send(room: &Room, event_id: &str, key: &str) -> Result<()> {
     let event_id = OwnedEventId::try_from(event_id)?;
-    room.send_raw("m.reaction", content(event_id.as_str(), key))
+    let upgraded = match crate::timeline::own_reaction(room, &event_id, key).await? {
+        Some((_, true)) => return Ok(()),
+        Some((plain, false)) => {
+            room.redact(&plain, None, None).await?;
+            true
+        }
+        None => false,
+    };
+    room.send_raw("m.reaction", content(event_id.as_str(), key, upgraded))
         .await
         .map(|_| ())
         .map_err(|e| Error::Timeline(e.to_string()))
@@ -98,7 +120,7 @@ mod tests {
     #[test]
     fn only_fresh_super_reactions_are_picked_out() {
         let now = 1_000_000;
-        let reaction = event(content("$msg", "🎉"), now - 5_000);
+        let reaction = event(content("$msg", "🎉", false), now - 5_000);
         assert_eq!(
             parse("!room:example.org", &reaction, now),
             Some(SuperReaction {
@@ -106,13 +128,14 @@ mod tests {
                 event_id: "$msg".into(),
                 key: "🎉".into(),
                 sender: "@ash:example.org".into(),
+                upgraded: false,
             })
         );
         assert_eq!(
-            parse("!r", &event(content("$msg", "🎉"), now - FRESH_MS - 1), now),
+            parse("!r", &event(content("$msg", "🎉", false), now - FRESH_MS - 1), now),
             None
         );
-        let mut plain = content("$msg", "🎉");
+        let mut plain = content("$msg", "🎉", false);
         plain.as_object_mut().unwrap().remove(SUPER);
         assert_eq!(parse("!r", &event(plain, now), now), None);
         let mut message = serde_json::from_str::<Value>(&reaction).unwrap();

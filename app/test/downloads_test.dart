@@ -29,10 +29,8 @@ void main() {
       MaterialApp(
         theme: buildTheme(Brightness.dark),
         home: Builder(
-          builder: (context) => TextButton(
-            onPressed: () async => chosen = await askDownloadPlace(context),
-            child: const Text('save'),
-          ),
+          builder: (context) =>
+              TextButton(onPressed: () async => chosen = await askDownloadPlace(context), child: const Text('save')),
         ),
       ),
     );

@@ -17,8 +17,12 @@ void main() {
     supers.bursts.listen((r) => bursts.add('${r.sender} ${r.key}'));
     supers.sent(r'$m', '🎉');
     // The same one, back from the server.
-    supers.add(const SuperReaction(roomId: '!r', eventId: r'$m', key: '🎉', sender: '@me:example.org'));
-    supers.add(const SuperReaction(roomId: '!r', eventId: r'$m', key: '🎉', sender: '@ash:example.org'));
+    supers.add(
+      const SuperReaction(roomId: '!r', eventId: r'$m', key: '🎉', sender: '@me:example.org', upgraded: false),
+    );
+    supers.add(
+      const SuperReaction(roomId: '!r', eventId: r'$m', key: '🎉', sender: '@ash:example.org', upgraded: false),
+    );
     await Future<void>.delayed(Duration.zero);
     expect(bursts, ['@me:example.org 🎉', '@ash:example.org 🎉']);
     expect(supers.isSuper(r'$m', '🎉'), isTrue);
@@ -32,7 +36,7 @@ void main() {
     final redraw = <Set<String>>[];
     supers.bursts.listen((r) => bursts.add(r.key));
     supers.remembered.listen(redraw.add);
-    const old = SuperReaction(roomId: '!r', eventId: r'$m', key: '🎉', sender: '@ash:example.org');
+    const old = SuperReaction(roomId: '!r', eventId: r'$m', key: '🎉', sender: '@ash:example.org', upgraded: false);
     supers.remember([old]);
     supers.remember([old]);
     await Future<void>.delayed(Duration.zero);
@@ -69,7 +73,13 @@ void main() {
 
   testWidgets('reactions that were super stay so when the channel opens again', (tester) async {
     FakeTimeline.kept = [
-      const SuperReaction(roomId: '!miscord', eventId: r'$shipit', key: '🚀', sender: '@kai:example.org'),
+      const SuperReaction(
+        roomId: '!miscord',
+        eventId: r'$shipit',
+        key: '🚀',
+        sender: '@kai:example.org',
+        upgraded: false,
+      ),
     ];
     addTearDown(() => FakeTimeline.kept = []);
     await open(tester);
@@ -83,7 +93,13 @@ void main() {
     final client = await open(tester);
     expect(find.byType(SuperBurst), findsNothing);
     client.superReactions.add(
-      const SuperReaction(roomId: '!miscord', eventId: r'$shipit', key: '🚀', sender: '@kai:example.org'),
+      const SuperReaction(
+        roomId: '!miscord',
+        eventId: r'$shipit',
+        key: '🚀',
+        sender: '@kai:example.org',
+        upgraded: false,
+      ),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
@@ -103,6 +119,38 @@ void main() {
     expect(find.byType(SuperBurst), findsOneWidget);
     await tester.pump(SuperBurst.duration);
     await tester.pump();
+  });
+
+  testWidgets('a plain reaction made super levels up before it bursts', (tester) async {
+    final client = await open(tester);
+    client.superReactions.add(
+      const SuperReaction(
+        roomId: '!miscord',
+        eventId: r'$shipit',
+        key: '🚀',
+        sender: '@kai:example.org',
+        upgraded: true,
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.widget<SuperBurst>(find.byType(SuperBurst)).upgrade, isTrue);
+    expect(find.byIcon(Icons.auto_awesome), findsWidgets, reason: 'sparks rising');
+    await tester.pump(SuperBurst.duration);
+    expect(find.byType(SuperBurst), findsOneWidget, reason: 'an upgrade takes longer');
+    await tester.pump(SuperBurst.upgradeDuration - SuperBurst.duration + const Duration(milliseconds: 100));
+    await tester.pump();
+    expect(find.byType(SuperBurst), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('our own upgrade is said so as it bursts', () async {
+    final supers = SuperReactions('@me:example.org');
+    final bursts = <SuperReaction>[];
+    supers.bursts.listen(bursts.add);
+    supers.sent(r'$m', '🎉', upgraded: true);
+    await Future<void>.delayed(Duration.zero);
+    expect(bursts.single.upgraded, isTrue);
   });
 
   testWidgets('the hover bar offers a super reaction', (tester) async {
@@ -143,7 +191,13 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     final client = await open(tester);
     client.superReactions.add(
-      const SuperReaction(roomId: '!miscord', eventId: r'$shipit', key: '🚀', sender: '@kai:example.org'),
+      const SuperReaction(
+        roomId: '!miscord',
+        eventId: r'$shipit',
+        key: '🚀',
+        sender: '@kai:example.org',
+        upgraded: false,
+      ),
     );
     await tester.pump();
     expect(find.byType(SuperBurst), findsNothing);

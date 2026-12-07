@@ -22430,11 +22430,13 @@ impl SseDecode for crate::api::types::SuperReaction {
         let mut var_eventId = <String>::sse_decode(deserializer);
         let mut var_key = <String>::sse_decode(deserializer);
         let mut var_sender = <String>::sse_decode(deserializer);
+        let mut var_upgraded = <bool>::sse_decode(deserializer);
         return crate::api::types::SuperReaction {
             room_id: var_roomId,
             event_id: var_eventId,
             key: var_key,
             sender: var_sender,
+            upgraded: var_upgraded,
         };
     }
 }
@@ -27673,6 +27675,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::SuperReaction {
             self.event_id.into_into_dart().into_dart(),
             self.key.into_into_dart().into_dart(),
             self.sender.into_into_dart().into_dart(),
+            self.upgraded.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -31554,6 +31557,7 @@ impl SseEncode for crate::api::types::SuperReaction {
         <String>::sse_encode(self.event_id, serializer);
         <String>::sse_encode(self.key, serializer);
         <String>::sse_encode(self.sender, serializer);
+        <bool>::sse_encode(self.upgraded, serializer);
     }
 }
 

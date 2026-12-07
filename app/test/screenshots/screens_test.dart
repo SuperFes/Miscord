@@ -1046,7 +1046,13 @@ void main() {
       client: client,
       beforeCapture: (tester) async {
         client.superReactions.add(
-          const SuperReaction(roomId: '!miscord', eventId: r'$shipit', key: '🚀', sender: '@lena:example.org'),
+          const SuperReaction(
+            roomId: '!miscord',
+            eventId: r'$shipit',
+            key: '🚀',
+            sender: '@lena:example.org',
+            upgraded: false,
+          ),
         );
         await tester.pump();
         await tester.pump();

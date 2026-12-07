@@ -72,10 +72,10 @@ void main() {
     await Accounts.saveInfo(work, userId: '@me:work.example');
 
     final infos = await Accounts.infos();
-    expect([for (final a in infos) (a.id, a.userId, a.name)], [
-      (Accounts.first, '@me:example.org', 'Me'),
-      (work, '@me:work.example', null),
-    ]);
+    expect(
+      [for (final a in infos) (a.id, a.userId, a.name)],
+      [(Accounts.first, '@me:example.org', 'Me'), (work, '@me:work.example', null)],
+    );
     expect(infos[0].picture, [1, 2]);
     expect(infos[1].picture, isNull);
     expect(File('${data.path}/matrix/picture').existsSync(), isTrue, reason: 'in the account\'s own folder');

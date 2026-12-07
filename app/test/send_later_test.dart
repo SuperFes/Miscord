@@ -71,13 +71,10 @@ void main() {
   group('the times offered', () {
     test('on a Friday afternoon: this evening, tomorrow and Monday', () {
       final choices = laterChoices(DateTime(2026, 12, 4, 14, 30));
-      expect([for (final c in choices) c.label], [
-        'In 1 hour',
-        'In 3 hours',
-        'This evening',
-        'Tomorrow morning',
-        'Monday morning',
-      ]);
+      expect(
+        [for (final c in choices) c.label],
+        ['In 1 hour', 'In 3 hours', 'This evening', 'Tomorrow morning', 'Monday morning'],
+      );
       expect(choices[2].at, DateTime(2026, 12, 4, 18));
       expect(choices[3].at, DateTime(2026, 12, 5, 9));
       expect(choices[4].at, DateTime(2026, 12, 7, 9));
@@ -107,8 +104,7 @@ void main() {
       errors.clear();
       final client = _Later(onServer: onServer);
       timeline = FakeTimeline(const []);
-      controller = TimelineController(timeline)
-        ..later = (client: client, roomId: '!dev', thread: null);
+      controller = TimelineController(timeline)..later = (client: client, roomId: '!dev', thread: null);
       addTearDown(controller.dispose);
       await tester.pumpWidget(
         MaterialApp(

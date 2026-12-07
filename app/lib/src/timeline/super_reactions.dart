@@ -43,8 +43,10 @@ class SuperReactions {
     if (changed.isNotEmpty) _remembered.add(changed);
   }
 
-  /// Our own, burst straight away rather than once the server has it.
-  void sent(String eventId, String key) => add(SuperReaction(roomId: '', eventId: eventId, key: key, sender: me));
+  /// Our own, burst straight away rather than once the server has it;
+  /// [upgraded] when it takes the place of our plain reaction.
+  void sent(String eventId, String key, {bool upgraded = false}) =>
+      add(SuperReaction(roomId: '', eventId: eventId, key: key, sender: me, upgraded: upgraded));
 
   /// Whether anyone reacted to [eventId] with [key] as a super reaction.
   bool isSuper(String eventId, String key) => _seen[eventId]?[key]?.isNotEmpty ?? false;
@@ -75,15 +77,24 @@ class SuperReactionScope extends InheritedWidget {
 const superColors = [Color(0xFFFF73FA), Color(0xFFFFC94D), Color(0xFF6AE3FF)];
 
 /// A burst of [emoji] flying out from the middle and fading, once, over
-/// whatever is beneath; then [onDone].
+/// whatever is beneath; then [onDone]. An [upgrade] (a plain reaction made
+/// super) levels up first: rings sweep out and sparks rise from the
+/// reaction, then it bursts.
 class SuperBurst extends StatefulWidget {
-  const SuperBurst({super.key, required this.emoji, required this.onDone});
+  const SuperBurst({super.key, required this.emoji, required this.onDone, this.upgrade = false});
 
   /// An emoji, or a custom emoji's `mxc://` URI.
   final String emoji;
   final VoidCallback onDone;
+  final bool upgrade;
 
   static const duration = Duration(milliseconds: 1400);
+
+  /// An upgrade's, the level-up before the burst included.
+  static const upgradeDuration = Duration(milliseconds: 2000);
+
+  /// The share of an upgrade's time that the level-up takes.
+  static const _levelUp = 0.3;
 
   /// The space it flies through, centred where it starts.
   static const size = Size(360, 220);
@@ -93,8 +104,24 @@ class SuperBurst extends StatefulWidget {
 }
 
 class _SuperBurstState extends State<SuperBurst> with SingleTickerProviderStateMixin {
-  late final _controller = AnimationController(vsync: this, duration: SuperBurst.duration)
-    ..forward().whenComplete(widget.onDone);
+  late final _controller = AnimationController(
+    vsync: this,
+    duration: widget.upgrade ? SuperBurst.upgradeDuration : SuperBurst.duration,
+  )..forward().whenComplete(widget.onDone);
+
+  /// Rising sparks of an upgrade: across, how fast, size and colour.
+  late final List<(double, double, double, Color)> _sparks = () {
+    final random = math.Random(widget.emoji.hashCode ^ 0x5eed);
+    return [
+      for (var i = 0; i < 10; i++)
+        (
+          (random.nextDouble() - 0.5) * 70,
+          0.7 + random.nextDouble() * 0.6,
+          8 + random.nextDouble() * 8,
+          superColors[i % superColors.length],
+        ),
+    ];
+  }();
 
   /// Each piece's direction, distance, size and spin, the same for every
   /// frame of one burst.
@@ -130,13 +157,19 @@ class _SuperBurstState extends State<SuperBurst> with SingleTickerProviderStateM
           return AnimatedBuilder(
             animation: _controller,
             builder: (context, _) {
-              final t = _controller.value;
+              final all = _controller.value;
+              // An upgrade's level-up, 0 to 1, then the burst's own time.
+              final up = widget.upgrade ? (all / SuperBurst._levelUp).clamp(0.0, 1.0) : 1.0;
+              final t = widget.upgrade
+                  ? ((all - SuperBurst._levelUp * 0.6) / (1 - SuperBurst._levelUp * 0.6)).clamp(0.0, 1.0)
+                  : all;
               final out = Curves.easeOutCubic.transform(t);
               final fade = t < 0.6 ? 1.0 : 1 - (t - 0.6) / 0.4;
               return Stack(
                 clipBehavior: Clip.none,
                 alignment: Alignment.center,
                 children: [
+                  if (widget.upgrade && up < 1) ..._levelUpPieces(up),
                   // A glow where it starts.
                   Opacity(
                     opacity: (1 - t * 2).clamp(0, 1) * 0.7,
@@ -149,17 +182,18 @@ class _SuperBurstState extends State<SuperBurst> with SingleTickerProviderStateM
                       ),
                     ),
                   ),
-                  for (final (angle, distance, size, spin) in _pieces)
-                    Transform.translate(
-                      offset:
-                          Offset(math.cos(angle), math.sin(angle) * 0.6) * reach * distance * out +
-                          // A little fall as they fade.
-                          Offset(0, 30 * t * t),
-                      child: Transform.rotate(
-                        angle: spin * t * math.pi,
-                        child: Opacity(opacity: fade.clamp(0, 1), child: piece(22 * size * (0.6 + 0.4 * out))),
+                  if (t > 0)
+                    for (final (angle, distance, size, spin) in _pieces)
+                      Transform.translate(
+                        offset:
+                            Offset(math.cos(angle), math.sin(angle) * 0.6) * reach * distance * out +
+                            // A little fall as they fade.
+                            Offset(0, 30 * t * t),
+                        child: Transform.rotate(
+                          angle: spin * t * math.pi,
+                          child: Opacity(opacity: fade.clamp(0, 1), child: piece(22 * size * (0.6 + 0.4 * out))),
+                        ),
                       ),
-                    ),
                 ],
               );
             },
@@ -167,5 +201,33 @@ class _SuperBurstState extends State<SuperBurst> with SingleTickerProviderStateM
         },
       ),
     );
+  }
+
+  /// The level-up: two rings sweeping out in the sparkle's colours, and
+  /// sparks rising and fading, at [up] of the way.
+  List<Widget> _levelUpPieces(double up) {
+    final ring = Curves.easeOutCubic.transform(up);
+    return [
+      for (final (i, color) in [superColors[0], superColors[2]].indexed)
+        Opacity(
+          opacity: (1 - up) * 0.9,
+          child: Container(
+            width: 24 + (70 + i * 30) * ring,
+            height: 24 + (70 + i * 30) * ring,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: color, width: 3 - 2 * up),
+            ),
+          ),
+        ),
+      for (final (dx, speed, size, color) in _sparks)
+        Transform.translate(
+          offset: Offset(dx * ring, -90 * speed * ring),
+          child: Opacity(
+            opacity: (1 - up).clamp(0, 1),
+            child: Icon(Icons.auto_awesome, size: size, color: color),
+          ),
+        ),
+    ];
   }
 }

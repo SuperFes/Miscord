@@ -2415,10 +2415,19 @@ class SuperReaction {
   final String key;
   final String sender;
 
-  const SuperReaction({required this.roomId, required this.eventId, required this.key, required this.sender});
+  /// It took the place of the sender's plain reaction with that emoji.
+  final bool upgraded;
+
+  const SuperReaction({
+    required this.roomId,
+    required this.eventId,
+    required this.key,
+    required this.sender,
+    required this.upgraded,
+  });
 
   @override
-  int get hashCode => roomId.hashCode ^ eventId.hashCode ^ key.hashCode ^ sender.hashCode;
+  int get hashCode => roomId.hashCode ^ eventId.hashCode ^ key.hashCode ^ sender.hashCode ^ upgraded.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2428,7 +2437,8 @@ class SuperReaction {
           roomId == other.roomId &&
           eventId == other.eventId &&
           key == other.key &&
-          sender == other.sender;
+          sender == other.sender &&
+          upgraded == other.upgraded;
 }
 
 @freezed

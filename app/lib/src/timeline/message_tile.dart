@@ -361,7 +361,7 @@ class _MessageTileState extends State<MessageTile> {
 
   /// Super reactions bursting over the message now: an ID, the emoji and
   /// where in the message it bursts from, its reaction.
-  final _bursting = <(int, String, Offset)>[];
+  final _bursting = <(int, String, Offset, bool)>[];
   int _burstCount = 0;
   final _tileKey = GlobalKey();
 
@@ -370,7 +370,7 @@ class _MessageTileState extends State<MessageTile> {
 
   /// Bursts [key] from its reaction once it's laid out (a new one may not
   /// be yet), or from the message's left side if it can't be found.
-  void _burst(String key) {
+  void _burst(String key, {bool upgrade = false}) {
     setState(() {});
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -380,7 +380,7 @@ class _MessageTileState extends State<MessageTile> {
       final at = chip != null && chip.attached
           ? tile.globalToLocal(chip.localToGlobal(chip.size.center(Offset.zero)))
           : Offset(math.min(120, tile.size.width / 2), tile.size.height / 2);
-      setState(() => _bursting.add((_burstCount++, key, at)));
+      setState(() => _bursting.add((_burstCount++, key, at, upgrade)));
     });
   }
 
@@ -407,7 +407,7 @@ class _MessageTileState extends State<MessageTile> {
         setState(() {});
         return;
       }
-      _burst(r.key);
+      _burst(r.key, upgrade: r.upgraded);
     });
   }
 
@@ -917,14 +917,18 @@ class _MessageTileState extends State<MessageTile> {
       clipBehavior: Clip.none,
       children: [
         tile,
-        for (final (id, key, at) in _bursting)
+        for (final (id, key, at, upgrade) in _bursting)
           Positioned(
             key: ValueKey(id),
             left: at.dx - SuperBurst.size.width / 2,
             top: at.dy - SuperBurst.size.height / 2,
             width: SuperBurst.size.width,
             height: SuperBurst.size.height,
-            child: SuperBurst(emoji: key, onDone: () => setState(() => _bursting.removeWhere((b) => b.$1 == id))),
+            child: SuperBurst(
+              emoji: key,
+              upgrade: upgrade,
+              onDone: () => setState(() => _bursting.removeWhere((b) => b.$1 == id)),
+            ),
           ),
       ],
     );

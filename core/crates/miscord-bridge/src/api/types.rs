@@ -89,11 +89,13 @@ pub struct SuperReaction {
     pub event_id: String,
     pub key: String,
     pub sender: String,
+    /// It took the place of the sender's plain reaction with that emoji.
+    pub upgraded: bool,
 }
 
 impl From<miscord_core::super_reactions::SuperReaction> for SuperReaction {
     fn from(r: miscord_core::super_reactions::SuperReaction) -> Self {
-        Self { room_id: r.room_id, event_id: r.event_id, key: r.key, sender: r.sender }
+        Self { room_id: r.room_id, event_id: r.event_id, key: r.key, sender: r.sender, upgraded: r.upgraded }
     }
 }
 

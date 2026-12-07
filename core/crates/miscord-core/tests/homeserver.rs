@@ -2929,6 +2929,31 @@ async fn super_reactions_burst_and_count() {
     })
     .await;
 
+    // A plain reaction made super: the homeserver takes one per emoji from
+    // each person, so the plain one goes and the super one says it's an
+    // upgrade; still one reaction. Super already, nothing more is sent.
+    timeline.toggle_reaction(&ItemId::Event(message.to_string()), "🔥").await.unwrap();
+    wait_for_entries(&timeline, "the plain reaction", |entries| {
+        entries.iter().any(|e| match e {
+            TimelineEntry::Event(e) => e.reactions.iter().any(|r| r.key == "🔥" && r.by_me),
+            _ => false,
+        })
+    })
+    .await;
+    timeline.send_super_reaction(&ItemId::Event(message.to_string()), "🔥").await.unwrap();
+    let upgrade = tokio::time::timeout(WAIT, supers.recv()).await.expect("no upgrade came").unwrap();
+    assert_eq!((upgrade.key.as_str(), upgrade.upgraded), ("🔥", true));
+    assert!(!burst.upgraded, "the first was super from the start");
+    timeline.send_super_reaction(&ItemId::Event(message.to_string()), "🔥").await.unwrap();
+    wait_for_entries(&timeline, "one fire, ours", |entries| {
+        entries.iter().any(|e| match e {
+            TimelineEntry::Event(e) => e.reactions.iter().any(|r| r.key == "🔥" && r.count == 1 && r.by_me),
+            _ => false,
+        })
+    })
+    .await;
+    timeline.toggle_reaction(&ItemId::Event(message.to_string()), "🔥").await.unwrap();
+
     // Another session opening the room later, as after a restart, has only
     // the reactions sync brings, and the event cache still knows which are
     // super; an ordinary reaction isn't.

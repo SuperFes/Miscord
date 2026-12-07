@@ -518,7 +518,9 @@ class _MessageListState extends State<MessageList> {
     onSuperReact: switch (SuperReactionScope.maybeOf(context)) {
       null => null,
       final supers => (e, key) {
-        if (e.id case ItemId_Event(:final field0)) supers.sent(field0, key);
+        // Ours with that emoji already: it's made super, with a level-up.
+        final upgraded = e.reactions.any((r) => r.key == key && r.byMe);
+        if (e.id case ItemId_Event(:final field0)) supers.sent(field0, key, upgraded: upgraded);
         _guard(() => _c.timeline.sendSuperReaction(item: e.id, key: key));
       },
     },

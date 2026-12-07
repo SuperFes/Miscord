@@ -1733,9 +1733,26 @@ fn megabytes(bytes: u64) -> String {
 /// there's none, asking the homeserver which we've sent rather than a
 /// timeline.
 pub async fn toggle_reaction_in(room: &matrix_sdk::Room, event_id: &OwnedEventId, key: &str) -> Result<()> {
-    use matrix_sdk::room::{IncludeRelations, RelationsOptions};
     use matrix_sdk::ruma::events::reaction::ReactionEventContent;
-    use matrix_sdk::ruma::events::relation::{Annotation, RelationType};
+    use matrix_sdk::ruma::events::relation::Annotation;
+
+    if let Some((id, _)) = own_reaction(room, event_id, key).await? {
+        room.redact(&id, None, None).await?;
+        return Ok(());
+    }
+    room.send(ReactionEventContent::new(Annotation::new(event_id.clone(), key.to_owned()))).await?;
+    Ok(())
+}
+
+/// Our reaction to `event_id` with `key`, if we have one, and whether it's
+/// a super one: asked of the homeserver, as the timeline may not have it.
+pub async fn own_reaction(
+    room: &matrix_sdk::Room,
+    event_id: &OwnedEventId,
+    key: &str,
+) -> Result<Option<(OwnedEventId, bool)>> {
+    use matrix_sdk::room::{IncludeRelations, RelationsOptions};
+    use matrix_sdk::ruma::events::relation::RelationType;
 
     let me = room.own_user_id().to_string();
     let mut from = None;
@@ -1754,8 +1771,7 @@ pub async fn toggle_reaction_in(room: &matrix_sdk::Room, event_id: &OwnedEventId
                 && json["sender"] == me.as_str()
                 && json["content"]["m.relates_to"]["key"] == key;
             if ours && let Some(id) = event.event_id() {
-                room.redact(id, None, None).await?;
-                return Ok(());
+                return Ok(Some((id.to_owned(), json["content"][crate::super_reactions::SUPER] == true)));
             }
         }
         match page.next_batch_token {
@@ -1763,8 +1779,7 @@ pub async fn toggle_reaction_in(room: &matrix_sdk::Room, event_id: &OwnedEventId
             None => break,
         }
     }
-    room.send(ReactionEventContent::new(Annotation::new(event_id.clone(), key.to_owned()))).await?;
-    Ok(())
+    Ok(None)
 }
 
 #[cfg(test)]
