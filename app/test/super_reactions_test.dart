@@ -186,6 +186,28 @@ void main() {
     expect(find.byTooltip('Super reaction'), findsNothing);
   });
 
+  testWidgets('with a reaction picker open, other messages put up no hover bar of their own', (tester) async {
+    await open(tester);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: tester.getCenter(find.textContaining('ship it', findRichText: true)));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Super reaction'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(EmojiGrid), findsOneWidget);
+    expect(find.byTooltip('Reply'), findsOneWidget);
+
+    // Over another message, as the way to the picker can go.
+    await mouse.moveTo(tester.getCenter(find.text('Love it. Quick way to try the build:')));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byTooltip('Reply'), findsOneWidget, reason: 'only the bar of the message being reacted to');
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump(const Duration(milliseconds: 400));
+    await mouse.moveTo(tester.getCenter(find.text('Love it. Quick way to try the build:')) + const Offset(0, 1));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byTooltip('Reply'), findsOneWidget, reason: 'closed, hovering works again');
+  });
+
   testWidgets('with less motion, super reactions sparkle without bursting', (tester) async {
     tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);

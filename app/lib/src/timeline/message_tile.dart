@@ -344,6 +344,11 @@ class MessageTile extends StatefulWidget {
   State<MessageTile> createState() => _MessageTileState();
 }
 
+/// The message whose hover bar has a reaction picker open, if any: no
+/// other shows its bar meanwhile, or one under the picker would take the
+/// pointer and the reaction would go to the wrong message.
+final _pickingTile = ValueNotifier<Object?>(null);
+
 class _MessageTileState extends State<MessageTile> {
   bool _hover = false;
 
@@ -353,14 +358,19 @@ class _MessageTileState extends State<MessageTile> {
 
   void _setPicking(bool open) {
     if (open) {
+      _pickingTile.value = this;
       if (mounted) setState(() => _picking = true);
       return;
     }
     // Closing can come while the tree is being built or torn down.
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_pickingTile.value == this) _pickingTile.value = null;
       if (mounted && _picking) setState(() => _picking = false);
     });
   }
+
+  /// Another message's picker is open.
+  bool get _otherPicking => _pickingTile.value != null && _pickingTile.value != this;
 
   bool _requestedReply = false;
   StreamSubscription<SuperReaction>? _bursts;
@@ -420,7 +430,19 @@ class _MessageTileState extends State<MessageTile> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    _pickingTile.addListener(_pickingChanged);
+  }
+
+  void _pickingChanged() {
+    if (_hover && mounted) setState(() {});
+  }
+
+  @override
   void dispose() {
+    _pickingTile.removeListener(_pickingChanged);
+    if (_pickingTile.value == this) _pickingTile.value = null;
     _bursts?.cancel();
     _remembered?.cancel();
     super.dispose();
@@ -940,9 +962,12 @@ class _MessageTileState extends State<MessageTile> {
     Widget tile = MouseRegion(
       key: _tileKey,
       onEnter: (_) => setState(() => _hover = true),
+      onHover: (_) {
+        if (!_hover) setState(() => _hover = true);
+      },
       onExit: (_) => setState(() => _hover = false),
       child: GestureDetector(
-        onLongPress: _showSheet,
+        onLongPress: touchPlatform(context) ? _showSheet : null,
         onSecondaryTapUp: touchPlatform(context) ? null : (d) => _showMenu(d.globalPosition),
         child: Stack(
           clipBehavior: Clip.none,
@@ -978,11 +1003,11 @@ class _MessageTileState extends State<MessageTile> {
               ),
             ),
             if (receipts != null) Positioned(right: 6, bottom: 3, child: receipts),
-            if ((_hover || _picking) && _hasActions)
+            if (((_hover && !_otherPicking) || _picking) && _hasActions)
               Positioned(
                 right: 16,
                 top: widget.grouped || compact ? -14 : 0,
-                child: _HoverBar(event: e, actions: widget.actions, onPicking: _setPicking, onMore: _showSheet),
+                child: _HoverBar(event: e, actions: widget.actions, onPicking: _setPicking, onMore: _showMenu),
               ),
           ],
         ),
@@ -1470,7 +1495,8 @@ class _HoverBar extends StatelessWidget {
   final ValueChanged<bool>? onPicking;
 
   /// Opens the whole message menu.
-  final VoidCallback? onMore;
+  /// Opens the message's menu at the button.
+  final ValueChanged<Offset>? onMore;
 
   @override
   Widget build(BuildContext context) {
@@ -1531,7 +1557,13 @@ class _HoverBar extends StatelessWidget {
                   : button(pinIcon, 'Pin message', () => actions.togglePin(event)),
             if (actions.canDelete(event))
               button(Icons.delete_rounded, 'Delete', () => actions.onDelete(event), color: c.mention),
-            if (onMore case final onMore?) button(Icons.more_horiz_rounded, 'More', onMore),
+            if (onMore case final onMore?)
+              Builder(
+                builder: (more) => button(Icons.more_horiz_rounded, 'More', () {
+                  final box = more.findRenderObject() as RenderBox?;
+                  onMore(box == null ? Offset.zero : box.localToGlobal(box.size.bottomLeft(Offset.zero)));
+                }),
+              ),
           ],
         ),
       ),
