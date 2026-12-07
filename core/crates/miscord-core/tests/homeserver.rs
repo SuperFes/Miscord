@@ -322,6 +322,54 @@ async fn background_check_finds_new_messages() {
     assert!(session.background_check(Duration::from_secs(20)).await.unwrap().is_empty());
 }
 
+/// Replying from a notification, in a process of its own, changes the room,
+/// and the next check gets its latest messages back: the ones read since
+/// don't notify again, only what's new.
+#[tokio::test(flavor = "multi_thread")]
+async fn messages_read_since_dont_notify_again() {
+    use miscord_core::timeline::TimelineKind;
+
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "replier").await;
+    let friend = register(&hs, "chatty").await;
+    let me = owner.user_id().unwrap().to_owned();
+    let shared = create_room(&friend, "replies", false, &[me]).await;
+    owner.join_room_by_id(&shared).await.unwrap();
+
+    let dir = scratch_dir();
+    let (session, secret) = Session::login(&dir, &hs, &localpart(&owner), PASSWORD, None).await.unwrap();
+    let session = Arc::new(session);
+    let syncing = session.clone();
+    let task = tokio::spawn(async move { syncing.sync(|_| {}).await });
+    wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
+    task.abort();
+    let _ = task.await;
+    drop(session);
+
+    let room = friend.get_room(&shared).unwrap();
+    for text in ["one", "two", "three"] {
+        room.send(RoomMessageEventContent::text_plain(text)).await.unwrap();
+    }
+    let pushed = Session::restore(&dir, &secret, None).await.unwrap();
+    let found = pushed.background_check(Duration::from_secs(20)).await.unwrap();
+    assert_eq!(found.last().map(|n| n.body.as_str()), Some("three"));
+    drop(pushed);
+
+    // Reply from the notification: its own process sends and reads.
+    let replying = Session::restore(&dir, &secret, None).await.unwrap();
+    let timeline = replying.timeline(shared.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    timeline.send(&"on it".into(), None).await.unwrap();
+    replying.mark_read(shared.as_str()).await.unwrap();
+    drop(timeline);
+    drop(replying);
+
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    room.send(RoomMessageEventContent::text_plain("four")).await.unwrap();
+    let next = Session::restore(&dir, &secret, None).await.unwrap();
+    let found = next.background_check(Duration::from_secs(20)).await.unwrap();
+    assert_eq!(found.iter().map(|n| n.body.as_str()).collect::<Vec<_>>(), ["four"], "only what came after reading");
+}
+
 /// The server going away shows as reconnecting, and sync picks up again
 /// when it's back. Restarts the test container, so only runs when asked:
 /// `MISCORD_TEST_CONTAINER=miscord-test-synapse cargo test -- --ignored`.

@@ -688,6 +688,11 @@ Future<void> _answerInBackground(NotificationResponse response) async {
         await client.declineRing(roomId: roomId, eventId: eventId);
       } else if (target != null) {
         await answerNotification(client, target, response.actionId, response.input);
+        // Answered: Android otherwise leaves it up, spinning, and its
+        // messages would stack into the next one again.
+        await FlutterLocalNotificationsPlugin().cancel(
+          id: notificationId(target.room, account: payloadAccount(response.payload)),
+        );
       }
     } finally {
       await store.save(client);

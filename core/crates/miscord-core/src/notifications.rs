@@ -292,6 +292,29 @@ pub async fn mark_room_read(client: &Client, room: &Room, receipt: ReceiptType) 
     Ok(())
 }
 
+/// Whether we've read past `n` already: a read receipt of ours in its room
+/// (or its thread) sent after it arrived. A catch-up can bring messages
+/// we've seen again, as when replying from a notification changes the
+/// room and the next background check gets its latest messages back.
+pub async fn read_past(room: &Room, n: &MessageNotification) -> bool {
+    let Some(me) = room.client().user_id().map(ToOwned::to_owned) else { return false };
+    let mut threads = vec![ReceiptThread::Unthreaded, ReceiptThread::Main];
+    if let Some(root) = n.thread_root.as_deref().and_then(|r| OwnedEventId::try_from(r).ok()) {
+        threads.push(ReceiptThread::Thread(root));
+    }
+    use matrix_sdk::ruma::events::receipt::ReceiptType as Kind;
+    for kind in [Kind::Read, Kind::ReadPrivate] {
+        for thread in &threads {
+            if let Ok(Some((_, receipt))) = room.load_user_receipt(kind.clone(), thread, &me).await
+                && receipt.ts.is_some_and(|ts| u64::from(ts.0) >= n.timestamp)
+            {
+                return true;
+            }
+        }
+    }
+    false
+}
+
 /// What to show for `notification`, or `None` for events not worth one
 /// (our own, redacted, or kinds we don't display).
 pub async fn describe(client: &Client, room: &Room, notification: &Notification) -> Option<MessageNotification> {

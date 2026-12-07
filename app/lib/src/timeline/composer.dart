@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -154,6 +155,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
     _text.addListener(_onTextChange);
     _focus.addListener(_updateSuggestions);
     _focus.addListener(_becomeActive);
+    _focus.addListener(_keyboardMayHaveGone);
     activeComposer.value = this;
     WidgetsBinding.instance.addObserver(this);
     stagedShares.addListener(_takeShare);
@@ -782,6 +784,37 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
     final screen = MediaQuery.sizeOf(context).height;
     final remembered = _keyboardHeight > 120 ? _keyboardHeight : screen * 0.38;
     return remembered.clamp(200.0, math.max(200.0, screen * 0.5));
+  }
+
+  static const _androidWindow = MethodChannel('miscord/desktop');
+
+  /// Android can miss telling Flutter the keyboard's gone, when it goes
+  /// while Miscord isn't listening (paused, a screen changing), and the
+  /// room it took stays empty under the box. Asked again once the box lets
+  /// go of the keyboard, or Miscord comes back to the front.
+  void _keyboardMayHaveGone() {
+    if (_focus.hasFocus || !Platform.isAndroid) return;
+    _refreshInsets();
+  }
+
+  void _refreshInsets() {
+    // The phone itself, not the look of one (as tests have).
+    if (!Platform.isAndroid) return;
+    // After the keyboard's own animation.
+    Future<void>.delayed(const Duration(milliseconds: 400), () async {
+      try {
+        await _androidWindow.invokeMethod<bool>('refreshInsets');
+      } on MissingPluginException {
+        // Not on a phone, as in tests.
+      } catch (e) {
+        debugPrint('keyboard insets: $e');
+      }
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refreshInsets();
   }
 
   @override

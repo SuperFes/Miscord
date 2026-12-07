@@ -1430,6 +1430,11 @@ impl Session {
                         if n.event_id.as_deref().is_some_and(|id| !state.first_time(id)) {
                             return;
                         }
+                        // Seen already, here or elsewhere: no notification,
+                        // and no mention for the inbox either.
+                        if !n.invite && crate::notifications::read_past(&room, &n).await {
+                            return;
+                        }
                         if n.highlight && !n.invite {
                             state.mentions.record(&client, n.clone()).await;
                             if let Some(root) = n.thread_root.as_deref().and_then(|r| matrix_sdk::ruma::OwnedEventId::try_from(r).ok())
@@ -1483,7 +1488,9 @@ impl Session {
                     let describing = Describing::new(&state);
                     tokio::spawn(async move {
                         let _describing = describing;
-                        if let Some(n) = crate::notifications::describe_event(&client, &room, &raw, false).await {
+                        if let Some(n) = crate::notifications::describe_event(&client, &room, &raw, false).await
+                            && !crate::notifications::read_past(&room, &n).await
+                        {
                             deliver(&state, &client, n, live).await;
                         }
                     });

@@ -105,6 +105,7 @@ class NotificationHub {
   /// Its Mark as read was pressed.
   @visibleForTesting
   void answerMarkRead(NotificationTarget target, String account) {
+    _answered(target, account);
     if (_answers[account]?.onMarkRead case final onMarkRead? when account == current) {
       onMarkRead(target);
       return;
@@ -115,11 +116,18 @@ class NotificationHub {
   /// Its Reply was sent.
   @visibleForTesting
   void answerReply(NotificationTarget target, String account, String text) {
+    _answered(target, account);
     if (_answers[account]?.onReply case final onReply? when account == current) {
       onReply(target, text);
       return;
     }
     _answer(account, target, replyAction, text);
+  }
+
+  /// Replied to or read from its notification: the notification goes, and
+  /// with it the messages it stacked, which the next one would show again.
+  void _answered(NotificationTarget target, String account) {
+    unawaited(_ensure().then((system) => system?.clearFor(target.room, account)).catchError((Object _) {}));
   }
 
   void _answer(String account, NotificationTarget target, String action, String? text) {

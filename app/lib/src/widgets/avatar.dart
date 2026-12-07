@@ -86,10 +86,7 @@ class Avatar extends StatelessWidget {
         child: ShapeClip(shape: shape, child: image),
       );
     }
-    final dot = size * 0.3;
-    final gap = dot * 0.22;
-    final centre = Offset(size - dot / 2 + dot * 0.15, size - dot / 2 + dot * 0.15);
-    final inner = dot - gap * 2;
+    final (:centre, :dot, :inner) = presenceDot(size);
     return SizedBox.square(
       dimension: size,
       child: Stack(
@@ -99,23 +96,68 @@ class Avatar extends StatelessWidget {
             clipper: _CutOut(shape, centre, dot / 2),
             child: SizedBox.square(dimension: size, child: image),
           ),
-          Positioned(
-            left: centre.dx - inner / 2,
-            top: centre.dy - inner / 2,
-            child: Container(
-              width: inner,
-              height: inner,
-              decoration: BoxDecoration(
-                color: presenceHollow ? null : presence,
-                shape: BoxShape.circle,
-                border: presenceHollow ? Border.all(color: presence, width: inner * 0.28) : null,
-              ),
-            ),
-          ),
+          PresenceDot(size: size, color: presence, hollow: presenceHollow),
         ],
       ),
     );
   }
+}
+
+/// Where an avatar of [size] has its status dot: the bite's centre and
+/// width, and the dot's own width inside it.
+({Offset centre, double dot, double inner}) presenceDot(double size) {
+  final dot = size * 0.3;
+  final gap = dot * 0.22;
+  return (centre: Offset(size - dot / 2 + dot * 0.15, size - dot / 2 + dot * 0.15), dot: dot, inner: dot - gap * 2);
+}
+
+/// The status dot of an avatar of [size], placed in a stack the avatar's
+/// size; [hollow] for offline.
+class PresenceDot extends StatelessWidget {
+  const PresenceDot({super.key, required this.size, required this.color, this.hollow = false});
+
+  final double size;
+  final Color color;
+  final bool hollow;
+
+  @override
+  Widget build(BuildContext context) {
+    final (:centre, dot: _, :inner) = presenceDot(size);
+    return Positioned(
+      left: centre.dx - inner / 2,
+      top: centre.dy - inner / 2,
+      child: Container(
+        width: inner,
+        height: inner,
+        decoration: BoxDecoration(
+          color: hollow ? null : color,
+          shape: BoxShape.circle,
+          border: hollow ? Border.all(color: color, width: inner * 0.28) : null,
+        ),
+      ),
+    );
+  }
+}
+
+/// Everything but the status dot's bite, for an avatar decoration to be
+/// painted around: it reaches past the avatar, so the area kept does too.
+class PresenceBite extends CustomClipper<Path> {
+  const PresenceBite(this.size);
+
+  final double size;
+
+  @override
+  Path getClip(Size _) {
+    final (:centre, :dot, inner: _) = presenceDot(size);
+    return Path.combine(
+      PathOperation.difference,
+      Path()..addRect((Offset.zero & Size.square(size)).inflate(size)),
+      Path()..addOval(Rect.fromCircle(center: centre, radius: dot / 2)),
+    );
+  }
+
+  @override
+  bool shouldReclip(PresenceBite old) => old.size != size;
 }
 
 /// The picture's shape with a round bite taken out for the status dot.

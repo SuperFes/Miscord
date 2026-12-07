@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
 import '../presence.dart';
+import '../rust/api/types.dart' show Activity;
 import '../profiles.dart';
 import '../theme.dart';
 import 'avatar.dart';
@@ -201,12 +202,30 @@ class FlairAvatar extends StatelessWidget {
         : Avatar(userId: userId, name: name, mxc: mxc, size: size);
     final card = ProfileScope.maybeOf(context)?.of(userId);
     if (decorationById(card?.avatarDecoration) == null) return avatar;
-    return DecoratedAvatar(
+    final decorated = DecoratedAvatar(
       decoration: card!.avatarDecoration,
       size: size,
       colors: decorationColors(theme: card.themeColors, accent: card.accentColor, fallback: context.colors.accent),
       play: play,
       child: avatar,
+    );
+    final status = presence ? PresenceScope.maybeOf(context)?.of(userId) : null;
+    if (status == null) return decorated;
+    // The status dot over the decoration, which would paint across it, in
+    // a bite out of the decoration as out of the picture.
+    return SizedBox.square(
+      dimension: size,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          ClipPath(clipper: PresenceBite(size), child: decorated),
+          PresenceDot(
+            size: size,
+            color: activityColor(context.colors, status.activity),
+            hollow: status.activity == Activity.offline,
+          ),
+        ],
+      ),
     );
   }
 }
