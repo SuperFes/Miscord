@@ -106,6 +106,23 @@ if [ "${LIVE:-false}" = true ]; then
     $CURL -o /dev/null -X DELETE "https://rtc.$D$PORT/live/stream_key" -d "{\"room_id\":\"$room\",\"openid_token\":$openid}" || true
 fi
 
+if [ "${POLLS:-true}" = true ]; then
+    echo "Anonymous polls"
+    check "Miscord finds the counter" sh -c "printf '%s' '$client' | jq -e '.\"com.miscord.polls\".url == \"https://matrix.$D$PORT/polls\"'"
+    check "the counter answers, through Caddy" sh -c "$CURL https://matrix.$D$PORT/polls/health | grep -q ok"
+    poll="\$smoke$(date +%s)"
+    check "a poll registered" $CURL -X POST "https://matrix.$D$PORT/polls/register" \
+        -d "{\"room_id\":\"$room\",\"event_id\":\"$poll\",\"openid_token\":$openid,\"answers\":[\"a1\",\"a2\"],\"max_selections\":1,\"disclosed\":true}"
+    check "a vote counted" sh -c "$CURL -X POST https://matrix.$D$PORT/polls/vote \
+        -d '{\"room_id\":\"$room\",\"event_id\":\"$poll\",\"openid_token\":$openid,\"answers\":[\"a2\"]}' | jq -e '.answers.a2 == 1'"
+    if $CURL -o /dev/null -X POST "https://matrix.$D$PORT/polls/vote" \
+        -d "{\"room_id\":\"$room\",\"event_id\":\"$poll\",\"openid_token\":$other_openid,\"answers\":[\"a1\"]}" 2>/dev/null; then
+        fail "no vote from someone outside the room"
+    else
+        pass "no vote from someone outside the room"
+    fi
+fi
+
 echo "Push"
 check "ntfy's Matrix gateway" sh -c "$CURL -X POST -H 'Content-Type: application/json' https://push.$D$PORT/_matrix/push/v1/notify \
     -d '{\"notification\":{\"devices\":[{\"pushkey\":\"https://push.$D$PORT/upsmoke$user?up=1\"}]}}' | jq -e .rejected"

@@ -52,6 +52,8 @@ pub struct Poll {
     pub voters: u32,
     /// When it ends by itself, if it does.
     pub ends_at: Option<u64>,
+    /// Anonymous: where its votes are counted ([`crate::anonymous_polls`]).
+    pub anonymous: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -87,6 +89,7 @@ pub fn of(state: &PollState, me: &UserId, content: Option<&Value>) -> Poll {
         ended: results.end_time.is_some(),
         voters: voters.len() as u32,
         ends_at: content.and_then(|c| c[ENDS].as_u64()),
+        anonymous: content.and_then(|c| c[crate::anonymous_polls::ANONYMOUS]["counter"].as_str()).map(str::to_owned),
     }
 }
 
@@ -98,6 +101,7 @@ pub fn start_content(
     max_selections: u32,
     disclosed: bool,
     ends_at: Option<u64>,
+    anonymous: Option<&str>,
 ) -> Result<Value> {
     let question = question.trim();
     let answers: Vec<&str> = answers.iter().map(|a| a.trim()).filter(|a| !a.is_empty()).collect();
@@ -112,6 +116,7 @@ pub fn start_content(
     }
     let fallback = std::iter::once(question.to_owned())
         .chain(answers.iter().enumerate().map(|(i, a)| format!("{}. {a}", i + 1)))
+        .chain(anonymous.map(|_| "(Anonymous: votes are counted in Miscord)".to_owned()))
         .collect::<Vec<_>>()
         .join("\n");
     let mut content = json!({
@@ -125,6 +130,9 @@ pub fn start_content(
     });
     if let Some(at) = ends_at {
         content[ENDS] = json!(at);
+    }
+    if let Some(counter) = anonymous {
+        content[crate::anonymous_polls::ANONYMOUS] = json!({ "counter": counter });
     }
     Ok(content)
 }
@@ -172,14 +180,17 @@ mod tests {
 
     #[test]
     fn start_content_is_msc3381s() {
-        let content = start_content(" Lunch? ", &["Pizza".into(), " ".into(), "Tacos".into()], 5, false, Some(9)).unwrap();
+        let content = start_content(" Lunch? ", &["Pizza".into(), " ".into(), "Tacos".into()], 5, false, Some(9), None).unwrap();
         assert_eq!(content[START]["question"][TEXT], "Lunch?");
         assert_eq!(content[START]["kind"], UNDISCLOSED);
         assert_eq!(content[START]["max_selections"], 2, "no more than there are answers");
         assert_eq!(content[START]["answers"][1], json!({"id": "a2", TEXT: "Tacos"}));
         assert_eq!(content[TEXT], "Lunch?\n1. Pizza\n2. Tacos");
         assert_eq!(content[ENDS], 9);
-        assert!(start_content("Q", &["only".into()], 1, true, None).is_err());
-        assert!(start_content(" ", &["a".into(), "b".into()], 1, true, None).is_err());
+        assert!(start_content("Q", &["only".into()], 1, true, None, None).is_err());
+        assert!(start_content(" ", &["a".into(), "b".into()], 1, true, None, None).is_err());
+        let anonymous = start_content("Q", &["a".into(), "b".into()], 1, true, None, Some("https://c")).unwrap();
+        assert_eq!(anonymous[crate::anonymous_polls::ANONYMOUS]["counter"], "https://c");
+        assert!(anonymous[TEXT].as_str().unwrap().ends_with("counted in Miscord)"));
     }
 }

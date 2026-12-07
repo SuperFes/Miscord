@@ -32,7 +32,7 @@ import 'open_link.dart' as open_link;
 import 'mentions.dart';
 import 'receipts.dart';
 import 'pins.dart';
-import 'polls.dart' show PollCard;
+import 'polls.dart' show AnonymousPollActions, AnonymousPollCard, PollCard;
 import 'thread_reads.dart';
 import 'threads.dart';
 import 'uploads.dart';
@@ -74,7 +74,15 @@ class MessageActions {
     this.onForward,
     this.onVote,
     this.onEndPoll,
+    this.anonymousPolls,
+    this.onError,
   });
+
+  /// Asks anonymous polls' counters; without it, they can't be voted in.
+  final AnonymousPollActions? anonymousPolls;
+
+  /// Says something went wrong.
+  final ValueChanged<String>? onError;
 
   /// Votes in a poll with the answers picked; null where we can't.
   final void Function(EventEntry event, List<String> answers)? onVote;
@@ -1118,6 +1126,19 @@ class _Content extends StatelessWidget {
           valueListenable: gifsEnabled,
           builder: (context, shown, _) =>
               shown ? ExternalGifView(gif: gif) : _text(context, body: gif.link, style: base),
+        );
+      case EntryContent_Poll(field0: final poll)
+          when poll.anonymous != null && actions.anonymousPolls != null && event.id is ItemId_Event:
+        return AnonymousPollCard(
+          poll: poll,
+          eventId: (event.id as ItemId_Event).field0,
+          mine: event.isOwn,
+          actions: actions.anonymousPolls!,
+          onEnded: switch (actions.onEndPoll) {
+            final end? => () => end(event),
+            null => null,
+          },
+          onError: actions.onError,
         );
       case EntryContent_Poll(field0: final poll):
         return PollCard(

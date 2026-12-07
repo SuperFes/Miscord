@@ -114,6 +114,17 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// sessions lists (ours and Element's).
   Future<void> announceClient({required String version, required String os});
 
+  /// Whether our server can count anonymous votes.
+  Future<bool> anonymousPolls();
+
+  /// Votes in an anonymous poll: the answers picked, none to take it back.
+  Future<PollTally> anonymousVote({
+    required String roomId,
+    required String eventId,
+    required String counter,
+    required List<String> answers,
+  });
+
   /// Lets someone who asked to join a server in, or turns them away.
   Future<void> answerJoinRequest({
     required String serverId,
@@ -293,6 +304,13 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Sets up secure backup; returns the recovery key to write down (the
   /// passphrase works too, when given).
   Future<String> enableRecovery({String? passphrase});
+
+  /// Ends an anonymous poll of ours at its counter.
+  Future<PollTally> endAnonymousPoll({
+    required String roomId,
+    required String eventId,
+    required String counter,
+  });
 
   /// Finishes the reset with the password, or once it's approved in the
   /// browser (waiting up to two minutes).
@@ -476,6 +494,13 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// microphone, or not in a call).
   bool playCallClip({required List<int> samples, required int rate});
 
+  /// An anonymous poll's totals, from its `counter`.
+  Future<PollTally> pollTally({
+    required String roomId,
+    required String eventId,
+    required String counter,
+  });
+
   /// The card for a link to a post: Bluesky, the fediverse, PeerTube,
   /// Streamable, and Reddit and Imgur with the user's key in `keys`.
   Future<PostCard?> postCard({required String url, required SiteKeys keys});
@@ -636,6 +661,7 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required int maxSelections,
     required bool disclosed,
     BigInt? endsAt,
+    required bool anonymous,
   });
 
   /// Send a scheduled message now.

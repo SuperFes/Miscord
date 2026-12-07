@@ -1,7 +1,8 @@
 #!/bin/sh
 # A throwaway Synapse on localhost:8008 for the integration tests, with a
 # LiveKit SFU (localhost:7880) and Element's JWT service (localhost:8070)
-# for calls, advertised as its MatrixRTC focus.
+# for calls, advertised as its MatrixRTC focus, and the box's counter for
+# anonymous polls (localhost:8090).
 #
 #   scripts/test-homeserver.sh start   # then: MISCORD_TEST_HOMESERVER=http://localhost:8008 cargo test
 #   scripts/test-homeserver.sh stop    # removes the container and its data
@@ -15,6 +16,8 @@ IMAGE=matrixdotorg/synapse:latest
 PORT=${MISCORD_TEST_PORT:-8008}
 LIVEKIT=miscord-test-livekit
 JWT=miscord-test-lk-jwt
+POLLS=miscord-test-polls
+POLLS_TOKEN=test-polls-as-token
 
 case "${1:-start}" in
 start)
@@ -74,10 +77,23 @@ public_baseurl: http://localhost:8008/
 serve_client_wellknown: true
 extra_well_known_client_content:
   org.matrix.msc4143.rtc_foci: [{type: livekit, livekit_service_url: "http://localhost:8070"}]
+  com.miscord.polls: {url: "http://localhost:8090/polls"}
+# The polls counter checks who's in a room through Synapse (MSC4502).
+app_service_config_files: [/data/polls.yaml]
 # Thread subscriptions (MSC4306), for followed threads, and switching a
 # session's pusher off (MSC3881), for the sessions list.
-experimental_features: {msc4140_enabled: true, msc4306_enabled: true, msc3881_enabled: true}
+experimental_features: {msc4140_enabled: true, msc4306_enabled: true, msc3881_enabled: true, msc4502_enabled: true}
 max_event_delay_duration: 24h
+YAML
+    docker run --rm -i -v "$NAME:/data" --entrypoint sh "$IMAGE" -c 'cat > /data/polls.yaml' <<YAML
+id: miscord-polls
+as_token: "$POLLS_TOKEN"
+hs_token: test-polls-hs-token
+sender_localpart: _miscord_polls
+namespaces: {users: [], rooms: [], aliases: []}
+url: null
+rate_limited: false
+io.element.msc4502.scopes: ["urn:matrix:client:io.element.msc4502:rooms:is_joined"]
 YAML
     docker run -d --name "$NAME" -v "$NAME:/data" -p "127.0.0.1:$PORT:8008" -p 127.0.0.1:8448:8448 "$IMAGE" >/dev/null
     # Host networking: WebRTC's UDP is simplest that way, and both reach
@@ -89,6 +105,10 @@ YAML
         -e LIVEKIT_FULL_ACCESS_HOMESERVERS='*' -e LIVEKIT_JWT_BIND=127.0.0.1:8070 \
         -e LIVEKIT_INSECURE_SKIP_VERIFY_TLS=YES_I_KNOW_WHAT_I_AM_DOING \
         ghcr.io/element-hq/lk-jwt-service:latest >/dev/null
+    docker rm -f "$POLLS" >/dev/null 2>&1 || true
+    docker build -q -t miscord-polls:local "$(dirname "$0")/../box/polls" >/dev/null
+    docker run -d --name "$POLLS" --network host -e MISCORD_DOMAIN=localhost -e POLLS_AS_TOKEN="$POLLS_TOKEN" \
+        -e SYNAPSE_URL="http://localhost:$PORT" -e POLLS_PORT=8090 -e POLLS_DB=/tmp/polls.db miscord-polls:local >/dev/null
     printf 'waiting for synapse'
     for _ in $(seq 60); do
         if curl -fs "http://localhost:$PORT/_matrix/client/versions" >/dev/null 2>&1; then
@@ -101,7 +121,7 @@ YAML
     echo; docker logs --tail 30 "$NAME"; exit 1
     ;;
 stop)
-    docker rm -f "$NAME" "$LIVEKIT" "$JWT" >/dev/null 2>&1 || true
+    docker rm -f "$NAME" "$LIVEKIT" "$JWT" "$POLLS" >/dev/null 2>&1 || true
     docker volume rm "$NAME" >/dev/null 2>&1 || true
     ;;
 *)

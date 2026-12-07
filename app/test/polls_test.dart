@@ -31,6 +31,7 @@ class _Polling extends FakeClient {
     required int maxSelections,
     required bool disclosed,
     BigInt? endsAt,
+    required bool anonymous,
   }) async {
     sent.add((question: question, answers: answers, max: maxSelections, disclosed: disclosed, timed: endsAt != null));
     return r'$poll';
@@ -94,5 +95,42 @@ void main() {
     expect(client.sent.single.max, 3);
     expect(client.sent.single.disclosed, isTrue);
     expect(client.sent.single.timed, isTrue, reason: '24 hours by default');
+  });
+
+  testWidgets('an anonymous poll shows its counter\'s totals and votes there', (tester) async {
+    final anonymous = Poll(
+      question: 'Rename?',
+      answers: const [
+        PollAnswer(id: 'a1', text: 'Yes', votes: 5, mine: false),
+        PollAnswer(id: 'a2', text: 'No', votes: 0, mine: false),
+      ],
+      maxSelections: 1,
+      disclosed: true,
+      ended: false,
+      voters: 5,
+      anonymous: 'https://matrix.example.org/polls',
+    );
+    final votes = <List<String>>[];
+    var tally = const PollTally(answers: {'a1': 1, 'a2': 3}, voters: 4, ended: false, mine: []);
+    final AnonymousPollActions actions = (
+      tally: (eventId, counter) async => tally,
+      vote: (eventId, counter, answers) async {
+        votes.add(answers);
+        return tally = PollTally(answers: const {'a1': 2, 'a2': 3}, voters: 5, ended: false, mine: answers);
+      },
+      end: (eventId, counter) async => tally,
+    );
+    await tester.pumpWidget(_app(AnonymousPollCard(poll: anonymous, eventId: r'$p', mine: false, actions: actions)));
+    await tester.pump();
+    expect(find.text('75%'), findsOneWidget, reason: 'the counter\'s 3 of 4, not the room\'s votes');
+    expect(find.text('4 votes'), findsOneWidget);
+    expect(find.textContaining('Anonymous'), findsOneWidget);
+    await tester.tap(find.text('Yes'));
+    await tester.pump();
+    expect(votes, [
+      ['a1'],
+    ]);
+    expect(find.text('5 votes'), findsOneWidget);
+    expect(find.byIcon(Icons.radio_button_checked_rounded), findsOneWidget);
   });
 }

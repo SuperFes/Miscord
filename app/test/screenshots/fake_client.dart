@@ -1483,6 +1483,9 @@ class FakeClient implements MiscordClient {
   @override
   Future<void> setAccountSettings({required String kind, required String json}) async => accountSettings[kind] = json;
 
+  @override
+  Future<bool> anonymousPolls() async => false;
+
   /// What [describeMessages] finds, by event ID.
   final described = <String, MessageNotification>{};
 

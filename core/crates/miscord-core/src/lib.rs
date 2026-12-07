@@ -25,6 +25,7 @@ pub mod calls;
 pub mod code_links;
 pub mod social_posts;
 pub mod compose;
+pub mod anonymous_polls;
 pub mod audit;
 pub mod devices;
 pub mod discover;

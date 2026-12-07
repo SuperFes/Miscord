@@ -8,7 +8,7 @@ use miscord_core::threads::ThreadList as CoreThreadList;
 use miscord_core::timeline::{RoomTimeline as CoreTimeline, Upload};
 
 use crate::api::client::{on_runtime, MiscordClient, RUNTIME};
-use crate::api::timeline_types::{Draft, ExternalGif, ImagePack, ItemId, NewPackImage, PackImage, PackImageFailure, RoomPacks, ThreadItem, TimelineDiff, TimelineKind, UploadOptions};
+use crate::api::timeline_types::{Draft, PollTally, ExternalGif, ImagePack, ItemId, NewPackImage, PackImage, PackImageFailure, RoomPacks, ThreadItem, TimelineDiff, TimelineKind, UploadOptions};
 use crate::frb_generated::StreamSink;
 
 #[frb(opaque)]
@@ -113,14 +113,45 @@ impl MiscordClient {
         max_selections: u32,
         disclosed: bool,
         ends_at: Option<u64>,
+        anonymous: bool,
     ) -> anyhow::Result<String> {
         let session = self.session();
         Ok(on_runtime(async move {
             session
-                .send_poll(&room_id, thread.as_deref(), &question, &answers, max_selections, disclosed, ends_at)
+                .send_poll(&room_id, thread.as_deref(), &question, &answers, max_selections, disclosed, ends_at, anonymous)
                 .await
         })
         .await?)
+    }
+
+    /// Whether our server can count anonymous votes.
+    pub async fn anonymous_polls(&self) -> bool {
+        let session = self.session();
+        on_runtime(async move { session.anonymous_polls().await }).await
+    }
+
+    /// An anonymous poll's totals, from its `counter`.
+    pub async fn poll_tally(&self, room_id: String, event_id: String, counter: String) -> anyhow::Result<PollTally> {
+        let session = self.session();
+        Ok(on_runtime(async move { session.poll_tally(&room_id, &event_id, &counter).await }).await?.into())
+    }
+
+    /// Votes in an anonymous poll: the answers picked, none to take it back.
+    pub async fn anonymous_vote(
+        &self,
+        room_id: String,
+        event_id: String,
+        counter: String,
+        answers: Vec<String>,
+    ) -> anyhow::Result<PollTally> {
+        let session = self.session();
+        Ok(on_runtime(async move { session.anonymous_vote(&room_id, &event_id, &counter, &answers).await }).await?.into())
+    }
+
+    /// Ends an anonymous poll of ours at its counter.
+    pub async fn end_anonymous_poll(&self, room_id: String, event_id: String, counter: String) -> anyhow::Result<PollTally> {
+        let session = self.session();
+        Ok(on_runtime(async move { session.end_anonymous_poll(&room_id, &event_id, &counter).await }).await?.into())
     }
 
     /// The custom emoji and sticker packs usable in a room.

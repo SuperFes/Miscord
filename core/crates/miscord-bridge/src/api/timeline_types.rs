@@ -240,6 +240,25 @@ pub struct Poll {
     pub voters: u32,
     /// When it ends by itself, in milliseconds since the epoch.
     pub ends_at: Option<u64>,
+    /// Anonymous: where its votes are counted, rather than in the room.
+    pub anonymous: Option<String>,
+}
+
+/// An anonymous poll's totals, from its counter.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PollTally {
+    /// Votes per answer ID; none while results are hidden.
+    pub answers: Option<HashMap<String, u32>>,
+    pub voters: u32,
+    pub ended: bool,
+    /// Our own vote.
+    pub mine: Vec<String>,
+}
+
+impl From<miscord_core::anonymous_polls::Tally> for PollTally {
+    fn from(t: miscord_core::anonymous_polls::Tally) -> Self {
+        Self { answers: t.answers.map(|a| a.into_iter().collect()), voters: t.voters, ended: t.ended, mine: t.mine }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -363,6 +382,7 @@ impl From<core::EntryContent> for EntryContent {
                 ended: p.ended,
                 voters: p.voters,
                 ends_at: p.ends_at,
+                anonymous: p.anonymous,
             }),
             C::Redacted => Self::Redacted,
             C::UnableToDecrypt { reason } => Self::UnableToDecrypt { reason: reason.into() },

@@ -13,6 +13,7 @@ A Matrix homeserver with everything Miscord uses, in one Docker Compose stack:
 | hookshot + Valkey (optional) | webhooks and RSS/Atom feeds posted into rooms |
 | maubot (optional) | bots made of plugins: reminders, polls, dice, karma, and so on |
 | LiveKit Ingress + stream keys (optional) | going live: streaming from OBS into a voice channel |
+| Poll counter | anonymous polls: votes counted out of the room, only totals shown |
 
 Still to come: recording and streaming out (LiveKit Egress) and the Discord
 bridge.
@@ -147,6 +148,16 @@ encrypted (the server sees it), and Miscord says so on it.
 Turning one of these off (`HOOKSHOT=false`, `MAUBOT=false`, `LIVE=false`, or
 an empty `DRAUPNIR_MANAGER`) and running `./setup.sh` stops it; its data stays
 for turning it on again.
+
+## Anonymous polls
+
+On unless `POLLS=false` in `.env`. Miscord's polls are Matrix's own, and in
+an ordinary one each vote is an event in the room: anyone in it can see who
+voted for what. An anonymous poll's votes go to a small service here
+instead, which shows the room only the totals, and each person their own
+vote. It keeps who voted, in `data/polls/polls.db`, only so people can change
+their vote. People on other servers in the room can vote too; votes from apps
+other than Miscord go into the room as usual and aren't counted.
 
 ## Calls from strict networks (TURN)
 

@@ -170,6 +170,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Map<String, RoleMention> dco_decode_Map_String_role_mention_None(dynamic raw);
 
   @protected
+  Map<String, int> dco_decode_Map_String_u_32_None(dynamic raw);
+
+  @protected
   MessageSearch
   dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
     dynamic raw,
@@ -720,6 +723,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<(String, String)> dco_decode_list_record_string_string(dynamic raw);
 
   @protected
+  List<(String, int)> dco_decode_list_record_string_u_32(dynamic raw);
+
+  @protected
   List<RoomCall> dco_decode_list_room_call(dynamic raw);
 
   @protected
@@ -814,6 +820,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   NotifyLevel dco_decode_notify_level(dynamic raw);
+
+  @protected
+  Map<String, int>? dco_decode_opt_Map_String_u_32_None(dynamic raw);
 
   @protected
   String? dco_decode_opt_String(dynamic raw);
@@ -938,6 +947,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PollAnswer dco_decode_poll_answer(dynamic raw);
 
   @protected
+  PollTally dco_decode_poll_tally(dynamic raw);
+
+  @protected
   PostCard dco_decode_post_card(dynamic raw);
 
   @protected
@@ -990,6 +1002,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   (String, String) dco_decode_record_string_string(dynamic raw);
+
+  @protected
+  (String, int) dco_decode_record_string_u_32(dynamic raw);
 
   @protected
   Recovery dco_decode_recovery(dynamic raw);
@@ -1292,6 +1307,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Map<String, RoleMention> sse_decode_Map_String_role_mention_None(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  Map<String, int> sse_decode_Map_String_u_32_None(
     SseDeserializer deserializer,
   );
 
@@ -1920,6 +1940,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<(String, int)> sse_decode_list_record_string_u_32(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<RoomCall> sse_decode_list_room_call(SseDeserializer deserializer);
 
   @protected
@@ -2028,6 +2053,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   NotifyLevel sse_decode_notify_level(SseDeserializer deserializer);
+
+  @protected
+  Map<String, int>? sse_decode_opt_Map_String_u_32_None(
+    SseDeserializer deserializer,
+  );
 
   @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
@@ -2184,6 +2214,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PollAnswer sse_decode_poll_answer(SseDeserializer deserializer);
 
   @protected
+  PollTally sse_decode_poll_tally(SseDeserializer deserializer);
+
+  @protected
   PostCard sse_decode_post_card(SseDeserializer deserializer);
 
   @protected
@@ -2240,6 +2273,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   (String, String) sse_decode_record_string_string(
     SseDeserializer deserializer,
   );
+
+  @protected
+  (String, int) sse_decode_record_string_u_32(SseDeserializer deserializer);
 
   @protected
   Recovery sse_decode_recovery(SseDeserializer deserializer);
@@ -2563,6 +2599,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_Map_String_role_mention_None(
     Map<String, RoleMention> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_Map_String_u_32_None(
+    Map<String, int> self,
     SseSerializer serializer,
   );
 
@@ -3384,6 +3426,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_record_string_u_32(
+    List<(String, int)> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_room_call(List<RoomCall> self, SseSerializer serializer);
 
   @protected
@@ -3526,6 +3574,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_notify_level(NotifyLevel self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_Map_String_u_32_None(
+    Map<String, int>? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
@@ -3727,6 +3781,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_poll_answer(PollAnswer self, SseSerializer serializer);
 
   @protected
+  void sse_encode_poll_tally(PollTally self, SseSerializer serializer);
+
+  @protected
   void sse_encode_post_card(PostCard self, SseSerializer serializer);
 
   @protected
@@ -3789,6 +3846,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_record_string_string(
     (String, String) self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_record_string_u_32(
+    (String, int) self,
     SseSerializer serializer,
   );
 

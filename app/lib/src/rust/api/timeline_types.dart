@@ -12,7 +12,7 @@ import 'types.dart';
 part 'timeline_types.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `all`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 /// What the composer sends: Markdown as it was typed, the mentions picked
 /// in it (what was typed for each → its `matrix.to` link), and the custom
@@ -432,6 +432,9 @@ class Poll {
   /// When it ends by itself, in milliseconds since the epoch.
   final BigInt? endsAt;
 
+  /// Anonymous: where its votes are counted, rather than in the room.
+  final String? anonymous;
+
   const Poll({
     required this.question,
     required this.answers,
@@ -440,6 +443,7 @@ class Poll {
     required this.ended,
     required this.voters,
     this.endsAt,
+    this.anonymous,
   });
 
   @override
@@ -450,7 +454,8 @@ class Poll {
       disclosed.hashCode ^
       ended.hashCode ^
       voters.hashCode ^
-      endsAt.hashCode;
+      endsAt.hashCode ^
+      anonymous.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -463,7 +468,8 @@ class Poll {
           disclosed == other.disclosed &&
           ended == other.ended &&
           voters == other.voters &&
-          endsAt == other.endsAt;
+          endsAt == other.endsAt &&
+          anonymous == other.anonymous;
 }
 
 class PollAnswer {
@@ -493,6 +499,38 @@ class PollAnswer {
           id == other.id &&
           text == other.text &&
           votes == other.votes &&
+          mine == other.mine;
+}
+
+/// An anonymous poll's totals, from its counter.
+class PollTally {
+  /// Votes per answer ID; none while results are hidden.
+  final Map<String, int>? answers;
+  final int voters;
+  final bool ended;
+
+  /// Our own vote.
+  final List<String> mine;
+
+  const PollTally({
+    this.answers,
+    required this.voters,
+    required this.ended,
+    required this.mine,
+  });
+
+  @override
+  int get hashCode =>
+      answers.hashCode ^ voters.hashCode ^ ended.hashCode ^ mine.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PollTally &&
+          runtimeType == other.runtimeType &&
+          answers == other.answers &&
+          voters == other.voters &&
+          ended == other.ended &&
           mine == other.mine;
 }
 

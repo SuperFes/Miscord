@@ -1155,8 +1155,12 @@ the same thing. Within each group, the most wanted first.
       time (`com.miscord.poll_ends`), as WhatsApp's timed votes, ended on
       time by a delayed end event its maker schedules. Every app surveyed
       has polls
-  - [ ] Anonymous votes [B]: counted by a service in the box that isn't
-        in the room's history, only the totals shown
+  - [x] Anonymous votes [B]: counted by a service in the box
+        (`box/polls`, `POLLS=true` by default) instead of in the room's
+        history; the room sees only totals, each voter their own vote.
+        Found in the client well-known (`com.miscord.polls`); voters prove
+        who they are with OpenID tokens, membership checked by Synapse
+        (MSC4502), so people from other servers vote too
 - [x] **Send later** [C/B]: pick a time from a long press (or right-click)
       on Send (as Telegram, Slack and iMessage do). Sent by the homeserver
       with MSC4140's delayed events, so it goes out with Miscord closed; the

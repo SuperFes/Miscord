@@ -136,6 +136,19 @@ services:
     depends_on:
       synapse: {condition: service_healthy}
 
+  # Anonymous polls: votes counted out of the rooms (polls/polls.py).
+  polls:
+    image: miscord-polls:local
+    build: ./polls
+    profiles: [polls]
+    restart: unless-stopped
+    user: ${MISCORD_UID}:${MISCORD_GID}
+    env_file: data/polls/polls.env
+    volumes:
+      - ./data/polls:/data
+    depends_on:
+      synapse: {condition: service_healthy}
+
   maubot:
     image: ${MAUBOT_IMAGE}
     profiles: [maubot]

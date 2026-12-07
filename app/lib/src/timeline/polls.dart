@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../clock.dart';
@@ -86,11 +88,14 @@ class PollCard extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(
-              poll.ended
-                  ? 'Final results'
-                  : shown
-                  ? rule
-                  : '$rule · results show when it ends',
+              [
+                if (poll.anonymous != null) 'Anonymous',
+                poll.ended
+                    ? 'Final results'
+                    : shown
+                    ? rule
+                    : '$rule · results show when it ends',
+              ].join(' · '),
               style: TextStyle(color: c.textMuted, fontSize: 12.5),
             ),
             const SizedBox(height: 10),
@@ -214,6 +219,103 @@ class _AnswerRow extends StatelessWidget {
   }
 }
 
+/// What an anonymous poll's card asks its counter, by the poll's event ID
+/// and the counter's address.
+typedef AnonymousPollActions = ({
+  Future<PollTally> Function(String eventId, String counter) tally,
+  Future<PollTally> Function(String eventId, String counter, List<String> answers) vote,
+  Future<PollTally> Function(String eventId, String counter) end,
+});
+
+/// [poll] with an anonymous poll's [tally] in place of the room's votes,
+/// which are only other apps' and don't count.
+Poll withTally(Poll poll, PollTally? tally) => Poll(
+  question: poll.question,
+  answers: [
+    for (final a in poll.answers)
+      PollAnswer(id: a.id, text: a.text, votes: tally?.answers?[a.id] ?? 0, mine: tally?.mine.contains(a.id) ?? false),
+  ],
+  maxSelections: poll.maxSelections,
+  disclosed: tally?.answers != null,
+  ended: poll.ended || (tally?.ended ?? false),
+  voters: tally?.voters ?? 0,
+  endsAt: poll.endsAt,
+  anonymous: poll.anonymous,
+);
+
+/// An anonymous poll: its totals from its counter, looked at again every
+/// so often while it's on screen, and votes sent there.
+class AnonymousPollCard extends StatefulWidget {
+  const AnonymousPollCard({
+    super.key,
+    required this.poll,
+    required this.eventId,
+    required this.mine,
+    required this.actions,
+    this.onEnded,
+    this.onError,
+  });
+
+  final Poll poll;
+  final String eventId;
+  final bool mine;
+  final AnonymousPollActions actions;
+
+  /// Ended at the counter: the room hears of it too.
+  final VoidCallback? onEnded;
+  final ValueChanged<String>? onError;
+
+  /// How often the totals are looked at again.
+  static const refresh = Duration(seconds: 20);
+
+  @override
+  State<AnonymousPollCard> createState() => _AnonymousPollCardState();
+}
+
+class _AnonymousPollCardState extends State<AnonymousPollCard> {
+  PollTally? _tally;
+  Timer? _timer;
+
+  String get _counter => widget.poll.anonymous!;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    _timer = Timer.periodic(AnonymousPollCard.refresh, (_) {
+      if (!(_tally?.ended ?? widget.poll.ended)) _load();
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load() => _run(() => widget.actions.tally(widget.eventId, _counter), quiet: true);
+
+  Future<void> _run(Future<PollTally> Function() ask, {bool quiet = false}) async {
+    try {
+      final tally = await ask();
+      if (mounted) setState(() => _tally = tally);
+    } catch (e) {
+      if (!quiet) widget.onError?.call('$e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => PollCard(
+    poll: withTally(widget.poll, _tally),
+    mine: widget.mine,
+    onVote: (answers) => _run(() => widget.actions.vote(widget.eventId, _counter, answers)),
+    onEnd: () async {
+      await _run(() => widget.actions.end(widget.eventId, _counter));
+      widget.onEnded?.call();
+    },
+  );
+}
+
 /// Asks for a new poll and sends it to [roomId] (in [thread]).
 Future<void> showCreatePoll(
   BuildContext context, {
@@ -243,6 +345,19 @@ class _CreatePollDialogState extends State<CreatePollDialog> {
   final _answers = [TextEditingController(), TextEditingController()];
   bool _multiple = false;
   bool _hidden = false;
+  bool _anonymous = false;
+
+  /// Our server counts anonymous votes: the switch for them shows.
+  bool _canBeAnonymous = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.sync(widget.client.anonymousPolls).then((can) {
+      if (mounted) setState(() => _canBeAnonymous = can);
+    }, onError: (_) {});
+  }
+
   Duration? _duration = const Duration(hours: 24);
   bool _sending = false;
   String? _error;
@@ -280,6 +395,7 @@ class _CreatePollDialogState extends State<CreatePollDialog> {
           null => null,
           final d => BigInt.from(clock().add(d).millisecondsSinceEpoch),
         },
+        anonymous: _anonymous,
       );
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
@@ -391,6 +507,18 @@ class _CreatePollDialogState extends State<CreatePollDialog> {
                         onChanged: (v) => setState(() => _hidden = v),
                         title: Text('Show results only when it ends', style: TextStyle(color: c.text)),
                       ),
+                      if (_canBeAnonymous)
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          value: _anonymous,
+                          onChanged: (v) => setState(() => _anonymous = v),
+                          title: Text('Anonymous', style: TextStyle(color: c.text)),
+                          subtitle: Text(
+                            'Your server counts the votes and shows only the totals. '
+                            'Votes from apps other than Miscord won\'t count.',
+                            style: TextStyle(color: c.textMuted, fontSize: 12),
+                          ),
+                        ),
                     ],
                   ),
                 ),

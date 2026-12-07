@@ -475,7 +475,8 @@ fn forwarded(event: &EventTimelineItem) -> Option<crate::forward::Forwarded> {
 /// A poll's start content, for what the timeline doesn't keep of it.
 fn poll_content(event: &EventTimelineItem) -> Option<serde_json::Value> {
     let raw = event.original_json()?;
-    if !raw.json().get().contains(crate::polls::ENDS) {
+    let text = raw.json().get();
+    if !text.contains(crate::polls::ENDS) && !text.contains(crate::anonymous_polls::ANONYMOUS) {
         return None;
     }
     let mut json: serde_json::Value = raw.deserialize_as().ok()?;

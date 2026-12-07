@@ -542,6 +542,17 @@ class _MessageListState extends State<MessageList> {
     pins: widget.pins,
     deleteOthers: widget.deleteOthers,
     oneToOne: widget.oneToOne,
+    onError: widget.onError,
+    anonymousPolls: switch (_c.later) {
+      null => null,
+      final later => (
+        tally: (eventId, counter) => later.client.pollTally(roomId: later.roomId, eventId: eventId, counter: counter),
+        vote: (eventId, counter, answers) =>
+            later.client.anonymousVote(roomId: later.roomId, eventId: eventId, counter: counter, answers: answers),
+        end: (eventId, counter) =>
+            later.client.endAnonymousPoll(roomId: later.roomId, eventId: eventId, counter: counter),
+      ),
+    },
     onVote: (e, answers) => _guard(() => _c.timeline.vote(item: e.id, answers: answers)),
     onEndPoll: (e) => _guard(() => _c.timeline.endPoll(item: e.id)),
     onForward: switch ((ForwardScope.maybeOf(context), _c.later?.roomId)) {

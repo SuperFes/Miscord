@@ -330,6 +330,8 @@ pub struct Session {
     lifting: Mutex<std::collections::HashSet<String>>,
     /// Messages to send later that this device sends; see [`crate::scheduled`].
     held: Arc<crate::scheduled::Held>,
+    /// OpenID tokens for anonymous polls' counters.
+    poll_tokens: crate::anonymous_polls::Tokens,
     looks: Arc<crate::servers::LookCache>,
     roles: Arc<crate::roles::RolesCache>,
     super_reactions: broadcast::Sender<crate::super_reactions::SuperReaction>,
@@ -770,6 +772,7 @@ impl Session {
             written_server_levels: Mutex::default(),
             lifting: Mutex::default(),
             held: Arc::new(crate::scheduled::Held::load(data_dir)),
+            poll_tokens: Default::default(),
             roles: Default::default(),
             looks: Default::default(),
         }
@@ -3657,11 +3660,65 @@ impl Session {
         max_selections: u32,
         disclosed: bool,
         ends_at: Option<u64>,
+        anonymous: bool,
     ) -> Result<String> {
         let room = self.joined_room(room_id)?;
-        let content = crate::polls::start_content(question, answers, max_selections, disclosed, ends_at)?;
+        let counter = match anonymous {
+            true => Some(crate::anonymous_polls::counter(&self.client).await.ok_or_else(|| {
+                Error::Invalid("Your server can't count anonymous votes.".into())
+            })?),
+            false => None,
+        };
+        let content =
+            crate::polls::start_content(question, answers, max_selections, disclosed, ends_at, counter.as_deref())?;
         let thread = thread.map(matrix_sdk::ruma::OwnedEventId::try_from).transpose()?;
-        Ok(crate::polls::send(&room, &self.held, content, thread.as_ref()).await?.to_string())
+        let answer_ids: Vec<serde_json::Value> = content[crate::polls::START]["answers"]
+            .as_array()
+            .map(|a| a.iter().map(|a| a["id"].clone()).collect())
+            .unwrap_or_default();
+        let max = content[crate::polls::START]["max_selections"].clone();
+        let id = crate::polls::send(&room, &self.held, content, thread.as_ref()).await?;
+        if let Some(counter) = counter {
+            let body = serde_json::json!({
+                "answers": answer_ids,
+                "max_selections": max,
+                "disclosed": disclosed,
+                "ends_at": ends_at,
+            });
+            if let Err(e) = self.poll_tokens.ask(&self.client, &counter, "register", room_id, id.as_str(), body).await {
+                // Nobody's votes could count: it goes again.
+                let _ = room.redact(&id, Some("The poll's counter couldn't take it"), None).await;
+                return Err(e);
+            }
+        }
+        Ok(id.to_string())
+    }
+
+    /// Whether our server can count anonymous votes.
+    pub async fn anonymous_polls(&self) -> bool {
+        crate::anonymous_polls::counter(&self.client).await.is_some()
+    }
+
+    /// An anonymous poll's totals, from its `counter`.
+    pub async fn poll_tally(&self, room_id: &str, event_id: &str, counter: &str) -> Result<crate::anonymous_polls::Tally> {
+        self.poll_tokens.tally(&self.client, counter, room_id, event_id).await
+    }
+
+    /// Votes in an anonymous poll: the answers picked, none to take it back.
+    pub async fn anonymous_vote(
+        &self,
+        room_id: &str,
+        event_id: &str,
+        counter: &str,
+        answers: &[String],
+    ) -> Result<crate::anonymous_polls::Tally> {
+        self.poll_tokens.vote(&self.client, counter, room_id, event_id, answers).await
+    }
+
+    /// Ends an anonymous poll of ours at its counter (its end event goes
+    /// in the room too, through the timeline).
+    pub async fn end_anonymous_poll(&self, room_id: &str, event_id: &str, counter: &str) -> Result<crate::anonymous_polls::Tally> {
+        self.poll_tokens.end(&self.client, counter, room_id, event_id).await
     }
 
     /// Schedules a message to go out in a room at `send_at_ms`, replying to

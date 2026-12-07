@@ -6598,8 +6598,8 @@ async fn polls_take_votes_and_end() {
     }
     let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64;
     let answers = ["Pizza".to_owned(), "Tacos".to_owned(), "Sushi".to_owned()];
-    let lunch = making.send_poll(shared.as_str(), None, "Lunch?", &answers, 2, true, None).await.unwrap();
-    let soon = making.send_poll(shared.as_str(), None, "Quick?", &answers[..2], 1, false, Some(now + 3000)).await.unwrap();
+    let lunch = making.send_poll(shared.as_str(), None, "Lunch?", &answers, 2, true, None, false).await.unwrap();
+    let soon = making.send_poll(shared.as_str(), None, "Quick?", &answers[..2], 1, false, Some(now + 3000), false).await.unwrap();
 
     let poll_of = |entries: &[TimelineEntry], id: &str| -> Option<Poll> {
         entries.iter().find_map(|e| match e {
@@ -6638,4 +6638,60 @@ async fn polls_take_votes_and_end() {
     let p = poll_of(&theirs.subscribe().await.0, &soon).unwrap();
     assert_eq!((p.disclosed, p.ends_at), (false, Some(now + 3000)));
     wait_for_entries(&theirs, "the timed poll to end on time", |e| poll_of(e, &soon).is_some_and(|p| p.ended)).await;
+}
+
+/// An anonymous poll's votes go to the server's counter, not the room:
+/// the room's poll shows no votes, the counter only totals (hidden until it
+/// ends, when asked) and each voter their own; outsiders can't vote, and
+/// only its maker ends it.
+#[tokio::test(flavor = "multi_thread")]
+async fn anonymous_polls_count_out_of_the_room() {
+    use miscord_core::timeline::{EntryContent, ItemId, TimelineEntry, TimelineKind};
+
+    let hs = homeserver_or_skip!();
+    let maker = register(&hs, "anonmaker").await;
+    let voter = register(&hs, "anonvoter").await;
+    let outsider = register(&hs, "outsider").await;
+    let them = voter.user_id().unwrap().to_owned();
+    let shared = create_room(&maker, "secret ballot", false, std::slice::from_ref(&them)).await;
+    voter.join_room_by_id(&shared).await.unwrap();
+
+    let making = start(&hs, &localpart(&maker), &scratch_dir(), false).await;
+    let voting = start(&hs, &localpart(&voter), &scratch_dir(), false).await;
+    let outside = start(&hs, &localpart(&outsider), &scratch_dir(), false).await;
+    for s in [&making, &voting] {
+        wait_for(s, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
+    }
+    if !making.anonymous_polls().await {
+        eprintln!("no polls counter on this test server (scripts/test-homeserver.sh starts one); skipping");
+        return;
+    }
+    let answers = ["Yes".to_owned(), "No".to_owned()];
+    let id = making.send_poll(shared.as_str(), None, "Rename the server?", &answers, 1, false, None, true).await.unwrap();
+
+    let theirs = voting.timeline(shared.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    let poll = |e: &[TimelineEntry]| {
+        e.iter().find_map(|e| match e {
+            TimelineEntry::Event(ev) if ev.id == ItemId::Event(id.clone()) => match &ev.content {
+                EntryContent::Poll(p) => Some(p.clone()),
+                _ => None,
+            },
+            _ => None,
+        })
+    };
+    wait_for_entries(&theirs, "the poll", |e| poll(e).is_some()).await;
+    let counter = poll(&theirs.subscribe().await.0).unwrap().anonymous.expect("it says where votes go");
+
+    let tally = voting.anonymous_vote(shared.as_str(), &id, &counter, &["a1".into()]).await.unwrap();
+    assert_eq!((tally.answers, tally.voters, tally.mine.as_slice()), (None, 1, &["a1".to_owned()][..]), "hidden till it ends");
+    let seen = making.poll_tally(shared.as_str(), &id, &counter).await.unwrap();
+    assert_eq!((seen.voters, seen.mine.len()), (1, 0), "the maker sees a vote, not whose");
+    assert!(outside.anonymous_vote(shared.as_str(), &id, &counter, &["a2".into()]).await.is_err(), "not in the room");
+    assert!(voting.end_anonymous_poll(shared.as_str(), &id, &counter).await.is_err(), "not theirs to end");
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    assert_eq!(poll(&theirs.subscribe().await.0).unwrap().voters, 0, "no vote in the room");
+
+    let ended = making.end_anonymous_poll(shared.as_str(), &id, &counter).await.unwrap();
+    assert!(ended.ended);
+    assert_eq!(ended.answers.unwrap().get("a1"), Some(&1));
 }
