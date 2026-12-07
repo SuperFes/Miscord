@@ -829,6 +829,11 @@ class Voice extends ChangeNotifier {
   bool speakingIn(String roomId, String userId) =>
       roomId == this.roomId ? speaking(userId) : (_speakers[roomId]?.contains(userId) ?? false);
 
+  /// A guest's name, for a participant from a call link: they have no
+  /// Matrix profile.
+  String? guestName(String userId) =>
+      _state?.participants.where((p) => p.userId == userId && p.guestName != null).firstOrNull?.guestName;
+
   /// Whether [userId] is speaking in the call we're in.
   bool speaking(String userId) {
     final state = _state;

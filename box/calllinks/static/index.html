@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Join the call</title>
+<link rel="stylesheet" href="static/call.css">
+</head>
+<body>
+<main id="lobby" class="card">
+  <h1>Join the call</h1>
+  <p class="muted">You've been invited to a voice channel's call. No account needed: pick a name and come in.</p>
+  <form id="join">
+    <label for="name">Your name</label>
+    <input id="name" maxlength="40" autocomplete="nickname" placeholder="Your name" required>
+    <label class="check"><input type="checkbox" id="camera"> Camera on</label>
+    <button type="submit" id="go">Join</button>
+  </form>
+  <p id="error" class="error" role="alert"></p>
+  <p class="small muted">Everyone in the call sees you as a guest. Calls through links aren't end-to-end encrypted.</p>
+</main>
+<main id="call" hidden>
+  <div id="tiles"></div>
+  <nav class="controls">
+    <button id="mic" aria-pressed="false">Mute</button>
+    <button id="cam" aria-pressed="false">Camera</button>
+    <button id="leave" class="danger">Leave</button>
+  </nav>
+</main>
+<script src="static/livekit-client.js"></script>
+<script src="static/call.js"></script>
+</body>
+</html>

@@ -1265,10 +1265,14 @@ the same thing. Within each group, the most wanted first.
       keeps playing in a small window over other apps
 - [ ] **Raise a hand and react in a call** [C]: MatrixRTC's reactions and
       raised hands as Element Call sends them, so they show in both
-- [ ] **Call links** [B]: a link anyone can join a call from in a browser,
-      without an account, for an evening with friends not on Matrix
-      (Signal, Element Call). The box serves Element Call's page with
-      guest access to that one call
+- [x] **Call links** [B]: a link anyone can join a voice channel's call from
+      in a browser, without an account, for an evening with friends not on
+      Matrix (Signal, Element Call), from the channel's menu. The box's own
+      service (`box/calllinks`) serves a small page on LiveKit's browser SDK
+      and gives guests a token for that one call; members see them by the
+      name they chose, marked a guest. Links last an hour to a week and can
+      be ended. Not for encrypted channels, whose keys guests can't get
+  - [ ] Later: guests in the sidebar's list of who's in a call
 
 **The box, for everything else**
 - [ ] Bigger uploads: `MAX_UPLOAD` in `.env` (100 MB now; Discord gives

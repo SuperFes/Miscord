@@ -3496,6 +3496,21 @@ impl Session {
         crate::live::service_url(&self.client).await.is_some()
     }
 
+    /// Whether our server makes call links; see [`crate::call_links`].
+    pub async fn can_make_call_links(&self) -> bool {
+        crate::call_links::service_url(&self.client).await.is_some()
+    }
+
+    /// Makes a link anyone can join `room_id`'s call from, for `hours`.
+    pub async fn create_call_link(&self, room_id: &str, hours: u32) -> Result<crate::call_links::CallLink> {
+        crate::call_links::create(&self.joined_room(room_id)?, hours).await
+    }
+
+    /// Ends a call link we made.
+    pub async fn end_call_link(&self, code: &str) -> Result<()> {
+        crate::call_links::end(&self.client, code).await
+    }
+
     /// Our stream key for going live in `room_id`'s call; see [`crate::live`].
     pub async fn stream_key(&self, room_id: &str, reset: bool) -> Result<crate::live::StreamKey> {
         crate::live::stream_key(&self.client, room_id, reset).await

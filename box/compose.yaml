@@ -159,6 +159,19 @@ services:
     depends_on:
       synapse: {condition: service_healthy}
 
+  # Call links: guests in a call from a browser (calllinks/calllinks.py).
+  calllinks:
+    image: miscord-calllinks:local
+    build: ./calllinks
+    profiles: [calllinks]
+    restart: unless-stopped
+    user: ${MISCORD_UID}:${MISCORD_GID}
+    env_file: data/calllinks/calllinks.env
+    volumes:
+      - ./data/calllinks:/data
+    depends_on:
+      synapse: {condition: service_healthy}
+
   maubot:
     image: ${MAUBOT_IMAGE}
     profiles: [maubot]

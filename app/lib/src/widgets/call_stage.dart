@@ -214,7 +214,7 @@ class _CallStageState extends State<CallStage> {
     final c = context.colors;
     final voice = widget.voice;
     final profile = ProfileScope.maybeOf(context)?.of(tile.userId);
-    final name = displayName(tile.userId, profile?.displayName);
+    final name = voice.guestName(tile.userId) ?? displayName(tile.userId, profile?.displayName);
     final speaking = !tile.screen && voice.speaking(tile.userId);
     final muted = !tile.screen && voice.micOff(tile.userId);
     final mine = tile.userId == voice.ownId;
@@ -695,7 +695,9 @@ class _CallPopOutState extends State<CallPopOut> {
                                       ),
                                       child: Avatar(
                                         userId: userId,
-                                        name: displayName(userId, profiles?.of(userId)?.displayName),
+                                        name:
+                                            voice.guestName(userId) ??
+                                            displayName(userId, profiles?.of(userId)?.displayName),
                                         mxc: profiles?.of(userId)?.avatarUrl,
                                         size: 36,
                                       ),

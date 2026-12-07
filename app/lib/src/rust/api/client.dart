@@ -17,7 +17,7 @@ import 'types.dart';
 import 'verification.dart';
 
 // These functions are ignored because they are not marked as `pub`: `live_session`, `new`, `on_runtime`, `register`, `session`, `shared_session`, `unregister`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `fmt`, `fmt`
 
 /// Password login. Save [`MiscordClient::session_json`] afterwards.
 Future<MiscordClient> login({
@@ -182,6 +182,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Whether the server takes streams from OBS into calls (going live).
   Future<bool> canGoLive();
 
+  /// Whether our server makes call links.
+  Future<bool> canMakeCallLinks();
+
   /// Whether we may notify everyone in a room with `@room`.
   Future<bool> canMentionRoom({required String roomId});
 
@@ -218,6 +221,11 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// of a file on GitHub, GitLab or Codeberg); none for other links. The
   /// forge is asked straight from this device.
   Future<CodeCard?> codeCard({required String url});
+
+  /// Makes a link anyone can join a room's call from, in a browser and
+  /// without an account, lasting `hours`: (its URL, its code to end it,
+  /// when it ends in ms since the epoch).
+  Future<CallLink> createCallLink({required String roomId, required int hours});
 
   /// A new category; only people added to it see it when `private`.
   Future<String> createCategory({
@@ -320,6 +328,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required String eventId,
     required String counter,
   });
+
+  /// Ends a call link we made.
+  Future<void> endCallLink({required String code});
 
   /// Finishes the reset with the password, or once it's approved in the
   /// browser (waiting up to two minutes).
@@ -1148,4 +1159,29 @@ class BackgroundFound {
           runtimeType == other.runtimeType &&
           notifications == other.notifications &&
           rings == other.rings;
+}
+
+/// A link anyone can join a call from.
+class CallLink {
+  final String url;
+  final String code;
+  final BigInt expiresAt;
+
+  const CallLink({
+    required this.url,
+    required this.code,
+    required this.expiresAt,
+  });
+
+  @override
+  int get hashCode => url.hashCode ^ code.hashCode ^ expiresAt.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CallLink &&
+          runtimeType == other.runtimeType &&
+          url == other.url &&
+          code == other.code &&
+          expiresAt == other.expiresAt;
 }

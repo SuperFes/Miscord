@@ -6816,3 +6816,64 @@ async fn automod_enforces_a_servers_rules() {
     assert_eq!(state(&timeline.subscribe().await.0, &fine), Some(false), "the fine one stays");
     assert!(owning.posting(channel.as_str()).await.unwrap().join_gate.is_none(), "the owner moderates: no gate");
 }
+
+/// A call link lets a guest into a channel's call from outside: the link
+/// gives them a LiveKit token for that call, and the members see them by
+/// the name they chose. Encrypted channels get none, and an ended link
+/// lets nobody in.
+#[tokio::test(flavor = "multi_thread")]
+async fn call_links_let_guests_in() {
+    use matrix_sdk::ruma::events::room::encryption::RoomEncryptionEventContent;
+    use miscord_core::calls::Call;
+
+    let hs = homeserver_or_skip!();
+    let host = register(&hs, "linker").await;
+    let session = start(&hs, &localpart(&host), &scratch_dir(), false).await;
+    if !session.can_make_call_links().await {
+        eprintln!("no call-link service on this test server (scripts/test-homeserver.sh starts one); skipping");
+        return;
+    }
+    let open = create_room(&host, "hangout", false, &[]).await;
+    let secret = create_room(&host, "secret", false, &[]).await;
+    host.sync_once(Default::default()).await.unwrap();
+    host.get_room(&secret).unwrap().send_state_event(RoomEncryptionEventContent::with_recommended_defaults()).await.unwrap();
+    wait_for(&session, "both rooms", |list| list.orphans.len() == 2).await;
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    assert!(session.create_call_link(secret.as_str(), 24).await.is_err(), "not for encrypted channels");
+
+    let link = session.create_call_link(open.as_str(), 24).await.unwrap();
+    let code = link.url.split('#').nth(1).unwrap().to_owned();
+    assert_eq!(code, link.code);
+    let call = Call::join(&session.client().get_room(&open).unwrap()).await.unwrap();
+
+    let http = matrix_sdk::reqwest::Client::new();
+    let join = |code: String| {
+        let http = http.clone();
+        async move {
+            http.post("http://localhost:8092/calllinks/join")
+                .header("Content-Type", "application/json")
+                .body(serde_json::json!({"code": code, "name": "Sam"}).to_string())
+                .send()
+                .await
+                .unwrap()
+        }
+    };
+    let answer: serde_json::Value = serde_json::from_slice(&join(code.clone()).await.bytes().await.unwrap()).unwrap();
+    let (url, token) = (answer["url"].as_str().unwrap(), answer["token"].as_str().unwrap());
+    let (_guest, _events) =
+        livekit::prelude::Room::connect(url, token, livekit::prelude::RoomOptions::default()).await.unwrap();
+    let named = tokio::time::timeout(WAIT, async {
+        loop {
+            if let Some(p) = call.participants().into_iter().find(|p| p.identity.starts_with("guest:")) {
+                return p;
+            }
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("the guest in the call");
+    assert_eq!(named.name.as_deref(), Some("Sam (guest)"));
+
+    session.end_call_link(&code).await.unwrap();
+    assert_eq!(join(code).await.status(), 404, "an ended link lets nobody in");
+}

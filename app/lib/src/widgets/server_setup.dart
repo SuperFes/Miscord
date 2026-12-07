@@ -26,6 +26,8 @@ class ServerActions {
     this.inviteToChannel,
     this.streamFromObs,
     this.canGoLive,
+    this.callLink,
+    this.canMakeCallLinks,
     this.leaveChannel,
     this.serverProfile,
     this.joinRequests,
@@ -73,6 +75,11 @@ class ServerActions {
   /// offered when it says the server can't take streams.
   final void Function(Server server, Channel channel)? streamFromObs;
   final bool Function()? canGoLive;
+
+  /// Makes a link anyone can join voice [channel]'s call from; none offered
+  /// when it says the server can't make them.
+  final void Function(Server server, Channel channel)? callLink;
+  final bool Function()? canMakeCallLinks;
 
   /// Leaves [channel], which stays listed to join again (unless private).
   final void Function(Server server, Channel channel)? leaveChannel;

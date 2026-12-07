@@ -111,11 +111,15 @@ class CallParticipant {
   /// Their microphone is off.
   final bool muted;
 
+  /// A guest from a call link, by the name they chose: no Matrix user.
+  final String? guestName;
+
   const CallParticipant({
     required this.userId,
     required this.participant,
     required this.speaking,
     required this.muted,
+    this.guestName,
   });
 
   @override
@@ -123,7 +127,8 @@ class CallParticipant {
       userId.hashCode ^
       participant.hashCode ^
       speaking.hashCode ^
-      muted.hashCode;
+      muted.hashCode ^
+      guestName.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -133,7 +138,8 @@ class CallParticipant {
           userId == other.userId &&
           participant == other.participant &&
           speaking == other.speaking &&
-          muted == other.muted;
+          muted == other.muted &&
+          guestName == other.guestName;
 }
 
 enum CallPhase {

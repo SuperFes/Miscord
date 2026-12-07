@@ -15,6 +15,7 @@ A Matrix homeserver with everything Miscord uses, in one Docker Compose stack:
 | LiveKit Ingress + stream keys (optional) | going live: streaming from OBS into a voice channel |
 | Poll counter | anonymous polls: votes counted out of the room, only totals shown |
 | AutoMod | a server's rules enforced: blocked words, links, invites, mass mentions, a join gate |
+| Call links | guests in a voice channel's call from a browser, without an account |
 
 Still to come: recording and streaming out (LiveKit Egress) and the Discord
 bridge.
@@ -173,6 +174,15 @@ Bots, and AutoMod's settings add it to the whole server as moderator.
 
 Moderators are left alone. In encrypted channels it can't read messages, so
 there only the join gate applies.
+
+## Call links
+
+On unless `CALL_LINKS=false` in `.env`. In Miscord, a voice channel's menu
+makes a link anyone can join its call from, in a browser and without an
+account: they pick a name and come in as a guest, with their microphone and
+camera. A link lasts a day; whoever made it can end it sooner. Guests can't
+take part in end-to-end encrypted calls, so links are only for channels that
+aren't encrypted.
 
 ## Calls from strict networks (TURN)
 

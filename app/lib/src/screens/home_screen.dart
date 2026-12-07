@@ -84,6 +84,7 @@ import '../tray.dart';
 import '../saved.dart';
 import '../widgets/saved_view.dart';
 import '../widgets/forward_dialog.dart';
+import '../widgets/call_link_dialog.dart';
 
 /// Width below which the layout switches to the mobile two-screen flow.
 const _mobileBreakpoint = 640.0;
@@ -316,6 +317,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// The server takes streams from OBS into calls (going live).
   bool _canGoLive = false;
+  bool _canMakeCallLinks = false;
 
   /// The other accounts signed in here: their mentions count on the app's
   /// badge too.
@@ -340,6 +342,9 @@ class _HomeScreenState extends State<HomeScreen> {
     Future.sync(widget.client.canGoLive).then((can) {
       if (can && mounted) setState(() => _canGoLive = true);
     }, onError: (Object e) => debugPrint('going live: $e'));
+    Future.sync(widget.client.canMakeCallLinks).then((can) {
+      if (can && mounted) setState(() => _canMakeCallLinks = true);
+    }, onError: (Object e) => debugPrint('call links: $e'));
     _serverId = widget.initialServer;
     try {
       _folders = ServerFolders(ClientAccountSettings(widget.client, ServerFolders.kind));
@@ -1843,6 +1848,8 @@ class _HomeScreenState extends State<HomeScreen> {
     inviteToChannel: (server, channel) => showChannelInviteDialog(context, widget.client, server, channel),
     streamFromObs: (server, channel) => showStreamKeyDialog(context, widget.client, channel),
     canGoLive: () => _canGoLive,
+    callLink: (server, channel) => showCallLinkDialog(context, widget.client, channel),
+    canMakeCallLinks: () => _canMakeCallLinks,
     leaveChannel: (server, channel) => _leaveRoom(
       channel.roomId,
       channel.kind == ChannelKind.text ? '#${channel.name ?? 'channel'}' : channel.name ?? 'the channel',

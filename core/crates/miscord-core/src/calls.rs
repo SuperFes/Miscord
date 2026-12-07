@@ -900,6 +900,9 @@ pub struct Participant {
     pub speaking: bool,
     /// Their microphone is off.
     pub muted: bool,
+    /// A guest's name, from a call link (see [`crate::call_links`]): they
+    /// have no Matrix profile to name them.
+    pub name: Option<String>,
 }
 
 /// Chooses rustls's crypto for LiveKit's connection. With more than one
@@ -1170,6 +1173,7 @@ impl Call {
                     .values()
                     .find(|t| t.kind() == TrackKind::Audio)
                     .is_none_or(|t| t.is_muted()),
+                name: crate::call_links::is_guest(&p.identity().0).then(|| p.name()).filter(|n| !n.is_empty()),
             })
             .collect();
         all.sort_by(|a, b| a.identity.cmp(&b.identity));

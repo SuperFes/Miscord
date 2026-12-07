@@ -27,7 +27,7 @@ done
 
 # Settings added to .env.example since this .env was made, at their defaults.
 for var in BOX_SUBNET SMTP_HOST SMTP_PORT SMTP_MODE SMTP_USER SMTP_PASSWORD SMTP_FROM \
-    DRAUPNIR_MANAGER DRAUPNIR_IMAGE HOOKSHOT HOOKSHOT_IMAGE MAUBOT MAUBOT_IMAGE REDIS_IMAGE LIVE INGRESS_IMAGE TURN POLLS AUTOMOD; do
+    DRAUPNIR_MANAGER DRAUPNIR_IMAGE HOOKSHOT HOOKSHOT_IMAGE MAUBOT MAUBOT_IMAGE REDIS_IMAGE LIVE INGRESS_IMAGE TURN POLLS AUTOMOD CALL_LINKS; do
     grep -q "^$var=" .env || grep "^$var=" .env.example >>.env
 done
 set -a
@@ -40,6 +40,7 @@ case "$LIVE" in true | false) ;; *) echo "LIVE must be true or false" >&2; exit 
 case "$TURN" in true | false) ;; *) echo "TURN must be true or false" >&2; exit 1 ;; esac
 case "$POLLS" in true | false) ;; *) echo "POLLS must be true or false" >&2; exit 1 ;; esac
 case "$AUTOMOD" in true | false) ;; *) echo "AUTOMOD must be true or false" >&2; exit 1 ;; esac
+case "$CALL_LINKS" in true | false) ;; *) echo "CALL_LINKS must be true or false" >&2; exit 1 ;; esac
 [ "$TURN" = false ] || [ "$TLS" = internal ] || [ -n "$ACME_EMAIL" ] ||
     { echo "TURN=true needs ACME_EMAIL in .env: TURN's certificate comes from ZeroSSL, which asks for one (or set TURN=false)" >&2; exit 1; }
 case "$DRAUPNIR_MANAGER" in "" | "@"*":$MISCORD_DOMAIN") ;; *) echo "DRAUPNIR_MANAGER must be a Matrix ID on this server, @you:$MISCORD_DOMAIN" >&2; exit 1 ;; esac
@@ -52,6 +53,7 @@ PROFILES=
 [ "$LIVE" = false ] || PROFILES=${PROFILES:+$PROFILES,}live
 [ "$POLLS" = false ] || PROFILES=${PROFILES:+$PROFILES,}polls
 [ "$AUTOMOD" = false ] || PROFILES=${PROFILES:+$PROFILES,}automod
+[ "$CALL_LINKS" = false ] || PROFILES=${PROFILES:+$PROFILES,}calllinks
 if grep -q '^COMPOSE_PROFILES=' .env; then
     sed -i "s/^COMPOSE_PROFILES=.*/COMPOSE_PROFILES=$PROFILES/" .env
 else
@@ -59,7 +61,7 @@ else
 fi
 
 umask 077
-mkdir -p data/synapse/media_store data/mas data/livekit data/ntfy/cache data/caddy data/draupnir/config data/hookshot data/redis data/maubot data/live data/polls data/automod
+mkdir -p data/synapse/media_store data/mas data/livekit data/ntfy/cache data/caddy data/draupnir/config data/hookshot data/redis data/maubot data/live data/polls data/automod data/calllinks
 
 random() { head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
 
@@ -85,6 +87,8 @@ POLLS_AS_TOKEN=$(random)
 POLLS_HS_TOKEN=$(random)
 AUTOMOD_AS_TOKEN=$(random)
 AUTOMOD_HS_TOKEN=$(random)
+CALLLINKS_AS_TOKEN=$(random)
+CALLLINKS_HS_TOKEN=$(random)
 LIVEKIT_KEY=miscord
 LIVEKIT_SECRET=$(random)
 EOF
@@ -93,7 +97,8 @@ fi
 # Secrets added since this secrets.env was made.
 for var in LK_JWT_AS_TOKEN LK_JWT_HS_TOKEN HOOKSHOT_AS_TOKEN HOOKSHOT_HS_TOKEN \
     MAUBOT_PASSWORD MAUBOT_SECRET MAUBOT_PICKLE_KEY DRAUPNIR_ANTISPAM_TOKEN \
-    LIVE_AS_TOKEN LIVE_HS_TOKEN POLLS_AS_TOKEN POLLS_HS_TOKEN AUTOMOD_AS_TOKEN AUTOMOD_HS_TOKEN; do
+    LIVE_AS_TOKEN LIVE_HS_TOKEN POLLS_AS_TOKEN POLLS_HS_TOKEN AUTOMOD_AS_TOKEN AUTOMOD_HS_TOKEN \
+    CALLLINKS_AS_TOKEN CALLLINKS_HS_TOKEN; do
     grep -q "^$var=" data/secrets.env || printf '%s=%s\n' $var "$(random)" >>data/secrets.env
 done
 . ./data/secrets.env
@@ -170,7 +175,7 @@ user_directory: {enabled: true, search_all_users: true}
 # application service: Synapse vouches for room membership to it (MSC4502),
 # passes it /rtc/livekit requests (MSC4512), and lets it send the leave
 # a dropped participant scheduled.
-app_service_config_files: [/data/lk-jwt.yaml$([ "$HOOKSHOT" = false ] || echo ', /data/hookshot.yaml')$([ "$LIVE" = false ] || echo ', /data/live.yaml')$([ "$POLLS" = false ] || echo ', /data/polls.yaml')$([ "$AUTOMOD" = false ] || echo ', /data/automod.yaml')]
+app_service_config_files: [/data/lk-jwt.yaml$([ "$HOOKSHOT" = false ] || echo ', /data/hookshot.yaml')$([ "$LIVE" = false ] || echo ', /data/live.yaml')$([ "$POLLS" = false ] || echo ', /data/polls.yaml')$([ "$AUTOMOD" = false ] || echo ', /data/automod.yaml')$([ "$CALL_LINKS" = false ] || echo ', /data/calllinks.yaml')]
 matrix_rtc:
   transports: [{type: livekit, livekit_service_url: "$JWT"}]
 max_event_delay_duration: 30d
@@ -442,6 +447,32 @@ EOF
 else
     rm -f data/synapse/automod.yaml
 fi
+
+# Call links: a guest's page and LiveKit tokens for one call (calllinks.py).
+# An application service only so Synapse tells it who's in a room (MSC4502).
+if [ "$CALL_LINKS" = true ]; then
+    cat >data/calllinks/calllinks.env <<EOF
+MISCORD_DOMAIN=$D
+CALLLINKS_AS_TOKEN=$CALLLINKS_AS_TOKEN
+LIVEKIT_KEY=$LIVEKIT_KEY
+LIVEKIT_SECRET=$LIVEKIT_SECRET
+LIVEKIT_PUBLIC_URL=wss://rtc.$D$PORT/livekit/sfu
+CALLLINKS_PUBLIC_URL=https://rtc.$D$PORT
+EOF
+    cat >data/synapse/calllinks.yaml <<EOF
+id: miscord-calllinks
+as_token: "$CALLLINKS_AS_TOKEN"
+hs_token: "$CALLLINKS_HS_TOKEN"
+sender_localpart: _miscord_calllinks
+namespaces: {users: [], rooms: [], aliases: []}
+url: null
+rate_limited: false
+io.element.msc4502.scopes: ["urn:matrix:client:io.element.msc4502:rooms:is_joined"]
+EOF
+    docker compose build -q calllinks >/dev/null 2>&1 || { echo "couldn't build call links: docker compose build calllinks" >&2; exit 1; }
+else
+    rm -f data/synapse/calllinks.yaml
+fi
 {
     cat <<EOF
 LIVEKIT_URL=wss://rtc.$D$PORT/livekit/sfu
@@ -490,6 +521,15 @@ if [ "$MAUBOT" = true ]; then
 		reverse_proxy maubot:29316
 	}'
 fi
+CALLLINKS_ROUTE=
+if [ "$CALL_LINKS" = true ]; then
+    CALLLINKS_ROUTE='
+	# Call links: making them, and the guest'"'"'s page.
+	@calllinks path /calllinks/* /call /call/*
+	handle @calllinks {
+		reverse_proxy calllinks:8080
+	}'
+fi
 POLLS_ROUTE=
 if [ "$POLLS" = true ]; then
     POLLS_ROUTE='
@@ -509,6 +549,9 @@ fi
 # Going live: Miscord finds the stream-key service here.
 LIVE_WELL_KNOWN=
 [ "$LIVE" = false ] || LIVE_WELL_KNOWN=$(printf ',"com.miscord.live":{"stream_key_url":"https://rtc.%s%s/live/stream_key"}' "$D" "$PORT")
+# Call links: Miscord finds where they're made here.
+CALLLINKS_WELL_KNOWN=
+[ "$CALL_LINKS" = false ] || CALLLINKS_WELL_KNOWN=$(printf ',"com.miscord.call_links":{"url":"https://rtc.%s%s/calllinks"}' "$D" "$PORT")
 # Anonymous polls: Miscord finds where votes are counted here.
 POLLS_WELL_KNOWN=
 [ "$POLLS" = false ] || POLLS_WELL_KNOWN=$(printf ',"com.miscord.polls":{"url":"https://matrix.%s%s/polls"}' "$D" "$PORT")
@@ -516,8 +559,8 @@ POLLS_WELL_KNOWN=
 # offer, and hookshot when it's on).
 BOTS_WELL_KNOWN=$(printf ',"com.miscord.bots":{"url":"https://%s%s/.well-known/miscord/bots.json"}' "$D" "$PORT")
 ./manage.sh offers
-CLIENT_WELL_KNOWN=$(printf '{"m.homeserver":{"base_url":"%s"},"org.matrix.msc2965.authentication":{"issuer":"%s/","account":"%s/account/"},"org.matrix.msc4143.rtc_foci":[{"type":"livekit","livekit_service_url":"%s"}]%s%s%s}' \
-    "$HOMESERVER" "$AUTH" "$AUTH" "$JWT" "$LIVE_WELL_KNOWN" "$POLLS_WELL_KNOWN" "$BOTS_WELL_KNOWN")
+CLIENT_WELL_KNOWN=$(printf '{"m.homeserver":{"base_url":"%s"},"org.matrix.msc2965.authentication":{"issuer":"%s/","account":"%s/account/"},"org.matrix.msc4143.rtc_foci":[{"type":"livekit","livekit_service_url":"%s"}]%s%s%s%s}' \
+    "$HOMESERVER" "$AUTH" "$AUTH" "$JWT" "$LIVE_WELL_KNOWN" "$POLLS_WELL_KNOWN" "$CALLLINKS_WELL_KNOWN" "$BOTS_WELL_KNOWN")
 {
     echo "{"
     echo "	http_port $HTTP_PORT"
@@ -598,7 +641,7 @@ auth.$D {
 rtc.$D {
 	handle_path /livekit/jwt/* {
 		reverse_proxy lk-jwt:8080
-	}$LIVE_ROUTE
+	}$LIVE_ROUTE$CALLLINKS_ROUTE
 	handle_path /livekit/sfu/* {
 		reverse_proxy livekit:7880
 	}
@@ -816,7 +859,7 @@ fi
 
 # Bots turned off: compose leaves a service whose profile is off running, so
 # they're stopped here (their data stays, for turning them on again).
-for svc in draupnir hookshot redis maubot ingress live polls automod; do
+for svc in draupnir hookshot redis maubot ingress live polls automod calllinks; do
     case $svc in
         redis) wanted="hookshot live" ;;
         ingress) wanted=live ;;

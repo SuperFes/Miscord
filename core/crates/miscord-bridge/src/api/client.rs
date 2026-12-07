@@ -21,6 +21,14 @@ use crate::api::types::{
 };
 use crate::frb_generated::StreamSink;
 
+/// A link anyone can join a call from.
+#[derive(Debug, Clone)]
+pub struct CallLink {
+    pub url: String,
+    pub code: String,
+    pub expires_at: u64,
+}
+
 /// What a background check found: messages to notify, and calls ringing us.
 #[derive(Debug, Clone)]
 pub struct BackgroundFound {
@@ -1356,6 +1364,27 @@ impl MiscordClient {
     pub async fn pin_dm(&self, room_id: String, pinned: bool) -> anyhow::Result<()> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.pin_dm(&room_id, pinned).await }).await?)
+    }
+
+    /// Whether our server makes call links.
+    pub async fn can_make_call_links(&self) -> bool {
+        let session = self.session.clone();
+        on_runtime(async move { session.can_make_call_links().await }).await
+    }
+
+    /// Makes a link anyone can join a room's call from, in a browser and
+    /// without an account, lasting `hours`: (its URL, its code to end it,
+    /// when it ends in ms since the epoch).
+    pub async fn create_call_link(&self, room_id: String, hours: u32) -> anyhow::Result<CallLink> {
+        let session = self.session.clone();
+        let link = on_runtime(async move { session.create_call_link(&room_id, hours).await }).await?;
+        Ok(CallLink { url: link.url, code: link.code, expires_at: link.expires_at })
+    }
+
+    /// Ends a call link we made.
+    pub async fn end_call_link(&self, code: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.end_call_link(&code).await }).await?)
     }
 
     /// Whether the server takes streams from OBS into calls (going live).

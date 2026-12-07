@@ -364,6 +364,13 @@ class _ChannelListState extends State<ChannelList> {
         if (notify != null) menuDivider(context),
         menuItem(context, 'Stream from OBS', Icons.cast_rounded, () => actions!.streamFromObs!(s, ch)),
       ],
+      if (ch.joined &&
+          ch.kind == ChannelKind.voice &&
+          actions?.callLink != null &&
+          (actions?.canMakeCallLinks?.call() ?? false)) ...[
+        if (notify != null) menuDivider(context),
+        menuItem(context, 'Get a call link', Icons.add_link_rounded, () => actions!.callLink!(s, ch)),
+      ],
       if (ch.joined && actions?.leaveChannel != null) ...[
         if (notify != null) menuDivider(context),
         menuItem(context, 'Leave channel', Icons.logout_rounded, () => actions!.leaveChannel!(s, ch), danger: true),

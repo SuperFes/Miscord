@@ -152,6 +152,8 @@ pub struct CallParticipant {
     pub speaking: bool,
     /// Their microphone is off.
     pub muted: bool,
+    /// A guest from a call link, by the name they chose: no Matrix user.
+    pub guest_name: Option<String>,
 }
 
 /// A camera or screen someone shares in the call.
@@ -413,6 +415,7 @@ fn state_of(active: &Active) -> CallState {
             participant: p.identity,
             speaking: p.speaking,
             muted: p.muted,
+            guest_name: p.name,
         })
         .collect();
     #[cfg(voice)]
