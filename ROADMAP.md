@@ -1013,14 +1013,20 @@ Element Call's in the same rooms, encryption included.
   - [x] Each account its own store, search index, cache folder and keychain
         entries, in a list of accounts; the first keeps the folder and
         entries it has, so nothing moves on updating
-  - [ ] Settings sorted into the account's (knocked rooms, last place, open
-        folders, dismissed mentions…) and the device's (appearance, voice,
-        spelling, downloads…); the account's carry its ID
+  - [x] Settings sorted into the account's and the device's; the account's
+        carry its ID. The account's: rooms knocked on (another account
+        invited there didn't ask), words added to the dictionary (synced to
+        the account, so one's never go to another's), last place and reading
+        positions (already by ID). The look follows whichever account is
+        open, as it syncs; the rest is the device's (voice, downloads, link
+        cards, quiet hours, open folders, whose IDs are the account's own).
+        Kept before there could be more accounts, they go to the first
   - [ ] Switching: swipe up on the profile box, or long-press its avatar
         (desktop: its menu), for the accounts with their badges and Add
         account; and at the top of Settings, beside your profile there, so
-        it's where you'd look; the home screen is built afresh for the one picked, so no
-        state carries over
+        it's where you'd look. The home screen is built afresh for the one
+        picked, so no state carries over, and a share waiting for a room is
+        dropped
   - [ ] Alerts: notifications from every account, each grouped and named by
         its account, a tap switching to it; the others' mentions (a count)
         and unreads (a dot) on your avatar in the profile box

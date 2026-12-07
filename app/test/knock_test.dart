@@ -105,15 +105,26 @@ void main() {
   });
 
   testWidgets('the invite answering our knock is accepted for us, and only that one', (tester) async {
-    SharedPreferences.setMockInitialValues({
-      'knocked_rooms': ['!cafe'],
-    });
     final client = FakeClient();
+    SharedPreferences.setMockInitialValues({
+      'knocked_rooms.${client.userId()}': ['!cafe'],
+    });
     await _open(tester, client);
     expect(client.accepted, ['!cafe']);
     expect(find.text('You\'ve been let into Open Source Café'), findsOneWidget);
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getStringList('knocked_rooms'), isEmpty);
+    expect(prefs.getStringList('knocked_rooms.${client.userId()}'), isEmpty);
+  });
+
+  testWidgets('another account here asking to join doesn\'t accept this one\'s invite', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'knocked_rooms.@other:example.org': ['!cafe'],
+    });
+    final client = FakeClient();
+    await _open(tester, client);
+    expect(client.accepted, isEmpty);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getStringList('knocked_rooms.@other:example.org'), ['!cafe'], reason: 'still theirs');
   });
 
   testWidgets('a group DM\'s menu invites people to it', (tester) async {

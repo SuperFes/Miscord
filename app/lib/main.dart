@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 
 import 'src/about.dart';
+import 'src/account_prefs.dart';
 import 'src/appearance.dart';
 import 'src/appearance_sync.dart';
 import 'src/desktop_theme.dart';
@@ -206,8 +207,15 @@ class _AuthGateState extends State<AuthGate> {
   void _signedIn(MiscordClient client) {
     _client = client;
     _notice = null;
+    final userId = client.userId() ?? '';
+    // Settings saved before there could be more accounts are the first's.
+    final adopted = _store.account == Accounts.first ? adoptSettingsFromBefore(userId) : null;
     _dictionarySync?.dispose();
-    _dictionarySync = DictionarySync(ClientAccountSettings(client, DictionarySync.kind));
+    _dictionarySync = DictionarySync(
+      ClientAccountSettings(client, DictionarySync.kind),
+      userId: userId,
+      ready: adopted,
+    );
     _appearanceSync?.dispose();
     _appearanceSync = switch (AppearanceScope.maybeOf(context)) {
       final appearance? => AppearanceSync(appearance, ClientAccountSettings(client, AppearanceSync.kind)),

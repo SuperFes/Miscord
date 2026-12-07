@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/account_prefs.dart';
 import 'package:miscord/src/appearance_sync.dart' show AccountSettings;
 import 'package:miscord/src/rust/api/spelling.dart';
 import 'package:miscord/src/rust/frb_generated.dart';
@@ -57,10 +58,10 @@ void main() {
   group('the dictionary across devices', () {
     test('words another device added are learned here, and ours go to the account', () async {
       SharedPreferences.setMockInitialValues({
-        'spelling_words': ['Miscord'],
+        'spelling_words.@me:example.org': ['Miscord'],
       });
       final account = _Account();
-      final sync = DictionarySync(account);
+      final sync = DictionarySync(account, userId: '@me:example.org');
       addTearDown(sync.dispose);
 
       account.incoming.add(
@@ -70,7 +71,11 @@ void main() {
       );
       await pumpEventQueue();
       expect(checker.learned, containsAll(['Matrix', 'Synapse']));
-      expect((await SharedPreferences.getInstance()).getStringList('spelling_words'), ['Miscord', 'Matrix', 'Synapse']);
+      expect((await SharedPreferences.getInstance()).getStringList('spelling_words.@me:example.org'), [
+        'Miscord',
+        'Matrix',
+        'Synapse',
+      ]);
       // The account hadn't got ours: it gets them all, merged.
       expect(account.saved, [
         ['Matrix', 'Miscord', 'Synapse'],
@@ -79,7 +84,7 @@ void main() {
 
     test('adding a word sends it, and nothing goes when the account has them all', () async {
       final account = _Account();
-      final sync = DictionarySync(account);
+      final sync = DictionarySync(account, userId: '@me:example.org');
       addTearDown(sync.dispose);
       account.incoming.add(
         jsonEncode({
@@ -137,6 +142,62 @@ void main() {
     items.first.onPressed!();
     expect(c.text, 'I say the word');
     await tester.pump(const Duration(seconds: 1));
+  });
+
+  group('the dictionary with more than one account', () {
+    test('words added on one account never go to another signed in here', () async {
+      final first = _Account();
+      final firstSync = DictionarySync(first, userId: '@me:example.org');
+      first.incoming.add(jsonEncode({'words': <String>[]}));
+      await pumpEventQueue();
+      await addToDictionary('Kotlin');
+      firstSync.dispose();
+
+      final second = _Account();
+      final secondSync = DictionarySync(second, userId: '@work:example.com');
+      addTearDown(secondSync.dispose);
+      second.incoming.add(
+        jsonEncode({
+          'words': ['Rust'],
+        }),
+      );
+      await pumpEventQueue();
+      await addToDictionary('Dart');
+      expect(second.saved, [
+        ['Dart', 'Rust'],
+      ], reason: 'nothing of the first\'s');
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getStringList('spelling_words.@me:example.org'), ['Kotlin']);
+      expect(prefs.getStringList('spelling_words.@work:example.com'), ['Rust', 'Dart']);
+    });
+
+    test('words saved before there could be more accounts go to the first, merged', () async {
+      SharedPreferences.setMockInitialValues({
+        'spelling_words': ['Miscord'],
+        'knocked_rooms': ['!cafe'],
+      });
+      final account = _Account();
+      final sync = DictionarySync(
+        account,
+        userId: '@me:example.org',
+        ready: adoptSettingsFromBefore('@me:example.org'),
+      );
+      addTearDown(sync.dispose);
+      account.incoming.add(
+        jsonEncode({
+          'words': ['Matrix'],
+        }),
+      );
+      await pumpEventQueue();
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getStringList('spelling_words.@me:example.org'), ['Miscord', 'Matrix']);
+      expect(prefs.getStringList('knocked_rooms.@me:example.org'), ['!cafe']);
+      expect(prefs.containsKey('spelling_words'), isFalse);
+      expect(prefs.containsKey('knocked_rooms'), isFalse);
+      expect(account.saved, [
+        ['Matrix', 'Miscord'],
+      ], reason: 'the account gets the old ones too');
+    });
   });
 
   testWidgets('a word added to the dictionary stops being flagged', (tester) async {

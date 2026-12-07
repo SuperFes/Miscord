@@ -3,9 +3,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'account_prefs.dart';
 import 'rust/api/client.dart';
-
-const _key = 'knocked_rooms';
 
 /// Asks to join [roomId] by its [address] (the ID, an alias or a link),
 /// and remembers asking: the invite that lets us in is accepted for us.
@@ -17,13 +16,17 @@ Future<void> knockOn(
 }) async {
   await client.knock(space: address, via: via);
   // Without holding up whoever asked.
-  unawaited(_remember(roomId));
+  unawaited(_remember(client, roomId));
 }
 
-Future<void> _remember(String roomId) async {
+/// Kept per account: another account here invited to the room didn't ask.
+String _key(MiscordClient client) => accountKey('knocked_rooms', client.userId() ?? '');
+
+Future<void> _remember(MiscordClient client, String roomId) async {
   try {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(_key, {...?prefs.getStringList(_key), roomId}.toList());
+    final key = _key(client);
+    await prefs.setStringList(key, {...?prefs.getStringList(key), roomId}.toList());
   } catch (e) {
     debugPrint('knocks: $e');
   }
@@ -31,12 +34,13 @@ Future<void> _remember(String roomId) async {
 
 /// Whether we asked to join [roomId], forgetting it: its invite is the
 /// answer, accepted once.
-Future<bool> takeKnock(String roomId) async {
+Future<bool> takeKnock(MiscordClient client, String roomId) async {
   try {
     final prefs = await SharedPreferences.getInstance();
-    final knocked = prefs.getStringList(_key) ?? const [];
+    final key = _key(client);
+    final knocked = prefs.getStringList(key) ?? const [];
     if (!knocked.contains(roomId)) return false;
-    await prefs.setStringList(_key, [...knocked.where((id) => id != roomId)]);
+    await prefs.setStringList(key, [...knocked.where((id) => id != roomId)]);
     return true;
   } catch (e) {
     debugPrint('knocks: $e');

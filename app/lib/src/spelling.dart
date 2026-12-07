@@ -5,6 +5,8 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'account_prefs.dart';
+
 import 'appearance_sync.dart' show AccountSettings;
 import 'rust/api/spelling.dart';
 
@@ -72,18 +74,37 @@ Future<void> setSpellingSettings(SpellingSettings settings) async {
 Future<void> addToDictionary(String word) async {
   if (checksHere) await addSpellingWords(words: [word]);
   final prefs = await SharedPreferences.getInstance();
-  final words = prefs.getStringList(_wordsKey) ?? [];
-  if (!words.contains(word)) await prefs.setStringList(_wordsKey, [...words, word]);
+  // The signed-in account's, or, before any, kept for the next to sign in.
+  final key = DictionarySync.current?._key ?? _wordsKey;
+  final words = prefs.getStringList(key) ?? [];
+  if (!words.contains(word)) await prefs.setStringList(key, [...words, word]);
   await DictionarySync.current?._send();
 }
 
 /// The words added to the dictionary follow the account, so every device
-/// of ours knows them; only ever added to, so devices merge theirs.
+/// of ours knows them; only ever added to, so devices merge theirs. This
+/// device keeps each account's apart, so words added on one never go to
+/// another signed in here.
 class DictionarySync {
-  DictionarySync(this.account) {
+  /// Starts once [ready] is done, such as words saved before there could be
+  /// more accounts given to [userId]'s.
+  DictionarySync(this.account, {required this.userId, Future<void>? ready}) {
     current = this;
-    _sub = account.watch().listen(_arrived, onError: (Object e) => debugPrint('dictionary sync: $e'));
+    _sub = account
+        .watch()
+        .asyncMap((json) async {
+          await ready;
+          return json;
+        })
+        .listen(_arrived, onError: (Object e) => debugPrint('dictionary sync: $e'));
+    ready?.then((_) => _learnLocal());
+    if (ready == null) _learnLocal();
   }
+
+  /// Whose words these are.
+  final String userId;
+
+  String get _key => accountKey(_wordsKey, userId);
 
   /// The account's settings type for it.
   static const kind = 'com.miscord.dictionary';
@@ -110,10 +131,10 @@ class DictionarySync {
     };
     _kept = words;
     final prefs = await SharedPreferences.getInstance();
-    final local = prefs.getStringList(_wordsKey) ?? const [];
+    final local = prefs.getStringList(_key) ?? const [];
     final learned = words.difference(local.toSet());
     if (learned.isNotEmpty) {
-      await prefs.setStringList(_wordsKey, [...local, ...learned]);
+      await prefs.setStringList(_key, [...local, ...learned]);
       if (checksHere) await addSpellingWords(words: learned.toList());
     }
     // Words this device had before the account did.
@@ -122,7 +143,7 @@ class DictionarySync {
 
   /// Sends every word we know, when the account's missing some.
   Future<void> _send() async {
-    final local = (await SharedPreferences.getInstance()).getStringList(_wordsKey) ?? const [];
+    final local = (await SharedPreferences.getInstance()).getStringList(_key) ?? const [];
     final all = {..._kept, ...local};
     if (_kept.containsAll(all)) return;
     _kept = all;
@@ -131,6 +152,13 @@ class DictionarySync {
     } catch (e) {
       debugPrint('dictionary sync: $e');
     }
+  }
+
+  /// Gives the checker the words this account has here already.
+  Future<void> _learnLocal() async {
+    if (!checksHere) return;
+    final local = (await SharedPreferences.getInstance()).getStringList(_key) ?? const [];
+    if (local.isNotEmpty) await addSpellingWords(words: local);
   }
 
   void dispose() {

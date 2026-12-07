@@ -785,7 +785,7 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Accepts the invites that let us into rooms we asked to join.
   Future<void> _acceptAnswers(List<Invite> invites) async {
     for (final invite in invites) {
-      if (_answered.contains(invite.roomId) || !await takeKnock(invite.roomId) || !mounted) continue;
+      if (_answered.contains(invite.roomId) || !await takeKnock(widget.client, invite.roomId) || !mounted) continue;
       _answered.add(invite.roomId);
       // Quietly, without leaving what's open: it shows up in the list.
       try {
