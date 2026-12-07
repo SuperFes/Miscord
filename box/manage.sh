@@ -4,7 +4,7 @@
 #   ./manage.sh register-user alice --admin     # asks for a password
 #   ./manage.sh issue-user-registration-token   # a one-use invite to register
 #   ./manage.sh issue-user-registration-token --usage-limit 20 --expires-in 604800
-#   ./manage.sh set-password alice
+#   ./manage.sh set-password alice              # asks for the new password
 #   ./manage.sh lock-user spammer
 #
 # ./manage.sh --help lists them all. And one of the box's own:
@@ -87,6 +87,15 @@ unoffer)
     exit
     ;;
 bot) ;;
+set-password)
+    # With only a name, asks for the password, kept out of the shell's history.
+    if [ $# -eq 2 ]; then
+        printf 'New password for %s: ' "$2"
+        stty -echo; read -r pw; stty echo; echo
+        exec docker compose exec mas mas-cli manage set-password "$2" "$pw"
+    fi
+    exec docker compose exec mas mas-cli manage "$@"
+    ;;
 *) exec docker compose exec mas mas-cli manage "$@" ;;
 esac
 
