@@ -144,14 +144,14 @@ return unsupported(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String body,  String? html,  bool emote,  bool notice,  bool edited,  bool emojiOnly)?  text,TResult Function( MediaKind kind,  String filename,  String? caption,  String? captionHtml,  BigInt? size,  String? sourceJson,  int? width,  int? height,  String? mimetype,  BigInt? durationMs,  String? thumbnailJson,  bool animated)?  media,TResult Function( String body,  String? sourceJson,  int? width,  int? height)?  sticker,TResult Function( ExternalGif field0)?  gif,TResult Function( String question)?  poll,TResult Function()?  redacted,TResult Function( Undecryptable reason)?  unableToDecrypt,TResult Function( String text,  String? room)?  notice,TResult Function()?  joined,TResult Function( String description)?  unsupported,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String body,  String? html,  bool emote,  bool notice,  bool edited,  bool emojiOnly)?  text,TResult Function( MediaKind kind,  String filename,  String? caption,  String? captionHtml,  BigInt? size,  String? sourceJson,  int? width,  int? height,  String? mimetype,  BigInt? durationMs,  String? thumbnailJson,  bool animated)?  media,TResult Function( String body,  String? sourceJson,  int? width,  int? height)?  sticker,TResult Function( ExternalGif field0)?  gif,TResult Function( Poll field0)?  poll,TResult Function()?  redacted,TResult Function( Undecryptable reason)?  unableToDecrypt,TResult Function( String text,  String? room)?  notice,TResult Function()?  joined,TResult Function( String description)?  unsupported,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case EntryContent_Text() when text != null:
 return text(_that.body,_that.html,_that.emote,_that.notice,_that.edited,_that.emojiOnly);case EntryContent_Media() when media != null:
 return media(_that.kind,_that.filename,_that.caption,_that.captionHtml,_that.size,_that.sourceJson,_that.width,_that.height,_that.mimetype,_that.durationMs,_that.thumbnailJson,_that.animated);case EntryContent_Sticker() when sticker != null:
 return sticker(_that.body,_that.sourceJson,_that.width,_that.height);case EntryContent_Gif() when gif != null:
 return gif(_that.field0);case EntryContent_Poll() when poll != null:
-return poll(_that.question);case EntryContent_Redacted() when redacted != null:
+return poll(_that.field0);case EntryContent_Redacted() when redacted != null:
 return redacted();case EntryContent_UnableToDecrypt() when unableToDecrypt != null:
 return unableToDecrypt(_that.reason);case EntryContent_Notice() when notice != null:
 return notice(_that.text,_that.room);case EntryContent_Joined() when joined != null:
@@ -174,14 +174,14 @@ return unsupported(_that.description);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String body,  String? html,  bool emote,  bool notice,  bool edited,  bool emojiOnly)  text,required TResult Function( MediaKind kind,  String filename,  String? caption,  String? captionHtml,  BigInt? size,  String? sourceJson,  int? width,  int? height,  String? mimetype,  BigInt? durationMs,  String? thumbnailJson,  bool animated)  media,required TResult Function( String body,  String? sourceJson,  int? width,  int? height)  sticker,required TResult Function( ExternalGif field0)  gif,required TResult Function( String question)  poll,required TResult Function()  redacted,required TResult Function( Undecryptable reason)  unableToDecrypt,required TResult Function( String text,  String? room)  notice,required TResult Function()  joined,required TResult Function( String description)  unsupported,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String body,  String? html,  bool emote,  bool notice,  bool edited,  bool emojiOnly)  text,required TResult Function( MediaKind kind,  String filename,  String? caption,  String? captionHtml,  BigInt? size,  String? sourceJson,  int? width,  int? height,  String? mimetype,  BigInt? durationMs,  String? thumbnailJson,  bool animated)  media,required TResult Function( String body,  String? sourceJson,  int? width,  int? height)  sticker,required TResult Function( ExternalGif field0)  gif,required TResult Function( Poll field0)  poll,required TResult Function()  redacted,required TResult Function( Undecryptable reason)  unableToDecrypt,required TResult Function( String text,  String? room)  notice,required TResult Function()  joined,required TResult Function( String description)  unsupported,}) {final _that = this;
 switch (_that) {
 case EntryContent_Text():
 return text(_that.body,_that.html,_that.emote,_that.notice,_that.edited,_that.emojiOnly);case EntryContent_Media():
 return media(_that.kind,_that.filename,_that.caption,_that.captionHtml,_that.size,_that.sourceJson,_that.width,_that.height,_that.mimetype,_that.durationMs,_that.thumbnailJson,_that.animated);case EntryContent_Sticker():
 return sticker(_that.body,_that.sourceJson,_that.width,_that.height);case EntryContent_Gif():
 return gif(_that.field0);case EntryContent_Poll():
-return poll(_that.question);case EntryContent_Redacted():
+return poll(_that.field0);case EntryContent_Redacted():
 return redacted();case EntryContent_UnableToDecrypt():
 return unableToDecrypt(_that.reason);case EntryContent_Notice():
 return notice(_that.text,_that.room);case EntryContent_Joined():
@@ -200,14 +200,14 @@ return unsupported(_that.description);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String body,  String? html,  bool emote,  bool notice,  bool edited,  bool emojiOnly)?  text,TResult? Function( MediaKind kind,  String filename,  String? caption,  String? captionHtml,  BigInt? size,  String? sourceJson,  int? width,  int? height,  String? mimetype,  BigInt? durationMs,  String? thumbnailJson,  bool animated)?  media,TResult? Function( String body,  String? sourceJson,  int? width,  int? height)?  sticker,TResult? Function( ExternalGif field0)?  gif,TResult? Function( String question)?  poll,TResult? Function()?  redacted,TResult? Function( Undecryptable reason)?  unableToDecrypt,TResult? Function( String text,  String? room)?  notice,TResult? Function()?  joined,TResult? Function( String description)?  unsupported,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String body,  String? html,  bool emote,  bool notice,  bool edited,  bool emojiOnly)?  text,TResult? Function( MediaKind kind,  String filename,  String? caption,  String? captionHtml,  BigInt? size,  String? sourceJson,  int? width,  int? height,  String? mimetype,  BigInt? durationMs,  String? thumbnailJson,  bool animated)?  media,TResult? Function( String body,  String? sourceJson,  int? width,  int? height)?  sticker,TResult? Function( ExternalGif field0)?  gif,TResult? Function( Poll field0)?  poll,TResult? Function()?  redacted,TResult? Function( Undecryptable reason)?  unableToDecrypt,TResult? Function( String text,  String? room)?  notice,TResult? Function()?  joined,TResult? Function( String description)?  unsupported,}) {final _that = this;
 switch (_that) {
 case EntryContent_Text() when text != null:
 return text(_that.body,_that.html,_that.emote,_that.notice,_that.edited,_that.emojiOnly);case EntryContent_Media() when media != null:
 return media(_that.kind,_that.filename,_that.caption,_that.captionHtml,_that.size,_that.sourceJson,_that.width,_that.height,_that.mimetype,_that.durationMs,_that.thumbnailJson,_that.animated);case EntryContent_Sticker() when sticker != null:
 return sticker(_that.body,_that.sourceJson,_that.width,_that.height);case EntryContent_Gif() when gif != null:
 return gif(_that.field0);case EntryContent_Poll() when poll != null:
-return poll(_that.question);case EntryContent_Redacted() when redacted != null:
+return poll(_that.field0);case EntryContent_Redacted() when redacted != null:
 return redacted();case EntryContent_UnableToDecrypt() when unableToDecrypt != null:
 return unableToDecrypt(_that.reason);case EntryContent_Notice() when notice != null:
 return notice(_that.text,_that.room);case EntryContent_Joined() when joined != null:
@@ -534,10 +534,10 @@ as ExternalGif,
 
 
 class EntryContent_Poll extends EntryContent {
-  const EntryContent_Poll({required this.question}): super._();
+  const EntryContent_Poll(this.field0): super._();
   
 
- final  String question;
+ final  Poll field0;
 
 /// Create a copy of EntryContent
 /// with the given fields replaced by the non-null parameter values.
@@ -549,18 +549,18 @@ $EntryContent_PollCopyWith<EntryContent_Poll> get copyWith => _$EntryContent_Pol
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is EntryContent_Poll&&(identical(other.question, question) || other.question == question));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is EntryContent_Poll&&(identical(other.field0, field0) || other.field0 == field0));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,question);
+    return Object.hash(runtimeType,field0);
 }
 
 @override
 String toString() {
-    return 'EntryContent.poll(question: $question)';
+    return 'EntryContent.poll(field0: $field0)';
 }
 
 
@@ -571,7 +571,7 @@ abstract mixin class $EntryContent_PollCopyWith<$Res> implements $EntryContentCo
   factory $EntryContent_PollCopyWith(EntryContent_Poll value, $Res Function(EntryContent_Poll) _then) = _$EntryContent_PollCopyWithImpl;
 @useResult
 $Res call({
- String question
+ Poll field0
 });
 
 
@@ -588,10 +588,10 @@ class _$EntryContent_PollCopyWithImpl<$Res>
 
 /// Create a copy of EntryContent
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? question = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? field0 = null,}) {
   return _then(EntryContent_Poll(
-question: null == question ? _self.question : question // ignore: cast_nullable_to_non_nullable
-as String,
+null == field0 ? _self.field0 : field0 // ignore: cast_nullable_to_non_nullable
+as Poll,
   ));
 }
 

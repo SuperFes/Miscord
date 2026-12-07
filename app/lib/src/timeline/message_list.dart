@@ -542,6 +542,8 @@ class _MessageListState extends State<MessageList> {
     pins: widget.pins,
     deleteOthers: widget.deleteOthers,
     oneToOne: widget.oneToOne,
+    onVote: (e, answers) => _guard(() => _c.timeline.vote(item: e.id, answers: answers)),
+    onEndPoll: (e) => _guard(() => _c.timeline.endPoll(item: e.id)),
     onForward: switch ((ForwardScope.maybeOf(context), _c.later?.roomId)) {
       (final scope?, final roomId?) => (e) {
         if (e.id case ItemId_Event(:final field0)) {

@@ -12,7 +12,7 @@ import 'types.dart';
 part 'timeline_types.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `all`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 /// What the composer sends: Markdown as it was typed, the mentions picked
 /// in it (what was typed for each → its `matrix.to` link), and the custom
@@ -95,8 +95,7 @@ sealed class EntryContent with _$EntryContent {
 
   /// A GIF or sticker from the GIF search, sent as its link.
   const factory EntryContent.gif(ExternalGif field0) = EntryContent_Gif;
-  const factory EntryContent.poll({required String question}) =
-      EntryContent_Poll;
+  const factory EntryContent.poll(Poll field0) = EntryContent_Poll;
   const factory EntryContent.redacted() = EntryContent_Redacted;
   const factory EntryContent.unableToDecrypt({required Undecryptable reason}) =
       EntryContent_UnableToDecrypt;
@@ -413,6 +412,88 @@ class PackImageFailure {
           runtimeType == other.runtimeType &&
           shortcode == other.shortcode &&
           error == other.error;
+}
+
+/// A poll ([MSC3381]): its answers with their votes so far.
+///
+/// [MSC3381]: https://github.com/matrix-org/matrix-spec-proposals/pull/3381
+class Poll {
+  final String question;
+  final List<PollAnswer> answers;
+
+  /// How many answers each voter may pick; 1 for a single choice.
+  final int maxSelections;
+
+  /// Results show as votes come in, not only once it's ended.
+  final bool disclosed;
+  final bool ended;
+  final int voters;
+
+  /// When it ends by itself, in milliseconds since the epoch.
+  final BigInt? endsAt;
+
+  const Poll({
+    required this.question,
+    required this.answers,
+    required this.maxSelections,
+    required this.disclosed,
+    required this.ended,
+    required this.voters,
+    this.endsAt,
+  });
+
+  @override
+  int get hashCode =>
+      question.hashCode ^
+      answers.hashCode ^
+      maxSelections.hashCode ^
+      disclosed.hashCode ^
+      ended.hashCode ^
+      voters.hashCode ^
+      endsAt.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Poll &&
+          runtimeType == other.runtimeType &&
+          question == other.question &&
+          answers == other.answers &&
+          maxSelections == other.maxSelections &&
+          disclosed == other.disclosed &&
+          ended == other.ended &&
+          voters == other.voters &&
+          endsAt == other.endsAt;
+}
+
+class PollAnswer {
+  final String id;
+  final String text;
+  final int votes;
+
+  /// We picked it.
+  final bool mine;
+
+  const PollAnswer({
+    required this.id,
+    required this.text,
+    required this.votes,
+    required this.mine,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^ text.hashCode ^ votes.hashCode ^ mine.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PollAnswer &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          text == other.text &&
+          votes == other.votes &&
+          mine == other.mine;
 }
 
 class Reaction {

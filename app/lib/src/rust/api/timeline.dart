@@ -20,6 +20,9 @@ abstract class RoomTimeline implements RustOpaqueInterface {
 
   Future<void> edit({required ItemId item, required Draft draft});
 
+  /// Ends a poll now.
+  Future<void> endPoll({required ItemId item});
+
   Future<void> fetchReply({required String eventId});
 
   Future<void> markRead();
@@ -80,6 +83,9 @@ abstract class RoomTimeline implements RustOpaqueInterface {
   Future<List<SuperReaction>> superReactions();
 
   Future<void> toggleReaction({required ItemId item, required String key});
+
+  /// Votes in a poll: the answers picked, none to take our vote back.
+  Future<void> vote({required ItemId item, required List<String> answers});
 
   /// Stream of diffs; the first is always a `Reset` with the current entries.
   Stream<List<TimelineDiff>> watch();

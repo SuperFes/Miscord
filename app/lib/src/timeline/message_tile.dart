@@ -32,6 +32,7 @@ import 'open_link.dart' as open_link;
 import 'mentions.dart';
 import 'receipts.dart';
 import 'pins.dart';
+import 'polls.dart' show PollCard;
 import 'thread_reads.dart';
 import 'threads.dart';
 import 'uploads.dart';
@@ -71,7 +72,15 @@ class MessageActions {
     this.oneToOne = false,
     this.saved,
     this.onForward,
+    this.onVote,
+    this.onEndPoll,
   });
+
+  /// Votes in a poll with the answers picked; null where we can't.
+  final void Function(EventEntry event, List<String> answers)? onVote;
+
+  /// Ends a poll of ours.
+  final ValueChanged<EventEntry>? onEndPoll;
 
   /// Forwards a message to other channels and DMs; null leaves it out.
   final ValueChanged<EventEntry>? onForward;
@@ -1110,16 +1119,18 @@ class _Content extends StatelessWidget {
           builder: (context, shown, _) =>
               shown ? ExternalGifView(gif: gif) : _text(context, body: gif.link, style: base),
         );
-      case EntryContent_Poll(:final question):
-        return Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.poll_rounded, size: 18, color: c.accent),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(question, style: base.copyWith(fontWeight: FontWeight.w600)),
-            ),
-          ],
+      case EntryContent_Poll(field0: final poll):
+        return PollCard(
+          poll: poll,
+          mine: event.isOwn,
+          onVote: switch (actions.onVote) {
+            final vote? when event.id is ItemId_Event => (answers) => vote(event, answers),
+            _ => null,
+          },
+          onEnd: switch (actions.onEndPoll) {
+            final end? when event.id is ItemId_Event => () => end(event),
+            _ => null,
+          },
         );
       case EntryContent_Redacted():
         return Text('Message deleted', style: faint);

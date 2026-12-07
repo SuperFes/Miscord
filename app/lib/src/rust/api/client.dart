@@ -625,6 +625,19 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// People to message, from the homeserver's user directory.
   Future<List<Profile>> searchUsers({required String term});
 
+  /// Sends a poll in a room (in `thread` where given): `max_selections`
+  /// answers each, results shown as votes come in when `disclosed`,
+  /// ending by itself at `ends_at` (ms since the epoch) where given.
+  Future<String> sendPoll({
+    required String roomId,
+    String? thread,
+    required String question,
+    required List<String> answers,
+    required int maxSelections,
+    required bool disclosed,
+    BigInt? endsAt,
+  });
+
   /// Send a scheduled message now.
   Future<void> sendScheduledNow({required String id});
 

@@ -117,7 +117,7 @@ pub enum EntryContent {
     /// A GIF or sticker from the GIF search, sent as its link; see
     /// [`crate::gifs`].
     Gif(crate::gifs::ExternalGif),
-    Poll { question: String },
+    Poll(crate::polls::Poll),
     Redacted,
     UnableToDecrypt { reason: Undecryptable },
     /// Membership, profile and other state changes, as one line of text
@@ -472,6 +472,16 @@ fn forwarded(event: &EventTimelineItem) -> Option<crate::forward::Forwarded> {
     crate::forward::Forwarded::of(&json["content"])
 }
 
+/// A poll's start content, for what the timeline doesn't keep of it.
+fn poll_content(event: &EventTimelineItem) -> Option<serde_json::Value> {
+    let raw = event.original_json()?;
+    if !raw.json().get().contains(crate::polls::ENDS) {
+        return None;
+    }
+    let mut json: serde_json::Value = raw.deserialize_as().ok()?;
+    Some(json["content"].take())
+}
+
 /// The GIF a message is, unless it's been edited into something else.
 fn gif(event: &EventTimelineItem) -> Option<crate::gifs::ExternalGif> {
     if event.latest_edit_json().is_some() {
@@ -501,10 +511,10 @@ fn event_entry(event: &EventTimelineItem, me: &UserId) -> EventEntry {
         editable: event.is_editable(),
         can_reply: event.can_be_replied_to(),
         highlighted: event.is_highlighted(),
-        content: gif(event).map_or_else(
-            || content(event.content(), event.contains_only_emojis(), &who),
-            EntryContent::Gif,
-        ),
+        content: match msg_like.map(|m| &m.kind) {
+            Some(MsgLikeKind::Poll(p)) => EntryContent::Poll(crate::polls::of(p, me, poll_content(event).as_ref())),
+            _ => gif(event).map_or_else(|| content(event.content(), event.contains_only_emojis(), &who), EntryContent::Gif),
+        },
         reactions: event
             .reactions()
             .iter()
@@ -589,7 +599,7 @@ pub(crate) fn summary(content: &TimelineItemContent, who: &str) -> String {
         EntryContent::Media { filename, .. } => filename,
         EntryContent::Sticker { body, .. } => body,
         EntryContent::Gif(gif) => gif.summary(),
-        EntryContent::Poll { question } => question,
+        EntryContent::Poll(poll) => poll.question,
         EntryContent::Redacted => "Message deleted".into(),
         EntryContent::UnableToDecrypt { .. } => "Unable to decrypt".into(),
         EntryContent::Notice { text, .. } => text,
@@ -742,7 +752,8 @@ fn content(content: &TimelineItemContent, emoji_only: bool, who: &str) -> EntryC
                     height: c.info.height.and_then(|h| u32::try_from(h).ok()),
                 }
             }
-            MsgLikeKind::Poll(p) => EntryContent::Poll { question: p.results().question },
+            // Who voted for what needs us: filled in by `event_entry`.
+            MsgLikeKind::Poll(p) => EntryContent::Poll(crate::polls::of(p, matrix_sdk::ruma::user_id!("@nobody:invalid"), None)),
             MsgLikeKind::Redacted => EntryContent::Redacted,
             MsgLikeKind::UnableToDecrypt(message) => EntryContent::UnableToDecrypt { reason: undecryptable(message) },
             _ => EntryContent::Unsupported { description: "Unsupported message".into() },
@@ -1404,6 +1415,25 @@ impl RoomTimeline {
             }
             Err(e) => Err(Error::Timeline(e.to_string())),
         }
+    }
+
+    /// Votes in a poll: the answers picked, none to take our vote back.
+    pub async fn vote(&self, item: &ItemId, answers: Vec<String>) -> Result<()> {
+        let ItemId::Event(id) = item else { return Err(Error::Invalid("That poll hasn't been sent yet.".into())) };
+        let content = crate::polls::vote(OwnedEventId::try_from(id.as_str())?, answers);
+        self.timeline.send(content.into()).await.map(|_| ()).map_err(|e| Error::Timeline(e.to_string()))
+    }
+
+    /// Ends a poll now.
+    pub async fn end_poll(&self, item: &ItemId) -> Result<()> {
+        let ItemId::Event(id) = item else { return Err(Error::Invalid("That poll hasn't been sent yet.".into())) };
+        let content = crate::polls::end(OwnedEventId::try_from(id.as_str())?);
+        self.timeline.send(content.into()).await.map(|_| ()).map_err(|e| Error::Timeline(e.to_string()))
+    }
+
+    /// The thread this is the timeline of.
+    pub fn thread_root(&self) -> Option<&OwnedEventId> {
+        self.thread.as_ref()
     }
 
     /// Send a pack image as a sticker; in a thread's timeline it joins the thread.

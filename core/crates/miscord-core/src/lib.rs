@@ -41,6 +41,7 @@ pub mod notifications;
 pub mod ownership;
 pub mod pictures;
 pub mod pins;
+pub mod polls;
 pub mod presence;
 pub mod privacy;
 pub mod recent_emoji;

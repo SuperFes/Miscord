@@ -3644,6 +3644,26 @@ impl Session {
         crate::forward::forward(&self.client, &self.joined_room(room_id)?, event_id, to, comment).await
     }
 
+    /// Sends a poll in a room (in `thread` where given): `max_selections`
+    /// answers each, results shown as votes come in when `disclosed`, and
+    /// ending by itself at `ends_at` where given.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn send_poll(
+        &self,
+        room_id: &str,
+        thread: Option<&str>,
+        question: &str,
+        answers: &[String],
+        max_selections: u32,
+        disclosed: bool,
+        ends_at: Option<u64>,
+    ) -> Result<String> {
+        let room = self.joined_room(room_id)?;
+        let content = crate::polls::start_content(question, answers, max_selections, disclosed, ends_at)?;
+        let thread = thread.map(matrix_sdk::ruma::OwnedEventId::try_from).transpose()?;
+        Ok(crate::polls::send(&room, &self.held, content, thread.as_ref()).await?.to_string())
+    }
+
     /// Schedules a message to go out in a room at `send_at_ms`, replying to
     /// `reply_to` and in `thread` (root event IDs) where given.
     pub async fn schedule_message(

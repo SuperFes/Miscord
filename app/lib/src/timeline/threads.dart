@@ -40,7 +40,7 @@ String threadTitle(EventEntry root) {
     EntryContent_Media(:final caption, :final filename) => caption ?? filename,
     EntryContent_Sticker(:final body) => body,
     EntryContent_Gif(:final field0) => field0.title.isEmpty ? (field0.sticker ? 'Sticker' : 'GIF') : field0.title,
-    EntryContent_Poll(:final question) => question,
+    EntryContent_Poll(:final field0) => field0.question,
     _ => '',
   };
   final line = text.replaceAll('\n', ' ').trim();

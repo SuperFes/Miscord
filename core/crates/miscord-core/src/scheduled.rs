@@ -86,8 +86,15 @@ struct HeldMessage {
     id: String,
     room_id: String,
     send_at_ms: u64,
+    /// The event's type: a message, or a poll's end.
+    #[serde(default = "message_type")]
+    kind: String,
     /// `m.room.message` content, relations included, unencrypted until it's sent.
     content: Value,
+}
+
+fn message_type() -> String {
+    MESSAGE.to_owned()
 }
 
 /// The messages this device holds, and wakes their sender when they change.
@@ -135,8 +142,14 @@ impl Held {
         self.messages.lock().unwrap().clone()
     }
 
-    fn add(&self, room_id: &str, send_at_ms: u64, content: Value) -> HeldMessage {
-        let held = HeldMessage { id: format!("{HELD}{}", new_id()), room_id: room_id.to_owned(), send_at_ms, content };
+    fn add(&self, room_id: &str, kind: &str, send_at_ms: u64, content: Value) -> HeldMessage {
+        let held = HeldMessage {
+            id: format!("{HELD}{}", new_id()),
+            room_id: room_id.to_owned(),
+            send_at_ms,
+            kind: kind.to_owned(),
+            content,
+        };
         self.edit(|m| m.push(held.clone()));
         held
     }
@@ -198,7 +211,7 @@ async fn send_held(client: &Client, message: &HeldMessage) -> std::result::Resul
         Some(_) => return Err(SendFailure::Drop("no longer in the room".into())),
         None => return Err(SendFailure::Retry("room not known yet".into())),
     };
-    room.send_raw(MESSAGE, &message.content).await.map(|_| ()).map_err(|e| SendFailure::Retry(e.to_string()))
+    room.send_raw(&message.kind, &message.content).await.map(|_| ()).map_err(|e| SendFailure::Retry(e.to_string()))
 }
 
 fn now_ms() -> u64 {
@@ -252,13 +265,18 @@ pub async fn place(
 /// Schedules `content` (relations included) to go out in `room` at
 /// `send_at_ms`, on the homeserver where it can, otherwise held here.
 pub async fn schedule(room: &Room, held: &Held, content: Value, send_at_ms: u64) -> Result<Scheduled> {
+    schedule_event(room, held, MESSAGE, content, send_at_ms).await
+}
+
+/// The same for an event of any `kind`, such as a poll's end.
+pub async fn schedule_event(room: &Room, held: &Held, kind: &str, content: Value, send_at_ms: u64) -> Result<Scheduled> {
     let delay = Duration::from_millis(send_at_ms.saturating_sub(now_ms()).max(1000));
     let room_id = room.room_id().to_string();
-    match room.send_raw(MESSAGE, &content).into_delayed(delay).await {
+    match room.send_raw(kind, &content).into_delayed(delay).await {
         Ok(response) => Ok(Scheduled::from_content(response.delay_id, room_id, send_at_ms, Some(&content), true)),
         Err(e) if server_cannot(&e) => {
             debug!("the homeserver can't send this later ({e}); this device will");
-            let message = held.add(&room_id, send_at_ms, content);
+            let message = held.add(&room_id, kind, send_at_ms, content);
             Ok(Scheduled::from_content(message.id, room_id, send_at_ms, Some(&message.content), false))
         }
         Err(e) => Err(e.into()),
@@ -343,7 +361,7 @@ pub async fn list(client: &Client, held: &Held, room_id: Option<&str>) -> Result
         out.push(Scheduled::from_content(id.to_owned(), room.to_owned(), send_at, content.as_ref(), true));
     }
     for h in held.list() {
-        if room_id.is_none_or(|r| r == h.room_id) {
+        if h.kind == MESSAGE && room_id.is_none_or(|r| r == h.room_id) {
             out.push(Scheduled::from_content(h.id, h.room_id, h.send_at_ms, Some(&h.content), false));
         }
     }
@@ -497,8 +515,8 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("miscord-held-{}", new_id()));
         std::fs::create_dir_all(&dir).unwrap();
         let held = Held::load(&dir);
-        let a = held.add("!r:x", 10, json!({"body": "a", "msgtype": "m.text"}));
-        held.add("!r:x", 20, json!({"body": "b", "msgtype": "m.text"}));
+        let a = held.add("!r:x", MESSAGE, 10, json!({"body": "a", "msgtype": "m.text"}));
+        held.add("!r:x", MESSAGE, 20, json!({"body": "b", "msgtype": "m.text"}));
         assert!(a.id.starts_with(HELD));
         let again = Held::load(&dir);
         assert_eq!(again.list().len(), 2);

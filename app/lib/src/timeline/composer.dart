@@ -22,6 +22,7 @@ import 'autocomplete.dart';
 import 'emotes.dart';
 import 'formatting.dart';
 import 'message_body.dart' show editableText;
+import 'polls.dart' show showCreatePoll;
 import 'send_later.dart';
 import 'timeline_controller.dart';
 import 'typing.dart';
@@ -430,6 +431,31 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
   void upload() {
     if (!mounted || !widget.canPost || widget.timedOutUntil != null) return;
     _pick();
+  }
+
+  /// The + button: files, or a poll where one can be made.
+  void _plus(BuildContext button) {
+    final later = _c.later;
+    if (later == null || _c.focused) {
+      _pick();
+      return;
+    }
+    final box = button.findRenderObject() as RenderBox?;
+    final at = box == null ? Offset.zero : box.localToGlobal(Offset(0, -96));
+    showContextMenu(context, at, [
+      MenuItemButton(
+        onPressed: _pick,
+        leadingIcon: Icon(Icons.upload_file_rounded, size: 18, color: context.colors.textMuted),
+        style: MenuItemButton.styleFrom(minimumSize: const Size(200, 36)),
+        child: const Text('Upload a file'),
+      ),
+      MenuItemButton(
+        onPressed: () => showCreatePoll(context, client: later.client, roomId: later.roomId, thread: later.thread),
+        leadingIcon: Icon(Icons.poll_outlined, size: 18, color: context.colors.textMuted),
+        style: MenuItemButton.styleFrom(minimumSize: const Size(200, 36)),
+        child: const Text('Create a poll'),
+      ),
+    ]);
   }
 
   Future<void> _pick() async {
@@ -867,7 +893,13 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
           if (editing == null)
             Padding(
               padding: const EdgeInsets.only(right: 8),
-              child: _RoundButton(tooltip: 'Upload a file', icon: Icons.add_rounded, onPressed: _pick),
+              child: Builder(
+                builder: (button) => _RoundButton(
+                  tooltip: _c.later == null ? 'Upload a file' : 'Upload a file or make a poll',
+                  icon: Icons.add_rounded,
+                  onPressed: () => _plus(button),
+                ),
+              ),
             ),
           Expanded(
             // Kept as the button before it comes and goes, as when an
@@ -1002,10 +1034,12 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
                   Padding(
                     padding: const EdgeInsets.only(left: 6),
                     child: slot(
-                      IconButton(
-                        tooltip: 'Upload a file',
-                        onPressed: _pick,
-                        icon: Icon(Icons.add_circle_rounded, color: c.textMuted),
+                      Builder(
+                        builder: (button) => IconButton(
+                          tooltip: _c.later == null ? 'Upload a file' : 'Upload a file or make a poll',
+                          onPressed: () => _plus(button),
+                          icon: Icon(Icons.add_circle_rounded, color: c.textMuted),
+                        ),
                       ),
                     ),
                   ),

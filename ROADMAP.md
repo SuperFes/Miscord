@@ -1149,11 +1149,14 @@ spec proposals named where Matrix already has one, so other clients see
 the same thing. Within each group, the most wanted first.
 
 **Messages**
-- [ ] **Polls** [C]: Matrix's own (`m.poll`, MSC3381, which Element and
-      others already show). Single or multiple choice, results hidden until
-      it ends, and an end time, as WhatsApp's timed votes. Anonymous votes
-      need someone to count them who isn't in the room's history: a bot
-      in the box [B]. Every app surveyed has polls
+- [x] **Polls** [C]: Matrix's own (`m.poll`, MSC3381, which Element and
+      others already show), made from the + by the message box. Single or
+      multiple choice, results hidden until it ends if asked, and an end
+      time (`com.miscord.poll_ends`), as WhatsApp's timed votes, ended on
+      time by a delayed end event its maker schedules. Every app surveyed
+      has polls
+  - [ ] Anonymous votes [B]: counted by a service in the box that isn't
+        in the room's history, only the totals shown
 - [x] **Send later** [C/B]: pick a time from a long press (or right-click)
       on Send (as Telegram, Slack and iMessage do). Sent by the homeserver
       with MSC4140's delayed events, so it goes out with Miscord closed; the

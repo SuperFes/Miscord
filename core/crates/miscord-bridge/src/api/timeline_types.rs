@@ -121,7 +121,7 @@ pub enum EntryContent {
     Sticker { body: String, source_json: Option<String>, width: Option<u32>, height: Option<u32> },
     /// A GIF or sticker from the GIF search, sent as its link.
     Gif(ExternalGif),
-    Poll { question: String },
+    Poll(Poll),
     Redacted,
     UnableToDecrypt { reason: Undecryptable },
     Notice { text: String, room: Option<String> },
@@ -225,6 +225,32 @@ pub struct EventEntry {
     pub forwarded: Option<Forwarded>,
 }
 
+/// A poll ([MSC3381]): its answers with their votes so far.
+///
+/// [MSC3381]: https://github.com/matrix-org/matrix-spec-proposals/pull/3381
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Poll {
+    pub question: String,
+    pub answers: Vec<PollAnswer>,
+    /// How many answers each voter may pick; 1 for a single choice.
+    pub max_selections: u32,
+    /// Results show as votes come in, not only once it's ended.
+    pub disclosed: bool,
+    pub ended: bool,
+    pub voters: u32,
+    /// When it ends by itself, in milliseconds since the epoch.
+    pub ends_at: Option<u64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PollAnswer {
+    pub id: String,
+    pub text: String,
+    pub votes: u32,
+    /// We picked it.
+    pub mine: bool,
+}
+
 /// Where a forwarded message first came from.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Forwarded {
@@ -325,7 +351,19 @@ impl From<core::EntryContent> for EntryContent {
             },
             C::Sticker { body, source_json, width, height } => Self::Sticker { body, source_json, width, height },
             C::Gif(gif) => Self::Gif(gif.into()),
-            C::Poll { question } => Self::Poll { question },
+            C::Poll(p) => Self::Poll(Poll {
+                question: p.question,
+                answers: p
+                    .answers
+                    .into_iter()
+                    .map(|a| PollAnswer { id: a.id, text: a.text, votes: a.votes, mine: a.mine })
+                    .collect(),
+                max_selections: p.max_selections,
+                disclosed: p.disclosed,
+                ended: p.ended,
+                voters: p.voters,
+                ends_at: p.ends_at,
+            }),
             C::Redacted => Self::Redacted,
             C::UnableToDecrypt { reason } => Self::UnableToDecrypt { reason: reason.into() },
             C::Notice { text, room } => Self::Notice { text, room },

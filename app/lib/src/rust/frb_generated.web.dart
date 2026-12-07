@@ -401,6 +401,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PersonVolume dco_decode_box_autoadd_person_volume(dynamic raw);
 
   @protected
+  Poll dco_decode_box_autoadd_poll(dynamic raw);
+
+  @protected
   PostCard dco_decode_box_autoadd_post_card(dynamic raw);
 
   @protected
@@ -681,6 +684,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Policy> dco_decode_list_policy(dynamic raw);
 
   @protected
+  List<PollAnswer> dco_decode_list_poll_answer(dynamic raw);
+
+  @protected
   List<PostMedia> dco_decode_list_post_media(dynamic raw);
 
   @protected
@@ -926,6 +932,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Policy dco_decode_policy(dynamic raw);
+
+  @protected
+  Poll dco_decode_poll(dynamic raw);
+
+  @protected
+  PollAnswer dco_decode_poll_answer(dynamic raw);
 
   @protected
   PostCard dco_decode_post_card(dynamic raw);
@@ -1539,6 +1551,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  Poll sse_decode_box_autoadd_poll(SseDeserializer deserializer);
+
+  @protected
   PostCard sse_decode_box_autoadd_post_card(SseDeserializer deserializer);
 
   @protected
@@ -1865,6 +1880,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Policy> sse_decode_list_policy(SseDeserializer deserializer);
 
   @protected
+  List<PollAnswer> sse_decode_list_poll_answer(SseDeserializer deserializer);
+
+  @protected
   List<PostMedia> sse_decode_list_post_media(SseDeserializer deserializer);
 
   @protected
@@ -2160,6 +2178,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Policy sse_decode_policy(SseDeserializer deserializer);
+
+  @protected
+  Poll sse_decode_poll(SseDeserializer deserializer);
+
+  @protected
+  PollAnswer sse_decode_poll_answer(SseDeserializer deserializer);
 
   @protected
   PostCard sse_decode_post_card(SseDeserializer deserializer);
@@ -2870,6 +2894,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_poll(Poll self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_post_card(
     PostCard self,
     SseSerializer serializer,
@@ -3296,6 +3323,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_policy(List<Policy> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_poll_answer(
+    List<PollAnswer> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_post_media(
     List<PostMedia> self,
     SseSerializer serializer,
@@ -3688,6 +3721,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_policy(Policy self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_poll(Poll self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_poll_answer(PollAnswer self, SseSerializer serializer);
 
   @protected
   void sse_encode_post_card(PostCard self, SseSerializer serializer);

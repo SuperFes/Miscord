@@ -6576,3 +6576,66 @@ async fn messages_forward_with_their_origin() {
     let again = forwarded(&timeline.subscribe().await.0).unwrap().forwarded.unwrap();
     assert_eq!(again, mark);
 }
+
+/// Polls are Matrix's own: votes counted, ours known, changed and taken
+/// back; ended by its maker, or by itself on time through a delayed end.
+#[tokio::test(flavor = "multi_thread")]
+async fn polls_take_votes_and_end() {
+    use miscord_core::polls::Poll;
+    use miscord_core::timeline::{EntryContent, ItemId, TimelineEntry, TimelineKind};
+
+    let hs = homeserver_or_skip!();
+    let maker = register(&hs, "pollster").await;
+    let voter = register(&hs, "voter").await;
+    let them = voter.user_id().unwrap().to_owned();
+    let shared = create_room(&maker, "polls", false, std::slice::from_ref(&them)).await;
+    voter.join_room_by_id(&shared).await.unwrap();
+
+    let making = start(&hs, &localpart(&maker), &scratch_dir(), false).await;
+    let voting = start(&hs, &localpart(&voter), &scratch_dir(), false).await;
+    for s in [&making, &voting] {
+        wait_for(s, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
+    }
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64;
+    let answers = ["Pizza".to_owned(), "Tacos".to_owned(), "Sushi".to_owned()];
+    let lunch = making.send_poll(shared.as_str(), None, "Lunch?", &answers, 2, true, None).await.unwrap();
+    let soon = making.send_poll(shared.as_str(), None, "Quick?", &answers[..2], 1, false, Some(now + 3000)).await.unwrap();
+
+    let poll_of = |entries: &[TimelineEntry], id: &str| -> Option<Poll> {
+        entries.iter().find_map(|e| match e {
+            TimelineEntry::Event(ev) if ev.id == ItemId::Event(id.to_owned()) => match &ev.content {
+                EntryContent::Poll(p) => Some(p.clone()),
+                _ => None,
+            },
+            _ => None,
+        })
+    };
+    let theirs = voting.timeline(shared.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    wait_for_entries(&theirs, "both polls", |e| poll_of(e, &lunch).is_some() && poll_of(e, &soon).is_some()).await;
+    let item = ItemId::Event(lunch.clone());
+    theirs.vote(&item, vec!["a1".into(), "a3".into()]).await.unwrap();
+    wait_for_entries(&theirs, "our two votes", |e| {
+        poll_of(e, &lunch).is_some_and(|p| p.voters == 1 && p.answers.iter().filter(|a| a.mine).count() == 2)
+    })
+    .await;
+    // Changed: the newest vote counts.
+    theirs.vote(&item, vec!["a2".into()]).await.unwrap();
+    let ours = making.timeline(shared.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    wait_for_entries(&ours, "their changed vote, seen by the maker", |e| {
+        poll_of(e, &lunch).is_some_and(|p| {
+            p.answers.iter().map(|a| a.votes).collect::<Vec<_>>() == [0, 1, 0] && !p.answers.iter().any(|a| a.mine)
+        })
+    })
+    .await;
+    let p = poll_of(&ours.subscribe().await.0, &lunch).unwrap();
+    assert_eq!((p.question.as_str(), p.max_selections, p.disclosed, p.ended, p.ends_at), ("Lunch?", 2, true, false, None));
+
+    // Ended by its maker.
+    ours.end_poll(&item).await.unwrap();
+    wait_for_entries(&theirs, "the poll ended", |e| poll_of(e, &lunch).is_some_and(|p| p.ended)).await;
+
+    // The timed one ends by itself.
+    let p = poll_of(&theirs.subscribe().await.0, &soon).unwrap();
+    assert_eq!((p.disclosed, p.ends_at), (false, Some(now + 3000)));
+    wait_for_entries(&theirs, "the timed poll to end on time", |e| poll_of(e, &soon).is_some_and(|p| p.ended)).await;
+}

@@ -100,6 +100,29 @@ impl MiscordClient {
         Ok(failed.into_iter().map(|(room, why)| format!("{room}: {why}")).collect())
     }
 
+    /// Sends a poll in a room (in `thread` where given): `max_selections`
+    /// answers each, results shown as votes come in when `disclosed`,
+    /// ending by itself at `ends_at` (ms since the epoch) where given.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn send_poll(
+        &self,
+        room_id: String,
+        thread: Option<String>,
+        question: String,
+        answers: Vec<String>,
+        max_selections: u32,
+        disclosed: bool,
+        ends_at: Option<u64>,
+    ) -> anyhow::Result<String> {
+        let session = self.session();
+        Ok(on_runtime(async move {
+            session
+                .send_poll(&room_id, thread.as_deref(), &question, &answers, max_selections, disclosed, ends_at)
+                .await
+        })
+        .await?)
+    }
+
     /// The custom emoji and sticker packs usable in a room.
     pub async fn image_packs(&self, room_id: String) -> anyhow::Result<Vec<ImagePack>> {
         let session = self.session();
@@ -303,6 +326,18 @@ impl RoomTimeline {
         let inner = self.inner.clone();
         let draft = draft.into();
         Ok(on_runtime(async move { inner.send(&draft, reply_to.as_deref()).await }).await?)
+    }
+
+    /// Votes in a poll: the answers picked, none to take our vote back.
+    pub async fn vote(&self, item: ItemId, answers: Vec<String>) -> anyhow::Result<()> {
+        let inner = self.inner.clone();
+        Ok(on_runtime(async move { inner.vote(&item.into(), answers).await }).await?)
+    }
+
+    /// Ends a poll now.
+    pub async fn end_poll(&self, item: ItemId) -> anyhow::Result<()> {
+        let inner = self.inner.clone();
+        Ok(on_runtime(async move { inner.end_poll(&item.into()).await }).await?)
     }
 
     /// Send a pack image as a sticker.
