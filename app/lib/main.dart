@@ -448,7 +448,7 @@ class _AuthGateState extends State<AuthGate> {
     _stopBackground(id);
     _expiredAway.remove(id);
     try {
-      await stopBackgroundDelivery(client);
+      await stopBackgroundDelivery(client, account: id);
     } catch (e) {
       debugPrint('stop background delivery: $e');
     }
@@ -468,7 +468,7 @@ class _AuthGateState extends State<AuthGate> {
       _restoring = true;
     });
     try {
-      await stopBackgroundDelivery(client);
+      await stopBackgroundDelivery(client, account: id);
     } catch (e) {
       debugPrint('stop background delivery: $e');
     }

@@ -635,7 +635,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _startNotifications() async {
     final create = widget.notifications;
     if (create == null) return;
-    unawaited(resumeDelivery(widget.client).catchError((Object e) => debugPrint('background delivery: $e')));
+    unawaited(resumeDelivery().catchError((Object e) => debugPrint('background delivery: $e')));
     final notifier = await create(
       onOpen: _openTarget,
       onMarkRead: (t) => _try(() => widget.client.markRead(roomId: t.room)),

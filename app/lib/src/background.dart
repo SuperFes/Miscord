@@ -64,23 +64,34 @@ const _checkTask = 'miscord-check';
 
 /// We only use UnifiedPush on Android, so we talk to its Android plugin
 /// directly; the umbrella package would pull Linux plugins into desktop
-/// builds (window_manager, webcrypto). One registration, the default one.
+/// builds (window_manager, webcrypto). A registration per account signed
+/// in, each with its own endpoint and pusher: the first's is the default
+/// one, as before there could be more.
 UnifiedPushPlatform get _push => UnifiedPushPlatform.instance;
-const _instance = 'default';
+
+/// [account]'s UnifiedPush registration.
+String _instanceOf(String account) => account == Accounts.first ? 'default' : account;
+
+/// The account a UnifiedPush registration is for.
+String _accountOf(String instance) => instance == 'default' ? Accounts.first : instance;
 
 /// Installed UnifiedPush distributors, as Android package names.
 Future<List<String>> pushDistributors() async => backgroundDeliverySupported ? _push.getDistributors(const []) : [];
 
 /// The distributor UnifiedPush uses, if one is chosen.
 Future<String?> pushDistributor() async => backgroundDeliverySupported ? _push.getDistributor() : null;
-const _endpointKey = 'unifiedpush_endpoint';
+
+/// Where the homeserver pushes [account]'s notifications.
+String _endpointKey(String account) =>
+    account == Accounts.first ? 'unifiedpush_endpoint' : 'unifiedpush_endpoint.$account';
 
 /// Used when a push server doesn't run its own Matrix gateway.
 const defaultMatrixGateway = 'https://matrix.gateway.unifiedpush.org/_matrix/push/v1/notify';
 
-/// Starts using [delivery]: schedules or cancels the periodic check, and
-/// registers with or leaves the UnifiedPush distributor.
-Future<void> applyDelivery(Delivery delivery, rust.MiscordClient client, {String? distributor}) async {
+/// Starts using [delivery], for every account signed in: schedules or
+/// cancels the periodic check, and registers each with or leaves the
+/// UnifiedPush distributor.
+Future<void> applyDelivery(Delivery delivery, {String? distributor}) async {
   final prefs = await SharedPreferences.getInstance();
   await prefs.setString(Delivery.preferenceKey, delivery.name);
   if (!backgroundDeliverySupported) return;
@@ -97,33 +108,40 @@ Future<void> applyDelivery(Delivery delivery, rust.MiscordClient client, {String
     await Workmanager().cancelByUniqueName(_checkTask);
   }
 
+  final accounts = await Accounts.all();
   if (delivery == Delivery.unifiedPush) {
     if (distributor != null) await _push.saveDistributor(distributor);
-    // The endpoint arrives in [_onNewEndpoint], which sets the pusher.
-    await _push.register(_instance, const [], null, null);
+    // Each endpoint arrives in [_onNewEndpoint], which sets its pusher.
+    for (final account in accounts) {
+      await _push.register(_instanceOf(account), const [], null, null);
+    }
   } else {
-    await _leaveUnifiedPush(client);
+    for (final account in accounts) {
+      final client = await SessionStore(account).restore().catchError((Object _) => null);
+      if (client != null) await _leaveUnifiedPush(account, client);
+    }
   }
 }
 
-/// Stops all background delivery, before logging out.
-Future<void> stopBackgroundDelivery(rust.MiscordClient client) async {
+/// Stops [account]'s background delivery, before signing it out; the
+/// periodic check stops too when it's the last signed in.
+Future<void> stopBackgroundDelivery(rust.MiscordClient client, {String account = Accounts.first}) async {
   if (!backgroundDeliverySupported) return;
-  await Workmanager().cancelByUniqueName(_checkTask);
-  await _leaveUnifiedPush(client);
+  if ((await Accounts.all()).every((a) => a == account)) await Workmanager().cancelByUniqueName(_checkTask);
+  await _leaveUnifiedPush(account, client);
 }
 
-Future<void> _leaveUnifiedPush(rust.MiscordClient client) async {
+Future<void> _leaveUnifiedPush(String account, rust.MiscordClient client) async {
   final prefs = await SharedPreferences.getInstance();
-  final endpoint = prefs.getString(_endpointKey);
+  final endpoint = prefs.getString(_endpointKey(account));
   if (endpoint == null) return;
   try {
     await client.removePusher(pushkey: endpoint);
   } catch (e) {
     debugPrint('remove pusher: $e');
   }
-  await _push.unregister(_instance);
-  await prefs.remove(_endpointKey);
+  await _push.unregister(_instanceOf(account));
+  await prefs.remove(_endpointKey(account));
 }
 
 /// Sets up delivery on every start, including when a push wakes the app
@@ -132,31 +150,34 @@ Future<void> initBackgroundDelivery() async {
   if (!backgroundDeliverySupported) return;
   await Workmanager().initialize(checkInBackground);
   await _push.initializeCallback(
-    onNewEndpoint: (endpoint, _) => _onNewEndpoint(endpoint.url),
-    onMessage: (_, _) => notifyFromBackground(),
-    onUnregistered: (_) => SharedPreferences.getInstance().then((p) => p.remove(_endpointKey)),
+    onNewEndpoint: (endpoint, instance) => _onNewEndpoint(endpoint.url, _accountOf(instance)),
+    onMessage: (_, instance) => notifyFromBackground(only: _accountOf(instance)),
+    onUnregistered: (instance) =>
+        SharedPreferences.getInstance().then((p) => p.remove(_endpointKey(_accountOf(instance)))),
   );
 }
 
 /// Re-applies the saved choice when the app opens: schedules the default
 /// periodic check on first run, and repeats the UnifiedPush registration
 /// the plugin asks for on every start.
-Future<void> resumeDelivery(rust.MiscordClient client) async {
+Future<void> resumeDelivery() async {
   if (!backgroundDeliverySupported) return;
   final delivery = await Delivery.load();
   if (delivery == Delivery.unifiedPush && await _push.getDistributor() == null) {
     // The distributor was uninstalled; fall back to checking.
-    await applyDelivery(Delivery.fallback, client);
+    await applyDelivery(Delivery.fallback);
     return;
   }
-  await applyDelivery(delivery, client);
+  await applyDelivery(delivery);
 }
 
-/// A new or changed endpoint: tell the homeserver where to push.
-Future<void> _onNewEndpoint(String endpoint) async {
+/// A new or changed endpoint: tell [account]'s homeserver where to push.
+Future<void> _onNewEndpoint(String endpoint, String account) async {
   final prefs = await SharedPreferences.getInstance();
-  final old = prefs.getString(_endpointKey);
-  final client = await SessionStore().restore();
+  final key = _endpointKey(account);
+  final old = prefs.getString(key);
+  final store = SessionStore(account);
+  final client = await store.restore();
   if (client == null) return;
   try {
     if (old != null && old != endpoint) await client.removePusher(pushkey: old);
@@ -165,11 +186,11 @@ Future<void> _onNewEndpoint(String endpoint) async {
       gatewayUrl: await matrixGatewayFor(endpoint),
       deviceName: 'Miscord on Android',
     );
-    await prefs.setString(_endpointKey, endpoint);
+    await prefs.setString(key, endpoint);
   } catch (e) {
     debugPrint('set pusher: $e');
   } finally {
-    await SessionStore().save(client);
+    await store.save(client);
   }
 }
 
@@ -212,12 +233,30 @@ void checkInBackground() {
   });
 }
 
-/// Catches up once and shows what should notify. If the app is open in
-/// this process its sync already did, and this shows nothing.
-Future<void> notifyFromBackground() async {
+/// Catches up once, for every account signed in or [only] the one a push
+/// was for, and shows what should notify. If the app is open in this
+/// process its sync already did, and this shows nothing.
+Future<void> notifyFromBackground({String? only}) async {
   try {
     await _ensureRust();
-    final store = SessionStore();
+    final accounts = await Accounts.all();
+    if (accounts.isEmpty) return;
+    // Which account each is for, with more than one signed in.
+    final labels = <String, String?>{
+      for (final account in accounts) account: accounts.length < 2 ? null : (await Accounts.info(account))?.userId,
+    };
+    await Future.wait([
+      for (final account in accounts)
+        if (only == null || only == account) _check(account, labels[account]),
+    ]);
+  } catch (e) {
+    debugPrint('background check: $e');
+  }
+}
+
+Future<void> _check(String account, String? label) async {
+  try {
+    final store = SessionStore(account);
     final client = await store.restore();
     if (client == null) return;
     final rust.BackgroundFound found;
@@ -240,10 +279,10 @@ Future<void> notifyFromBackground() async {
     if (found.notifications.isEmpty && found.rings.isEmpty) return;
     final notifier = await SystemNotifier.create(onOpen: (_) {}, askPermission: false);
     for (final call in found.rings) {
-      await notifier?.ring(call, callers[call.caller] ?? call.caller);
+      await notifier?.ring(call, callers[call.caller] ?? call.caller, account: account, label: label);
     }
     for (final n in found.notifications) {
-      await notifier?.show(n, (channel: null, server: null));
+      await notifier?.showFor(n, (channel: null, server: null), account: account, label: label);
     }
     if (found.rings.isEmpty || notifier == null) return;
     // Taken down as soon as the caller hangs up, or we answer or decline
@@ -252,7 +291,7 @@ Future<void> notifyFromBackground() async {
     try {
       await client
           .followRings()
-          .forEach((room) => notifier.stopRinging(room))
+          .forEach((room) => notifier.stopRingingFor(room, account))
           .timeout(_followRingsAtMost, onTimeout: () {});
     } finally {
       await store.save(client);

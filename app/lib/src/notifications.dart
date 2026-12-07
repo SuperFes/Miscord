@@ -463,7 +463,8 @@ Future<void> _answerInBackground(NotificationResponse response) async {
       await RustLib.init();
       await useDirs();
     }
-    final store = SessionStore();
+    // The account the notification was for.
+    final store = SessionStore(payloadAccount(response.payload));
     final client = await store.restore();
     if (client == null) return;
     try {

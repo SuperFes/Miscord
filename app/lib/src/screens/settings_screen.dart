@@ -342,7 +342,7 @@ class _NotificationSettingsState extends State<NotificationSettings> {
       _applying = true;
     });
     try {
-      await applyDelivery(delivery, widget.client, distributor: delivery == Delivery.unifiedPush ? _distributor : null);
+      await applyDelivery(delivery, distributor: delivery == Delivery.unifiedPush ? _distributor : null);
     } catch (e) {
       if (mounted) {
         setState(() => _delivery = previous);
