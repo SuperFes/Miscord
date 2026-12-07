@@ -8,6 +8,7 @@ import '../clock.dart';
 import 'message_tile.dart' show formatStamp;
 
 import '../emoji.dart';
+import '../favourite_gifs.dart';
 import '../gifs.dart';
 import '../incoming.dart' show stagedShares, takeStagedShare;
 import '../rust/api/timeline_types.dart';
@@ -926,6 +927,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
                 ),
                 _Tab.gifs => GifPicker(
                   search: gifs!,
+                  favourites: FavouriteGifsScope.read(context),
                   size: size,
                   autofocus: false,
                   onPick: (found) {
@@ -1234,6 +1236,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
                   slot(
                     GifPickerAnchor(
                       search: search,
+                      favourites: FavouriteGifsScope.read(context),
                       onPick: (found) => _c.timeline
                           .sendGif(gif: found.gif)
                           .then((_) => _c.onSent?.call())

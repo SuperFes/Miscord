@@ -85,6 +85,7 @@ import '../saved.dart';
 import '../widgets/saved_view.dart';
 import '../widgets/forward_dialog.dart';
 import '../widgets/call_link_dialog.dart';
+import '../favourite_gifs.dart';
 
 /// Width below which the layout switches to the mobile two-screen flow.
 const _mobileBreakpoint = 640.0;
@@ -257,6 +258,7 @@ class _HomeScreenState extends State<HomeScreen> {
   late final ProfileStore _profiles = ProfileStore(widget.client);
   late final RecentEmojiStore _recentEmoji = RecentEmojiStore.client(widget.client);
   late final SavedMessages _saved = SavedMessages.of(widget.client, onRemind: _remind);
+  late final FavouriteGifs _favouriteGifs = FavouriteGifs.of(widget.client);
   late final Voice _voice = Voice(
     RustVoiceBackend(widget.client),
     ownId: widget.client.userId() ?? '',
@@ -1049,6 +1051,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _profiles.dispose();
     _recentEmoji.dispose();
     _saved.dispose();
+    _favouriteGifs.dispose();
     _voice.dispose();
     HardwareKeyboard.instance.removeHandler(_shortcut);
     super.dispose();
@@ -1968,9 +1971,12 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) => SavedScope(
     saved: _saved,
-    child: ForwardScope(
-      forward: _forward,
-      child: Builder(builder: _build),
+    child: FavouriteGifsScope(
+      favourites: _favouriteGifs,
+      child: ForwardScope(
+        forward: _forward,
+        child: Builder(builder: _build),
+      ),
     ),
   );
 

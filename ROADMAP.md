@@ -412,8 +412,10 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
       it all off, and GIFs then show as links. The key comes from the build
       (`--dart-define=KLIPY_KEY`, the `KLIPY_KEY` secret in releases);
       without one there's no GIF button
-  - [ ] Favourites, as Discord's star on a GIF, kept in account data (only
-        the links, if the provider's terms allow even that). Low priority
+  - [x] Favourites, as Discord's star on a GIF, kept in account data (only
+        the links and size, as a message carrying it has): a star on a
+        result (long press on a phone), on a GIF message's menu, and a
+        Favourites tile first in the picker
   - [x] Other providers behind the same `GifSearch`, in case KLIPY goes the
         way of Tenor: GIPHY (stickers too; "Powered By GIPHY", rating
         pg-13, offsets for pages) and Gifbox (gifbox.me, Stoat's, through

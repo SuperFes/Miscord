@@ -22,6 +22,7 @@ import '../widgets/emoji_picker.dart';
 import '../widgets/roles.dart';
 import '../widgets/server_tags.dart';
 import '../links.dart';
+import '../favourite_gifs.dart';
 import 'attachments.dart';
 import 'emotes.dart';
 import 'swipe_to_reply.dart';
@@ -438,6 +439,12 @@ class _MessageTileState extends State<MessageTile> {
       EntryContent_Text(:final body) => body,
       _ => null,
     };
+    // The sheet is outside the home screen's scope.
+    final favourites = FavouriteGifsScope.read(context);
+    final gif = switch (e.content) {
+      EntryContent_Gif(field0: final gif) => gif,
+      _ => null,
+    };
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: context.colors.sidebar,
@@ -572,6 +579,16 @@ class _MessageTileState extends State<MessageTile> {
                     onTap: () => run(() => a.saved!.onRemind(id)),
                   ),
                 ],
+                if ((favourites, gif) case (final favourites?, final gif?))
+                  ListTile(
+                    leading: Icon(favourites.contains(gif) ? Icons.star_rounded : Icons.star_outline_rounded),
+                    title: Text(
+                      favourites.contains(gif)
+                          ? 'Remove from favourite ${gif.sticker ? 'stickers' : 'GIFs'}'
+                          : 'Add to favourite ${gif.sticker ? 'stickers' : 'GIFs'}',
+                    ),
+                    onTap: () => run(() => favourites.toggle(gif).catchError((Object _) {})),
+                  ),
                 if (a.canRemovePreviews(e))
                   ListTile(
                     leading: const Icon(Icons.link_off_rounded),

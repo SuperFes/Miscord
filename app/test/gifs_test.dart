@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/favourite_gifs.dart';
 import 'package:miscord/src/gifs.dart';
 import 'package:miscord/src/rust/api/timeline.dart';
 import 'package:miscord/src/rust/api/timeline_types.dart';
@@ -400,5 +402,79 @@ void main() {
     await tester.pump();
     expect(find.byType(ExternalGifView), findsNothing);
     expect(find.textContaining('static.klipy.com/ii/hello/md.gif', findRichText: true), findsOneWidget);
+  });
+
+  group('favourite GIFs', () {
+    const wave = ExternalGif(
+      url: 'https://static.klipy.com/ii/wave/md.gif',
+      link: 'https://klipy.com/gifs/wave',
+      width: 249,
+      height: 140,
+      title: 'Wave',
+      sticker: false,
+    );
+
+    test('kept in account data, newest first, and come back from it', () async {
+      final changes = StreamController<String>();
+      final written = <String>[];
+      final favourites = FavouriteGifs(changes: changes.stream, write: (json) async => written.add(json));
+      addTearDown(favourites.dispose);
+      await favourites.toggle(wave);
+      expect(favourites.contains(wave), isTrue);
+      final saved = jsonDecode(written.single) as Map;
+      expect((saved['gifs'] as List).single, containsPair('link', 'https://klipy.com/gifs/wave'));
+
+      // Another device's list replaces ours; one that isn't a GIF's file is skipped.
+      changes.add(
+        jsonEncode({
+          'gifs': [
+            {'url': 'https://evil.example/x.exe', 'link': 'x', 'width': 1, 'height': 1},
+            {
+              'url': 'https://static.klipy.com/ii/hi/md.gif',
+              'link': 'https://klipy.com/gifs/hi',
+              'width': 2,
+              'height': 3,
+            },
+          ],
+        }),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect([for (final g in favourites.gifs) g.link], ['https://klipy.com/gifs/hi']);
+
+      await favourites.toggle(favourites.gifs.single);
+      expect(favourites.gifs, isEmpty);
+    });
+
+    testWidgets('starred from the results, they get a tile of their own first', (tester) async {
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final favourites = FavouriteGifs(changes: const Stream.empty(), write: (_) async {});
+      addTearDown(favourites.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.dark),
+          home: Scaffold(
+            body: GifPicker(search: _Search(), favourites: favourites, onPick: (_) {}),
+          ),
+        ),
+      );
+      await _settle(tester);
+      expect(find.byKey(const ValueKey('favourites')), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('trending')));
+      await _settle(tester);
+      // Long-pressing a result stars it, as on a phone.
+      await tester.longPress(find.byKey(const ValueKey('gif:gifs-trending-1-0')));
+      await tester.pump();
+      expect(favourites.gifs, hasLength(1));
+      expect(find.byTooltip('Remove from favourites'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Back'));
+      await _settle(tester);
+      await tester.tap(find.byKey(const ValueKey('favourites')));
+      await _settle(tester);
+      expect(find.byKey(ValueKey('gif:favourite:${favourites.gifs.single.url}')), findsOneWidget);
+    });
   });
 }

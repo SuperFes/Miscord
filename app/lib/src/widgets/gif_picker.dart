@@ -5,13 +5,24 @@ import 'package:material_ui/material_ui.dart';
 
 import '../gifs.dart';
 import '../theme.dart';
+import '../favourite_gifs.dart';
+import '../rust/api/timeline_types.dart' show ExternalGif;
 
 /// Wraps [builder]'s button in a popup GIF and sticker search, as Discord's
 /// GIF button; picking one sends it and closes the popup.
 class GifPickerAnchor extends StatelessWidget {
-  const GifPickerAnchor({super.key, required this.search, required this.onPick, required this.builder});
+  const GifPickerAnchor({
+    super.key,
+    required this.search,
+    required this.onPick,
+    required this.builder,
+    this.favourites,
+  });
 
   final GifSearch search;
+
+  /// Starred GIFs: shown first, and starred from the results.
+  final FavouriteGifs? favourites;
   final ValueChanged<FoundGif> onPick;
   final Widget Function(BuildContext context, VoidCallback toggle, bool open) builder;
 
@@ -24,6 +35,7 @@ class GifPickerAnchor extends StatelessWidget {
         Builder(
           builder: (context) => GifPicker(
             search: search,
+            favourites: favourites,
             onPick: (gif) {
               MenuController.maybeOf(context)?.close();
               onPick(gif);
@@ -38,9 +50,19 @@ class GifPickerAnchor extends StatelessWidget {
 }
 
 class GifPicker extends StatefulWidget {
-  const GifPicker({super.key, required this.search, required this.onPick, this.size, this.autofocus = true});
+  const GifPicker({
+    super.key,
+    required this.search,
+    required this.onPick,
+    this.size,
+    this.autofocus = true,
+    this.favourites,
+  });
 
   final GifSearch search;
+
+  /// Starred GIFs: a tile of their own first, and a star on every result.
+  final FavouriteGifs? favourites;
   final ValueChanged<FoundGif> onPick;
 
   /// Its size: a popup's by default; a phone's panel gives its own.
@@ -67,6 +89,10 @@ class _Trending extends _View {
   const _Trending();
 }
 
+class _Favourites extends _View {
+  const _Favourites();
+}
+
 class _Search extends _View {
   const _Search(this.query);
 
@@ -91,12 +117,27 @@ class _GifPickerState extends State<GifPicker> {
   int _generation = 0;
 
   @override
+  void initState() {
+    super.initState();
+    widget.favourites?.addListener(_favouritesChanged);
+  }
+
+  void _favouritesChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   void dispose() {
+    widget.favourites?.removeListener(_favouritesChanged);
     _typing?.cancel();
     _query.dispose();
     _scroll.dispose();
     super.dispose();
   }
+
+  /// Stars or unstars [item], on whatever star was tapped.
+  void _toggleFavourite(FoundGif item) =>
+      widget.favourites?.toggle(item.gif).catchError((Object e) => debugPrint('favourite GIF: $e'));
 
   Future<List<GifCategory>> get _categoryList =>
       _categories[_kind] ??= widget.search.categories(_kind).catchError((Object e) {
@@ -116,7 +157,7 @@ class _GifPickerState extends State<GifPicker> {
       _loading = false;
     });
     if (_scroll.hasClients) _scroll.jumpTo(0);
-    if (view is! _Browse) _load();
+    if (view is! _Browse && view is! _Favourites) _load();
   }
 
   Future<void> _load() async {
@@ -279,6 +320,15 @@ class _GifPickerState extends State<GifPicker> {
           crossAxisSpacing: 6,
           padding: const EdgeInsets.fromLTRB(10, 0, 10, 6),
           children: [
+            if (widget.favourites?.of(stickers: _kind == GifKind.stickers) case final starred? when starred.isNotEmpty)
+              _CategoryTile(
+                key: const ValueKey('favourites'),
+                label: 'Favourites',
+                icon: Icons.star_rounded,
+                preview: starred.first.url,
+                color: c.panel,
+                onTap: () => _browse(const _Favourites()),
+              ),
             _CategoryTile(
               key: const ValueKey('trending'),
               label: _kind == GifKind.gifs ? 'Trending GIFs' : 'Trending stickers',
@@ -302,7 +352,19 @@ class _GifPickerState extends State<GifPicker> {
 
   Widget _results(BuildContext context) {
     final c = context.colors;
-    if (_items.isEmpty) {
+    final items = switch (_view) {
+      _Favourites() => [
+        for (final g in widget.favourites?.of(stickers: _kind == GifKind.stickers) ?? const <ExternalGif>[])
+          foundFavourite(g),
+      ],
+      _ => _items,
+    };
+    if (_view is _Favourites && items.isEmpty) {
+      return Center(
+        child: Text('Star a GIF to keep it here', style: TextStyle(color: c.textMuted)),
+      );
+    }
+    if (items.isEmpty) {
       if (_error != null) {
         return Center(
           child: Column(
@@ -329,7 +391,7 @@ class _GifPickerState extends State<GifPicker> {
     // Each GIF goes under the shortest column so far, as Discord's do.
     final lists = List.generate(columns, (_) => <FoundGif>[]);
     final heights = List.filled(columns, 0.0);
-    for (final item in _items) {
+    for (final item in items) {
       var shortest = 0;
       for (var i = 1; i < columns; i++) {
         if (heights[i] < heights[shortest]) shortest = i;
@@ -354,7 +416,13 @@ class _GifPickerState extends State<GifPicker> {
                       for (final item in list)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 6),
-                          child: _GifTile(item: item, sticker: stickers, onTap: () => widget.onPick(item)),
+                          child: _GifTile(
+                            item: item,
+                            sticker: stickers,
+                            onTap: () => widget.onPick(item),
+                            starred: widget.favourites?.contains(item.gif),
+                            onStar: () => _toggleFavourite(item),
+                          ),
                         ),
                     ],
                   ),
@@ -431,18 +499,71 @@ class _CategoryTile extends StatelessWidget {
   }
 }
 
-class _GifTile extends StatelessWidget {
-  const _GifTile({required this.item, required this.sticker, required this.onTap});
+class _GifTile extends StatefulWidget {
+  const _GifTile({required this.item, required this.sticker, required this.onTap, this.starred, this.onStar});
 
   final FoundGif item;
   final bool sticker;
   final VoidCallback onTap;
 
+  /// Whether it's a favourite; no star without favourites.
+  final bool? starred;
+  final VoidCallback? onStar;
+
+  @override
+  State<_GifTile> createState() => _GifTileState();
+}
+
+/// A result, with a star in its corner while hovered or starred, as on
+/// Discord; long-pressing one stars it on a phone.
+class _GifTileState extends State<_GifTile> {
+  bool _hover = false;
+
   @override
   Widget build(BuildContext context) {
+    final starred = widget.starred;
+    final star = widget.onStar;
+    final tile = _tile(context);
+    if (starred == null || star == null) return tile;
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: GestureDetector(
+        onLongPress: star,
+        child: Stack(
+          children: [
+            tile,
+            if (_hover || starred)
+              Positioned(
+                top: 2,
+                right: 2,
+                child: IconButton(
+                  tooltip: starred ? 'Remove from favourites' : 'Add to favourites',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: star,
+                  style: IconButton.styleFrom(backgroundColor: Colors.black.withValues(alpha: 0.45)),
+                  icon: Icon(
+                    starred ? Icons.star_rounded : Icons.star_outline_rounded,
+                    color: starred ? const Color(0xFFF0B232) : Colors.white,
+                    size: 18,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _tile(BuildContext context) {
     final c = context.colors;
+    final item = widget.item;
+    final sticker = widget.sticker;
+    final onTap = widget.onTap;
     return Tooltip(
       message: item.title,
+      // A long press stars it instead.
+      triggerMode: widget.onStar != null ? TooltipTriggerMode.manual : null,
       waitDuration: const Duration(milliseconds: 600),
       child: ShapeClip(
         key: ValueKey('gif:${item.slug}'),
