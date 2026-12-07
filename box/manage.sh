@@ -1,7 +1,7 @@
 #!/bin/sh
 # MAS's admin commands, inside the running box. For example:
 #
-#   ./manage.sh register-user alice --admin     # asks for a password
+#   ./manage.sh register-user alice --admin     # pick "Set a password" in its menu, or add -p
 #   ./manage.sh issue-user-registration-token   # a one-use invite to register
 #   ./manage.sh issue-user-registration-token --usage-limit 20 --expires-in 604800
 #   ./manage.sh set-password alice              # asks for the new password
