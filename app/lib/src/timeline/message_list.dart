@@ -190,8 +190,28 @@ class _MessageListState extends State<MessageList> {
     if (_pendingReveal != null) _restore = null;
     _scroll.addListener(_onScroll);
     _c.addListener(_onChange);
+    _lifecycle = AppLifecycleListener(
+      // Back in front: what came in meanwhile is read once it's seen.
+      onResume: () {
+        if (_readWaiting && _atBottom) _scheduleRead();
+      },
+      onInactive: () => _readTimer?.cancel(),
+    );
     _onChange();
   }
+
+  late final AppLifecycleListener _lifecycle;
+
+  /// A read held back while Miscord wasn't in front.
+  bool _readWaiting = false;
+
+  /// Whether what's on screen is being seen: the window in front and
+  /// focused, the app on a phone's screen. Without a lifecycle yet (as in
+  /// tests), it is.
+  static bool get _seen => switch (WidgetsBinding.instance.lifecycleState) {
+    null || AppLifecycleState.resumed => true,
+    _ => false,
+  };
 
   @override
   void didUpdateWidget(MessageList old) {
@@ -210,6 +230,7 @@ class _MessageListState extends State<MessageList> {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _readTimer?.cancel();
     _superTimer?.cancel();
     _flashTimer?.cancel();
@@ -312,12 +333,23 @@ class _MessageListState extends State<MessageList> {
       return;
     }
     _readTimer?.cancel();
+    // Nobody's looking (minimised, behind another window, in the tray, a
+    // phone's app in the background): it waits, or messages would read
+    // themselves and other devices would take their notifications down.
+    if (!_seen) {
+      _readWaiting = true;
+      return;
+    }
+    _readWaiting = false;
     // Receipts are best effort: one that doesn't go out is sent with the
     // next read, and isn't worth an error.
-    _readTimer = Timer(
-      const Duration(milliseconds: 800),
-      () => _c.markRead().catchError((Object e) => debugPrint('read receipt: $e')),
-    );
+    _readTimer = Timer(const Duration(milliseconds: 800), () {
+      if (!_seen) {
+        _readWaiting = true;
+        return;
+      }
+      _c.markRead().catchError((Object e) => debugPrint('read receipt: $e'));
+    });
   }
 
   Future<void> _guard(Future<Object?> Function() f) async {

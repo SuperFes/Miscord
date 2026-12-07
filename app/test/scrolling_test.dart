@@ -65,8 +65,10 @@ class _Timeline implements RoomTimeline {
     return from == 0;
   }
 
+  int reads = 0;
+
   @override
-  Future<void> markRead() async {}
+  Future<void> markRead() async => reads++;
 
   @override
   Stream<List<String>> watchTyping() => const Stream.empty();
@@ -147,8 +149,8 @@ void main() {
 
   late TimelineController controller;
 
-  Future<void> show(WidgetTester tester, {String memory = '!room/normal'}) async {
-    controller = TimelineController(_Timeline());
+  Future<void> show(WidgetTester tester, {String memory = '!room/normal', _Timeline? timeline}) async {
+    controller = TimelineController(timeline ?? _Timeline());
     await tester.pumpWidget(
       MaterialApp(
         theme: buildTheme(Brightness.dark),
@@ -168,6 +170,25 @@ void main() {
   }
 
   setUp(readingPositions.clear);
+
+  testWidgets('nothing is read while Miscord isn\'t in front; it is once it\'s back', (tester) async {
+    final timeline = _Timeline();
+    await show(tester, timeline: timeline);
+    await tester.pump(const Duration(seconds: 1));
+    final before = timeline.reads;
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    timeline._diffs.add([TimelineDiff.pushBack(value: _message(_total))]);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    expect(timeline.reads, before, reason: 'in the tray or behind another window, nobody saw it');
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump(const Duration(seconds: 1));
+    expect(timeline.reads, before + 1);
+  });
 
   testWidgets('scrolling back offers a jump to the present', (tester) async {
     await show(tester);
