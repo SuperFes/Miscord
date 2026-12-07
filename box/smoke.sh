@@ -21,6 +21,18 @@ if [ "$TLS" = internal ]; then
     TLS_OPTS="--cacert data/caddy-root.crt --connect-to ::127.0.0.1:"
 fi
 CURL="curl -fsS --max-time 20 $TLS_OPTS"
+# From behind the same router, the domain often leads to the router's own
+# address, and many routers don't loop back to the box (no hairpin NAT):
+# then every name goes to this machine's Caddy, still checked under its name.
+if [ -z "$TLS_OPTS" ] && ! curl -fsS --max-time 8 -o /dev/null "https://$D$PORT/.well-known/matrix/client" 2>/dev/null; then
+    echo "Can't reach https://$D$PORT from this machine, so checking through its own Caddy instead."
+    echo "That leaves out DNS and the router: from another network, a phone on mobile data say,"
+    echo "https://$D$PORT/.well-known/matrix/client should answer too."
+    echo
+    CURL="$CURL --connect-to ::127.0.0.1:"
+    TLS_OPTS="--connect-to ::127.0.0.1:"
+    LOCAL=true
+fi
 
 failed=0
 pass() { printf '  ok    %s\n' "$1"; }
@@ -80,6 +92,8 @@ if [ "${TURN:-false}" = true ]; then
     # which Caddy passes to LiveKit's TURN server: a binding success back.
     if [ "$TLS" = internal ]; then
         TURN_TLS="-connect 127.0.0.1:$HTTPS_PORT -CAfile data/caddy-root.crt"
+    elif [ "${LOCAL:-false}" = true ]; then
+        TURN_TLS="-connect 127.0.0.1:$HTTPS_PORT"
     else
         TURN_TLS="-connect turn.$D:$HTTPS_PORT"
     fi
