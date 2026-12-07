@@ -6336,3 +6336,53 @@ async fn sliding_sync_marks_channels_unread_after_a_background_check_and_reopeni
 async fn plain_sync_marks_channels_unread_after_a_background_check_and_reopening() {
     new_messages_mark_channels_unread(false, false, Away::CheckedThenReopened).await;
 }
+
+/// Two accounts signed in at once in one process, as the app keeps them:
+/// each has its own store and cache folder, sees only its own rooms, and
+/// is told only of its own messages.
+#[tokio::test(flavor = "multi_thread")]
+async fn two_accounts_keep_apart() {
+    let hs = homeserver_or_skip!();
+    let me = register(&hs, "me").await;
+    let work = register(&hs, "work").await;
+    let friend = register(&hs, "friend").await;
+    let mine = create_room(&friend, "mine only", false, &[me.user_id().unwrap().to_owned()]).await;
+    me.join_room_by_id(&mine).await.unwrap();
+    let theirs = create_room(&friend, "work only", false, &[work.user_id().unwrap().to_owned()]).await;
+    work.join_room_by_id(&theirs).await.unwrap();
+
+    // Caches under one base, as the app has them.
+    let base = scratch_dir();
+    let caches = base.join("cache");
+    miscord_core::session::set_cache_dir(caches.clone());
+    let (me_dir, work_dir) = (base.join("matrix"), base.join("matrix-b2"));
+    let me_session = start(&hs, &localpart(&me), &me_dir, true).await;
+    let work_session = start(&hs, &localpart(&work), &work_dir, true).await;
+
+    let has = |list: &ServerList, room: &OwnedRoomId| list.orphans.iter().any(|r| r.room_id == room.as_str());
+    wait_for(&me_session, "my room", |list| has(list, &mine)).await;
+    wait_for(&work_session, "the work room", |list| has(list, &theirs)).await;
+    assert!(!has(&me_session.servers().borrow(), &theirs), "the work room reached my account");
+    assert!(!has(&work_session.servers().borrow(), &mine), "my room reached the work account");
+
+    let mut me_told = me_session.notifications();
+    let mut work_told = work_session.notifications();
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    friend.get_room(&theirs).unwrap().send(RoomMessageEventContent::text_plain("for work")).await.unwrap();
+    let n = tokio::time::timeout(WAIT, work_told.recv()).await.expect("no notification").unwrap();
+    assert_eq!(n.room_id, theirs.as_str());
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    assert!(me_told.try_recv().is_err(), "the work message notified my account");
+
+    // Each store's caches in a folder of its own.
+    for dir in [caches.join("matrix"), caches.join("matrix-b2")] {
+        let names: Vec<_> = std::fs::read_dir(&dir)
+            .unwrap_or_else(|e| panic!("{}: {e}", dir.display()))
+            .map(|e| e.unwrap().file_name().into_string().unwrap())
+            .collect();
+        assert!(names.iter().any(|n| n.starts_with("matrix-sdk-event-cache")), "{}: {names:?}", dir.display());
+    }
+    assert!(!me_dir.join("store").read_dir().unwrap().any(|e| {
+        e.unwrap().file_name().to_string_lossy().starts_with("matrix-sdk-event-cache")
+    }));
+}

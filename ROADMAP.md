@@ -1008,8 +1008,9 @@ Element Call's in the same rooms, encryption included.
         and its pusher switched off where the homeserver has MSC3881
   - [x] Sign out of every inactive session in one go
 - [x] Message shields: unverified device, decryption failures explained
-- [ ] Multiple accounts, one on screen at a time as on Discord, the others
-      still syncing and notifying. Nothing of one may reach another
+- [~] Multiple accounts, one on screen at a time as on Discord, the others
+      still syncing and notifying. Nothing of one may reach another. Built;
+      not yet tried on a phone
   - [x] Each account its own store, search index, cache folder and keychain
         entries, in a list of accounts; the first keeps the folder and
         entries it has, so nothing moves on updating
@@ -1043,8 +1044,10 @@ Element Call's in the same rooms, encryption included.
         takes down its own; the periodic check stops with the last
   - [x] One call at a time across accounts: only the open one's screen is up,
         and its call goes with it, so switching asks first
-  - [ ] Tested against the test homeserver: two accounts, neither seeing the
-        other's rooms, settings or notifications
+  - [x] Tested against the test homeserver: two accounts in one process,
+        neither seeing the other's rooms or notifications, each store's
+        caches in its own folder; settings, the switcher and the alerts'
+        routing in the app's tests
 - [x] Settings screen: profile, emoji, sessions, account, notifications and
       privacy
 
