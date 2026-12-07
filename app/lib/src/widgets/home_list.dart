@@ -17,6 +17,7 @@ class HomeList extends StatelessWidget {
   const HomeList({
     super.key,
     required this.list,
+    this.me,
     required this.selected,
     required this.onOpen,
     required this.onInvite,
@@ -37,6 +38,9 @@ class HomeList extends StatelessWidget {
   });
 
   final ServerList list;
+
+  /// Our user ID, to tell the note to self.
+  final String? me;
   final bool mentionsSelected;
   final int unreadMentions;
 
@@ -138,6 +142,7 @@ class HomeList extends StatelessWidget {
               for (final dm in list.directMessages)
                 DirectMessageRow(
                   room: dm,
+                  me: me,
                   selected: dm.roomId == selected,
                   onTap: () => onOpen(dm),
                   onMenu: (position) => _menu(context, position, dm, 'conversation'),
@@ -306,12 +311,18 @@ int dmBadgeCount(RoomSummary dm) {
 /// A group DM: more than the two of you.
 bool isGroupDm(RoomSummary dm) => dm.memberCount > BigInt.two;
 
+/// The note to self: a DM whose only person is us.
+bool isNoteToSelf(RoomSummary dm, String? me) => me != null && dm.dmPartner == me;
+
 /// The avatar for a DM: the person's picture, or a group icon.
 class DmAvatar extends StatelessWidget {
-  const DmAvatar({super.key, required this.room, this.size = 32});
+  const DmAvatar({super.key, required this.room, this.size = 32, this.me});
 
   final RoomSummary room;
   final double size;
+
+  /// Our user ID: the note to self shows our picture, without a presence dot.
+  final String? me;
 
   @override
   Widget build(BuildContext context) {
@@ -323,6 +334,9 @@ class DmAvatar extends StatelessWidget {
         child: Icon(Icons.group_rounded, color: Colors.white, size: size * 0.6),
       );
     }
+    if (isNoteToSelf(room, me)) {
+      return Avatar(userId: me!, name: room.name ?? me!, mxc: room.avatarUrl, size: size);
+    }
     if (room.dmPartner case final partner? when !isGroupDm(room)) {
       return PresenceAvatar(userId: partner, name: room.name ?? partner, mxc: room.avatarUrl, size: size);
     }
@@ -332,11 +346,11 @@ class DmAvatar extends StatelessWidget {
 
 /// The second line of a DM row: the newest message, "You: …" for ours and
 /// "Name: …" in a group.
-String dmPreview(RoomSummary dm) {
+String dmPreview(RoomSummary dm, {bool selfNote = false}) {
   final last = dm.lastMessage;
   if (last == null) return isGroupDm(dm) ? '${dm.memberCount} members' : '';
-  // Emotes already start with "* Name".
-  if (last.body.startsWith('* ')) return last.body;
+  // Emotes already start with "* Name", and every note to self is ours.
+  if (last.body.startsWith('* ') || selfNote) return last.body;
   if (last.own) return 'You: ${last.body}';
   return isGroupDm(dm) ? '${last.senderName}: ${last.body}' : last.body;
 }
@@ -357,9 +371,17 @@ String dmTime(BuildContext context, DateTime time, {DateTime? now}) {
 
 /// A conversation in the DM list: avatar, name, newest message and when.
 class DirectMessageRow extends StatelessWidget {
-  const DirectMessageRow({super.key, required this.room, required this.selected, required this.onTap, this.onMenu});
+  const DirectMessageRow({
+    super.key,
+    required this.room,
+    required this.selected,
+    required this.onTap,
+    this.onMenu,
+    this.me,
+  });
 
   final RoomSummary room;
+  final String? me;
   final bool selected;
   final VoidCallback onTap;
   final ValueChanged<Offset>? onMenu;
@@ -369,7 +391,7 @@ class DirectMessageRow extends StatelessWidget {
     final c = context.colors;
     final unread = isUnread(true, room.unread, room.notify);
     final badge = dmBadgeCount(room);
-    final preview = dmPreview(room);
+    final preview = dmPreview(room, selfNote: isNoteToSelf(room, me));
     final last = room.lastMessage;
     return RowShell(
       selected: selected,
@@ -384,7 +406,7 @@ class DirectMessageRow extends StatelessWidget {
           children: [
             Opacity(
               opacity: muted ? 0.5 : 1,
-              child: DmAvatar(room: room),
+              child: DmAvatar(room: room, me: me),
             ),
             const SizedBox(width: 10),
             Expanded(

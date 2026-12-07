@@ -1439,6 +1439,12 @@ impl MiscordClient {
         Ok(on_runtime(async move { session.start_dm(&user_ids).await }).await?)
     }
 
+    /// The note to self, made the first time: a DM with nobody else in it.
+    pub async fn note_to_self(&self) -> anyhow::Result<String> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.note_to_self().await }).await?)
+    }
+
     /// People to message, from the homeserver's user directory.
     pub async fn search_users(&self, term: String) -> anyhow::Result<Vec<Profile>> {
         let session = self.session.clone();

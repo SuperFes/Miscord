@@ -195,6 +195,9 @@ Miscord device agrees.
   the homeserver's `delayed_events`, so every device sees the same list.
   A homeserver without them keeps nothing: the device holds them in
   `scheduled.json` in its data folder and sends them when due.
+- The note to self: an encrypted room named "Note to self" with only us
+  in it, listed in `m.direct` under our own user ID, so other clients show
+  it among DMs. Miscord finds it by that entry and makes it the first time.
 - Who's speaking in calls we're not in, as Discord's sidebar shows, comes
   from LiveKit. Miscord connects to the call's LiveKit room as
   `@user:server:DEVICE~listening`, with a token from the JWT service and

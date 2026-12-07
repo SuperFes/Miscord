@@ -63,6 +63,9 @@ class _Client implements MiscordClient {
   }
 
   @override
+  Future<String> noteToSelf() async => '!notes';
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
@@ -70,6 +73,7 @@ void main() {
   group('DM preview', () {
     test('ours say "You:", a group names the sender', () {
       expect(dmPreview(_dm(last: _last('hi', own: true))), 'You: hi');
+      expect(dmPreview(_dm(members: 1, last: _last('milk', own: true)), selfNote: true), 'milk');
       expect(dmPreview(_dm(last: _last('hi'))), 'hi');
       expect(dmPreview(_dm(members: 3, last: _last('hi'))), 'Mira: hi');
       expect(dmPreview(_dm(last: _last('* Mira waves'))), '* Mira waves');
@@ -171,7 +175,52 @@ void main() {
     expect(client.started, [
       ['@kai:example.org'],
     ]);
-    expect(started, (roomId: '!new', name: 'Kai', group: false));
+    expect(started, (roomId: '!new', name: 'Kai', group: false, selfNote: false));
+  });
+
+  test('the note to self is the DM whose person is us', () {
+    final notes = RoomSummary(
+      roomId: '!notes',
+      name: 'Note to self',
+      unread: _none,
+      notify: NotifyLevel.all,
+      pinned: false,
+      memberCount: BigInt.one,
+      dmPartner: '@me:example.org',
+    );
+    expect(isNoteToSelf(notes, '@me:example.org'), isTrue);
+    expect(isNoteToSelf(notes, '@kai:example.org'), isFalse);
+    expect(isNoteToSelf(notes, null), isFalse);
+  });
+
+  testWidgets('new message: the note to self is offered before searching', (tester) async {
+    final client = _Client();
+    StartedDm? started;
+    await tester.pumpWidget(
+      _app(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () async => started = await showNewMessageDialog(context, client),
+            child: const Text('go'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    expect(find.text('Note to self'), findsOneWidget);
+
+    // Searching hides it; clearing brings it back.
+    await tester.enterText(find.byType(TextField), 'ka');
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Note to self'), findsNothing);
+    await tester.enterText(find.byType(TextField), '');
+    await tester.pump();
+
+    await tester.tap(find.text('Note to self'));
+    await tester.pumpAndSettle();
+    expect(started, (roomId: '!notes', name: 'Note to self', group: false, selfNote: true));
+    expect(client.started, isEmpty);
   });
 
   testWidgets('members can be messaged from their menu, but not ourselves', (tester) async {

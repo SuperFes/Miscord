@@ -465,6 +465,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Our private note about someone, only ours to see.
   Future<String?> note({required String userId});
 
+  /// The note to self, made the first time: a DM with nobody else in it.
+  Future<String> noteToSelf();
+
   /// What DMs and group rooms notify for by default, and keywords.
   Future<NotifyDefaults> notifyDefaults();
 

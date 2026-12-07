@@ -3598,6 +3598,30 @@ impl Session {
         Ok(room.room_id().to_string())
     }
 
+    /// The note to self: a DM with nobody else in it, for notes, links and
+    /// drafts, as Slack and Armada have; made the first time. Spec fields
+    /// only: an encrypted room named "Note to self", kept in `m.direct` under
+    /// our own ID, so other clients list it among DMs too. Returns its room ID.
+    pub async fn note_to_self(&self) -> Result<String> {
+        use matrix_sdk::ruma::api::client::room::create_room::v3::{Request, RoomPreset};
+        use matrix_sdk::ruma::events::InitialStateEvent;
+        use matrix_sdk::ruma::events::room::encryption::RoomEncryptionEventContent;
+        let me = self.client.user_id().ok_or(Error::NotLoggedIn)?.to_owned();
+        if let Some(room) = self.client.joined_rooms().into_iter().find(|r| is_note_to_self(r, &me)) {
+            return Ok(room.room_id().to_string());
+        }
+        let mut request = Request::new();
+        request.name = Some("Note to self".to_owned());
+        request.is_direct = true;
+        request.preset = Some(RoomPreset::TrustedPrivateChat);
+        request.initial_state =
+            vec![InitialStateEvent::with_empty_state_key(RoomEncryptionEventContent::with_recommended_defaults()).to_raw_any()];
+        let room = self.client.create_room(request).await?;
+        self.client.account().mark_as_dm(room.room_id(), std::slice::from_ref(&me)).await?;
+        self.refresh_servers().await;
+        Ok(room.room_id().to_string())
+    }
+
     /// People to start a DM with, from the homeserver's user directory
     /// (people who share a room with us, plus public ones). A full user ID
     /// is looked up directly when the directory doesn't list it.
@@ -4624,6 +4648,13 @@ impl Session {
         forget_store(&self.data_dir)?;
         Ok(result?)
     }
+}
+
+/// Whether a room is the note to self: a DM whose only `m.direct` person
+/// is us.
+pub(crate) fn is_note_to_self(room: &matrix_sdk::Room, me: &matrix_sdk::ruma::UserId) -> bool {
+    let targets = room.direct_targets();
+    targets.len() == 1 && targets.iter().all(|t| t.as_user_id() == Some(me))
 }
 
 /// Whether a state event is our own membership, joined: a channel just

@@ -8,7 +8,7 @@ import '../theme.dart';
 import 'avatar.dart';
 
 /// A conversation the dialog opened or created.
-typedef StartedDm = ({String roomId, String name, bool group});
+typedef StartedDm = ({String roomId, String name, bool group, bool selfNote});
 
 /// Most people in a new group DM, as on Discord.
 const maxGroupDm = 10;
@@ -132,12 +132,33 @@ class _NewMessageDialogState extends State<NewMessageDialog> with UserSearch {
         roomId: roomId,
         name: _selected.map(_name).join(', '),
         group: _selected.length > 1,
+        selfNote: false,
       ));
     } catch (e) {
       if (mounted) {
         setState(() {
           _starting = false;
           _error = 'Couldn\'t start the conversation: $e';
+        });
+      }
+    }
+  }
+
+  /// Opens the note to self, making it the first time.
+  Future<void> _noteToSelf() async {
+    setState(() {
+      _starting = true;
+      _error = null;
+    });
+    try {
+      final roomId = await widget.client.noteToSelf();
+      if (!mounted) return;
+      Navigator.pop<StartedDm>(context, (roomId: roomId, name: 'Note to self', group: false, selfNote: true));
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _starting = false;
+          _error = 'Couldn\'t open your note to self: $e';
         });
       }
     }
@@ -238,7 +259,7 @@ class _NewMessageDialogState extends State<NewMessageDialog> with UserSearch {
   Widget _resultList(MiscordColors c) {
     final term = query.text.trim();
     if (term.isEmpty || (!searching && results.isEmpty)) {
-      return Padding(
+      final hint = Padding(
         padding: const EdgeInsets.symmetric(vertical: 24),
         child: Text(
           term.isEmpty
@@ -247,6 +268,15 @@ class _NewMessageDialogState extends State<NewMessageDialog> with UserSearch {
           textAlign: TextAlign.center,
           style: TextStyle(color: c.textFaint, fontSize: 13),
         ),
+      );
+      if (term.isNotEmpty || _selected.isNotEmpty) return hint;
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          NoteToSelfRow(enabled: !_starting, onTap: _noteToSelf),
+          hint,
+        ],
       );
     }
     final full = _selected.length >= maxGroupDm - 1;
@@ -266,6 +296,60 @@ class _NewMessageDialogState extends State<NewMessageDialog> with UserSearch {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// The note to self, offered before any search: a conversation with only
+/// you in it, for notes, links and drafts.
+class NoteToSelfRow extends StatelessWidget {
+  const NoteToSelfRow({super.key, required this.onTap, this.enabled = true});
+
+  final VoidCallback onTap;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: enabled ? onTap : null,
+        customBorder: context.shapes.control(),
+        hoverColor: c.hover,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle),
+                child: const Icon(Icons.edit_note_rounded, color: Colors.white, size: 20),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Note to self',
+                      style: TextStyle(color: enabled ? c.text : c.textFaint, fontWeight: FontWeight.w600),
+                    ),
+                    Text(
+                      'Notes, links and drafts only you can see',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: c.textFaint, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: c.textFaint, size: 22),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

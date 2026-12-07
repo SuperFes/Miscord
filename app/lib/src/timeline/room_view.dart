@@ -55,6 +55,7 @@ class RoomView extends StatefulWidget {
     this.membersVersion = 0,
     this.direct = false,
     this.group = false,
+    this.selfNote = false,
     this.openThread,
     this.reveal,
     this.followed,
@@ -99,6 +100,9 @@ class RoomView extends StatefulWidget {
   final bool direct;
   final bool group;
 
+  /// The note to self: a DM with only us in it, so no call or profile.
+  final bool selfNote;
+
   /// A thread (its root's ID) to open once the room is showing.
   final String? openThread;
 
@@ -126,7 +130,7 @@ class RoomView extends StatefulWidget {
 
   /// One-to-one DMs show the other person's profile instead of the member
   /// list; there's only the two of you.
-  bool get _oneToOne => direct && !group;
+  bool get _oneToOne => direct && !group && !selfNote;
 
   bool get _activity => kind == TimelineKind.serverActivity;
 
@@ -920,6 +924,8 @@ class _RoomViewState extends State<RoomView> {
                       : channelSymbol(_symbol)?.icon ??
                             (widget.voice
                                 ? Icons.volume_up_rounded
+                                : widget.selfNote
+                                ? Icons.edit_note_rounded
                                 : widget.group
                                 ? Icons.group_rounded
                                 : widget.direct
@@ -927,16 +933,19 @@ class _RoomViewState extends State<RoomView> {
                                 : null),
                   subtitle: widget._activity
                       ? 'Joins, renames and server changes, once instead of in every channel'
+                      : widget.selfNote
+                      ? 'Only you can see this: notes, links and drafts, on all your devices'
                       : widget.topic,
                   membersOpen: membersOpen,
                   profileToggle: widget._oneToOne,
-                  onToggleMembers: () => _toggleMembers(column),
+                  onToggleMembers: widget.selfNote ? null : () => _toggleMembers(column),
                   threadsOpen: threadsOpen || thread != null,
                   onToggleThreads: widget._activity ? null : _toggleThreads,
                   pinsOpen: pinsOpen,
                   onTogglePins: widget._activity ? null : _togglePins,
                   actions: [
-                    if (widget.direct || widget.group) DmCallButton(roomId: widget.roomId, name: widget.name),
+                    if ((widget.direct || widget.group) && !widget.selfNote)
+                      DmCallButton(roomId: widget.roomId, name: widget.name),
                     if (!widget._activity) SearchButton(onPressed: _openSearch, wide: column),
                     if (widget._activity && widget.onAuditLog != null && widget.serverId != null)
                       IconButton(
@@ -968,7 +977,7 @@ class _RoomViewState extends State<RoomView> {
                                   name: widget.name,
                                   canConnect: _posting.canConnect,
                                 )
-                              else if (widget.direct || widget.group)
+                              else if ((widget.direct || widget.group) && !widget.selfNote)
                                 VoiceChannelCard(roomId: widget.roomId, name: widget.name, dm: true),
                               Expanded(
                                 child: switch ((controller, _error)) {
@@ -1016,7 +1025,7 @@ class _RoomViewState extends State<RoomView> {
                                   controller: controller,
                                   roomId: widget.roomId,
                                   roomName: widget.name,
-                                  roomPrefix: widget.direct ? (widget.group ? '' : '@') : '#',
+                                  roomPrefix: widget.direct ? (widget.group || widget.selfNote ? '' : '@') : '#',
                                   onError: _toast,
                                   members: _memberById.values.toList(),
                                   channels: widget.channels,

@@ -104,6 +104,7 @@ class _OpenRoom {
     this.serverId,
     this.direct = false,
     this.group = false,
+    this.selfNote = false,
     this.thread,
     this.reveal,
     this.mentions = false,
@@ -131,6 +132,9 @@ class _OpenRoom {
   final String? serverId;
   final bool direct;
   final bool group;
+
+  /// The note to self.
+  final bool selfNote;
 
   /// A thread to open beside the channel.
   final String? thread;
@@ -816,6 +820,7 @@ class _HomeScreenState extends State<HomeScreen> {
         kind: TimelineKind.standalone,
         direct: direct,
         group: direct && isGroupDm(r),
+        selfNote: direct && isNoteToSelf(r, widget.client.userId()),
       ),
     );
   }
@@ -916,12 +921,12 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _newMessage() async {
     final started = await showNewMessageDialog(context, widget.client);
     if (started == null || !mounted) return;
-    _openDm(started.roomId, started.name, group: started.group);
+    _openDm(started.roomId, started.name, group: started.group, selfNote: started.selfNote);
   }
 
   /// Opens a DM straight after creating or finding it; it may not be in
   /// the list until the next sync.
-  void _openDm(String roomId, String name, {bool group = false}) {
+  void _openDm(String roomId, String name, {bool group = false, bool selfNote = false}) {
     for (final r in [...?_list?.directMessages, ...?_list?.closedDirectMessages]) {
       if (r.roomId == roomId) {
         _openHomeRoom(r);
@@ -929,7 +934,16 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     }
     setState(() => _serverId = null);
-    _openRoom(_OpenRoom(roomId: roomId, name: name, kind: TimelineKind.standalone, direct: true, group: group));
+    _openRoom(
+      _OpenRoom(
+        roomId: roomId,
+        name: name,
+        kind: TimelineKind.standalone,
+        direct: true,
+        group: group,
+        selfNote: selfNote,
+      ),
+    );
   }
 
   late final _dmActions = DmActions(
@@ -1179,6 +1193,7 @@ class _HomeScreenState extends State<HomeScreen> {
           serverId: open.serverId,
           direct: open.direct,
           group: open.group,
+          selfNote: open.selfNote,
           thread: thread,
           reveal: eventId == null ? null : Reveal(eventId),
         ),
@@ -2380,6 +2395,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final mentions = _room?.mentions ?? false;
     return HomeList(
       list: list,
+      me: widget.client.userId(),
       selected: mentions || (_room?.saved ?? false) ? null : _inviteId ?? _room?.roomId,
       mentionsSelected: mentions && _room?.roomId == _allMentions,
       unreadMentions: _unreadMentions,
@@ -2477,6 +2493,7 @@ class _Conversation extends StatelessWidget {
       membersVersion: membersVersion,
       direct: room.direct,
       group: room.group,
+      selfNote: room.selfNote,
       openThread: room.thread,
       reveal: room.reveal,
       followed: followed,

@@ -6738,6 +6738,24 @@ async fn strangers_invites_are_requests() {
     assert!(blocked.is_ok(), "blocked");
 }
 
+/// The note to self: made once, a DM with only us in it, listed among DMs
+/// as ours and named for other clients; asking again finds the same one.
+#[tokio::test(flavor = "multi_thread")]
+async fn notes_to_self_are_a_dm_with_ourselves() {
+    let hs = homeserver_or_skip!();
+    let me_client = register(&hs, "jotter").await;
+    let me = me_client.user_id().unwrap().to_string();
+    let session = start(&hs, &localpart(&me_client), &scratch_dir(), false).await;
+    let notes = session.note_to_self().await.unwrap();
+    wait_for(&session, "the note to self among DMs", |list| {
+        list.direct_messages.iter().any(|d| d.room_id == notes && d.dm_partner.as_deref() == Some(me.as_str()))
+    })
+    .await;
+    let dm = session.servers().borrow().direct_messages.iter().find(|d| d.room_id == notes).cloned().unwrap();
+    assert_eq!(dm.name.as_deref(), Some("Note to self"));
+    assert_eq!(session.note_to_self().await.unwrap(), notes, "the same one again");
+}
+
 /// AutoMod and the join gate, enforced by the box's bot: before agreeing
 /// to a server's rules a newcomer's messages go; after, ones that break a
 /// rule go and the rest stay. Skipped without the bot (the test homeserver
