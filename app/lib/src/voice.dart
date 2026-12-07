@@ -408,8 +408,13 @@ class RustVoiceBackend implements VoiceBackend {
 /// Voice: who's in each room's call, the call we're in, mute and deafen,
 /// everyone's volume and the sound settings. Mute, deafen and volumes are
 /// remembered between calls, as in Discord.
+/// Whether this app's in a call, whichever account's: switching accounts
+/// leaves it, so it asks first.
+final callInProgress = ValueNotifier(false);
+
 class Voice extends ChangeNotifier {
   Voice(this._backend, {required this.ownId, this.platform, this.shortcut}) {
+    addListener(_tellInProgress);
     HardwareKeyboard.instance.addHandler(_onKey);
     try {
       _callsSub = _backend.watchCalls().listen((calls) {
@@ -1067,8 +1072,11 @@ class Voice extends ChangeNotifier {
       unawaited(_backend.leave());
       platform?.ended();
     }
+    callInProgress.value = false;
     super.dispose();
   }
+
+  void _tellInProgress() => callInProgress.value = roomId != null;
 }
 
 /// Hands [Voice] down the tree.

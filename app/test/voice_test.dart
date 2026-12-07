@@ -225,6 +225,21 @@ void main() {
     });
   });
 
+  test('the app knows it\'s in a call, so switching accounts can ask first', () async {
+    final backend = _FakeBackend();
+    final voice = Voice(backend, ownId: '@me:x');
+    await pumpEventQueue();
+    expect(callInProgress.value, isFalse);
+    voice.join('!a');
+    expect(callInProgress.value, isTrue);
+    await voice.leave();
+    await pumpEventQueue();
+    expect(callInProgress.value, isFalse);
+    voice.join('!a');
+    voice.dispose();
+    expect(callInProgress.value, isFalse, reason: 'its screen gone, the call went with it');
+  });
+
   test('joining, speaking and leaving', () async {
     final backend = _FakeBackend();
     final voice = Voice(backend, ownId: '@me:x');

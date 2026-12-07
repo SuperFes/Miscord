@@ -1041,7 +1041,8 @@ Element Call's in the same rooms, encryption included.
   - [x] Background checks and UnifiedPush for each account (a registration
         and pusher each; the first's the default one it had). Signing one out
         takes down its own; the periodic check stops with the last
-  - [ ] One call at a time across accounts: joining on one leaves the other's
+  - [x] One call at a time across accounts: only the open one's screen is up,
+        and its call goes with it, so switching asks first
   - [ ] Tested against the test homeserver: two accounts, neither seeing the
         other's rooms, settings or notifications
 - [x] Settings screen: profile, emoji, sessions, account, notifications and

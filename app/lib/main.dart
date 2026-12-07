@@ -40,6 +40,7 @@ import 'src/spelling.dart';
 import 'src/call_window.dart';
 import 'src/theme.dart';
 import 'src/tray.dart';
+import 'src/voice.dart' show callInProgress;
 
 Future<void> main(List<String> args) async {
   // Before the binding starts, which looks once for windowing.
@@ -390,6 +391,7 @@ class _AuthGateState extends State<AuthGate> {
 
   Future<void> _switchTo(String id) async {
     if (id == _store.account && _client != null) return;
+    if (!await _mayLeaveCall()) return;
     // What the switcher shows of the one left, as it is now.
     if (_client case final leaving?) unawaited(_remember(_store.account, leaving));
     setState(_putAway);
@@ -397,8 +399,27 @@ class _AuthGateState extends State<AuthGate> {
     await _restore();
   }
 
+  /// Whether to go on, when that would leave a call: only one account's
+  /// screen is up, and its call goes with it.
+  Future<bool> _mayLeaveCall() async {
+    if (!callInProgress.value || !mounted) return true;
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Leave the call?'),
+        content: const Text('Switching accounts leaves the call you\'re in.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Stay')),
+          FilledButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Leave and switch')),
+        ],
+      ),
+    );
+    return leave ?? false;
+  }
+
   /// Signs in to another account, in the first's place if it's free.
   Future<void> _addAccount() async {
+    if (!await _mayLeaveCall()) return;
     final id = await SessionStore().savedSession() == null ? Accounts.first : await Accounts.add();
     if (!mounted) return;
     Navigator.of(context).popUntil((route) => route.isFirst);
