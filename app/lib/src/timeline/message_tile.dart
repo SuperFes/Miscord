@@ -353,6 +353,26 @@ final _pickingTile = ValueNotifier<Object?>(null);
 class _MessageTileState extends State<MessageTile> {
   bool _hover = false;
 
+  /// The hover bar floats in the overlay, pinned to the message's corner:
+  /// where it reaches over the message above, the pointer is still on it,
+  /// not on that message, which would take the click.
+  final _bar = OverlayPortalController();
+
+  /// The pointer is on the hover bar, which keeps it up.
+  bool _onBar = false;
+
+  /// The top of the scrolling list the message is in, in the overlay's
+  /// coordinates, if it's in one.
+  double? _listTop(BuildContext overlayChild) {
+    final list = Scrollable.maybeOf(context)?.context.findRenderObject();
+    final overlay = Overlay.maybeOf(overlayChild)?.context.findRenderObject();
+    if (list is! RenderBox || overlay is! RenderBox || !list.attached || !list.hasSize) return null;
+    final rect = MatrixUtils.transformRect(list.getTransformTo(overlay), Offset.zero & list.size);
+    return rect.top;
+  }
+
+  bool get _showBar => (((_hover || _onBar) && !_otherPicking) || _picking) && _hasActions;
+
   /// A reaction picker from the hover bar is open: the bar stays while the
   /// pointer goes over to it.
   bool _picking = false;
@@ -434,6 +454,10 @@ class _MessageTileState extends State<MessageTile> {
   void initState() {
     super.initState();
     _pickingTile.addListener(_pickingChanged);
+    // Always showing; it draws nothing while the bar's down.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _bar.show();
+    });
   }
 
   void _pickingChanged() {
@@ -1005,15 +1029,41 @@ class _MessageTileState extends State<MessageTile> {
               ),
             ),
             if (receipts != null) Positioned(right: 6, bottom: 3, child: receipts),
-            if (((_hover && !_otherPicking) || _picking) && _hasActions)
-              Positioned(
-                right: 16,
-                top: widget.grouped || compact ? -14 : 0,
-                child: _HoverBar(event: e, actions: widget.actions, onPicking: _setPicking, onMore: _showMenu),
-              ),
           ],
         ),
       ),
+    );
+    final lift = widget.grouped || compact ? -14.0 : 0.0;
+    tile = OverlayPortal.overlayChildLayoutBuilder(
+      controller: _bar,
+      overlayChildBuilder: (context, info) {
+        if (!_showBar) return const SizedBox.shrink();
+        // The message's top right, in the overlay.
+        final corner = MatrixUtils.transformPoint(info.childPaintTransform, Offset(info.childSize.width, 0));
+        // Kept within the list, as the list clipped it when it was inside:
+        // not over the channel's header, nor up for a message out of sight.
+        var top = corner.dy + lift;
+        final list = _listTop(context);
+        if (list != null) {
+          if (corner.dy + info.childSize.height <= list) return const SizedBox.shrink();
+          top = math.max(top, list);
+        }
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              right: info.overlaySize.width - corner.dx + 16,
+              top: top,
+              child: MouseRegion(
+                onEnter: (_) => setState(() => _onBar = true),
+                onExit: (_) => setState(() => _onBar = false),
+                child: _HoverBar(event: e, actions: widget.actions, onPicking: _setPicking, onMore: _showMenu),
+              ),
+            ),
+          ],
+        );
+      },
+      child: tile,
     );
     // Animated avatars and emoji in the message move while it's hovered.
     tile = Playing(play: _hover, child: tile);

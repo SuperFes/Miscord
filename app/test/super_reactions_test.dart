@@ -6,6 +6,7 @@ import 'package:miscord/src/emoji.dart' show emojiForGlyph;
 import 'package:miscord/src/rust/api/types.dart' show SuperReaction;
 import 'package:miscord/src/screens/home_screen.dart';
 import 'package:miscord/src/theme.dart';
+import 'package:miscord/src/timeline/message_tile.dart' show MessageTile;
 import 'package:miscord/src/timeline/super_reactions.dart';
 import 'package:miscord/src/widgets/emoji_picker.dart' show EmojiGrid;
 
@@ -230,6 +231,38 @@ void main() {
     await mouse.moveTo(tester.getCenter(find.text('Love it. Quick way to try the build:')) + const Offset(0, 1));
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byTooltip('Reply'), findsOneWidget, reason: 'closed, hovering works again');
+  });
+
+  testWidgets('a hover bar reaching over the message above is all its own message\'s', (tester) async {
+    await open(tester);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: const Offset(700, 2));
+    // A message whose bar reaches above it, as grouped ones' do.
+    Rect? tile;
+    Rect? bar;
+    for (final t in find.byType(MessageTile).evaluate().toList()) {
+      final rect = tester.getRect(find.byWidget(t.widget));
+      if (rect.height < 20 || rect.top < 120) continue;
+      await mouse.moveTo(Offset(rect.left + 200, rect.center.dy));
+      await tester.pump();
+      final reply = find.byTooltip('Reply');
+      if (reply.evaluate().length != 1) continue;
+      final r = tester.getRect(reply);
+      if (r.top < rect.top) {
+        tile = rect;
+        bar = r;
+        break;
+      }
+    }
+    expect(tile, isNotNull, reason: 'a grouped message to try');
+
+    // On the bar, above its message: over the message above, but the bar's.
+    final above = Offset(bar!.center.dx, tile!.top - 4);
+    expect(above.dy, greaterThan(bar.top));
+    await mouse.moveTo(above);
+    await tester.pump();
+    expect(find.byTooltip('Reply'), findsOneWidget, reason: 'the bar stays, and the one above puts up none');
+    expect(tester.getRect(find.byTooltip('Reply')), bar, reason: 'the same bar, not the message above\'s');
   });
 
   testWidgets('with less motion, super reactions sparkle without bursting', (tester) async {
