@@ -106,9 +106,11 @@ class Avatar extends StatelessWidget {
 /// Where an avatar of [size] has its status dot: the bite's centre and
 /// width, and the dot's own width inside it.
 ({Offset centre, double dot, double inner}) presenceDot(double size) {
-  final dot = size * 0.3;
-  final gap = dot * 0.22;
-  return (centre: Offset(size - dot / 2 + dot * 0.15, size - dot / 2 + dot * 0.15), dot: dot, inner: dot - gap * 2);
+  // About Discord's: big enough to tell at a glance on a member list's
+  // avatars, with a thin gap around it.
+  final dot = size * 0.42;
+  final gap = dot * 0.14;
+  return (centre: Offset(size - dot / 2 + dot * 0.12, size - dot / 2 + dot * 0.12), dot: dot, inner: dot - gap * 2);
 }
 
 /// The status dot of an avatar of [size], placed in a stack the avatar's
