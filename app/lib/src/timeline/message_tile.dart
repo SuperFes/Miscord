@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:markdown/markdown.dart' as md;
@@ -389,6 +390,9 @@ class _MessageTileState extends State<MessageTile> {
       if (mounted && _picking) setState(() => _picking = false);
     });
   }
+
+  static bool _mouse(PointerDeviceKind kind) =>
+      kind == PointerDeviceKind.mouse || kind == PointerDeviceKind.trackpad;
 
   /// Another message's picker is open.
   bool get _otherPicking => _pickingTile.value != null && _pickingTile.value != this;
@@ -987,11 +991,18 @@ class _MessageTileState extends State<MessageTile> {
 
     Widget tile = MouseRegion(
       key: _tileKey,
-      onEnter: (_) => setState(() => _hover = true),
-      onHover: (_) {
-        if (!_hover) setState(() => _hover = true);
+      // A mouse's hover only: a stylus near a phone's screen hovers too,
+      // and the hover bar (and the time beside grouped messages) is no
+      // phone's; the long press is.
+      onEnter: (e) {
+        if (_mouse(e.kind)) setState(() => _hover = true);
       },
-      onExit: (_) => setState(() => _hover = false),
+      onHover: (e) {
+        if (!_hover && _mouse(e.kind)) setState(() => _hover = true);
+      },
+      onExit: (_) {
+        if (_hover) setState(() => _hover = false);
+      },
       child: GestureDetector(
         onLongPress: touchPlatform(context) ? _showSheet : null,
         onSecondaryTapUp: touchPlatform(context) ? null : (d) => _showMenu(d.globalPosition),

@@ -324,4 +324,39 @@ void main() {
     expect(find.text('Remove from saved'), findsOneWidget, reason: 'it knows it\'s saved');
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('only a mouse brings up a message\'s hover bar, not a stylus hovering over a phone', (tester) async {
+    tester.view.physicalSize = const Size(400, 860);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: HomeScreen(
+          client: FakeClient(),
+          media: FixtureMedia(),
+          onSessionChanged: () {},
+          onLogout: () {},
+          initialServer: '!haven',
+          initialRoom: '!miscord',
+        ),
+      ),
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    final at = tester.getCenter(find.textContaining('ship it', findRichText: true).first);
+    final stylus = await tester.createGesture(kind: PointerDeviceKind.stylus);
+    await stylus.addPointer(location: at);
+    await stylus.moveTo(at + const Offset(2, 0));
+    await tester.pump();
+    expect(find.byTooltip('Super reaction'), findsNothing, reason: 'a stylus near the screen');
+    await stylus.removePointer();
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: at);
+    await mouse.moveTo(at + const Offset(2, 0));
+    await tester.pump();
+    expect(find.byTooltip('Super reaction'), findsOneWidget, reason: 'a mouse plugged into it');
+  });
 }
