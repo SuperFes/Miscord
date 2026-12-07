@@ -6241,7 +6241,7 @@ async fn new_messages_mark_channels_unread(sliding: bool, mentions_only: bool, a
     let mut task = tokio::spawn(async move { syncing.sync(|_| {}).await });
     let channel_read = |list: &ServerList| {
         list.servers.iter().find(|s| s.space_id == space.as_str()).and_then(|s| {
-            s.all_channels().find(|c| c.room_id == general.as_str()).map(|c| (c.unread.clone(), s.unread.clone()))
+            s.all_channels().find(|c| c.room_id == general.as_str()).map(|c| (c.unread, s.unread))
         })
     };
     wait_for(&session, "the channel", |list| channel_read(list).is_some()).await;
