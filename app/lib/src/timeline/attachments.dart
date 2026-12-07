@@ -17,6 +17,7 @@ import '../theme.dart';
 import 'now_playing.dart';
 import 'uploads.dart';
 import 'voice_record.dart' show Waveform;
+import '../errors.dart';
 
 /// "0:07", "4:32", "1:02:09".
 String formatDuration(Duration d) {
@@ -77,7 +78,7 @@ Future<void> saveAttachment(BuildContext context, String sourceJson, String file
   } on PlatformException catch (e) {
     messenger.showSnackBar(SnackBar(content: Text('Couldn\'t save $filename: ${e.message ?? e.code}')));
   } catch (e) {
-    messenger.showSnackBar(SnackBar(content: Text('Couldn\'t save $filename: $e')));
+    messenger.showSnackBar(SnackBar(content: Text('Couldn\'t save $filename: ${errorText(e)}')));
   }
 }
 
@@ -92,7 +93,7 @@ Future<void> openAttachment(BuildContext context, String sourceJson, String file
       messenger.showSnackBar(SnackBar(content: Text('Couldn\'t open $filename: ${result.message}')));
     }
   } catch (e) {
-    messenger.showSnackBar(SnackBar(content: Text('Couldn\'t open $filename: $e')));
+    messenger.showSnackBar(SnackBar(content: Text('Couldn\'t open $filename: ${errorText(e)}')));
   }
 }
 
@@ -328,7 +329,7 @@ mixin _Playback<T extends StatefulWidget> on State<T> {
       await media.player.play();
       return true;
     } catch (e) {
-      if (mounted) setState(() => error = '$e');
+      if (mounted) setState(() => error = errorText(e));
       return false;
     } finally {
       if (mounted) setState(() => loading = false);
@@ -658,7 +659,7 @@ class _VideoAttachmentState extends State<VideoAttachment> with _Playback {
         onEnter: (_) => setState(() => _hover = true),
         onExit: (_) => setState(() => _hover = false),
         child: Tooltip(
-          message: error == null ? widget.filename : 'Couldn\'t play ${widget.filename}: $error',
+          message: error == null ? widget.filename : 'Couldn\'t play ${widget.filename}: ${errorText(error!)}',
           waitDuration: const Duration(milliseconds: 800),
           child: ShapeClip(
             shape: context.shapes.surface(8),

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'taskbar_icon.dart';
 import 'theme.dart';
+import 'errors.dart';
 
 /// The icons Miscord can wear in the launcher and app menu.
 enum AppIcon {
@@ -227,7 +228,7 @@ class _AppIconPickerState extends State<AppIconPicker> {
       await widget.setter.set(icon);
       if (mounted) setState(() => _current = icon);
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('Couldn\'t change the icon: $e')));
+      messenger.showSnackBar(SnackBar(content: Text('Couldn\'t change the icon: ${errorText(e)}')));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

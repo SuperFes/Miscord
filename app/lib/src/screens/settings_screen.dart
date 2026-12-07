@@ -58,6 +58,7 @@ import 'sessions_screen.dart';
 import 'voice_settings.dart';
 import '../voice.dart';
 import '../timeline/timeline_controller.dart' show privacyVersion;
+import '../errors.dart';
 
 /// User settings: profile, emoji, sessions, notifications and privacy.
 class SettingsScreen extends StatelessWidget {
@@ -346,7 +347,7 @@ class _NotificationSettingsState extends State<NotificationSettings> {
     } catch (e) {
       if (mounted) {
         setState(() => _delivery = previous);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t change it: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t change it: ${errorText(e)}')));
       }
     } finally {
       if (mounted) setState(() => _applying = false);
@@ -507,7 +508,7 @@ class _NotifyDefaultsState extends State<_NotifyDefaults> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _defaults = before);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t change it: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t change it: ${errorText(e)}')));
     }
   }
 
@@ -727,7 +728,7 @@ class _AppearanceSectionState extends State<AppearanceSection> {
         ),
       );
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('Couldn\'t add it: $e')));
+      messenger.showSnackBar(SnackBar(content: Text('Couldn\'t add it: ${errorText(e)}')));
     }
   }
 
@@ -1309,7 +1310,7 @@ class _PrivacySectionState extends State<PrivacySection> {
       privacyVersion.value++;
     } catch (e) {
       setState(() => _settings = previous);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t change it: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t change it: ${errorText(e)}')));
     }
   }
 
@@ -1619,7 +1620,7 @@ class _TraySectionState extends State<TraySection> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _start = before);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t change it: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t change it: ${errorText(e)}')));
     }
   }
 
@@ -1997,7 +1998,7 @@ class LogSection extends StatelessWidget {
     final c = context.colors;
     final phone = Platform.isAndroid || Platform.isIOS;
     void failed(Object e) =>
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t read the log: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t read the log: ${errorText(e)}')));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -2188,7 +2189,8 @@ class _EmojiStyleSettingState extends State<EmojiStyleSetting> {
       if (style == EmojiStyle.system) await _check();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t get those emoji: $e')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Couldn\'t get those emoji: ${errorText(e)}')));
       }
     }
   }

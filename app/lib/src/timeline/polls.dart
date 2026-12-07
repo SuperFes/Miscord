@@ -7,6 +7,7 @@ import '../rust/api/client.dart';
 import '../rust/api/timeline_types.dart';
 import '../theme.dart';
 import 'send_later.dart' show formatSendAt;
+import '../errors.dart';
 
 /// How long a new poll runs, as Discord offers: null for until it's ended.
 const pollDurations = <(String, Duration?)>[
@@ -297,7 +298,7 @@ class _AnonymousPollCardState extends State<AnonymousPollCard> {
       final tally = await ask();
       if (mounted) setState(() => _tally = tally);
     } catch (e) {
-      if (!quiet) widget.onError?.call('$e');
+      if (!quiet) widget.onError?.call(errorText(e));
     }
   }
 
@@ -398,7 +399,7 @@ class _CreatePollDialogState extends State<CreatePollDialog> {
       if (mounted) {
         setState(() {
           _sending = false;
-          _error = 'Couldn\'t send the poll: $e';
+          _error = 'Couldn\'t send the poll: ${errorText(e)}';
         });
       }
     }

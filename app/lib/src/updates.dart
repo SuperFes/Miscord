@@ -15,6 +15,7 @@ import 'about.dart';
 import 'theme.dart';
 import 'whats_new.dart';
 import 'widgets/server_setup.dart' show SetupDialog;
+import 'errors.dart';
 
 /// A release newer than this one.
 class Update {
@@ -246,7 +247,7 @@ class _UpdateSettingsState extends State<UpdateSettings> {
           ? 'You have the latest version.'
           : 'Miscord ${update.version} is out: download it from the banner at the top.';
     } catch (e) {
-      status = 'Couldn\'t check: $e';
+      status = 'Couldn\'t check: ${errorText(e)}';
     }
     if (mounted) {
       setState(() {

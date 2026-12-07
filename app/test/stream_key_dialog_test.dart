@@ -69,7 +69,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('this server can\'t take streams'), findsOneWidget);
+    expect(find.textContaining('This server can\'t take streams.'), findsOneWidget);
     expect(find.text('New key'), findsNothing);
   });
 }

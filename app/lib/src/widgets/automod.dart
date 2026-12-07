@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
+import '../errors.dart';
 
 /// Shows a server's rules, with "I agree"; agreeing lets us post.
 Future<void> showRulesToAgree(
@@ -95,7 +96,7 @@ class _RulesDialogState extends State<_RulesDialog> {
                               if (mounted) {
                                 setState(() {
                                   _busy = false;
-                                  _error = 'Couldn\'t agree: $e';
+                                  _error = 'Couldn\'t agree: ${errorText(e)}';
                                 });
                               }
                             }
@@ -236,7 +237,7 @@ class _AutoModDialogState extends State<AutoModDialog> {
       if (mounted) {
         setState(() {
           _loading = false;
-          _error = 'Couldn\'t load AutoMod: $e';
+          _error = 'Couldn\'t load AutoMod: ${errorText(e)}';
         });
       }
     }
@@ -250,7 +251,7 @@ class _AutoModDialogState extends State<AutoModDialog> {
       await widget.client.addBotEverywhere(serverId: widget.serverId, userId: bot.userId);
       await _load();
     } catch (e) {
-      setState(() => _error = 'Couldn\'t add AutoMod: $e');
+      setState(() => _error = 'Couldn\'t add AutoMod: ${errorText(e)}');
     }
     if (mounted) setState(() => _saving = false);
   }
@@ -281,7 +282,7 @@ class _AutoModDialogState extends State<AutoModDialog> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = 'Couldn\'t save: $e';
+          _error = 'Couldn\'t save: ${errorText(e)}';
         });
       }
     }

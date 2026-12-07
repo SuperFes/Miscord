@@ -6,6 +6,7 @@ import '../theme.dart';
 import 'avatar.dart';
 import 'new_message_dialog.dart' show PersonRow;
 import 'server_setup.dart' show SetupDialog;
+import '../errors.dart';
 
 /// A kick or ban, confirmed: why ('' for no reason), and how many hours of
 /// their messages to delete (0 for none).
@@ -307,7 +308,7 @@ class _BansDialogState extends State<BansDialog> {
       await widget.client.unbanMember(serverId: widget.serverId, userId: b.userId);
       if (mounted) setState(() => _bans?.remove(b));
     } catch (e) {
-      if (mounted) setState(() => _failed[b.userId] = '$e');
+      if (mounted) setState(() => _failed[b.userId] = errorText(e));
     } finally {
       if (mounted) setState(() => _lifting.remove(b.userId));
     }

@@ -10,6 +10,7 @@ import '../rust/api/auth.dart';
 import '../rust/api/client.dart';
 import '../session_store.dart';
 import '../theme.dart';
+import '../errors.dart';
 
 /// Waits for the browser to send the app back after signing in; null on
 /// desktop, where the Rust side listens on localhost itself.
@@ -188,7 +189,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (mounted && (login == null || _pending == login)) {
         setState(() {
           _pending = null;
-          _error = 'Sign-in didn\'t finish: $e';
+          _error = 'Sign-in didn\'t finish: ${errorText(e)}';
         });
       }
     } finally {
@@ -223,7 +224,7 @@ class _LoginScreenState extends State<LoginScreen> {
       final registration = await widget.store.registration(options.homeserver);
       if (mounted && _options == options) setState(() => _registration = registration);
     } catch (e) {
-      if (mounted) setState(() => _error = 'Couldn\'t ask ${_hostOf(_server)} about signing up: $e');
+      if (mounted) setState(() => _error = 'Couldn\'t ask ${_hostOf(_server)} about signing up: ${errorText(e)}');
     }
   }
 

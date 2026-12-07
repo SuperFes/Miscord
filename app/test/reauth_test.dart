@@ -24,7 +24,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'wrong');
     await tester.tap(find.text('Sign in'));
     await tester.pump();
-    expect(find.text('Couldn\'t sign in: Invalid password'), findsOneWidget);
+    expect(find.text('Couldn\'t sign in: Invalid password.'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'right');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pump();

@@ -13,6 +13,7 @@ import 'autocomplete.dart' show roleLink;
 import 'emotes.dart';
 import 'uploads.dart';
 import '../rust/api/voice_messages.dart' show VoiceClip;
+import '../errors.dart';
 
 /// Applies a batch of timeline diffs to [entries] in place.
 ///
@@ -454,7 +455,7 @@ class TimelineController extends ChangeNotifier {
         replyId = null;
       } catch (e) {
         failed.add(file);
-        errors.add('Couldn\'t send ${file.name}: $e');
+        errors.add('Couldn\'t send ${file.name}: ${errorText(e)}');
       }
     }
     if (failed.isNotEmpty) {

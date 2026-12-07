@@ -9,6 +9,8 @@ import 'package:flutter/src/widgets/_window.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'errors.dart';
+
 /// The call in a window of its own, beside Miscord's, as Discord's pop-out
 /// window: opened from the call's controls, and closing it brings the call
 /// back into Miscord.
@@ -88,7 +90,7 @@ class CallWindow extends ChangeNotifier {
           delegate: _Delegate(this),
         );
       } catch (e) {
-        error = '$e';
+        error = errorText(e);
         debugPrint('call window: $e');
         notifyListeners();
         return;

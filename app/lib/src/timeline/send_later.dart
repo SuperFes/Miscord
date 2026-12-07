@@ -4,6 +4,7 @@ import '../clock.dart';
 import '../rust/api/scheduled.dart';
 import '../theme.dart';
 import 'timeline_controller.dart';
+import '../errors.dart';
 
 /// The times offered for sending later, from [now]: soon, this evening
 /// while it's still afternoon, tomorrow morning, and Monday morning when
@@ -216,7 +217,7 @@ class _ScheduledDialogState extends State<_ScheduledDialog> {
     try {
       await action();
     } catch (e) {
-      widget.onError('$failed: $e');
+      widget.onError('$failed: ${errorText(e)}');
     }
     await _c.refreshScheduled();
     if (mounted) setState(() => _busy = null);

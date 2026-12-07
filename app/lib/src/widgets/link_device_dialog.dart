@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../rust/api/auth.dart';
 import '../screens/qr_login_dialog.dart' show QrPainter;
 import '../theme.dart';
+import '../errors.dart';
 
 /// Signs in a new device from this one: it scans the code shown here, the
 /// account's server approves it, and this device hands over its keys, so
@@ -47,11 +48,11 @@ class _LinkDeviceDialogState extends State<LinkDeviceDialog> {
           if (mounted) setState(() => _step = step);
         },
         onError: (Object e) {
-          if (mounted) setState(() => _error = '$e');
+          if (mounted) setState(() => _error = errorText(e));
         },
       );
     } catch (e) {
-      _error = '$e';
+      _error = errorText(e);
     }
   }
 
@@ -80,7 +81,7 @@ class _LinkDeviceDialogState extends State<LinkDeviceDialog> {
     try {
       await _link?.sendCheckCode(code: code);
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = errorText(e));
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -95,7 +96,7 @@ class _LinkDeviceDialogState extends State<LinkDeviceDialog> {
       style: TextStyle(color: c.textMuted, height: 1.4),
     );
     final Widget body = switch ((_error, _step)) {
-      (final error?, _) => Text('Couldn\'t link it: $error', style: TextStyle(color: c.mention)),
+      (final error?, _) => Text('Couldn\'t link it: ${errorText(error)}', style: TextStyle(color: c.mention)),
       (_, null) => const Center(
         child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()),
       ),

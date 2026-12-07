@@ -11,6 +11,7 @@ import 'folder_settings.dart';
 import 'home_list.dart' show dmBadgeCount;
 import 'notify_menu.dart' show showContextMenu;
 import 'server_setup.dart' show ServerActions, sharesLinks;
+import '../errors.dart';
 
 /// Most unread DMs shown under Home before the servers.
 const _maxRailDms = 5;
@@ -114,7 +115,7 @@ class _ServerRailState extends State<ServerRail> {
         await widget.onMoveServer!(id, before);
       }
     } catch (e) {
-      if (mounted) _toast('Couldn\'t move it: $e');
+      if (mounted) _toast('Couldn\'t move it: ${errorText(e)}');
     } finally {
       if (mounted && identical(_moved, next)) setState(() => _moved = null);
     }
@@ -124,7 +125,7 @@ class _ServerRailState extends State<ServerRail> {
     try {
       await widget.onFoldersChanged!(folders);
     } catch (e) {
-      if (mounted) _toast('Couldn\'t change the folder: $e');
+      if (mounted) _toast('Couldn\'t change the folder: ${errorText(e)}');
     }
   }
 

@@ -10,6 +10,7 @@ import '../theme.dart';
 import '../timeline/threads.dart' show ago;
 import '../widgets/emoji_verification.dart';
 import '../widgets/link_device_dialog.dart';
+import '../errors.dart';
 
 /// Sessions not seen for this long are marked inactive, as in Element.
 const inactiveAfter = Duration(days: 90);
@@ -102,7 +103,7 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
         _error = null;
       });
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = errorText(e));
     }
   }
 
@@ -135,7 +136,7 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
       await widget.client.setDeviceNotifications(deviceId: device.deviceId, enabled: on);
       await _load();
     } catch (e) {
-      _say('Couldn\'t change its notifications: $e');
+      _say('Couldn\'t change its notifications: ${errorText(e)}');
     }
   }
 
@@ -149,7 +150,7 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
       await widget.client.renameDevice(deviceId: device.deviceId, name: name);
       await _load();
     } catch (e) {
-      _say('Couldn\'t rename it: $e');
+      _say('Couldn\'t rename it: ${errorText(e)}');
     }
   }
 
@@ -208,7 +209,7 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
           break;
       }
     } catch (e) {
-      _say('Couldn\'t sign out: $e');
+      _say('Couldn\'t sign out: ${errorText(e)}');
     }
   }
 
@@ -243,7 +244,7 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
                     child: Center(child: CircularProgressIndicator()),
                   ),
                 if (_error case final error?)
-                  Text('Couldn\'t load your sessions: $error', style: TextStyle(color: c.mention)),
+                  Text('Couldn\'t load your sessions: ${errorText(error)}', style: TextStyle(color: c.mention)),
                 if (current != null) ...[
                   _heading(context, 'This session'),
                   _SessionTile(
@@ -581,7 +582,7 @@ class _PasswordDialogState extends State<_PasswordDialog> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = '$e';
+        _error = errorText(e);
       });
     }
   }

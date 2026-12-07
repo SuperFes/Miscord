@@ -70,12 +70,11 @@ class NotificationHub {
     void Function(NotificationTarget target, String text)? onReply,
     ValueChanged<RingResponse>? onRing,
   })
-  homeNotifier(String account) =>
-      ({required onOpen, onMarkRead, onReply, onRing}) async {
-        _answers[account] = (onOpen: onOpen, onMarkRead: onMarkRead, onReply: onReply, onRing: onRing);
-        final system = await _ensure();
-        return system == null ? null : AccountNotifier._(this, system, account);
-      };
+  homeNotifier(String account) => ({required onOpen, onMarkRead, onReply, onRing}) async {
+    _answers[account] = (onOpen: onOpen, onMarkRead: onMarkRead, onReply: onReply, onRing: onRing);
+    final system = await _ensure();
+    return system == null ? null : AccountNotifier._(this, system, account);
+  };
 
   /// The notifier for an account in the background, with no home screen.
   Future<AccountNotifier?> backgroundNotifier(String account) async {

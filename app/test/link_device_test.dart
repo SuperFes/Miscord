@@ -86,7 +86,7 @@ void main() {
     final (link, _, _) = await open(tester);
     link.steps.addError('no rendezvous here');
     await tester.pump();
-    expect(find.text('Couldn\'t link it: no rendezvous here'), findsOneWidget);
+    expect(find.text('Couldn\'t link it: No rendezvous here.'), findsOneWidget);
     expect(find.text('Close'), findsOneWidget);
   });
 }

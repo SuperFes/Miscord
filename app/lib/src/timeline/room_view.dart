@@ -30,6 +30,7 @@ import 'thread_reads.dart';
 import 'threads.dart';
 import 'timeline_controller.dart';
 import 'uploads.dart';
+import '../errors.dart';
 
 /// Below this width the member list opens as a sheet instead of a column.
 const _memberColumnMinWidth = 900.0;
@@ -331,7 +332,11 @@ class _RoomViewState extends State<RoomView> {
       if (!mounted || widget.roomId != roomId) return;
       // What was showing still works; keep it.
       if (sameRoom) {
-        _toast(around == null ? 'Couldn\'t load new messages: $e' : 'Couldn\'t load that message: $e');
+        _toast(
+          around == null
+              ? 'Couldn\'t load new messages: ${errorText(e)}'
+              : 'Couldn\'t load that message: ${errorText(e)}',
+        );
       } else {
         setState(() => _error = e);
       }
@@ -398,7 +403,7 @@ class _RoomViewState extends State<RoomView> {
     try {
       await widget.client.setPinned(roomId: roomId, eventId: eventId, pinned: pin);
     } catch (e) {
-      _toast(pin ? 'Couldn\'t pin that message: $e' : 'Couldn\'t unpin that message: $e');
+      _toast(pin ? 'Couldn\'t pin that message: ${errorText(e)}' : 'Couldn\'t unpin that message: ${errorText(e)}');
       return;
     }
     if (!mounted) return;
@@ -414,7 +419,7 @@ class _RoomViewState extends State<RoomView> {
           label: 'Undo',
           onPressed: () => widget.client
               .setPinned(roomId: roomId, eventId: eventId, pinned: !pin)
-              .catchError((Object e) => _toast('Couldn\'t undo: $e')),
+              .catchError((Object e) => _toast('Couldn\'t undo: ${errorText(e)}')),
         ),
       ),
     );
@@ -574,7 +579,7 @@ class _RoomViewState extends State<RoomView> {
         ),
       );
     } catch (e) {
-      _toast('Couldn\'t wave: $e');
+      _toast('Couldn\'t wave: ${errorText(e)}');
     }
   }
 
@@ -587,7 +592,7 @@ class _RoomViewState extends State<RoomView> {
 
   void _toast(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(shownText(message))));
   }
 
   Future<void> _loadRoles(String roomId, String serverId) async {
@@ -608,7 +613,9 @@ class _RoomViewState extends State<RoomView> {
     try {
       await widget.client.setRoleMembers(serverId: server, roleId: role.id, userIds: [member.userId], has: has);
     } catch (e) {
-      _toast(has ? 'Couldn\'t give ${role.name}: $e' : 'Couldn\'t take ${role.name} away: $e');
+      _toast(
+        has ? 'Couldn\'t give ${role.name}: ${errorText(e)}' : 'Couldn\'t take ${role.name} away: ${errorText(e)}',
+      );
     }
     if (mounted) _loadMembers(widget.roomId);
   }
@@ -626,7 +633,7 @@ class _RoomViewState extends State<RoomView> {
           : await widget.client.kickMember(serverId: server, userId: member.userId, reason: reason);
       _toast(ban ? 'Banned ${member.name}.' : 'Kicked ${member.name}.');
     } catch (e) {
-      _toast(ban ? 'Couldn\'t ban ${member.name}: $e' : 'Couldn\'t kick ${member.name}: $e');
+      _toast(ban ? 'Couldn\'t ban ${member.name}: ${errorText(e)}' : 'Couldn\'t kick ${member.name}: ${errorText(e)}');
       if (mounted) _loadMembers(widget.roomId);
       return;
     }
@@ -640,7 +647,7 @@ class _RoomViewState extends State<RoomView> {
         );
         _toast('Deleted $n ${n == 1 ? 'message' : 'messages'} from ${member.name}.');
       } catch (e) {
-        _toast('Couldn\'t delete ${member.name}\'s messages: $e');
+        _toast('Couldn\'t delete ${member.name}\'s messages: ${errorText(e)}');
       }
     }
     if (mounted) _loadMembers(widget.roomId);
@@ -662,7 +669,9 @@ class _RoomViewState extends State<RoomView> {
       );
       _toast(lifting ? 'Lifted ${member.name}\'s timeout.' : 'Timed out ${member.name}.');
     } catch (e) {
-      _toast(lifting ? 'Couldn\'t lift the timeout: $e' : 'Couldn\'t time out ${member.name}: $e');
+      _toast(
+        lifting ? 'Couldn\'t lift the timeout: ${errorText(e)}' : 'Couldn\'t time out ${member.name}: ${errorText(e)}',
+      );
     }
     if (mounted) _loadMembers(widget.roomId);
   }
@@ -983,7 +992,7 @@ class _RoomViewState extends State<RoomView> {
                                 child: switch ((controller, _error)) {
                                   (_, final Object error) => Center(
                                     child: Text(
-                                      'Couldn\'t open this room: $error',
+                                      'Couldn\'t open this room: ${errorText(error)}',
                                       style: TextStyle(color: c.textMuted),
                                     ),
                                   ),

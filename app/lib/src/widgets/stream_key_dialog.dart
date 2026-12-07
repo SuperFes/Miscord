@@ -5,6 +5,7 @@ import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import 'server_setup.dart' show FieldLabel, SetupDialog;
+import '../errors.dart';
 
 /// Shows the stream key for going live in [channel] from OBS.
 Future<void> showStreamKeyDialog(BuildContext context, MiscordClient client, Channel channel) => showDialog<void>(
@@ -59,7 +60,7 @@ class _StreamKeyDialogState extends State<StreamKeyDialog> {
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _error = 'Couldn\'t get a stream key: $e');
+      if (mounted) setState(() => _error = 'Couldn\'t get a stream key: ${errorText(e)}');
     } finally {
       if (mounted) setState(() => _working = false);
     }
@@ -74,7 +75,7 @@ class _StreamKeyDialogState extends State<StreamKeyDialog> {
       if (mounted) {
         setState(() {
           _working = false;
-          _error = 'Couldn\'t remove it: $e';
+          _error = 'Couldn\'t remove it: ${errorText(e)}';
         });
       }
     }

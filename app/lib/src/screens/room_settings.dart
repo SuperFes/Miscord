@@ -16,6 +16,7 @@ import '../widgets/server_tags.dart';
 import '../media.dart';
 import 'channel_permissions.dart';
 import 'profile_editor.dart' show AccentPicker, UnsavedBar;
+import '../errors.dart';
 
 /// Slow modes to pick from, as Discord offers: seconds, and what to call it.
 const slowModeChoices = [
@@ -373,7 +374,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         await f();
         return true;
       } catch (e) {
-        failures.add('$what: $e');
+        failures.add('$what: ${errorText(e)}');
         return false;
       }
     }
@@ -479,7 +480,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
       try {
         address = await client.setAddress(roomId: id, name: name.isEmpty ? null : name);
       } catch (e) {
-        failures.add('Address: $e');
+        failures.add('Address: ${errorText(e)}');
       }
     }
     var slowMode = saved.slowMode;
@@ -1335,7 +1336,7 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
         return;
       }
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('Couldn\'t transfer ownership: $e')));
+      messenger.showSnackBar(SnackBar(content: Text('Couldn\'t transfer ownership: ${errorText(e)}')));
     }
     if (mounted) setState(() => _saving = false);
   }

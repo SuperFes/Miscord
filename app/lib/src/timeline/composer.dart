@@ -31,6 +31,7 @@ import 'timeline_controller.dart';
 import 'typing.dart';
 import 'uploads.dart';
 import 'voice_record.dart';
+import '../errors.dart';
 
 /// Message box. Enter sends and Shift+Enter adds a line on desktop; on
 /// touch devices Enter adds a line and the send button sends. Up arrow in an
@@ -370,7 +371,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
         _voiceSlide = 0;
       });
     } catch (e) {
-      widget.onError('Couldn\'t record: $e');
+      widget.onError('Couldn\'t record: ${errorText(e)}');
     }
   }
 
@@ -386,7 +387,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
     try {
       await _c.sendVoice(await recording.finish());
     } catch (e) {
-      widget.onError('Couldn\'t send the voice message: $e');
+      widget.onError('Couldn\'t send the voice message: ${errorText(e)}');
     }
   }
 
@@ -508,7 +509,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
       widget.onError(e.message);
     } catch (e) {
       _text.text = text;
-      widget.onError('$e');
+      widget.onError(errorText(e));
     }
   }
 
@@ -552,7 +553,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
       }
     } catch (e) {
       if (_text.text.isEmpty) _text.text = text;
-      widget.onError('Couldn\'t schedule it: $e');
+      widget.onError('Couldn\'t schedule it: ${errorText(e)}');
     }
   }
 
@@ -602,7 +603,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
       final files = await pickUploads();
       if (files.isNotEmpty) _c.attach(files);
     } catch (e) {
-      widget.onError('Couldn\'t open the file picker: $e');
+      widget.onError('Couldn\'t open the file picker: ${errorText(e)}');
     }
     _focus.requestFocus();
   }
@@ -942,7 +943,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
                     _c.timeline
                         .sendGif(gif: found.gif)
                         .then((_) => _c.onSent?.call())
-                        .catchError((Object e) => widget.onError('Couldn\'t send the GIF: $e'));
+                        .catchError((Object e) => widget.onError('Couldn\'t send the GIF: ${errorText(e)}'));
                   },
                 ),
                 _Tab.stickers => StickerGrid(
@@ -953,7 +954,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
                     _c.timeline
                         .sendSticker(image: image)
                         .then((_) => _c.onSent?.call())
-                        .catchError((Object e) => widget.onError('Couldn\'t send the sticker: $e'));
+                        .catchError((Object e) => widget.onError('Couldn\'t send the sticker: ${errorText(e)}'));
                   },
                 ),
               },
@@ -1247,7 +1248,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
                       onPick: (found) => _c.timeline
                           .sendGif(gif: found.gif)
                           .then((_) => _c.onSent?.call())
-                          .catchError((Object e) => widget.onError('Couldn\'t send the GIF: $e')),
+                          .catchError((Object e) => widget.onError('Couldn\'t send the GIF: ${errorText(e)}')),
                       builder: (context, toggle, open) => IconButton(
                         tooltip: 'GIFs and stickers',
                         onPressed: toggle,
@@ -1262,7 +1263,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
                       onPick: (image) => _c.timeline
                           .sendSticker(image: image)
                           .then((_) => _c.onSent?.call())
-                          .catchError((Object e) => widget.onError('Couldn\'t send the sticker: $e')),
+                          .catchError((Object e) => widget.onError('Couldn\'t send the sticker: ${errorText(e)}')),
                       builder: (context, toggle, open) => IconButton(
                         tooltip: 'Stickers',
                         onPressed: toggle,

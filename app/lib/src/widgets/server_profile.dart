@@ -11,6 +11,7 @@ import 'avatar.dart';
 import 'profile_card.dart';
 import 'server_setup.dart';
 import 'server_tags.dart';
+import '../errors.dart';
 
 /// How you look in one server: a nickname, avatar, banner, bio and name
 /// colour of its own over your profile's, and whether you wear its tag
@@ -102,7 +103,7 @@ class _ServerProfileDialogState extends State<ServerProfileDialog> {
       if (mounted) {
         setState(() {
           _loading = false;
-          _error = 'Couldn\'t load your server profile: $e';
+          _error = 'Couldn\'t load your server profile: ${errorText(e)}';
         });
       }
     }
@@ -140,7 +141,7 @@ class _ServerProfileDialogState extends State<ServerProfileDialog> {
       if (mounted) {
         setState(() {
           _working = false;
-          _error = 'Couldn\'t save your server profile: $e';
+          _error = 'Couldn\'t save your server profile: ${errorText(e)}';
         });
       }
     }

@@ -452,7 +452,7 @@ void main() {
     await tester.tap(find.byTooltip('Turn on camera'));
     await tester.pump();
     await tester.pump();
-    expect(find.text('Camera: The camera is busy'), findsOneWidget);
+    expect(find.text('Camera: The camera is busy.'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Disconnect'));
     await tester.pump();

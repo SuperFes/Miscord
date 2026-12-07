@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../timeline/room_view.dart' show RoomHeader;
 import '../widgets/avatar.dart';
 import '../widgets/server_counts.dart';
+import '../errors.dart';
 
 /// Discord's Server Guide: what a server shows newcomers first, its splash
 /// (or banner) behind its name and tagline, a welcome, its rules, and the
@@ -485,7 +486,7 @@ class _ServerGuideEditorState extends State<ServerGuideEditor> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t save the guide: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t save the guide: ${errorText(e)}')));
     }
   }
 

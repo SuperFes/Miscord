@@ -6,6 +6,7 @@ import '../theme.dart';
 import 'avatar.dart';
 import 'new_message_dialog.dart' show PersonRow;
 import 'server_setup.dart' show SetupDialog;
+import '../errors.dart';
 
 /// People asking to join [server], each let in or turned away.
 Future<void> showJoinRequestsDialog(BuildContext context, MiscordClient client, Server server) => showDialog<void>(
@@ -55,7 +56,7 @@ class _JoinRequestsDialogState extends State<JoinRequestsDialog> {
       await widget.client.answerJoinRequest(serverId: widget.server.spaceId, userId: r.userId, accept: accept);
       if (mounted) setState(() => _requests?.remove(r));
     } catch (e) {
-      if (mounted) setState(() => _failed[r.userId] = '$e');
+      if (mounted) setState(() => _failed[r.userId] = errorText(e));
     } finally {
       if (mounted) setState(() => _answering.remove(r.userId));
     }

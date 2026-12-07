@@ -77,9 +77,7 @@ abstract final class Accounts {
   static Future<List<AccountInfo>> infos() async {
     final ids = await all();
     final infos = await Future.wait(ids.map(info));
-    return [
-      for (final (i, id) in ids.indexed) infos[i] ?? AccountInfo(id: id, userId: ''),
-    ];
+    return [for (final (i, id) in ids.indexed) infos[i] ?? AccountInfo(id: id, userId: '')];
   }
 
   static Future<void> setActive(String id) =>

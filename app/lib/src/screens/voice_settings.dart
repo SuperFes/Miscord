@@ -9,6 +9,7 @@ import '../rust/api/camera.dart' show CameraDevice;
 import '../theme.dart';
 import '../voice.dart';
 import '../widgets/call_video.dart';
+import '../errors.dart';
 
 /// Listening to the microphone for the meter; a fake in tests.
 abstract interface class MicListener {
@@ -111,7 +112,7 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
       final devices = await widget.devices();
       if (mounted) setState(() => _devices = devices);
     } catch (e) {
-      if (mounted) setState(() => _devicesError = '$e');
+      if (mounted) setState(() => _devicesError = errorText(e));
     }
   }
 
@@ -181,7 +182,7 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                         style: TextStyle(color: c.textMuted, height: 1.4),
                       )
                     else if (_devicesError case final error?)
-                      Text('Couldn\'t list devices: $error', style: TextStyle(color: c.mention))
+                      Text('Couldn\'t list devices: ${errorText(error)}', style: TextStyle(color: c.mention))
                     else
                       Wrap(
                         spacing: 16,
@@ -529,7 +530,7 @@ class _VideoSettingsState extends State<_VideoSettings> {
       final cameras = await widget.voice.cameras();
       if (mounted) setState(() => _cameras = cameras);
     } catch (e) {
-      if (mounted) setState(() => _camerasError = '$e');
+      if (mounted) setState(() => _camerasError = errorText(e));
     }
   }
 
@@ -559,7 +560,7 @@ class _VideoSettingsState extends State<_VideoSettings> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (_camerasError case final error?)
-          Text('Couldn\'t list cameras: $error', style: TextStyle(color: c.mention))
+          Text('Couldn\'t list cameras: ${errorText(error)}', style: TextStyle(color: c.mention))
         else if (cameras != null && cameras.isEmpty)
           Text('There\'s no camera to use.', style: TextStyle(color: c.textMuted, height: 1.4))
         else
@@ -585,7 +586,7 @@ class _VideoSettingsState extends State<_VideoSettings> {
                         padding: const EdgeInsets.all(16),
                         child: Text(
                           error != null
-                              ? 'Couldn\'t use the camera: $error'
+                              ? 'Couldn\'t use the camera: ${errorText(error)}'
                               : 'See how you look before you turn it on.',
                           textAlign: TextAlign.center,
                           style: TextStyle(color: error != null ? c.mention : c.textMuted, height: 1.4),

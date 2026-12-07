@@ -6,6 +6,7 @@ import '../theme.dart';
 import '../timeline/room_view.dart' show RoomHeader;
 import '../widgets/avatar.dart';
 import '../widgets/home_list.dart';
+import '../errors.dart';
 
 /// An invite opened in the conversation pane: what it's for, who sent it,
 /// and accept / decline / block.
@@ -57,7 +58,7 @@ class _InviteViewState extends State<InviteView> {
     try {
       await action();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

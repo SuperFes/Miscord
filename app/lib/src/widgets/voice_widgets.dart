@@ -10,6 +10,7 @@ import '../voice.dart';
 import 'avatar.dart';
 import 'call_settings.dart';
 import 'notify_menu.dart' show showContextMenu;
+import '../errors.dart';
 
 /// Height the [VoicePanel] adds to the user panel's card, divider
 /// included, for lists to leave room for.
@@ -425,7 +426,7 @@ class CameraButton extends StatelessWidget {
       tooltip: on
           ? 'Turn off camera'
           : error != null
-          ? 'Couldn\'t use the camera: $error'
+          ? 'Couldn\'t use the camera: ${errorText(error)}'
           : 'Turn on camera',
       visualDensity: VisualDensity.compact,
       isSelected: on,
@@ -512,7 +513,7 @@ class _ScreenButtonState extends State<ScreenButton> {
                   ? 'Stop sharing your screen (its sound couldn\'t be shared: $soundError)'
                   : 'Stop sharing your screen'
             : error != null
-            ? 'Couldn\'t share your screen: $error'
+            ? 'Couldn\'t share your screen: ${errorText(error)}'
             : 'Share your screen',
         visualDensity: VisualDensity.compact,
         isSelected: on,

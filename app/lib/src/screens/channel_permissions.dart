@@ -12,6 +12,7 @@ import '../theme.dart';
 import '../widgets/avatar.dart' show parseHexColor;
 import 'profile_editor.dart' show UnsavedBar;
 import 'roles_screen.dart' show permissionInfo;
+import '../errors.dart';
 
 /// What a channel says about one permission for one role.
 enum OverrideState { deny, inherit, allow }
@@ -132,7 +133,8 @@ class _ChannelPermissionsScreenState extends State<ChannelPermissionsScreen> {
       });
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t save the permissions: $e')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Couldn\'t save the permissions: ${errorText(e)}')));
       }
     } finally {
       if (mounted) setState(() => _saving = false);

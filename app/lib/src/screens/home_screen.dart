@@ -86,6 +86,7 @@ import '../widgets/saved_view.dart';
 import '../widgets/forward_dialog.dart';
 import '../widgets/call_link_dialog.dart';
 import '../favourite_gifs.dart';
+import '../errors.dart';
 
 /// Width below which the layout switches to the mobile two-screen flow.
 const _mobileBreakpoint = 640.0;
@@ -245,7 +246,7 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       await action();
     } catch (e) {
-      _toast('$e');
+      _toast(errorText(e));
     }
   }
 
@@ -852,7 +853,7 @@ class _HomeScreenState extends State<HomeScreen> {
         await widget.client.acceptInvite(roomId: invite.roomId);
         _toast('You\'ve been let into ${inviteName(invite)}');
       } catch (e) {
-        _toast('Couldn\'t join ${inviteName(invite)}: $e');
+        _toast('Couldn\'t join ${inviteName(invite)}: ${errorText(e)}');
       }
       _answered.remove(invite.roomId);
     }
@@ -862,7 +863,7 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       await widget.client.acceptInvite(roomId: invite.roomId);
     } catch (e) {
-      _toast('Couldn\'t accept the invite: $e');
+      _toast('Couldn\'t accept the invite: ${errorText(e)}');
       return;
     }
     if (!mounted) return;
@@ -893,7 +894,7 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       await widget.client.declineInvite(roomId: invite.roomId, block: block);
     } catch (e) {
-      _toast('Couldn\'t decline the invite: $e');
+      _toast('Couldn\'t decline the invite: ${errorText(e)}');
       return;
     }
     if (mounted && _inviteId == invite.roomId) {
@@ -908,7 +909,7 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       await widget.client.reportInvite(roomId: invite.roomId, reason: reason);
     } catch (e) {
-      _toast('Couldn\'t report it: $e');
+      _toast('Couldn\'t report it: ${errorText(e)}');
       return;
     }
     _toast('Reported, and its sender blocked.');
@@ -964,7 +965,7 @@ class _HomeScreenState extends State<HomeScreen> {
       try {
         await widget.client.leaveRoom(roomId: dm.roomId);
       } catch (e) {
-        _toast('Couldn\'t leave: $e');
+        _toast('Couldn\'t leave: ${errorText(e)}');
         return;
       }
       _leaveIfOpen(dm.roomId);
@@ -991,7 +992,7 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       await widget.client.leaveRoom(roomId: roomId);
     } catch (e) {
-      _toast('Couldn\'t leave: $e');
+      _toast('Couldn\'t leave: ${errorText(e)}');
       return;
     }
     _leaveIfOpen(roomId);
@@ -1012,7 +1013,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final roomId = await widget.client.startDm(userIds: [member.userId]);
       if (mounted) _openDm(roomId, member.name);
     } catch (e) {
-      _toast('Couldn\'t message ${member.name}: $e');
+      _toast('Couldn\'t message ${member.name}: ${errorText(e)}');
     }
   }
 
@@ -1246,7 +1247,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final roomId = await widget.client.startDm(userIds: [userId]);
       if (mounted) _openDm(roomId, userId);
     } catch (e) {
-      _toast('Couldn\'t message $userId: $e');
+      _toast('Couldn\'t message $userId: ${errorText(e)}');
     }
   }
 
@@ -1303,7 +1304,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _joining = channel != null ? (room: channel, event: null) : (room: room.roomId, event: link.eventId);
       _openJoined();
     } catch (e) {
-      _toast('Couldn\'t join ${room.name ?? link.id}: $e');
+      _toast('Couldn\'t join ${room.name ?? link.id}: ${errorText(e)}');
     }
   }
 
@@ -1655,7 +1656,7 @@ class _HomeScreenState extends State<HomeScreen> {
       try {
         await widget.client.joinRoom(room: ch.roomId, via: ch.via);
       } catch (e) {
-        _toast('Couldn\'t join ${ch.name ?? 'channel'}: $e');
+        _toast('Couldn\'t join ${ch.name ?? 'channel'}: ${errorText(e)}');
         return;
       }
     }
@@ -1960,7 +1961,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _toast(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(shownText(message))));
   }
 
   void _verify() => showDialog<void>(

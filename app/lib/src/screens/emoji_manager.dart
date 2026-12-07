@@ -7,6 +7,7 @@ import '../media.dart';
 import '../rust/api/client.dart';
 import '../rust/api/timeline_types.dart';
 import '../theme.dart';
+import '../errors.dart';
 
 /// Where the manager's packs come from: a server's own, or the user's.
 sealed class EmojiSource {
@@ -149,7 +150,7 @@ class _EmojiManagerState extends State<EmojiManager> {
       );
       _toast(':${result.shortcode}: added');
     } catch (e) {
-      _toast('Couldn\'t add :${result.shortcode}:: $e');
+      _toast('Couldn\'t add :${result.shortcode}:: ${errorText(e)}');
     }
     await _load();
   }
@@ -180,7 +181,7 @@ class _EmojiManagerState extends State<EmojiManager> {
         ].join('\n'),
       );
     } catch (e) {
-      _toast('Couldn\'t add them: $e');
+      _toast('Couldn\'t add them: ${errorText(e)}');
     }
     await _load();
   }
@@ -201,7 +202,7 @@ class _EmojiManagerState extends State<EmojiManager> {
     try {
       await widget.client.renamePackImage(packId: pack.id, old: image.shortcode, new_: name);
     } catch (e) {
-      _toast('Couldn\'t rename :${image.shortcode}:: $e');
+      _toast('Couldn\'t rename :${image.shortcode}:: ${errorText(e)}');
     }
     await _load();
   }
@@ -221,7 +222,7 @@ class _EmojiManagerState extends State<EmojiManager> {
     try {
       await widget.client.setPackName(packId: pack.id, name: name.isEmpty ? null : name);
     } catch (e) {
-      _toast('Couldn\'t rename the pack: $e');
+      _toast('Couldn\'t rename the pack: ${errorText(e)}');
     }
     await _load();
   }
@@ -232,7 +233,7 @@ class _EmojiManagerState extends State<EmojiManager> {
     try {
       await widget.client.setPackIcon(packId: pack.id, data: picked?.$1, filename: picked?.$2 ?? '');
     } catch (e) {
-      _toast('Couldn\'t change the pack\'s icon: $e');
+      _toast('Couldn\'t change the pack\'s icon: ${errorText(e)}');
     }
     await _load();
   }
@@ -242,7 +243,7 @@ class _EmojiManagerState extends State<EmojiManager> {
     try {
       await widget.client.setPackEverywhere(packId: pack.id, enabled: on);
     } catch (e) {
-      _toast('Couldn\'t change where you use it: $e');
+      _toast('Couldn\'t change where you use it: ${errorText(e)}');
       await _load();
     }
   }
@@ -263,7 +264,7 @@ class _EmojiManagerState extends State<EmojiManager> {
     try {
       await widget.client.removePackImage(packId: pack.id, shortcode: image.shortcode);
     } catch (e) {
-      _toast('Couldn\'t remove :${image.shortcode}:: $e');
+      _toast('Couldn\'t remove :${image.shortcode}:: ${errorText(e)}');
     }
     await _load();
   }

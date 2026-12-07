@@ -15,6 +15,7 @@ import 'profile_effects.dart';
 import 'notify_menu.dart' show showContextMenu;
 import 'roles.dart';
 import 'server_tags.dart';
+import '../errors.dart';
 
 /// Below this width the card slides up as a sheet instead of popping up
 /// beside what was clicked.
@@ -254,7 +255,11 @@ class _ProfileCardState extends State<ProfileCard> {
       if (!mounted) return;
       setState(() => _roles = _withMember(_roles ?? before, role.id, userId, !has));
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(content: Text(has ? 'Couldn\'t give ${role.name}: $e' : 'Couldn\'t take ${role.name} away: $e')),
+        SnackBar(
+          content: Text(
+            has ? 'Couldn\'t give ${role.name}: ${errorText(e)}' : 'Couldn\'t take ${role.name} away: ${errorText(e)}',
+          ),
+        ),
       );
     }
   }
@@ -360,7 +365,8 @@ class _NoteFieldState extends State<NoteField> {
     } catch (e) {
       _saved = before;
       if (mounted) {
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('Couldn\'t keep the note: $e')));
+        ScaffoldMessenger.maybeOf(context)
+            ?.showSnackBar(SnackBar(content: Text('Couldn\'t keep the note: ${errorText(e)}')));
       }
     }
   }

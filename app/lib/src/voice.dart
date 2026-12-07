@@ -4,7 +4,6 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
-import 'package:flutter_rust_bridge/flutter_rust_bridge.dart' show AnyhowException;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -25,6 +24,7 @@ import 'rust/api/screen.dart'
         ScreenSound_None,
         SoundApp;
 import 'rust/api/client.dart';
+import 'errors.dart';
 
 const _prefsKey = 'voice.settings';
 const _peopleKey = 'voice.people';
@@ -606,7 +606,7 @@ class Voice extends ChangeNotifier {
             notifyListeners();
           },
           onError: (Object e) {
-            _state = _ended(roomId, CallPhase.failed, '$e');
+            _state = _ended(roomId, CallPhase.failed, errorText(e));
             _cameraOff();
             _screenOff();
             platform?.ended();
@@ -875,7 +875,7 @@ class Voice extends ChangeNotifier {
     }
   }
 
-  static String _reason(Object e) => e is AnyhowException ? e.message : '$e';
+  static String _reason(Object e) => errorText(e);
 
   /// Films for [user] until [releaseCamera]; false when the camera can't be used.
   Future<bool> useCamera(Object user) async {

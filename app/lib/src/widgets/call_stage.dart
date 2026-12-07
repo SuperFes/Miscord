@@ -16,6 +16,7 @@ import 'call_settings.dart';
 import 'call_video.dart';
 import 'panel_sizes.dart';
 import 'voice_widgets.dart';
+import '../errors.dart';
 
 /// One tile: a person, their camera, or a screen.
 @immutable
@@ -123,10 +124,10 @@ class _CallStageState extends State<CallStage> {
     final focused = tiles.where((t) => t.key == _focused).firstOrNull;
     final video = tiles.any((t) => t.own || t.video != null);
     final errors = [
-      if (voice.cameraError case final e?) 'Camera: $e',
-      if (voice.screenError case final e?) 'Screen: $e',
-      if (voice.screenSoundError case final e?) 'Screen\'s sound: $e',
-      if (window.error case final e? when !fill) 'Couldn\'t open a window for the call: $e',
+      if (voice.cameraError case final e?) 'Camera: ${errorText(e)}',
+      if (voice.screenError case final e?) 'Screen: ${errorText(e)}',
+      if (voice.screenSoundError case final e?) 'Screen\'s sound: ${errorText(e)}',
+      if (window.error case final e? when !fill) 'Couldn\'t open a window for the call: ${errorText(e)}',
     ];
     // Dragged to a share of the window, it keeps it; otherwise it takes
     // what it needs, up to a share that leaves the chat room.

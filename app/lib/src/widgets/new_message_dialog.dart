@@ -6,6 +6,7 @@ import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import 'avatar.dart';
+import '../errors.dart';
 
 /// A conversation the dialog opened or created.
 typedef StartedDm = ({String roomId, String name, bool group, bool selfNote});
@@ -138,7 +139,7 @@ class _NewMessageDialogState extends State<NewMessageDialog> with UserSearch {
       if (mounted) {
         setState(() {
           _starting = false;
-          _error = 'Couldn\'t start the conversation: $e';
+          _error = 'Couldn\'t start the conversation: ${errorText(e)}';
         });
       }
     }
@@ -158,7 +159,7 @@ class _NewMessageDialogState extends State<NewMessageDialog> with UserSearch {
       if (mounted) {
         setState(() {
           _starting = false;
-          _error = 'Couldn\'t open your note to self: $e';
+          _error = 'Couldn\'t open your note to self: ${errorText(e)}';
         });
       }
     }

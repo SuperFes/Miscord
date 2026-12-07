@@ -8,6 +8,7 @@ import '../widgets/avatar.dart';
 import '../widgets/roles.dart' show serverRoleColor;
 import '../widgets/server_setup.dart' show FieldLabel;
 import 'profile_editor.dart' show AccentPicker, UnsavedBar;
+import '../errors.dart';
 
 /// What each permission is called, and what it lets a role do.
 const permissionInfo = <Permission, (String, String)>{
@@ -83,7 +84,7 @@ class _RolesScreenState extends State<RolesScreen> {
       final role = _roles?.roles.where((r) => r.id == id).firstOrNull;
       if (role != null && mounted) await _open(role);
     } catch (e) {
-      _toast('Couldn\'t create the role: $e');
+      _toast('Couldn\'t create the role: ${errorText(e)}');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -113,7 +114,7 @@ class _RolesScreenState extends State<RolesScreen> {
     try {
       await widget.client.reorderRoles(serverId: widget.serverId, seniorFirst: [for (final r in ranked) r.id]);
     } catch (e) {
-      _toast('Couldn\'t reorder the roles: $e');
+      _toast('Couldn\'t reorder the roles: ${errorText(e)}');
       await _load();
     }
   }
@@ -451,7 +452,7 @@ class _RoleEditorState extends State<RoleEditor> {
         _reset();
       });
     } catch (e) {
-      _toast('Couldn\'t save the role: $e');
+      _toast('Couldn\'t save the role: ${errorText(e)}');
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -467,7 +468,7 @@ class _RoleEditorState extends State<RoleEditor> {
       await widget.client.setRoleMembers(serverId: widget.serverId, roleId: before.id, userIds: users, has: has);
     } catch (e) {
       if (mounted) setState(() => _saved = _withMembers(_saved, before.members));
-      _toast('Couldn\'t change who has the role: $e');
+      _toast('Couldn\'t change who has the role: ${errorText(e)}');
     }
   }
 
@@ -515,7 +516,7 @@ class _RoleEditorState extends State<RoleEditor> {
       await widget.client.deleteRole(serverId: widget.serverId, roleId: _saved.id);
       if (mounted) Navigator.pop(context);
     } catch (e) {
-      _toast('Couldn\'t delete the role: $e');
+      _toast('Couldn\'t delete the role: ${errorText(e)}');
     }
   }
 

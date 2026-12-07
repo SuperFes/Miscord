@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import 'rust/api/camera.dart' show CameraDevice;
 import 'rust/api/screen.dart' show ScreenEvent;
+import 'errors.dart';
 
 /// What a call needs from the phone: the microphone permission, and a
 /// foreground service whose notification keeps the call going with the
@@ -124,7 +125,7 @@ class AndroidScreens {
           },
           onError: (Object e) {
             if (_events != events) return;
-            _end(ScreenEvent.failed(reason: e is PlatformException ? e.message ?? e.code : '$e'));
+            _end(ScreenEvent.failed(reason: e is PlatformException ? e.message ?? e.code : errorText(e)));
           },
         );
     return events.stream;

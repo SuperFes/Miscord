@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
+import '../errors.dart';
 
 /// The server ended this session but kept the device (a soft logout): sign
 /// back in with the password, and the messages and keys on this device
@@ -40,7 +41,7 @@ class _ReauthScreenState extends State<ReauthScreen> {
     try {
       await widget.onPassword(_password.text);
     } catch (e) {
-      if (mounted) setState(() => _error = 'Couldn\'t sign in: $e');
+      if (mounted) setState(() => _error = 'Couldn\'t sign in: ${errorText(e)}');
     } finally {
       if (mounted) setState(() => _working = false);
     }

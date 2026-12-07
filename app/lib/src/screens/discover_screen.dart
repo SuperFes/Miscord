@@ -8,6 +8,7 @@ import '../rust/api/types.dart';
 import '../theme.dart';
 import '../widgets/avatar.dart' show userColor;
 import '../widgets/home_list.dart' show ServerIcon;
+import '../errors.dart';
 
 /// Homeservers with busy directories, offered when browsing elsewhere.
 const suggestedHomeservers = ['matrix.org', 'gnome.org', 'mozilla.org', 'kde.org'];
@@ -147,7 +148,8 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _joining.remove(s.roomId));
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t join ${s.name ?? 'it'}: $e')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Couldn\'t join ${s.name ?? 'it'}: ${errorText(e)}')));
     }
   }
 
@@ -256,7 +258,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
         child: Column(
           children: [
             Text(
-              'Couldn\'t load ${_homeserver ?? _own}\'s directory: $error',
+              'Couldn\'t load ${_homeserver ?? _own}\'s directory: ${errorText(error)}',
               textAlign: TextAlign.center,
               style: TextStyle(color: c.textMuted),
             ),

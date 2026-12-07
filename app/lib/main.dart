@@ -41,6 +41,7 @@ import 'src/call_window.dart';
 import 'src/theme.dart';
 import 'src/tray.dart';
 import 'src/voice.dart' show callInProgress;
+import 'src/errors.dart';
 
 Future<void> main(List<String> args) async {
   // Before the binding starts, which looks once for windowing.
@@ -623,7 +624,7 @@ class _RestoreFailed extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    '$error',
+                    errorText(error),
                     textAlign: TextAlign.center,
                     maxLines: 4,
                     overflow: TextOverflow.ellipsis,

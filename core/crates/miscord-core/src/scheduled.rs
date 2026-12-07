@@ -289,6 +289,15 @@ fn server_cannot(e: &matrix_sdk::Error) -> bool {
     let status = e.as_client_api_error().map(|e| e.status_code.as_u16());
     matches!(status, Some(404 | 405))
         || matches!(e.client_api_error_kind(), Some(ErrorKind::DelayTooLarge | ErrorKind::Unrecognized))
+        // Synapse knows them but has them turned off (no
+        // max_event_delay_duration): a 403 that says so, unlike one for
+        // not being allowed to post.
+        || (status == Some(403) && disabled_message(&e.to_string()))
+}
+
+fn disabled_message(text: &str) -> bool {
+    let text = text.to_lowercase();
+    text.contains("delayed event") && text.contains("disabled")
 }
 
 /// The homeserver's delayed-events API, which matrix-sdk doesn't wrap
@@ -508,6 +517,14 @@ mod tests {
 
         let unreadable = Scheduled::from_content("d".into(), "!r".into(), 5, None, true);
         assert_eq!(unreadable.body, None);
+    }
+
+    #[test]
+    fn a_server_with_delayed_events_turned_off_is_told_from_a_refusal_to_post() {
+        assert!(disabled_message(
+            "the server returned an error: [403 / M_FORBIDDEN] Sending delayed events is disabled on this homeserver"
+        ));
+        assert!(!disabled_message("the server returned an error: [403 / M_FORBIDDEN] You don't have permission to post"));
     }
 
     #[test]

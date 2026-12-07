@@ -17,6 +17,7 @@ import '../widgets/emoji_picker.dart';
 import '../widgets/profile_card.dart';
 import '../widgets/server_setup.dart' show pickPicture;
 import '../widgets/server_tags.dart' show WornTagPicker;
+import '../errors.dart';
 
 /// Accent colours offered as swatches; any `#rrggbb` can be typed too.
 const accentSwatches = [
@@ -270,7 +271,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
       try {
         await f();
       } catch (e) {
-        failures.add('$what: $e');
+        failures.add('$what: ${errorText(e)}');
       }
     }
 

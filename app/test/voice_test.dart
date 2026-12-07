@@ -627,7 +627,7 @@ void main() {
     await pumpEventQueue();
     await voice.setCamera(true);
     expect(voice.cameraOn, isFalse);
-    expect(voice.cameraError, 'can\'t use the camera: Device or resource busy');
+    expect(voice.cameraError, 'Can\'t use the camera: Device or resource busy.');
     expect(backend.log, isNot(contains('send camera true')));
     expect(backend.log, isNot(contains('stop filming')), reason: 'it never started');
 
@@ -666,7 +666,7 @@ void main() {
     backend.screen!.add(const ScreenEvent.started());
     await pumpEventQueue();
     expect(voice.screenOn, isTrue);
-    expect(voice.screenSoundError, 'audio: no sound server');
+    expect(voice.screenSoundError, 'Audio: no sound server.');
     expect(backend.log, isNot(contains('share screen false')));
 
     // Without sound: none is asked for.

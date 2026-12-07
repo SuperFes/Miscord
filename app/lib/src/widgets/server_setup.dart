@@ -8,6 +8,7 @@ import '../rust/api/types.dart';
 import '../theme.dart';
 import 'avatar.dart';
 import 'new_message_dialog.dart';
+import '../errors.dart';
 
 /// What a server's menus can do to the server itself, for those allowed.
 class ServerActions {
@@ -177,7 +178,7 @@ class _AddServerDialogState extends State<AddServerDialog> {
       if (mounted) {
         setState(() {
           _working = false;
-          _error = '$failure: $e';
+          _error = '$failure: ${errorText(e)}';
         });
       }
     }
@@ -447,7 +448,7 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
       if (mounted) {
         setState(() {
           _working = false;
-          _error = 'Couldn\'t create the channel: $e';
+          _error = 'Couldn\'t create the channel: ${errorText(e)}';
         });
       }
     }
@@ -571,7 +572,7 @@ class _CreateCategoryDialogState extends State<_CreateCategoryDialog> {
       if (mounted) {
         setState(() {
           _working = false;
-          _error = 'Couldn\'t create the category: $e';
+          _error = 'Couldn\'t create the category: ${errorText(e)}';
         });
       }
     }
@@ -638,7 +639,7 @@ Future<void> shareServer(BuildContext context, MiscordClient client, Server serv
     if (link == null) return say('Only people who are invited can join $name.');
     await shareLink(context, link, name: name);
   } catch (e) {
-    if (context.mounted) say('Couldn\'t get its link: $e');
+    if (context.mounted) say('Couldn\'t get its link: ${errorText(e)}');
   }
 }
 
@@ -763,7 +764,7 @@ class _InviteDialogState extends State<InviteDialog> with UserSearch {
       if (mounted) {
         setState(() {
           _invited.remove(p.userId);
-          _failed[p.userId] = '$e';
+          _failed[p.userId] = errorText(e);
         });
       }
     }

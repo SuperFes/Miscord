@@ -7,6 +7,7 @@ import '../rust/api/types.dart';
 import '../rust/api/verification.dart';
 import '../theme.dart';
 import 'emoji_verification.dart';
+import '../errors.dart';
 
 /// Verifies this session by comparing emoji with another of ours.
 Future<void> verifyWithAnotherDevice(BuildContext context, MiscordClient client) => showDialog<void>(
@@ -156,7 +157,7 @@ class _VerifyDialogState extends State<VerifyDialog> {
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Session verified. Older messages will decrypt as they load.')));
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = errorText(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -297,7 +298,7 @@ class _ResetIdentityDialogState extends State<ResetIdentityDialog> {
       if (mounted) {
         setState(() {
           _step = _ResetStep.warning;
-          _error = '$e';
+          _error = errorText(e);
         });
       }
     }
@@ -316,7 +317,7 @@ class _ResetIdentityDialogState extends State<ResetIdentityDialog> {
       if (mounted) {
         setState(() {
           _step = back;
-          _error = back == _ResetStep.password ? 'That password didn\'t work. ($e)' : '$e';
+          _error = back == _ResetStep.password ? 'That password didn\'t work. (${errorText(e)})' : errorText(e);
         });
       }
     }
@@ -492,7 +493,7 @@ class _RecoveryDialogState extends State<RecoveryDialog> {
           : await widget.client.enableRecovery(passphrase: passphrase);
       if (mounted) setState(() => _key = key);
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = errorText(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

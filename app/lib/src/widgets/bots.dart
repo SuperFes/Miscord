@@ -5,6 +5,7 @@ import '../rust/api/types.dart';
 import '../theme.dart';
 import 'avatar.dart';
 import 'server_setup.dart' show SetupDialog;
+import '../errors.dart';
 
 /// The bots our homeserver offers, or none when it offers none (or the
 /// client can't say). For deciding whether a server's settings show Bots.
@@ -239,7 +240,7 @@ class _BotChannelsDialogState extends State<BotChannelsDialog> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = '$e';
+          _error = errorText(e);
         });
       }
     }

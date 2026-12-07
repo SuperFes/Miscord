@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../rust/api/verification.dart';
 import '../theme.dart';
+import '../errors.dart';
 
 /// A verification under way, as the dialog needs it; a fake in tests.
 abstract interface class VerificationFlow {
@@ -105,10 +106,10 @@ class _EmojiVerificationDialogState extends State<EmojiVerificationDialog> {
         _sub = flow.steps.listen((step) {
           setState(() => _step = step);
           if (step is VerificationStep_Done) _awaitTrust();
-        }, onError: (Object e) => setState(() => _error = '$e'));
+        }, onError: (Object e) => setState(() => _error = errorText(e)));
       },
       onError: (Object e) {
-        if (mounted) setState(() => _error = '$e');
+        if (mounted) setState(() => _error = errorText(e));
       },
     );
   }
@@ -141,7 +142,7 @@ class _EmojiVerificationDialogState extends State<EmojiVerificationDialog> {
     try {
       await action(flow);
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = errorText(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -168,7 +169,7 @@ class _EmojiVerificationDialogState extends State<EmojiVerificationDialog> {
     );
     final (Widget body, List<Widget> actions) = switch ((_error, _step)) {
       (final String error, _) => (
-        Text('Couldn\'t verify: $error', style: TextStyle(color: c.mention)),
+        Text('Couldn\'t verify: ${errorText(error)}', style: TextStyle(color: c.mention)),
         [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
       ),
       (_, null || VerificationStep_Waiting()) => (

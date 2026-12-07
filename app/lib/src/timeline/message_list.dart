@@ -503,7 +503,7 @@ class _MessageListState extends State<MessageList> {
     try {
       await _c.timeline.report(item: e.id, reason: reason.trim().isEmpty ? null : reason.trim());
     } catch (err) {
-      widget.onError('Couldn\'t report that message: $err');
+      widget.onError('Couldn\'t report that message: ${errorText(err)}');
       return;
     }
     if (mounted) {
@@ -585,7 +585,7 @@ class _MessageListState extends State<MessageList> {
     try {
       await saved.setReminder(roomId, eventId, at);
     } catch (e) {
-      widget.onError('Couldn\'t set the reminder: $e');
+      widget.onError('Couldn\'t set the reminder: ${errorText(e)}');
       return;
     }
     if (mounted) {

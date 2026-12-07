@@ -17,6 +17,7 @@ import 'message_list.dart';
 import 'pins.dart';
 import 'thread_reads.dart';
 import 'timeline_controller.dart';
+import '../errors.dart';
 
 const threadIcon = Icons.forum_outlined;
 
@@ -370,7 +371,7 @@ class _ThreadPanelState extends State<ThreadPanel> {
     } catch (e) {
       if (!mounted || widget.rootId != rootId) return;
       setState(() => _following = !follow);
-      widget.onError('Couldn\'t ${follow ? 'follow' : 'unfollow'} the thread: $e');
+      widget.onError('Couldn\'t ${follow ? 'follow' : 'unfollow'} the thread: ${errorText(e)}');
     }
   }
 
@@ -394,7 +395,7 @@ class _ThreadPanelState extends State<ThreadPanel> {
           Expanded(
             child: switch ((controller, _error)) {
               (_, final Object error) => Center(
-                child: Text('Couldn\'t open this thread: $error', style: TextStyle(color: c.textMuted)),
+                child: Text('Couldn\'t open this thread: ${errorText(error)}', style: TextStyle(color: c.textMuted)),
               ),
               (null, _) => const Center(child: CircularProgressIndicator()),
               (final TimelineController controller, _) => MessageList(

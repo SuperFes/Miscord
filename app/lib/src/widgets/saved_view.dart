@@ -8,6 +8,7 @@ import '../timeline/message_tile.dart' show formatStamp;
 import '../timeline/room_view.dart' show RoomHeader;
 import '../timeline/send_later.dart' show formatSendAt, pickSendTime;
 import 'avatar.dart';
+import '../errors.dart';
 
 const savedIcon = Icons.bookmark_rounded;
 
@@ -86,7 +87,10 @@ class _SavedViewState extends State<SavedView> {
     try {
       await f();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('Couldn\'t save that: $e')));
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)
+            ?.showSnackBar(SnackBar(content: Text('Couldn\'t save that: ${errorText(e)}')));
+      }
     }
   }
 

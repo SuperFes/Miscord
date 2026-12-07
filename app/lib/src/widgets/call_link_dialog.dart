@@ -5,6 +5,7 @@ import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import '../timeline/send_later.dart' show formatSendAt;
+import '../errors.dart';
 
 /// Makes a link to voice [channel]'s call that anyone can join from a
 /// browser, and shows it to copy.
@@ -47,7 +48,7 @@ class _CallLinkDialogState extends State<CallLinkDialog> {
       final link = await widget.create(_hours);
       if (mounted) setState(() => _link = link);
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = errorText(e));
     }
     if (mounted) setState(() => _working = false);
   }
@@ -63,7 +64,7 @@ class _CallLinkDialogState extends State<CallLinkDialog> {
       if (mounted) {
         setState(() {
           _working = false;
-          _error = 'Couldn\'t end it: $e';
+          _error = 'Couldn\'t end it: ${errorText(e)}';
         });
       }
     }

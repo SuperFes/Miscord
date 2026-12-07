@@ -5,6 +5,7 @@ import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import 'avatar.dart';
+import '../errors.dart';
 
 /// Somewhere a message can be forwarded to.
 typedef ForwardTarget = ({String roomId, String name, String? detail, bool direct, String? avatar});
@@ -126,7 +127,7 @@ class _ForwardDialogState extends State<ForwardDialog> {
       if (mounted) {
         setState(() {
           _sending = false;
-          _error = 'Couldn\'t forward it: $e';
+          _error = 'Couldn\'t forward it: ${errorText(e)}';
         });
       }
     }
