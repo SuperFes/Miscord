@@ -350,14 +350,14 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
     });
   }
 
-  Future<void> _send() async {
+  Future<void> _send({bool silent = false}) async {
     final text = _text.text;
     if (!_canSend) return;
     final edit = _c.editing != null;
     _text.clear();
     _lastEditing = null;
     try {
-      await _c.submit(text, mentions: {for (final m in _mentions) m.text: m.href});
+      await _c.submit(text, mentions: {for (final m in _mentions) m.text: m.href}, silent: silent);
       _mentions.clear();
       if (!edit && widget.slowMode > 0 && mounted) {
         _sentAt = clock();
@@ -372,13 +372,20 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
     }
   }
 
-  /// Long-pressing or right-clicking Send offers more ways to send.
+  /// Long-pressing or right-clicking Send offers more ways to send: later,
+  /// and silently.
   bool get _canSendLater =>
       _c.later != null && !_c.focused && _c.editing == null && _c.attachments.isEmpty && _text.text.trim().isNotEmpty;
 
   void _sendMenu(Offset position) {
     if (!_canSendLater) return;
     showContextMenu(context, position, [
+      MenuItemButton(
+        onPressed: () => _send(silent: true),
+        leadingIcon: Icon(Icons.notifications_off_outlined, size: 18, color: context.colors.textMuted),
+        style: MenuItemButton.styleFrom(minimumSize: const Size(200, 36)),
+        child: const Text('Send silently'),
+      ),
       MenuItemButton(
         onPressed: _sendLater,
         leadingIcon: Icon(Icons.schedule_send_rounded, size: 18, color: context.colors.textMuted),

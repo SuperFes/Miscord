@@ -1163,14 +1163,35 @@ impl RoomTimeline {
         if reply_to.is_none() && self.thread.is_none() {
             let urls = crate::link_preview::urls_to_preview(&draft.text);
             if !urls.is_empty() && self.previews_allowed().await {
-                return self.send_with_previews(content, &urls).await;
+                return self.send_with_previews(content, &urls, draft.is_silent()).await;
             }
+        }
+        if draft.is_silent() {
+            return self.send_silently(content, reply_to).await;
         }
         let result = match reply_to {
             Some(event_id) => self.timeline.send_reply(content, OwnedEventId::try_from(event_id)?).await,
             None => self.timeline.send(content.with_relation(None).into()).await,
         };
         result.map(|_| ()).map_err(|e| Error::Timeline(e.to_string())).inspect(|_| self.replied())
+    }
+
+    /// Sends `content` marked [`crate::compose::SILENT`], its relations
+    /// added here since the timeline's reply can't carry the mark.
+    async fn send_silently(&self, content: RoomMessageEventContentWithoutRelation, reply_to: Option<&str>) -> Result<()> {
+        let placement = crate::scheduled::Placement {
+            reply_to: reply_to.map(OwnedEventId::try_from).transpose()?,
+            thread: self.thread.clone(),
+        };
+        let content = crate::scheduled::place(self.timeline.room(), content, &placement).await?;
+        let mut extra = serde_json::Map::new();
+        extra.insert(crate::compose::SILENT.to_owned(), serde_json::Value::Bool(true));
+        self.timeline
+            .send_with_extra_content(content.into(), Some(extra))
+            .await
+            .map(|_| ())
+            .map_err(|e| Error::Timeline(e.to_string()))
+            .inspect(|_| self.replied())
     }
 
     /// We've sent something here: in a thread, we follow it now.
@@ -1188,7 +1209,12 @@ impl RoomTimeline {
     /// the homeserver for them for a moment at most: a slow page goes without.
     ///
     /// [MSC4095]: https://github.com/matrix-org/matrix-spec-proposals/pull/4095
-    async fn send_with_previews(&self, content: RoomMessageEventContentWithoutRelation, urls: &[String]) -> Result<()> {
+    async fn send_with_previews(
+        &self,
+        content: RoomMessageEventContentWithoutRelation,
+        urls: &[String],
+        silent: bool,
+    ) -> Result<()> {
         let room = self.timeline.room();
         let client = room.client();
         let fetches = urls.iter().map(|url| crate::link_preview::fetch(&client, url));
@@ -1198,6 +1224,9 @@ impl RoomTimeline {
         let bundle: Vec<serde_json::Value> =
             previews.into_iter().flatten().flatten().map(|p| crate::link_preview::to_bundle(&p)).collect();
         let mut json = serde_json::to_value(content.with_relation(None))?;
+        if silent {
+            json[crate::compose::SILENT] = serde_json::Value::Bool(true);
+        }
         if !bundle.is_empty() {
             json[crate::link_preview::BUNDLED] = serde_json::Value::Array(bundle);
         }

@@ -437,7 +437,7 @@ Future<void> answerNotification(
     );
     try {
       await timeline.send(
-        draft: Draft(text: reply, mentions: const {}, emotes: const {}, roles: const {}),
+        draft: Draft(text: reply, mentions: const {}, emotes: const {}, roles: const {}, silent: false),
       );
     } finally {
       timeline.dispose();

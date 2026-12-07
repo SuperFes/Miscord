@@ -97,6 +97,7 @@ void main() {
 
   group('sending later from the composer', () {
     late TimelineController controller;
+    late FakeTimeline timeline;
     final errors = <String>[];
 
     Future<_Later> pump(WidgetTester tester, {bool onServer = true}) async {
@@ -105,7 +106,8 @@ void main() {
       addTearDown(() => clock = previous);
       errors.clear();
       final client = _Later(onServer: onServer);
-      controller = TimelineController(FakeTimeline(const []))
+      timeline = FakeTimeline(const []);
+      controller = TimelineController(timeline)
         ..later = (client: client, roomId: '!dev', thread: null);
       addTearDown(controller.dispose);
       await tester.pumpWidget(
@@ -173,6 +175,18 @@ void main() {
       await pump(tester, onServer: false);
       await schedule(tester, 'later', 'In 3 hours');
       expect(errors.single, contains('keep Miscord running'));
+    });
+
+    testWidgets('sent silently from the same menu', (tester) async {
+      await pump(tester);
+      await tester.enterText(find.byType(TextField), 'late night ping');
+      await tester.pump();
+      await tester.tap(find.byIcon(Icons.send_rounded), buttons: kSecondaryButton);
+      await settle(tester);
+      await tester.tap(find.text('Send silently'));
+      await settle(tester);
+      expect(timeline.drafts.single.text, 'late night ping');
+      expect(timeline.drafts.single.silent, isTrue);
     });
   });
 }

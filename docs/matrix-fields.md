@@ -161,6 +161,7 @@ Miscord device agrees.
 | What | Where | Format |
 |---|---|---|
 | Role mention | The HTML body, and `m.mentions` | `<span data-miscord-role="!roleroom:example.org" data-mx-color="#3ba55d">@Moderators</span>`: the role's ID and colour; other clients show coloured `@Moderators`, Miscord a pill. The plain body has `@Moderators`, and `m.mentions.user_ids` the role's members |
+| Silent message | `com.miscord.silent` in an `m.room.message`'s content | `true`: sent with `@silent` first (taken off) or "Send silently". Miscord doesn't notify of it, though a mention in it still goes to the inbox; other clients notify as usual |
 | Super reaction | `com.miscord.super` in an `m.reaction`'s content, beside `m.relates_to` | `true`. Every client counts it as the ordinary reaction it is; Miscord bursts the emoji on screen as it arrives and gives the reaction a sparkle |
 
 ## Also from the spec and proposals

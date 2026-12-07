@@ -53,6 +53,9 @@ pub struct MessageNotification {
     /// The server (top-level space) the room is a channel of, if any.
     #[serde(default)]
     pub server_name: Option<String>,
+    /// Sent silently ([`crate::compose::SILENT`]): not to be notified of.
+    #[serde(default)]
+    pub silent: bool,
 }
 
 fn level(mode: RoomNotificationMode) -> NotifyLevel {
@@ -356,6 +359,7 @@ pub async fn describe_event(
     n.body = truncate(&body.render(&n.sender_name));
     n.highlight = highlight;
     n.thread_root = thread_root(&event);
+    n.silent = raw.get_field::<serde_json::Value>("content").ok().flatten().is_some_and(|c| c[crate::compose::SILENT] == true);
     Some(n)
 }
 
@@ -488,6 +492,7 @@ async fn notification_for(
         timestamp,
         thread_root: None,
         server_name: server_name(room).await,
+        silent: false,
     }
 }
 

@@ -295,15 +295,17 @@ class TimelineController extends ChangeNotifier {
   /// The server's roles, for the role mentions a message picks.
   List<ServerRole> roles = const [];
 
-  Future<void> submit(String text, {Map<String, String> mentions = const {}}) async {
+  /// With [silent], it notifies nobody, as `@silent` first does.
+  Future<void> submit(String text, {Map<String, String> mentions = const {}, bool silent = false}) async {
     final edit = editing != null;
-    await _submit(text.trim(), mentions);
+    await _submit(text.trim(), mentions, silent: silent);
     if (!edit) onSent?.call();
   }
 
   /// [text] as a draft to send, with the custom emoji and roles it may use.
-  Draft draftOf(String text, Map<String, String> mentions) => Draft(
+  Draft draftOf(String text, Map<String, String> mentions, {bool silent = false}) => Draft(
     text: text,
+    silent: silent,
     mentions: mentions,
     emotes: text.contains(':') ? emoticonUrls(packs) : const {},
     roles: {
@@ -358,7 +360,12 @@ class TimelineController extends ChangeNotifier {
 
   /// Sends [text] at [at] instead of now, as a reply to what's being
   /// replied to. Files can't wait yet.
-  Future<ScheduledMessage> submitLater(String text, DateTime at, {Map<String, String> mentions = const {}}) async {
+  Future<ScheduledMessage> submitLater(
+    String text,
+    DateTime at, {
+    Map<String, String> mentions = const {},
+    bool silent = false,
+  }) async {
     final later = this.later;
     if (later == null) throw StateError('no sending later here');
     composing(false);
@@ -372,7 +379,7 @@ class TimelineController extends ChangeNotifier {
     try {
       final message = await later.client.scheduleMessage(
         roomId: later.roomId,
-        draft: draftOf(text.trim(), mentions),
+        draft: draftOf(text.trim(), mentions, silent: silent),
         replyTo: replyId,
         thread: later.thread,
         sendAtMs: BigInt.from(at.millisecondsSinceEpoch),
@@ -386,14 +393,14 @@ class TimelineController extends ChangeNotifier {
     }
   }
 
-  Future<void> _submit(String text, Map<String, String> mentions) async {
+  Future<void> _submit(String text, Map<String, String> mentions, {bool silent = false}) async {
     composing(false);
     final editing = this.editing;
     final replyingTo = this.replyingTo;
     this.editing = null;
     this.replyingTo = null;
     notifyListeners();
-    final draft = draftOf(text, mentions);
+    final draft = draftOf(text, mentions, silent: silent);
     if (editing != null) {
       if (text.isEmpty) {
         await timeline.redact(item: editing.id);

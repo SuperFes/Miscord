@@ -17411,11 +17411,13 @@ impl SseDecode for crate::api::timeline_types::Draft {
             String,
             crate::api::timeline_types::RoleMention,
         >>::sse_decode(deserializer);
+        let mut var_silent = <bool>::sse_decode(deserializer);
         return crate::api::timeline_types::Draft {
             text: var_text,
             mentions: var_mentions,
             emotes: var_emotes,
             roles: var_roles,
+            silent: var_silent,
         };
     }
 }
@@ -22926,6 +22928,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::Draft {
             self.mentions.into_into_dart().into_dart(),
             self.emotes.into_into_dart().into_dart(),
             self.roles.into_into_dart().into_dart(),
+            self.silent.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -26396,6 +26399,7 @@ impl SseEncode for crate::api::timeline_types::Draft {
         <std::collections::HashMap<String, crate::api::timeline_types::RoleMention>>::sse_encode(
             self.roles, serializer,
         );
+        <bool>::sse_encode(self.silent, serializer);
     }
 }
 

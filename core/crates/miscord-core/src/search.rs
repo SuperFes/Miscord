@@ -447,6 +447,7 @@ mod tests {
             timestamp: 1000,
             thread_root: None,
             server_name: None,
+            silent: false,
         };
         let image = raw(r#"{"msgtype":"m.image","body":"cat.png"}"#);
         let text = raw(r#"{"msgtype":"m.text","body":"see https://example.org"}"#);

@@ -383,7 +383,8 @@ const MAX_DECIDED: usize = 500;
 /// disturbing, or keeps it for [`Session::background_check`] when nothing
 /// listens.
 async fn deliver(state: &NotifyState, client: &Client, n: MessageNotification, live: bool) {
-    if !live || crate::presence::do_not_disturb(client).await || crate::devices::silenced(client).await {
+    // Sent silently: a mention still reaches the inbox, before this.
+    if n.silent || !live || crate::presence::do_not_disturb(client).await || crate::devices::silenced(client).await {
         return;
     }
     if state.sender.receiver_count() > 0 {
@@ -3647,7 +3648,11 @@ impl Session {
             thread: thread.map(matrix_sdk::ruma::OwnedEventId::try_from).transpose()?,
         };
         let content = crate::scheduled::place(&room, crate::timeline::message(draft), &placement).await?;
-        crate::scheduled::schedule(&room, &self.held, serde_json::to_value(content)?, send_at_ms).await
+        let mut json = serde_json::to_value(content)?;
+        if draft.is_silent() {
+            json[crate::compose::SILENT] = serde_json::Value::Bool(true);
+        }
+        crate::scheduled::schedule(&room, &self.held, json, send_at_ms).await
     }
 
     /// Messages waiting to be sent, soonest first: everywhere, or in one room.

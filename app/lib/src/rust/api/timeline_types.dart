@@ -26,11 +26,15 @@ class Draft {
   /// `miscord-role:<id>` notifies the role's members.
   final Map<String, RoleMention> roles;
 
+  /// Sent without notifying anyone, as `@silent` first does.
+  final bool silent;
+
   const Draft({
     required this.text,
     required this.mentions,
     required this.emotes,
     required this.roles,
+    required this.silent,
   });
 
   static Future<Draft> default_() =>
@@ -38,7 +42,11 @@ class Draft {
 
   @override
   int get hashCode =>
-      text.hashCode ^ mentions.hashCode ^ emotes.hashCode ^ roles.hashCode;
+      text.hashCode ^
+      mentions.hashCode ^
+      emotes.hashCode ^
+      roles.hashCode ^
+      silent.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -48,7 +56,8 @@ class Draft {
           text == other.text &&
           mentions == other.mentions &&
           emotes == other.emotes &&
-          roles == other.roles;
+          roles == other.roles &&
+          silent == other.silent;
 }
 
 @freezed

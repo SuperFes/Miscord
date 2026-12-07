@@ -1165,10 +1165,12 @@ the same thing. Within each group, the most wanted first.
       marked "Forwarded" with where it's from if you can see it there
       (Discord, Telegram, WhatsApp, Signal). Media re-sent without
       uploading again where the room allows it
-- [ ] **Silent messages** [C]: `@silent`, or a long press on Send, as on
-      Discord and Telegram: no push for anyone. A `com.miscord.silent`
-      flag, plus a push rule Miscord adds for its users so their
-      homeservers don't push it; other apps notify as usual
+- [x] **Silent messages** [C]: `@silent` first, or "Send silently" from a
+      long press on Send, as on Discord and Telegram: no notification for
+      anyone using Miscord, though a mention still reaches their inbox. A
+      `com.miscord.silent` flag, read on the device after decryption (every
+      Miscord notification passes through it, pushes included); other apps
+      notify as usual
 - [x] **Save for later and reminders** [C]: bookmark a message (Slack's
       Later, Telegram's Saved Messages) from its menu into Saved, beside
       Mentions, kept in account data (`com.miscord.saved`) so it's on every

@@ -561,7 +561,13 @@ class _RoomViewState extends State<RoomView> {
   Future<void> _wave(TimelineController controller, String userId, String name) async {
     try {
       await controller.timeline.send(
-        draft: Draft(text: '👋 @$name', mentions: {'@$name': matrixToUrl(userId)}, emotes: const {}, roles: const {}),
+        draft: Draft(
+          text: '👋 @$name',
+          mentions: {'@$name': matrixToUrl(userId)},
+          emotes: const {},
+          roles: const {},
+          silent: false,
+        ),
       );
     } catch (e) {
       _toast('Couldn\'t wave: $e');

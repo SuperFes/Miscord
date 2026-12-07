@@ -522,6 +522,8 @@ pub struct Draft {
     /// The roles a mention may name, by ID: a mention picked as
     /// `miscord-role:<id>` notifies the role's members.
     pub roles: HashMap<String, RoleMention>,
+    /// Sent without notifying anyone, as `@silent` first does.
+    pub silent: bool,
 }
 
 /// A role that may be mentioned: its colour and who has it.
@@ -541,7 +543,13 @@ impl From<Draft> for miscord_core::compose::Draft {
                 (id, miscord_core::compose::RoleMention { color: r.color, members })
             })
             .collect();
-        Self { text: d.text, mentions: d.mentions.into_iter().collect(), emotes: d.emotes.into_iter().collect(), roles }
+        Self {
+            text: d.text,
+            mentions: d.mentions.into_iter().collect(),
+            emotes: d.emotes.into_iter().collect(),
+            roles,
+            silent: d.silent,
+        }
     }
 }
 

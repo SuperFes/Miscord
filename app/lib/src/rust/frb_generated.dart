@@ -13706,13 +13706,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Draft dco_decode_draft(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
     return Draft(
       text: dco_decode_String(arr[0]),
       mentions: dco_decode_Map_String_String_None(arr[1]),
       emotes: dco_decode_Map_String_String_None(arr[2]),
       roles: dco_decode_Map_String_role_mention_None(arr[3]),
+      silent: dco_decode_bool(arr[4]),
     );
   }
 
@@ -17161,11 +17162,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_mentions = sse_decode_Map_String_String_None(deserializer);
     var var_emotes = sse_decode_Map_String_String_None(deserializer);
     var var_roles = sse_decode_Map_String_role_mention_None(deserializer);
+    var var_silent = sse_decode_bool(deserializer);
     return Draft(
       text: var_text,
       mentions: var_mentions,
       emotes: var_emotes,
       roles: var_roles,
+      silent: var_silent,
     );
   }
 
@@ -21514,6 +21517,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_Map_String_String_None(self.mentions, serializer);
     sse_encode_Map_String_String_None(self.emotes, serializer);
     sse_encode_Map_String_role_mention_None(self.roles, serializer);
+    sse_encode_bool(self.silent, serializer);
   }
 
   @protected

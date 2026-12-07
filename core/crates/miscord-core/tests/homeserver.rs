@@ -6453,3 +6453,61 @@ async fn messages_go_out_later() {
     wait_for_entries(&plain_live, "the held message", |e| texts(e).contains(&"next week")).await;
     assert!(session.scheduled_messages(None).await.unwrap().is_empty());
 }
+
+/// A message sent silently (`@silent`, or asked for) notifies nobody using
+/// Miscord, though a mention in it still reaches their inbox, as Discord's;
+/// it carries the mark, in an encrypted room too, for other Miscords to see.
+#[tokio::test(flavor = "multi_thread")]
+async fn silent_messages_notify_nobody() {
+    use matrix_sdk::ruma::events::room::encryption::RoomEncryptionEventContent;
+    use miscord_core::timeline::TimelineKind;
+
+    let hs = homeserver_or_skip!();
+    for encrypted in [false, true] {
+        let reader = register(&hs, "hush").await;
+        let writer = register(&hs, "whisper").await;
+        let me = reader.user_id().unwrap().to_owned();
+        let shared = create_room(&writer, "quiet", false, std::slice::from_ref(&me)).await;
+        reader.join_room_by_id(&shared).await.unwrap();
+        writer.sync_once(Default::default()).await.unwrap();
+        if encrypted {
+            writer.get_room(&shared).unwrap().send_state_event(RoomEncryptionEventContent::with_recommended_defaults()).await.unwrap();
+        }
+
+        let reading = start(&hs, &localpart(&reader), &scratch_dir(), true).await;
+        let writing = start(&hs, &localpart(&writer), &scratch_dir(), true).await;
+        for s in [&reading, &writing] {
+            wait_for(s, "the room", |list| list.orphans.iter().any(|r| r.room_id == shared.as_str())).await;
+            s.client().encryption().wait_for_e2ee_initialization_tasks().await;
+        }
+        let mut notifications = reading.notifications();
+        tokio::time::sleep(Duration::from_secs(2)).await;
+        let timeline = writing.timeline(shared.as_str(), TimelineKind::Standalone, None).await.unwrap();
+        let mention = |text: &str| Draft {
+            text: format!("{text} @Reader"),
+            mentions: [("@Reader".to_owned(), format!("https://matrix.to/#/{me}"))].into(),
+            ..Draft::default()
+        };
+        timeline.send(&mention("@silent hush"), None).await.unwrap();
+        timeline.send(&Draft { silent: true, ..mention("shh") }, None).await.unwrap();
+        timeline.send(&"out loud".into(), None).await.unwrap();
+
+        let first = tokio::time::timeout(WAIT, notifications.recv()).await.expect("a notification").unwrap();
+        assert_eq!(first.body, "out loud", "encrypted: {encrypted}; the silent ones didn't notify");
+        let inbox = tokio::time::timeout(WAIT, async {
+            loop {
+                let found = reading.mentions().await.unwrap();
+                if found.len() == 2 {
+                    return found;
+                }
+                tokio::time::sleep(Duration::from_millis(250)).await;
+            }
+        })
+        .await
+        .expect("both mentions in the inbox");
+        let mut bodies: Vec<_> = inbox.iter().map(|m| m.message.body.as_str()).collect();
+        bodies.sort();
+        assert_eq!(bodies, ["hush Reader", "shh Reader"], "encrypted: {encrypted}; @silent taken off");
+        assert!(inbox.iter().all(|m| m.message.silent));
+    }
+}

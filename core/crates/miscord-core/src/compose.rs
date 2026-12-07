@@ -20,6 +20,9 @@
 //!   `/tableflip` and `/unflip` add their faces; `/spoiler text` hides
 //!   it all. `//` sends a leading `/` as it is.
 //!
+//! - `@silent` at the start, as on Discord, sends it without notifying
+//!   anyone (see [`SILENT`]); so does [`Draft::silent`].
+//!
 //! None of it happens in code.
 
 use std::borrow::Cow;
@@ -36,6 +39,14 @@ use pulldown_cmark::{CowStr, Event, Options, Parser, Tag, TagEnd};
 use crate::emotes::Emotes;
 
 const MATRIX_TO: &str = "https://matrix.to/#/";
+
+/// A field in a message's content: `true` asks Miscord not to notify of
+/// it. Mentions still count, as Discord's `@silent`; other apps notify
+/// as usual.
+pub const SILENT: &str = "com.miscord.silent";
+
+/// What starts a message sent silently.
+const SILENT_PREFIX: &str = "@silent";
 
 /// What a spoiler is in the plain body (the spec's fallback, without the
 /// link to its text).
@@ -65,6 +76,8 @@ pub struct Draft {
     pub mentions: Picked,
     pub emotes: Emotes,
     pub roles: BTreeMap<String, RoleMention>,
+    /// Sent without notifying anyone.
+    pub silent: bool,
 }
 
 impl From<&str> for Draft {
@@ -82,7 +95,8 @@ impl Draft {
     /// The draft as a message: its command carried out, so `/me` makes an
     /// emote; plus who it mentions.
     pub fn message(&self) -> (MessageType, Mentions) {
-        let (emote, text) = command(&self.text);
+        let (_, text) = silent_prefix(&self.text);
+        let (emote, text) = command(text);
         let (content, mentions) = compose(&text, &self.mentions, &self.emotes, &self.roles);
         let message = if emote {
             let mut emote = EmoteMessageEventContent::plain(content.body);
@@ -97,6 +111,20 @@ impl Draft {
     /// Nothing but blanks.
     pub fn is_blank(&self) -> bool {
         self.text.trim().is_empty()
+    }
+
+    /// To be sent without notifying anyone: asked for, or `@silent` first.
+    pub fn is_silent(&self) -> bool {
+        self.silent || silent_prefix(&self.text).0
+    }
+}
+
+/// Whether `text` starts with `@silent` (then a space or nothing), and
+/// what's after it.
+fn silent_prefix(text: &str) -> (bool, &str) {
+    match text.strip_prefix(SILENT_PREFIX) {
+        Some(rest) if rest.is_empty() || rest.starts_with(char::is_whitespace) => (true, rest.trim_start()),
+        _ => (false, text),
     }
 }
 
@@ -656,5 +684,16 @@ mod tests {
         assert_eq!(body("a /me b").0, "a /me b");
         // Captions take no commands.
         assert_eq!(Draft::from("/me waves").content().0.body, "/me waves");
+    }
+
+    #[test]
+    fn silent_first_is_taken_off() {
+        let draft = Draft::from("@silent /shrug ok");
+        assert!(draft.is_silent());
+        let (MessageType::Text(t), _) = draft.message() else { panic!("text") };
+        assert!(t.body.starts_with("ok ¯"), "{}", t.body);
+        assert!(!Draft::from("@silently here").is_silent());
+        assert!(!Draft::from("hi @silent").is_silent());
+        assert!(Draft { silent: true, ..Draft::from("hi") }.is_silent());
     }
 }
