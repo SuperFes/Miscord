@@ -13,9 +13,10 @@ import 'src/dirs.dart';
 import 'src/emoji_font.dart';
 import 'src/emoji_style.dart';
 import 'src/background.dart';
+import 'src/background_accounts.dart';
 import 'src/last_place.dart';
 import 'src/media.dart';
-import 'src/notifications.dart';
+import 'src/notification_hub.dart';
 import 'src/rust/api/client.dart';
 import 'src/rust/api/types.dart';
 import 'src/rust/frb_generated.dart';
@@ -134,6 +135,22 @@ class _AuthGateState extends State<AuthGate> {
   /// The accounts signed in here, for the switcher.
   List<AccountInfo> _accounts = const [];
 
+  /// Every account's notifications, telling them apart.
+  late final _hub = NotificationHub(
+    open: _switchTo,
+    clientFor: (account) => _opened[account]?.client,
+    labelFor: (account) => _accounts.length < 2 ? null : _accounts.where((a) => a.id == account).firstOrNull?.userId,
+  );
+
+  /// The accounts signed in but not open, syncing and notifying while the
+  /// app's up, and what's waiting in each.
+  final _background = <String, BackgroundAccount>{};
+  final _waiting = <String, Waiting>{};
+
+  /// Whether the first account to open has been picked: the one a tapped
+  /// notification launched the app for, at first.
+  bool _launched = false;
+
   /// Where another account is being signed in to.
   SessionStore? _adding;
 
@@ -173,6 +190,12 @@ class _AuthGateState extends State<AuthGate> {
       _restoreError = null;
     });
     var id = await Accounts.active();
+    if (!_launched) {
+      _launched = true;
+      if (await _hub.launchAccount() case final launch? when await SessionStore(launch).savedSession() != null) {
+        id = launch;
+      }
+    }
     if (await SessionStore(id).savedSession() == null) {
       final signedIn = await Accounts.all();
       if (signedIn.isNotEmpty) id = signedIn.first;
@@ -223,6 +246,9 @@ class _AuthGateState extends State<AuthGate> {
     for (final opened in _opened.values) {
       opened.events.cancel();
     }
+    for (final account in _background.values) {
+      account.stop();
+    }
     _appearanceSync?.dispose();
     _dictionarySync?.dispose();
     super.dispose();
@@ -252,8 +278,45 @@ class _AuthGateState extends State<AuthGate> {
       null => null,
     };
     if (_opened[id]?.client != client) _watch(id, client);
+    _hub.current = id;
+    // Its home screen notifies for it now.
+    _background.remove(id)?.stop();
+    _waiting.remove(id);
     unawaited(Accounts.setActive(id));
     unawaited(_remember(id, client));
+    unawaited(_openOthers());
+  }
+
+  /// Keeps every other account signed in here syncing and notifying.
+  Future<void> _openOthers() async {
+    for (final id in await Accounts.all()) {
+      if (id == _store.account || _background.containsKey(id) || _expiredAway.containsKey(id)) continue;
+      MiscordClient? client = _opened[id]?.client;
+      try {
+        client ??= await SessionStore(id).restore();
+      } catch (e) {
+        debugPrint('opening another account: $e');
+      }
+      // Opened meanwhile, or gone.
+      if (client == null || !mounted || id == _store.account || _background.containsKey(id)) continue;
+      if (_opened[id]?.client != client) _watch(id, client);
+      final account = BackgroundAccount(
+        account: id,
+        client: client,
+        hub: _hub,
+        onWaiting: (waiting) {
+          if (mounted && _background.containsKey(id)) setState(() => _waiting[id] = waiting);
+        },
+      );
+      _background[id] = account;
+      unawaited(account.start());
+    }
+  }
+
+  /// Stops following [id] in the background, as it goes.
+  void _stopBackground(String id) {
+    _background.remove(id)?.stop();
+    _waiting.remove(id);
   }
 
   /// Follows [client]'s session while it's signed in, open or not.
@@ -314,6 +377,7 @@ class _AuthGateState extends State<AuthGate> {
   /// Puts the open account away, keeping it syncing, before another opens.
   void _putAway() {
     Navigator.of(context).popUntil((route) => route.isFirst);
+    _hub.closed(_store.account);
     _appearanceSync?.dispose();
     _appearanceSync = null;
     _dictionarySync?.dispose();
@@ -381,6 +445,7 @@ class _AuthGateState extends State<AuthGate> {
   /// Forgets an account the server signed out while another was open.
   Future<void> _forget(String id, MiscordClient client) async {
     await _opened.remove(id)?.events.cancel();
+    _stopBackground(id);
     _expiredAway.remove(id);
     try {
       await stopBackgroundDelivery(client);
@@ -469,9 +534,15 @@ class _AuthGateState extends State<AuthGate> {
       client: client,
       onSessionChanged: () => _store.save(client),
       onLogout: _logout,
-      notifications: SystemNotifier.create,
+      notifications: _hub.homeNotifier(_store.account),
       places: PrefsPlaceStore(client.userId() ?? ''),
-      accounts: AccountChoices(current: _store.account, accounts: _accounts, onSwitch: _switchTo, onAdd: _addAccount),
+      accounts: AccountChoices(
+        current: _store.account,
+        accounts: _accounts,
+        onSwitch: _switchTo,
+        onAdd: _addAccount,
+        waiting: Map.of(_waiting),
+      ),
     );
   }
 }

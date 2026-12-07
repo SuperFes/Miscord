@@ -6,6 +6,8 @@ import '../rust/api/types.dart';
 import '../presence.dart';
 import '../profiles.dart';
 import '../theme.dart';
+import '../background_accounts.dart' show Waiting;
+import 'account_switcher.dart' show WaitingBadge;
 import 'avatar.dart';
 import 'decorations.dart';
 import 'profile_card.dart';
@@ -31,6 +33,7 @@ class UserPanel extends StatelessWidget {
     this.flair,
     this.above,
     this.onSwitchAccount,
+    this.othersWaiting = Waiting.none,
   });
 
   final String userId;
@@ -66,6 +69,9 @@ class UserPanel extends StatelessWidget {
   /// long-pressing the avatar and name, or from the menu.
   final VoidCallback? onSwitchAccount;
 
+  /// What's waiting in the other accounts signed in here, on the avatar.
+  final Waiting othersWaiting;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -97,22 +103,25 @@ class UserPanel extends StatelessWidget {
                 onLongPress: onSwitchAccount,
                 child: Row(
                   children: [
-                    HoverPlay(
-                      child: DecoratedAvatar(
-                        decoration: card?.avatarDecoration,
-                        size: 36,
-                        colors: decorationColors(
-                          theme: card?.themeColors ?? const [],
-                          accent: card?.accentColor,
-                          fallback: c.accent,
-                        ),
-                        child: Avatar(
-                          userId: userId,
-                          name: name,
-                          mxc: profile?.avatarUrl,
+                    _WithBadge(
+                      badge: othersWaiting == Waiting.none ? null : WaitingBadge(waiting: othersWaiting),
+                      child: HoverPlay(
+                        child: DecoratedAvatar(
+                          decoration: card?.avatarDecoration,
                           size: 36,
-                          presence: statusColor(c, presence),
-                          presenceHollow: presence == PresenceStatus.invisible,
+                          colors: decorationColors(
+                            theme: card?.themeColors ?? const [],
+                            accent: card?.accentColor,
+                            fallback: c.accent,
+                          ),
+                          child: Avatar(
+                            userId: userId,
+                            name: name,
+                            mxc: profile?.avatarUrl,
+                            size: 36,
+                            presence: statusColor(c, presence),
+                            presenceHollow: presence == PresenceStatus.invisible,
+                          ),
                         ),
                       ),
                     ),
@@ -234,6 +243,37 @@ class UserPanel extends StatelessWidget {
         shadows: shadows,
       ),
       child: panel,
+    );
+  }
+}
+
+/// [child] with [badge] over its top right corner, as Discord marks the
+/// other accounts' messages on your avatar.
+class _WithBadge extends StatelessWidget {
+  const _WithBadge({required this.badge, required this.child});
+
+  final Widget? badge;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final badge = this.badge;
+    if (badge == null) return child;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        child,
+        Positioned(
+          right: -4,
+          top: -4,
+          child: DecoratedBox(
+            decoration: ShapeDecoration(
+              shape: StadiumBorder(side: BorderSide(color: context.colors.panel, width: 2)),
+            ),
+            child: badge,
+          ),
+        ),
+      ],
     );
   }
 }

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../background_accounts.dart' show Waiting;
 import '../session_store.dart';
 import '../theme.dart';
 import 'avatar.dart' show userColor;
@@ -8,7 +9,13 @@ import 'server_rail.dart' show initials;
 /// The accounts signed in on this device, and switching between them.
 @immutable
 class AccountChoices {
-  const AccountChoices({required this.current, required this.accounts, required this.onSwitch, required this.onAdd});
+  const AccountChoices({
+    required this.current,
+    required this.accounts,
+    required this.onSwitch,
+    required this.onAdd,
+    this.waiting = const {},
+  });
 
   /// Which of [accounts] is open.
   final String current;
@@ -17,6 +24,15 @@ class AccountChoices {
 
   /// Signs in to another.
   final VoidCallback onAdd;
+
+  /// What's waiting in the others, by ID.
+  final Map<String, Waiting> waiting;
+
+  /// The others' mentions, DM messages and invites, all told.
+  int get othersMentions => waiting.entries.where((e) => e.key != current).fold(0, (n, e) => n + e.value.mentions);
+
+  /// Whether anything's unread in any of the others.
+  bool get othersUnread => waiting.entries.any((e) => e.key != current && e.value.unread);
 }
 
 /// Below this width the switcher comes up from the bottom; above it, a
@@ -97,7 +113,9 @@ class AccountList extends StatelessWidget {
             leading: AccountPicture(account: account, size: 36),
             title: account.name ?? account.userId,
             subtitle: account.userId,
-            trailing: account.id == choices.current ? Icon(Icons.check_rounded, color: c.accent) : null,
+            trailing: account.id == choices.current
+                ? Icon(Icons.check_rounded, color: c.accent)
+                : WaitingBadge(waiting: choices.waiting[account.id] ?? Waiting.none),
             onTap: account.id == choices.current ? onDone : () => _then(() => choices.onSwitch(account.id)),
           ),
         _Row(
@@ -191,5 +209,41 @@ class AccountPicture extends StatelessWidget {
               ),
       ),
     );
+  }
+}
+
+/// What's waiting in another account: a red count of its mentions, or a
+/// dot for anything unread; nothing when it's all read.
+class WaitingBadge extends StatelessWidget {
+  const WaitingBadge({super.key, required this.waiting});
+
+  final Waiting waiting;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    if (waiting.mentions > 0) {
+      return Container(
+        key: const ValueKey('waiting-mentions'),
+        constraints: const BoxConstraints(minWidth: 18),
+        height: 18,
+        padding: const EdgeInsets.symmetric(horizontal: 5),
+        alignment: Alignment.center,
+        decoration: ShapeDecoration(color: c.mention, shape: const StadiumBorder()),
+        child: Text(
+          waiting.mentions > 99 ? '99+' : '${waiting.mentions}',
+          style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700, height: 1),
+        ),
+      );
+    }
+    if (waiting.unread) {
+      return Container(
+        key: const ValueKey('waiting-unread'),
+        width: 10,
+        height: 10,
+        decoration: ShapeDecoration(color: c.text, shape: const CircleBorder()),
+      );
+    }
+    return const SizedBox.shrink();
   }
 }

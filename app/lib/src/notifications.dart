@@ -40,8 +40,10 @@ typedef RoomPlace = ({String? channel, String? server});
 /// it was about.
 typedef NotificationTarget = ({String room, String? event, String? thread});
 
-/// A notification's payload: room, message and thread, a line each.
-String encodeTarget(MessageNotification n) => [n.roomId, n.eventId ?? '', n.threadRoot ?? ''].join('\n');
+/// A notification's payload: room, message, thread and account, a line
+/// each.
+String encodeTarget(MessageNotification n, {String account = Accounts.first}) =>
+    [n.roomId, n.eventId ?? '', n.threadRoot ?? '', account].join('\n');
 
 /// The target in a payload; older ones are just the room.
 NotificationTarget? decodeTarget(String? payload) {
@@ -51,11 +53,24 @@ NotificationTarget? decodeTarget(String? payload) {
   return (room: parts.first, event: part(1), thread: part(2));
 }
 
-/// Stable per-room ID, so a room's newest message replaces its last one.
-int notificationId(String roomId) => roomId.hashCode & 0x7fffffff;
+/// Which of [Accounts] a notification's [payload] is for: older ones,
+/// from before there could be more, are the first's.
+String payloadAccount(String? payload) {
+  if (payload == null) return Accounts.first;
+  final ring = payload.startsWith(_ringPayload);
+  final parts = (ring ? payload.substring(_ringPayload.length) : payload).split('\n');
+  final at = ring ? 4 : 3;
+  return at < parts.length ? parts[at] : Accounts.first;
+}
+
+/// Stable per-room ID, so a room's newest message replaces its last one;
+/// two accounts in one room have one each.
+int notificationId(String roomId, {String account = Accounts.first}) =>
+    (account == Accounts.first ? roomId : '$account $roomId').hashCode & 0x7fffffff;
 
 /// A ring's notification, apart from its room's messages.
-int ringNotificationId(String roomId) => notificationId('ring $roomId');
+int ringNotificationId(String roomId, {String account = Accounts.first}) =>
+    notificationId('ring $roomId', account: account);
 
 /// What was done with a ringing call's notification: tapped (or shown full
 /// screen), or Accept or Decline pressed.
@@ -67,8 +82,8 @@ typedef RingResponse = ({IncomingCall call, RingAction action});
 const _ringPayload = 'ring\n';
 
 /// A ring's payload: room, ring event, caller and when it stops, a line each.
-String encodeRing(IncomingCall call) =>
-    '$_ringPayload${[call.roomId, call.eventId ?? '', call.caller, call.untilMs].join('\n')}';
+String encodeRing(IncomingCall call, {String account = Accounts.first}) =>
+    '$_ringPayload${[call.roomId, call.eventId ?? '', call.caller, call.untilMs, account].join('\n')}';
 
 IncomingCall? decodeRing(String? payload) {
   if (payload == null || !payload.startsWith(_ringPayload)) return null;
@@ -131,6 +146,21 @@ class SystemNotifier implements Notifier {
     void Function(NotificationTarget target, String text)? onReply,
     ValueChanged<RingResponse>? onRing,
     bool askPermission = true,
+  }) => createForAccounts(
+    onOpen: (target, _) => onOpen(target),
+    onMarkRead: onMarkRead == null ? null : (target, _) => onMarkRead(target),
+    onReply: onReply == null ? null : (target, _, text) => onReply(target, text),
+    onRing: onRing == null ? null : (ring, _) => onRing(ring),
+    askPermission: askPermission,
+  );
+
+  /// [create], each answer saying which of [Accounts] it's for.
+  static Future<SystemNotifier?> createForAccounts({
+    required void Function(NotificationTarget target, String account) onOpen,
+    void Function(NotificationTarget target, String account)? onMarkRead,
+    void Function(NotificationTarget target, String account, String text)? onReply,
+    void Function(RingResponse ring, String account)? onRing,
+    bool askPermission = true,
   }) async {
     if (kIsWeb || !(Platform.isLinux || Platform.isAndroid || Platform.isMacOS || Platform.isWindows)) return null;
     final plugin = FlutterLocalNotificationsPlugin();
@@ -147,8 +177,9 @@ class SystemNotifier implements Notifier {
           ),
         ),
         onDidReceiveNotificationResponse: (response) {
+          final account = payloadAccount(response.payload);
           if (decodeRing(response.payload) case final call?) {
-            onRing?.call((call: call, action: ringAction(response.actionId)));
+            onRing?.call((call: call, action: ringAction(response.actionId)), account);
             return;
           }
           final target = decodeTarget(response.payload);
@@ -156,11 +187,11 @@ class SystemNotifier implements Notifier {
           // Android's Reply carries the text typed in the notification.
           final text = response.input?.trim() ?? '';
           if (response.actionId == markReadAction && onMarkRead != null) {
-            onMarkRead(target);
+            onMarkRead(target, account);
           } else if (response.actionId == replyAction && text.isNotEmpty && onReply != null) {
-            onReply(target, text);
+            onReply(target, account, text);
           } else {
-            onOpen(target);
+            onOpen(target, account);
           }
         },
         // With the app closed, Android wakes it in the background for these.
@@ -181,7 +212,17 @@ class SystemNotifier implements Notifier {
   }
 
   @override
-  Future<void> show(MessageNotification n, RoomPlace place, {Uint8List? avatar}) async {
+  Future<void> show(MessageNotification n, RoomPlace place, {Uint8List? avatar}) => showFor(n, place, avatar: avatar);
+
+  /// [show], for one of [Accounts]; with more than one signed in, [label]
+  /// says which.
+  Future<void> showFor(
+    MessageNotification n,
+    RoomPlace place, {
+    Uint8List? avatar,
+    String account = Accounts.first,
+    String? label,
+  }) async {
     if ((await QuietHours.load()).covers(clock())) return;
     final (:title, :body, :conversation) = notificationText(n, place);
     final sender = Person(
@@ -189,7 +230,7 @@ class SystemNotifier implements Notifier {
       name: n.senderName,
       icon: avatar == null ? null : ByteArrayAndroidIcon(avatar),
     );
-    final recent = _recent.putIfAbsent(n.roomId, () => [])
+    final recent = _recent.putIfAbsent(_recentKey(n.roomId, account), () => [])
       ..add(Message(body, DateTime.fromMillisecondsSinceEpoch(n.timestamp.toInt()), sender));
     if (recent.length > _keep) recent.removeRange(0, recent.length - _keep);
 
@@ -208,7 +249,8 @@ class SystemNotifier implements Notifier {
         importance: channel.importance,
         priority: channel.importance == Importance.high ? Priority.high : Priority.defaultPriority,
         category: AndroidNotificationCategory.message,
-        groupKey: 'app.miscord.messages',
+        groupKey: account == Accounts.first ? 'app.miscord.messages' : 'app.miscord.messages.$account',
+        subText: label,
         when: n.timestamp.toInt(),
         actions: n.invite
             ? null
@@ -242,11 +284,12 @@ class SystemNotifier implements Notifier {
       ),
     );
     await _plugin.show(
-      id: notificationId(n.roomId),
-      title: title,
+      id: notificationId(n.roomId, account: account),
+      // Android says which account under the app's name; elsewhere, the title.
+      title: label == null || Platform.isAndroid ? title : '$title · $label',
       body: body,
       notificationDetails: details,
-      payload: encodeTarget(n),
+      payload: encodeTarget(n, account: account),
     );
   }
 
@@ -254,7 +297,13 @@ class SystemNotifier implements Notifier {
   /// phone's ringtone over and over, full screen over the lock screen where
   /// Android lets us, with Accept and Decline, until the ring's over.
   /// Android only; quiet hours keep it quiet, as they do messages.
-  Future<void> ring(IncomingCall call, String callerName, {String? place}) async {
+  Future<void> ring(
+    IncomingCall call,
+    String callerName, {
+    String? place,
+    String account = Accounts.first,
+    String? label,
+  }) async {
     if (!Platform.isAndroid || (await QuietHours.load()).covers(clock())) return;
     final left = call.untilMs - clock().millisecondsSinceEpoch;
     if (left <= 0) return;
@@ -271,6 +320,7 @@ class SystemNotifier implements Notifier {
         audioAttributesUsage: AudioAttributesUsage.notificationRingtone,
         additionalFlags: Int32List.fromList([_insistent]),
         fullScreenIntent: true,
+        subText: label,
         ongoing: true,
         autoCancel: false,
         timeoutAfter: left,
@@ -281,21 +331,39 @@ class SystemNotifier implements Notifier {
       ),
     );
     await _plugin.show(
-      id: ringNotificationId(call.roomId),
+      id: ringNotificationId(call.roomId, account: account),
       title: callerName,
       body: place == null || place == callerName ? 'Incoming call' : 'Incoming call in $place',
       notificationDetails: details,
-      payload: encodeRing(call),
+      payload: encodeRing(call, account: account),
     );
   }
 
   @override
-  Future<List<IncomingCall>> ringing() async {
+  Future<List<IncomingCall>> ringing() => ringingFor(Accounts.first);
+
+  /// [ringing], [account]'s.
+  Future<List<IncomingCall>> ringingFor(String account) async {
     try {
       final active = await _plugin.getActiveNotifications();
-      return [for (final n in active) ?decodeRing(n.payload)];
+      return [
+        for (final n in active)
+          if (payloadAccount(n.payload) == account) ?decodeRing(n.payload),
+      ];
     } catch (_) {
       return const [];
+    }
+  }
+
+  /// The notification that launched the app, if one did: its payload.
+  Future<String?> launchPayload() async {
+    try {
+      final details = await _plugin.getNotificationAppLaunchDetails();
+      if (details == null || !details.didNotificationLaunchApp) return null;
+      return details.notificationResponse?.payload;
+    } on UnimplementedError {
+      // Linux's plugin doesn't say; a notification there opens a running app.
+      return null;
     }
   }
 
@@ -313,27 +381,24 @@ class SystemNotifier implements Notifier {
   }
 
   @override
-  Future<void> stopRinging(String roomId) => _plugin.cancel(id: ringNotificationId(roomId));
+  Future<void> stopRinging(String roomId) => stopRingingFor(roomId, Accounts.first);
+
+  Future<void> stopRingingFor(String roomId, String account) =>
+      _plugin.cancel(id: ringNotificationId(roomId, account: account));
 
   @override
-  Future<NotificationTarget?> launchTarget() async {
-    try {
-      final details = await _plugin.getNotificationAppLaunchDetails();
-      if (details == null || !details.didNotificationLaunchApp) return null;
-      return decodeTarget(details.notificationResponse?.payload);
-    } on UnimplementedError {
-      // Linux's plugin doesn't say; a notification there opens a running app.
-      return null;
-    }
-  }
+  Future<NotificationTarget?> launchTarget() async => decodeTarget(await launchPayload());
 
   @override
-  Future<List<String>> showing() async {
+  Future<List<String>> showing() => showingFor(Accounts.first);
+
+  /// [showing], [account]'s.
+  Future<List<String>> showingFor(String account) async {
     try {
       final active = await _plugin.getActiveNotifications();
       return [
         for (final n in active)
-          if (decodeTarget(n.payload) case final target?) target.room,
+          if (decodeTarget(n.payload) case final target? when payloadAccount(n.payload) == account) target.room,
       ];
     } catch (_) {
       // Not every platform can list them.
@@ -343,10 +408,15 @@ class SystemNotifier implements Notifier {
 
   /// Also clears notifications another isolate (a background check) showed.
   @override
-  Future<void> clear(String roomId) async {
-    _recent.remove(roomId);
-    await _plugin.cancel(id: notificationId(roomId));
+  Future<void> clear(String roomId) => clearFor(roomId, Accounts.first);
+
+  /// [clear], [account]'s.
+  Future<void> clearFor(String roomId, String account) async {
+    _recent.remove(_recentKey(roomId, account));
+    await _plugin.cancel(id: notificationId(roomId, account: account));
   }
+
+  static String _recentKey(String roomId, String account) => '$account $roomId';
 }
 
 /// Does what a notification's action asks with [client]: marks the room
@@ -482,6 +552,31 @@ const _Channel _invites = (
   description: 'Invitations to servers, channels and conversations',
   importance: Importance.defaultImportance,
 );
+
+/// The channel and server names of [roomId] in [list], for its
+/// notification.
+RoomPlace placeIn(ServerList? list, String roomId) {
+  for (final s in list?.servers ?? const <Server>[]) {
+    for (final ch in [...s.channels, ...s.categories.expand((c) => c.channels)]) {
+      if (ch.roomId == roomId) return (channel: ch.name, server: s.name);
+    }
+  }
+  return (channel: null, server: null);
+}
+
+/// The rooms in [list] whose notifications should stay up: unread ones,
+/// and invites until they're answered.
+Set<String> roomsStillUnread(ServerList list) {
+  bool unread(Unread u) => u.notifications > BigInt.zero || u.highlights > BigInt.zero || u.hasUnread;
+  return {
+    for (final s in list.servers)
+      for (final ch in [...s.channels, ...s.categories.expand((c) => c.channels)])
+        if (unread(ch.unread)) ch.roomId,
+    for (final r in [...list.directMessages, ...list.orphans])
+      if (unread(r.unread)) r.roomId,
+    for (final i in list.invites) i.roomId,
+  };
+}
 
 /// The rooms whose notifications are showing, and when each may go: once its
 /// room has been seen unread and is read again (here or on another device).

@@ -17,6 +17,7 @@ import '../widgets/server_counts.dart';
 import '../updates.dart';
 import '../whats_new.dart';
 import '../background.dart';
+import '../background_accounts.dart' show Waiting;
 import '../badge.dart';
 import '../call_platform.dart';
 import '../global_shortcut.dart';
@@ -307,6 +308,20 @@ class _HomeScreenState extends State<HomeScreen> {
   /// The server takes streams from OBS into calls (going live).
   bool _canGoLive = false;
 
+  /// The other accounts signed in here: their mentions count on the app's
+  /// badge too.
+  int get _othersMentions => widget.accounts?.othersMentions ?? 0;
+
+  @override
+  void didUpdateWidget(HomeScreen old) {
+    super.didUpdateWidget(old);
+    final list = _list;
+    if (old.accounts?.othersMentions != _othersMentions && list != null) {
+      _badge.show(badgeCount(list) + _othersMentions);
+      _showTray();
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -359,7 +374,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _serversSub = widget.client.watchServers().listen((list) {
       setState(() => _list = list);
       _acceptAnswers(list.invites);
-      _badge.show(badgeCount(list));
+      _badge.show(badgeCount(list) + _othersMentions);
       _showTray();
       _presence.follow(#dms, [
         for (final dm in list.directMessages)
@@ -706,14 +721,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// The channel and server names for a room's notification.
-  RoomPlace _placeOf(String roomId) {
-    for (final s in _list?.servers ?? const <Server>[]) {
-      for (final ch in [...s.channels, ...s.categories.expand((c) => c.channels)]) {
-        if (ch.roomId == roomId) return (channel: ch.name, server: s.name);
-      }
-    }
-    return (channel: null, server: null);
-  }
+  RoomPlace _placeOf(String roomId) => placeIn(_list, roomId);
 
   /// Drops notifications for rooms read since, here or on another device.
   void _clearReadNotifications() {
@@ -721,21 +729,10 @@ class _HomeScreenState extends State<HomeScreen> {
     if (notifier == null || _notified.isEmpty) return;
     final list = _list;
     if (list == null) return;
-    final unread = <String>{
-      for (final s in list.servers)
-        for (final ch in [...s.channels, ...s.categories.expand((c) => c.channels)])
-          if (_hasNotifications(ch.unread)) ch.roomId,
-      for (final r in [...list.directMessages, ...list.orphans])
-        if (_hasNotifications(r.unread)) r.roomId,
-      // An invite's stays until it's answered.
-      for (final i in list.invites) i.roomId,
-    };
-    for (final room in _notified.read(unread)) {
+    for (final room in _notified.read(roomsStillUnread(list))) {
       notifier.clear(room);
     }
   }
-
-  static bool _hasNotifications(Unread u) => u.notifications > BigInt.zero || u.highlights > BigInt.zero || u.hasUnread;
 
   /// Opens a room wherever it is: a server's channel, a DM, a loose room,
   /// or an invite to one.
@@ -1072,7 +1069,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final inCall = _voice.roomId != null;
     Tray.instance?.show(
       TrayState(
-        count: list == null ? 0 : badgeCount(list),
+        count: (list == null ? 0 : badgeCount(list)) + _othersMentions,
         busy: _presence.status == PresenceStatus.busy,
         muted: inCall ? _voice.muted : null,
         deafened: inCall ? _voice.deafened : null,
@@ -1981,6 +1978,13 @@ class _HomeScreenState extends State<HomeScreen> {
                                       onSwitchAccount: switch (widget.accounts) {
                                         final accounts? => () => showAccountSwitcher(context, accounts),
                                         null => null,
+                                      },
+                                      othersWaiting: switch (widget.accounts) {
+                                        final accounts? => Waiting(
+                                          mentions: accounts.othersMentions,
+                                          unread: accounts.othersUnread,
+                                        ),
+                                        null => Waiting.none,
                                       },
                                       status: _card?.status,
                                       presence: _presence.status,

@@ -1031,9 +1031,13 @@ Element Call's in the same rooms, encryption included.
         switcher are kept from its own server, never fetched through
         another's. Signing in to an account already here goes back to it;
         signing out of one opens the next
-  - [ ] Alerts: notifications from every account, each grouped and named by
+  - [x] Alerts: notifications from every account, each grouped and named by
         its account, a tap switching to it; the others' mentions (a count)
-        and unreads (a dot) on your avatar in the profile box
+        and unreads (a dot) on your avatar in the profile box. While the app
+        is up every account syncs; Mark as read and Reply on another's
+        notification answer as that account without switching, and its calls
+        ring (a plain notification on desktops). The app's badge counts them
+        all
   - [ ] Background checks and UnifiedPush for each account (a registration
         and pusher each)
   - [ ] One call at a time across accounts: joining on one leaves the other's
