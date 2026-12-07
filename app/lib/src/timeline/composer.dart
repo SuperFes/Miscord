@@ -706,38 +706,45 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
     VoidCallback? onTap,
   }) => Focus(
     onKeyEvent: focus == null ? _onKey : null,
-    child: TextField(
-      controller: _text,
-      focusNode: focus ?? _focus,
-      autofocus: focus != null,
-      minLines: expands ? null : 1,
-      maxLines: expands ? null : _maxLines,
-      expands: expands,
-      textAlignVertical: TextAlignVertical.top,
-      onTap: onTap,
-      keyboardType: TextInputType.multiline,
-      textCapitalization: TextCapitalization.sentences,
-      // Phones check with the keyboard's checker; desktop
-      // underlines through the controller.
-      spellCheckConfiguration: checksHere || !spellingSettings.value.spelling ? null : const SpellCheckConfiguration(),
-      contextMenuBuilder: (context, state) => AdaptiveTextSelectionToolbar.buttonItems(
-        anchors: state.contextMenuAnchors,
-        buttonItems: [...spellingMenuItems(_text), ...state.contextMenuButtonItems, ...formatMenuItems(_text)],
-      ),
-      contentInsertionConfiguration: ContentInsertionConfiguration(
-        onContentInserted: _onContentInserted,
-        allowedMimeTypes: const ['image/png', 'image/jpeg', 'image/gif', 'image/webp'],
-      ),
-      style: _style(c),
-      strutStyle: _strut,
-      decoration: InputDecoration(
-        hintText: widget.hint ?? 'Message ${widget.roomPrefix}${widget.roomName}',
-        hintStyle: TextStyle(color: c.textFaint, fontSize: _fontSize, height: _lineHeight / _fontSize),
-        hintMaxLines: 1,
-        filled: false,
-        border: InputBorder.none,
-        isCollapsed: true,
-        contentPadding: padding,
+    // The app's compact density would take 4 off the padding top and
+    // bottom, leaving the box shorter than the buttons beside it.
+    child: Theme(
+      data: Theme.of(context).copyWith(visualDensity: VisualDensity.standard),
+      child: TextField(
+        controller: _text,
+        focusNode: focus ?? _focus,
+        autofocus: focus != null,
+        minLines: expands ? null : 1,
+        maxLines: expands ? null : _maxLines,
+        expands: expands,
+        textAlignVertical: TextAlignVertical.top,
+        onTap: onTap,
+        keyboardType: TextInputType.multiline,
+        textCapitalization: TextCapitalization.sentences,
+        // Phones check with the keyboard's checker; desktop
+        // underlines through the controller.
+        spellCheckConfiguration: checksHere || !spellingSettings.value.spelling
+            ? null
+            : const SpellCheckConfiguration(),
+        contextMenuBuilder: (context, state) => AdaptiveTextSelectionToolbar.buttonItems(
+          anchors: state.contextMenuAnchors,
+          buttonItems: [...spellingMenuItems(_text), ...state.contextMenuButtonItems, ...formatMenuItems(_text)],
+        ),
+        contentInsertionConfiguration: ContentInsertionConfiguration(
+          onContentInserted: _onContentInserted,
+          allowedMimeTypes: const ['image/png', 'image/jpeg', 'image/gif', 'image/webp'],
+        ),
+        style: _style(c),
+        strutStyle: _strut,
+        decoration: InputDecoration(
+          hintText: widget.hint ?? 'Message ${widget.roomPrefix}${widget.roomName}',
+          hintStyle: TextStyle(color: c.textFaint, fontSize: _fontSize, height: _lineHeight / _fontSize),
+          hintMaxLines: 1,
+          filled: false,
+          border: InputBorder.none,
+          isCollapsed: true,
+          contentPadding: padding,
+        ),
       ),
     ),
   );

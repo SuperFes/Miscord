@@ -235,7 +235,7 @@ void main() {
       addTearDown(controller.dispose);
       await tester.pumpWidget(
         MaterialApp(
-          theme: ThemeData(platform: TargetPlatform.android, extensions: const [MiscordColors.dark]),
+          theme: buildTheme(Brightness.dark).copyWith(platform: TargetPlatform.android),
           home: Scaffold(
             body: Align(
               alignment: Alignment.bottomCenter,
