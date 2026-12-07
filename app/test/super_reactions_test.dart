@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/emoji.dart' show emojiForGlyph;
 import 'package:miscord/src/rust/api/types.dart' show SuperReaction;
 import 'package:miscord/src/screens/home_screen.dart';
 import 'package:miscord/src/theme.dart';
@@ -85,7 +86,7 @@ void main() {
     await open(tester);
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pump();
-    expect(find.byTooltip(RegExp(r'^Super reaction · ')), findsOneWidget);
+    expect(find.byTooltip(RegExp(r'Super reaction · ')), findsOneWidget);
     expect(find.byType(SuperBurst), findsNothing);
   });
 
@@ -104,7 +105,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.byType(SuperBurst), findsOneWidget);
-    expect(find.byTooltip(RegExp(r'^Super reaction · ')), findsOneWidget);
+    expect(find.byTooltip(RegExp(r'Super reaction · ')), findsOneWidget);
     await tester.pump(SuperBurst.duration);
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.byType(SuperBurst), findsNothing);
@@ -112,7 +113,7 @@ void main() {
 
     // Joining in on it sends ours as super too, bursting at once.
     FakeTimeline.superSent.clear();
-    await tester.tap(find.byTooltip(RegExp(r'^Super reaction · ')));
+    await tester.tap(find.byTooltip(RegExp(r'Super reaction · ')));
     await tester.pump();
     expect(FakeTimeline.superSent, [(r'$shipit', '🚀')]);
     await tester.pump();
@@ -151,6 +152,29 @@ void main() {
     supers.sent(r'$m', '🎉', upgraded: true);
     await Future<void>.delayed(Duration.zero);
     expect(bursts.single.upgraded, isTrue);
+  });
+
+  test('emoji are known by how they\'re drawn, whatever their skin tone or variation selector', () {
+    expect(emojiForGlyph('👍')?.shortcodes.first, emojiForGlyph('👍🏽')?.shortcodes.first);
+    expect(emojiForGlyph('❤️')?.name, emojiForGlyph('❤')?.name);
+    expect(emojiForGlyph('not an emoji'), isNull);
+  });
+
+  testWidgets('a reaction\'s tooltip says which emoji and who, by name, and how many more', (tester) async {
+    await open(tester);
+    String tip(String emoji) {
+      final tooltip = tester
+          .widgetList<Tooltip>(find.byType(Tooltip))
+          .firstWhere(
+            (t) =>
+                t.richMessage?.toPlainText().contains('reacted by') == true &&
+                t.richMessage!.toPlainText().contains(emoji),
+          );
+      return tooltip.richMessage!.toPlainText().replaceAll('￼', '').trim();
+    }
+
+    expect(tip(':rocket:'), ':rocket: reacted by user0 and user1');
+    expect(tip(':haven:'), ':haven: reacted by user0, user1 and user2', reason: 'a custom emoji, by its shortcode');
   });
 
   testWidgets('the hover bar offers a super reaction', (tester) async {
@@ -223,6 +247,6 @@ void main() {
     );
     await tester.pump();
     expect(find.byType(SuperBurst), findsNothing);
-    expect(find.byTooltip(RegExp(r'^Super reaction · ')), findsOneWidget);
+    expect(find.byTooltip(RegExp(r'Super reaction · ')), findsOneWidget);
   });
 }

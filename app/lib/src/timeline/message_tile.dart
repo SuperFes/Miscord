@@ -13,6 +13,7 @@ import '../gifs.dart' show gifsEnabled;
 import '../media.dart';
 import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
+import '../emoji.dart' show emojiForGlyph;
 import '../recent_emoji.dart';
 import '../theme.dart';
 import '../themes.dart' show legible;
@@ -872,6 +873,7 @@ class _MessageTileState extends State<MessageTile> {
                     key: _chipKeys.putIfAbsent(r.key, GlobalKey.new),
                     reaction: r,
                     packs: widget.actions.packs,
+                    nameOf: (id) => displayName(id, widget.actions.memberOf?.call(id)?.name),
                     superReaction: _eventId != null && (_supers?.isSuper(_eventId!, r.key) ?? false),
                     // Joining in on a super reaction makes ours super too.
                     onTap: () => _react(
@@ -1431,11 +1433,18 @@ class _ReactionChip extends StatelessWidget {
     required this.onTap,
     this.packs = const [],
     this.superReaction = false,
+    this.nameOf,
   });
 
   final Reaction reaction;
   final VoidCallback onTap;
   final List<ImagePack> packs;
+
+  /// Who someone is, by name, for who reacted.
+  final String Function(String userId)? nameOf;
+
+  /// Names shown before "and N others".
+  static const _named = 3;
 
   /// Someone sent it as a super reaction: it sparkles.
   final bool superReaction;
@@ -1445,11 +1454,46 @@ class _ReactionChip extends StatelessWidget {
     final c = context.colors;
     final mine = reaction.byMe;
     final custom = reaction.key.startsWith('mxc://');
-    final shortcode = custom ? emoteByUrl(packs, reaction.key)?.shortcode : null;
-    final who = reaction.senders.map((s) => displayName(s, null)).join(', ');
-    final label = shortcode == null ? who : ':$shortcode: · $who';
+    final shortcode = custom
+        ? emoteByUrl(packs, reaction.key)?.shortcode
+        : emojiForGlyph(reaction.key)?.shortcodes.first;
+    final names = [for (final s in reaction.senders) (nameOf ?? (id) => displayName(id, null))(s)];
+    final shown = names.take(_named).toList();
+    final others = reaction.count - shown.length;
+    final who = switch ((shown.length, others)) {
+      (0, _) => '${reaction.count} ${reaction.count == 1 ? 'person' : 'people'}',
+      (1, <= 0) => shown.single,
+      (_, <= 0) => '${shown.sublist(0, shown.length - 1).join(', ')} and ${shown.last}',
+      _ => '${shown.join(', ')} and $others ${others == 1 ? 'other' : 'others'}',
+    };
+    final what = shortcode == null ? null : ':$shortcode:';
+    final strong = TextStyle(color: c.text, fontWeight: FontWeight.w600);
     return Tooltip(
-      message: superReaction ? 'Super reaction · $label' : label,
+      // Long-pressed on a phone, a moment to read who.
+      showDuration: const Duration(seconds: 3),
+      richMessage: TextSpan(
+        style: TextStyle(color: c.textMuted, fontSize: 13, height: 1.35),
+        children: [
+          // The emoji large, as Discord's card has it.
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: custom
+                  ? EmoteImage(url: reaction.key, alt: what ?? '', size: 32)
+                  : Text(reaction.key, style: const TextStyle(fontSize: 28, height: 1.1)),
+            ),
+          ),
+          if (superReaction)
+            TextSpan(
+              text: 'Super reaction · ',
+              style: TextStyle(color: superColors[0], fontWeight: FontWeight.w700),
+            ),
+          if (what != null) TextSpan(text: '$what ', style: strong),
+          const TextSpan(text: 'reacted by '),
+          TextSpan(text: who, style: strong),
+        ],
+      ),
       child: InkWell(
         onTap: onTap,
         customBorder: context.shapes.control(),

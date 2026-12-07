@@ -82,3 +82,14 @@ int? _rank(Emoji e, String q) {
   if (q.length >= 3 && startsAll(e.tags.split(' '))) return 4;
   return null;
 }
+
+/// Emoji by how they're drawn, skin tones included, without the variation
+/// selector that some senders add and others don't.
+final Map<String, Emoji> _byGlyph = {
+  for (final e in allEmoji) ...{_bare(e.emoji): e, for (final skin in e.skins ?? const <String>[]) _bare(skin): e},
+};
+
+String _bare(String glyph) => glyph.replaceAll('️', '');
+
+/// The emoji [glyph] is, if it's one we know, whatever its skin tone.
+Emoji? emojiForGlyph(String glyph) => _byGlyph[_bare(glyph)];
