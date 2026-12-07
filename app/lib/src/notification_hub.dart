@@ -166,8 +166,9 @@ class AccountNotifier implements Notifier {
       _system.showFor(n, place, avatar: avatar, account: account, label: _hub.labelFor(account));
 
   /// Rings for [call], as [SystemNotifier.ring] does.
-  Future<void> ring(IncomingCall call, String callerName, {String? place}) =>
-      _system.ring(call, callerName, place: place, account: account, label: _hub.labelFor(account));
+  @override
+  Future<void> ring(IncomingCall call, String callerName, {String? place, bool quiet = false}) =>
+      _system.ring(call, callerName, place: place, account: account, label: _hub.labelFor(account), quiet: quiet);
 
   @override
   Future<NotificationTarget?> launchTarget() async {

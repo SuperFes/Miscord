@@ -1,10 +1,8 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
 import 'badge.dart';
-import 'clock.dart';
 import 'notification_hub.dart';
 import 'notifications.dart';
 import 'rust/api/calls.dart' show IncomingCall;
@@ -119,24 +117,8 @@ class BackgroundAccount {
       if (!_ringing.add(call.roomId)) continue;
       final name = await _callerName(call.caller);
       final place = placeIn(_list, call.roomId);
-      if (Platform.isAndroid) {
-        await notifier.ring(call, name, place: place.channel);
-      } else {
-        // Desktops have no ringing notification; a plain one says who.
-        await notifier.show(
-          MessageNotification(
-            roomId: call.roomId,
-            senderId: call.caller,
-            senderName: name,
-            isDirect: place.channel == null,
-            body: 'Incoming call',
-            highlight: true,
-            invite: false,
-            timestamp: BigInt.from(clock().millisecondsSinceEpoch),
-          ),
-          place,
-        );
-      }
+      // A phone's rings full screen, a desktop's as a call notification.
+      await notifier.ring(call, name, place: place.channel == null ? null : '#${place.channel}');
     }
     _ringing.retainAll(now);
   }

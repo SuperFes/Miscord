@@ -1,10 +1,14 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'dart:ui' show DartPluginRegistrant;
 
+import 'package:dbus/dbus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+// ignore: implementation_imports, not exported, and the only way to name the app.
+import 'package:flutter_local_notifications_linux/src/model/hint.dart';
 import 'package:material_ui/material_ui.dart' show WidgetsFlutterBinding;
 
 import 'clock.dart';
@@ -35,6 +39,58 @@ typedef RoomPlace = ({String? channel, String? server});
   if (where.isEmpty) return (title: n.senderName, body: n.body, conversation: null);
   return (title: '${n.senderName} ($where)', body: n.body, conversation: where);
 }
+
+/// Lines a desktop notification shows of a conversation's latest messages.
+const desktopLines = 4;
+
+/// A desktop notification's title and body for [recent] messages in one
+/// conversation, oldest first, of [count] unread since its notification
+/// went up: the newest alone as [notificationText] puts it, or the latest
+/// few a line each under the conversation's name, each with who wrote it
+/// where more than one person might have.
+({String title, String body}) desktopText(
+  MessageNotification n,
+  RoomPlace place,
+  List<({String sender, String text})> recent, {
+  int? count,
+}) {
+  final one = notificationText(n, place);
+  if (recent.length < 2 || n.invite) return (title: one.title, body: one.body);
+  final total = math.max(count ?? recent.length, recent.length);
+  final shown = recent.sublist(math.max(0, recent.length - desktopLines));
+  final named = !n.isDirect || shown.map((m) => m.sender).toSet().length > 1;
+  final title = n.isDirect ? n.senderName : (one.conversation ?? one.title);
+  return (
+    title: '$title · $total new',
+    body: [if (total > shown.length) '…', for (final m in shown) named ? '${m.sender}: ${m.text}' : m.text].join('\n'),
+  );
+}
+
+/// [text] for a notification server that reads markup in bodies, its
+/// special characters as entities.
+String escapeMarkup(String text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+
+/// What the `.desktop` file is called, which Linux notification servers
+/// group notifications under and take Miscord's name and settings from.
+const desktopEntry = 'app.miscord.miscord';
+
+/// Windows hands back a button's arguments in place of the payload: they
+/// carry both, behind this, so a button can be told from a click.
+const _windowsButton = 'button\n';
+
+String windowsButton(String action, String payload) => '$_windowsButton$action\n$payload';
+
+/// The action and payload a Windows button's arguments carry; anything
+/// else is a click on the notification, its payload as it is.
+({String? action, String? payload}) windowsResponse(String? arguments) {
+  if (arguments == null || !arguments.startsWith(_windowsButton)) return (action: null, payload: arguments);
+  final rest = arguments.substring(_windowsButton.length);
+  final nl = rest.indexOf('\n');
+  return nl < 0 ? (action: rest, payload: null) : (action: rest.substring(0, nl), payload: rest.substring(nl + 1));
+}
+
+/// The text box Windows' Reply reads from.
+const windowsReplyInput = 'reply';
 
 /// What a tapped notification opens: its room, and the message and thread
 /// it was about.
@@ -122,14 +178,58 @@ abstract interface class Notifier {
 
   /// Takes down [roomId]'s ring.
   Future<void> stopRinging(String roomId);
+
+  /// Rings for [call] from [callerName], with Accept and Decline; [quiet]
+  /// when the app plays its own ringtone.
+  Future<void> ring(IncomingCall call, String callerName, {String? place, bool quiet = false});
 }
 
 /// The system's notifications: the desktop's notification server on Linux,
 /// notification channels on Android, Notification Center on macOS.
 class SystemNotifier implements Notifier {
-  SystemNotifier._(this._plugin);
+  SystemNotifier._(this._plugin, {bool markup = false}) : _markup = markup; // ignore: prefer_initializing_formals
 
   final FlutterLocalNotificationsPlugin _plugin;
+
+  /// The Linux notification server reads markup in bodies.
+  final bool _markup;
+
+  /// How many messages came in per conversation since its notification
+  /// went up, for a desktop's.
+  final _counts = <String, int>{};
+
+  /// The latest XDG activation token from the notification server (sent
+  /// as a notification is clicked), and when: on Wayland the window may
+  /// only come forward with one.
+  static ({String token, DateTime at})? _activation;
+  static StreamSubscription<DBusSignal>? _activationSignals;
+
+  /// The token for raising the window after a notification was clicked,
+  /// if the click just gave one; it's used once.
+  static String? takeActivationToken() {
+    final a = _activation;
+    _activation = null;
+    if (a == null || clock().difference(a.at) > const Duration(seconds: 5)) return null;
+    return a.token;
+  }
+
+  static void _listenForActivation() {
+    if (_activationSignals != null) return;
+    try {
+      _activationSignals =
+          DBusSignalStream(
+            DBusClient.session(),
+            interface: 'org.freedesktop.Notifications',
+            name: 'ActivationToken',
+            signature: DBusSignature('us'),
+          ).listen(
+            (signal) => _activation = (token: (signal.values[1] as DBusString).value, at: clock()),
+            onError: (Object e) => debugPrint('notification activation: $e'),
+          );
+    } catch (e) {
+      debugPrint('notification activation: $e');
+    }
+  }
 
   /// Recent messages per room, for Android's conversation style.
   final _recent = <String, List<Message>>{};
@@ -177,18 +277,28 @@ class SystemNotifier implements Notifier {
           ),
         ),
         onDidReceiveNotificationResponse: (response) {
-          final account = payloadAccount(response.payload);
-          if (decodeRing(response.payload) case final call?) {
-            onRing?.call((call: call, action: ringAction(response.actionId)), account);
+          var payload = response.payload;
+          var actionId = response.actionId;
+          var input = response.input;
+          if (Platform.isWindows) {
+            // A button's arguments, or the notification's payload.
+            final windows = windowsResponse(payload);
+            payload = windows.payload;
+            actionId = windows.action;
+            input = response.data[windowsReplyInput]?.toString();
+          }
+          final account = payloadAccount(payload);
+          if (decodeRing(payload) case final call?) {
+            onRing?.call((call: call, action: ringAction(actionId)), account);
             return;
           }
-          final target = decodeTarget(response.payload);
+          final target = decodeTarget(payload);
           if (target == null) return;
-          // Android's Reply carries the text typed in the notification.
-          final text = response.input?.trim() ?? '';
-          if (response.actionId == markReadAction && onMarkRead != null) {
+          // Android's and Windows' Reply carry the text typed in the notification.
+          final text = input?.trim() ?? '';
+          if (actionId == markReadAction && onMarkRead != null) {
             onMarkRead(target, account);
-          } else if (response.actionId == replyAction && text.isNotEmpty && onReply != null) {
+          } else if (actionId == replyAction && text.isNotEmpty && onReply != null) {
             onReply(target, account, text);
           } else {
             onOpen(target, account);
@@ -208,7 +318,21 @@ class SystemNotifier implements Notifier {
       debugPrint('notifications unavailable: $e');
       return null;
     }
-    return SystemNotifier._(plugin);
+    var markup = false;
+    if (Platform.isLinux) {
+      try {
+        markup =
+            (await plugin
+                    .resolvePlatformSpecificImplementation<LinuxFlutterLocalNotificationsPlugin>()
+                    ?.getCapabilities())
+                ?.bodyMarkup ??
+            false;
+      } catch (e) {
+        debugPrint('notification server: $e');
+      }
+      _listenForActivation();
+    }
+    return SystemNotifier._(plugin, markup: markup);
   }
 
   @override
@@ -230,9 +354,15 @@ class SystemNotifier implements Notifier {
       name: n.senderName,
       icon: avatar == null ? null : ByteArrayAndroidIcon(avatar),
     );
-    final recent = _recent.putIfAbsent(_recentKey(n.roomId, account), () => [])
+    final key = _recentKey(n.roomId, account);
+    final recent = _recent.putIfAbsent(key, () => [])
       ..add(Message(body, DateTime.fromMillisecondsSinceEpoch(n.timestamp.toInt()), sender));
     if (recent.length > _keep) recent.removeRange(0, recent.length - _keep);
+    final count = _counts[key] = (_counts[key] ?? 0) + 1;
+    // Desktops stack a conversation's latest in one notification.
+    final desktop = desktopText(n, place, [
+      for (final m in recent) (sender: m.person?.name ?? '', text: m.text),
+    ], count: count);
 
     final channel = n.invite
         ? _invites
@@ -241,6 +371,8 @@ class SystemNotifier implements Notifier {
         : n.highlight
         ? _mentions
         : _messages;
+    final payload = encodeTarget(n, account: account);
+    final picture = Platform.isWindows && avatar != null ? await _windowsPicture(avatar, n.senderId) : null;
     final details = NotificationDetails(
       android: AndroidNotificationDetails(
         channel.id,
@@ -275,6 +407,10 @@ class SystemNotifier implements Notifier {
       linux: LinuxNotificationDetails(
         category: LinuxNotificationCategory.imReceived,
         icon: avatar == null ? null : await linuxIcon(avatar),
+        // Channel chatter waits its turn; DMs, mentions and invites don't.
+        urgency: channel == _messages ? LinuxNotificationUrgency.low : LinuxNotificationUrgency.normal,
+        sound: ThemeLinuxSound('message-new-instant'),
+        customHints: [LinuxNotificationCustomHint(name: 'desktop-entry', value: LinuxHintStringValue(desktopEntry))],
         actions: n.invite
             ? const []
             : const [
@@ -282,31 +418,88 @@ class SystemNotifier implements Notifier {
                 LinuxNotificationAction(key: markReadAction, label: 'Mark as read'),
               ],
       ),
+      windows: WindowsNotificationDetails(
+        images: [
+          if (picture != null)
+            WindowsImage(
+              Uri.file(picture),
+              altText: n.senderName,
+              placement: WindowsImagePlacement.appLogoOverride,
+              crop: WindowsImageCrop.circle,
+            ),
+        ],
+        // A conversation's notifications together in the Action Center.
+        header: WindowsHeader(id: key.hashCode.toString(), title: conversation ?? n.senderName, arguments: payload),
+        timestamp: DateTime.fromMillisecondsSinceEpoch(n.timestamp.toInt()),
+        inputs: n.invite ? const [] : const [WindowsTextInput(id: windowsReplyInput, placeHolderContent: 'Message')],
+        actions: n.invite
+            ? const []
+            : [
+                WindowsAction(
+                  content: 'Reply',
+                  arguments: windowsButton(replyAction, payload),
+                  inputId: windowsReplyInput,
+                ),
+                WindowsAction(content: 'Mark as read', arguments: windowsButton(markReadAction, payload)),
+              ],
+      ),
     );
+    final desktopTitle = label == null ? desktop.title : '${desktop.title} · $label';
     await _plugin.show(
       id: notificationId(n.roomId, account: account),
       // Android says which account under the app's name; elsewhere, the title.
-      title: label == null || Platform.isAndroid ? title : '$title · $label',
-      body: body,
+      title: Platform.isAndroid
+          ? title
+          : Platform.isLinux || Platform.isWindows
+          ? desktopTitle
+          : (label == null ? title : '$title · $label'),
+      body: switch (Platform.operatingSystem) {
+        'linux' => _markup ? escapeMarkup(desktop.body) : desktop.body,
+        'windows' => desktop.body,
+        _ => body,
+      },
       notificationDetails: details,
-      payload: encodeTarget(n, account: account),
+      payload: payload,
     );
   }
 
-  /// Rings for [call] from [callerName], while Miscord is closed: the
-  /// phone's ringtone over and over, full screen over the lock screen where
-  /// Android lets us, with Accept and Decline, until the ring's over.
-  /// Android only; quiet hours keep it quiet, as they do messages.
+  /// [avatar] as a file for a Windows notification, which takes pictures
+  /// by path; one per person, written once.
+  static Future<String?> _windowsPicture(Uint8List avatar, String userId) async {
+    try {
+      final dir = Directory('${Directory.systemTemp.path}${Platform.pathSeparator}miscord-avatars');
+      final file = File('${dir.path}${Platform.pathSeparator}${userId.hashCode & 0x7fffffff}-${avatar.length}.png');
+      if (!file.existsSync()) {
+        await dir.create(recursive: true);
+        await file.writeAsBytes(avatar);
+      }
+      return file.path;
+    } catch (e) {
+      debugPrint('notification picture: $e');
+      return null;
+    }
+  }
+
+  /// Rings for [call] from [callerName]: on a phone while Miscord is
+  /// closed, its ringtone over and over, full screen over the lock screen
+  /// where Android lets us; on a desktop while Miscord isn't in front, a
+  /// call notification that stays up. Both with Accept and Decline, until
+  /// the ring's over. Quiet hours keep it quiet, as they do messages; a
+  /// desktop's own ringtone is [quiet] when the app already plays one.
+  @override
   Future<void> ring(
     IncomingCall call,
     String callerName, {
     String? place,
     String account = Accounts.first,
     String? label,
+    bool quiet = false,
   }) async {
-    if (!Platform.isAndroid || (await QuietHours.load()).covers(clock())) return;
+    if (!(Platform.isAndroid || Platform.isLinux || Platform.isWindows)) return;
+    if ((await QuietHours.load()).covers(clock())) return;
     final left = call.untilMs - clock().millisecondsSinceEpoch;
     if (left <= 0) return;
+    final payload = encodeRing(call, account: account);
     final details = NotificationDetails(
       android: AndroidNotificationDetails(
         _calls.id,
@@ -329,13 +522,35 @@ class SystemNotifier implements Notifier {
           AndroidNotificationAction(answerCallAction, 'Accept', showsUserInterface: true, cancelNotification: true),
         ],
       ),
+      linux: LinuxNotificationDetails(
+        category: LinuxNotificationCategory.im,
+        urgency: LinuxNotificationUrgency.critical,
+        resident: true,
+        timeout: LinuxNotificationTimeout.fromDuration(Duration(milliseconds: left)),
+        sound: quiet ? null : ThemeLinuxSound('phone-incoming-call'),
+        suppressSound: quiet,
+        customHints: [LinuxNotificationCustomHint(name: 'desktop-entry', value: LinuxHintStringValue(desktopEntry))],
+        actions: const [
+          LinuxNotificationAction(key: declineCallAction, label: 'Decline'),
+          LinuxNotificationAction(key: answerCallAction, label: 'Accept'),
+        ],
+      ),
+      windows: WindowsNotificationDetails(
+        scenario: WindowsNotificationScenario.incomingCall,
+        audio: quiet ? WindowsNotificationAudio.silent() : null,
+        actions: [
+          WindowsAction(content: 'Decline', arguments: windowsButton(declineCallAction, payload)),
+          WindowsAction(content: 'Accept', arguments: windowsButton(answerCallAction, payload)),
+        ],
+      ),
     );
+    final where = place == null || place == callerName ? 'Incoming call' : 'Incoming call in $place';
     await _plugin.show(
       id: ringNotificationId(call.roomId, account: account),
-      title: callerName,
-      body: place == null || place == callerName ? 'Incoming call' : 'Incoming call in $place',
+      title: !Platform.isAndroid && label != null ? '$callerName · $label' : callerName,
+      body: where,
       notificationDetails: details,
-      payload: encodeRing(call, account: account),
+      payload: payload,
     );
   }
 
@@ -413,6 +628,7 @@ class SystemNotifier implements Notifier {
   /// [clear], [account]'s.
   Future<void> clearFor(String roomId, String account) async {
     _recent.remove(_recentKey(roomId, account));
+    _counts.remove(_recentKey(roomId, account));
     await _plugin.cancel(id: notificationId(roomId, account: account));
   }
 

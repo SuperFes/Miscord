@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -16,15 +17,22 @@ import 'package:miscord/src/timeline/threads.dart';
 import 'screenshots/fake_client.dart';
 
 class _Notifier implements Notifier {
-  _Notifier(this.launch, {this.ring, this.rings = const []});
+  _Notifier(this.launch, {this.launched, this.rings = const []});
 
   final NotificationTarget? launch;
-  final RingResponse? ring;
+  final RingResponse? launched;
   final List<IncomingCall> rings;
   final stopped = <String>[];
+  final shown = <MessageNotification>[];
+  final rang = <(String, String, String?)>[];
 
   @override
-  Future<void> show(MessageNotification n, RoomPlace place, {Uint8List? avatar}) async {}
+  @override
+  Future<void> ring(IncomingCall call, String callerName, {String? place, bool quiet = false}) async =>
+      rang.add((call.roomId, callerName, place));
+
+  @override
+  Future<void> show(MessageNotification n, RoomPlace place, {Uint8List? avatar}) async => shown.add(n);
 
   @override
   Future<NotificationTarget?> launchTarget() async => launch;
@@ -39,7 +47,7 @@ class _Notifier implements Notifier {
   Future<List<IncomingCall>> ringing() async => rings;
 
   @override
-  Future<RingResponse?> launchRing() async => ring;
+  Future<RingResponse?> launchRing() async => launched;
 
   @override
   Future<void> stopRinging(String roomId) async => stopped.add(roomId);
@@ -69,6 +77,18 @@ class _ReadingClient extends FakeClient {
   @override
   Future<RoomTimeline> openTimeline({required String roomId, required TimelineKind kind, String? thread}) async =>
       _Sending(sent, '$roomId${thread == null ? '' : ' in $thread'}');
+}
+
+/// Sends what it's given as notifications, and rings as set.
+class _Notifying extends _ReadingClient {
+  final notifications = StreamController<MessageNotification>.broadcast();
+  final ringing = StreamController<List<IncomingCall>>.broadcast();
+
+  @override
+  Stream<MessageNotification> watchNotifications() => notifications.stream;
+
+  @override
+  Stream<List<IncomingCall>> watchRings() => ringing.stream;
 }
 
 class _Sending extends FakeTimeline {
@@ -164,7 +184,7 @@ void main() {
 
   testWidgets('a ring that launched the app rings on in it, in its DM', (tester) async {
     final client = FakeClient();
-    final notifier = _Notifier(null, ring: (call: ring, action: RingAction.open), rings: const [ring]);
+    final notifier = _Notifier(null, launched: (call: ring, action: RingAction.open), rings: const [ring]);
     await _home(tester, client: client, notifier: notifier);
     expect(client.restoredRings, [ring]);
     expect(notifier.stopped, contains('!dm1'));
@@ -176,7 +196,7 @@ void main() {
     await _home(
       tester,
       client: client,
-      notifier: _Notifier(null, ring: (call: ring, action: RingAction.decline)),
+      notifier: _Notifier(null, launched: (call: ring, action: RingAction.decline)),
     );
     expect(client.declinedRings, [('!dm1', r'$ring')]);
     expect(client.restoredRings, isEmpty);
@@ -231,5 +251,38 @@ void main() {
     await answerNotification(client, (room: '!dm1', event: null, thread: null), markReadAction, null);
     expect(client.sent, [r'!miscord in $t: on my way']);
     expect(client.read, ['!miscord', '!dm1', '!dm1']);
+  });
+
+  for (final busy in [false, true]) {
+    testWidgets(busy ? 'Do Not Disturb puts up no notifications' : 'a message puts up a notification', (tester) async {
+      final client = _Notifying()..presenceStatusValue = busy ? PresenceStatus.busy : PresenceStatus.online;
+      final notifier = _Notifier(null);
+      await _home(tester, client: client, notifier: notifier);
+      client.notifications.add(_n());
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(notifier.shown, hasLength(busy ? 0 : 1));
+    });
+  }
+
+  testWidgets('a desktop call rings in a notification while Miscord isn\'t in front, gone with the ring', (
+    tester,
+  ) async {
+    final client = _Notifying();
+    final notifier = _Notifier(null);
+    await _home(tester, client: client, notifier: notifier);
+    const call = IncomingCall(roomId: '!dm1', caller: '@kai:example.org', eventId: r'$ring', untilMs: 99999999999999);
+    client.ringing.add(const [call]);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(notifier.rang, isEmpty, reason: 'in front, the incoming call card is enough');
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(notifier.rang.single.$1, '!dm1');
+
+    client.ringing.add(const []);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(notifier.stopped, contains('!dm1'));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump(const Duration(seconds: 1));
   });
 }

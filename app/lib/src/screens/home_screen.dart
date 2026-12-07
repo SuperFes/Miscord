@@ -28,6 +28,7 @@ import '../last_place.dart';
 import '../links.dart';
 import '../media.dart';
 import '../notifications.dart';
+import '../rust/api/calls.dart' show IncomingCall;
 import '../presence.dart';
 import '../profiles.dart';
 import '../recent_emoji.dart';
@@ -417,6 +418,7 @@ class _HomeScreenState extends State<HomeScreen> {
     Tray.instance?.onMute = _voice.setMuted;
     Tray.instance?.onDeafen = _voice.setDeafened;
     _voice.addListener(_showTray);
+    _voice.addListener(_syncRings);
     _showWhatsNew();
     _announce();
     if (UpdateCheck.supported) {
@@ -427,7 +429,10 @@ class _HomeScreenState extends State<HomeScreen> {
     _loadPlace();
     HardwareKeyboard.instance.addHandler(_shortcut);
     _lifecycle = AppLifecycleListener(
-      onStateChange: (state) => _foreground = state == AppLifecycleState.resumed,
+      onStateChange: (state) {
+        _foreground = state == AppLifecycleState.resumed;
+        _syncRings();
+      },
       // Phones may stop the app any time once it's out of sight.
       onHide: () {
         _savePositionsNow();
@@ -710,7 +715,11 @@ class _HomeScreenState extends State<HomeScreen> {
   /// the call, Decline tells the caller, and a tap rings on in here.
   void _onRing(RingResponse response) {
     final call = response.call;
+    _ringShown.remove(call.roomId);
     unawaited(_notifier?.stopRinging(call.roomId));
+    if (response.action != RingAction.decline && (Platform.isLinux || Platform.isWindows)) {
+      unawaited(AppWindow.show(SystemNotifier.takeActivationToken()));
+    }
     switch (response.action) {
       case RingAction.answer:
         _launchAnswer = call.roomId;
@@ -729,12 +738,16 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _onNotification(MessageNotification n) async {
     // Already looking at it.
     if (_foreground && _room?.roomId == n.roomId) return;
+    // Do Not Disturb: nothing pops up, as on Discord; it still counts.
+    if (_presence.status == PresenceStatus.busy) return;
     final notifier = _notifier;
     if (notifier == null) return;
     Uint8List? avatar;
-    // Android's conversations and Linux notifications show who wrote.
+    // Android's conversations and desktop notifications show who wrote.
     if (n.senderAvatar case final mxc?
-        when defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.linux) {
+        when defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.linux ||
+            defaultTargetPlatform == TargetPlatform.windows) {
       try {
         avatar = await _media.loader.thumbnail(mxc, 96);
       } catch (_) {}
@@ -745,6 +758,39 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// The channel and server names for a room's notification.
   RoomPlace _placeOf(String roomId) => placeIn(_list, roomId);
+
+  /// Calls ringing whose desktop notification is up.
+  final _ringShown = <String>{};
+
+  /// A desktop rings out loud whatever's in front, but with Miscord hidden
+  /// or behind other windows there was nothing to answer from: a call
+  /// notification with Accept and Decline while it isn't in front, gone
+  /// when the ring is.
+  void _syncRings() {
+    if (!(Platform.isLinux || Platform.isWindows)) return;
+    final notifier = _notifier;
+    if (notifier == null) return;
+    final now = {for (final r in _voice.rings) r.roomId: r};
+    for (final room in _ringShown.difference(now.keys.toSet()).toList()) {
+      _ringShown.remove(room);
+      unawaited(notifier.stopRinging(room));
+    }
+    if (_foreground) return;
+    for (final call in now.values) {
+      if (_ringShown.add(call.roomId)) unawaited(_ringOnDesktop(notifier, call));
+    }
+  }
+
+  Future<void> _ringOnDesktop(Notifier notifier, IncomingCall call) async {
+    var name = call.caller;
+    try {
+      name = (await widget.client.userCard(userId: call.caller)).displayName ?? name;
+    } catch (_) {}
+    if (!mounted || !_ringShown.contains(call.roomId)) return;
+    final channel = _placeOf(call.roomId).channel;
+    // The app's own ringtone is already playing.
+    await notifier.ring(call, name, place: channel == null ? null : '#$channel', quiet: true);
+  }
 
   /// A saved message's reminder is due: a notification of it, which
   /// opens it.
@@ -1045,6 +1091,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _statusEnds?.cancel();
     _badge.dispose();
     _voice.removeListener(_showTray);
+    _voice.removeListener(_syncRings);
     Tray.instance
       ?..onBusy = null
       ..onMute = null
@@ -1166,8 +1213,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _openTarget(NotificationTarget t) {
-    // From the tray, the window may be hidden.
-    unawaited(AppWindow.show());
+    // From the tray, the window may be hidden; on Wayland it comes forward
+    // with the token the notification's click gave.
+    unawaited(AppWindow.show(SystemNotifier.takeActivationToken()));
     if (t.thread != null) {
       _openAt(t.room, eventId: t.event, thread: t.thread);
     } else {

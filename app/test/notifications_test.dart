@@ -74,6 +74,40 @@ void main() {
     });
   });
 
+  group('desktop notifications', () {
+    test('one message reads as a phone\'s does; more stack under the conversation, who wrote each', () {
+      const place = (channel: 'general', server: 'Nerd Haven');
+      final one = desktopText(_message(), place, [(sender: 'Mira', text: 'Ship it?')]);
+      expect((one.title, one.body), ('Mira (#general, Nerd Haven)', 'Ship it?'));
+
+      final three = desktopText(_message(), place, [
+        (sender: 'Mira', text: 'Ship it?'),
+        (sender: 'Kai', text: 'yes'),
+        (sender: 'Mira', text: 'ok!'),
+      ]);
+      expect(three.title, '#general, Nerd Haven · 3 new');
+      expect(three.body, 'Mira: Ship it?\nKai: yes\nMira: ok!');
+    });
+
+    test('a DM\'s lines are just the text; past four, the oldest give way', () {
+      final lines = [for (var i = 1; i <= 6; i++) (sender: 'Mira', text: 'm$i')];
+      final dm = desktopText(_message(direct: true), (channel: null, server: null), lines, count: 9);
+      expect(dm.title, 'Mira · 9 new');
+      expect(dm.body, '…\nm3\nm4\nm5\nm6');
+    });
+
+    test('markup the notification server would read is escaped', () {
+      expect(escapeMarkup('a <b> & c'), 'a &lt;b&gt; &amp; c');
+    });
+
+    test('a Windows button carries its action beside the payload; a click, the payload alone', () {
+      const payload = '!room\n\$event\n\nfirst';
+      expect(windowsResponse(windowsButton(markReadAction, payload)), (action: markReadAction, payload: payload));
+      expect(windowsResponse(payload), (action: null, payload: payload));
+      expect(decodeTarget(windowsResponse(windowsButton(replyAction, payload)).payload)?.room, '!room');
+    });
+  });
+
   test('muted rooms never show as unread', () {
     expect(isUnread(true, _unread, NotifyLevel.all), isTrue);
     expect(isUnread(true, _unread, NotifyLevel.mentions), isTrue);

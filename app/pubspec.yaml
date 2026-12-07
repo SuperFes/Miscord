@@ -56,6 +56,8 @@ dependencies:
   open_filex: ^5.0.0
   markdown: ^7.3.1
   flutter_local_notifications: ^23.0.4
+  # Its hints, which the main package doesn't export (desktop-entry).
+  flutter_local_notifications_linux: ^9.0.0
   workmanager: ^0.10.10
   shared_preferences: ^2.5.6
   dbus: ^0.7.15
