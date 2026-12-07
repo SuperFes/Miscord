@@ -1105,6 +1105,12 @@ Element Call's in the same rooms, encryption included.
       and wait in that conversation's message box to add to and send; the
       latest conversations show in the share sheet itself (Direct Share)
   - [ ] iOS: a share extension handing its items to the same picker
+- [ ] Hovering on a phone (a Samsung's S Pen, or Air view's finger above
+      the glass), for looking only, never buttons that could be pressed by
+      accident: who reacted over a reaction, where a link goes, someone's
+      status and custom status over their avatar, the whole of a reply's
+      quoted message over its quote. A mouse plugged into a phone keeps the
+      desktop's hover bar
 - [x] Themes: light themes, accent colour choice, following the desktop
 - [x] Files where each system expects them: on Linux, accounts and message
       stores in `$XDG_DATA_HOME`, settings and themes in `$XDG_CONFIG_HOME`,
