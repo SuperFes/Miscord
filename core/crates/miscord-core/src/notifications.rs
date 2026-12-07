@@ -304,6 +304,10 @@ pub async fn describe(client: &Client, room: &Room, notification: &Notification)
                 AnyStrippedStateEvent::RoomMember(ev)
                     if ev.content.membership == MembershipState::Invite && ev.state_key == me =>
                 {
+                    // A message request: shown apart, quietly.
+                    if !crate::snapshot::shares_a_room(client, &ev.sender).await {
+                        return None;
+                    }
                     let ts = std::time::SystemTime::now()
                         .duration_since(std::time::UNIX_EPOCH)
                         .map(|d| d.as_millis() as u64)

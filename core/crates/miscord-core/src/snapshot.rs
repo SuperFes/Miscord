@@ -67,6 +67,10 @@ pub struct Invite {
     pub inviter_id: Option<String>,
     pub inviter_name: Option<String>,
     pub inviter_avatar: Option<String>,
+    /// From someone we share no room with: a message request, shown apart
+    /// with their picture hidden, as Signal and Discord do, and not
+    /// notified of.
+    pub request: bool,
 }
 
 /// Everything the main window's left side needs.
@@ -312,6 +316,18 @@ pub(crate) fn invited_to_dm(event: &MemberEvent) -> bool {
     .unwrap_or(false)
 }
 
+/// Whether we're in a room with `user`: someone we know, not a stranger.
+pub async fn shares_a_room(client: &Client, user: &matrix_sdk::ruma::UserId) -> bool {
+    for room in client.joined_rooms() {
+        if let Ok(Some(member)) = room.get_member_no_sync(user).await
+            && *member.membership() == matrix_sdk::ruma::events::room::member::MembershipState::Join
+        {
+            return true;
+        }
+    }
+    false
+}
+
 /// Rooms we're invited to, newest first as far as the server's order goes.
 pub async fn invites(client: &Client) -> Vec<Invite> {
     let mut invites = Vec::new();
@@ -339,6 +355,10 @@ pub async fn invites(client: &Client) -> Vec<Invite> {
             inviter_id: details.as_ref().map(|d| d.inviter_id.to_string()),
             inviter_name,
             inviter_avatar: inviter.and_then(|m| m.avatar_url()).map(|u| u.to_string()),
+            request: match details.as_ref().map(|d| &d.inviter_id) {
+                Some(id) => Some(id.as_ref()) != client.user_id() && !shares_a_room(client, id).await,
+                None => false,
+            },
         });
     }
     invites.reverse();

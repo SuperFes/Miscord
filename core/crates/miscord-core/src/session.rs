@@ -3325,6 +3325,18 @@ impl Session {
         Ok(())
     }
 
+    /// Reports an invite (a message request, mostly spam) to our
+    /// homeserver's admins, then declines it, blocking whoever sent it.
+    pub async fn report_invite(&self, room_id: &str, reason: &str) -> Result<()> {
+        let room = self.joined_room(room_id)?;
+        let reason = if reason.trim().is_empty() { "Spam invite" } else { reason.trim() };
+        if let Err(e) = room.report_room(reason.to_owned()).await {
+            // Not every homeserver takes room reports (spec 1.13): declining still helps.
+            warn!("couldn't report the invite: {e}");
+        }
+        self.decline_invite(room_id, true).await
+    }
+
     /// Closes a DM, as in Discord: it leaves the list until someone writes
     /// in it again, or it's opened from elsewhere.
     pub async fn close_dm(&self, room_id: &str) -> Result<()> {

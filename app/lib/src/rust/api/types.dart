@@ -573,6 +573,9 @@ class Invite {
   final String? inviterName;
   final String? inviterAvatar;
 
+  /// From someone we share no room with: a message request.
+  final bool request;
+
   const Invite({
     required this.roomId,
     this.name,
@@ -583,6 +586,7 @@ class Invite {
     this.inviterId,
     this.inviterName,
     this.inviterAvatar,
+    required this.request,
   });
 
   @override
@@ -595,7 +599,8 @@ class Invite {
       isDirect.hashCode ^
       inviterId.hashCode ^
       inviterName.hashCode ^
-      inviterAvatar.hashCode;
+      inviterAvatar.hashCode ^
+      request.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -610,7 +615,8 @@ class Invite {
           isDirect == other.isDirect &&
           inviterId == other.inviterId &&
           inviterName == other.inviterName &&
-          inviterAvatar == other.inviterAvatar;
+          inviterAvatar == other.inviterAvatar &&
+          request == other.request;
 }
 
 /// Someone asking to join a server.

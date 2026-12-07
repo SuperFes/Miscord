@@ -8,9 +8,9 @@ import 'package:material_ui/material_ui.dart';
 import 'rust/api/types.dart';
 
 /// What wants us, as Discord counts it for its badge: mentions, messages
-/// in DMs, and invites.
+/// in DMs, and invites; not message requests, which wait quietly.
 int badgeCount(ServerList list) {
-  var n = BigInt.from(list.invites.length);
+  var n = BigInt.from(list.invites.where((i) => !i.request).length);
   for (final s in list.servers) {
     n += s.unread.highlights;
   }

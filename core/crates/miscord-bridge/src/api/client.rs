@@ -1290,6 +1290,13 @@ impl MiscordClient {
         Ok(on_runtime(async move { session.decline_invite(&room_id, block).await }).await?)
     }
 
+    /// Report an invite to our homeserver's admins, then decline it and
+    /// block whoever sent it.
+    pub async fn report_invite(&self, room_id: String, reason: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.report_invite(&room_id, &reason).await }).await?)
+    }
+
     /// Close a DM: it leaves the list until someone writes in it again.
     pub async fn close_dm(&self, room_id: String) -> anyhow::Result<()> {
         let session = self.session.clone();

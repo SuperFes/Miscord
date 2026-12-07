@@ -6695,3 +6695,45 @@ async fn anonymous_polls_count_out_of_the_room() {
     assert!(ended.ended);
     assert_eq!(ended.answers.unwrap().get("a1"), Some(&1));
 }
+
+/// An invite from someone we share no room with is a message request,
+/// and doesn't notify; one from someone we know is an ordinary invite.
+#[tokio::test(flavor = "multi_thread")]
+async fn strangers_invites_are_requests() {
+    let hs = homeserver_or_skip!();
+    let me_client = register(&hs, "requested").await;
+    let friend = register(&hs, "known").await;
+    let stranger = register(&hs, "stranger").await;
+    let me = me_client.user_id().unwrap().to_owned();
+    let shared = create_room(&friend, "together", false, std::slice::from_ref(&me)).await;
+    me_client.join_room_by_id(&shared).await.unwrap();
+
+    let session = start(&hs, &localpart(&me_client), &scratch_dir(), false).await;
+    wait_for(&session, "the shared room", |list| list.orphans.len() == 1).await;
+    let mut notifications = session.notifications();
+    let from_friend = create_room(&friend, "friend's", false, std::slice::from_ref(&me)).await;
+    let from_stranger = create_room(&stranger, "buy now", false, std::slice::from_ref(&me)).await;
+    wait_for(&session, "both invites", |list| list.invites.len() == 2).await;
+    let invites = session.servers().borrow().invites.clone();
+    let request = |room: &OwnedRoomId| invites.iter().find(|i| i.room_id == room.as_str()).unwrap().request;
+    assert!(!request(&from_friend), "we share a room with them");
+    assert!(request(&from_stranger), "a stranger");
+
+    let n = tokio::time::timeout(WAIT, notifications.recv()).await.expect("the friend's invite notifies").unwrap();
+    assert_eq!(n.room_id, from_friend.as_str());
+    assert!(
+        tokio::time::timeout(Duration::from_secs(3), notifications.recv()).await.is_err(),
+        "the stranger's doesn't"
+    );
+
+    session.report_invite(from_stranger.as_str(), "spam").await.unwrap();
+    wait_for(&session, "the request gone", |list| list.invites.len() == 1).await;
+    // The ignore list comes back with the next sync.
+    let blocked = tokio::time::timeout(WAIT, async {
+        while !session.client().is_user_ignored(stranger.user_id().unwrap()).await {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await;
+    assert!(blocked.is_ok(), "blocked");
+}

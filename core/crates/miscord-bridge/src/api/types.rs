@@ -280,6 +280,8 @@ pub struct Invite {
     pub inviter_id: Option<String>,
     pub inviter_name: Option<String>,
     pub inviter_avatar: Option<String>,
+    /// From someone we share no room with: a message request.
+    pub request: bool,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -480,6 +482,7 @@ impl From<snapshot::Invite> for Invite {
             inviter_id: i.inviter_id,
             inviter_name: i.inviter_name,
             inviter_avatar: i.inviter_avatar,
+            request: i.request,
         }
     }
 }

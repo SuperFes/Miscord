@@ -1229,11 +1229,13 @@ the same thing. Within each group, the most wanted first.
       optionally an account older than N days, or a wait of 10 minutes.
       A bot answers the knock, or lowers the newcomer's power until they
       agree. Telegram's AI admins screening joiners are the same idea
-- [ ] **Message requests** [C]: DMs and invites from people you share no
-      server with go to Requests, avatars and links hidden, with Accept,
-      Delete and Report (Signal, Discord, Instagram); invite spam is
-      Matrix's worst. MSC4155's invite filtering where the homeserver has
-      it, which the box can turn on
+- [x] **Message requests** [C]: DMs and invites from people you share no
+      room with go to Message requests, pictures and topics hidden, with
+      Accept, Delete and Report as spam (a room report, then declined and
+      the sender blocked), not notified nor counted in the badge (Signal,
+      Discord, Instagram); invite spam is Matrix's worst
+  - [ ] MSC4155's invite filtering where the homeserver has it, which the
+        box can turn on (its fields are still moving)
 - [ ] **Follow an announcement channel** into a channel of your own
       server, as on Discord [B]: a bot reposts each announcement, with
       where it's from

@@ -892,6 +892,22 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  Future<void> _reportInvite(Invite invite, String reason) async {
+    try {
+      await widget.client.reportInvite(roomId: invite.roomId, reason: reason);
+    } catch (e) {
+      _toast('Couldn\'t report it: $e');
+      return;
+    }
+    _toast('Reported, and its sender blocked.');
+    if (mounted && _inviteId == invite.roomId) {
+      setState(() {
+        _inviteId = null;
+        _mobileChat = false;
+      });
+    }
+  }
+
   Future<void> _newMessage() async {
     final started = await showNewMessageDialog(context, widget.client);
     if (started == null || !mounted) return;
@@ -2083,6 +2099,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                     invite: invite,
                                     onAccept: () => _acceptInvite(invite),
                                     onDecline: ({required block}) => _declineInvite(invite, block: block),
+                                    onReport: (reason) => _reportInvite(invite, reason),
                                     onBack: back,
                                     look: () => widget.client.serverLook(serverId: invite.roomId),
                                   )

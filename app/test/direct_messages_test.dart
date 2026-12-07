@@ -37,6 +37,7 @@ const _invite = Invite(
   isDirect: false,
   inviterId: '@mira:example.org',
   inviterName: 'Mira',
+  request: false,
 );
 
 Widget _app(Widget child) => MaterialApp(

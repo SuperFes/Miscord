@@ -584,6 +584,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required List<String> seniorFirst,
   });
 
+  /// Report an invite to our homeserver's admins, then decline it and
+  /// block whoever sent it.
+  Future<void> reportInvite({required String roomId, required String reason});
+
   /// Change a scheduled message's text (with `draft`) or when it goes out.
   Future<ScheduledMessage> reschedule({
     required String id,

@@ -9,6 +9,7 @@ import 'package:miscord/src/media.dart';
 import 'package:miscord/src/clock.dart';
 import 'package:miscord/src/rust/api/calls.dart';
 import 'package:miscord/src/rust/api/client.dart';
+import 'package:miscord/src/rust/api/scheduled.dart';
 import 'package:miscord/src/rust/api/search.dart';
 import 'package:miscord/src/rust/api/timeline.dart';
 import 'package:miscord/src/rust/api/timeline_types.dart';
@@ -193,6 +194,7 @@ final sampleServers = ServerList(
       isDirect: false,
       inviterId: '@mira:example.org',
       inviterName: 'Mira',
+      request: false,
     ),
     Invite(
       roomId: '!noor',
@@ -201,6 +203,8 @@ final sampleServers = ServerList(
       isDirect: true,
       inviterId: '@noor:example.org',
       inviterName: 'Noor',
+      // A stranger: a message request.
+      request: true,
     ),
   ],
 );
@@ -1485,6 +1489,9 @@ class FakeClient implements MiscordClient {
 
   @override
   Future<bool> anonymousPolls() async => false;
+
+  @override
+  Future<List<ScheduledMessage>> scheduledMessages({String? roomId}) async => const [];
 
   /// What [describeMessages] finds, by event ID.
   final described = <String, MessageNotification>{};

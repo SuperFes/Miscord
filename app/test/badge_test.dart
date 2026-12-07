@@ -20,7 +20,10 @@ void main() {
       directMessages: [_room('!dm', _unread(3, 0)), _room('!quiet', _unread(0, 0))],
       closedDirectMessages: const [],
       pinnedDms: const [],
-      invites: const [Invite(roomId: '!invite', isServer: false, isDirect: false)],
+      invites: const [
+        Invite(roomId: '!invite', isServer: false, isDirect: false, request: false),
+        Invite(roomId: '!spam', isServer: false, isDirect: true, request: true),
+      ],
     );
     expect(badgeCount(list), 1 + 3 + 1);
   });

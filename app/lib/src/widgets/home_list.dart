@@ -103,9 +103,20 @@ class HomeList extends StatelessWidget {
                 ShortcutRow(icon: Icons.bookmark_rounded, label: 'Saved', selected: savedSelected, onTap: onSaved),
               if (onSearch case final onSearch?)
                 ShortcutRow(icon: Icons.search_rounded, label: 'Search', selected: false, onTap: onSearch),
-              if (list.invites.isNotEmpty) ...[
-                SectionTitle(title: 'Invites — ${list.invites.length}'),
-                for (final invite in list.invites)
+              if (list.invites.where((i) => !i.request).toList() case final invites when invites.isNotEmpty) ...[
+                SectionTitle(title: 'Invites — ${invites.length}'),
+                for (final invite in invites)
+                  InviteRow(
+                    invite: invite,
+                    selected: invite.roomId == selected,
+                    onTap: () => onInvite(invite),
+                    onAccept: () => onAccept(invite),
+                    onDecline: () => onDecline(invite),
+                  ),
+              ],
+              if (list.invites.where((i) => i.request).toList() case final requests when requests.isNotEmpty) ...[
+                SectionTitle(title: 'Message requests — ${requests.length}'),
+                for (final invite in requests)
                   InviteRow(
                     invite: invite,
                     selected: invite.roomId == selected,
@@ -482,6 +493,15 @@ class InviteAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = inviteName(invite);
+    // A stranger's picture stays hidden until it's accepted.
+    if (invite.request) {
+      return Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(color: context.colors.elevated, shape: BoxShape.circle),
+        child: Icon(Icons.person_outline_rounded, size: size * 0.6, color: context.colors.textMuted),
+      );
+    }
     if (invite.isServer) return ServerIcon(id: invite.roomId, name: name, mxc: invite.avatarUrl, size: size);
     if (invite.isDirect) {
       return Avatar(
@@ -583,15 +603,18 @@ class _InviteRowState extends State<InviteRow> {
               child: SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
             )
           else ...[
+            // A request is looked at first, not accepted from the list.
+            if (!invite.request) ...[
+              _RoundButton(
+                tooltip: 'Accept',
+                icon: Icons.check_rounded,
+                color: c.online,
+                onPressed: () => _run(widget.onAccept),
+              ),
+              const SizedBox(width: 4),
+            ],
             _RoundButton(
-              tooltip: 'Accept',
-              icon: Icons.check_rounded,
-              color: c.online,
-              onPressed: () => _run(widget.onAccept),
-            ),
-            const SizedBox(width: 4),
-            _RoundButton(
-              tooltip: 'Decline',
+              tooltip: invite.request ? 'Delete' : 'Decline',
               icon: Icons.close_rounded,
               color: c.mention,
               onPressed: () => _run(widget.onDecline),

@@ -17,7 +17,12 @@ class InviteView extends StatefulWidget {
     required this.onDecline,
     this.onBack,
     this.look,
+    this.onReport,
   });
+
+  /// Reports it to the homeserver's admins (then declines and blocks), with
+  /// a reason; offered for message requests.
+  final Future<void> Function(String reason)? onReport;
 
   final Invite invite;
   final Future<void> Function() onAccept;
@@ -56,6 +61,11 @@ class _InviteViewState extends State<InviteView> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _report(Future<void> Function(String reason) report) async {
+    final why = await showDialog<String>(context: context, builder: (_) => const _ReportDialog());
+    if (why != null) await _run(() => report(why));
   }
 
   @override
@@ -146,7 +156,31 @@ class _InviteViewState extends State<InviteView> {
                             padding: const EdgeInsets.only(top: 2),
                             child: SelectableText(id, style: TextStyle(color: c.textFaint, fontSize: 13)),
                           ),
-                        if (invite.topic case final topic? when topic.trim().isNotEmpty)
+                        if (invite.request)
+                          Container(
+                            margin: const EdgeInsets.only(top: 14),
+                            padding: const EdgeInsets.all(12),
+                            decoration: ShapeDecoration(
+                              color: c.warning.withValues(alpha: 0.12),
+                              shape: context.shapes.control(),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(Icons.shield_outlined, size: 18, color: c.warning),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'A message request: you don\'t share a server or a room with '
+                                    '${inviter ?? 'them'}. Their picture stays hidden until you accept, '
+                                    'and nothing happens unless you do.',
+                                    style: TextStyle(color: c.text, fontSize: 13, height: 1.35),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        if (invite.topic case final topic? when topic.trim().isNotEmpty && !invite.request)
                           Padding(
                             padding: const EdgeInsets.only(top: 10),
                             child: Text(
@@ -186,6 +220,15 @@ class _InviteViewState extends State<InviteView> {
                             ),
                           ],
                         ),
+                        if (widget.onReport case final report? when invite.request) ...[
+                          const SizedBox(height: 8),
+                          TextButton.icon(
+                            onPressed: _busy ? null : () => _report(report),
+                            style: TextButton.styleFrom(foregroundColor: c.mention),
+                            icon: const Icon(Icons.flag_outlined, size: 18),
+                            label: const Text('Report as spam'),
+                          ),
+                        ],
                         if (blockLabel != null) ...[
                           const SizedBox(height: 8),
                           TextButton(
@@ -214,4 +257,49 @@ class _InviteViewState extends State<InviteView> {
       ),
     );
   }
+}
+
+/// Asks whether to report a request as spam, and why. Pops the reason
+/// (maybe empty), or null to leave it.
+class _ReportDialog extends StatefulWidget {
+  const _ReportDialog();
+
+  @override
+  State<_ReportDialog> createState() => _ReportDialogState();
+}
+
+class _ReportDialogState extends State<_ReportDialog> {
+  final _reason = TextEditingController();
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    backgroundColor: context.colors.sidebar,
+    title: const Text('Report as spam?'),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Your homeserver\'s admins hear of it, and the request goes, its sender blocked.'),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _reason,
+          decoration: const InputDecoration(hintText: 'Why (optional)'),
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+      FilledButton(
+        style: FilledButton.styleFrom(minimumSize: const Size(96, 40)),
+        onPressed: () => Navigator.pop(context, _reason.text),
+        child: const Text('Report'),
+      ),
+    ],
+  );
 }
