@@ -43,6 +43,10 @@ import 'linked_media.dart';
 import 'post_cards.dart';
 import 'super_reactions.dart';
 
+import 'package:share_plus/share_plus.dart';
+
+import '../widgets/notify_menu.dart' show showContextMenu;
+
 /// Reactions offered in the hover bar and long-press sheet.
 const quickReactions = ['👍', '❤️', '😂', '🎉', '😮', '😢', '🔥', '👀'];
 
@@ -77,7 +81,11 @@ class MessageActions {
     this.onEndPoll,
     this.anonymousPolls,
     this.onError,
+    this.messageLink,
   });
+
+  /// A matrix.to link to a message, to copy or share.
+  final String? Function(EventEntry event)? messageLink;
 
   /// Asks anonymous polls' counters; without it, they can't be voted in.
   final AnonymousPollActions? anonymousPolls;
@@ -431,20 +439,159 @@ class _MessageTileState extends State<MessageTile> {
 
   bool get _hasActions => widget.menu && widget.event.content is! EntryContent_Redacted;
 
-  void _showSheet() {
-    if (!_hasActions) return;
+  /// What can be done with the message, for its sheet on a phone and its
+  /// right-click menu: reacting aside, which each shows its own way.
+  List<_MenuAction> _menuActions({FavouriteGifs? favourites, String? selection}) {
     final e = widget.event;
     final a = widget.actions;
     final body = switch (e.content) {
       EntryContent_Text(:final body) => body,
       _ => null,
     };
-    // The sheet is outside the home screen's scope.
-    final favourites = FavouriteGifsScope.read(context);
     final gif = switch (e.content) {
       EntryContent_Gif(field0: final gif) => gif,
       _ => null,
     };
+    final link = a.messageLink?.call(e);
+    final phone = touchPlatform(context);
+    return [
+      if (selection != null && selection.isNotEmpty)
+        _MenuAction(Icons.copy_rounded, 'Copy', () => Clipboard.setData(ClipboardData(text: selection))),
+      if (e.canReply) _MenuAction(Icons.reply_rounded, 'Reply', () => a.onReply(e)),
+      if (a.canThread(e))
+        _MenuAction(threadIcon, e.thread == null ? 'Create thread' : 'Open thread', () => a.onOpenThread!(e)),
+      if (e.editable) _MenuAction(Icons.edit_rounded, 'Edit', () => a.onEdit(e)),
+      if (a.onForward != null && a.forwardable(e))
+        _MenuAction(Icons.shortcut_rounded, 'Forward', () => a.onForward!(e)),
+      if (phone && (body != null || link != null))
+        _MenuAction(
+          Icons.share_rounded,
+          'Share…',
+          () => SharePlus.instance.share(ShareParams(text: [?body, ?link].join('\n\n'))),
+        ),
+      if (a.pinnable(e) != null)
+        _MenuAction(
+          a.isPinned(e) ? unpinIcon : pinIcon,
+          a.isPinned(e) ? 'Unpin message' : 'Pin message',
+          () => a.togglePin(e),
+        ),
+      if (a.savable(e) case final id?) ...[
+        _MenuAction(
+          a.saved!.isSaved(id) ? Icons.bookmark_remove_rounded : Icons.bookmark_add_outlined,
+          a.saved!.isSaved(id) ? 'Remove from saved' : 'Save for later',
+          () => a.saved!.onToggle(id),
+        ),
+        _MenuAction(Icons.alarm_rounded, 'Remind me…', () => a.saved!.onRemind(id)),
+      ],
+      if ((favourites, gif) case (final favourites?, final gif?))
+        _MenuAction(
+          favourites.contains(gif) ? Icons.star_rounded : Icons.star_outline_rounded,
+          favourites.contains(gif)
+              ? 'Remove from favourite ${gif.sticker ? 'stickers' : 'GIFs'}'
+              : 'Add to favourite ${gif.sticker ? 'stickers' : 'GIFs'}',
+          () => favourites.toggle(gif).catchError((Object _) {}),
+        ),
+      if (a.canRemovePreviews(e)) _MenuAction(Icons.link_off_rounded, 'Remove embeds', () => a.onRemovePreviews!(e)),
+      if (body != null)
+        _MenuAction(Icons.copy_all_rounded, 'Copy text', () => Clipboard.setData(ClipboardData(text: body))),
+      // A phone's text isn't selectable in the list, where a long press is
+      // for this menu: here it is, to pick out a part.
+      if (body != null && phone) _MenuAction(Icons.text_fields_rounded, 'Select text', () => _selectText(body)),
+      if (link != null)
+        _MenuAction(Icons.link_rounded, 'Copy message link', () => Clipboard.setData(ClipboardData(text: link))),
+      if (a.canReport(e)) _MenuAction(Icons.flag_outlined, 'Report message', () => a.onReport!(e), danger: true),
+      if (a.canDelete(e)) _MenuAction(Icons.delete_rounded, 'Delete', () => a.onDelete(e), danger: true),
+    ];
+  }
+
+  /// The message's text to select from, full screen.
+  void _selectText(String body) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (page) => Scaffold(
+        backgroundColor: page.colors.chat,
+        appBar: AppBar(backgroundColor: page.colors.chat, title: const Text('Select text')),
+        body: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: SelectableText(
+              body,
+              style: TextStyle(color: page.colors.text, fontSize: 16, height: 1.4),
+              contextMenuBuilder: (context, state) =>
+                  AdaptiveTextSelectionToolbar.editableText(editableTextState: state),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  /// A right-click on the message: reacting, then the rest of the sheet.
+  void _showMenu(Offset at) {
+    if (!_hasActions) return;
+    final e = widget.event;
+    final a = widget.actions;
+    final c = context.colors;
+    Widget item(IconData icon, String label, VoidCallback onTap, {bool danger = false}) => MenuItemButton(
+      onPressed: onTap,
+      leadingIcon: Icon(icon, size: 18, color: danger ? c.mention : c.textMuted),
+      style: MenuItemButton.styleFrom(minimumSize: const Size(220, 36)),
+      child: Text(label, style: danger ? TextStyle(color: c.mention) : null),
+    );
+    showContextMenu(context, at, [
+      item(Icons.add_reaction_outlined, 'Add reaction', () {
+        showEmojiSheet(
+          context,
+          packs: a.packs,
+          onPick: (r) => a.onReact(e, r),
+          onPickImage: (image) => a.onReact(e, image.url),
+        );
+      }),
+      if (a.onSuperReact != null && _eventId != null)
+        item(Icons.auto_awesome_rounded, 'Super reaction', () {
+          showEmojiSheet(
+            context,
+            packs: a.packs,
+            onPick: (r) => a.onSuperReact!(e, r),
+            onPickImage: (image) => a.onSuperReact!(e, image.url),
+          );
+        }),
+      const Divider(height: 8),
+      for (final action in _menuActions(favourites: FavouriteGifsScope.read(context)))
+        item(action.icon, action.label, action.onTap, danger: action.danger),
+    ]);
+  }
+
+  /// Selected text's menu: copying it, and what the message's own has.
+  Widget _selectionMenu(BuildContext context, EditableTextState state) {
+    final selection = state.textEditingValue.selection;
+    final text = selection.isValid && !selection.isCollapsed ? selection.textInside(state.textEditingValue.text) : null;
+    void close(VoidCallback f) {
+      state.hideToolbar();
+      f();
+    }
+
+    final actions = _hasActions ? _menuActions(favourites: FavouriteGifsScope.read(context)) : const <_MenuAction>[];
+    return AdaptiveTextSelectionToolbar.buttonItems(
+      anchors: state.contextMenuAnchors,
+      buttonItems: [
+        if (text != null && text.isNotEmpty)
+          ContextMenuButtonItem(
+            label: 'Copy',
+            onPressed: () => close(() => Clipboard.setData(ClipboardData(text: text))),
+          ),
+        ContextMenuButtonItem(label: 'Select all', onPressed: () => state.selectAll(SelectionChangedCause.toolbar)),
+        for (final action in actions.where((a) => a.label != 'Copy text'))
+          ContextMenuButtonItem(label: action.label, onPressed: () => close(action.onTap)),
+      ],
+    );
+  }
+
+  void _showSheet() {
+    if (!_hasActions) return;
+    final e = widget.event;
+    final a = widget.actions;
+    // The sheet is outside the home screen's scope.
+    final favourites = FavouriteGifsScope.read(context);
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: context.colors.sidebar,
@@ -537,81 +684,11 @@ class _MessageTileState extends State<MessageTile> {
                       ],
                     ),
                   ),
-                if (e.canReply)
+                for (final item in _menuActions(favourites: favourites))
                   ListTile(
-                    leading: const Icon(Icons.reply_rounded),
-                    title: const Text('Reply'),
-                    onTap: () => run(() => a.onReply(e)),
-                  ),
-                if (a.canThread(e))
-                  ListTile(
-                    leading: const Icon(threadIcon),
-                    title: Text(e.thread == null ? 'Create thread' : 'Open thread'),
-                    onTap: () => run(() => a.onOpenThread!(e)),
-                  ),
-                if (e.editable)
-                  ListTile(
-                    leading: const Icon(Icons.edit_rounded),
-                    title: const Text('Edit'),
-                    onTap: () => run(() => a.onEdit(e)),
-                  ),
-                if (a.pinnable(e) != null)
-                  ListTile(
-                    leading: Icon(a.isPinned(e) ? unpinIcon : pinIcon),
-                    title: Text(a.isPinned(e) ? 'Unpin message' : 'Pin message'),
-                    onTap: () => run(() => a.togglePin(e)),
-                  ),
-                if (a.onForward != null && a.forwardable(e))
-                  ListTile(
-                    leading: const Icon(Icons.shortcut_rounded),
-                    title: const Text('Forward'),
-                    onTap: () => run(() => a.onForward!(e)),
-                  ),
-                if (a.savable(e) case final id?) ...[
-                  ListTile(
-                    leading: Icon(a.saved!.isSaved(id) ? Icons.bookmark_remove_rounded : Icons.bookmark_add_outlined),
-                    title: Text(a.saved!.isSaved(id) ? 'Remove from saved' : 'Save for later'),
-                    onTap: () => run(() => a.saved!.onToggle(id)),
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.alarm_rounded),
-                    title: const Text('Remind me…'),
-                    onTap: () => run(() => a.saved!.onRemind(id)),
-                  ),
-                ],
-                if ((favourites, gif) case (final favourites?, final gif?))
-                  ListTile(
-                    leading: Icon(favourites.contains(gif) ? Icons.star_rounded : Icons.star_outline_rounded),
-                    title: Text(
-                      favourites.contains(gif)
-                          ? 'Remove from favourite ${gif.sticker ? 'stickers' : 'GIFs'}'
-                          : 'Add to favourite ${gif.sticker ? 'stickers' : 'GIFs'}',
-                    ),
-                    onTap: () => run(() => favourites.toggle(gif).catchError((Object _) {})),
-                  ),
-                if (a.canRemovePreviews(e))
-                  ListTile(
-                    leading: const Icon(Icons.link_off_rounded),
-                    title: const Text('Remove embeds'),
-                    onTap: () => run(() => a.onRemovePreviews!(e)),
-                  ),
-                if (body != null)
-                  ListTile(
-                    leading: const Icon(Icons.copy_rounded),
-                    title: const Text('Copy text'),
-                    onTap: () => run(() => Clipboard.setData(ClipboardData(text: body))),
-                  ),
-                if (a.canReport(e))
-                  ListTile(
-                    leading: Icon(Icons.flag_outlined, color: context.colors.mention),
-                    title: Text('Report message', style: TextStyle(color: context.colors.mention)),
-                    onTap: () => run(() => a.onReport!(e)),
-                  ),
-                if (a.canDelete(e))
-                  ListTile(
-                    leading: Icon(Icons.delete_rounded, color: context.colors.mention),
-                    title: Text('Delete', style: TextStyle(color: context.colors.mention)),
-                    onTap: () => run(() => a.onDelete(e)),
+                    leading: Icon(item.icon, color: item.danger ? context.colors.mention : null),
+                    title: Text(item.label, style: item.danger ? TextStyle(color: context.colors.mention) : null),
+                    onTap: () => run(item.onTap),
                   ),
                 // Shields too common to put on the message are explained here.
                 if (e.shield case final shield?)
@@ -735,7 +812,7 @@ class _MessageTileState extends State<MessageTile> {
         Opacity(
           opacity: e.sendState is SendState_Sending ? 0.55 : 1,
           child: switch (MessageShield.shown(e.shield)) {
-            null => _Content(event: e, name: name, actions: widget.actions),
+            null => _Content(event: e, name: name, actions: widget.actions, selectionMenu: _selectionMenu),
             // In one place on every message, at the right beside its first
             // line, so a column of them reads at a glance rather than
             // following each message's length.
@@ -743,7 +820,7 @@ class _MessageTileState extends State<MessageTile> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: _Content(event: e, name: name, actions: widget.actions),
+                  child: _Content(event: e, name: name, actions: widget.actions, selectionMenu: _selectionMenu),
                 ),
                 Padding(
                   padding: const EdgeInsets.only(left: 8, top: 3),
@@ -866,6 +943,7 @@ class _MessageTileState extends State<MessageTile> {
       onExit: (_) => setState(() => _hover = false),
       child: GestureDetector(
         onLongPress: _showSheet,
+        onSecondaryTapUp: touchPlatform(context) ? null : (d) => _showMenu(d.globalPosition),
         child: Stack(
           clipBehavior: Clip.none,
           children: [
@@ -973,11 +1051,14 @@ class _Scaled extends TextScaler {
 }
 
 class _Content extends StatelessWidget {
-  const _Content({required this.event, required this.name, required this.actions});
+  const _Content({required this.event, required this.name, required this.actions, this.selectionMenu});
 
   final EventEntry event;
   final String name;
   final MessageActions actions;
+
+  /// Selected text's menu, with the message's actions.
+  final EditableTextContextMenuBuilder? selectionMenu;
 
   /// A message's text, from its [html] body when it has one, else its
   /// plain [body]; see [messageDoc]. [lead] starts it (an emote's sender
@@ -1028,7 +1109,8 @@ class _Content extends StatelessWidget {
           selectable: !touchPlatform(context),
           // The package's default menu comes from Flutter's material library,
           // which finds no localizations under material_ui's MaterialApp.
-          contextMenuBuilder: (context, state) => AdaptiveTextSelectionToolbar.editableText(editableTextState: state),
+          contextMenuBuilder:
+              selectionMenu ?? (context, state) => AdaptiveTextSelectionToolbar.editableText(editableTextState: state),
           builders: builders,
           onTapLink: (text, href, _) {
             if (href != null) actions.openLink(context, href, text: text);
@@ -1947,4 +2029,16 @@ class _ForwardedLabel extends StatelessWidget {
       ),
     );
   }
+}
+
+/// One thing to do with a message, in its sheet or menu.
+class _MenuAction {
+  const _MenuAction(this.icon, this.label, this.onTap, {this.danger = false});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  /// Reporting and deleting, in red.
+  final bool danger;
 }

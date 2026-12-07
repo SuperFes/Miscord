@@ -589,6 +589,19 @@ class _MessageListState extends State<MessageList> {
     },
     onVote: (e, answers) => _guard(() => _c.timeline.vote(item: e.id, answers: answers)),
     onEndPoll: (e) => _guard(() => _c.timeline.endPoll(item: e.id)),
+    messageLink: switch (_c.later) {
+      null => null,
+      final later => (e) => switch (e.id) {
+        // Through our own server, which has the room; and the room's
+        // own, where its ID still names one.
+        ItemId_Event(:final field0) => matrixToUrl(
+          later.roomId,
+          eventId: field0,
+          via: {?_serverOf(later.client.userId()), ?_serverOf(later.roomId)}.toList(),
+        ),
+        _ => null,
+      },
+    },
     onForward: switch ((ForwardScope.maybeOf(context), _c.later?.roomId)) {
       (final scope?, final roomId?) => (e) {
         if (e.id case ItemId_Event(:final field0)) {
@@ -859,4 +872,10 @@ class _RoomStart extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The server part of a Matrix ID, if it has one.
+String? _serverOf(String? id) {
+  final colon = id?.indexOf(':') ?? -1;
+  return colon < 0 ? null : id!.substring(colon + 1);
 }

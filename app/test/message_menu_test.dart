@@ -113,6 +113,87 @@ void main() {
     }
     expect(tester.takeException(), isNull);
     expect(find.text('Select all'), findsOneWidget);
+    // And what the message's own menu has.
+    expect(find.text('Reply'), findsOneWidget);
+    expect(find.text('Create thread'), findsOneWidget);
+    expect(find.text('Copy message link'), findsOneWidget);
+    expect(find.text('Copy text'), findsNothing, reason: 'selecting does that');
+  });
+
+  testWidgets('right-clicking a message away from its text opens the message\'s menu', (tester) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark).copyWith(platform: TargetPlatform.linux),
+        home: HomeScreen(
+          client: FakeClient(),
+          media: FixtureMedia(),
+          onSessionChanged: () {},
+          onLogout: () {},
+          initialServer: '!haven',
+          initialRoom: '!miscord',
+        ),
+      ),
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    // Right of the text, in the message's row.
+    final text = tester.getRect(find.text('Love it. Quick way to try the build:'));
+    final gesture = await tester.startGesture(
+      Offset(text.right + 200, text.center.dy),
+      kind: PointerDeviceKind.mouse,
+      buttons: kSecondaryMouseButton,
+    );
+    await gesture.up();
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(tester.takeException(), isNull);
+    expect(find.text('Add reaction'), findsOneWidget);
+    expect(find.text('Super reaction'), findsOneWidget);
+    expect(find.text('Reply'), findsOneWidget);
+    expect(find.text('Copy text'), findsOneWidget);
+    expect(find.text('Copy message link'), findsOneWidget);
+    expect(find.text('Share…'), findsNothing, reason: 'a phone\'s');
+    expect(find.text('Select all'), findsNothing);
+  });
+
+  testWidgets('a phone\'s message menu shares, and selects part of the text', (tester) async {
+    tester.view.physicalSize = const Size(400, 860);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: HomeScreen(
+          client: FakeClient(),
+          media: FixtureMedia(),
+          onSessionChanged: () {},
+          onLogout: () {},
+          initialServer: '!haven',
+          initialRoom: '!miscord',
+        ),
+      ),
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    await tester.longPress(find.textContaining('ship it', findRichText: true).first);
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.text('Share…'), findsOneWidget);
+    expect(find.text('Copy message link'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Select text'), 100, scrollable: find.byType(Scrollable).last);
+    await tester.tap(find.text('Select text'));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.byType(SelectableText), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   for (final moderator in [false, true]) {
