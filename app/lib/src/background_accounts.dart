@@ -54,6 +54,9 @@ class BackgroundAccount {
 
   Waiting get waiting => _waiting;
 
+  /// Its servers, rooms and DMs, once synced.
+  ServerList? get list => _list;
+
   Future<void> start() async {
     _subs
       ..add(client.startSync().listen((_) {}, onError: (Object e) => debugPrint('background sync: $e')))

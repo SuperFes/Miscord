@@ -22,6 +22,7 @@ import 'src/rust/api/types.dart';
 import 'src/rust/frb_generated.dart';
 import 'src/screens/home_screen.dart';
 import 'src/app_icon.dart';
+import 'src/share_accounts.dart';
 import 'src/taskbar_icon.dart';
 import 'src/screens/reauth_screen.dart';
 import 'src/screens/login_screen.dart';
@@ -67,6 +68,7 @@ Future<void> main(List<String> args) async {
   unawaited(loadSiteKeys());
   unawaited(loadOpenFolders());
   unawaited(CallWindow.instance.loadSize());
+  unawaited(ShareAccounts.load());
   unawaited(IncomingHub.instance.start());
   final desktop = DesktopTheme();
   unawaited(desktop.start());
@@ -400,6 +402,13 @@ class _AuthGateState extends State<AuthGate> {
     await _restore();
   }
 
+  /// Opens account [id] for [share], which its home screen takes from the
+  /// hub once its list has the room.
+  Future<void> _shareTo(String id, IncomingShare share) async {
+    await _switchTo(id);
+    if (_store.account == id) IncomingHub.instance.deliver(share);
+  }
+
   /// Whether to go on, when that would leave a call: only one account's
   /// screen is up, and its call goes with it.
   Future<bool> _mayLeaveCall() async {
@@ -564,6 +573,8 @@ class _AuthGateState extends State<AuthGate> {
         onSwitch: _switchTo,
         onAdd: _addAccount,
         waiting: Map.of(_waiting),
+        listOf: (id) => _background[id]?.list,
+        onShare: _shareTo,
       ),
     );
   }

@@ -109,6 +109,7 @@ class SettingsScreen extends StatelessWidget {
         if (accounts case final accounts?) ...[
           _sectionHeading(context, 'Accounts', small: true),
           AccountList(choices: accounts),
+          if (Platform.isAndroid && accounts.accounts.length > 1) ShareAccountsList(choices: accounts),
         ],
         _sectionHeading(context, 'User settings', small: true),
         if (onEditProfile case final onEdit?)

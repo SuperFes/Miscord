@@ -4,10 +4,14 @@ import 'package:miscord/src/incoming.dart';
 import 'package:miscord/src/last_place.dart';
 import 'package:miscord/src/links.dart';
 import 'package:miscord/src/screens/home_screen.dart';
+import 'package:miscord/src/session_store.dart';
+import 'package:miscord/src/share_accounts.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/timeline/message_list.dart';
 import 'package:miscord/src/timeline/room_view.dart';
+import 'package:miscord/src/widgets/account_switcher.dart';
 import 'package:miscord/src/widgets/share_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'screenshots/fake_client.dart';
 
@@ -35,7 +39,7 @@ class _Places implements PlaceStore {
   Future<void> saveRecent(List<String> recent) async => this.recent = recent;
 }
 
-Future<void> _open(WidgetTester tester, {List<String> recent = const []}) async {
+Future<void> _open(WidgetTester tester, {List<String> recent = const [], AccountChoices? accounts}) async {
   tester.view.physicalSize = const Size(400, 800);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -48,6 +52,7 @@ Future<void> _open(WidgetTester tester, {List<String> recent = const []}) async 
         onSessionChanged: () {},
         onLogout: () {},
         places: _Places(recent),
+        accounts: accounts,
       ),
     ),
   );
@@ -73,6 +78,81 @@ void main() {
   setUp(() {
     readingPositions.clear();
     stagedShares.value = const {};
+    ShareAccounts.off.value = const {};
+    SharedPreferences.setMockInitialValues({});
+  });
+
+  /// Two accounts signed in, the first open; what's handed to the second.
+  final shared = <(String, IncomingShare)>[];
+  AccountChoices twoAccounts() => AccountChoices(
+    current: 'one',
+    accounts: const [
+      AccountInfo(id: 'one', userId: '@me:example.org', name: 'Me'),
+      AccountInfo(id: 'two', userId: '@work:example.com', name: 'Work'),
+    ],
+    onSwitch: (_) {},
+    onAdd: () {},
+    listOf: (id) => id == 'two' ? sampleServers : null,
+    onShare: (account, share) => shared.add((account, share)),
+  );
+
+  test('a Direct Share target of another account\'s carries the account in its ID', () {
+    const target = ShareTarget(
+      roomId: '!dm1:example.com',
+      account: 'two',
+      accountLabel: '@work:example.com',
+      name: 'Mira',
+      color: Colors.red,
+    );
+    expect(target.toMap()['id'], 'two !dm1:example.com');
+    expect(target.toMap()['room'], '!dm1:example.com');
+    expect(target.toMap()['long'], 'Mira · @work:example.com');
+    final back = IncomingShare.fromMap({'text': 'hi', 'room': 'two !dm1:example.com'});
+    expect((back.account, back.roomId), ('two', '!dm1:example.com'));
+    final plain = IncomingShare.fromMap({'text': 'hi', 'room': '!dm1:example.com'});
+    expect((plain.account, plain.roomId), (null, '!dm1:example.com'), reason: 'shortcuts from before');
+  });
+
+  testWidgets('with two accounts, a share can go to either; the other one\'s opens it there', (tester) async {
+    shared.clear();
+    await _open(tester, accounts: twoAccounts());
+    IncomingHub.instance.deliver(const IncomingShare(text: 'for work'));
+    await _settle(tester);
+    expect(find.byKey(const ValueKey('share-as-one')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('share-as-two')));
+    await _settle(tester);
+    await tester.tap(find.text('showcase'));
+    await _settle(tester);
+    expect(find.byType(SharePicker), findsNothing);
+    expect(_openRoom(tester), isNull, reason: 'not in the open account');
+    expect(shared.single.$1, 'two');
+    expect(
+      (shared.single.$2.roomId, shared.single.$2.account, shared.single.$2.text),
+      ('!showcase', 'two', 'for work'),
+    );
+  });
+
+  testWidgets('an account turned off in Settings isn\'t offered; with one left, no choice shows', (tester) async {
+    shared.clear();
+    await ShareAccounts.set('two', false);
+    await _open(tester, accounts: twoAccounts());
+    IncomingHub.instance.deliver(const IncomingShare(text: 'just here'));
+    await _settle(tester);
+    expect(find.byType(SharePicker), findsOneWidget);
+    expect(find.byKey(const ValueKey('share-as-two')), findsNothing);
+    expect(find.byKey(const ValueKey('share-as-one')), findsNothing);
+    await tester.tap(find.byTooltip('Cancel'));
+    await _settle(tester);
+  });
+
+  testWidgets('a Direct Share target of another account\'s goes to that account', (tester) async {
+    shared.clear();
+    await _open(tester, accounts: twoAccounts());
+    IncomingHub.instance.deliver(const IncomingShare(text: 'straight there', roomId: '!dm1', account: 'two'));
+    await _settle(tester);
+    expect(find.byType(SharePicker), findsNothing);
+    expect(shared.single.$1, 'two');
+    expect(shared.single.$2.roomId, '!dm1');
   });
 
   test('a share from the platform: its text, else the subject when nothing else came', () {

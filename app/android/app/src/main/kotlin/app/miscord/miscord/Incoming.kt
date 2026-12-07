@@ -91,7 +91,9 @@ class Incoming(private val activity: Activity, messenger: BinaryMessenger, priva
         val shortcuts = targets.mapIndexedNotNull { rank, t ->
             val id = t["id"] as? String ?: return@mapIndexedNotNull null
             val name = (t["name"] as? String)?.ifEmpty { null } ?: return@mapIndexedNotNull null
-            val open = Intent(Intent.ACTION_VIEW, roomUri(id), activity, MainActivity::class.java)
+            // The ID may start with its account's; the link is to the room alone.
+            val room = t["room"] as? String ?: id
+            val open = Intent(Intent.ACTION_VIEW, roomUri(room), activity, MainActivity::class.java)
             ShortcutInfoCompat.Builder(activity, id)
                 .setShortLabel(name)
                 .setLongLabel(t["long"] as? String ?: name)

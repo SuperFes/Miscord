@@ -2,8 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../incoming.dart';
 import '../rust/api/types.dart';
+import '../session_store.dart' show AccountInfo;
 import '../theme.dart';
 import '../timeline/uploads.dart';
+import 'account_switcher.dart' show AccountPicture;
 import 'avatar.dart';
 import 'home_list.dart' show DmAvatar;
 import 'quick_switcher.dart';
@@ -30,16 +32,32 @@ List<SwitchTarget> _recent(List<SwitchTarget> targets, List<String> recent) {
   return [for (final id in recent) ?byId[id]].take(5).toList();
 }
 
-/// "Share to": what's being shared, then a search over every conversation
-/// with the recent ones first. Pops with the room picked.
-class SharePicker extends StatefulWidget {
-  const SharePicker({super.key, required this.share, required this.targets, required this.recent});
+/// One account's conversations to share to.
+class ShareAccount {
+  const ShareAccount({required this.id, this.info, required this.targets, required this.recent});
 
-  final IncomingShare share;
+  /// Which of [Accounts].
+  final String id;
+
+  /// For its chip, with more than one account to pick from.
+  final AccountInfo? info;
+
   final List<SwitchTarget> targets;
 
   /// Room IDs visited lately, newest first.
   final List<String> recent;
+}
+
+/// "Share to": what's being shared, then a search over every conversation
+/// with the recent ones first; with more than one account taking shares,
+/// which one's, above. Pops with the account and room picked.
+class SharePicker extends StatefulWidget {
+  const SharePicker({super.key, required this.share, required this.accounts});
+
+  final IncomingShare share;
+
+  /// The open account first.
+  final List<ShareAccount> accounts;
 
   @override
   State<SharePicker> createState() => _SharePickerState();
@@ -47,7 +65,8 @@ class SharePicker extends StatefulWidget {
 
 class _SharePickerState extends State<SharePicker> {
   final _search = TextEditingController();
-  late List<SwitchTarget> _rows = browseTargets(widget.targets, widget.recent);
+  late ShareAccount _account = widget.accounts.first;
+  late List<SwitchTarget> _rows = browseTargets(_account.targets, _account.recent);
 
   bool get _searching => _search.text.trim().isNotEmpty;
 
@@ -59,12 +78,20 @@ class _SharePickerState extends State<SharePicker> {
 
   void _changed(String query) => setState(() {
     _rows = query.trim().isEmpty
-        ? browseTargets(widget.targets, widget.recent)
-        : rankTargets(query, widget.targets, widget.recent);
+        ? browseTargets(_account.targets, _account.recent)
+        : rankTargets(query, _account.targets, _account.recent);
   });
 
+  void _pickAccount(ShareAccount account) {
+    _account = account;
+    _recentCount = recentShown(account.targets, account.recent);
+    _changed(_search.text);
+  }
+
+  void _pick(SwitchTarget target) => Navigator.pop(context, (account: _account.id, roomId: target.id));
+
   /// How many of the rows are the recent ones, browsing.
-  late final int _recentCount = recentShown(widget.targets, widget.recent);
+  late int _recentCount = recentShown(_account.targets, _account.recent);
 
   /// The heading above row [i], where a new group starts.
   String? _heading(int i) {
@@ -99,6 +126,28 @@ class _SharePickerState extends State<SharePicker> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _SharePreview(share: widget.share),
+            if (widget.accounts.length > 1)
+              SizedBox(
+                height: 48,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  children: [
+                    for (final account in widget.accounts)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          key: ValueKey('share-as-${account.id}'),
+                          avatar: account.info == null ? null : AccountPicture(account: account.info!, size: 24),
+                          label: Text(account.info?.name ?? account.info?.userId ?? account.id),
+                          tooltip: account.info?.userId,
+                          selected: account == _account,
+                          onSelected: (_) => setState(() => _pickAccount(account)),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               child: TextField(
@@ -106,7 +155,7 @@ class _SharePickerState extends State<SharePicker> {
                 onChanged: _changed,
                 textInputAction: TextInputAction.search,
                 onSubmitted: (_) {
-                  if (_rows.isNotEmpty) Navigator.pop(context, _rows.first.id);
+                  if (_rows.isNotEmpty) _pick(_rows.first);
                 },
                 decoration: InputDecoration(
                   hintText: 'Search people, channels and rooms',
@@ -129,7 +178,7 @@ class _SharePickerState extends State<SharePicker> {
                       itemCount: _rows.length,
                       itemBuilder: (context, i) {
                         final heading = _heading(i);
-                        final row = _TargetRow(target: _rows[i], onTap: () => Navigator.pop(context, _rows[i].id));
+                        final row = _TargetRow(target: _rows[i], onTap: () => _pick(_rows[i]));
                         if (heading == null) return row;
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,

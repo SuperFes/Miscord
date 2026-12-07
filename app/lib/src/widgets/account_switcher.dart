@@ -1,7 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../background_accounts.dart' show Waiting;
+import '../incoming.dart' show IncomingShare;
+import '../rust/api/types.dart' show ServerList;
 import '../session_store.dart';
+import '../share_accounts.dart';
 import '../theme.dart';
 import 'avatar.dart' show userColor;
 import 'server_rail.dart' show initials;
@@ -15,7 +18,15 @@ class AccountChoices {
     required this.onSwitch,
     required this.onAdd,
     this.waiting = const {},
+    this.listOf,
+    this.onShare,
   });
+
+  /// Another account's servers, rooms and DMs, for sharing to it.
+  final ServerList? Function(String account)? listOf;
+
+  /// Opens another account on the room [share] is for, with it ready to send.
+  final void Function(String account, IncomingShare share)? onShare;
 
   /// Which of [accounts] is open.
   final String current;
@@ -245,5 +256,50 @@ class WaitingBadge extends StatelessWidget {
       );
     }
     return const SizedBox.shrink();
+  }
+}
+
+/// Which accounts take what's shared from other apps: each a switch, all
+/// on unless turned off.
+class ShareAccountsList extends StatelessWidget {
+  const ShareAccountsList({super.key, required this.choices});
+
+  final AccountChoices choices;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return ValueListenableBuilder(
+      valueListenable: ShareAccounts.off,
+      builder: (context, off, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 16, 4, 4),
+            child: Text(
+              'Share from other apps to',
+              style: TextStyle(color: c.text, fontWeight: FontWeight.w600, fontSize: 15),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
+            child: Text(
+              'The accounts whose conversations the share sheet offers.',
+              style: TextStyle(color: c.textMuted, fontSize: 13),
+            ),
+          ),
+          for (final account in choices.accounts)
+            SwitchListTile(
+              key: ValueKey('share-to-${account.id}'),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+              secondary: AccountPicture(account: account, size: 28),
+              title: Text(account.name ?? account.userId, style: TextStyle(color: c.text)),
+              subtitle: account.name == null ? null : Text(account.userId, style: TextStyle(color: c.textMuted)),
+              value: !off.contains(account.id),
+              onChanged: (on) => ShareAccounts.set(account.id, on),
+            ),
+        ],
+      ),
+    );
   }
 }

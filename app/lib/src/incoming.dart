@@ -19,17 +19,22 @@ class IncomingLink extends Incoming {
 }
 
 /// Text, files or both, shared from another app. [roomId] is set when it
-/// was shared straight to a conversation (a Direct Share target).
+/// was shared straight to a conversation (a Direct Share target), and
+/// [account] when that conversation is another account's than the open one.
 class IncomingShare extends Incoming {
-  const IncomingShare({this.text, this.files = const [], this.roomId});
+  const IncomingShare({this.text, this.files = const [], this.roomId, this.account});
 
   final String? text;
   final List<PendingUpload> files;
   final String? roomId;
 
+  /// Which of [Accounts] it's for, when said.
+  final String? account;
+
   bool get isEmpty => (text?.trim().isEmpty ?? true) && files.isEmpty;
 
-  IncomingShare to(String roomId) => IncomingShare(text: text, files: files, roomId: roomId);
+  IncomingShare to(String roomId, {String? account}) =>
+      IncomingShare(text: text, files: files, roomId: roomId, account: account);
 
   /// From the platform's `{text, subject, files: [{path, name}], room}`.
   /// The subject is a page's title beside its link, so it's only used when
@@ -42,10 +47,12 @@ class IncomingShare extends Incoming {
         if (f is Map && f['path'] is String) PendingUpload.file(f['path'] as String, name: f['name'] as String?),
     ];
     final hasText = text != null && text.trim().isNotEmpty;
+    final (account, room) = ShareTarget.parseId(map['room'] as String?);
     return IncomingShare(
       text: hasText ? text : (files.isEmpty ? subject : null),
       files: files,
-      roomId: map['room'] as String?,
+      roomId: room,
+      account: account,
     );
   }
 }
@@ -132,9 +139,34 @@ class IncomingHub {
 
 /// A conversation offered in the share sheet.
 class ShareTarget {
-  const ShareTarget({required this.roomId, required this.name, this.server, required this.color, this.icon});
+  const ShareTarget({
+    required this.roomId,
+    required this.name,
+    this.server,
+    required this.color,
+    this.icon,
+    this.account,
+    this.accountLabel,
+  });
 
   final String roomId;
+
+  /// Which of [Accounts] it's in, with more than one signed in.
+  final String? account;
+
+  /// Whose it is, said beside it: the account's user ID.
+  final String? accountLabel;
+
+  /// Its shortcut's ID: the room's, after its account's and a space when
+  /// there's one (room IDs have no spaces).
+  String get id => account == null ? roomId : '$account $roomId';
+
+  /// The account and room of a shortcut's [id].
+  static (String?, String?) parseId(String? id) {
+    if (id == null) return (null, null);
+    final space = id.indexOf(' ');
+    return space < 0 ? (null, id) : (id.substring(0, space), id.substring(space + 1));
+  }
 
   /// "Mira", "#general".
   final String name;
@@ -149,9 +181,10 @@ class ShareTarget {
   final Uint8List? icon;
 
   Map<String, Object?> toMap() => {
-    'id': roomId,
+    'id': id,
+    'room': roomId,
     'name': name,
-    'long': server == null ? name : '$name · $server',
+    'long': [name, ?server, ?accountLabel].join(' · '),
     'letter': _letter,
     'color': color.toARGB32(),
     'icon': icon,
@@ -166,13 +199,15 @@ class ShareTarget {
   bool operator ==(Object other) =>
       other is ShareTarget &&
       other.roomId == roomId &&
+      other.account == account &&
+      other.accountLabel == accountLabel &&
       other.name == name &&
       other.server == server &&
       other.color == color &&
       other.icon == icon;
 
   @override
-  int get hashCode => Object.hash(roomId, name, server, color, icon);
+  int get hashCode => Object.hash(roomId, account, accountLabel, name, server, color, icon);
 }
 
 /// Shares picked for a room, waiting for its message box to take them.

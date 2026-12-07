@@ -10,6 +10,7 @@ import '../about.dart' show AppVersion;
 import '../appearance_sync.dart' show ClientAccountSettings;
 import '../followed_threads.dart';
 import '../server_folders.dart';
+import '../share_accounts.dart';
 import '../shortcuts.dart';
 import 'server_guide.dart';
 import '../widgets/account_switcher.dart';
@@ -407,9 +408,10 @@ class _HomeScreenState extends State<HomeScreen> {
       _restorePlace();
       _clearReadNotifications();
       _takeWaitingIncoming();
-      _updateShareTargets();
+      unawaited(_updateShareTargets());
     });
     _stopIncoming = IncomingHub.instance.listen(_onIncoming);
+    ShareAccounts.off.addListener(_shareAccountsChanged);
     _presence.addListener(_showTray);
     Tray.instance?.onBusy = (busy) => _presence.setStatus(busy ? PresenceStatus.busy : PresenceStatus.online);
     Tray.instance?.onMute = _voice.setMuted;
@@ -549,7 +551,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final recent = await store.loadRecent();
     // Anything visited while loading comes first.
     _recent = [..._recent, ...recent.where((id) => !_recent.contains(id))].take(_maxRecent).toList();
-    _updateShareTargets();
+    unawaited(_updateShareTargets());
     readingPositions.addListener(_positionsChanged);
     final place = await store.load();
     if (!mounted) return;
@@ -1025,6 +1027,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _threadRequests.dispose();
     _shownThread.dispose();
     _stopIncoming?.call();
+    ShareAccounts.off.removeListener(_shareAccountsChanged);
     _placeGiveUp?.cancel();
     if (_positionsTimer != null) _savePositionsNow();
     readingPositions.removeListener(_positionsChanged);
@@ -1319,6 +1322,10 @@ class _HomeScreenState extends State<HomeScreen> {
     switch (item) {
       case IncomingLink(:final link):
         _openMatrixLink(link);
+      case IncomingShare(account: final account?, roomId: final _?)
+          when account != widget.accounts?.current && widget.accounts?.onShare != null:
+        // A Direct Share target of another account's.
+        widget.accounts!.onShare!(account, item);
       case IncomingShare(roomId: final roomId?) when _knows(roomId):
         stageShare(item);
         _openRoomById(roomId);
@@ -1362,16 +1369,53 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _pickShareTarget(IncomingShare share) async {
     final list = _list;
     if (list == null) return;
-    final roomId = await Navigator.of(context).push(
-      mediaRoute<String>(
+    final choices = widget.accounts;
+    final current = choices?.current;
+    final here = ShareAccount(
+      id: current ?? '',
+      info: choices?.accounts.where((a) => a.id == current).firstOrNull,
+      targets: shareTargets(list),
+      recent: _recent,
+    );
+    final accounts = [
+      if (current == null || ShareAccounts.takes(current)) here,
+      for (final other in await _otherShareAccounts()) other,
+    ];
+    if (!mounted) return;
+    final picked = await Navigator.of(context).push(
+      mediaRoute<({String account, String roomId})>(
         context,
         cache: _media,
-        (_) => SharePicker(share: share, targets: shareTargets(list), recent: _recent),
+        // Never nowhere: with every account turned off, the open one.
+        (_) => SharePicker(share: share, accounts: accounts.isEmpty ? [here] : accounts),
       ),
     );
-    if (roomId == null || !mounted) return;
-    stageShare(share.to(roomId));
-    _openRoomById(roomId);
+    if (picked == null || !mounted) return;
+    if (current != null && picked.account != current) {
+      choices?.onShare?.call(picked.account, share.to(picked.roomId, account: picked.account));
+      return;
+    }
+    stageShare(share.to(picked.roomId));
+    _openRoomById(picked.roomId);
+  }
+
+  /// The other accounts signed in that take shares, synced far enough to
+  /// have their conversations.
+  Future<List<ShareAccount>> _otherShareAccounts() async {
+    final choices = widget.accounts;
+    final listOf = choices?.listOf;
+    if (choices == null || listOf == null || choices.onShare == null) return const [];
+    return [
+      for (final account in choices.accounts)
+        if (account.id != choices.current && ShareAccounts.takes(account.id))
+          if (listOf(account.id) case final list?)
+            ShareAccount(
+              id: account.id,
+              info: account,
+              targets: shareTargets(list),
+              recent: await PrefsPlaceStore(account.userId).loadRecent(),
+            ),
+    ];
   }
 
   /// The room pictures for share targets, by `mxc://` URI, once fetched.
@@ -1379,30 +1423,59 @@ class _HomeScreenState extends State<HomeScreen> {
   List<ShareTarget> _sharedTargets = const [];
   bool _shareIconsFetching = false;
 
-  /// Offers the latest conversations in the phone's share sheet.
-  void _updateShareTargets() {
+  /// Offers the latest conversations in the phone's share sheet: the open
+  /// account's, and with more signed in that take shares, theirs in turn.
+  Future<void> _updateShareTargets() async {
     final list = _list;
     if (list == null || !Platform.isAndroid) return;
-    final servers = {for (final s in list.servers) s.name ?? 'Server': s};
-    final byId = {for (final t in shareTargets(list)) t.id: t};
+    final choices = widget.accounts;
+    final current = choices?.current;
+    final several = (choices?.accounts.length ?? 0) > 1;
+    final sources = [
+      if (current == null || ShareAccounts.takes(current))
+        (account: several ? current : null, label: null as String?, list: list, recent: _recent),
+      for (final other in await _otherShareAccounts())
+        if (choices?.listOf?.call(other.id) case final otherList?)
+          (account: other.id, label: other.info?.userId, list: otherList, recent: other.recent),
+    ];
+    if (!mounted) return;
+    final candidates = [
+      for (final source in sources)
+        () {
+          final byId = {for (final t in shareTargets(source.list)) t.id: t};
+          final servers = {for (final s in source.list.servers) s.name ?? 'Server': s};
+          return [
+            for (final id in source.recent)
+              if (byId[id] case final t?) (source: source, target: t, servers: servers),
+          ];
+        }(),
+    ];
     final targets = <ShareTarget>[];
     final missing = <String>{};
-    for (final id in _recent) {
-      final t = byId[id];
-      if (t == null) continue;
-      final channel = t.kind == SwitchKind.channel;
-      final mxc = channel ? servers[t.server]?.avatarUrl : t.avatarUrl;
-      if (mxc != null && !_shareIcons.containsKey(mxc)) missing.add(mxc);
-      targets.add(
-        ShareTarget(
-          roomId: t.id,
-          name: channel ? '#${t.name}' : t.name,
-          server: t.server,
-          color: userColor(channel ? (servers[t.server]?.spaceId ?? t.id) : t.id),
-          icon: mxc == null ? null : _shareIcons[mxc],
-        ),
-      );
-      if (targets.length == _shareTargetCount) break;
+    // The latest of each account in turn, then the next of each.
+    for (var rank = 0; targets.length < _shareTargetCount; rank++) {
+      final round = [
+        for (final c in candidates)
+          if (rank < c.length) c[rank],
+      ];
+      if (round.isEmpty) break;
+      for (final (:source, target: t, :servers) in round) {
+        if (targets.length == _shareTargetCount) break;
+        final channel = t.kind == SwitchKind.channel;
+        final mxc = channel ? servers[t.server]?.avatarUrl : t.avatarUrl;
+        if (mxc != null && !_shareIcons.containsKey(mxc)) missing.add(mxc);
+        targets.add(
+          ShareTarget(
+            roomId: t.id,
+            account: source.account,
+            accountLabel: source.label,
+            name: channel ? '#${t.name}' : t.name,
+            server: t.server,
+            color: userColor(channel ? (servers[t.server]?.spaceId ?? t.id) : t.id),
+            icon: mxc == null ? null : _shareIcons[mxc],
+          ),
+        );
+      }
     }
     if (!listEquals(targets, _sharedTargets)) {
       _sharedTargets = targets;
@@ -1410,6 +1483,8 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     if (missing.isNotEmpty && !_shareIconsFetching) unawaited(_fetchShareIcons(missing));
   }
+
+  void _shareAccountsChanged() => unawaited(_updateShareTargets());
 
   static const _shareTargetCount = 4;
 
@@ -1423,7 +1498,7 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     }
     _shareIconsFetching = false;
-    if (mounted) _updateShareTargets();
+    if (mounted) unawaited(_updateShareTargets());
   }
 
   /// Shows a server, or a server's channel, by room ID.
@@ -1489,7 +1564,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void _visited(String id) {
     if (_recent.firstOrNull == id) return;
     _recent = [id, ..._recent.where((r) => r != id)].take(_maxRecent).toList();
-    _updateShareTargets();
+    unawaited(_updateShareTargets());
     widget.places?.saveRecent(_recent).catchError((Object e) => debugPrint('save recent: $e'));
   }
 
