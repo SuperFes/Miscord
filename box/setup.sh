@@ -103,8 +103,12 @@ for var in LK_JWT_AS_TOKEN LK_JWT_HS_TOKEN HOOKSHOT_AS_TOKEN HOOKSHOT_HS_TOKEN \
 done
 . ./data/secrets.env
 
-if [ ! -f data/synapse/signing.key ]; then
+# Checked, as an empty key (a failed pull) would otherwise stay, and Synapse
+# refuse to start over it.
+if [ ! -s data/synapse/signing.key ]; then
     docker run --rm -q --entrypoint generate_signing_key "$SYNAPSE_IMAGE" >data/synapse/signing.key
+    grep -q '^ed25519 ' data/synapse/signing.key ||
+        { echo "couldn't make Synapse's signing key" >&2; rm -f data/synapse/signing.key; exit 1; }
 fi
 # MAS's signing keys and encryption secret, from its own generator.
 if [ ! -f data/mas/secrets.yaml ]; then
