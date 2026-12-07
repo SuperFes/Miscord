@@ -4,6 +4,7 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
+import 'auth.dart';
 import 'calls.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
@@ -181,6 +182,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Whether the server takes streams from OBS into calls (going live).
   Future<bool> canGoLive();
+
+  /// Whether this account can link new devices by QR code: it signed in
+  /// through its server's page (OAuth 2.0).
+  bool canLinkDevices();
 
   /// Whether our server makes call links.
   Future<bool> canMakeCallLinks();
@@ -422,6 +427,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Leaves a server and all its channels.
   Future<void> leaveServer({required String serverId});
+
+  /// Prepares linking a new device; then [`PendingLink::run`].
+  PendingLink linkDevice();
 
   Future<LinkPreview?> linkPreview({required String url});
 

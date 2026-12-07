@@ -13,6 +13,424 @@ part of 'auth.dart';
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
+mixin _$LinkStep {
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is LinkStep);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'LinkStep()';
+}
+
+
+}
+
+/// @nodoc
+class $LinkStepCopyWith<$Res>  {
+$LinkStepCopyWith(LinkStep _, $Res Function(LinkStep) __);
+}
+
+
+/// Adds pattern-matching-related methods to [LinkStep].
+extension LinkStepPatterns on LinkStep {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( LinkStep_Show value)?  show_,TResult Function( LinkStep_EnterCheckCode value)?  enterCheckCode,TResult Function( LinkStep_Approve value)?  approve,TResult Function( LinkStep_SyncingSecrets value)?  syncingSecrets,TResult Function( LinkStep_Done value)?  done,required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case LinkStep_Show() when show_ != null:
+return show_(_that);case LinkStep_EnterCheckCode() when enterCheckCode != null:
+return enterCheckCode(_that);case LinkStep_Approve() when approve != null:
+return approve(_that);case LinkStep_SyncingSecrets() when syncingSecrets != null:
+return syncingSecrets(_that);case LinkStep_Done() when done != null:
+return done(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( LinkStep_Show value)  show_,required TResult Function( LinkStep_EnterCheckCode value)  enterCheckCode,required TResult Function( LinkStep_Approve value)  approve,required TResult Function( LinkStep_SyncingSecrets value)  syncingSecrets,required TResult Function( LinkStep_Done value)  done,}){
+final _that = this;
+switch (_that) {
+case LinkStep_Show():
+return show_(_that);case LinkStep_EnterCheckCode():
+return enterCheckCode(_that);case LinkStep_Approve():
+return approve(_that);case LinkStep_SyncingSecrets():
+return syncingSecrets(_that);case LinkStep_Done():
+return done(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( LinkStep_Show value)?  show_,TResult? Function( LinkStep_EnterCheckCode value)?  enterCheckCode,TResult? Function( LinkStep_Approve value)?  approve,TResult? Function( LinkStep_SyncingSecrets value)?  syncingSecrets,TResult? Function( LinkStep_Done value)?  done,}){
+final _that = this;
+switch (_that) {
+case LinkStep_Show() when show_ != null:
+return show_(_that);case LinkStep_EnterCheckCode() when enterCheckCode != null:
+return enterCheckCode(_that);case LinkStep_Approve() when approve != null:
+return approve(_that);case LinkStep_SyncingSecrets() when syncingSecrets != null:
+return syncingSecrets(_that);case LinkStep_Done() when done != null:
+return done(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( List<bool> modules,  int width)?  show_,TResult Function()?  enterCheckCode,TResult Function( String url)?  approve,TResult Function()?  syncingSecrets,TResult Function()?  done,required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case LinkStep_Show() when show_ != null:
+return show_(_that.modules,_that.width);case LinkStep_EnterCheckCode() when enterCheckCode != null:
+return enterCheckCode();case LinkStep_Approve() when approve != null:
+return approve(_that.url);case LinkStep_SyncingSecrets() when syncingSecrets != null:
+return syncingSecrets();case LinkStep_Done() when done != null:
+return done();case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( List<bool> modules,  int width)  show_,required TResult Function()  enterCheckCode,required TResult Function( String url)  approve,required TResult Function()  syncingSecrets,required TResult Function()  done,}) {final _that = this;
+switch (_that) {
+case LinkStep_Show():
+return show_(_that.modules,_that.width);case LinkStep_EnterCheckCode():
+return enterCheckCode();case LinkStep_Approve():
+return approve(_that.url);case LinkStep_SyncingSecrets():
+return syncingSecrets();case LinkStep_Done():
+return done();}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( List<bool> modules,  int width)?  show_,TResult? Function()?  enterCheckCode,TResult? Function( String url)?  approve,TResult? Function()?  syncingSecrets,TResult? Function()?  done,}) {final _that = this;
+switch (_that) {
+case LinkStep_Show() when show_ != null:
+return show_(_that.modules,_that.width);case LinkStep_EnterCheckCode() when enterCheckCode != null:
+return enterCheckCode();case LinkStep_Approve() when approve != null:
+return approve(_that.url);case LinkStep_SyncingSecrets() when syncingSecrets != null:
+return syncingSecrets();case LinkStep_Done() when done != null:
+return done();case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class LinkStep_Show extends LinkStep {
+  const LinkStep_Show({required  List<bool> modules, required this.width}): _modules = modules,super._();
+  
+
+ final  List<bool> _modules;
+ List<bool> get modules {
+  if (_modules is EqualUnmodifiableListView) return _modules;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_modules);
+}
+
+ final  int width;
+
+/// Create a copy of LinkStep
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$LinkStep_ShowCopyWith<LinkStep_Show> get copyWith => _$LinkStep_ShowCopyWithImpl<LinkStep_Show>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is LinkStep_Show&&const DeepCollectionEquality().equals(other.modules, _modules)&&(identical(other.width, width) || other.width == width));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_modules),width);
+}
+
+@override
+String toString() {
+    return 'LinkStep.show_(modules: $modules, width: $width)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $LinkStep_ShowCopyWith<$Res> implements $LinkStepCopyWith<$Res> {
+  factory $LinkStep_ShowCopyWith(LinkStep_Show value, $Res Function(LinkStep_Show) _then) = _$LinkStep_ShowCopyWithImpl;
+@useResult
+$Res call({
+ List<bool> modules, int width
+});
+
+
+
+
+}
+/// @nodoc
+class _$LinkStep_ShowCopyWithImpl<$Res>
+    implements $LinkStep_ShowCopyWith<$Res> {
+  _$LinkStep_ShowCopyWithImpl(this._self, this._then);
+
+  final LinkStep_Show _self;
+  final $Res Function(LinkStep_Show) _then;
+
+/// Create a copy of LinkStep
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? modules = null,Object? width = null,}) {
+  return _then(LinkStep_Show(
+modules: null == modules ? _self._modules : modules // ignore: cast_nullable_to_non_nullable
+as List<bool>,width: null == width ? _self.width : width // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class LinkStep_EnterCheckCode extends LinkStep {
+  const LinkStep_EnterCheckCode(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is LinkStep_EnterCheckCode);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'LinkStep.enterCheckCode()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class LinkStep_Approve extends LinkStep {
+  const LinkStep_Approve({required this.url}): super._();
+  
+
+ final  String url;
+
+/// Create a copy of LinkStep
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$LinkStep_ApproveCopyWith<LinkStep_Approve> get copyWith => _$LinkStep_ApproveCopyWithImpl<LinkStep_Approve>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is LinkStep_Approve&&(identical(other.url, url) || other.url == url));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,url);
+}
+
+@override
+String toString() {
+    return 'LinkStep.approve(url: $url)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $LinkStep_ApproveCopyWith<$Res> implements $LinkStepCopyWith<$Res> {
+  factory $LinkStep_ApproveCopyWith(LinkStep_Approve value, $Res Function(LinkStep_Approve) _then) = _$LinkStep_ApproveCopyWithImpl;
+@useResult
+$Res call({
+ String url
+});
+
+
+
+
+}
+/// @nodoc
+class _$LinkStep_ApproveCopyWithImpl<$Res>
+    implements $LinkStep_ApproveCopyWith<$Res> {
+  _$LinkStep_ApproveCopyWithImpl(this._self, this._then);
+
+  final LinkStep_Approve _self;
+  final $Res Function(LinkStep_Approve) _then;
+
+/// Create a copy of LinkStep
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? url = null,}) {
+  return _then(LinkStep_Approve(
+url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class LinkStep_SyncingSecrets extends LinkStep {
+  const LinkStep_SyncingSecrets(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is LinkStep_SyncingSecrets);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'LinkStep.syncingSecrets()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class LinkStep_Done extends LinkStep {
+  const LinkStep_Done(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is LinkStep_Done);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'LinkStep.done()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
 mixin _$QrStep {
 
 

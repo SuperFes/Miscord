@@ -11,7 +11,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'auth.freezed.dart';
 
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Browser`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
 
 /// Asks `server` (a name like `matrix.org`, or a URL) how to sign in.
 Future<LoginOptions> loginOptions({required String server}) =>
@@ -78,6 +78,19 @@ Future<PendingQrLogin> startQrLogin({
   storePassphrase: storePassphrase,
 );
 
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PendingLink>>
+abstract class PendingLink implements RustOpaqueInterface {
+  /// Gives up.
+  void cancel();
+
+  /// Runs it, streaming its steps; the stream ends after
+  /// [`LinkStep::Done`], or with the error.
+  Stream<LinkStep> run();
+
+  /// Sends the two digits the new device shows.
+  Future<void> sendCheckCode({required int code});
+}
+
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PendingLogin>>
 abstract class PendingLogin implements RustOpaqueInterface {
   /// Gives up, including while [`PendingLogin::finish`] waits.
@@ -105,6 +118,28 @@ abstract class PendingQrLogin implements RustOpaqueInterface {
 
   /// Sends the two digits the other device shows.
   Future<void> sendCheckCode({required int code});
+}
+
+@freezed
+sealed class LinkStep with _$LinkStep {
+  const LinkStep._();
+
+  /// Scan this on the new device: `width` modules a side, row by row,
+  /// dark where true.
+  const factory LinkStep.show_({
+    required List<bool> modules,
+    required int width,
+  }) = LinkStep_Show;
+
+  /// It was scanned: type the two digits the new device shows.
+  const factory LinkStep.enterCheckCode() = LinkStep_EnterCheckCode;
+
+  /// Approve the new device on this page, opened in the browser.
+  const factory LinkStep.approve({required String url}) = LinkStep_Approve;
+
+  /// Handing over keys and verification.
+  const factory LinkStep.syncingSecrets() = LinkStep_SyncingSecrets;
+  const factory LinkStep.done() = LinkStep_Done;
 }
 
 /// How a homeserver lets people sign in.

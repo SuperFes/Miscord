@@ -469,6 +469,89 @@ impl QrLogin {
     }
 }
 
+/// Where linking a new device has got ([`LinkDevice`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LinkStep {
+    /// Scan this on the new device: `width` modules a side, row by row.
+    Show { modules: Vec<bool>, width: u32 },
+    /// It was scanned: type the two digits the new device shows.
+    EnterCheckCode,
+    /// Approve the new device on this page of the account's server.
+    Approve { url: String },
+    /// Handing the new device our keys and verification.
+    SyncingSecrets,
+    Done,
+}
+
+/// Signing in a new device from this one ([MSC4108], Element's "Link new
+/// device"): this one shows a code, the new one scans it, the account's
+/// server approves it, and this one hands over its encryption keys, so the
+/// new device starts verified. Needs a server on OAuth 2.0.
+///
+/// [MSC4108]: https://github.com/matrix-org/matrix-spec-proposals/pull/4108
+#[derive(Clone, Default)]
+pub struct LinkDevice {
+    check_code: std::sync::Arc<std::sync::Mutex<Option<matrix_sdk::authentication::oauth::qrcode::CheckCodeSender>>>,
+}
+
+impl LinkDevice {
+    /// Whether `client` can link devices: signed in through OAuth 2.0.
+    pub fn possible(client: &Client) -> bool {
+        matches!(client.auth_api(), Some(matrix_sdk::AuthApi::OAuth(_)))
+    }
+
+    /// Runs it, telling `on_step` where it's got.
+    pub async fn run(&self, client: &Client, on_step: impl Fn(LinkStep) + Send + 'static) -> Result<()> {
+        use futures_util::StreamExt;
+        use matrix_sdk::authentication::oauth::qrcode::{GeneratedQrProgress, GrantLoginProgress};
+        if !Self::possible(client) {
+            return Err(Error::Invalid("Linking devices needs an account signed in through its server's page.".into()));
+        }
+        // Long enough to approve it in the browser.
+        let grant = client
+            .oauth()
+            .grant_login_with_qr_code()
+            .device_creation_timeout(std::time::Duration::from_secs(300))
+            .generate();
+        let mut progress = grant.subscribe_to_progress();
+        let check_code = self.check_code.clone();
+        let reporter = tokio::spawn(async move {
+            while let Some(state) = progress.next().await {
+                let step = match state {
+                    GrantLoginProgress::Starting => continue,
+                    GrantLoginProgress::EstablishingSecureChannel(GeneratedQrProgress::QrReady(data)) => {
+                        match qr_modules(&data.to_bytes()) {
+                            Some((modules, width)) => LinkStep::Show { modules, width },
+                            None => continue,
+                        }
+                    }
+                    GrantLoginProgress::EstablishingSecureChannel(GeneratedQrProgress::QrScanned(sender)) => {
+                        *check_code.lock().unwrap() = Some(sender);
+                        LinkStep::EnterCheckCode
+                    }
+                    GrantLoginProgress::WaitingForAuth { verification_uri, continuation_sender } => {
+                        // The page opens and this side carries on, waiting for
+                        // the new device to appear once it's approved.
+                        let _ = continuation_sender.confirm().await;
+                        LinkStep::Approve { url: verification_uri.to_string() }
+                    }
+                    GrantLoginProgress::SyncingSecrets => LinkStep::SyncingSecrets,
+                    GrantLoginProgress::Done => LinkStep::Done,
+                };
+                on_step(step);
+            }
+        });
+        let result = grant.await;
+        reporter.abort();
+        result.map_err(|e| Error::OAuth(e.to_string()))
+    }
+
+    /// Answers [`LinkStep::EnterCheckCode`].
+    pub async fn send_check_code(&self, code: u8) -> Result<()> {
+        QrCheckCode(self.check_code.clone()).send(code).await
+    }
+}
+
 /// Sends the check code to a running [`QrLogin`].
 #[derive(Clone)]
 pub struct QrCheckCode(

@@ -271,6 +271,9 @@ What's missing before Miscord can replace another client for everyday chat.
         code, a signed-in device (Element X) scans it and hands over its keys.
         Needs an OAuth server with the rendezvous API; not yet tried against
         one
+  - [x] And the other way, Element's "Link new device": Settings → Sessions
+        shows a code the new device scans, the account page approves it, and
+        this device hands over its keys. Not yet tried against a server either
 
 ## 2. Discord feel
 

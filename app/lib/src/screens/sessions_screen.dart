@@ -9,6 +9,7 @@ import '../rust/api/types.dart';
 import '../theme.dart';
 import '../timeline/threads.dart' show ago;
 import '../widgets/emoji_verification.dart';
+import '../widgets/link_device_dialog.dart';
 
 /// Sessions not seen for this long are marked inactive, as in Element.
 const inactiveAfter = Duration(days: 90);
@@ -48,6 +49,25 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
 
   /// Waiting to come back from the account page, to see what changed there.
   bool _awayOnAccountPage = false;
+
+  /// The account signed in through its server's page, so it can link a
+  /// new device by QR code.
+  late final bool _canLink = () {
+    try {
+      return widget.client.canLinkDevices();
+    } catch (_) {
+      return false;
+    }
+  }();
+
+  Future<void> _linkDevice() async {
+    final linked = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => LinkDeviceDialog(start: widget.client.linkDevice),
+    );
+    if (linked == true) await _load();
+  }
 
   @override
   void initState() {
@@ -274,6 +294,23 @@ class _SessionsScreenState extends State<SessionsScreen> with WidgetsBindingObse
                           label: const Text('Sign out of all other sessions'),
                         ),
                     ],
+                  ),
+                ],
+                if (_canLink) ...[
+                  const SizedBox(height: 24),
+                  ListTile(
+                    tileColor: c.sidebar,
+                    shape: context.shapes.surface(),
+                    leading: Icon(Icons.qr_code_2_rounded, color: c.textMuted),
+                    title: Text(
+                      'Link a new device',
+                      style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: Text(
+                      'Sign in on a phone or computer by scanning a code, already verified.',
+                      style: TextStyle(color: c.textMuted),
+                    ),
+                    onTap: _linkDevice,
                   ),
                 ],
                 if (_accountPage case final url?) ...[

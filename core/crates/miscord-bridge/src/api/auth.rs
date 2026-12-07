@@ -285,3 +285,92 @@ impl PendingQrLogin {
         }
     }
 }
+
+/// Where linking a new device has got.
+#[derive(Debug, Clone)]
+pub enum LinkStep {
+    /// Scan this on the new device: `width` modules a side, row by row,
+    /// dark where true.
+    Show { modules: Vec<bool>, width: u32 },
+    /// It was scanned: type the two digits the new device shows.
+    EnterCheckCode,
+    /// Approve the new device on this page, opened in the browser.
+    Approve { url: String },
+    /// Handing over keys and verification.
+    SyncingSecrets,
+    Done,
+}
+
+impl From<auth::LinkStep> for LinkStep {
+    fn from(step: auth::LinkStep) -> Self {
+        match step {
+            auth::LinkStep::Show { modules, width } => Self::Show { modules, width },
+            auth::LinkStep::EnterCheckCode => Self::EnterCheckCode,
+            auth::LinkStep::Approve { url } => Self::Approve { url },
+            auth::LinkStep::SyncingSecrets => Self::SyncingSecrets,
+            auth::LinkStep::Done => Self::Done,
+        }
+    }
+}
+
+/// Signing in a new device from this one, by a code it scans.
+#[frb(opaque)]
+pub struct PendingLink {
+    link: auth::LinkDevice,
+    session: std::sync::Arc<miscord_core::session::Session>,
+    task: Mutex<Option<tokio::task::JoinHandle<()>>>,
+}
+
+impl MiscordClient {
+    /// Whether this account can link new devices by QR code: it signed in
+    /// through its server's page (OAuth 2.0).
+    #[frb(sync)]
+    pub fn can_link_devices(&self) -> bool {
+        auth::LinkDevice::possible(self.session().client())
+    }
+
+    /// Prepares linking a new device; then [`PendingLink::run`].
+    #[frb(sync)]
+    pub fn link_device(&self) -> PendingLink {
+        PendingLink {
+            link: auth::LinkDevice::default(),
+            session: self.session(),
+            task: Mutex::new(None),
+        }
+    }
+}
+
+impl PendingLink {
+    /// Runs it, streaming its steps; the stream ends after
+    /// [`LinkStep::Done`], or with the error.
+    #[frb(sync)]
+    pub fn run(&self, steps: StreamSink<LinkStep>) {
+        let link = self.link.clone();
+        let session = self.session.clone();
+        let reporter = steps.clone();
+        *self.task.lock().unwrap() = Some(RUNTIME.spawn(async move {
+            match link.run(session.client(), move |step| drop(reporter.add(step.into()))).await {
+                Ok(()) => {
+                    let _ = steps.add(LinkStep::Done);
+                }
+                Err(e) => {
+                    let _ = steps.add_error(anyhow::anyhow!(e));
+                }
+            }
+        }));
+    }
+
+    /// Sends the two digits the new device shows.
+    pub async fn send_check_code(&self, code: u8) -> anyhow::Result<()> {
+        let link = self.link.clone();
+        Ok(on_runtime(async move { link.send_check_code(code).await }).await?)
+    }
+
+    /// Gives up.
+    #[frb(sync)]
+    pub fn cancel(&self) {
+        if let Some(task) = self.task.lock().unwrap().take() {
+            task.abort();
+        }
+    }
+}
