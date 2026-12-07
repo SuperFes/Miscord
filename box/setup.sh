@@ -27,7 +27,7 @@ done
 
 # Settings added to .env.example since this .env was made, at their defaults.
 for var in BOX_SUBNET SMTP_HOST SMTP_PORT SMTP_MODE SMTP_USER SMTP_PASSWORD SMTP_FROM \
-    DRAUPNIR_MANAGER DRAUPNIR_IMAGE HOOKSHOT HOOKSHOT_IMAGE MAUBOT MAUBOT_IMAGE REDIS_IMAGE LIVE INGRESS_IMAGE TURN POLLS; do
+    DRAUPNIR_MANAGER DRAUPNIR_IMAGE HOOKSHOT HOOKSHOT_IMAGE MAUBOT MAUBOT_IMAGE REDIS_IMAGE LIVE INGRESS_IMAGE TURN POLLS AUTOMOD; do
     grep -q "^$var=" .env || grep "^$var=" .env.example >>.env
 done
 set -a
@@ -39,6 +39,7 @@ case "$MAUBOT" in true | false) ;; *) echo "MAUBOT must be true or false" >&2; e
 case "$LIVE" in true | false) ;; *) echo "LIVE must be true or false" >&2; exit 1 ;; esac
 case "$TURN" in true | false) ;; *) echo "TURN must be true or false" >&2; exit 1 ;; esac
 case "$POLLS" in true | false) ;; *) echo "POLLS must be true or false" >&2; exit 1 ;; esac
+case "$AUTOMOD" in true | false) ;; *) echo "AUTOMOD must be true or false" >&2; exit 1 ;; esac
 [ "$TURN" = false ] || [ "$TLS" = internal ] || [ -n "$ACME_EMAIL" ] ||
     { echo "TURN=true needs ACME_EMAIL in .env: TURN's certificate comes from ZeroSSL, which asks for one (or set TURN=false)" >&2; exit 1; }
 case "$DRAUPNIR_MANAGER" in "" | "@"*":$MISCORD_DOMAIN") ;; *) echo "DRAUPNIR_MANAGER must be a Matrix ID on this server, @you:$MISCORD_DOMAIN" >&2; exit 1 ;; esac
@@ -50,6 +51,7 @@ PROFILES=
 [ "$MAUBOT" = false ] || PROFILES=${PROFILES:+$PROFILES,}maubot
 [ "$LIVE" = false ] || PROFILES=${PROFILES:+$PROFILES,}live
 [ "$POLLS" = false ] || PROFILES=${PROFILES:+$PROFILES,}polls
+[ "$AUTOMOD" = false ] || PROFILES=${PROFILES:+$PROFILES,}automod
 if grep -q '^COMPOSE_PROFILES=' .env; then
     sed -i "s/^COMPOSE_PROFILES=.*/COMPOSE_PROFILES=$PROFILES/" .env
 else
@@ -57,7 +59,7 @@ else
 fi
 
 umask 077
-mkdir -p data/synapse/media_store data/mas data/livekit data/ntfy/cache data/caddy data/draupnir/config data/hookshot data/redis data/maubot data/live data/polls
+mkdir -p data/synapse/media_store data/mas data/livekit data/ntfy/cache data/caddy data/draupnir/config data/hookshot data/redis data/maubot data/live data/polls data/automod
 
 random() { head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
 
@@ -81,6 +83,8 @@ LIVE_AS_TOKEN=$(random)
 LIVE_HS_TOKEN=$(random)
 POLLS_AS_TOKEN=$(random)
 POLLS_HS_TOKEN=$(random)
+AUTOMOD_AS_TOKEN=$(random)
+AUTOMOD_HS_TOKEN=$(random)
 LIVEKIT_KEY=miscord
 LIVEKIT_SECRET=$(random)
 EOF
@@ -89,7 +93,7 @@ fi
 # Secrets added since this secrets.env was made.
 for var in LK_JWT_AS_TOKEN LK_JWT_HS_TOKEN HOOKSHOT_AS_TOKEN HOOKSHOT_HS_TOKEN \
     MAUBOT_PASSWORD MAUBOT_SECRET MAUBOT_PICKLE_KEY DRAUPNIR_ANTISPAM_TOKEN \
-    LIVE_AS_TOKEN LIVE_HS_TOKEN POLLS_AS_TOKEN POLLS_HS_TOKEN; do
+    LIVE_AS_TOKEN LIVE_HS_TOKEN POLLS_AS_TOKEN POLLS_HS_TOKEN AUTOMOD_AS_TOKEN AUTOMOD_HS_TOKEN; do
     grep -q "^$var=" data/secrets.env || printf '%s=%s\n' $var "$(random)" >>data/secrets.env
 done
 . ./data/secrets.env
@@ -166,7 +170,7 @@ user_directory: {enabled: true, search_all_users: true}
 # application service: Synapse vouches for room membership to it (MSC4502),
 # passes it /rtc/livekit requests (MSC4512), and lets it send the leave
 # a dropped participant scheduled.
-app_service_config_files: [/data/lk-jwt.yaml$([ "$HOOKSHOT" = false ] || echo ', /data/hookshot.yaml')$([ "$LIVE" = false ] || echo ', /data/live.yaml')$([ "$POLLS" = false ] || echo ', /data/polls.yaml')]
+app_service_config_files: [/data/lk-jwt.yaml$([ "$HOOKSHOT" = false ] || echo ', /data/hookshot.yaml')$([ "$LIVE" = false ] || echo ', /data/live.yaml')$([ "$POLLS" = false ] || echo ', /data/polls.yaml')$([ "$AUTOMOD" = false ] || echo ', /data/automod.yaml')]
 matrix_rtc:
   transports: [{type: livekit, livekit_service_url: "$JWT"}]
 max_event_delay_duration: 30d
@@ -414,6 +418,29 @@ EOF
     docker compose build -q polls >/dev/null 2>&1 || { echo "couldn't build the polls service: docker compose build polls" >&2; exit 1; }
 else
     rm -f data/synapse/polls.yaml
+fi
+
+# AutoMod: a server's rules enforced by a bot of the box (automod.py), which
+# Miscord adds to the server as moderator. An application service: Synapse
+# passes it the events of rooms it's in.
+if [ "$AUTOMOD" = true ]; then
+    cat >data/automod/automod.env <<EOF
+MISCORD_DOMAIN=$D
+AUTOMOD_AS_TOKEN=$AUTOMOD_AS_TOKEN
+AUTOMOD_HS_TOKEN=$AUTOMOD_HS_TOKEN
+EOF
+    cat >data/synapse/automod.yaml <<EOF
+id: miscord-automod
+as_token: "$AUTOMOD_AS_TOKEN"
+hs_token: "$AUTOMOD_HS_TOKEN"
+sender_localpart: automod
+namespaces: {users: [{exclusive: true, regex: '@automod:$(printf '%s' "$D" | sed 's/[.]/\\./g')'}], rooms: [], aliases: []}
+url: http://automod:8080
+rate_limited: false
+EOF
+    docker compose build -q automod >/dev/null 2>&1 || { echo "couldn't build AutoMod: docker compose build automod" >&2; exit 1; }
+else
+    rm -f data/synapse/automod.yaml
 fi
 {
     cat <<EOF
@@ -789,7 +816,7 @@ fi
 
 # Bots turned off: compose leaves a service whose profile is off running, so
 # they're stopped here (their data stays, for turning them on again).
-for svc in draupnir hookshot redis maubot ingress live polls; do
+for svc in draupnir hookshot redis maubot ingress live polls automod; do
     case $svc in
         redis) wanted="hookshot live" ;;
         ingress) wanted=live ;;

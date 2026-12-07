@@ -20,8 +20,8 @@
 # offers it to this server's users: Miscord lists it in a server's settings,
 # under Bots, to add to channels (with a name, what it does, how to use it,
 # and the power level it needs there: 0 to chat, 50 to moderate or keep
-# state). ./manage.sh unoffer echobot stops offering it. hookshot is
-# offered by itself when it's on.
+# state). ./manage.sh unoffer echobot stops offering it. hookshot and
+# AutoMod are offered by themselves when they're on.
 set -eu
 cd "$(dirname "$0")"
 
@@ -38,6 +38,10 @@ write_bots() {
         sep=
         if grep -q '^HOOKSHOT=true' .env; then
             printf '{"user_id":"@hookshot:%s","name":"Hookshot","description":"Posts what other services send it, by webhook (CI, monitoring, anything that can POST), and new entries of RSS and Atom feeds.","usage":"Webhook: send `!hookshot webhook NAME` in the channel, and Hookshot sends you its secret URL privately.\\nFeed: `!hookshot feed URL NAME`, checked every ten minutes.","level":50}' "$D"
+            sep=,
+        fi
+        if grep -q '^AUTOMOD=true' .env; then
+            printf '%s{"user_id":"@automod:%s","name":"AutoMod","description":"Enforces the server'"'"'s rules from its settings, AutoMod and Join gate: blocked words and phrases, links, invites to elsewhere, mass mentions; newcomers agree to the rules before posting. It can'"'"'t read encrypted channels, where only the join gate applies.","usage":"Add it to every channel from the server'"'"'s AutoMod settings, then write the rules there.","level":50}' "$sep" "$D"
             sep=,
         fi
         if [ -f data/bots.tsv ]; then

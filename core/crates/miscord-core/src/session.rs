@@ -2291,8 +2291,86 @@ impl Session {
         let me = self.client.user_id().map(|u| u.to_string()).unwrap_or_default();
         let server = self.server_of(room_id);
         posting.timed_out_until =
-            server.and_then(|s| self.roles.get(&s)).and_then(|c| c.timed_out(&me, crate::model::roles::now_ms()));
+            server.as_ref().and_then(|s| self.roles.get(s)).and_then(|c| c.timed_out(&me, crate::model::roles::now_ms()));
+        // Moderators are let through, as the bot lets them.
+        if let Some(server) = server.as_deref().and_then(|s| self.joined_room(s).ok())
+            && !posting.exempt
+        {
+            posting.join_gate = self.gate_status(&server).await;
+        }
         Ok(posting)
+    }
+
+    /// Where we stand with `server`'s join gate, putting back an agreement
+    /// the homeserver dropped from our membership.
+    async fn gate_status(&self, server: &matrix_sdk::Room) -> Option<crate::automod::GateStatus> {
+        let mut status = crate::automod::status(server).await?;
+        if !status.agreed {
+            let gate = crate::automod::join_gate(server).await?;
+            let agreed = crate::notes::account_json(&self.client, crate::automod::AGREEMENTS).await;
+            if agreed[server.room_id().as_str()].as_u64() == Some(u64::from(gate.version))
+                && crate::automod::agree(server).await.is_ok()
+            {
+                status.agreed = true;
+            }
+        }
+        Some(status)
+    }
+
+    /// Agrees to a server's join gate, here and in our account data.
+    pub async fn agree_to_rules(&self, server_id: &str) -> Result<()> {
+        let server = self.joined_room(server_id)?;
+        let version = crate::automod::agree(&server).await?;
+        let mut agreed = crate::notes::account_json(&self.client, crate::automod::AGREEMENTS).await;
+        if !agreed.is_object() {
+            agreed = serde_json::json!({});
+        }
+        agreed[server_id] = serde_json::json!(version);
+        let raw = matrix_sdk::ruma::serde::Raw::new(&agreed)?.cast_unchecked();
+        self.client
+            .account()
+            .set_account_data_raw(crate::automod::AGREEMENTS.into(), raw)
+            .await?;
+        Ok(())
+    }
+
+    /// A server's AutoMod and join gate, for its settings.
+    pub async fn server_automod(
+        &self,
+        server_id: &str,
+    ) -> Result<(crate::automod::AutoMod, Option<crate::automod::JoinGate>)> {
+        let server = self.joined_room(server_id)?;
+        Ok((crate::automod::automod(&server).await.unwrap_or_default(), crate::automod::join_gate(&server).await))
+    }
+
+    /// Keeps a server's AutoMod rules.
+    pub async fn set_server_automod(&self, server_id: &str, config: crate::automod::AutoMod) -> Result<()> {
+        crate::automod::set_automod(&self.joined_room(server_id)?, config).await
+    }
+
+    /// Keeps a server's join gate (its rules and the newcomers' wait), or
+    /// with `None` takes it away.
+    pub async fn set_join_gate(&self, server_id: &str, gate: Option<(String, u32)>) -> Result<()> {
+        crate::automod::set_join_gate(&self.joined_room(server_id)?, gate).await
+    }
+
+    /// Adds a bot to a whole server: the server itself, its categories and
+    /// every channel we're in, which AutoMod needs to find a channel's
+    /// server and read its rules.
+    pub async fn add_bot_everywhere(&self, server_id: &str, user_id: &str) -> Result<()> {
+        let bot = crate::bots::offered(&self.client)
+            .await
+            .into_iter()
+            .find(|b| b.user_id == user_id)
+            .ok_or_else(|| Error::Invalid(format!("{user_id} isn't one of this server's bots")))?;
+        let user = crate::bots::user(user_id)?;
+        let mut ids: Vec<String> = vec![server_id.to_owned()];
+        if let Some(s) = self.servers.borrow().servers.iter().find(|s| s.space_id == server_id) {
+            ids.extend(s.categories.iter().map(|c| c.space_id.clone()));
+            ids.extend(s.all_channels().filter(|c| c.joined).map(|c| c.room_id.clone()));
+        }
+        let rooms: Vec<matrix_sdk::Room> = ids.iter().filter_map(|id| self.joined_room(id).ok()).collect();
+        crate::bots::each(&rooms, |room| crate::bots::add(room, &user, bot.level)).await
     }
 
     /// The server `room_id` is, or is a channel of.

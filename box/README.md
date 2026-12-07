@@ -14,6 +14,7 @@ A Matrix homeserver with everything Miscord uses, in one Docker Compose stack:
 | maubot (optional) | bots made of plugins: reminders, polls, dice, karma, and so on |
 | LiveKit Ingress + stream keys (optional) | going live: streaming from OBS into a voice channel |
 | Poll counter | anonymous polls: votes counted out of the room, only totals shown |
+| AutoMod | a server's rules enforced: blocked words, links, invites, mass mentions, a join gate |
 
 Still to come: recording and streaming out (LiveKit Egress) and the Discord
 bridge.
@@ -158,6 +159,20 @@ instead, which shows the room only the totals, and each person their own
 vote. It keeps who voted, in `data/polls/polls.db`, only so people can change
 their vote. People on other servers in the room can vote too; votes from apps
 other than Miscord go into the room as usual and aren't counted.
+
+## AutoMod
+
+On unless `AUTOMOD=false` in `.env`. A server's admins write its rules in
+Miscord, under the server's settings, AutoMod and join gate: blocked words
+and phrases, links (but to the domains allowed), invites to elsewhere, and
+mass mentions, each deleting the message, warning its sender or telling a
+moderators' channel; and a join gate, where newcomers agree to the server's
+rules (and maybe wait a while) before they can post. The rules are kept in
+the server itself. `@automod` enforces them: it's offered under the server's
+Bots, and AutoMod's settings add it to the whole server as moderator.
+
+Moderators are left alone. In encrypted channels it can't read messages, so
+there only the join gate applies.
 
 ## Calls from strict networks (TURN)
 

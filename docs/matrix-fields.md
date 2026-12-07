@@ -142,6 +142,14 @@ sees ordinary power levels and every server enforces them. A private channel
 or category is restricted (`m.room.join_rules`, `restricted`) to the role
 rooms of the roles it's open to, which every client and server understands.
 
+### AutoMod and the join gate
+
+| Type | Where | Format |
+|---|---|---|
+| `com.miscord.automod` | State of the server's space, key `""` | `{"enabled": true, "rules": [{"name", "kind": "words" \| "patterns" \| "links" \| "invites" \| "mentions", "words": [..], "patterns": [..], "allow": [domains], "max": 5, "action": "block" \| "warn" \| "alert", "enabled": true}], "alert_room": "!mods:example.org"}`, read by the box's AutoMod bot |
+| `com.miscord.join_gate` | State of the server's space, key `""` | `{"enabled": true, "rules": "Markdown", "wait_minutes": 10, "version": 2}`; `{}` when it's off. The version goes up as the rules change |
+| `com.miscord.agreed` | In a member's own `m.room.member` content in the server's space | The join gate version they agreed to |
+
 ## Account data
 
 Per-user settings that only Miscord uses, kept in the account so every
@@ -154,6 +162,7 @@ Miscord device agrees.
 | `com.miscord.server_name_colors` | `{"servers": {"!space:example.org": {"on_dark": "#ffd866", "on_light": "#8a6100"}}}`: the name colour picked for each server, to put back in the user's memberships when the homeserver drops it |
 | `com.miscord.server_profiles` | `{"servers": {"!space:example.org": {"name": "Captain", "avatar_url": "mxc://…", "bio": "…", "banner_url": "mxc://…"}}}`: the profile set for each server, any part optional, to put back in the user's memberships when the homeserver rewrites them |
 | `com.miscord.closed_dms` | `{"rooms": {"!room:example.org": 1764400000000}}`: closed DMs, each with the newest message's timestamp (ms) when it was closed; a newer message reopens it |
+| `com.miscord.agreements` | `{"!space:example.org": 2}`: the join gate versions we agreed to, per server, to put `com.miscord.agreed` back in our membership when the homeserver rewrites it |
 | `com.miscord.saved` | `{"saved": [{"room_id": "!room:example.org", "event_id": "$event", "saved_at": 1764400000000, "remind_at": 1764403600000}]}`: messages saved for later, `remind_at` (ms) while a reminder is set; only where each message is, never what it says. MSC2437's per-room `m.tagged_events` was passed over: per-room data can't be listed across rooms the device hasn't synced |
 
 ## Messages

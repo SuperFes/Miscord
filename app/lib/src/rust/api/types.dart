@@ -10,7 +10,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'types.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `from_flags`, `from_warnings`, `to_flags`, `visible`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 /// A page of the account's website.
 enum AccountPage { account, sessions }
@@ -86,6 +86,72 @@ class AuditEntry {
           text == other.text &&
           roomId == other.roomId &&
           reason == other.reason;
+}
+
+/// What an AutoMod rule does with a message that breaks it.
+enum AutoModAction {
+  /// Deletes it, telling the alert channel.
+  block,
+
+  /// Replies to it.
+  warn,
+
+  /// Only tells the alert channel.
+  alert,
+}
+
+/// What an AutoMod rule looks for.
+enum AutoModKind { words, patterns, links, invites, mentions }
+
+class AutoModRule {
+  final String name;
+  final AutoModKind kind;
+  final List<String> words;
+  final List<String> patterns;
+
+  /// Domains links may go to.
+  final List<String> allow;
+
+  /// Mentions allowed.
+  final int? max;
+  final AutoModAction action;
+  final bool enabled;
+
+  const AutoModRule({
+    required this.name,
+    required this.kind,
+    required this.words,
+    required this.patterns,
+    required this.allow,
+    this.max,
+    required this.action,
+    required this.enabled,
+  });
+
+  @override
+  int get hashCode =>
+      name.hashCode ^
+      kind.hashCode ^
+      words.hashCode ^
+      patterns.hashCode ^
+      allow.hashCode ^
+      max.hashCode ^
+      action.hashCode ^
+      enabled.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AutoModRule &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          kind == other.kind &&
+          words == other.words &&
+          patterns == other.patterns &&
+          allow == other.allow &&
+          max == other.max &&
+          action == other.action &&
+          enabled == other.enabled;
 }
 
 /// Someone banned from a server.
@@ -520,6 +586,30 @@ class DownloadProgress {
           received == other.received &&
           total == other.total &&
           done == other.done;
+}
+
+/// Where we stand with a server's join gate.
+class GateStatus {
+  /// The rules to agree to, in Markdown.
+  final String rules;
+  final bool agreed;
+
+  /// Until when we wait, having agreed (ms since the epoch).
+  final BigInt? waitUntil;
+
+  const GateStatus({required this.rules, required this.agreed, this.waitUntil});
+
+  @override
+  int get hashCode => rules.hashCode ^ agreed.hashCode ^ waitUntil.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is GateStatus &&
+          runtimeType == other.runtimeType &&
+          rules == other.rules &&
+          agreed == other.agreed &&
+          waitUntil == other.waitUntil;
 }
 
 /// A channel to start in, with a line saying what it's for.
@@ -1362,12 +1452,17 @@ class Posting {
   /// We may join its call: a role with Connect, as Discord's.
   final bool canConnect;
 
+  /// The server's join gate, which keeps us from posting until we've
+  /// agreed to its rules (and waited).
+  final GateStatus? joinGate;
+
   const Posting({
     required this.canPost,
     required this.slowMode,
     required this.exempt,
     this.timedOutUntil,
     required this.canConnect,
+    this.joinGate,
   });
 
   @override
@@ -1376,7 +1471,8 @@ class Posting {
       slowMode.hashCode ^
       exempt.hashCode ^
       timedOutUntil.hashCode ^
-      canConnect.hashCode;
+      canConnect.hashCode ^
+      joinGate.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1387,7 +1483,8 @@ class Posting {
           slowMode == other.slowMode &&
           exempt == other.exempt &&
           timedOutUntil == other.timedOutUntil &&
-          canConnect == other.canConnect;
+          canConnect == other.canConnect &&
+          joinGate == other.joinGate;
 }
 
 /// Our own status, as chosen.
@@ -1964,6 +2061,44 @@ enum ServerAccess {
 
   /// Anyone may ask to join, and those who may invite let them in.
   knock,
+}
+
+/// A server's AutoMod and join gate.
+class ServerAutoMod {
+  final bool enabled;
+  final List<AutoModRule> rules;
+  final String? alertRoom;
+
+  /// The join gate's rules and newcomers' wait; none without one.
+  final String? gateRules;
+  final int gateWaitMinutes;
+
+  const ServerAutoMod({
+    required this.enabled,
+    required this.rules,
+    this.alertRoom,
+    this.gateRules,
+    required this.gateWaitMinutes,
+  });
+
+  @override
+  int get hashCode =>
+      enabled.hashCode ^
+      rules.hashCode ^
+      alertRoom.hashCode ^
+      gateRules.hashCode ^
+      gateWaitMinutes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ServerAutoMod &&
+          runtimeType == other.runtimeType &&
+          enabled == other.enabled &&
+          rules == other.rules &&
+          alertRoom == other.alertRoom &&
+          gateRules == other.gateRules &&
+          gateWaitMinutes == other.gateWaitMinutes;
 }
 
 /// A bot the homeserver offers for adding to a server, and the server's

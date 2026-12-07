@@ -1218,17 +1218,22 @@ the same thing. Within each group, the most wanted first.
       channel of posts, each a thread with a title, tags from the channel
       (in its state), sorted by activity, a gallery look for media
       channels. Shown as plain threads in other apps
-- [ ] **AutoMod** [B]: rules per server in its settings: blocked words and
-      patterns, invite and link spam, mass mentions, new accounts posting
-      links. Each blocks (a redaction), warns, times out or tells a mod
-      channel. Kept in a state event; enforced by the box's bot (Draupnir's
-      protections where they fit), which must be in encrypted channels to
-      see them
-- [ ] **Join gate** [B]: Discord's membership screening and verification
-      levels. Newcomers read the rules and agree before they can post;
-      optionally an account older than N days, or a wait of 10 minutes.
-      A bot answers the knock, or lowers the newcomer's power until they
-      agree. Telegram's AI admins screening joiners are the same idea
+- [x] **AutoMod** [B]: rules per server in its settings: blocked words and
+      patterns, links (but to allowed domains), invites to elsewhere, mass
+      mentions. Each deletes, warns or tells a moderators' channel. Kept in
+      `com.miscord.automod` on the server; enforced by the box's own bot
+      (`box/automod`), offered under Bots and added to the whole server from
+      AutoMod's settings. It can't read encrypted channels
+  - [ ] Later: a timeout as an action (through the roles' timeouts), new
+        accounts posting links
+- [x] **Join gate** [B]: Discord's membership screening. Newcomers read the
+      rules and agree before they can post, optionally waiting some minutes
+      too. The rules in `com.miscord.join_gate` on the server; agreeing puts
+      `com.miscord.agreed` in their own membership there (put back by
+      Miscord when the homeserver drops it); Miscord keeps the box away till
+      then, and AutoMod's bot deletes anything posted before, encrypted
+      channels included
+  - [ ] Later: an account older than N days (needs the homeserver's admin API)
 - [x] **Message requests** [C]: DMs and invites from people you share no
       room with go to Message requests, pictures and topics hidden, with
       Accept, Delete and Report as spam (a room report, then declined and

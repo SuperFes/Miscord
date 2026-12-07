@@ -1029,6 +1029,15 @@ class _RoomViewState extends State<RoomView> {
                                   },
                                   slowMode: _posting.exempt ? 0 : _posting.slowMode,
                                   memberOf: (userId) => _memberById[userId],
+                                  joinGate: _posting.joinGate,
+                                  onAgree: switch (widget.serverId) {
+                                    final server? => () async {
+                                      await widget.client.agreeToRules(serverId: server);
+                                      final posting = await widget.client.posting(roomId: widget.roomId);
+                                      if (mounted) setState(() => _posting = posting);
+                                    },
+                                    null => null,
+                                  },
                                 ),
                               ],
                             ],

@@ -6737,3 +6737,82 @@ async fn strangers_invites_are_requests() {
     .await;
     assert!(blocked.is_ok(), "blocked");
 }
+
+/// AutoMod and the join gate, enforced by the box's bot: before agreeing
+/// to a server's rules a newcomer's messages go; after, ones that break a
+/// rule go and the rest stay. Skipped without the bot (the test homeserver
+/// script runs one).
+#[tokio::test(flavor = "multi_thread")]
+async fn automod_enforces_a_servers_rules() {
+    use matrix_sdk::ruma::events::space::parent::SpaceParentEventContent;
+    use miscord_core::automod::{AutoMod, Rule, RuleAction, RuleKind};
+    use miscord_core::timeline::{EntryContent, TimelineEntry, TimelineKind};
+
+    let hs = homeserver_or_skip!();
+    let http = matrix_sdk::reqwest::Client::new();
+    let bot_up = http.get(format!("{hs}/_matrix/client/v3/profile/@automod:localhost")).send().await;
+    if bot_up.map(|r| !r.status().is_success()).unwrap_or(true) {
+        eprintln!("no AutoMod bot on this test server (scripts/test-homeserver.sh starts one); skipping");
+        return;
+    }
+    let owner = register(&hs, "modowner").await;
+    let newcomer = register(&hs, "newbie").await;
+    let them = newcomer.user_id().unwrap().to_owned();
+    let space = create_room(&owner, "Moderated", true, std::slice::from_ref(&them)).await;
+    let channel = create_room(&owner, "general", false, std::slice::from_ref(&them)).await;
+    add_child(&owner, &space, &channel).await;
+    let server: OwnedServerName = owner.user_id().unwrap().server_name().to_owned();
+    let room = owner.get_room(&channel).unwrap();
+    room.send_state_event_for_key(&space, SpaceParentEventContent::new(vec![server])).await.unwrap();
+    let bot = matrix_sdk::ruma::owned_user_id!("@automod:localhost");
+    for id in [&space, &channel] {
+        owner.get_room(id).unwrap().invite_user_by_id(&bot).await.unwrap();
+    }
+    owner.sync_once(Default::default()).await.unwrap();
+    let mut levels = room.power_levels().await.unwrap();
+    levels.users.insert(bot.clone(), 50.into());
+    room.send_state_event(matrix_sdk::ruma::events::room::power_levels::RoomPowerLevelsEventContent::try_from(levels).unwrap()).await.unwrap();
+
+    let owning = start(&hs, &localpart(&owner), &scratch_dir(), false).await;
+    wait_for(&owning, "the server", |list| list.servers.iter().any(|s| s.space_id == space.as_str())).await;
+    let rules = AutoMod {
+        rules: vec![Rule { kind: RuleKind::Words, words: vec!["heck".into()], action: RuleAction::Block, enabled: true, ..Rule::default() }],
+        ..AutoMod::default()
+    };
+    owning.set_server_automod(space.as_str(), rules).await.unwrap();
+    owning.set_join_gate(space.as_str(), Some(("Be nice.".into(), 0))).await.unwrap();
+
+    newcomer.join_room_by_id(&space).await.unwrap();
+    newcomer.join_room_by_id(&channel).await.unwrap();
+    let joining = start(&hs, &localpart(&newcomer), &scratch_dir(), false).await;
+    wait_for(&joining, "the server", |list| list.servers.iter().any(|s| s.space_id == space.as_str())).await;
+    let posting = joining.posting(channel.as_str()).await.unwrap();
+    let gate = posting.join_gate.expect("a join gate");
+    assert_eq!((gate.rules.as_str(), gate.agreed), ("Be nice.", false));
+
+    let timeline = joining.timeline(channel.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    let send = async |text: &str| {
+        newcomer.get_room(&channel).unwrap().send(RoomMessageEventContent::text_plain(text)).await.unwrap().response.event_id
+    };
+    let state = |entries: &[TimelineEntry], id: &matrix_sdk::ruma::OwnedEventId| {
+        entries.iter().find_map(|e| match e {
+            TimelineEntry::Event(ev) if ev.id == miscord_core::timeline::ItemId::Event(id.to_string()) => {
+                Some(matches!(ev.content, EntryContent::Redacted))
+            }
+            _ => None,
+        })
+    };
+    let early = send("hi before agreeing").await;
+    wait_for_entries(&timeline, "the early message gone", |e| state(e, &early) == Some(true)).await;
+
+    joining.agree_to_rules(space.as_str()).await.unwrap();
+    assert!(joining.posting(channel.as_str()).await.unwrap().join_gate.unwrap().agreed);
+    // The bot reads the agreement from the homeserver; give it its event.
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    let rude = send("what the heck").await;
+    let fine = send("lovely day").await;
+    wait_for_entries(&timeline, "the rude one gone", |e| state(e, &rude) == Some(true)).await;
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    assert_eq!(state(&timeline.subscribe().await.0, &fine), Some(false), "the fine one stays");
+    assert!(owning.posting(channel.as_str()).await.unwrap().join_gate.is_none(), "the owner moderates: no gate");
+}

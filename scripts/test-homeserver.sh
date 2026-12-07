@@ -2,7 +2,8 @@
 # A throwaway Synapse on localhost:8008 for the integration tests, with a
 # LiveKit SFU (localhost:7880) and Element's JWT service (localhost:8070)
 # for calls, advertised as its MatrixRTC focus, and the box's counter for
-# anonymous polls (localhost:8090).
+# anonymous polls (localhost:8090), and AutoMod's bot (in Synapse's network,
+# so each reaches the other on localhost).
 #
 #   scripts/test-homeserver.sh start   # then: MISCORD_TEST_HOMESERVER=http://localhost:8008 cargo test
 #   scripts/test-homeserver.sh stop    # removes the container and its data
@@ -18,6 +19,7 @@ LIVEKIT=miscord-test-livekit
 JWT=miscord-test-lk-jwt
 POLLS=miscord-test-polls
 POLLS_TOKEN=test-polls-as-token
+AUTOMOD=miscord-test-automod
 
 case "${1:-start}" in
 start)
@@ -79,7 +81,7 @@ extra_well_known_client_content:
   org.matrix.msc4143.rtc_foci: [{type: livekit, livekit_service_url: "http://localhost:8070"}]
   com.miscord.polls: {url: "http://localhost:8090/polls"}
 # The polls counter checks who's in a room through Synapse (MSC4502).
-app_service_config_files: [/data/polls.yaml]
+app_service_config_files: [/data/polls.yaml, /data/automod.yaml]
 # Thread subscriptions (MSC4306), for followed threads, and switching a
 # session's pusher off (MSC3881), for the sessions list.
 experimental_features: {msc4140_enabled: true, msc4306_enabled: true, msc3881_enabled: true, msc4502_enabled: true}
@@ -95,6 +97,15 @@ url: null
 rate_limited: false
 io.element.msc4502.scopes: ["urn:matrix:client:io.element.msc4502:rooms:is_joined"]
 YAML
+    docker run --rm -i -v "$NAME:/data" --entrypoint sh "$IMAGE" -c 'cat > /data/automod.yaml' <<'YAML'
+id: miscord-automod
+as_token: test-automod-as-token
+hs_token: test-automod-hs-token
+sender_localpart: automod
+namespaces: {users: [{exclusive: true, regex: '@automod:localhost'}], rooms: [], aliases: []}
+url: http://localhost:8091
+rate_limited: false
+YAML
     docker run -d --name "$NAME" -v "$NAME:/data" -p "127.0.0.1:$PORT:8008" -p 127.0.0.1:8448:8448 "$IMAGE" >/dev/null
     # Host networking: WebRTC's UDP is simplest that way, and both reach
     # Synapse on localhost.
@@ -109,6 +120,11 @@ YAML
     docker build -q -t miscord-polls:local "$(dirname "$0")/../box/polls" >/dev/null
     docker run -d --name "$POLLS" --network host -e MISCORD_DOMAIN=localhost -e POLLS_AS_TOKEN="$POLLS_TOKEN" \
         -e SYNAPSE_URL="http://localhost:$PORT" -e POLLS_PORT=8090 -e POLLS_DB=/tmp/polls.db miscord-polls:local >/dev/null
+    docker rm -f "$AUTOMOD" >/dev/null 2>&1 || true
+    docker build -q -t miscord-automod:local "$(dirname "$0")/../box/automod" >/dev/null
+    docker run -d --name "$AUTOMOD" --network "container:$NAME" -e MISCORD_DOMAIN=localhost \
+        -e AUTOMOD_AS_TOKEN=test-automod-as-token -e AUTOMOD_HS_TOKEN=test-automod-hs-token \
+        -e SYNAPSE_URL=http://localhost:8008 -e AUTOMOD_PORT=8091 miscord-automod:local >/dev/null
     printf 'waiting for synapse'
     for _ in $(seq 60); do
         if curl -fs "http://localhost:$PORT/_matrix/client/versions" >/dev/null 2>&1; then
@@ -121,7 +137,7 @@ YAML
     echo; docker logs --tail 30 "$NAME"; exit 1
     ;;
 stop)
-    docker rm -f "$NAME" "$LIVEKIT" "$JWT" "$POLLS" >/dev/null 2>&1 || true
+    docker rm -f "$AUTOMOD" "$NAME" "$LIVEKIT" "$JWT" "$POLLS" >/dev/null 2>&1 || true
     docker volume rm "$NAME" >/dev/null 2>&1 || true
     ;;
 *)

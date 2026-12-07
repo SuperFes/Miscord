@@ -85,6 +85,12 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required List<String> channels,
   });
 
+  /// Adds a bot to the whole server: itself, its categories and channels.
+  Future<void> addBotEverywhere({
+    required String serverId,
+    required String userId,
+  });
+
   /// Adds people to a private channel or category.
   Future<void> addMembers({
     required String roomId,
@@ -109,6 +115,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required bool emoticon,
     required bool sticker,
   });
+
+  /// Agrees to a server's join gate.
+  Future<void> agreeToRules({required String serverId});
 
   /// Says which app and system this session is, for the account's
   /// sessions lists (ours and Element's).
@@ -671,6 +680,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Send a scheduled message now.
   Future<void> sendScheduledNow({required String id});
 
+  /// A server's AutoMod rules and join gate, for its settings.
+  Future<ServerAutoMod> serverAutomod({required String serverId});
+
   /// The bots our homeserver offers, each with the channels of the
   /// server it's in or invited to; none when it offers none.
   Future<List<ServerBot>> serverBots({required String serverId});
@@ -756,6 +768,14 @@ abstract class MiscordClient implements RustOpaqueInterface {
   Future<void> setDeviceNotifications({
     required String deviceId,
     required bool enabled,
+  });
+
+  /// Keeps a server's join gate: the rules newcomers agree to and how
+  /// many minutes they wait; with no rules, it goes.
+  Future<void> setJoinGate({
+    required String serverId,
+    String? rules,
+    required int waitMinutes,
   });
 
   /// Keeps our private note about someone; blank removes it.
@@ -875,6 +895,14 @@ abstract class MiscordClient implements RustOpaqueInterface {
   Future<void> setServerAccess({
     required String serverId,
     required ServerAccess access,
+  });
+
+  /// Keeps a server's AutoMod rules, and where it tells moderators.
+  Future<void> setServerAutomod({
+    required String serverId,
+    required bool enabled,
+    required List<AutoModRule> rules,
+    String? alertRoom,
   });
 
   /// A server's banner from picture bytes, or none to remove it.

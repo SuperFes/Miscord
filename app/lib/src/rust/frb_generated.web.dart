@@ -335,6 +335,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AuditEntry dco_decode_audit_entry(dynamic raw);
 
   @protected
+  AutoModAction dco_decode_auto_mod_action(dynamic raw);
+
+  @protected
+  AutoModKind dco_decode_auto_mod_kind(dynamic raw);
+
+  @protected
+  AutoModRule dco_decode_auto_mod_rule(dynamic raw);
+
+  @protected
   BackgroundFound dco_decode_background_found(dynamic raw);
 
   @protected
@@ -369,6 +378,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Forwarded dco_decode_box_autoadd_forwarded(dynamic raw);
+
+  @protected
+  GateStatus dco_decode_box_autoadd_gate_status(dynamic raw);
 
   @protected
   int dco_decode_box_autoadd_i_32(dynamic raw);
@@ -545,6 +557,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Forwarded dco_decode_forwarded(dynamic raw);
 
   @protected
+  GateStatus dco_decode_gate_status(dynamic raw);
+
+  @protected
   GuideChannel dco_decode_guide_channel(dynamic raw);
 
   @protected
@@ -591,6 +606,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<AuditEntry> dco_decode_list_audit_entry(dynamic raw);
+
+  @protected
+  List<AutoModRule> dco_decode_list_auto_mod_rule(dynamic raw);
 
   @protected
   List<Ban> dco_decode_list_ban(dynamic raw);
@@ -851,6 +869,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Forwarded? dco_decode_opt_box_autoadd_forwarded(dynamic raw);
 
   @protected
+  GateStatus? dco_decode_opt_box_autoadd_gate_status(dynamic raw);
+
+  @protected
   int? dco_decode_opt_box_autoadd_i_32(dynamic raw);
 
   @protected
@@ -1061,6 +1082,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ServerAccess dco_decode_server_access(dynamic raw);
+
+  @protected
+  ServerAutoMod dco_decode_server_auto_mod(dynamic raw);
 
   @protected
   ServerBot dco_decode_server_bot(dynamic raw);
@@ -1494,6 +1518,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AuditEntry sse_decode_audit_entry(SseDeserializer deserializer);
 
   @protected
+  AutoModAction sse_decode_auto_mod_action(SseDeserializer deserializer);
+
+  @protected
+  AutoModKind sse_decode_auto_mod_kind(SseDeserializer deserializer);
+
+  @protected
+  AutoModRule sse_decode_auto_mod_rule(SseDeserializer deserializer);
+
+  @protected
   BackgroundFound sse_decode_background_found(SseDeserializer deserializer);
 
   @protected
@@ -1530,6 +1563,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Forwarded sse_decode_box_autoadd_forwarded(SseDeserializer deserializer);
+
+  @protected
+  GateStatus sse_decode_box_autoadd_gate_status(SseDeserializer deserializer);
 
   @protected
   int sse_decode_box_autoadd_i_32(SseDeserializer deserializer);
@@ -1732,6 +1768,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Forwarded sse_decode_forwarded(SseDeserializer deserializer);
 
   @protected
+  GateStatus sse_decode_gate_status(SseDeserializer deserializer);
+
+  @protected
   GuideChannel sse_decode_guide_channel(SseDeserializer deserializer);
 
   @protected
@@ -1780,6 +1819,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<AuditEntry> sse_decode_list_audit_entry(SseDeserializer deserializer);
+
+  @protected
+  List<AutoModRule> sse_decode_list_auto_mod_rule(SseDeserializer deserializer);
 
   @protected
   List<Ban> sse_decode_list_ban(SseDeserializer deserializer);
@@ -2088,6 +2130,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Forwarded? sse_decode_opt_box_autoadd_forwarded(SseDeserializer deserializer);
 
   @protected
+  GateStatus? sse_decode_opt_box_autoadd_gate_status(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   int? sse_decode_opt_box_autoadd_i_32(SseDeserializer deserializer);
 
   @protected
@@ -2332,6 +2379,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ServerAccess sse_decode_server_access(SseDeserializer deserializer);
+
+  @protected
+  ServerAutoMod sse_decode_server_auto_mod(SseDeserializer deserializer);
 
   @protected
   ServerBot sse_decode_server_bot(SseDeserializer deserializer);
@@ -2821,6 +2871,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_audit_entry(AuditEntry self, SseSerializer serializer);
 
   @protected
+  void sse_encode_auto_mod_action(AutoModAction self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_auto_mod_kind(AutoModKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_auto_mod_rule(AutoModRule self, SseSerializer serializer);
+
+  @protected
   void sse_encode_background_found(
     BackgroundFound self,
     SseSerializer serializer,
@@ -2872,6 +2931,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_forwarded(
     Forwarded self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_gate_status(
+    GateStatus self,
     SseSerializer serializer,
   );
 
@@ -3146,6 +3211,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_forwarded(Forwarded self, SseSerializer serializer);
 
   @protected
+  void sse_encode_gate_status(GateStatus self, SseSerializer serializer);
+
+  @protected
   void sse_encode_guide_channel(GuideChannel self, SseSerializer serializer);
 
   @protected
@@ -3199,6 +3267,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_audit_entry(
     List<AuditEntry> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_auto_mod_rule(
+    List<AutoModRule> self,
     SseSerializer serializer,
   );
 
@@ -3618,6 +3692,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_gate_status(
+    GateStatus? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_i_32(int? self, SseSerializer serializer);
 
   @protected
@@ -3913,6 +3993,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_server_access(ServerAccess self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_server_auto_mod(ServerAutoMod self, SseSerializer serializer);
 
   @protected
   void sse_encode_server_bot(ServerBot self, SseSerializer serializer);

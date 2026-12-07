@@ -17,6 +17,7 @@ import '../theme.dart';
 import '../widgets/avatar.dart';
 import '../widgets/emoji_picker.dart';
 import '../widgets/gif_picker.dart';
+import '../widgets/automod.dart' show showRulesToAgree;
 import '../widgets/notify_menu.dart' show showContextMenu;
 import 'autocomplete.dart';
 import 'emotes.dart';
@@ -52,6 +53,8 @@ class Composer extends StatefulWidget {
     this.slowMode = 0,
     this.timedOutUntil,
     this.memberOf,
+    this.joinGate,
+    this.onAgree,
   });
 
   final TimelineController controller;
@@ -90,6 +93,13 @@ class Composer extends StatefulWidget {
 
   /// Members by ID, for the names of who's typing.
   final Member? Function(String userId)? memberOf;
+
+  /// The server's join gate, which keeps the box away until its rules are
+  /// agreed to (and a newcomer's wait is over).
+  final GateStatus? joinGate;
+
+  /// Agrees to the server's rules.
+  final Future<void> Function()? onAgree;
 
   @override
   State<Composer> createState() => _ComposerState();
@@ -183,6 +193,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
   void dispose() {
     if (identical(activeComposer.value, this)) activeComposer.value = null;
     _slowTimer?.cancel();
+    _gateTimer?.cancel();
     _handoffTimer?.cancel();
     _measureTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
@@ -323,6 +334,22 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
   /// When we last sent a message here, for slow mode.
   DateTime? _sentAt;
   Timer? _slowTimer;
+
+  /// Seconds left of a newcomer's wait under the join gate, if any; the
+  /// box comes back when it's over.
+  int? _gateWait(GateStatus gate) {
+    final until = gate.waitUntil;
+    if (until == null) return null;
+    final left = DateTime.fromMillisecondsSinceEpoch(until.toInt()).difference(clock()).inSeconds;
+    if (left <= 0) return null;
+    _gateTimer ??= Timer(Duration(seconds: left + 1), () {
+      _gateTimer = null;
+      if (mounted) setState(() {});
+    });
+    return left;
+  }
+
+  Timer? _gateTimer;
 
   /// Seconds left before slow mode lets us send again.
   int get _slowWait {
@@ -1175,6 +1202,42 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
           )
         : Column(mainAxisSize: MainAxisSize.min, children: [box, typing]);
 
+    // The server's join gate: its rules to agree to, then maybe a wait.
+    if (widget.joinGate case final gate? when !gate.agreed || _gateWait(gate) != null) {
+      final wait = _gateWait(gate);
+      return withTyping(
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: _touch ? 10 : 16),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
+            decoration: ShapeDecoration(
+              color: c.panel,
+              shape: context.shapes.surface(_touch ? 22 : 12).copyWith(side: BorderSide(color: c.border)),
+            ),
+            child: Row(
+              children: [
+                Icon(gate.agreed ? Icons.hourglass_top_rounded : Icons.gavel_rounded, size: 20, color: c.textFaint),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    gate.agreed
+                        ? 'This server has newcomers wait a little: you can post in ${wait! ~/ 60 + 1} '
+                              'minute${wait ~/ 60 == 0 ? '' : 's'}.'
+                        : 'This server asks you to agree to its rules before you post.',
+                    style: TextStyle(color: c.textFaint, fontSize: _fontSize),
+                  ),
+                ),
+                if (!gate.agreed && widget.onAgree != null)
+                  TextButton(
+                    onPressed: () => showRulesToAgree(context, rules: gate.rules, onAgree: widget.onAgree!),
+                    child: const Text('Read the rules'),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     final timedOut = widget.timedOutUntil;
     if (!widget.canPost || timedOut != null) {
       return withTyping(

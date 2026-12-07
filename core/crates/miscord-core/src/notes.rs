@@ -32,6 +32,17 @@ async fn all(client: &Client) -> Content {
     raw.and_then(|r| serde_json::from_str(r.json().get()).ok()).unwrap_or_default()
 }
 
+/// Any account data of ours of type `kind`, as the homeserver has it, or
+/// as last synced when it can't be asked; `Null` when there's none.
+pub async fn account_json(client: &Client, kind: &str) -> serde_json::Value {
+    let kind = GlobalAccountDataEventType::from(kind);
+    let raw = match client.account().fetch_account_data(kind.clone()).await {
+        Ok(raw) => raw,
+        Err(_) => client.account().account_data_raw(kind).await.ok().flatten(),
+    };
+    raw.and_then(|r| serde_json::from_str(r.json().get()).ok()).unwrap_or_default()
+}
+
 /// Our note about `user_id`, if any.
 pub async fn note(client: &Client, user_id: &str) -> Option<String> {
     all(client).await.notes.remove(user_id)

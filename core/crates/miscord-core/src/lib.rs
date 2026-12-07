@@ -27,6 +27,7 @@ pub mod social_posts;
 pub mod compose;
 pub mod anonymous_polls;
 pub mod audit;
+pub mod automod;
 pub mod devices;
 pub mod discover;
 pub mod dms;

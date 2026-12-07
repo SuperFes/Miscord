@@ -14,7 +14,7 @@ use tokio::task::JoinHandle;
 use futures_util::StreamExt;
 
 use crate::api::types::{
-    AuditEntry, Ban, ServerBot, IdentityResetAuth, ServerTemplate, ChannelOverride, ChannelOverrides, DownloadProgress, OverrideWarning, Posting, JoinRequest, StreamSource, OwnLinkPreviews,
+    AuditEntry, AutoModRule, Ban, ServerAutoMod, ServerBot, IdentityResetAuth, ServerTemplate, ChannelOverride, ChannelOverrides, DownloadProgress, OverrideWarning, Posting, JoinRequest, StreamSource, OwnLinkPreviews,
     AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, MessageRef, MutualServer, NameColor, LinkedRoom, NotifyDefaults, NotifyLevel, Permission,
     PresenceStatus, PrivacySettings, Profile, RecentEmoji, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerGuide, ServerLook, ServerProfile, ServerRoles, ServerTag, ServerTagState, SessionEvent, SuperReaction, WearableTag, SignOut,
     StreamKey, SyncStatus, UserCard, UserPresence, to_flags,
@@ -819,6 +819,55 @@ impl MiscordClient {
     pub async fn posting(&self, room_id: String) -> anyhow::Result<Posting> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.posting(&room_id).await }).await?.into())
+    }
+
+    /// A server's AutoMod rules and join gate, for its settings.
+    pub async fn server_automod(&self, server_id: String) -> anyhow::Result<ServerAutoMod> {
+        let session = self.session.clone();
+        let (config, gate) = on_runtime(async move { session.server_automod(&server_id).await }).await?;
+        Ok(ServerAutoMod {
+            enabled: config.enabled,
+            rules: config.rules.into_iter().map(Into::into).collect(),
+            alert_room: config.alert_room,
+            gate_wait_minutes: gate.as_ref().map_or(0, |g| g.wait_minutes),
+            gate_rules: gate.filter(|g| g.enabled).map(|g| g.rules),
+        })
+    }
+
+    /// Keeps a server's AutoMod rules, and where it tells moderators.
+    pub async fn set_server_automod(
+        &self,
+        server_id: String,
+        enabled: bool,
+        rules: Vec<AutoModRule>,
+        alert_room: Option<String>,
+    ) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        let config = miscord_core::automod::AutoMod {
+            enabled,
+            rules: rules.into_iter().map(Into::into).collect(),
+            alert_room,
+        };
+        Ok(on_runtime(async move { session.set_server_automod(&server_id, config).await }).await?)
+    }
+
+    /// Keeps a server's join gate: the rules newcomers agree to and how
+    /// many minutes they wait; with no rules, it goes.
+    pub async fn set_join_gate(&self, server_id: String, rules: Option<String>, wait_minutes: u32) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_join_gate(&server_id, rules.map(|r| (r, wait_minutes))).await }).await?)
+    }
+
+    /// Agrees to a server's join gate.
+    pub async fn agree_to_rules(&self, server_id: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.agree_to_rules(&server_id).await }).await?)
+    }
+
+    /// Adds a bot to the whole server: itself, its categories and channels.
+    pub async fn add_bot_everywhere(&self, server_id: String, user_id: String) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.add_bot_everywhere(&server_id, &user_id).await }).await?)
     }
 
     /// Sets a channel's slow mode: seconds between each person's messages,

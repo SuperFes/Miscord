@@ -948,7 +948,7 @@ impl From<ServerTemplate> for miscord_core::servers::Template {
 
 /// What we may post in a room: whether at all, and how long to wait
 /// between messages.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct Posting {
     pub can_post: bool,
     /// Seconds between messages; 0 for none.
@@ -959,6 +959,117 @@ pub struct Posting {
     pub timed_out_until: Option<u64>,
     /// We may join its call: a role with Connect, as Discord's.
     pub can_connect: bool,
+    /// The server's join gate, which keeps us from posting until we've
+    /// agreed to its rules (and waited).
+    pub join_gate: Option<GateStatus>,
+}
+
+/// Where we stand with a server's join gate.
+#[derive(Debug, Clone)]
+pub struct GateStatus {
+    /// The rules to agree to, in Markdown.
+    pub rules: String,
+    pub agreed: bool,
+    /// Until when we wait, having agreed (ms since the epoch).
+    pub wait_until: Option<u64>,
+}
+
+/// What an AutoMod rule looks for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AutoModKind {
+    Words,
+    Patterns,
+    Links,
+    Invites,
+    Mentions,
+}
+
+/// What an AutoMod rule does with a message that breaks it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AutoModAction {
+    /// Deletes it, telling the alert channel.
+    Block,
+    /// Replies to it.
+    Warn,
+    /// Only tells the alert channel.
+    Alert,
+}
+
+#[derive(Debug, Clone)]
+pub struct AutoModRule {
+    pub name: String,
+    pub kind: AutoModKind,
+    pub words: Vec<String>,
+    pub patterns: Vec<String>,
+    /// Domains links may go to.
+    pub allow: Vec<String>,
+    /// Mentions allowed.
+    pub max: Option<u32>,
+    pub action: AutoModAction,
+    pub enabled: bool,
+}
+
+/// A server's AutoMod and join gate.
+#[derive(Debug, Clone)]
+pub struct ServerAutoMod {
+    pub enabled: bool,
+    pub rules: Vec<AutoModRule>,
+    pub alert_room: Option<String>,
+    /// The join gate's rules and newcomers' wait; none without one.
+    pub gate_rules: Option<String>,
+    pub gate_wait_minutes: u32,
+}
+
+impl From<AutoModRule> for miscord_core::automod::Rule {
+    fn from(r: AutoModRule) -> Self {
+        use miscord_core::automod::{RuleAction as A, RuleKind as K};
+        Self {
+            name: r.name,
+            kind: match r.kind {
+                AutoModKind::Words => K::Words,
+                AutoModKind::Patterns => K::Patterns,
+                AutoModKind::Links => K::Links,
+                AutoModKind::Invites => K::Invites,
+                AutoModKind::Mentions => K::Mentions,
+            },
+            words: r.words,
+            patterns: r.patterns,
+            allow: r.allow,
+            max: r.max,
+            action: match r.action {
+                AutoModAction::Block => A::Block,
+                AutoModAction::Warn => A::Warn,
+                AutoModAction::Alert => A::Alert,
+            },
+            enabled: r.enabled,
+        }
+    }
+}
+
+impl From<miscord_core::automod::Rule> for AutoModRule {
+    fn from(r: miscord_core::automod::Rule) -> Self {
+        use miscord_core::automod::{RuleAction as A, RuleKind as K};
+        Self {
+            name: r.name,
+            kind: match r.kind {
+                K::Words => AutoModKind::Words,
+                K::Patterns => AutoModKind::Patterns,
+                K::Links => AutoModKind::Links,
+                K::Invites => AutoModKind::Invites,
+                K::Mentions => AutoModKind::Mentions,
+            },
+            words: r.words,
+            patterns: r.patterns,
+            allow: r.allow,
+            max: r.max,
+            action: match r.action {
+                A::Block => AutoModAction::Block,
+                A::Warn => AutoModAction::Warn,
+                A::Alert => AutoModAction::Alert,
+            },
+            enabled: r.enabled,
+        }
+    }
 }
 
 impl From<miscord_core::servers::Posting> for Posting {
@@ -969,6 +1080,7 @@ impl From<miscord_core::servers::Posting> for Posting {
             exempt: p.exempt,
             timed_out_until: p.timed_out_until,
             can_connect: p.can_connect,
+            join_gate: p.join_gate.map(|g| GateStatus { rules: g.rules, agreed: g.agreed, wait_until: g.wait_until }),
         }
     }
 }

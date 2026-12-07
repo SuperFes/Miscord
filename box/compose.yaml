@@ -149,6 +149,16 @@ services:
     depends_on:
       synapse: {condition: service_healthy}
 
+  # AutoMod: a server's rules, enforced (automod/automod.py).
+  automod:
+    image: miscord-automod:local
+    build: ./automod
+    profiles: [automod]
+    restart: unless-stopped
+    env_file: data/automod/automod.env
+    depends_on:
+      synapse: {condition: service_healthy}
+
   maubot:
     image: ${MAUBOT_IMAGE}
     profiles: [maubot]

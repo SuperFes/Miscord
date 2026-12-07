@@ -6,6 +6,7 @@ import '../profiles.dart';
 import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
+import '../widgets/automod.dart' show AutoModDialog;
 import '../widgets/avatar.dart';
 import '../widgets/bots.dart';
 import '../widgets/moderation.dart';
@@ -1192,6 +1193,25 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
               context: context,
               builder: (_) =>
                   BansDialog(client: widget.client, serverId: widget.roomId, serverName: _saved?.name ?? 'the server'),
+            ),
+          ),
+        ],
+        if (saved.canChangeLook) ...[
+          gap(),
+          ListTile(
+            tileColor: c.sidebar,
+            shape: context.shapes.surface(8),
+            leading: Icon(Icons.shield_outlined, color: c.textMuted),
+            title: Text('AutoMod and join gate', style: TextStyle(color: c.text)),
+            subtitle: Text(
+              'Blocked words, links, invites and mass mentions; newcomers agree to the rules before posting',
+              style: TextStyle(color: c.textMuted, fontSize: 12),
+            ),
+            trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
+            onTap: () => showDialog<void>(
+              context: context,
+              builder: (_) =>
+                  AutoModDialog(client: widget.client, serverId: widget.roomId, channels: widget.welcomeChoices),
             ),
           ),
         ],

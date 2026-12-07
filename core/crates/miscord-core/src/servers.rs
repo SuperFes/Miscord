@@ -1147,7 +1147,7 @@ pub async fn set_slow_mode(room: &Room, seconds: u32) -> Result<()> {
 
 /// What we may post in a channel: whether at all, and how long to wait
 /// between messages.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Posting {
     pub can_post: bool,
     /// Seconds between messages; 0 for none.
@@ -1158,6 +1158,9 @@ pub struct Posting {
     pub timed_out_until: Option<u64>,
     /// We may join its call: a role with Connect, as Discord's.
     pub can_connect: bool,
+    /// The server's join gate, which keeps us from posting until we've
+    /// agreed to its rules (and waited); see [`crate::automod`].
+    pub join_gate: Option<crate::automod::GateStatus>,
 }
 
 pub async fn posting(room: &Room) -> Posting {
@@ -1172,6 +1175,7 @@ pub async fn posting(room: &Room) -> Posting {
         exempt: levels.user_can_redact_event_of_other(me)
             || levels.user_can_send_state(me, StateEventType::from(CHANNEL_EVENT)),
         timed_out_until: None,
+        join_gate: None,
     }
 }
 
