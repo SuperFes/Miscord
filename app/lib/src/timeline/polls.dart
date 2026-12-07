@@ -252,7 +252,6 @@ class AnonymousPollCard extends StatefulWidget {
     required this.eventId,
     required this.mine,
     required this.actions,
-    this.onEnded,
     this.onError,
   });
 
@@ -261,8 +260,6 @@ class AnonymousPollCard extends StatefulWidget {
   final bool mine;
   final AnonymousPollActions actions;
 
-  /// Ended at the counter: the room hears of it too.
-  final VoidCallback? onEnded;
   final ValueChanged<String>? onError;
 
   /// How often the totals are looked at again.
@@ -311,7 +308,6 @@ class _AnonymousPollCardState extends State<AnonymousPollCard> {
     onVote: (answers) => _run(() => widget.actions.vote(widget.eventId, _counter, answers)),
     onEnd: () async {
       await _run(() => widget.actions.end(widget.eventId, _counter));
-      widget.onEnded?.call();
     },
   );
 }

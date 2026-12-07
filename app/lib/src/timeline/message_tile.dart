@@ -1134,10 +1134,6 @@ class _Content extends StatelessWidget {
           eventId: (event.id as ItemId_Event).field0,
           mine: event.isOwn,
           actions: actions.anonymousPolls!,
-          onEnded: switch (actions.onEndPoll) {
-            final end? => () => end(event),
-            null => null,
-          },
           onError: actions.onError,
         );
       case EntryContent_Poll(field0: final poll):

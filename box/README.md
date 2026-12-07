@@ -158,8 +158,9 @@ an ordinary one each vote is an event in the room: anyone in it can see who
 voted for what. An anonymous poll's votes go to a small service here
 instead, which shows the room only the totals, and each person their own
 vote. It keeps who voted, in `data/polls/polls.db`, only so people can change
-their vote. People on other servers in the room can vote too; votes from apps
-other than Miscord go into the room as usual and aren't counted.
+their vote. People on other servers in the room can vote too. Other apps show an
+anonymous poll as text, its question and answers and that it's voted on in
+Miscord, so nobody votes into the room by mistake.
 
 ## AutoMod
 

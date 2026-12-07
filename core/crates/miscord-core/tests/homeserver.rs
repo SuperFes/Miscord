@@ -6681,6 +6681,11 @@ async fn anonymous_polls_count_out_of_the_room() {
     };
     wait_for_entries(&theirs, "the poll", |e| poll(e).is_some()).await;
     let counter = poll(&theirs.subscribe().await.0).unwrap().anonymous.expect("it says where votes go");
+    // To other apps it's a message they can't vote in.
+    let room = voting.client().get_room(&shared).unwrap();
+    let event = room.event(&matrix_sdk::ruma::EventId::parse(&id).unwrap(), None).await.unwrap();
+    let raw: serde_json::Value = event.raw().deserialize_as().unwrap();
+    assert_eq!((raw["type"].as_str(), raw["content"]["msgtype"].as_str()), (Some("m.room.message"), Some("m.text")));
 
     let tally = voting.anonymous_vote(shared.as_str(), &id, &counter, &["a1".into()]).await.unwrap();
     assert_eq!((tally.answers, tally.voters, tally.mine.as_slice()), (None, 1, &["a1".to_owned()][..]), "hidden till it ends");

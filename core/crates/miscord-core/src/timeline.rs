@@ -483,6 +483,19 @@ fn poll_content(event: &EventTimelineItem) -> Option<serde_json::Value> {
     Some(json["content"].take())
 }
 
+/// The anonymous poll a message is ([`crate::polls::anonymous_of`]).
+fn anonymous_poll(event: &EventTimelineItem) -> Option<crate::polls::Poll> {
+    let raw = event.original_json()?;
+    if !raw.json().get().contains(crate::anonymous_polls::ANONYMOUS) {
+        return None;
+    }
+    let json: serde_json::Value = raw.deserialize_as().ok()?;
+    if json["type"] != "m.room.message" {
+        return None;
+    }
+    crate::polls::anonymous_of(&json["content"])
+}
+
 /// The GIF a message is, unless it's been edited into something else.
 fn gif(event: &EventTimelineItem) -> Option<crate::gifs::ExternalGif> {
     if event.latest_edit_json().is_some() {
@@ -509,12 +522,16 @@ fn event_entry(event: &EventTimelineItem, me: &UserId) -> EventEntry {
         sender_avatar,
         timestamp_ms: event.timestamp().0.into(),
         is_own: event.is_own(),
-        editable: event.is_editable(),
+        editable: event.is_editable() && anonymous_poll(event).is_none(),
         can_reply: event.can_be_replied_to(),
         highlighted: event.is_highlighted(),
         content: match msg_like.map(|m| &m.kind) {
             Some(MsgLikeKind::Poll(p)) => EntryContent::Poll(crate::polls::of(p, me, poll_content(event).as_ref())),
-            _ => gif(event).map_or_else(|| content(event.content(), event.contains_only_emojis(), &who), EntryContent::Gif),
+            _ => match anonymous_poll(event) {
+                Some(poll) => EntryContent::Poll(poll),
+                None => gif(event)
+                    .map_or_else(|| content(event.content(), event.contains_only_emojis(), &who), EntryContent::Gif),
+            },
         },
         reactions: event
             .reactions()

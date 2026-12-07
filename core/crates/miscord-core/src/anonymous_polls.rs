@@ -4,11 +4,13 @@
 //! everyone could see who voted for what. The service shows the room only
 //! totals, and each person their own vote.
 //!
-//! The poll itself is an ordinary one ([`crate::polls`]) with the counter's
-//! address in its content ([`ANONYMOUS`]), so voters on other servers use
-//! the same one. People prove who they are to it with an OpenID token, as
-//! to the JWT service for calls. Other apps show the poll, but their votes
-//! go into the room and aren't counted.
+//! The poll itself is an `m.room.message` carrying an ordinary poll's
+//! content ([`crate::polls`]) and the counter's address ([`ANONYMOUS`]), so
+//! voters on other servers use the same one. To other apps it's text, the
+//! question and answers and where to vote: as a poll they'd let people vote
+//! into the room, for everyone to see and the counter never to count.
+//! People prove who they are to it with an OpenID token, as to the JWT
+//! service for calls.
 
 use std::collections::HashMap;
 use std::time::{Duration, Instant};

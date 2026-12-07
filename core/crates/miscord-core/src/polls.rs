@@ -114,11 +114,14 @@ pub fn start_content(
     if question.chars().count() > MAX_TEXT || answers.iter().any(|a| a.chars().count() > MAX_TEXT) {
         return Err(Error::Invalid(format!("Questions and answers can be {MAX_TEXT} characters at most.")));
     }
-    let fallback = std::iter::once(question.to_owned())
-        .chain(answers.iter().enumerate().map(|(i, a)| format!("{}. {a}", i + 1)))
-        .chain(anonymous.map(|_| "(Anonymous: votes are counted in Miscord)".to_owned()))
-        .collect::<Vec<_>>()
-        .join("\n");
+    let fallback = std::iter::once(match anonymous {
+        Some(_) => format!("Anonymous poll: {question}"),
+        None => question.to_owned(),
+    })
+    .chain(answers.iter().enumerate().map(|(i, a)| format!("{}. {a}", i + 1)))
+    .chain(anonymous.map(|_| "(Vote in Miscord, where votes are counted without showing who voted.)".to_owned()))
+    .collect::<Vec<_>>()
+    .join("\n");
     let mut content = json!({
         START: {
             "question": { TEXT: question },
@@ -132,9 +135,41 @@ pub fn start_content(
         content[ENDS] = json!(at);
     }
     if let Some(counter) = anonymous {
+        // A message, not a poll, to other apps: they'd let people vote into
+        // the room, for everyone to see and the counter never to count.
         content[crate::anonymous_polls::ANONYMOUS] = json!({ "counter": counter });
+        content["msgtype"] = json!("m.text");
+        content["body"] = content[TEXT].clone();
     }
     Ok(content)
+}
+
+/// An anonymous poll from its message's content ([`start_content`]): the
+/// answers without votes, which its counter has.
+pub fn anonymous_of(content: &Value) -> Option<Poll> {
+    let counter = content[crate::anonymous_polls::ANONYMOUS]["counter"].as_str()?;
+    let start = &content[START];
+    let answers = start["answers"]
+        .as_array()?
+        .iter()
+        .filter_map(|a| {
+            let text = a[TEXT].as_str()?;
+            Some(PollAnswer { id: a["id"].as_str()?.to_owned(), text: text.to_owned(), votes: 0, mine: false })
+        })
+        .collect::<Vec<_>>();
+    if answers.len() < 2 {
+        return None;
+    }
+    Some(Poll {
+        question: start["question"][TEXT].as_str()?.to_owned(),
+        max_selections: start["max_selections"].as_u64().map_or(1, |m| m.clamp(1, answers.len() as u64) as u32),
+        disclosed: start["kind"] != UNDISCLOSED,
+        answers,
+        ended: false,
+        voters: 0,
+        ends_at: content[ENDS].as_u64(),
+        anonymous: Some(counter.to_owned()),
+    })
 }
 
 /// Sends a new poll in `room`, in `thread` where given; with `ends_at`,
@@ -154,6 +189,10 @@ pub async fn send(
         });
     }
     let ends_at = content[ENDS].as_u64();
+    // An anonymous one is a message, and its counter ends it.
+    if content.get(crate::anonymous_polls::ANONYMOUS).is_some() {
+        return Ok(room.send_raw("m.room.message", &content).await?.response.event_id);
+    }
     let id = room.send_raw(START, &content).await?.response.event_id;
     if let Some(at) = ends_at {
         let end = serde_json::to_value(UnstablePollEndEventContent::new("The poll has ended.", id.clone()))?;
@@ -189,8 +228,13 @@ mod tests {
         assert_eq!(content[ENDS], 9);
         assert!(start_content("Q", &["only".into()], 1, true, None, None).is_err());
         assert!(start_content(" ", &["a".into(), "b".into()], 1, true, None, None).is_err());
-        let anonymous = start_content("Q", &["a".into(), "b".into()], 1, true, None, Some("https://c")).unwrap();
+        let anonymous = start_content("Q", &["a".into(), "b".into()], 1, false, Some(9), Some("https://c")).unwrap();
         assert_eq!(anonymous[crate::anonymous_polls::ANONYMOUS]["counter"], "https://c");
-        assert!(anonymous[TEXT].as_str().unwrap().ends_with("counted in Miscord)"));
+        assert_eq!(anonymous["msgtype"], "m.text", "other apps see a message they can't vote in");
+        assert!(anonymous["body"].as_str().unwrap().starts_with("Anonymous poll: Q\n1. a\n2. b\n(Vote in Miscord"));
+        let poll = anonymous_of(&anonymous).unwrap();
+        assert_eq!((poll.question.as_str(), poll.answers.len(), poll.disclosed), ("Q", 2, false));
+        assert_eq!((poll.ends_at, poll.anonymous.as_deref()), (Some(9), Some("https://c")));
+        assert!(anonymous_of(&content).is_none(), "an ordinary poll isn't one");
     }
 }

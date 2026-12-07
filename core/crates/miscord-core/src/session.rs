@@ -3844,8 +3844,8 @@ impl Session {
         self.poll_tokens.vote(&self.client, counter, room_id, event_id, answers).await
     }
 
-    /// Ends an anonymous poll of ours at its counter (its end event goes
-    /// in the room too, through the timeline).
+    /// Ends an anonymous poll of ours at its counter, which shows everyone
+    /// it's ended.
     pub async fn end_anonymous_poll(&self, room_id: &str, event_id: &str, counter: &str) -> Result<crate::anonymous_polls::Tally> {
         self.poll_tokens.end(&self.client, counter, room_id, event_id).await
     }
