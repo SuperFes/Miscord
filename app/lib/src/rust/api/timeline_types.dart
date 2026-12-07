@@ -12,7 +12,7 @@ import 'types.dart';
 part 'timeline_types.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `all`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 /// What the composer sends: Markdown as it was typed, the mentions picked
 /// in it (what was typed for each → its `matrix.to` link), and the custom
@@ -132,6 +132,9 @@ class EventEntry {
   /// A warning about who really sent it.
   final Shield? shield;
 
+  /// Forwarded from elsewhere: where it first came from.
+  final Forwarded? forwarded;
+
   const EventEntry({
     required this.id,
     required this.sender,
@@ -150,6 +153,7 @@ class EventEntry {
     required this.readBy,
     this.bundledPreviews,
     this.shield,
+    this.forwarded,
   });
 
   @override
@@ -170,7 +174,8 @@ class EventEntry {
       sendState.hashCode ^
       readBy.hashCode ^
       bundledPreviews.hashCode ^
-      shield.hashCode;
+      shield.hashCode ^
+      forwarded.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -193,7 +198,8 @@ class EventEntry {
           sendState == other.sendState &&
           readBy == other.readBy &&
           bundledPreviews == other.bundledPreviews &&
-          shield == other.shield;
+          shield == other.shield &&
+          forwarded == other.forwarded;
 }
 
 /// A GIF or sticker from the GIF search; see `miscord_core::gifs`.
@@ -237,6 +243,38 @@ class ExternalGif {
           height == other.height &&
           title == other.title &&
           sticker == other.sticker;
+}
+
+/// Where a forwarded message first came from.
+class Forwarded {
+  final String sender;
+  final String roomId;
+  final String? eventId;
+  final BigInt? timestampMs;
+
+  const Forwarded({
+    required this.sender,
+    required this.roomId,
+    this.eventId,
+    this.timestampMs,
+  });
+
+  @override
+  int get hashCode =>
+      sender.hashCode ^
+      roomId.hashCode ^
+      eventId.hashCode ^
+      timestampMs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Forwarded &&
+          runtimeType == other.runtimeType &&
+          sender == other.sender &&
+          roomId == other.roomId &&
+          eventId == other.eventId &&
+          timestampMs == other.timestampMs;
 }
 
 /// An image pack usable in a room; see `miscord_core::emotes`.

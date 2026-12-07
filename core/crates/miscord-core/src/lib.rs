@@ -30,6 +30,7 @@ pub mod devices;
 pub mod discover;
 pub mod dms;
 pub mod emotes;
+pub mod forward;
 pub mod gifs;
 pub mod link_preview;
 pub mod live;

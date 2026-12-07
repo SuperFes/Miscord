@@ -284,6 +284,8 @@ pub struct EventEntry {
     pub bundled_previews: Option<Vec<crate::link_preview::LinkPreview>>,
     /// A warning about who really sent it.
     pub shield: Option<Shield>,
+    /// Forwarded from elsewhere: where it first came from.
+    pub forwarded: Option<crate::forward::Forwarded>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -458,6 +460,18 @@ fn bundled_previews(event: &EventTimelineItem) -> Option<Vec<crate::link_preview
     crate::link_preview::bundled(content)
 }
 
+/// Where a forwarded message came from.
+fn forwarded(event: &EventTimelineItem) -> Option<crate::forward::Forwarded> {
+    let raw = event.original_json()?;
+    // Most messages aren't: skip parsing them again on every change.
+    let text = raw.json().get();
+    if !text.contains(crate::forward::FORWARD_INFO) && !text.contains("m.forwarded") {
+        return None;
+    }
+    let json: serde_json::Value = raw.deserialize_as().ok()?;
+    crate::forward::Forwarded::of(&json["content"])
+}
+
 /// The GIF a message is, unless it's been edited into something else.
 fn gif(event: &EventTimelineItem) -> Option<crate::gifs::ExternalGif> {
     if event.latest_edit_json().is_some() {
@@ -547,6 +561,7 @@ fn event_entry(event: &EventTimelineItem, me: &UserId) -> EventEntry {
         },
         read_by: read_by(event, me),
         bundled_previews: bundled_previews(event),
+        forwarded: forwarded(event),
         shield: shield(event),
     }
 }

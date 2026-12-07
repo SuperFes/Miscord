@@ -3632,6 +3632,18 @@ impl Session {
         futures_util::future::join_all(fetches).await
     }
 
+    /// Forwards a message from `room_id` into each of `to`, after
+    /// `comment` where given. Returns the rooms it couldn't go to, with why.
+    pub async fn forward_message(
+        &self,
+        room_id: &str,
+        event_id: &str,
+        to: &[String],
+        comment: Option<&crate::compose::Draft>,
+    ) -> Result<Vec<(String, String)>> {
+        crate::forward::forward(&self.client, &self.joined_room(room_id)?, event_id, to, comment).await
+    }
+
     /// Schedules a message to go out in a room at `send_at_ms`, replying to
     /// `reply_to` and in `thread` (root event IDs) where given.
     pub async fn schedule_message(

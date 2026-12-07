@@ -1161,10 +1161,11 @@ the same thing. Within each group, the most wanted first.
       thread lists what's waiting, to change, send now or cancel; encrypted
       ones are read back on the device. Without them (or past the server's
       longest delay), held on the device with a warning. Files can't wait yet
-- [ ] **Forward a message** [C]: to any channel or DM, several at once,
-      marked "Forwarded" with where it's from if you can see it there
-      (Discord, Telegram, WhatsApp, Signal). Media re-sent without
-      uploading again where the room allows it
+- [x] **Forward a message** [C]: from its menu to up to five channels or
+      DMs at once, with a comment, marked "Forwarded from Mira in #general"
+      (MSC2723's `forward_info`, kept through forwards of forwards). As
+      edited, without its mentions; files re-sent without uploading again
+      (Discord, Telegram, WhatsApp, Signal)
 - [x] **Silent messages** [C]: `@silent` first, or "Send silently" from a
       long press on Send, as on Discord and Telegram: no notification for
       anyone using Miscord, though a mention still reaches their inbox. A

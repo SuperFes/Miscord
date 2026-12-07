@@ -221,6 +221,17 @@ pub struct EventEntry {
     pub bundled_previews: Option<Vec<crate::api::types::LinkPreview>>,
     /// A warning about who really sent it.
     pub shield: Option<Shield>,
+    /// Forwarded from elsewhere: where it first came from.
+    pub forwarded: Option<Forwarded>,
+}
+
+/// Where a forwarded message first came from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Forwarded {
+    pub sender: String,
+    pub room_id: String,
+    pub event_id: Option<String>,
+    pub timestamp_ms: Option<u64>,
 }
 
 // Boxing `Event` would leak a wrapper into the generated Dart type.
@@ -357,6 +368,12 @@ impl From<core::EventEntry> for EventEntry {
             read_by: e.read_by,
             bundled_previews: e.bundled_previews.map(|ps| ps.into_iter().map(Into::into).collect()),
             shield: e.shield.map(|s| Shield { red: s.red, reason: s.reason.into() }),
+            forwarded: e.forwarded.map(|f| Forwarded {
+                sender: f.sender,
+                room_id: f.room_id,
+                event_id: f.event_id,
+                timestamp_ms: f.timestamp_ms,
+            }),
         }
     }
 }

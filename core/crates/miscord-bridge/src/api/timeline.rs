@@ -81,6 +81,25 @@ impl MiscordClient {
         Ok(on_runtime(async move { session.set_pinned(&room_id, &event_id, pinned).await }).await?)
     }
 
+    /// Forwards a message from `room_id` into each room of `to`, after
+    /// `comment` where given. Returns the rooms it couldn't go to, as
+    /// "room ID: why".
+    pub async fn forward_message(
+        &self,
+        room_id: String,
+        event_id: String,
+        to: Vec<String>,
+        comment: Option<Draft>,
+    ) -> anyhow::Result<Vec<String>> {
+        let session = self.session();
+        let comment = comment.map(miscord_core::compose::Draft::from);
+        let failed = on_runtime(async move {
+            session.forward_message(&room_id, &event_id, &to, comment.as_ref()).await
+        })
+        .await?;
+        Ok(failed.into_iter().map(|(room, why)| format!("{room}: {why}")).collect())
+    }
+
     /// The custom emoji and sticker packs usable in a room.
     pub async fn image_packs(&self, room_id: String) -> anyhow::Result<Vec<ImagePack>> {
         let session = self.session();

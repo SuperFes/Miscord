@@ -83,6 +83,7 @@ import '../timeline/super_reactions.dart';
 import '../tray.dart';
 import '../saved.dart';
 import '../widgets/saved_view.dart';
+import '../widgets/forward_dialog.dart';
 
 /// Width below which the layout switches to the mobile two-screen flow.
 const _mobileBreakpoint = 640.0;
@@ -1929,8 +1930,17 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) => SavedScope(
     saved: _saved,
-    child: Builder(builder: _build),
+    child: ForwardScope(
+      forward: _forward,
+      child: Builder(builder: _build),
+    ),
   );
+
+  void _forward(BuildContext context, String roomId, String eventId, String preview) {
+    final list = _list;
+    if (list == null) return;
+    showForwardDialog(context, client: widget.client, list: list, roomId: roomId, eventId: eventId, preview: preview);
+  }
 
   Widget _build(BuildContext context) {
     final c = context.colors;

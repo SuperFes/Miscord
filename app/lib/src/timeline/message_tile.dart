@@ -70,7 +70,11 @@ class MessageActions {
     this.onWave,
     this.oneToOne = false,
     this.saved,
+    this.onForward,
   });
+
+  /// Forwards a message to other channels and DMs; null leaves it out.
+  final ValueChanged<EventEntry>? onForward;
 
   /// Saving messages for later and reminders of them; null leaves them out.
   final ({
@@ -79,6 +83,15 @@ class MessageActions {
     void Function(String eventId) onRemind,
   })?
   saved;
+
+  /// Whether [event] is a sent message, of a kind that can be forwarded.
+  bool forwardable(EventEntry event) =>
+      event.id is ItemId_Event &&
+      event.sendState is SendState_Sent &&
+      switch (event.content) {
+        EntryContent_Text() || EntryContent_Media() || EntryContent_Sticker() || EntryContent_Gif() => true,
+        _ => false,
+      };
 
   /// [event]'s ID, if it's a sent message that can be saved.
   String? savable(EventEntry event) => switch ((saved, event.id, event.sendState, event.content)) {
@@ -524,6 +537,12 @@ class _MessageTileState extends State<MessageTile> {
                     title: Text(a.isPinned(e) ? 'Unpin message' : 'Pin message'),
                     onTap: () => run(() => a.togglePin(e)),
                   ),
+                if (a.onForward != null && a.forwardable(e))
+                  ListTile(
+                    leading: const Icon(Icons.shortcut_rounded),
+                    title: const Text('Forward'),
+                    onTap: () => run(() => a.onForward!(e)),
+                  ),
                 if (a.savable(e) case final id?) ...[
                   ListTile(
                     leading: Icon(a.saved!.isSaved(id) ? Icons.bookmark_remove_rounded : Icons.bookmark_add_outlined),
@@ -678,6 +697,7 @@ class _MessageTileState extends State<MessageTile> {
               ],
             ),
           ),
+        if (e.forwarded case final f?) _ForwardedLabel(forwarded: f, actions: widget.actions),
         Opacity(
           opacity: e.sendState is SendState_Sending ? 0.55 : 1,
           child: switch (MessageShield.shown(e.shield)) {
@@ -1844,4 +1864,38 @@ class _Never implements Listenable {
 
   @override
   void removeListener(VoidCallback listener) {}
+}
+
+/// "Forwarded from Mira in #general", over a forwarded message.
+class _ForwardedLabel extends StatelessWidget {
+  const _ForwardedLabel({required this.forwarded, required this.actions});
+
+  final Forwarded forwarded;
+  final MessageActions actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final member = actions.memberOf?.call(forwarded.sender);
+    final who = displayName(forwarded.sender, member?.name);
+    final room = actions.roomName(forwarded.roomId);
+    return Padding(
+      padding: const EdgeInsets.only(top: 1, bottom: 2),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.shortcut_rounded, size: 14, color: c.textFaint),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              room == null ? 'Forwarded from $who' : 'Forwarded from $who in #$room',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: c.textFaint, fontSize: 12.5, fontStyle: FontStyle.italic),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

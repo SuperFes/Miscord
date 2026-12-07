@@ -6511,3 +6511,68 @@ async fn silent_messages_notify_nobody() {
         assert!(inbox.iter().all(|m| m.message.silent));
     }
 }
+
+/// A forward goes out as the message says now (its edit), without its
+/// mentions, after a comment, marked with where it came from (MSC2723);
+/// forwarding a forward keeps the first mark.
+#[tokio::test(flavor = "multi_thread")]
+async fn messages_forward_with_their_origin() {
+    use matrix_sdk::ruma::events::Mentions;
+    use matrix_sdk::ruma::events::room::message::{ReplacementMetadata, RoomMessageEventContentWithoutRelation};
+    use miscord_core::timeline::{EntryContent, TimelineEntry, TimelineKind};
+
+    let hs = homeserver_or_skip!();
+    let me_client = register(&hs, "fwd").await;
+    let friend = register(&hs, "orig").await;
+    let me = me_client.user_id().unwrap().to_owned();
+    let source = create_room(&friend, "source", false, std::slice::from_ref(&me)).await;
+    let first = create_room(&me_client, "first", false, &[]).await;
+    let second = create_room(&me_client, "second", false, &[]).await;
+    me_client.join_room_by_id(&source).await.unwrap();
+    friend.sync_once(Default::default()).await.unwrap();
+    let room = friend.get_room(&source).unwrap();
+    let original = RoomMessageEventContent::text_plain("draft words").add_mentions(Mentions::with_user_ids([me.clone()]));
+    let id = room.send(original).await.unwrap().response.event_id;
+    let edit = RoomMessageEventContentWithoutRelation::text_plain("final words")
+        .make_replacement(ReplacementMetadata::new(id.clone(), None));
+    room.send(edit).await.unwrap();
+
+    let session = start(&hs, &localpart(&me_client), &scratch_dir(), false).await;
+    wait_for(&session, "three rooms", |list| list.orphans.len() == 3).await;
+    let failed = session
+        .forward_message(source.as_str(), id.as_str(), &[first.to_string(), "!nowhere:localhost".into()], Some(&Draft::from("look")))
+        .await
+        .unwrap();
+    assert_eq!(failed.len(), 1, "not in that room: {failed:?}");
+
+    let timeline = session.timeline(first.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    let forwarded = |e: &[TimelineEntry]| {
+        e.iter().find_map(|e| match e {
+            TimelineEntry::Event(ev) if ev.forwarded.is_some() => Some((**ev).clone()),
+            _ => None,
+        })
+    };
+    wait_for_entries(&timeline, "the forward, marked", |e| forwarded(e).is_some() && texts(e).contains(&"look")).await;
+    let (entries, _) = timeline.subscribe().await;
+    let fwd = forwarded(&entries).unwrap();
+    let EntryContent::Text { body, .. } = &fwd.content else { panic!("text: {:?}", fwd.content) };
+    assert_eq!(body, "final words", "as edited");
+    let mark = fwd.forwarded.clone().unwrap();
+    assert_eq!((mark.sender.as_str(), mark.room_id.as_str()), (friend.user_id().unwrap().as_str(), source.as_str()));
+    assert_eq!(mark.event_id.as_deref(), Some(id.as_str()));
+    let texts_now = texts(&entries);
+    let look = texts_now.iter().position(|t| *t == "look").unwrap();
+    let words = texts_now.iter().position(|t| *t == "final words").unwrap();
+    assert!(look < words, "the comment first: {texts_now:?}");
+
+    // Forwarded on: still from the friend, in the source.
+    let fwd_id = match &fwd.id {
+        miscord_core::timeline::ItemId::Event(id) => id.clone(),
+        other => panic!("sent: {other:?}"),
+    };
+    session.forward_message(first.as_str(), &fwd_id, &[second.to_string()], None).await.unwrap();
+    let timeline = session.timeline(second.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    wait_for_entries(&timeline, "the forward of a forward", |e| forwarded(e).is_some()).await;
+    let again = forwarded(&timeline.subscribe().await.0).unwrap().forwarded.unwrap();
+    assert_eq!(again, mark);
+}

@@ -10,6 +10,7 @@ import '../channel_symbols.dart';
 import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
+import '../widgets/forward_dialog.dart' show ForwardScope;
 import '../widgets/moderation.dart' show confirmMessageDeletion, confirmReport;
 import 'message_tile.dart';
 import 'pins.dart';
@@ -541,6 +542,20 @@ class _MessageListState extends State<MessageList> {
     pins: widget.pins,
     deleteOthers: widget.deleteOthers,
     oneToOne: widget.oneToOne,
+    onForward: switch ((ForwardScope.maybeOf(context), _c.later?.roomId)) {
+      (final scope?, final roomId?) => (e) {
+        if (e.id case ItemId_Event(:final field0)) {
+          scope.forward(context, roomId, field0, switch (e.content) {
+            EntryContent_Text(:final body) => body,
+            EntryContent_Media(:final filename) => filename,
+            EntryContent_Sticker() => 'A sticker',
+            EntryContent_Gif() => 'A GIF',
+            _ => 'A message',
+          });
+        }
+      },
+      _ => null,
+    },
     saved: switch ((SavedScope.maybeOf(context), _c.later?.roomId)) {
       (final saved?, final roomId?) => (
         isSaved: saved.isSaved,

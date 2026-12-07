@@ -161,6 +161,7 @@ Miscord device agrees.
 | What | Where | Format |
 |---|---|---|
 | Role mention | The HTML body, and `m.mentions` | `<span data-miscord-role="!roleroom:example.org" data-mx-color="#3ba55d">@Moderators</span>`: the role's ID and colour; other clients show coloured `@Moderators`, Miscord a pill. The plain body has `@Moderators`, and `m.mentions.user_ids` the role's members |
+| Forwarded message | `org.matrix.msc2723.forward_info` in the content ([MSC2723]); `m.forwarded`, its first draft's name, read too | `{"sender": "@mira:example.org", "room_id": "!room:example.org", "event_id": "$event", "origin_server_ts": 1764400000000}`: where it first came from, kept when a forward is forwarded. The content is the message's latest edit, without `m.relates_to`, its mentions (`m.mentions` is `{}`) or bundled previews |
 | Silent message | `com.miscord.silent` in an `m.room.message`'s content | `true`: sent with `@silent` first (taken off) or "Send silently". Miscord doesn't notify of it, though a mention in it still goes to the inbox; other clients notify as usual |
 | Super reaction | `com.miscord.super` in an `m.reaction`'s content, beside `m.relates_to` | `true`. Every client counts it as the ordinary reaction it is; Miscord bursts the emoji on screen as it arrives and gives the reaction a sparkle |
 
@@ -236,3 +237,4 @@ Miscord device agrees.
 [MSC4427]: https://github.com/matrix-org/matrix-spec-proposals/pull/4427
 [MSC4440]: https://github.com/matrix-org/matrix-spec-proposals/pull/4440
 [MSC4522]: https://github.com/matrix-org/matrix-spec-proposals/pull/4522
+[MSC2723]: https://github.com/matrix-org/matrix-spec-proposals/pull/2723

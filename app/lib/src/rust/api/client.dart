@@ -304,6 +304,16 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// once the app syncs in this process.
   Stream<String> followRings();
 
+  /// Forwards a message from `room_id` into each room of `to`, after
+  /// `comment` where given. Returns the rooms it couldn't go to, as
+  /// "room ID: why".
+  Future<List<String>> forwardMessage({
+    required String roomId,
+    required String eventId,
+    required List<String> to,
+    Draft? comment,
+  });
+
   /// Makes someone an owner of a server; with `step_down`, we keep only
   /// what our roles give us.
   Future<void> handOverServer({

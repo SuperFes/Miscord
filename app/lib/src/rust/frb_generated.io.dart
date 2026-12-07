@@ -363,6 +363,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ExternalGif dco_decode_box_autoadd_external_gif(dynamic raw);
 
   @protected
+  Forwarded dco_decode_box_autoadd_forwarded(dynamic raw);
+
+  @protected
   int dco_decode_box_autoadd_i_32(dynamic raw);
 
   @protected
@@ -529,6 +532,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   double dco_decode_f_32(dynamic raw);
+
+  @protected
+  Forwarded dco_decode_forwarded(dynamic raw);
 
   @protected
   GuideChannel dco_decode_guide_channel(dynamic raw);
@@ -823,6 +829,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Draft? dco_decode_opt_box_autoadd_draft(dynamic raw);
+
+  @protected
+  Forwarded? dco_decode_opt_box_autoadd_forwarded(dynamic raw);
 
   @protected
   int? dco_decode_opt_box_autoadd_i_32(dynamic raw);
@@ -1486,6 +1495,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ExternalGif sse_decode_box_autoadd_external_gif(SseDeserializer deserializer);
 
   @protected
+  Forwarded sse_decode_box_autoadd_forwarded(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_box_autoadd_i_32(SseDeserializer deserializer);
 
   @protected
@@ -1678,6 +1690,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   double sse_decode_f_32(SseDeserializer deserializer);
+
+  @protected
+  Forwarded sse_decode_forwarded(SseDeserializer deserializer);
 
   @protected
   GuideChannel sse_decode_guide_channel(SseDeserializer deserializer);
@@ -2018,6 +2033,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Draft? sse_decode_opt_box_autoadd_draft(SseDeserializer deserializer);
+
+  @protected
+  Forwarded? sse_decode_opt_box_autoadd_forwarded(SseDeserializer deserializer);
 
   @protected
   int? sse_decode_opt_box_autoadd_i_32(SseDeserializer deserializer);
@@ -2784,6 +2802,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_forwarded(
+    Forwarded self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_i_32(int self, SseSerializer serializer);
 
   @protected
@@ -3046,6 +3070,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_f_32(double self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_forwarded(Forwarded self, SseSerializer serializer);
 
   @protected
   void sse_encode_guide_channel(GuideChannel self, SseSerializer serializer);
@@ -3494,6 +3521,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_draft(Draft? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_forwarded(
+    Forwarded? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_box_autoadd_i_32(int? self, SseSerializer serializer);

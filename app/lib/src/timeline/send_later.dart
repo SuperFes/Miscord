@@ -414,6 +414,7 @@ class _EditScheduledDialogState extends State<_EditScheduledDialog> {
                   TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
                   const SizedBox(width: 8),
                   FilledButton(
+                    style: FilledButton.styleFrom(minimumSize: const Size(96, 40)),
                     onPressed: () {
                       if (_text.text.trim().isEmpty) return;
                       Navigator.of(context).pop((text: _text.text, at: _at));
