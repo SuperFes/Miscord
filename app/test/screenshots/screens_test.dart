@@ -1,3 +1,4 @@
+import 'dart:ui' as ui;
 import 'dart:convert';
 // Renders whole screens with sample data to PNGs under goldens/, so the
 // look can be checked without a homeserver. Regenerate after UI changes:
@@ -164,6 +165,7 @@ Future<void> _render(
   FakeClient? client,
   Future<void> Function(WidgetTester tester)? beforeCapture,
   TargetPlatform? platform,
+  bool compare = true,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -199,7 +201,25 @@ Future<void> _render(
     await _settleImages(tester);
   }
   await beforeCapture?.call(tester);
+  if (!compare) return;
   await expectLater(capture ?? find.byType(HomeScreen), matchesGoldenFile('goldens/$golden'));
+}
+
+/// Where the README's animation frames go, when asked for:
+///
+///   scripts/readme-media.sh (from the repository's root)
+final _readmeFrames = Platform.environment['MISCORD_README_MEDIA'] == null ? null : '../docs/media/frames';
+
+/// The screen as it is now, as `frames/<name>.png`.
+Future<void> _frame(WidgetTester tester, String name) async {
+  await tester.runAsync(() async {
+    final image = await captureImage(find.byType(HomeScreen).evaluate().single);
+    final png = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    final file = File('$_readmeFrames/$name.png');
+    await file.parent.create(recursive: true);
+    await file.writeAsBytes(png!.buffer.asUint8List());
+  });
 }
 
 Future<void> _renderComposer(WidgetTester tester) async {
@@ -1057,6 +1077,37 @@ void main() {
         await tester.pump();
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 450));
+      },
+    );
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('readme: a reaction made super levels up and bursts', skip: _readmeFrames == null, (tester) async {
+    final client = FakeClient();
+    await _render(
+      tester,
+      const Size(1440, 900),
+      'readme',
+      client: client,
+      compare: false,
+      beforeCapture: (tester) async {
+        for (var i = 0; i < 6; i++) {
+          await _frame(tester, 'super_${i.toString().padLeft(3, '0')}');
+        }
+        client.superReactions.add(
+          const SuperReaction(
+            roomId: '!miscord',
+            eventId: r'$shipit',
+            key: '🚀',
+            sender: '@lena:example.org',
+            upgraded: true,
+          ),
+        );
+        await tester.pump();
+        for (var i = 6; i < 6 + 56; i++) {
+          await tester.pump(const Duration(milliseconds: 40));
+          await _frame(tester, 'super_${i.toString().padLeft(3, '0')}');
+        }
       },
     );
     await tester.pump(const Duration(seconds: 2));

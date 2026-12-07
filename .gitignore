@@ -1,3 +1,4 @@
 /core/target/
 *.swp
 .DS_Store
+/docs/media/frames/
