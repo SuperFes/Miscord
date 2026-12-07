@@ -127,6 +127,9 @@ pub struct MessageNotification {
     pub thread_root: Option<String>,
     /// The server (top-level space) the room is a channel of, if any.
     pub server_name: Option<String>,
+    /// The conversation's picture: the server's icon for a channel, the
+    /// room's outside a server, none for a DM.
+    pub conversation_avatar: Option<String>,
 }
 
 impl From<miscord_core::notifications::MessageNotification> for MessageNotification {
@@ -145,6 +148,7 @@ impl From<miscord_core::notifications::MessageNotification> for MessageNotificat
             timestamp: n.timestamp,
             thread_root: n.thread_root,
             server_name: n.server_name,
+            conversation_avatar: n.conversation_avatar,
         }
     }
 }

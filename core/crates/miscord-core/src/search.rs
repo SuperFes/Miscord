@@ -447,6 +447,7 @@ mod tests {
             timestamp: 1000,
             thread_root: None,
             server_name: None,
+            conversation_avatar: None,
             silent: false,
         };
         let image = raw(r#"{"msgtype":"m.image","body":"cat.png"}"#);

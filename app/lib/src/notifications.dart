@@ -158,7 +158,8 @@ RingAction ringAction(String? actionId) => switch (actionId) {
 
 /// Shows notifications through the platform.
 abstract interface class Notifier {
-  Future<void> show(MessageNotification n, RoomPlace place, {Uint8List? avatar});
+  /// [avatar] is the sender's, [picture] the conversation's.
+  Future<void> show(MessageNotification n, RoomPlace place, {Uint8List? avatar, Uint8List? picture});
 
   /// What the notification that launched the app was about, if one did.
   Future<NotificationTarget?> launchTarget();
@@ -336,7 +337,8 @@ class SystemNotifier implements Notifier {
   }
 
   @override
-  Future<void> show(MessageNotification n, RoomPlace place, {Uint8List? avatar}) => showFor(n, place, avatar: avatar);
+  Future<void> show(MessageNotification n, RoomPlace place, {Uint8List? avatar, Uint8List? picture}) =>
+      showFor(n, place, avatar: avatar, picture: picture);
 
   /// [show], for one of [Accounts]; with more than one signed in, [label]
   /// says which.
@@ -344,6 +346,7 @@ class SystemNotifier implements Notifier {
     MessageNotification n,
     RoomPlace place, {
     Uint8List? avatar,
+    Uint8List? picture,
     String account = Accounts.first,
     String? label,
   }) async {
@@ -372,7 +375,7 @@ class SystemNotifier implements Notifier {
         ? _mentions
         : _messages;
     final payload = encodeTarget(n, account: account);
-    final picture = Platform.isWindows && avatar != null ? await _windowsPicture(avatar, n.senderId) : null;
+    final windowsAvatar = Platform.isWindows && avatar != null ? await _windowsPicture(avatar, n.senderId) : null;
     final details = NotificationDetails(
       android: AndroidNotificationDetails(
         channel.id,
@@ -381,6 +384,9 @@ class SystemNotifier implements Notifier {
         importance: channel.importance,
         priority: channel.importance == Importance.high ? Priority.high : Priority.defaultPriority,
         category: AndroidNotificationCategory.message,
+        // A channel's picture, which Android shows for the conversation,
+        // with who wrote beside it; without one, a blank stand-in.
+        largeIcon: picture == null ? null : ByteArrayAndroidBitmap(picture),
         groupKey: account == Accounts.first ? 'app.miscord.messages' : 'app.miscord.messages.$account',
         subText: label,
         when: n.timestamp.toInt(),
@@ -420,9 +426,9 @@ class SystemNotifier implements Notifier {
       ),
       windows: WindowsNotificationDetails(
         images: [
-          if (picture != null)
+          if (windowsAvatar != null)
             WindowsImage(
-              Uri.file(picture),
+              Uri.file(windowsAvatar),
               altText: n.senderName,
               placement: WindowsImagePlacement.appLogoOverride,
               crop: WindowsImageCrop.circle,
@@ -717,6 +723,72 @@ const declineCallAction = 'decline';
 /// Android's `Notification.FLAG_INSISTENT`: the sound repeats until it's
 /// answered or taken down.
 const _insistent = 4;
+
+/// The picture a phone shows for a notification's conversation: for a
+/// channel, its server's icon; for a room outside a server, the room's
+/// own; failing that, the name's first letters on a colour, so it's never
+/// Android's blank stand-in. Null for a DM and an invite, whose picture is
+/// the person. [fetch] gets an `mxc://` picture's bytes.
+Future<Uint8List?> conversationPicture(
+  MessageNotification n,
+  RoomPlace place,
+  Future<Uint8List?> Function(String mxc) fetch,
+) async {
+  if (n.isDirect || n.invite) return null;
+  if (n.conversationAvatar case final mxc?) {
+    try {
+      if (await fetch(mxc) case final bytes?) return bytes;
+    } catch (_) {}
+  }
+  final name = place.server ?? n.serverName ?? place.channel ?? n.roomName ?? '#';
+  return letterPicture(name);
+}
+
+/// [name]'s first letters, white on a colour of its own, as a PNG.
+@visibleForTesting
+Future<Uint8List?> letterPicture(String name, {int size = 192}) async {
+  try {
+    final letters = name
+        .split(RegExp(r'[\s:]+'))
+        .map((w) => w.replaceAll(RegExp(r'^[^\p{L}\p{N}]+', unicode: true), ''))
+        .where((w) => w.isNotEmpty)
+        .take(2)
+        .map((w) => String.fromCharCodes(w.runes.take(1)).toUpperCase())
+        .join();
+    var hash = 0;
+    for (final unit in name.codeUnits) {
+      hash = (hash * 31 + unit) & 0x7fffffff;
+    }
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(recorder);
+    final s = size.toDouble();
+    canvas.drawCircle(ui.Offset(s / 2, s / 2), s / 2, ui.Paint()..color = _letterColors[hash % _letterColors.length]);
+    final builder = ui.ParagraphBuilder(ui.ParagraphStyle(textAlign: ui.TextAlign.center, fontSize: s * 0.4))
+      ..pushStyle(ui.TextStyle(color: const ui.Color(0xFFFFFFFF), fontWeight: ui.FontWeight.w700))
+      ..addText(letters.isEmpty ? '#' : letters);
+    final paragraph = builder.build()..layout(ui.ParagraphConstraints(width: s));
+    canvas.drawParagraph(paragraph, ui.Offset(0, (s - paragraph.height) / 2));
+    final image = await recorder.endRecording().toImage(size, size);
+    final png = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    return png?.buffer.asUint8List();
+  } catch (e) {
+    debugPrint('notification picture: $e');
+    return null;
+  }
+}
+
+/// Colours a letter picture may be, deep enough for white letters.
+const _letterColors = [
+  ui.Color(0xFF5865F2),
+  ui.Color(0xFF3BA55C),
+  ui.Color(0xFFED4245),
+  ui.Color(0xFFEB459E),
+  ui.Color(0xFFFAA61A),
+  ui.Color(0xFF9B59B6),
+  ui.Color(0xFF1ABC9C),
+  ui.Color(0xFFE67E22),
+];
 
 /// A Linux notification's picture from avatar bytes: the notification
 /// server takes raw pixels. Null when they don't decode.

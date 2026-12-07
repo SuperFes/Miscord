@@ -753,7 +753,13 @@ class _HomeScreenState extends State<HomeScreen> {
       } catch (_) {}
     }
     _notified.shown(n.roomId);
-    await notifier.show(n, _placeOf(n.roomId), avatar: avatar);
+    final place = _placeOf(n.roomId);
+    await notifier.show(
+      n,
+      place,
+      avatar: avatar,
+      picture: await conversationPicture(n, place, (mxc) => _media.loader.thumbnail(mxc, 192)),
+    );
   }
 
   /// The channel and server names for a room's notification.

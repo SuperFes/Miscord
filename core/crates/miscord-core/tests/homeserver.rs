@@ -1510,6 +1510,11 @@ async fn background_notifications_name_the_server() {
     for room in [&server, &category, &channel] {
         owner.join_room_by_id(room).await.unwrap();
     }
+    // The server's icon, for the notification's picture.
+    let mut icon = matrix_sdk::ruma::events::room::avatar::RoomAvatarEventContent::new();
+    icon.url = Some("mxc://example.org/haven".into());
+    friend.sync_once(Default::default()).await.unwrap();
+    friend.get_room(&server).unwrap().send_state_event(icon).await.unwrap();
 
     let dir = scratch_dir();
     let (session, secret) = Session::login(&dir, &hs, &localpart(&owner), PASSWORD, None).await.unwrap();
@@ -1529,6 +1534,7 @@ async fn background_notifications_name_the_server() {
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].room_name.as_deref(), Some("general"));
     assert_eq!(found[0].server_name.as_deref(), Some("Nerd Haven"));
+    assert_eq!(found[0].conversation_avatar.as_deref(), Some("mxc://example.org/haven"));
 
     // Do not disturb, chosen on any device, keeps them quiet.
     session.set_presence_status(miscord_core::presence::Status::Busy).await.unwrap();

@@ -170,8 +170,8 @@ class AccountNotifier implements Notifier {
   final String account;
 
   @override
-  Future<void> show(MessageNotification n, RoomPlace place, {Uint8List? avatar}) =>
-      _system.showFor(n, place, avatar: avatar, account: account, label: _hub.labelFor(account));
+  Future<void> show(MessageNotification n, RoomPlace place, {Uint8List? avatar, Uint8List? picture}) =>
+      _system.showFor(n, place, avatar: avatar, picture: picture, account: account, label: _hub.labelFor(account));
 
   /// Rings for [call], as [SystemNotifier.ring] does.
   @override

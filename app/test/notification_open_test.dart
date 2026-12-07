@@ -32,7 +32,8 @@ class _Notifier implements Notifier {
       rang.add((call.roomId, callerName, place));
 
   @override
-  Future<void> show(MessageNotification n, RoomPlace place, {Uint8List? avatar}) async => shown.add(n);
+  Future<void> show(MessageNotification n, RoomPlace place, {Uint8List? avatar, Uint8List? picture}) async =>
+      shown.add(n);
 
   @override
   Future<NotificationTarget?> launchTarget() async => launch;
@@ -260,6 +261,9 @@ void main() {
       await _home(tester, client: client, notifier: notifier);
       client.notifications.add(_n());
       await tester.pump(const Duration(milliseconds: 200));
+      // Its picture is drawn for real, outside the test's clock.
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+      await tester.pump();
       expect(notifier.shown, hasLength(busy ? 0 : 1));
     });
   }

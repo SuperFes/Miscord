@@ -103,7 +103,13 @@ class BackgroundAccount {
       } catch (_) {}
     }
     _notified.shown(n.roomId);
-    await notifier.show(n, placeIn(_list, n.roomId), avatar: avatar);
+    final place = placeIn(_list, n.roomId);
+    await notifier.show(
+      n,
+      place,
+      avatar: avatar,
+      picture: await conversationPicture(n, place, (mxc) => client.thumbnail(mxc: mxc, size: 192, animated: false)),
+    );
   }
 
   Future<void> _rings(List<IncomingCall> rings) async {

@@ -992,6 +992,10 @@ class MessageNotification {
   /// The server (top-level space) the room is a channel of, if any.
   final String? serverName;
 
+  /// The conversation's picture: the server's icon for a channel, the
+  /// room's outside a server, none for a DM.
+  final String? conversationAvatar;
+
   const MessageNotification({
     required this.roomId,
     this.eventId,
@@ -1006,6 +1010,7 @@ class MessageNotification {
     required this.timestamp,
     this.threadRoot,
     this.serverName,
+    this.conversationAvatar,
   });
 
   @override
@@ -1022,7 +1027,8 @@ class MessageNotification {
       invite.hashCode ^
       timestamp.hashCode ^
       threadRoot.hashCode ^
-      serverName.hashCode;
+      serverName.hashCode ^
+      conversationAvatar.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1041,7 +1047,8 @@ class MessageNotification {
           invite == other.invite &&
           timestamp == other.timestamp &&
           threadRoot == other.threadRoot &&
-          serverName == other.serverName;
+          serverName == other.serverName &&
+          conversationAvatar == other.conversationAvatar;
 }
 
 /// A message by where it is.

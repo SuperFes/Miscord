@@ -108,6 +108,44 @@ void main() {
     });
   });
 
+  testWidgets('a channel\'s notification has its server\'s icon for a picture, letters without one; a DM none', (
+    tester,
+  ) async {
+    final fetched = <String>[];
+    Future<Uint8List?> fetch(String mxc) async {
+      fetched.add(mxc);
+      return Uint8List.fromList([1, 2, 3]);
+    }
+
+    final dm = await tester.runAsync(
+      () => conversationPicture(_message(direct: true), (channel: null, server: null), fetch),
+    );
+    expect(dm, isNull, reason: 'the person is the picture');
+
+    final iconed = MessageNotification(
+      roomId: '!general',
+      senderId: '@mira:example.org',
+      senderName: 'Mira',
+      isDirect: false,
+      body: 'hi',
+      highlight: false,
+      invite: false,
+      timestamp: BigInt.one,
+      conversationAvatar: 'mxc://example.org/haven',
+    );
+    final icon = await tester.runAsync(
+      () => conversationPicture(iconed, (channel: 'general', server: 'Nerd Haven'), fetch),
+    );
+    expect(icon, [1, 2, 3]);
+    expect(fetched, ['mxc://example.org/haven']);
+
+    final letters = await tester.runAsync(
+      () => conversationPicture(_message(), (channel: 'general', server: 'Nerd Haven'), fetch),
+    );
+    expect(letters, isNotNull);
+    expect(letters!.sublist(1, 4), 'PNG'.codeUnits, reason: 'a drawn picture, never Android\'s blank one');
+  });
+
   test('muted rooms never show as unread', () {
     expect(isUnread(true, _unread, NotifyLevel.all), isTrue);
     expect(isUnread(true, _unread, NotifyLevel.mentions), isTrue);

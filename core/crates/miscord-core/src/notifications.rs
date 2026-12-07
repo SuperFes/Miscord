@@ -53,6 +53,11 @@ pub struct MessageNotification {
     /// The server (top-level space) the room is a channel of, if any.
     #[serde(default)]
     pub server_name: Option<String>,
+    /// The conversation's picture, for its notification: the server's icon
+    /// for a channel, the room's own outside a server, none for a DM (its
+    /// sender is the picture).
+    #[serde(default)]
+    pub conversation_avatar: Option<String>,
     /// Sent silently ([`crate::compose::SILENT`]): not to be notified of.
     #[serde(default)]
     pub silent: bool,
@@ -463,10 +468,10 @@ async fn has_child(space: &Room, child: &matrix_sdk::ruma::RoomId) -> bool {
     }
 }
 
-/// The name of the server a room is a channel of: the topmost joined space
-/// above it, through categories. Works from what's stored, so a background
-/// check, which has no server list, can name it too.
-async fn server_name(room: &Room) -> Option<String> {
+/// The server a room is a channel of, its name and icon: the topmost joined
+/// space above it, through categories. Works from what's stored, so a
+/// background check, which has no server list, can name it too.
+async fn server_of(room: &Room) -> Option<(Option<String>, Option<String>)> {
     let spaces: Vec<Room> = room.client().joined_rooms().into_iter().filter(|r| r.is_space()).collect();
     let mut top: Option<&Room> = None;
     let mut current = room.room_id().to_owned();
@@ -484,7 +489,8 @@ async fn server_name(room: &Room) -> Option<String> {
         top = Some(parent);
     }
     let top = top?;
-    top.display_name().await.ok().map(|n| n.to_string()).or_else(|| top.name())
+    let name = top.display_name().await.ok().map(|n| n.to_string()).or_else(|| top.name());
+    Some((name, top.avatar_url().map(|u| u.to_string())))
 }
 
 async fn notification_for(
@@ -500,6 +506,13 @@ async fn notification_for(
         .and_then(|m| m.display_name().map(str::to_owned))
         .unwrap_or_else(|| sender.localpart().to_owned());
     let sender_avatar = member.as_ref().and_then(|m| m.avatar_url()).map(|u| u.to_string());
+    let is_direct = room.is_direct().await.unwrap_or(false);
+    let server = server_of(room).await;
+    let conversation_avatar = match &server {
+        Some((_, icon)) => icon.clone(),
+        None if is_direct => None,
+        None => room.avatar_url().map(|u| u.to_string()),
+    };
     MessageNotification {
         room_id: room.room_id().to_string(),
         event_id,
@@ -512,13 +525,14 @@ async fn notification_for(
             .ok()
             .map(|n| n.to_string())
             .or_else(|| room.name()),
-        is_direct: room.is_direct().await.unwrap_or(false),
+        is_direct,
         body,
         highlight: false,
         invite: false,
         timestamp,
         thread_root: None,
-        server_name: server_name(room).await,
+        server_name: server.and_then(|(name, _)| name),
+        conversation_avatar,
         silent: false,
     }
 }

@@ -262,6 +262,7 @@ mod tests {
             timestamp,
             thread_root: None,
             server_name: None,
+            conversation_avatar: None,
             silent: false,
         }
     }
