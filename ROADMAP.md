@@ -1144,6 +1144,25 @@ Element Call's in the same rooms, encryption included.
 - [x] CI: Rust tests and clippy, Flutter analyze and tests with screenshot
       diffs
 - [ ] Crash and error reporting that respects privacy (opt-in)
+- [ ] **A website for Miscord**: what it is, screenshots, downloads (from
+      the GitHub release, with the right file picked for the visitor's
+      system), the changelog from `app/assets/notes`, and signing up for an
+      account on a Miscord homeserver
+  - [ ] Signing up starts with an email address and nothing else: a
+        confirmation code goes to it, and only once the code is entered
+        does the visitor pick a username and set their own password. No
+        account, and nothing held for one, until the address is confirmed
+  - [ ] Against bots: codes that expire and are single use, rate limits by
+        address and IP, refusing throwaway email domains, and a honeypot
+        field; a captcha only if those aren't enough (MAS can take a
+        self-hostable one)
+  - [ ] Built on MAS rather than beside it: the confirmed address gets a
+        single-use registration token for MAS (`REGISTRATION=token`), or
+        MAS's own sign-up page is themed to the site's look if its email
+        code step can come first. Either way the accounts live in MAS,
+        with password reset and email change as now
+  - [ ] Part of the server in a box (`WEBSITE=true`), served by Caddy on
+        the bare domain, so anyone running a box gets the same sign-up page
 
 ## 7. What other apps have
 
