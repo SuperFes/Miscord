@@ -1169,11 +1169,12 @@ the same thing. Within each group, the most wanted first.
       Discord and Telegram: no push for anyone. A `com.miscord.silent`
       flag, plus a push rule Miscord adds for its users so their
       homeservers don't push it; other apps notify as usual
-- [ ] **Save for later and reminders** [C]: bookmark a message (Slack's
-      Later, Telegram's Saved Messages) into a list kept in account data,
-      so it's on every device; "Remind me in 1 hour / tomorrow" brings it
-      back as a notification, through a delayed event to yourself where
-      the server allows, so every device hears it
+- [x] **Save for later and reminders** [C]: bookmark a message (Slack's
+      Later, Telegram's Saved Messages) from its menu into Saved, beside
+      Mentions, kept in account data (`com.miscord.saved`) so it's on every
+      device; "Remind me…" brings it back as a notification on every device
+      running Miscord, or as it next starts. Later: a delayed event to
+      yourself, so a closed phone hears it too
 - [ ] **Unreads view** [C]: beside the mentions inbox, every unread
       message across channels in one scroll, grouped by channel, with
       "mark this channel read" (Slack's Unreads, Discord's inbox)

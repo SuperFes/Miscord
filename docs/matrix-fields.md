@@ -154,6 +154,7 @@ Miscord device agrees.
 | `com.miscord.server_name_colors` | `{"servers": {"!space:example.org": {"on_dark": "#ffd866", "on_light": "#8a6100"}}}`: the name colour picked for each server, to put back in the user's memberships when the homeserver drops it |
 | `com.miscord.server_profiles` | `{"servers": {"!space:example.org": {"name": "Captain", "avatar_url": "mxc://…", "bio": "…", "banner_url": "mxc://…"}}}`: the profile set for each server, any part optional, to put back in the user's memberships when the homeserver rewrites them |
 | `com.miscord.closed_dms` | `{"rooms": {"!room:example.org": 1764400000000}}`: closed DMs, each with the newest message's timestamp (ms) when it was closed; a newer message reopens it |
+| `com.miscord.saved` | `{"saved": [{"room_id": "!room:example.org", "event_id": "$event", "saved_at": 1764400000000, "remind_at": 1764403600000}]}`: messages saved for later, `remind_at` (ms) while a reminder is set; only where each message is, never what it says. MSC2437's per-room `m.tagged_events` was passed over: per-room data can't be listed across rooms the device hasn't synced |
 
 ## Messages
 

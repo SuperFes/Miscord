@@ -255,6 +255,12 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// all its channels, which are closed, and we leave.
   Future<void> deleteServer({required String serverId});
 
+  /// Messages by room and event ID (`(room, event)` pairs), as
+  /// notifications show them: `None` for one that can't be found or read.
+  Future<List<MessageNotification?>> describeMessages({
+    required List<MessageRef> ids,
+  });
+
   /// The account's sessions, this one first.
   Future<List<DeviceInfo>> devices();
 

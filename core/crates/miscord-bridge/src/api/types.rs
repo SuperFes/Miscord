@@ -97,6 +97,13 @@ impl From<miscord_core::super_reactions::SuperReaction> for SuperReaction {
     }
 }
 
+/// A message by where it is.
+#[derive(Debug, Clone)]
+pub struct MessageRef {
+    pub room_id: String,
+    pub event_id: String,
+}
+
 /// A message (or invite) that should notify; see [`crate::api::client::MiscordClient::watch_notifications`].
 #[derive(Debug, Clone)]
 pub struct MessageNotification {

@@ -1483,6 +1483,14 @@ class FakeClient implements MiscordClient {
   @override
   Future<void> setAccountSettings({required String kind, required String json}) async => accountSettings[kind] = json;
 
+  /// What [describeMessages] finds, by event ID.
+  final described = <String, MessageNotification>{};
+
+  @override
+  Future<List<MessageNotification?>> describeMessages({required List<MessageRef> ids}) async => [
+    for (final r in ids) described[r.eventId],
+  ];
+
   /// Who's in each room's call.
   List<RoomCall> calls = const [
     RoomCall(roomId: '!hangout', userIds: ['@kai:example.org', '@lena:example.org']),

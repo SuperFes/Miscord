@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../errors.dart';
 import '../links.dart';
+import '../saved.dart';
 import '../channel_symbols.dart';
 import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
@@ -12,6 +13,7 @@ import '../theme.dart';
 import '../widgets/moderation.dart' show confirmMessageDeletion, confirmReport;
 import 'message_tile.dart';
 import 'pins.dart';
+import 'send_later.dart' show formatSendAt, pickSendTime;
 import 'timeline_controller.dart';
 import 'super_reactions.dart';
 import 'thread_reads.dart';
@@ -539,7 +541,30 @@ class _MessageListState extends State<MessageList> {
     pins: widget.pins,
     deleteOthers: widget.deleteOthers,
     oneToOne: widget.oneToOne,
+    saved: switch ((SavedScope.maybeOf(context), _c.later?.roomId)) {
+      (final saved?, final roomId?) => (
+        isSaved: saved.isSaved,
+        onToggle: (id) => _guard(() => saved.isSaved(id) ? saved.unsave(id) : saved.save(roomId, id)),
+        onRemind: (id) => _remind(saved, roomId, id),
+      ),
+      _ => null,
+    },
   );
+
+  Future<void> _remind(SavedMessages saved, String roomId, String eventId) async {
+    final at = await pickSendTime(context, title: 'Remind me');
+    if (at == null || !mounted) return;
+    try {
+      await saved.setReminder(roomId, eventId, at);
+    } catch (e) {
+      widget.onError('Couldn\'t set the reminder: $e');
+      return;
+    }
+    if (mounted) {
+      ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(SnackBar(content: Text('Saved. You\'ll be reminded ${formatSendAt(context, at)}.')));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

@@ -15,7 +15,7 @@ use futures_util::StreamExt;
 
 use crate::api::types::{
     AuditEntry, Ban, ServerBot, IdentityResetAuth, ServerTemplate, ChannelOverride, ChannelOverrides, DownloadProgress, OverrideWarning, Posting, JoinRequest, StreamSource, OwnLinkPreviews,
-    AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, MutualServer, NameColor, LinkedRoom, NotifyDefaults, NotifyLevel, Permission,
+    AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, MessageRef, MutualServer, NameColor, LinkedRoom, NotifyDefaults, NotifyLevel, Permission,
     PresenceStatus, PrivacySettings, Profile, RecentEmoji, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerGuide, ServerLook, ServerProfile, ServerRoles, ServerTag, ServerTagState, SessionEvent, SuperReaction, WearableTag, SignOut,
     StreamKey, SyncStatus, UserCard, UserPresence, to_flags,
 };
@@ -470,6 +470,15 @@ impl MiscordClient {
         let session = self.session.clone();
         on_runtime(async move { session.recover(&key).await }).await?;
         Ok(())
+    }
+
+    /// Messages by room and event ID (`(room, event)` pairs), as
+    /// notifications show them: `None` for one that can't be found or read.
+    pub async fn describe_messages(&self, ids: Vec<MessageRef>) -> Vec<Option<MessageNotification>> {
+        let session = self.session.clone();
+        let ids: Vec<(String, String)> = ids.into_iter().map(|r| (r.room_id, r.event_id)).collect();
+        let found = on_runtime(async move { session.describe_messages(&ids).await }).await;
+        found.into_iter().map(|m| m.map(Into::into)).collect()
     }
 
     /// The mentions inbox, newest first.

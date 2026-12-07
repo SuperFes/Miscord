@@ -381,6 +381,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MemberRole dco_decode_box_autoadd_member_role(dynamic raw);
 
   @protected
+  MessageNotification dco_decode_box_autoadd_message_notification(dynamic raw);
+
+  @protected
   NameColor dco_decode_box_autoadd_name_color(dynamic raw);
 
   @protected
@@ -636,6 +639,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<MessageNotification> dco_decode_list_message_notification(dynamic raw);
 
   @protected
+  List<MessageRef> dco_decode_list_message_ref(dynamic raw);
+
+  @protected
   List<MutualServer> dco_decode_list_mutual_server(dynamic raw);
 
   @protected
@@ -643,6 +649,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<NewSession> dco_decode_list_new_session(dynamic raw);
+
+  @protected
+  List<MessageNotification?>
+  dco_decode_list_opt_box_autoadd_message_notification(dynamic raw);
 
   @protected
   List<OverrideWarning> dco_decode_list_override_warning(dynamic raw);
@@ -770,6 +780,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MessageNotification dco_decode_message_notification(dynamic raw);
 
   @protected
+  MessageRef dco_decode_message_ref(dynamic raw);
+
+  @protected
   MicLevel dco_decode_mic_level(dynamic raw);
 
   @protected
@@ -822,6 +835,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MemberRole? dco_decode_opt_box_autoadd_member_role(dynamic raw);
+
+  @protected
+  MessageNotification? dco_decode_opt_box_autoadd_message_notification(
+    dynamic raw,
+  );
 
   @protected
   NameColor? dco_decode_opt_box_autoadd_name_color(dynamic raw);
@@ -1488,6 +1506,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MemberRole sse_decode_box_autoadd_member_role(SseDeserializer deserializer);
 
   @protected
+  MessageNotification sse_decode_box_autoadd_message_notification(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   NameColor sse_decode_box_autoadd_name_color(SseDeserializer deserializer);
 
   @protected
@@ -1779,6 +1802,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<MessageRef> sse_decode_list_message_ref(SseDeserializer deserializer);
+
+  @protected
   List<MutualServer> sse_decode_list_mutual_server(
     SseDeserializer deserializer,
   );
@@ -1790,6 +1816,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<NewSession> sse_decode_list_new_session(SseDeserializer deserializer);
+
+  @protected
+  List<MessageNotification?>
+  sse_decode_list_opt_box_autoadd_message_notification(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<OverrideWarning> sse_decode_list_override_warning(
@@ -1941,6 +1973,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  MessageRef sse_decode_message_ref(SseDeserializer deserializer);
+
+  @protected
   MicLevel sse_decode_mic_level(SseDeserializer deserializer);
 
   @protected
@@ -1999,6 +2034,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MemberRole? sse_decode_opt_box_autoadd_member_role(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MessageNotification? sse_decode_opt_box_autoadd_message_notification(
     SseDeserializer deserializer,
   );
 
@@ -2774,6 +2814,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_message_notification(
+    MessageNotification self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_name_color(
     NameColor self,
     SseSerializer serializer,
@@ -3158,6 +3204,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_message_ref(
+    List<MessageRef> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_mutual_server(
     List<MutualServer> self,
     SseSerializer serializer,
@@ -3172,6 +3224,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_new_session(
     List<NewSession> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_opt_box_autoadd_message_notification(
+    List<MessageNotification?> self,
     SseSerializer serializer,
   );
 
@@ -3383,6 +3441,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_message_ref(MessageRef self, SseSerializer serializer);
+
+  @protected
   void sse_encode_mic_level(MicLevel self, SseSerializer serializer);
 
   @protected
@@ -3452,6 +3513,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_member_role(
     MemberRole? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_message_notification(
+    MessageNotification? self,
     SseSerializer serializer,
   );
 

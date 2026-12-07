@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/saved.dart';
 import 'package:miscord/src/screens/home_screen.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/widgets/emoji_picker.dart';
@@ -200,5 +203,44 @@ void main() {
     expect(FakeTimeline.reported, [(r'$shipit', 'scam')]);
     expect(find.textContaining('Reported to your homeserver'), findsOneWidget);
     await gesture.removePointer();
+  });
+
+  testWidgets('a message saved from its menu goes in account data, and shows in Saved', (tester) async {
+    tester.view.physicalSize = const Size(400, 860);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final client = FakeClient();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: HomeScreen(
+          client: client,
+          media: FixtureMedia(),
+          onSessionChanged: () {},
+          onLogout: () {},
+          initialServer: '!haven',
+          initialRoom: '!miscord',
+        ),
+      ),
+    );
+    Future<void> settle() async {
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+    }
+
+    await settle();
+    await tester.longPress(find.textContaining('ship it', findRichText: true).first);
+    await settle();
+    expect(find.text('Remind me…'), findsOneWidget);
+    await tester.tap(find.text('Save for later'));
+    await settle();
+    final saved = (jsonDecode(client.accountSettings[savedKind]!) as Map)['saved'] as List;
+    expect(saved.single['room_id'], '!miscord');
+
+    await tester.longPress(find.textContaining('ship it', findRichText: true).first);
+    await settle();
+    expect(find.text('Remove from saved'), findsOneWidget, reason: 'it knows it\'s saved');
+    expect(tester.takeException(), isNull);
   });
 }

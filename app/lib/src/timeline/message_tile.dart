@@ -69,7 +69,23 @@ class MessageActions {
     this.onReport,
     this.onWave,
     this.oneToOne = false,
+    this.saved,
   });
+
+  /// Saving messages for later and reminders of them; null leaves them out.
+  final ({
+    bool Function(String eventId) isSaved,
+    void Function(String eventId) onToggle,
+    void Function(String eventId) onRemind,
+  })?
+  saved;
+
+  /// [event]'s ID, if it's a sent message that can be saved.
+  String? savable(EventEntry event) => switch ((saved, event.id, event.sendState, event.content)) {
+    (null, _, _, _) || (_, _, _, EntryContent_Notice() || EntryContent_Joined() || EntryContent_Redacted()) => null,
+    (_, ItemId_Event(:final field0), SendState_Sent(), _) => field0,
+    _ => null,
+  };
 
   /// A DM with one other person: their receipt on our message reads "Seen",
   /// as messaging apps have it, rather than a lone face.
@@ -396,6 +412,9 @@ class _MessageTileState extends State<MessageTile> {
       context: context,
       backgroundColor: context.colors.sidebar,
       showDragHandle: true,
+      // As tall as it needs, scrolling past most of the screen.
+      isScrollControlled: true,
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.88),
       builder: (sheet) {
         void run(VoidCallback f) {
           Navigator.pop(sheet);
@@ -403,142 +422,156 @@ class _MessageTileState extends State<MessageTile> {
         }
 
         return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    for (final r in quickReactionsFor(context, 6, quickReactions, listen: false))
-                      IconButton(
-                        onPressed: () => run(() {
-                          RecentEmojiScope.read(context)?.use(r);
-                          a.onReact(e, r);
-                        }),
-                        icon: Text(r, style: const TextStyle(fontSize: 26)),
-                      ),
-                    // Every emoji, and the server's, as the hover bar's button.
-                    IconButton(
-                      tooltip: 'Add reaction',
-                      onPressed: () => run(
-                        () => showEmojiSheet(
-                          context,
-                          packs: a.packs,
-                          onPick: (r) => a.onReact(e, r),
-                          onPickImage: (image) => a.onReact(e, image.url),
-                        ),
-                      ),
-                      icon: Icon(Icons.add_reaction_outlined, size: 26, color: context.colors.textMuted),
-                    ),
-                  ],
-                ),
-              ),
-              if (a.onSuperReact != null && _eventId != null)
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 4, 12, 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
-                      ShaderMask(
-                        shaderCallback: (rect) => const LinearGradient(colors: superColors).createShader(rect),
-                        child: const Icon(Icons.auto_awesome_rounded, size: 20, color: Colors.white),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Super',
-                        style: TextStyle(color: context.colors.textMuted, fontWeight: FontWeight.w600),
-                      ),
-                      Expanded(
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          children: [
-                            for (final r in quickReactionsFor(context, 4, quickReactions, listen: false))
-                              IconButton(
-                                tooltip: 'Super reaction',
-                                onPressed: () => run(() {
-                                  RecentEmojiScope.read(context)?.use(r);
-                                  a.onSuperReact!(e, r);
-                                }),
-                                icon: Text(r, style: const TextStyle(fontSize: 22)),
-                              ),
-                            IconButton(
-                              tooltip: 'Super reaction with any emoji',
-                              onPressed: () => run(
-                                () => showEmojiSheet(
-                                  context,
-                                  packs: a.packs,
-                                  onPick: (r) => a.onSuperReact!(e, r),
-                                  onPickImage: (image) => a.onSuperReact!(e, image.url),
-                                ),
-                              ),
-                              icon: Icon(Icons.add_reaction_outlined, size: 22, color: context.colors.textMuted),
-                            ),
-                          ],
+                      for (final r in quickReactionsFor(context, 6, quickReactions, listen: false))
+                        IconButton(
+                          onPressed: () => run(() {
+                            RecentEmojiScope.read(context)?.use(r);
+                            a.onReact(e, r);
+                          }),
+                          icon: Text(r, style: const TextStyle(fontSize: 26)),
                         ),
+                      // Every emoji, and the server's, as the hover bar's button.
+                      IconButton(
+                        tooltip: 'Add reaction',
+                        onPressed: () => run(
+                          () => showEmojiSheet(
+                            context,
+                            packs: a.packs,
+                            onPick: (r) => a.onReact(e, r),
+                            onPickImage: (image) => a.onReact(e, image.url),
+                          ),
+                        ),
+                        icon: Icon(Icons.add_reaction_outlined, size: 26, color: context.colors.textMuted),
                       ),
                     ],
                   ),
                 ),
-              if (e.canReply)
-                ListTile(
-                  leading: const Icon(Icons.reply_rounded),
-                  title: const Text('Reply'),
-                  onTap: () => run(() => a.onReply(e)),
-                ),
-              if (a.canThread(e))
-                ListTile(
-                  leading: const Icon(threadIcon),
-                  title: Text(e.thread == null ? 'Create thread' : 'Open thread'),
-                  onTap: () => run(() => a.onOpenThread!(e)),
-                ),
-              if (e.editable)
-                ListTile(
-                  leading: const Icon(Icons.edit_rounded),
-                  title: const Text('Edit'),
-                  onTap: () => run(() => a.onEdit(e)),
-                ),
-              if (a.pinnable(e) != null)
-                ListTile(
-                  leading: Icon(a.isPinned(e) ? unpinIcon : pinIcon),
-                  title: Text(a.isPinned(e) ? 'Unpin message' : 'Pin message'),
-                  onTap: () => run(() => a.togglePin(e)),
-                ),
-              if (a.canRemovePreviews(e))
-                ListTile(
-                  leading: const Icon(Icons.link_off_rounded),
-                  title: const Text('Remove embeds'),
-                  onTap: () => run(() => a.onRemovePreviews!(e)),
-                ),
-              if (body != null)
-                ListTile(
-                  leading: const Icon(Icons.copy_rounded),
-                  title: const Text('Copy text'),
-                  onTap: () => run(() => Clipboard.setData(ClipboardData(text: body))),
-                ),
-              if (a.canReport(e))
-                ListTile(
-                  leading: Icon(Icons.flag_outlined, color: context.colors.mention),
-                  title: Text('Report message', style: TextStyle(color: context.colors.mention)),
-                  onTap: () => run(() => a.onReport!(e)),
-                ),
-              if (a.canDelete(e))
-                ListTile(
-                  leading: Icon(Icons.delete_rounded, color: context.colors.mention),
-                  title: Text('Delete', style: TextStyle(color: context.colors.mention)),
-                  onTap: () => run(() => a.onDelete(e)),
-                ),
-              // Shields too common to put on the message are explained here.
-              if (e.shield case final shield?)
-                ListTile(
-                  leading: Icon(
-                    shield.red ? Icons.gpp_bad_rounded : Icons.gpp_maybe_rounded,
-                    color: shield.red ? context.colors.mention : context.colors.textFaint,
+                if (a.onSuperReact != null && _eventId != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 12, 4),
+                    child: Row(
+                      children: [
+                        ShaderMask(
+                          shaderCallback: (rect) => const LinearGradient(colors: superColors).createShader(rect),
+                          child: const Icon(Icons.auto_awesome_rounded, size: 20, color: Colors.white),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Super',
+                          style: TextStyle(color: context.colors.textMuted, fontWeight: FontWeight.w600),
+                        ),
+                        Expanded(
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                            children: [
+                              for (final r in quickReactionsFor(context, 4, quickReactions, listen: false))
+                                IconButton(
+                                  tooltip: 'Super reaction',
+                                  onPressed: () => run(() {
+                                    RecentEmojiScope.read(context)?.use(r);
+                                    a.onSuperReact!(e, r);
+                                  }),
+                                  icon: Text(r, style: const TextStyle(fontSize: 22)),
+                                ),
+                              IconButton(
+                                tooltip: 'Super reaction with any emoji',
+                                onPressed: () => run(
+                                  () => showEmojiSheet(
+                                    context,
+                                    packs: a.packs,
+                                    onPick: (r) => a.onSuperReact!(e, r),
+                                    onPickImage: (image) => a.onSuperReact!(e, image.url),
+                                  ),
+                                ),
+                                icon: Icon(Icons.add_reaction_outlined, size: 22, color: context.colors.textMuted),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  title: const Text('Encryption'),
-                  subtitle: Text(MessageShield.explain(shield.reason)),
-                ),
-            ],
+                if (e.canReply)
+                  ListTile(
+                    leading: const Icon(Icons.reply_rounded),
+                    title: const Text('Reply'),
+                    onTap: () => run(() => a.onReply(e)),
+                  ),
+                if (a.canThread(e))
+                  ListTile(
+                    leading: const Icon(threadIcon),
+                    title: Text(e.thread == null ? 'Create thread' : 'Open thread'),
+                    onTap: () => run(() => a.onOpenThread!(e)),
+                  ),
+                if (e.editable)
+                  ListTile(
+                    leading: const Icon(Icons.edit_rounded),
+                    title: const Text('Edit'),
+                    onTap: () => run(() => a.onEdit(e)),
+                  ),
+                if (a.pinnable(e) != null)
+                  ListTile(
+                    leading: Icon(a.isPinned(e) ? unpinIcon : pinIcon),
+                    title: Text(a.isPinned(e) ? 'Unpin message' : 'Pin message'),
+                    onTap: () => run(() => a.togglePin(e)),
+                  ),
+                if (a.savable(e) case final id?) ...[
+                  ListTile(
+                    leading: Icon(a.saved!.isSaved(id) ? Icons.bookmark_remove_rounded : Icons.bookmark_add_outlined),
+                    title: Text(a.saved!.isSaved(id) ? 'Remove from saved' : 'Save for later'),
+                    onTap: () => run(() => a.saved!.onToggle(id)),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.alarm_rounded),
+                    title: const Text('Remind me…'),
+                    onTap: () => run(() => a.saved!.onRemind(id)),
+                  ),
+                ],
+                if (a.canRemovePreviews(e))
+                  ListTile(
+                    leading: const Icon(Icons.link_off_rounded),
+                    title: const Text('Remove embeds'),
+                    onTap: () => run(() => a.onRemovePreviews!(e)),
+                  ),
+                if (body != null)
+                  ListTile(
+                    leading: const Icon(Icons.copy_rounded),
+                    title: const Text('Copy text'),
+                    onTap: () => run(() => Clipboard.setData(ClipboardData(text: body))),
+                  ),
+                if (a.canReport(e))
+                  ListTile(
+                    leading: Icon(Icons.flag_outlined, color: context.colors.mention),
+                    title: Text('Report message', style: TextStyle(color: context.colors.mention)),
+                    onTap: () => run(() => a.onReport!(e)),
+                  ),
+                if (a.canDelete(e))
+                  ListTile(
+                    leading: Icon(Icons.delete_rounded, color: context.colors.mention),
+                    title: Text('Delete', style: TextStyle(color: context.colors.mention)),
+                    onTap: () => run(() => a.onDelete(e)),
+                  ),
+                // Shields too common to put on the message are explained here.
+                if (e.shield case final shield?)
+                  ListTile(
+                    leading: Icon(
+                      shield.red ? Icons.gpp_bad_rounded : Icons.gpp_maybe_rounded,
+                      color: shield.red ? context.colors.mention : context.colors.textFaint,
+                    ),
+                    title: const Text('Encryption'),
+                    subtitle: Text(MessageShield.explain(shield.reason)),
+                  ),
+              ],
+            ),
           ),
         );
       },

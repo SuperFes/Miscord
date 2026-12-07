@@ -3619,6 +3619,18 @@ impl Session {
         crate::pins::set_pinned(&self.joined_room(room_id)?, event_id, pinned).await
     }
 
+    /// Messages by room and event ID, as notifications show them (for the
+    /// saved list): `None` for one that can't be found or read.
+    pub async fn describe_messages(&self, ids: &[(String, String)]) -> Vec<Option<crate::notifications::MessageNotification>> {
+        let fetches = ids.iter().map(|(room_id, event_id)| async move {
+            let room = self.client.get_room(&matrix_sdk::ruma::OwnedRoomId::try_from(room_id.as_str()).ok()?)?;
+            let event_id = matrix_sdk::ruma::OwnedEventId::try_from(event_id.as_str()).ok()?;
+            let event = room.load_or_fetch_event(&event_id, None).await.ok()?;
+            crate::notifications::describe_message(&room, event.raw()).await
+        });
+        futures_util::future::join_all(fetches).await
+    }
+
     /// Schedules a message to go out in a room at `send_at_ms`, replying to
     /// `reply_to` and in `thread` (root event IDs) where given.
     pub async fn schedule_message(

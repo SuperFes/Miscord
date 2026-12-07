@@ -81,6 +81,8 @@ import '../widgets/emoji_verification.dart';
 import '../widgets/verify_session.dart';
 import '../timeline/super_reactions.dart';
 import '../tray.dart';
+import '../saved.dart';
+import '../widgets/saved_view.dart';
 
 /// Width below which the layout switches to the mobile two-screen flow.
 const _mobileBreakpoint = 640.0;
@@ -104,7 +106,11 @@ class _OpenRoom {
     this.reveal,
     this.mentions = false,
     this.guide = false,
+    this.saved = false,
   });
+
+  /// Messages saved for later.
+  const _OpenRoom.saved() : this(roomId: '', name: 'Saved', kind: TimelineKind.standalone, saved: true);
 
   /// A server's guide; [roomId] is the server's ID.
   const _OpenRoom.guide(String server)
@@ -131,6 +137,7 @@ class _OpenRoom {
   final Reveal? reveal;
   final bool mentions;
   final bool guide;
+  final bool saved;
 }
 
 /// [_OpenRoom.roomId] of the inbox covering every room.
@@ -243,6 +250,7 @@ class _HomeScreenState extends State<HomeScreen> {
   late final PresenceStore _presence = PresenceStore(widget.client);
   late final ProfileStore _profiles = ProfileStore(widget.client);
   late final RecentEmojiStore _recentEmoji = RecentEmojiStore.client(widget.client);
+  late final SavedMessages _saved = SavedMessages.of(widget.client, onRemind: _remind);
   late final Voice _voice = Voice(
     RustVoiceBackend(widget.client),
     ownId: widget.client.userId() ?? '',
@@ -723,6 +731,42 @@ class _HomeScreenState extends State<HomeScreen> {
   /// The channel and server names for a room's notification.
   RoomPlace _placeOf(String roomId) => placeIn(_list, roomId);
 
+  /// A saved message's reminder is due: a notification of it, which
+  /// opens it.
+  Future<void> _remind(SavedItem item) async {
+    final notifier = _notifier;
+    if (notifier == null) return;
+    final found = await widget.client.describeMessages(
+      ids: [MessageRef(roomId: item.roomId, eventId: item.eventId)],
+    );
+    final m = found.firstOrNull;
+    await notifier.show(
+      MessageNotification(
+        roomId: item.roomId,
+        eventId: item.eventId,
+        senderId: m?.senderId ?? '',
+        senderName: m == null ? 'Reminder' : 'Reminder: ${m.senderName}',
+        senderAvatar: m?.senderAvatar,
+        roomName: m?.roomName,
+        isDirect: m?.isDirect ?? false,
+        body: m?.body ?? 'A message you saved',
+        highlight: true,
+        invite: false,
+        timestamp: BigInt.from(clock().millisecondsSinceEpoch),
+        threadRoot: m?.threadRoot,
+        serverName: m?.serverName,
+      ),
+      _placeOf(item.roomId),
+    );
+  }
+
+  /// Where a saved message is, for its line in the saved list.
+  String _savedMessagePlace(String roomId, MessageNotification? m) {
+    final place = _placeOf(roomId);
+    if (place.channel case final channel?) return '#$channel · ${place.server ?? ''}';
+    return m?.roomName ?? _roomName(roomId) ?? 'A conversation';
+  }
+
   /// Drops notifications for rooms read since, here or on another device.
   void _clearReadNotifications() {
     final notifier = _notifier;
@@ -968,6 +1012,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _presence.dispose();
     _profiles.dispose();
     _recentEmoji.dispose();
+    _saved.dispose();
     _voice.dispose();
     HardwareKeyboard.instance.removeHandler(_shortcut);
     super.dispose();
@@ -1882,7 +1927,12 @@ class _HomeScreenState extends State<HomeScreen> {
   );
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => SavedScope(
+    saved: _saved,
+    child: Builder(builder: _build),
+  );
+
+  Widget _build(BuildContext context) {
     final c = context.colors;
     _savePlace();
     return MediaScope(
@@ -2035,6 +2085,15 @@ class _HomeScreenState extends State<HomeScreen> {
                                     onEdit: _serverById(room.roomId)!.canManage
                                         ? () => _editGuide(_serverById(room.roomId)!)
                                         : null,
+                                    onBack: back,
+                                  )
+                                : room != null && room.saved
+                                ? SavedView(
+                                    key: const ValueKey('saved'),
+                                    client: widget.client,
+                                    saved: _saved,
+                                    placeName: _savedMessagePlace,
+                                    onOpen: _openMessage,
                                     onBack: back,
                                   )
                                 : room != null && room.mentions
@@ -2287,10 +2346,12 @@ class _HomeScreenState extends State<HomeScreen> {
     final mentions = _room?.mentions ?? false;
     return HomeList(
       list: list,
-      selected: mentions ? null : _inviteId ?? _room?.roomId,
+      selected: mentions || (_room?.saved ?? false) ? null : _inviteId ?? _room?.roomId,
       mentionsSelected: mentions && _room?.roomId == _allMentions,
       unreadMentions: _unreadMentions,
       onMentions: () => _openRoom(const _OpenRoom.mentions(_allMentions)),
+      savedSelected: _room?.saved ?? false,
+      onSaved: () => _openRoom(const _OpenRoom.saved()),
       onSearch: mobile ? () => _searchPage(null) : null,
       onOpen: _openHomeRoom,
       onInvite: _showInvite,
