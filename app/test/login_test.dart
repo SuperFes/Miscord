@@ -308,4 +308,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('You were signed out.'), findsOneWidget);
   });
+
+  testWidgets('adding an account, Back returns to the one open, as the back key does', (tester) async {
+    var cancelled = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: LoginScreen(
+          store: _Store({'matrix.org': _oauth}),
+          onLoggedIn: (_) {},
+          onCancel: () => cancelled++,
+          openUrl: (_) async => true,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Add an account'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
+    expect(cancelled, 1);
+    await tester.binding.handlePopRoute();
+    expect(cancelled, 2);
+  });
 }

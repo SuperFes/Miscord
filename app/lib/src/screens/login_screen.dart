@@ -26,6 +26,7 @@ class LoginScreen extends StatefulWidget {
     required this.store,
     required this.onLoggedIn,
     this.notice,
+    this.onCancel,
     RedirectWaiter? redirects,
     Future<bool> Function(Uri url)? openUrl,
     this.probeDelay = const Duration(milliseconds: 600),
@@ -37,6 +38,10 @@ class LoginScreen extends StatefulWidget {
 
   /// Shown above the form, e.g. why the user was signed out.
   final String? notice;
+
+  /// Back to the account that's open, when this adds another; Back does
+  /// the same.
+  final VoidCallback? onCancel;
 
   final RedirectWaiter? redirects;
   final Future<bool> Function(Uri url) openUrl;
@@ -264,7 +269,8 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Scaffold(
+    final onCancel = widget.onCancel;
+    final screen = Scaffold(
       body: DecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -291,7 +297,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        'Welcome to Miscord',
+                        onCancel == null ? 'Welcome to Miscord' : 'Add an account',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: c.text, fontSize: 24, fontWeight: FontWeight.w800),
                       ),
@@ -322,6 +328,28 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ),
+      ),
+    );
+    if (onCancel == null) return screen;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) onCancel();
+      },
+      child: Stack(
+        children: [
+          screen,
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: IconButton(
+                tooltip: 'Back',
+                onPressed: onCancel,
+                icon: Icon(Icons.arrow_back_rounded, color: c.text),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

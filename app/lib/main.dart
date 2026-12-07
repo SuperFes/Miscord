@@ -26,6 +26,7 @@ import 'src/screens/reauth_screen.dart';
 import 'src/screens/login_screen.dart';
 import 'src/session_store.dart';
 import 'src/incoming.dart';
+import 'src/widgets/account_switcher.dart';
 import 'src/gifs.dart';
 import 'src/timeline/code_cards.dart' show loadCodeCardSettings;
 import 'src/timeline/linked_media.dart' show loadLinkedMediaSettings;
@@ -116,10 +117,25 @@ class AuthGate extends StatefulWidget {
 }
 
 class _AuthGateState extends State<AuthGate> {
-  final _store = SessionStore();
+  /// The open account's.
+  SessionStore _store = SessionStore();
   MiscordClient? _client;
   bool _restoring = true;
-  StreamSubscription<SessionEvent>? _sessionSub;
+
+  /// Every account opened since launch, open or not: each keeps syncing,
+  /// and its refreshed tokens are saved, or it would be signed out when it
+  /// next opens.
+  final _opened = <String, ({MiscordClient client, StreamSubscription<SessionEvent> events})>{};
+
+  /// Those the server soft-logged out while another was open, waiting for
+  /// their password when switched to.
+  final _expiredAway = <String, MiscordClient>{};
+
+  /// The accounts signed in here, for the switcher.
+  List<AccountInfo> _accounts = const [];
+
+  /// Where another account is being signed in to.
+  SessionStore? _adding;
 
   /// Why the login screen is showing, when it isn't a fresh start.
   String? _notice;
@@ -131,8 +147,8 @@ class _AuthGateState extends State<AuthGate> {
   Future<void> _reauthenticate(MiscordClient client, String password) async {
     final session = await client.reauthenticate(password: password);
     await _store.saveJson(session);
-    await _sessionSub?.cancel();
-    _sessionSub = null;
+    await _opened.remove(_store.account)?.events.cancel();
+    _expiredAway.remove(_store.account);
     setState(() {
       _expired = null;
       _client = null;
@@ -150,15 +166,26 @@ class _AuthGateState extends State<AuthGate> {
     _restore();
   }
 
+  /// Opens the account last open, or another still signed in.
   Future<void> _restore() async {
     setState(() {
       _restoring = true;
       _restoreError = null;
     });
+    var id = await Accounts.active();
+    if (await SessionStore(id).savedSession() == null) {
+      final signedIn = await Accounts.all();
+      if (signedIn.isNotEmpty) id = signedIn.first;
+    }
+    _store = SessionStore(id);
     Object? error;
     try {
-      final client = await _store.restore();
-      if (client != null) _signedIn(client);
+      if (_expiredAway.remove(id) case final expired?) {
+        _expired = expired;
+      } else {
+        final client = _opened[id]?.client ?? await _store.restore();
+        if (client != null) _signedIn(client);
+      }
     } catch (e) {
       debugPrint('session restore failed: $e');
       if ('$e'.contains('encrypted data is missing')) {
@@ -193,7 +220,9 @@ class _AuthGateState extends State<AuthGate> {
 
   @override
   void dispose() {
-    _sessionSub?.cancel();
+    for (final opened in _opened.values) {
+      opened.events.cancel();
+    }
     _appearanceSync?.dispose();
     _dictionarySync?.dispose();
     super.dispose();
@@ -207,9 +236,10 @@ class _AuthGateState extends State<AuthGate> {
   void _signedIn(MiscordClient client) {
     _client = client;
     _notice = null;
+    final id = _store.account;
     final userId = client.userId() ?? '';
     // Settings saved before there could be more accounts are the first's.
-    final adopted = _store.account == Accounts.first ? adoptSettingsFromBefore(userId) : null;
+    final adopted = id == Accounts.first ? adoptSettingsFromBefore(userId) : null;
     _dictionarySync?.dispose();
     _dictionarySync = DictionarySync(
       ClientAccountSettings(client, DictionarySync.kind),
@@ -221,37 +251,156 @@ class _AuthGateState extends State<AuthGate> {
       final appearance? => AppearanceSync(appearance, ClientAccountSettings(client, AppearanceSync.kind)),
       null => null,
     };
-    _sessionSub?.cancel();
-    _sessionSub = client.watchSession().listen((event) {
+    if (_opened[id]?.client != client) _watch(id, client);
+    unawaited(Accounts.setActive(id));
+    unawaited(_remember(id, client));
+  }
+
+  /// Follows [client]'s session while it's signed in, open or not.
+  void _watch(String id, MiscordClient client) {
+    _opened.remove(id)?.events.cancel();
+    final store = SessionStore(id);
+    final events = client.watchSession().listen((event) {
+      final open = id == _store.account && _client == client;
       switch (event) {
         // Browser sign-ins use short-lived tokens; the old ones stop working.
         case SessionEvent_TokensRefreshed():
-          _store.save(client);
+          store.save(client);
         // The device is kept: signing back in carries on where it was.
         case SessionEvent_SignedOut(softLogout: true) when client.signedInWithPassword():
-          setState(() => _expired = client);
+          if (open) {
+            setState(() => _expired = client);
+          } else {
+            _expiredAway[id] = client;
+          }
         case SessionEvent_SignedOut():
-          _logout(
-            notice:
-                'You were signed out, perhaps from another device or the server\'s account page. '
-                'Sign in again to carry on.',
-          );
+          if (open) {
+            _logout(
+              notice:
+                  'You were signed out, perhaps from another device or the server\'s account page. '
+                  'Sign in again to carry on.',
+            );
+          } else {
+            _forget(id, client);
+          }
       }
     });
+    _opened[id] = (client: client, events: events);
+  }
+
+  /// Keeps [id]'s name and picture for the switcher, from its own server,
+  /// and lists the accounts again.
+  Future<void> _remember(String id, MiscordClient client) async {
+    final userId = client.userId() ?? '';
+    try {
+      final profile = await client.profile();
+      final picture = switch (profile.avatarUrl) {
+        final mxc? => await client.thumbnail(mxc: mxc, size: 96, animated: false),
+        null => null,
+      };
+      await Accounts.saveInfo(id, userId: userId, name: profile.displayName, picture: picture);
+    } catch (e) {
+      debugPrint('account info: $e');
+      if (await Accounts.info(id) == null) await Accounts.saveInfo(id, userId: userId);
+    }
+    await _listAccounts();
+  }
+
+  Future<void> _listAccounts() async {
+    final accounts = await Accounts.infos();
+    if (mounted) setState(() => _accounts = accounts);
+  }
+
+  /// Puts the open account away, keeping it syncing, before another opens.
+  void _putAway() {
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    _appearanceSync?.dispose();
+    _appearanceSync = null;
+    _dictionarySync?.dispose();
+    _dictionarySync = null;
+    // A share waiting for one of its rooms isn't for the next.
+    stagedShares.value = const {};
+    _client = null;
+    _expired = null;
+  }
+
+  Future<void> _switchTo(String id) async {
+    if (id == _store.account && _client != null) return;
+    // What the switcher shows of the one left, as it is now.
+    if (_client case final leaving?) unawaited(_remember(_store.account, leaving));
+    setState(_putAway);
+    await Accounts.setActive(id);
+    await _restore();
+  }
+
+  /// Signs in to another account, in the first's place if it's free.
+  Future<void> _addAccount() async {
+    final id = await SessionStore().savedSession() == null ? Accounts.first : await Accounts.add();
+    if (!mounted) return;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    setState(() => _adding = SessionStore(id));
+  }
+
+  Future<void> _cancelAdding() async {
+    final adding = _adding;
+    setState(() => _adding = null);
+    if (adding != null && adding.account != Accounts.first) await Accounts.remove(adding.account);
+  }
+
+  Future<void> _added(MiscordClient client) async {
+    final adding = _adding;
+    if (adding == null) return;
+    final already = _accounts.where((a) => a.userId == client.userId() && a.id != adding.account).firstOrNull;
+    if (already != null) {
+      // The same account twice would be two sessions of one, each the
+      // other's to verify; back to the one there is.
+      setState(() => _adding = null);
+      try {
+        await adding.clear();
+        await logout(client: client);
+      } catch (e) {
+        debugPrint('second sign-in: $e');
+      }
+      if (adding.account != Accounts.first) await Accounts.remove(adding.account);
+      await _switchTo(already.id);
+      _notice = null;
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)
+            ?.showSnackBar(SnackBar(content: Text('You\'re already signed in as ${client.userId()}')));
+      }
+      return;
+    }
+    setState(() {
+      _putAway();
+      _adding = null;
+      _store = adding;
+      _signedIn(client);
+    });
+  }
+
+  /// Forgets an account the server signed out while another was open.
+  Future<void> _forget(String id, MiscordClient client) async {
+    await _opened.remove(id)?.events.cancel();
+    _expiredAway.remove(id);
+    try {
+      await stopBackgroundDelivery(client);
+    } catch (e) {
+      debugPrint('stop background delivery: $e');
+    }
+    if (client.userId() case final me?) await PrefsPlaceStore.forget(me);
+    await Accounts.remove(id);
+    await _listAccounts();
   }
 
   Future<void> _logout({String? notice}) async {
     final client = _client;
     if (client == null) return;
-    _sessionSub?.cancel();
-    _sessionSub = null;
-    _appearanceSync?.dispose();
-    _appearanceSync = null;
-    _dictionarySync?.dispose();
-    _dictionarySync = null;
+    final id = _store.account;
+    await _opened.remove(id)?.events.cancel();
     setState(() {
-      _client = null;
+      _putAway();
       _notice = notice;
+      _restoring = true;
     });
     try {
       await stopBackgroundDelivery(client);
@@ -265,10 +414,32 @@ class _AuthGateState extends State<AuthGate> {
     } catch (e) {
       debugPrint('logout failed: $e');
     }
+    await Accounts.remove(id);
+    // Another still signed in opens; otherwise, signing in again.
+    if ((await Accounts.all()).isNotEmpty) {
+      await _restore();
+    } else {
+      _store = SessionStore();
+      await Accounts.setActive(Accounts.first);
+      if (mounted) {
+        setState(() {
+          _accounts = const [];
+          _restoring = false;
+        });
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_adding case final adding?) {
+      return LoginScreen(
+        key: ValueKey('add-${adding.account}'),
+        store: adding,
+        onLoggedIn: _added,
+        onCancel: _cancelAdding,
+      );
+    }
     if (_restoring) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
@@ -280,7 +451,10 @@ class _AuthGateState extends State<AuthGate> {
         userId: expired.userId() ?? '',
         onPassword: (password) => _reauthenticate(expired, password),
         onSignOut: () {
-          setState(() => _expired = null);
+          setState(() {
+            _expired = null;
+            _client = expired;
+          });
           _logout();
         },
       );
@@ -290,11 +464,14 @@ class _AuthGateState extends State<AuthGate> {
       return LoginScreen(store: _store, notice: _notice, onLoggedIn: (c) => setState(() => _signedIn(c)));
     }
     return HomeScreen(
+      // Nothing of one account's screen carries over to another's.
+      key: ValueKey('account-${_store.account}'),
       client: client,
       onSessionChanged: () => _store.save(client),
       onLogout: _logout,
       notifications: SystemNotifier.create,
       places: PrefsPlaceStore(client.userId() ?? ''),
+      accounts: AccountChoices(current: _store.account, accounts: _accounts, onSwitch: _switchTo, onAdd: _addAccount),
     );
   }
 }

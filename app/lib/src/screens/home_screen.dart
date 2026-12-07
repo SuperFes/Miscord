@@ -12,6 +12,7 @@ import '../followed_threads.dart';
 import '../server_folders.dart';
 import '../shortcuts.dart';
 import 'server_guide.dart';
+import '../widgets/account_switcher.dart';
 import '../widgets/server_counts.dart';
 import '../updates.dart';
 import '../whats_new.dart';
@@ -145,9 +146,14 @@ class HomeScreen extends StatefulWidget {
     this.initialRoom,
     this.notifications,
     this.places,
+    this.accounts,
   });
 
   final MiscordClient client;
+
+  /// The accounts signed in here, to switch between from the profile box
+  /// and Settings.
+  final AccountChoices? accounts;
 
   /// Tokens may have rotated; save the session again.
   final VoidCallback onSessionChanged;
@@ -1972,6 +1978,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                       verified: _security?.verified ?? true,
                                       onVerify: _verify,
                                       onLogout: widget.onLogout,
+                                      onSwitchAccount: switch (widget.accounts) {
+                                        final accounts? => () => showAccountSwitcher(context, accounts),
+                                        null => null,
+                                      },
                                       status: _card?.status,
                                       presence: _presence.status,
                                       onPresence: _presence.setStatus,
@@ -1991,6 +2001,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                             onEditProfile: _editProfile,
                                             onVerify: _verify,
                                             recovery: _security?.recovery,
+                                            accounts: widget.accounts,
                                           ),
                                         ),
                                       ),

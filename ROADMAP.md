@@ -1021,12 +1021,16 @@ Element Call's in the same rooms, encryption included.
         open, as it syncs; the rest is the device's (voice, downloads, link
         cards, quiet hours, open folders, whose IDs are the account's own).
         Kept before there could be more accounts, they go to the first
-  - [ ] Switching: swipe up on the profile box, or long-press its avatar
+  - [x] Switching: swipe up on the profile box, or long-press its avatar
         (desktop: its menu), for the accounts with their badges and Add
         account; and at the top of Settings, beside your profile there, so
         it's where you'd look. The home screen is built afresh for the one
         picked, so no state carries over, and a share waiting for a room is
-        dropped
+        dropped. The one left keeps syncing (its refreshed tokens saved) for
+        switching straight back. Each account's name and picture for the
+        switcher are kept from its own server, never fetched through
+        another's. Signing in to an account already here goes back to it;
+        signing out of one opens the next
   - [ ] Alerts: notifications from every account, each grouped and named by
         its account, a tap switching to it; the others' mentions (a count)
         and unreads (a dot) on your avatar in the profile box

@@ -30,6 +30,7 @@ class UserPanel extends StatelessWidget {
     this.serverFlair,
     this.flair,
     this.above,
+    this.onSwitchAccount,
   });
 
   final String userId;
@@ -61,6 +62,10 @@ class UserPanel extends StatelessWidget {
   /// Shown in the same card, over a divider: the voice panel while in a call.
   final Widget? above;
 
+  /// Brings up the accounts signed in here: swiping the panel up,
+  /// long-pressing the avatar and name, or from the menu.
+  final VoidCallback? onSwitchAccount;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -78,7 +83,7 @@ class UserPanel extends StatelessWidget {
 
     const shadows = [BoxShadow(color: Color(0x40000000), blurRadius: 16, offset: Offset(0, 4))];
     // 56 with the card's border, which the flair frame replaces.
-    final row = Container(
+    final profileRow = Container(
       height: serverFlair == null ? 54 : 56,
       padding: const EdgeInsets.only(left: 8, right: 4),
       child: Row(
@@ -89,6 +94,7 @@ class UserPanel extends StatelessWidget {
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTapUp: onShowProfile == null ? null : (d) => onShowProfile!(context, d.globalPosition),
+                onLongPress: onSwitchAccount,
                 child: Row(
                   children: [
                     HoverPlay(
@@ -179,6 +185,7 @@ class UserPanel extends StatelessWidget {
                   ),
                 ),
               if (onEditProfile case final onEdit?) item(Icons.badge_outlined, 'Edit profile', onEdit),
+              if (onSwitchAccount case final onSwitch?) item(Icons.switch_account_rounded, 'Switch accounts', onSwitch),
               if (onSettings case final onSettings?) item(Icons.tune_rounded, 'Settings', onSettings),
               item(Icons.alternate_email_rounded, 'Copy user ID', () => Clipboard.setData(ClipboardData(text: userId))),
               item(Icons.logout_rounded, 'Log out', onLogout, color: c.mention),
@@ -193,6 +200,10 @@ class UserPanel extends StatelessWidget {
       ),
     );
     final top = above;
+    final row = switch (onSwitchAccount) {
+      final onSwitch? => _SwipeUp(onSwipe: onSwitch, child: profileRow),
+      null => profileRow,
+    };
     final panel = Container(
       decoration: ShapeDecoration(
         color: c.panel,
@@ -225,6 +236,33 @@ class UserPanel extends StatelessWidget {
       child: panel,
     );
   }
+}
+
+/// Calls [onSwipe] once [child] is swiped up far or fast enough.
+class _SwipeUp extends StatefulWidget {
+  const _SwipeUp({required this.onSwipe, required this.child});
+
+  final VoidCallback onSwipe;
+  final Widget child;
+
+  @override
+  State<_SwipeUp> createState() => _SwipeUpState();
+}
+
+class _SwipeUpState extends State<_SwipeUp> {
+  static const _far = 24.0;
+  static const _fast = 300.0;
+  double _moved = 0;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onVerticalDragStart: (_) => _moved = 0,
+    onVerticalDragUpdate: (d) => _moved -= d.primaryDelta ?? 0,
+    onVerticalDragEnd: (d) {
+      if (_moved >= _far || (d.primaryVelocity ?? 0) < -_fast) widget.onSwipe();
+    },
+    child: widget.child,
+  );
 }
 
 String? _statusHint(PresenceStatus status) => switch (status) {

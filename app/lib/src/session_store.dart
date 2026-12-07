@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'dirs.dart';
@@ -35,6 +36,52 @@ abstract final class Accounts {
     return id != null && (await _others()).contains(id) ? id : first;
   }
 
+  /// What the switcher shows of [id] while it isn't open, kept from when
+  /// it last was: its own, never fetched through another account.
+  static Future<AccountInfo?> info(String id) async {
+    final store = SessionStore(id);
+    final raw = await _storage.read(key: store._infoKey);
+    if (raw == null) return null;
+    try {
+      final json = jsonDecode(raw) as Map<String, Object?>;
+      final picture = File(await store._picturePath());
+      return AccountInfo(
+        id: id,
+        userId: json['userId']! as String,
+        name: json['name'] as String?,
+        picture: await picture.exists() ? await picture.readAsBytes() : null,
+      );
+    } on Object {
+      return null;
+    }
+  }
+
+  /// Keeps what [info] gives for [id]; a null [picture] forgets the old one.
+  static Future<void> saveInfo(String id, {required String userId, String? name, Uint8List? picture}) async {
+    final store = SessionStore(id);
+    await _storage.write(key: store._infoKey, value: jsonEncode({'userId': userId, 'name': ?name}));
+    final file = File(await store._picturePath());
+    try {
+      if (picture != null) {
+        await file.parent.create(recursive: true);
+        await file.writeAsBytes(picture);
+      } else if (await file.exists()) {
+        await file.delete();
+      }
+    } on FileSystemException {
+      // Initials stand in.
+    }
+  }
+
+  /// [all] with what's known of each.
+  static Future<List<AccountInfo>> infos() async {
+    final ids = await all();
+    final infos = await Future.wait(ids.map(info));
+    return [
+      for (final (i, id) in ids.indexed) infos[i] ?? AccountInfo(id: id, userId: ''),
+    ];
+  }
+
   static Future<void> setActive(String id) =>
       id == first ? _storage.delete(key: _activeKey) : _storage.write(key: _activeKey, value: id);
 
@@ -56,7 +103,12 @@ abstract final class Accounts {
   static Future<void> remove(String id) async {
     final store = SessionStore(id);
     await store.clear();
-    if (id == first) return;
+    await _storage.delete(key: store._infoKey);
+    if (id == first) {
+      final picture = File(await store._picturePath());
+      if (await picture.exists()) await picture.delete();
+      return;
+    }
     await store.forgetLocalData();
     await _storage.delete(key: store._passphraseKey);
     final folder = Directory(await store.dataDir());
@@ -76,6 +128,20 @@ abstract final class Accounts {
   }
 }
 
+/// An account as the switcher shows it.
+@immutable
+class AccountInfo {
+  const AccountInfo({required this.id, required this.userId, this.name, this.picture});
+
+  /// Which of [Accounts].
+  final String id;
+  final String userId;
+  final String? name;
+
+  /// Its avatar, small.
+  final Uint8List? picture;
+}
+
 /// Keeps one account's Matrix session and its local store's passphrase in
 /// the platform keychain, and knows where its local store lives.
 class SessionStore {
@@ -87,6 +153,8 @@ class SessionStore {
   static const _storage = FlutterSecureStorage();
 
   String get _sessionKey => account == Accounts.first ? 'matrix_session' : 'matrix_session.$account';
+  String get _infoKey => account == Accounts.first ? 'account_info' : 'account_info.$account';
+  Future<String> _picturePath() async => '${await dataDir()}${Platform.pathSeparator}picture';
   String get _passphraseKey => account == Accounts.first ? 'store_passphrase' : 'store_passphrase.$account';
 
   /// Where the local store lives. Its caches go in a folder of the same

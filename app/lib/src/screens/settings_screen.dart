@@ -18,6 +18,7 @@ import '../emoji_style.dart';
 import '../incoming.dart';
 import '../timeline/uploads.dart' show PendingUpload;
 import '../themes.dart';
+import '../widgets/account_switcher.dart';
 import '../widgets/chat_preview.dart';
 import '../widgets/notify_menu.dart' show notifyLevelLabels;
 import '../widgets/avatar.dart' show parseHexColor;
@@ -68,7 +69,12 @@ class SettingsScreen extends StatelessWidget {
     this.onVerify,
     this.voice,
     this.recovery,
+    this.accounts,
   });
+
+  /// The accounts signed in here, first on the page so switching is where
+  /// you'd look.
+  final AccountChoices? accounts;
 
   /// Whether the account has secure backup; the entry sets it up or makes
   /// a new key. None while unknown.
@@ -99,6 +105,10 @@ class SettingsScreen extends StatelessWidget {
     return SettingsPage(
       title: 'Settings',
       children: [
+        if (accounts case final accounts?) ...[
+          _sectionHeading(context, 'Accounts', small: true),
+          AccountList(choices: accounts),
+        ],
         _sectionHeading(context, 'User settings', small: true),
         if (onEditProfile case final onEdit?)
           _LinkTile(
