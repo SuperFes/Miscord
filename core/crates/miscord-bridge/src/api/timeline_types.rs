@@ -117,6 +117,10 @@ pub enum EntryContent {
         duration_ms: Option<u64>,
         thumbnail_json: Option<String>,
         animated: bool,
+        /// A voice message, recorded to be heard.
+        voice: bool,
+        /// Loudness over time, each 0 to 1024.
+        waveform: Option<Vec<u16>>,
     },
     Sticker { body: String, source_json: Option<String>, width: Option<u32>, height: Option<u32> },
     /// A GIF or sticker from the GIF search, sent as its link.
@@ -354,6 +358,8 @@ impl From<core::EntryContent> for EntryContent {
                 duration_ms,
                 thumbnail_json,
                 animated,
+                voice,
+                waveform,
             } => Self::Media {
                 kind: kind.into(),
                 filename,
@@ -367,6 +373,8 @@ impl From<core::EntryContent> for EntryContent {
                 duration_ms,
                 thumbnail_json,
                 animated,
+                voice,
+                waveform,
             },
             C::Sticker { body, source_json, width, height } => Self::Sticker { body, source_json, width, height },
             C::Gif(gif) => Self::Gif(gif.into()),

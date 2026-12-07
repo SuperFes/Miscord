@@ -16,6 +16,7 @@ import '../rust/api/timeline_types.dart';
 import '../theme.dart';
 import 'now_playing.dart';
 import 'uploads.dart';
+import 'voice_record.dart' show Waveform;
 
 /// "0:07", "4:32", "1:02:09".
 String formatDuration(Duration d) {
@@ -743,10 +744,18 @@ class AudioAttachment extends StatefulWidget {
     this.size,
     this.link,
     this.onOpenLink,
+    this.voice = false,
+    this.waveform,
   });
 
   final String filename;
   final String? sourceJson;
+
+  /// A voice message: its waveform and time, no file card.
+  final bool voice;
+
+  /// Loudness over time, each 0 to 1, when the sender said.
+  final List<double>? waveform;
 
   /// A link straight to the song, played from its site instead of an
   /// attachment; [onOpenLink] opens it in the browser.
@@ -791,8 +800,75 @@ class _AudioAttachmentState extends State<AudioAttachment> with _Playback {
     }
   }
 
+  /// A voice message: play, its waveform (tap or drag to seek), and time.
+  Widget _voice(BuildContext context) {
+    final c = context.colors;
+    final player = this.player;
+    final state = player?.state;
+    final total = state != null && state.duration > Duration.zero ? state.duration : (widget.duration ?? Duration.zero);
+    final position = state?.position ?? Duration.zero;
+    final fraction = total > Duration.zero ? (position.inMilliseconds / total.inMilliseconds).clamp(0.0, 1.0) : 0.0;
+    final playing = state?.playing ?? false;
+    void seek(double x, double width) {
+      if (player == null || width <= 0) return;
+      final v = (x / width).clamp(0.0, 1.0);
+      setState(() => _dragging = v);
+      unawaited(player.seek(total * v).whenComplete(() => mounted ? setState(() => _dragging = null) : null));
+    }
+
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 360),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(6, 6, 12, 6),
+        decoration: ShapeDecoration(color: c.panel, shape: context.shapes.surface(24)),
+        child: Row(
+          children: [
+            SizedBox.square(
+              dimension: 36,
+              child: IconButton.filled(
+                padding: EdgeInsets.zero,
+                style: IconButton.styleFrom(backgroundColor: c.accent, foregroundColor: c.onAccent),
+                tooltip: playing ? 'Pause' : 'Play',
+                onPressed: widget.sourceJson == null || loading ? null : _toggle,
+                icon: loading
+                    ? const SizedBox.square(
+                        dimension: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                      )
+                    : Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 22),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, box) => GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapUp: (d) => seek(d.localPosition.dx, box.maxWidth),
+                  onHorizontalDragUpdate: (d) => seek(d.localPosition.dx, box.maxWidth),
+                  child: Waveform(
+                    levels: widget.waveform ?? const [],
+                    color: c.textFaint,
+                    played: c.accent,
+                    progress: _dragging ?? fraction,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Text(
+              formatDuration(playing || position > Duration.zero ? position : total),
+              style: TextStyle(color: c.textMuted, fontSize: 12, fontFeatures: const [FontFeature.tabularFigures()]),
+            ),
+            if (player != null) SpeedButton(player: player),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (widget.voice) return _voice(context);
     final c = context.colors;
     final player = this.player;
     return _Card(
@@ -938,6 +1014,8 @@ Widget mediaAttachment(EntryContent_Media media, {required bool sent}) {
       sourceJson: source,
       duration: duration,
       size: media.size?.toInt(),
+      voice: media.voice,
+      waveform: media.waveform?.map((w) => w / 1024).toList(),
     ),
     _ => FileAttachment(filename: media.filename, sourceJson: source, size: media.size?.toInt()),
   };

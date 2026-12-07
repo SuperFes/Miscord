@@ -107,6 +107,12 @@ pub enum EntryContent {
         thumbnail_json: Option<String>,
         /// A GIF or other animated image, to show whole: thumbnails don't move.
         animated: bool,
+        /// A voice message ([MSC3245]), recorded to be heard, not a song.
+        ///
+        /// [MSC3245]: https://github.com/matrix-org/matrix-spec-proposals/pull/3245
+        voice: bool,
+        /// Audio's loudness over time, each 0 to 1024, when the sender said.
+        waveform: Option<Vec<u16>>,
     },
     Sticker {
         body: String,
@@ -637,6 +643,8 @@ struct MediaParts<'a> {
     duration: Option<std::time::Duration>,
     thumbnail: Option<&'a MediaSource>,
     animated: bool,
+    voice: bool,
+    waveform: Option<Vec<u16>>,
 }
 
 /// What a message of `msgtype` shows.
@@ -672,6 +680,8 @@ fn message_content(msgtype: &MessageType, edited: bool, emoji_only: bool) -> Ent
                 duration: None,
                 thumbnail: i.info.as_ref().and_then(|i| i.thumbnail_source.as_ref()),
                 animated: i.info.as_ref().and_then(|i| i.is_animated) == Some(true),
+                voice: false,
+                waveform: None,
             },
         ),
         MessageType::Video(v) => media(
@@ -687,6 +697,8 @@ fn message_content(msgtype: &MessageType, edited: bool, emoji_only: bool) -> Ent
                 duration: v.info.as_ref().and_then(|i| i.duration),
                 thumbnail: v.info.as_ref().and_then(|i| i.thumbnail_source.as_ref()),
                 animated: false,
+                voice: false,
+                waveform: None,
             },
         ),
         MessageType::Audio(a) => media(
@@ -699,9 +711,13 @@ fn message_content(msgtype: &MessageType, edited: bool, emoji_only: bool) -> Ent
                 bytes: a.info.as_ref().and_then(|i| i.size),
                 dims: None,
                 mimetype: a.info.as_ref().and_then(|i| i.mimetype.as_deref()),
-                duration: a.info.as_ref().and_then(|i| i.duration),
+                duration: a.info.as_ref().and_then(|i| i.duration).or(a.audio.as_ref().map(|d| d.duration)),
                 thumbnail: None,
                 animated: false,
+                voice: a.voice.is_some(),
+                waveform: a.audio.as_ref().filter(|d| !d.waveform.is_empty()).map(|d| {
+                    d.waveform.iter().map(|w| u16::try_from(u64::from(w.get())).unwrap_or(1024)).collect()
+                }),
             },
         ),
         MessageType::File(f) => media(
@@ -717,6 +733,8 @@ fn message_content(msgtype: &MessageType, edited: bool, emoji_only: bool) -> Ent
                 duration: None,
                 thumbnail: f.info.as_ref().and_then(|i| i.thumbnail_source.as_ref()),
                 animated: false,
+                voice: false,
+                waveform: None,
             },
         ),
         other => EntryContent::Text {
@@ -754,6 +772,8 @@ fn media(kind: MediaKind, m: MediaParts<'_>) -> EntryContent {
             && (m.animated
                 || m.mimetype == Some("image/gif")
                 || m.filename.to_ascii_lowercase().ends_with(".gif")),
+        voice: m.voice,
+        waveform: m.waveform,
     }
 }
 
@@ -1380,6 +1400,30 @@ impl RoomTimeline {
         };
         self.timeline
             .send_attachment(AttachmentSource::Data { bytes: data, filename }, mime, config)
+            .use_send_queue()
+            .await
+            .map_err(|e| Error::Timeline(e.to_string()))
+            .inspect(|_| self.replied())
+    }
+
+    /// Sends a recorded voice message ([MSC3245]), replying to `reply_to`
+    /// where given, encrypted in encrypted rooms as any file.
+    ///
+    /// [MSC3245]: https://github.com/matrix-org/matrix-spec-proposals/pull/3245
+    pub async fn send_voice(&self, clip: crate::voice_messages::VoiceClip, reply_to: Option<&str>) -> Result<()> {
+        let config = AttachmentConfig {
+            info: Some(AttachmentInfo::Voice(BaseAudioInfo {
+                duration: Some(std::time::Duration::from_millis(clip.duration_ms)),
+                size: UInt::new(clip.data.len() as u64),
+                waveform: Some(clip.waveform),
+            })),
+            in_reply_to: reply_to.map(OwnedEventId::try_from).transpose()?,
+            ..Default::default()
+        };
+        let mime: mime::Mime = "audio/ogg".parse().map_err(|_| Error::Media("audio/ogg".into()))?;
+        let filename = "Voice message.ogg".to_owned();
+        self.timeline
+            .send_attachment(AttachmentSource::Data { bytes: clip.data, filename }, mime, config)
             .use_send_queue()
             .await
             .map_err(|e| Error::Timeline(e.to_string()))

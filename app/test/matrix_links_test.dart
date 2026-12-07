@@ -90,6 +90,7 @@ class _CaptionClient extends _LinkingClient {
               sourceJson: '"mxc://example.org/notes"',
               mimetype: 'application/pdf',
               animated: false,
+              voice: false,
             ),
             reactions: const [],
             sendState: const SendState.sent(),

@@ -406,6 +406,12 @@ impl RoomTimeline {
         self.send_upload(Upload::Bytes { data, filename }, caption, reply_to, options).await
     }
 
+    /// Send a recorded voice message, replying to `reply_to` where given.
+    pub async fn send_voice(&self, clip: crate::api::voice_messages::VoiceClip, reply_to: Option<String>) -> anyhow::Result<()> {
+        let inner = self.inner.clone();
+        Ok(on_runtime(async move { inner.send_voice(clip.into(), reply_to.as_deref()).await }).await?)
+    }
+
     async fn send_upload(
         &self,
         upload: Upload,

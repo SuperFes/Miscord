@@ -43,6 +43,7 @@ class _PictureClient extends FakeClient {
               width: 3000,
               height: 2000,
               animated: false,
+              voice: false,
             ),
             reactions: const [],
             sendState: const SendState.sent(),

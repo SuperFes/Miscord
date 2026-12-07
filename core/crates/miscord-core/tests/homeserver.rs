@@ -3021,6 +3021,62 @@ async fn knocks_are_let_in_or_turned_away() {
     assert!(session.join_requests(&server_id).await.unwrap().is_empty());
 }
 
+/// A voice message goes out as MSC3245's: Ogg Opus, marked as voice, with
+/// its length and waveform, and comes back as one.
+#[tokio::test(flavor = "multi_thread")]
+async fn voice_messages_go_out_as_msc3245s() {
+    use miscord_core::timeline::{EntryContent, TimelineEntry, TimelineKind};
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "talker").await;
+    let room = create_room(&owner, "voice notes", false, &[]).await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), false).await;
+    wait_for(&session, "the room", |list| list.orphans.iter().any(|r| r.room_id == room.as_str())).await;
+    let timeline = session.timeline(room.as_str(), TimelineKind::Standalone, None).await.unwrap();
+    let samples: Vec<i16> = (0..48_000 * 3).map(|i| (((i / 4800) % 2) as i16) * ((i % 50) as i16 * 400)).collect();
+    let clip = miscord_core::voice_messages::VoiceClip::of(&samples).unwrap();
+    timeline.send_voice(clip, None).await.unwrap();
+
+    let voice = |e: &[TimelineEntry]| {
+        e.iter().find_map(|e| match e {
+            TimelineEntry::Event(ev) => match &ev.content {
+                EntryContent::Media { voice: true, waveform, duration_ms, mimetype, .. } => {
+                    Some((waveform.clone(), *duration_ms, mimetype.clone()))
+                }
+                _ => None,
+            },
+            _ => None,
+        })
+    };
+    wait_for_entries(&timeline, "the voice message", |e| voice(e).is_some_and(|v| v.0.is_some())).await;
+    let (waveform, duration, mimetype) = voice(&timeline.subscribe().await.0).unwrap();
+    assert_eq!(duration, Some(3000));
+    assert_eq!(mimetype.as_deref(), Some("audio/ogg"));
+    assert_eq!(waveform.unwrap().len(), 100);
+
+    let raw = owner.get_room(&room).unwrap();
+    let event = tokio::time::timeout(WAIT, async {
+        loop {
+            owner.sync_once(Default::default()).await.unwrap();
+            let page = raw.messages(matrix_sdk::room::MessagesOptions::backward()).await.unwrap();
+            if let Some(json) = page
+                .chunk
+                .iter()
+                .filter_map(|e| e.raw().deserialize_as::<serde_json::Value>().ok())
+                .find(|j| j["type"] == "m.room.message")
+            {
+                return json;
+            }
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("the event");
+    let content = &event["content"];
+    assert_eq!(content["msgtype"], "m.audio");
+    assert!(content["org.matrix.msc3245.voice"].is_object(), "marked as voice: {content}");
+    assert_eq!(content["org.matrix.msc1767.audio"]["duration"], 3000);
+}
+
 /// Pictures go out with a thumbnail when big and a blurhash, a smaller copy
 /// when asked; videos with the size, length and poster frame the app found.
 #[tokio::test(flavor = "multi_thread")]

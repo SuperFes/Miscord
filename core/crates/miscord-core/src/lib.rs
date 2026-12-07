@@ -65,6 +65,7 @@ pub mod threads;
 pub mod timeline;
 pub mod verification;
 pub mod videos;
+pub mod voice_messages;
 
 pub use miscord_model as model;
 pub use session::{Error, Profile, Recovery, Security, Session, SessionEvent, SyncState};

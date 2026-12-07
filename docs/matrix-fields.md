@@ -195,6 +195,9 @@ Miscord device agrees.
   the homeserver's `delayed_events`, so every device sees the same list.
   A homeserver without them keeps nothing: the device holds them in
   `scheduled.json` in its data folder and sends them when due.
+- Voice messages: `m.audio` with `org.matrix.msc3245.voice` and
+  `org.matrix.msc1767.audio` (`duration` in milliseconds and a `waveform`
+  of 0 to 1024 values) ([MSC3245]), Ogg Opus, as Element sends them.
 - The note to self: an encrypted room named "Note to self" with only us
   in it, listed in `m.direct` under our own user ID, so other clients show
   it among DMs. Miscord finds it by that entry and makes it the first time.
@@ -240,6 +243,7 @@ Miscord device agrees.
 [MSC2545]: https://github.com/matrix-org/matrix-spec-proposals/pull/2545
 [MSC3401]: https://github.com/matrix-org/matrix-spec-proposals/pull/3401
 [MSC4140]: https://github.com/matrix-org/matrix-spec-proposals/pull/4140
+[MSC3245]: https://github.com/matrix-org/matrix-spec-proposals/pull/3245
 [MSC4075]: https://github.com/matrix-org/matrix-spec-proposals/pull/4075
 [MSC4310]: https://github.com/matrix-org/matrix-spec-proposals/pull/4310
 [MSC4095]: https://github.com/matrix-org/matrix-spec-proposals/pull/4095

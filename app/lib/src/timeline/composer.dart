@@ -14,6 +14,7 @@ import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
 import '../spelling.dart';
 import '../theme.dart';
+import '../voice.dart' show VoiceScope;
 import '../widgets/avatar.dart';
 import '../widgets/emoji_picker.dart';
 import '../widgets/gif_picker.dart';
@@ -28,6 +29,7 @@ import 'send_later.dart';
 import 'timeline_controller.dart';
 import 'typing.dart';
 import 'uploads.dart';
+import 'voice_record.dart';
 
 /// Message box. Enter sends and Shift+Enter adds a line on desktop; on
 /// touch devices Enter adds a line and the send button sends. Up arrow in an
@@ -192,6 +194,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
   @override
   void dispose() {
     if (identical(activeComposer.value, this)) activeComposer.value = null;
+    _voice?.cancel();
     _slowTimer?.cancel();
     _gateTimer?.cancel();
     _handoffTimer?.cancel();
@@ -330,6 +333,114 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
   bool get _canSend =>
       (_text.text.trim().isNotEmpty || _c.editing != null || _c.attachments.isNotEmpty) &&
       (_c.editing != null || _slowWait == 0);
+
+  /// A voice message being recorded, in the box's place.
+  VoiceRecording? _voice;
+
+  /// It goes on without the mic held: cancel and send show.
+  bool _voiceLocked = false;
+
+  /// How far a held mic has slid towards cancelling, 0 to 1.
+  double _voiceSlide = 0;
+
+  /// The mic shows in Send's place while there's nothing to send.
+  bool get _canRecord =>
+      _c.editing == null &&
+      _c.attachments.isEmpty &&
+      _text.text.trim().isEmpty &&
+      !_c.focused &&
+      _slowWait == 0 &&
+      VoiceRecorders.canRecord();
+
+  Future<void> _startVoice({required bool locked}) async {
+    if (_voice != null) return;
+    final voice = VoiceScope.read(context);
+    if (voice != null && !await voice.askMicrophone()) {
+      widget.onError('Miscord needs the microphone to record a voice message.');
+      return;
+    }
+    if (!mounted) return;
+    try {
+      final recording = VoiceRecorders.start(voice?.prefs.inputDevice);
+      unawaited(HapticFeedback.mediumImpact());
+      setState(() {
+        _voice = recording;
+        _voiceLocked = locked;
+        _voiceSlide = 0;
+      });
+    } catch (e) {
+      widget.onError('Couldn\'t record: $e');
+    }
+  }
+
+  void _cancelVoice() {
+    _voice?.cancel();
+    setState(() => _voice = null);
+  }
+
+  Future<void> _sendVoice() async {
+    final recording = _voice;
+    if (recording == null) return;
+    setState(() => _voice = null);
+    try {
+      await _c.sendVoice(await recording.finish());
+    } catch (e) {
+      widget.onError('Couldn\'t send the voice message: $e');
+    }
+  }
+
+  /// A held mic slid left far enough cancels; up, it locks.
+  void _slideVoice(Offset moved) {
+    if (_voice == null || _voiceLocked) return;
+    if (moved.dx < -120) {
+      _cancelVoice();
+    } else if (moved.dy < -70) {
+      setState(() => _voiceLocked = true);
+    } else {
+      setState(() => _voiceSlide = (-moved.dx / 120).clamp(0.0, 1.0));
+    }
+  }
+
+  /// Send, or the mic while there's nothing to send: tap to record, or
+  /// hold to record and let go to send.
+  Widget _phoneSendButton(EventEntry? editing) {
+    final c = context.colors;
+    final recording = _voice;
+    if (recording != null || (!_canSend && _canRecord)) {
+      return GestureDetector(
+        onLongPressStart: (_) => _startVoice(locked: false),
+        onLongPressMoveUpdate: (d) => _slideVoice(d.offsetFromOrigin),
+        onLongPressEnd: (_) {
+          if (_voice != null && !_voiceLocked) _sendVoice();
+        },
+        child: recording != null && !_voiceLocked
+            ? Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(color: c.mention, shape: BoxShape.circle),
+                child: const Icon(Icons.mic_rounded, color: Colors.white),
+              )
+            : _RoundButton(
+                tooltip: recording != null ? 'Send voice message' : 'Record a voice message',
+                icon: recording != null ? Icons.send_rounded : Icons.mic_rounded,
+                filled: recording != null,
+                onPressed: recording != null ? _sendVoice : () => _startVoice(locked: true),
+                held: true,
+              ),
+      );
+    }
+    return GestureDetector(
+      onLongPressStart: (d) => _sendMenu(d.globalPosition),
+      onSecondaryTapUp: (d) => _sendMenu(d.globalPosition),
+      child: _RoundButton(
+        tooltip: editing != null ? 'Save' : 'Send',
+        icon: editing != null ? Icons.check_rounded : Icons.send_rounded,
+        filled: _canSend,
+        onPressed: _send,
+        held: true,
+      ),
+    );
+  }
 
   /// When we last sent a message here, for slow mode.
   DateTime? _sentAt;
@@ -912,6 +1023,40 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
 
   Widget _phoneBox(MiscordColors c, Widget? banner, EventEntry? editing) {
     final open = _panel != null && !_handoff;
+    final send = Padding(
+      // Kept through recording, so a held mic's press carries on.
+      key: const ValueKey('send'),
+      padding: const EdgeInsets.only(left: 8),
+      child: _phoneSendButton(editing),
+    );
+    if (_voice case final recording?) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: Container(
+                decoration: ShapeDecoration(
+                  color: c.panel,
+                  shape: context.shapes.surface(22).copyWith(side: BorderSide(color: c.border)),
+                ),
+                child: VoiceRecordBar(
+                  recording: recording,
+                  locked: _voiceLocked,
+                  slide: _voiceSlide,
+                  onCancel: _cancelVoice,
+                  onSend: _sendVoice,
+                  // On a phone, Send sits beside it.
+                  showSend: false,
+                ),
+              ),
+            ),
+            send,
+          ],
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10),
       child: Row(
@@ -1019,19 +1164,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.only(left: 8),
-            child: GestureDetector(
-              onLongPressStart: (d) => _sendMenu(d.globalPosition),
-              onSecondaryTapUp: (d) => _sendMenu(d.globalPosition),
-              child: _RoundButton(
-                tooltip: editing != null ? 'Save' : 'Send',
-                icon: editing != null ? Icons.check_rounded : Icons.send_rounded,
-                filled: _canSend,
-                onPressed: _send,
-              ),
-            ),
-          ),
+          send,
         ],
       ),
     );
@@ -1041,6 +1174,27 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
     // Buttons sit in a slot as high as one line of the box, level with its
     // last line.
     Widget slot(Widget button) => SizedBox(height: 48, child: Center(child: button));
+    if (_voice case final recording?) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Container(
+          decoration: ShapeDecoration(
+            color: c.panel,
+            shape: context.shapes.surface(12).copyWith(side: BorderSide(color: c.border)),
+          ),
+          child: CallbackShortcuts(
+            bindings: {
+              const SingleActivator(LogicalKeyboardKey.escape): _cancelVoice,
+              const SingleActivator(LogicalKeyboardKey.enter): _sendVoice,
+            },
+            child: Focus(
+              autofocus: true,
+              child: VoiceRecordBar(recording: recording, locked: true, onCancel: _cancelVoice, onSend: _sendVoice),
+            ),
+          ),
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Container(
@@ -1131,6 +1285,17 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver impleme
                           onPressed: _send,
                           icon: Icon(editing != null ? Icons.check_rounded : Icons.send_rounded, color: c.accent),
                         ),
+                      ),
+                    ),
+                  )
+                else if (_canRecord && editing == null)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: slot(
+                      IconButton(
+                        tooltip: 'Record a voice message',
+                        onPressed: () => _startVoice(locked: true),
+                        icon: Icon(Icons.mic_none_rounded, color: c.textMuted),
                       ),
                     ),
                   )
@@ -1385,9 +1550,19 @@ enum _Tab { emoji, gifs, stickers }
 
 /// A round button beside a phone's message box.
 class _RoundButton extends StatelessWidget {
-  const _RoundButton({required this.tooltip, required this.icon, required this.onPressed, this.filled = false});
+  const _RoundButton({
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+    this.filled = false,
+    this.held = false,
+  });
 
   final String tooltip;
+
+  /// Held for more, as Send and the mic are: a tooltip would take the long
+  /// press on a phone, so the label is only for screen readers.
+  final bool held;
   final IconData icon;
   final VoidCallback onPressed;
 
@@ -1397,8 +1572,8 @@ class _RoundButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return IconButton(
-      tooltip: tooltip,
+    final button = IconButton(
+      tooltip: held ? null : tooltip,
       onPressed: onPressed,
       // As high as a line of the box, its border included.
       constraints: const BoxConstraints.tightFor(width: 46, height: 46),
@@ -1410,6 +1585,7 @@ class _RoundButton extends StatelessWidget {
       ),
       icon: Icon(icon, size: 22, color: filled ? c.onAccent : c.textMuted),
     );
+    return held ? Semantics(label: tooltip, child: button) : button;
   }
 }
 

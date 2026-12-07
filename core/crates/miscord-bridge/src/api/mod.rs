@@ -10,3 +10,4 @@ pub mod timeline;
 pub mod timeline_types;
 pub mod types;
 pub mod verification;
+pub mod voice_messages;

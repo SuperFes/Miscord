@@ -12,6 +12,7 @@ import '../rust/api/types.dart' show ServerRole;
 import 'autocomplete.dart' show roleLink;
 import 'emotes.dart';
 import 'uploads.dart';
+import '../rust/api/voice_messages.dart' show VoiceClip;
 
 /// Applies a batch of timeline diffs to [entries] in place.
 ///
@@ -460,6 +461,27 @@ class TimelineController extends ChangeNotifier {
       attach(failed);
       throw UploadFailed(errors.join('\n'), captionLost: caption != null);
     }
+  }
+
+  /// Sends a recorded voice message, as a reply where one was started.
+  Future<void> sendVoice(VoiceClip clip) async {
+    final replyingTo = this.replyingTo;
+    this.replyingTo = null;
+    notifyListeners();
+    final replyId = switch (replyingTo?.id) {
+      ItemId_Event(:final field0) => field0,
+      _ => null,
+    };
+    try {
+      await timeline.sendVoice(clip: clip, replyTo: replyId);
+    } catch (_) {
+      if (!_disposed) {
+        this.replyingTo = replyingTo;
+        notifyListeners();
+      }
+      rethrow;
+    }
+    onSent?.call();
   }
 
   @override

@@ -252,10 +252,10 @@ void main() {
       await phone(tester);
       expect(find.byTooltip('Upload a file'), findsOneWidget);
       expect(find.byTooltip('Emoji'), findsOneWidget);
-      expect(find.byTooltip('Send'), findsOneWidget);
+      expect(find.byIcon(Icons.send_rounded), findsOneWidget);
       expect(boxHeight(tester), 44);
       expect(tester.getCenter(find.byTooltip('Emoji')).dy, tester.getCenter(find.byType(TextField)).dy);
-      expect(tester.getCenter(find.byTooltip('Send')).dy, tester.getCenter(find.byType(TextField)).dy);
+      expect(tester.getCenter(find.byIcon(Icons.send_rounded)).dy, tester.getCenter(find.byType(TextField)).dy);
 
       await tester.enterText(find.byType(TextField), 'a message');
       await tester.pump();

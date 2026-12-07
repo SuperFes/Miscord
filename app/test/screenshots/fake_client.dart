@@ -15,6 +15,7 @@ import 'package:miscord/src/rust/api/timeline.dart';
 import 'package:miscord/src/rust/api/timeline_types.dart';
 import 'package:miscord/src/rust/api/verification.dart';
 import 'package:miscord/src/rust/api/types.dart';
+import 'package:miscord/src/rust/api/voice_messages.dart';
 
 const me = '@sam:example.org';
 
@@ -774,6 +775,7 @@ List<TimelineEntry> sampleTimeline() => [
       height: 450,
       mimetype: 'image/png',
       animated: false,
+      voice: false,
     ),
     avatar: 3,
     reactions: [_r('😍', 3), _r('👀', 1)],
@@ -794,6 +796,7 @@ List<TimelineEntry> sampleTimeline() => [
       mimetype: 'video/mp4',
       durationMs: BigInt.from(84000),
       animated: false,
+      voice: false,
     ),
     avatar: 4,
   ),
@@ -809,6 +812,7 @@ List<TimelineEntry> sampleTimeline() => [
       sourceJson: '"mxc://example.org/notes"',
       mimetype: 'application/pdf',
       animated: false,
+      voice: false,
     ),
     avatar: 2,
     readBy: ['@uma:example.org'],
@@ -847,6 +851,7 @@ List<TimelineEntry> sampleTimeline() => [
       mimetype: 'audio/ogg',
       durationMs: BigInt.from(127000),
       animated: false,
+      voice: false,
     ),
     avatar: 0,
     readBy: ['@lena:example.org', '@jonas:example.org', '@kai:example.org', '@theo:example.org'],
@@ -876,6 +881,7 @@ List<TimelineEntry> sampleTimeline() => [
       sourceJson: '"mxc://send-queue.localhost/upload"',
       mimetype: 'video/mp4',
       animated: false,
+      voice: false,
     ),
     avatar: 5,
     sendState: SendState.sending(sent: BigInt.from(18400000), total: BigInt.from(48200000)),
@@ -961,6 +967,12 @@ class FakeTimeline implements RoomTimeline {
 
   @override
   Future<void> send({required Draft draft, String? replyTo}) async => drafts.add(draft);
+
+  /// Voice messages sent, with what they replied to.
+  final voices = <(VoiceClip, String?)>[];
+
+  @override
+  Future<void> sendVoice({required VoiceClip clip, String? replyTo}) async => voices.add((clip, replyTo));
 
   @override
   Stream<List<String>> watchTyping() => Stream.value(typing);

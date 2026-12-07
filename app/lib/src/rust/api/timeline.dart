@@ -9,6 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import 'timeline_types.dart';
 import 'types.dart';
+import 'voice_messages.dart';
 
 // These functions are ignored because they are not marked as `pub`: `send_upload`
 
@@ -74,6 +75,9 @@ abstract class RoomTimeline implements RustOpaqueInterface {
 
   /// Reacts with `key` as a super reaction, shown off with a burst.
   Future<void> sendSuperReaction({required ItemId item, required String key});
+
+  /// Send a recorded voice message, replying to `reply_to` where given.
+  Future<void> sendVoice({required VoiceClip clip, String? replyTo});
 
   /// Whether we're typing. Cheap to call often; repeats aren't sent.
   Future<void> setTyping({required bool typing});

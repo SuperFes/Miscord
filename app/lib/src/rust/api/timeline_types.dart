@@ -85,6 +85,12 @@ sealed class EntryContent with _$EntryContent {
     BigInt? durationMs,
     String? thumbnailJson,
     required bool animated,
+
+    /// A voice message, recorded to be heard.
+    required bool voice,
+
+    /// Loudness over time, each 0 to 1024.
+    Uint16List? waveform,
   }) = EntryContent_Media;
   const factory EntryContent.sticker({
     required String body,

@@ -230,8 +230,9 @@ What's missing before Miscord can replace another client for everyday chat.
         Signal (needs a photo library plugin and its permission)
   - [x] Long-press Send: send without pinging, send later (MSC4140 delayed
         events)
-  - [ ] Voice messages (MSC3245): a mic in Send's place while the box is
-        empty, hold to record, slide to cancel or lock
+  - [x] Voice messages (MSC3245): a mic in Send's place while the box is
+        empty, hold to record, slide to cancel or lock (Linux, Android and
+        Windows; macOS when calls have sound there)
   - [ ] Suggestions (`@`, `#`, `:`) while writing full screen
 - [x] **Spelling and grammar** in the message box: on desktop, misspellings
       underlined from the Hunspell dictionaries installed (language picked in
