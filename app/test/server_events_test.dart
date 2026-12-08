@@ -135,4 +135,31 @@ void main() {
     await _settle(tester);
     expect(client.eventAnswers, [('game-night', Going.interested)]);
   });
+
+  test('an event as an iCalendar file: UTC times, its text escaped, long lines folded', () {
+    final event = ServerEvent(
+      id: 'game-night',
+      serverId: '!haven:example.org',
+      title: 'Game night; co-op, chaos',
+      description: 'Bring a headset.\nAnd snacks.',
+      startMs: BigInt.from(DateTime.utc(2026, 12, 13, 3).millisecondsSinceEpoch),
+      endMs: BigInt.from(DateTime.utc(2026, 12, 13, 6).millisecondsSinceEpoch),
+      cancelled: true,
+      creator: '@mira:example.org',
+    );
+    final ics = eventIcs(event, place: '🔊 Hacking Hangout', serverName: 'Nerd Haven', now: DateTime.utc(2026, 12, 7));
+    final lines = ics.split('\r\n');
+    expect(lines.first, 'BEGIN:VCALENDAR');
+    expect(lines, contains('DTSTART:20261213T030000Z'));
+    expect(lines, contains('DTEND:20261213T060000Z'));
+    expect(lines, contains(r'SUMMARY:Game night\; co-op\, chaos'));
+    expect(lines, contains('STATUS:CANCELLED'));
+    expect(lines, contains('UID:game-night@haven.example.org'));
+    expect(ics, contains('LOCATION:🔊 Hacking Hangout'));
+    expect(
+      ics.replaceAll('\r\n ', ''),
+      contains('DESCRIPTION:Bring a headset.\\nAnd snacks.\\n\\nIn Nerd Haven on Miscord'),
+    );
+    expect(lines.every((l) => l.length <= 75), isTrue, reason: 'folded');
+  });
 }

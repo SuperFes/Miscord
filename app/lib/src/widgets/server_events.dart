@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -8,6 +9,9 @@ import '../rust/api/client.dart';
 import '../rust/api/server_events.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
+
+import 'package:open_filex/open_filex.dart';
+
 import '../timeline/room_view.dart' show RoomHeader;
 import '../timeline/send_later.dart' show formatSendAt;
 import 'avatar.dart';
@@ -408,6 +412,78 @@ class _Message extends StatelessWidget {
   }
 }
 
+/// [e] as an iCalendar file, for any calendar app: its times in UTC.
+String eventIcs(ServerEvent e, {String? place, String? serverName, DateTime? now}) {
+  String utc(int ms) {
+    final t = DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${t.year}${two(t.month)}${two(t.day)}T${two(t.hour)}${two(t.minute)}${two(t.second)}Z';
+  }
+
+  String text(String s) =>
+      s.replaceAll('\\', '\\\\').replaceAll(';', '\\;').replaceAll(',', '\\,').replaceAll('\n', '\\n');
+  // Lines longer than 75 octets go on in the next, after a space.
+  String fold(String line) {
+    final out = StringBuffer();
+    var count = 0;
+    for (final ch in line.runes.map(String.fromCharCode)) {
+      final size = ch.codeUnits.length > 1 || ch.codeUnitAt(0) > 0x7f ? 4 : 1;
+      if (count + size > 74) {
+        out.write('\r\n ');
+        count = 1;
+      }
+      out.write(ch);
+      count += size;
+    }
+    return out.toString();
+  }
+
+  final start = e.startMs.toInt();
+  final lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Miscord//Events//EN',
+    'BEGIN:VEVENT',
+    'UID:${e.id}@${e.serverId.replaceAll(':', '.').replaceAll(RegExp('[^A-Za-z0-9.-]'), '')}',
+    'DTSTAMP:${utc((now ?? clock()).millisecondsSinceEpoch)}',
+    'DTSTART:${utc(start)}',
+    'DTEND:${utc(e.endMs?.toInt() ?? start + 3600000)}',
+    'SUMMARY:${text(e.title)}',
+    if ([e.description, if (serverName != null) 'In $serverName on Miscord'].nonNulls.join('\n\n') case final d
+        when d.isNotEmpty)
+      'DESCRIPTION:${text(d)}',
+    if (place != null) 'LOCATION:${text(place)}',
+    if (e.cancelled) 'STATUS:CANCELLED',
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ];
+  return '${lines.map(fold).join('\r\n')}\r\n';
+}
+
+/// Where [e] is, said for a calendar: its channel's name with the speaker.
+String? placeLabel(ServerEvent e, String? channelName) => switch (e.place) {
+  EventPlace_Channel() => channelName == null ? 'Voice channel' : '🔊 $channelName',
+  EventPlace_Somewhere(:final field0) => field0,
+  EventPlace_Link(:final field0) => field0,
+  null => null,
+};
+
+/// Hands [e] to the system's calendar app, as an `.ics` file it opens.
+Future<void> addToCalendar(BuildContext context, ServerEvent e, {String? place, String? serverName}) async {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  try {
+    final name = e.title.replaceAll(RegExp(r'[^\w\- ]+'), '').trim();
+    final file = File('${Directory.systemTemp.path}${Platform.pathSeparator}${name.isEmpty ? 'event' : name}.ics');
+    await file.writeAsString(eventIcs(e, place: place, serverName: serverName));
+    final result = await OpenFilex.open(file.path, type: 'text/calendar');
+    if (result.type != ResultType.done) {
+      messenger?.showSnackBar(const SnackBar(content: Text('No calendar app here takes events.')));
+    }
+  } catch (err) {
+    messenger?.showSnackBar(SnackBar(content: Text('Couldn\'t add it to your calendar: ${errorText(err)}')));
+  }
+}
+
 /// One event: when, what, where, who's coming, and your answer.
 class EventCard extends StatelessWidget {
   const EventCard({
@@ -421,7 +497,11 @@ class EventCard extends StatelessWidget {
     this.onCancel,
     this.compact = false,
     this.serverName,
+    this.onCalendar,
   });
+
+  /// Adds it to the device's calendar.
+  final VoidCallback? onCalendar;
 
   final ServerEvent event;
 
@@ -507,12 +587,18 @@ class EventCard extends StatelessWidget {
           Row(
             children: [
               Expanded(child: when),
-              if (onEdit != null || onCancel != null)
+              if (onEdit != null || onCancel != null || onCalendar != null)
                 PopupMenuButton<String>(
                   tooltip: 'More',
                   icon: Icon(Icons.more_horiz_rounded, color: c.textMuted, size: 20),
-                  onSelected: (choice) => choice == 'edit' ? onEdit?.call() : onCancel?.call(),
+                  onSelected: (choice) => switch (choice) {
+                    'edit' => onEdit?.call(),
+                    'cancel' => onCancel?.call(),
+                    _ => onCalendar?.call(),
+                  },
                   itemBuilder: (_) => [
+                    if (onCalendar != null && !e.cancelled)
+                      const PopupMenuItem(value: 'calendar', child: Text('Add to calendar')),
                     if (onEdit != null && !e.cancelled) const PopupMenuItem(value: 'edit', child: Text('Edit event')),
                     if (onCancel != null && !e.cancelled)
                       PopupMenuItem(
@@ -1125,6 +1211,11 @@ class _EventAnnouncementCardState extends State<EventAnnouncementCard> {
         compact: true,
         channelName: channel == null ? null : widget.channelName?.call(channel),
         onGoing: _answer,
+        onCalendar: () => addToCalendar(
+          context,
+          event,
+          place: placeLabel(event, channel == null ? null : widget.channelName?.call(channel)),
+        ),
         onJoin: channel == null || widget.onJoin == null ? null : () => widget.onJoin!(channel),
       ),
     );
@@ -1418,6 +1509,7 @@ class _UpcomingEventsViewState extends State<UpcomingEventsView> {
           child: EventCard(
             event: e,
             serverName: names[e.serverId],
+            onCalendar: () => addToCalendar(context, e, place: placeLabel(e, null), serverName: names[e.serverId]),
             answers: _answers['${e.serverId} ${e.id}'],
             channelName: switch (e.place) {
               EventPlace_Channel(:final field0) => [
