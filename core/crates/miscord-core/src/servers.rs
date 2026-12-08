@@ -168,7 +168,12 @@ fn own_server(client: &Client) -> Result<OwnedServerName> {
 /// Rooms in a space, and the space itself, only take messages and changes
 /// from admins: members chat in channels.
 fn admin_only_events<T>() -> Result<Raw<T>> {
-    Ok(Raw::new(&json!({ "events_default": 100 }))?.cast_unchecked())
+    // Members answer the server's events there, though.
+    Ok(Raw::new(&json!({
+        "events_default": 100,
+        "events": { crate::model::roles::SERVER_EVENT_PATCH_TYPE: 0 },
+    }))?
+    .cast_unchecked())
 }
 
 /// Creates a server laid out as `template`: its welcome channel set, and

@@ -52,6 +52,7 @@ pub mod roles;
 pub mod scheduled;
 pub mod profiles;
 pub mod search;
+pub mod server_events;
 pub mod servers;
 pub mod media;
 pub mod members;

@@ -2281,6 +2281,66 @@ impl Session {
         Ok(())
     }
 
+    /// A server's events, soonest first, and whether we may make and change
+    /// them; with `all`, past and cancelled ones too.
+    pub async fn server_events(&self, server_id: &str, all: bool) -> Result<(Vec<crate::server_events::ServerEvent>, bool)> {
+        let server = self.joined_room(server_id)?;
+        let events = crate::server_events::list(&server, all).await?;
+        Ok((events, crate::server_events::can_manage(&server).await))
+    }
+
+    /// Makes an event in a server (no `id`) or changes one; a new one is
+    /// announced in `announce_in`, a channel of the server, when given.
+    pub async fn save_server_event(
+        &self,
+        server_id: &str,
+        id: Option<&str>,
+        draft: &crate::server_events::EventDraft,
+        announce_in: Option<&str>,
+    ) -> Result<String> {
+        let server = self.joined_room(server_id)?;
+        let channel = announce_in.map(|room| self.joined_room(room)).transpose()?;
+        let voice_name = match &draft.place {
+            Some(crate::server_events::Place::Channel(room)) => match self.joined_room(room) {
+                Ok(r) => r.cached_display_name().map(|n| n.to_string()).or_else(|| r.name()),
+                Err(_) => None,
+            },
+            _ => None,
+        };
+        crate::server_events::save(&server, id, draft, channel.as_ref(), voice_name.as_deref()).await
+    }
+
+    /// Cancels one of a server's events.
+    pub async fn cancel_server_event(&self, server_id: &str, id: &str) -> Result<()> {
+        crate::server_events::cancel(&self.joined_room(server_id)?, id).await
+    }
+
+    /// Who's going to one of a server's events, and who's interested.
+    pub async fn server_event_rsvps(
+        &self,
+        server_id: &str,
+        id: &str,
+    ) -> Result<std::collections::BTreeMap<String, crate::server_events::Going>> {
+        let server = self.joined_room(server_id)?;
+        let event = crate::server_events::list(&server, true)
+            .await?
+            .into_iter()
+            .find(|e| e.id == id)
+            .ok_or_else(|| Error::Invalid("that event is gone".into()))?;
+        crate::server_events::rsvps(&server, &event).await
+    }
+
+    /// Says we're going to one of a server's events, interested, or neither.
+    pub async fn rsvp_server_event(&self, server_id: &str, id: &str, going: Option<crate::server_events::Going>) -> Result<()> {
+        let server = self.joined_room(server_id)?;
+        let event = crate::server_events::list(&server, true)
+            .await?
+            .into_iter()
+            .find(|e| e.id == id)
+            .ok_or_else(|| Error::Invalid("that event is gone".into()))?;
+        crate::server_events::rsvp(&server, &event, going).await
+    }
+
     /// A server's roles, fresh from the homeserver, and whether we may
     /// change them.
     pub async fn server_roles(&self, server_id: &str) -> Result<(crate::model::roles::RolesConfig, bool)> {

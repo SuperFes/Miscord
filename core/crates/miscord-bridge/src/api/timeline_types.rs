@@ -126,6 +126,9 @@ pub enum EntryContent {
     /// A GIF or sticker from the GIF search, sent as its link.
     Gif(ExternalGif),
     Poll(Poll),
+    /// A message announcing one of a server's events: shown as its card,
+    /// `body` being what other apps show.
+    EventAnnouncement { server_id: String, event: String, body: String },
     Redacted,
     UnableToDecrypt { reason: Undecryptable },
     Notice { text: String, room: Option<String> },
@@ -378,6 +381,7 @@ impl From<core::EntryContent> for EntryContent {
             },
             C::Sticker { body, source_json, width, height } => Self::Sticker { body, source_json, width, height },
             C::Gif(gif) => Self::Gif(gif.into()),
+            C::EventAnnouncement { server_id, event, body } => Self::EventAnnouncement { server_id, event, body },
             C::Poll(p) => Self::Poll(Poll {
                 question: p.question,
                 answers: p

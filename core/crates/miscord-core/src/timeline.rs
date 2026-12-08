@@ -124,6 +124,9 @@ pub enum EntryContent {
     /// [`crate::gifs`].
     Gif(crate::gifs::ExternalGif),
     Poll(crate::polls::Poll),
+    /// A message announcing one of a server's events, drawn as its card;
+    /// `body` is the text other apps show.
+    EventAnnouncement { server_id: String, event: String, body: String },
     Redacted,
     UnableToDecrypt { reason: Undecryptable },
     /// Membership, profile and other state changes, as one line of text
@@ -502,6 +505,22 @@ fn anonymous_poll(event: &EventTimelineItem) -> Option<crate::polls::Poll> {
     crate::polls::anonymous_of(&json["content"])
 }
 
+/// The server event a message announces, unless it's been edited into
+/// something else.
+fn event_announcement(event: &EventTimelineItem) -> Option<EntryContent> {
+    if event.latest_edit_json().is_some() {
+        return None;
+    }
+    let raw = event.original_json()?;
+    if !raw.json().get().contains(crate::server_events::ANNOUNCEMENT) {
+        return None;
+    }
+    let json: serde_json::Value = raw.deserialize_as().ok()?;
+    let (server_id, id) = crate::server_events::announced(&json["content"])?;
+    let body = json["content"]["body"].as_str().unwrap_or_default().to_owned();
+    Some(EntryContent::EventAnnouncement { server_id, event: id, body })
+}
+
 /// The GIF a message is, unless it's been edited into something else.
 fn gif(event: &EventTimelineItem) -> Option<crate::gifs::ExternalGif> {
     if event.latest_edit_json().is_some() {
@@ -533,9 +552,10 @@ fn event_entry(event: &EventTimelineItem, me: &UserId) -> EventEntry {
         highlighted: event.is_highlighted(),
         content: match msg_like.map(|m| &m.kind) {
             Some(MsgLikeKind::Poll(p)) => EntryContent::Poll(crate::polls::of(p, me, poll_content(event).as_ref())),
-            _ => match anonymous_poll(event) {
-                Some(poll) => EntryContent::Poll(poll),
-                None => gif(event)
+            _ => match (anonymous_poll(event), event_announcement(event)) {
+                (Some(poll), _) => EntryContent::Poll(poll),
+                (None, Some(announcement)) => announcement,
+                (None, None) => gif(event)
                     .map_or_else(|| content(event.content(), event.contains_only_emojis(), &who), EntryContent::Gif),
             },
         },
@@ -624,6 +644,7 @@ pub(crate) fn summary(content: &TimelineItemContent, who: &str) -> String {
         EntryContent::Sticker { body, .. } => body,
         EntryContent::Gif(gif) => gif.summary(),
         EntryContent::Poll(poll) => poll.question,
+        EntryContent::EventAnnouncement { body, .. } => body.lines().next().unwrap_or_default().to_owned(),
         EntryContent::Redacted => "Message deleted".into(),
         EntryContent::UnableToDecrypt { .. } => "Unable to decrypt".into(),
         EntryContent::Notice { text, .. } => text,

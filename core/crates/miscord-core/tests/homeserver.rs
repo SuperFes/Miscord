@@ -2262,6 +2262,93 @@ async fn inviting_to_a_channel_brings_people_into_its_server_too() {
     assert!(link.contains(&format!("com.miscord.channel={}", chess.replace('!', "%21").replace(':', "%3A"))));
 }
 
+/// A server's events: made with an announcement other apps read as text,
+/// answered by members, made by members whose role may manage events and
+/// nobody else, and cancelled.
+#[tokio::test(flavor = "multi_thread")]
+async fn server_events_are_made_answered_and_cancelled() {
+    use miscord_core::model::roles::Permissions;
+    use miscord_core::server_events::{EventDraft, Going, Place};
+    use miscord_core::servers::{Access, ChannelKind};
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "host").await;
+    let friend = register(&hs, "guest").await;
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    let guest = start(&hs, &localpart(&friend), &scratch_dir(), true).await;
+    let guest_id = friend.user_id().unwrap().to_string();
+    let server_id = session.create_server("Club", None, Access::Invite, false).await.unwrap();
+    let news = session.create_channel(&server_id, None, "news", ChannelKind::Text, false).await.unwrap();
+    let voice = session.create_channel(&server_id, None, "Lounge", ChannelKind::Voice, false).await.unwrap();
+    session.invite_to_server(&server_id, std::slice::from_ref(&guest_id)).await.unwrap();
+    wait_for(&guest, "the invite", |list| list.invites.iter().any(|i| i.room_id == server_id)).await;
+    guest.accept_invite(&server_id).await.unwrap();
+
+    let start_ms = miscord_core::model::roles::now_ms() + 86_400_000;
+    let draft = EventDraft {
+        title: "Game night".into(),
+        description: Some("Bring snacks".into()),
+        start_ms,
+        end_ms: Some(start_ms + 7_200_000),
+        place: Some(Place::Channel(voice.clone())),
+        cover: None,
+    };
+    let id = session.save_server_event(&server_id, None, &draft, Some(&news)).await.unwrap();
+    let (events, can) = session.server_events(&server_id, false).await.unwrap();
+    assert!(can);
+    assert_eq!(events.len(), 1);
+    let event = &events[0];
+    assert_eq!((event.id.as_str(), event.title.as_str()), (id.as_str(), "Game night"));
+    assert_eq!(event.start_ms / 1000, start_ms / 1000);
+    assert_eq!(event.place, Some(Place::Channel(voice.clone())));
+    // The announcement, as text for every app, pointing at the event.
+    let (room, event_id) = event.announcement.clone().expect("announced");
+    assert_eq!(room, news);
+    let _ = event_id;
+    let timeline = session.timeline(&news, miscord_core::timeline::TimelineKind::ServerChannel, None).await.unwrap();
+    wait_for_entries(&timeline, "the announcement", |entries| {
+        entries.iter().any(|e| match e {
+            miscord_core::timeline::TimelineEntry::Event(e) => matches!(
+                &e.content,
+                miscord_core::timeline::EntryContent::EventAnnouncement { server_id: s, event, body }
+                    if *s == server_id && *event == id && body.starts_with("📅 Game night\n")
+            ),
+            _ => false,
+        })
+    })
+    .await;
+
+    // A member without the power can't make one, but says they're going.
+    let (_, guest_can) = guest.server_events(&server_id, false).await.unwrap();
+    assert!(!guest_can);
+    assert!(guest.save_server_event(&server_id, None, &draft, None).await.is_err());
+    guest.rsvp_server_event(&server_id, &id, Some(Going::Interested)).await.unwrap();
+    guest.rsvp_server_event(&server_id, &id, Some(Going::Going)).await.unwrap();
+    session.rsvp_server_event(&server_id, &id, Some(Going::Interested)).await.unwrap();
+    let rsvps = session.server_event_rsvps(&server_id, &id).await.unwrap();
+    assert_eq!(rsvps.get(&guest_id), Some(&Going::Going), "their latest word");
+    assert_eq!(rsvps.len(), 2);
+    guest.rsvp_server_event(&server_id, &id, None).await.unwrap();
+    assert_eq!(session.server_event_rsvps(&server_id, &id).await.unwrap().get(&guest_id), None);
+
+    // A role that may manage events lets them.
+    let hosts = session.save_role(&server_id, None, "Hosts", None, Permissions::everyone_default(), true).await.unwrap();
+    session.set_role_members(&server_id, &hosts, std::slice::from_ref(&guest_id), true).await.unwrap();
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    let (_, guest_can) = guest.server_events(&server_id, false).await.unwrap();
+    assert!(guest_can, "a host now");
+    let theirs = guest
+        .save_server_event(&server_id, None, &EventDraft { title: "Movie".into(), start_ms: start_ms + 1000, ..Default::default() }, None)
+        .await
+        .unwrap();
+
+    // Cancelled, it's gone from the list, but kept among all of them.
+    session.cancel_server_event(&server_id, &id).await.unwrap();
+    let (events, _) = session.server_events(&server_id, false).await.unwrap();
+    assert_eq!(events.iter().map(|e| e.id.as_str()).collect::<Vec<_>>(), [theirs.as_str()]);
+    let (all, _) = session.server_events(&server_id, true).await.unwrap();
+    assert!(all.iter().any(|e| e.id == id && e.cancelled));
+}
+
 /// In rooms from before version 12 a creator's power is what the power
 /// levels give them, like anyone's: saving roles keeps it, rather than
 /// taking the creator out as version 12 rooms want, which left the owner
