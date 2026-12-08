@@ -1484,8 +1484,34 @@ config in room state), which a Miscord homeserver would ship.
           under Bots, to add to channels (invited, raised to the level
           each needs) or take out again, with how to use it shown once
           added. Its settings widget waits for widgets
-    - [ ] mautrix-discord in bot mode (a Discord server's admin adds it);
+    - [ ] **Bringing a Discord server over, before going live**: as
+          automatic as it can be, so a community moves in an evening.
+          mautrix-discord in bot mode (a Discord server's admin adds it);
           puppeting your own account off, as Discord bans self-bots
+      - [ ] In the box (`DISCORD=true`): mautrix-discord as an application
+            service, encrypted as hookshot is (MSC4190), offered under
+            Bots; tested with a real Discord test server
+      - [ ] "Bring over a Discord server" in Miscord: a guide through the
+            one step only the Discord owner can do (make the bot in the
+            Developer Portal, turn on the Message Content and Server Members
+            intents, open its invite link), then paste the token and pick the
+            guild; Miscord talks to the bridge for you (`login-token bot`,
+            bridging the guild whole) instead of commands in a DM
+      - [ ] It arrives as a Miscord server: categories, channels in their
+            order, topics, the icon and banner, custom emoji and stickers as
+            the server's packs, roles with their colours and what they may
+            do, recent history backfilled
+      - [ ] Both sides talk while people move: Discord's messages from
+            each person's ghost, ours into Discord through webhooks with our
+            names and pictures
+      - [ ] Inviting people over: the bot posts (and answers a `/miscord`
+            command with) a sign-up link of each person's own, a single-use
+            registration token for the box with their Discord name and
+            picture filled in; once signed up, their Discord ghost is theirs
+            (linked, so their roles carry over and their old messages say
+            who they are now), and they're in the server already
+      - [ ] Counting who's moved, for the owner: how many have, and turning
+            Discord's side into read-only "we've moved" when they're ready
     - [ ] TURN over TLS on 443, for networks that block everything else
     - [ ] Miscord asking for call tokens on MSC4195's stable endpoint
           (`/_matrix/client/v1/rtc/livekit/…`, through the homeserver)
