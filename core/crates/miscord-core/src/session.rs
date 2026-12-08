@@ -2367,22 +2367,14 @@ impl Session {
         id: &str,
     ) -> Result<std::collections::BTreeMap<String, crate::server_events::Going>> {
         let server = self.joined_room(server_id)?;
-        let event = crate::server_events::list(&server, true)
-            .await?
-            .into_iter()
-            .find(|e| e.id == id)
-            .ok_or_else(|| Error::Invalid("that event is gone".into()))?;
+        let event = crate::server_events::get(&server, id).await?;
         crate::server_events::rsvps(&server, &event).await
     }
 
     /// Says we're going to one of a server's events, interested, or neither.
     pub async fn rsvp_server_event(&self, server_id: &str, id: &str, going: Option<crate::server_events::Going>) -> Result<()> {
         let server = self.joined_room(server_id)?;
-        let event = crate::server_events::list(&server, true)
-            .await?
-            .into_iter()
-            .find(|e| e.id == id)
-            .ok_or_else(|| Error::Invalid("that event is gone".into()))?;
+        let event = crate::server_events::get(&server, id).await?;
         crate::server_events::rsvp(&server, &event, going).await
     }
 

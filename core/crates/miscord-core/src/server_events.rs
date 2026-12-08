@@ -421,6 +421,25 @@ pub async fn list(server: &Room, all: bool) -> Result<Vec<ServerEvent>> {
     Ok(events)
 }
 
+/// One of `server`'s events, fresh from the homeserver: asked for by
+/// itself, as a server's whole state can be too much to wait for.
+pub async fn get(server: &Room, id: &str) -> Result<ServerEvent> {
+    use matrix_sdk::ruma::api::client::state::get_state_event_for_key::v3::{Request, StateEventFormat};
+    let mut request = Request::new(server.room_id().to_owned(), SERVER_EVENT_TYPE.into(), id.to_owned());
+    request.format = StateEventFormat::Event;
+    let gone = || Error::Invalid("that event is gone".into());
+    let response = server.client().send(request).await.map_err(|e| match e.as_client_api_error() {
+        Some(api) if api.status_code == 404 => gone(),
+        _ => e.into(),
+    })?;
+    let e: Value = serde_json::from_str(response.event_or_content.get())?;
+    let now = crate::model::roles::now_ms();
+    let (sender, event_id) = (e["sender"].as_str().unwrap_or_default(), e["event_id"].as_str().unwrap_or_default());
+    parse(server.room_id().as_str(), id, &e["content"], sender, event_id, now)
+        .filter(|e| !e.event_id.is_empty())
+        .ok_or_else(gone)
+}
+
 /// Whether we may make, change and cancel `server`'s events.
 pub async fn can_manage(server: &Room) -> bool {
     server

@@ -1565,14 +1565,18 @@ class _UpcomingEventsViewState extends State<UpcomingEventsView> {
   Future<void> _answer(ServerEvent e, Going? going) async {
     try {
       await widget.client.rsvpServerEvent(serverId: e.serverId, id: e.id, going: going);
-      final r = await widget.client.serverEventRsvps(serverId: e.serverId, id: e.id);
-      if (mounted) setState(() => _answers['${e.serverId} ${e.id}'] = answersOf(r, widget.me));
     } catch (err) {
       if (mounted) {
         ScaffoldMessenger.maybeOf(context)
             ?.showSnackBar(SnackBar(content: Text('Couldn\'t answer: ${errorText(err)}')));
       }
+      return;
     }
+    // It went; counting everyone's answers again is by the way.
+    try {
+      final r = await widget.client.serverEventRsvps(serverId: e.serverId, id: e.id);
+      if (mounted) setState(() => _answers['${e.serverId} ${e.id}'] = answersOf(r, widget.me));
+    } catch (_) {}
   }
 
   String _dayHeading(BuildContext context, DateTime day) {
