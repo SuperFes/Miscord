@@ -327,7 +327,9 @@ class _RoomViewState extends State<RoomView> {
         _around = around;
         if (around != null) _reveal = Reveal(around);
       });
-      if (sameRoom) old.dispose();
+      // Once the new one shows: until then the old list is still built on
+      // the old timeline, and what it runs meanwhile mustn't find it gone.
+      if (sameRoom) WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
     } catch (e) {
       if (!mounted || widget.roomId != roomId) return;
       // What was showing still works; keep it.

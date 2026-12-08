@@ -358,6 +358,9 @@ class _MessageListState extends State<MessageList> {
     try {
       await f();
     } catch (e) {
+      // Run for a timeline closed meanwhile, as the room reopened: the new
+      // one does it again.
+      if (isClosedHandle(e)) return debugPrint('on a closed timeline: $e');
       widget.onError(errorText(e));
     }
   }

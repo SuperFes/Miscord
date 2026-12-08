@@ -1,12 +1,18 @@
 import 'dart:async' show TimeoutException;
 
 import 'package:flutter/services.dart' show PlatformException;
-import 'package:flutter_rust_bridge/flutter_rust_bridge.dart' show AnyhowException;
+import 'package:flutter_rust_bridge/flutter_rust_bridge.dart' show AnyhowException, FrbException;
+
+/// Whether [error] came from using something of the core's after it was
+/// let go, as a timeline closed while its room reopened: no one's fault,
+/// and nothing to say beyond trying again. (Its type isn't exported.)
+bool isClosedHandle(Object error) => error is FrbException && '$error'.startsWith('DroppableDisposedException');
 
 /// What went wrong, to tell someone in a sentence: Matrix error codes,
 /// network failures and the like put plainly, without the backtrace,
 /// wrappers and codes the core's errors carry. Logs keep the error itself.
 String errorText(Object error) {
+  if (isClosedHandle(error)) return 'That was still loading. Try again.';
   if (error is TimeoutException) return 'That took too long. Try again.';
   if (error is PlatformException) return _sentence(error.message ?? error.code);
   return friendlyText(error is AnyhowException ? error.message : '$error');

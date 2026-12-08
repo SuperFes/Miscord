@@ -2,10 +2,19 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge.dart';
+// ignore: implementation_imports
+import 'package:flutter_rust_bridge/src/droppable/droppable.dart' show DroppableDisposedException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:miscord/src/errors.dart';
 
 void main() {
+  test('using a timeline closed as its room reopened asks for another go, not about RustArc', () {
+    const gone = DroppableDisposedException('RustArc<dynamic>');
+    expect(isClosedHandle(gone), isTrue);
+    expect(errorText(gone), 'That was still loading. Try again.');
+    expect(isClosedHandle(AnyhowException('DroppableDisposedException')), isFalse);
+  });
+
   test('a feature the server has turned off says so, without the backtrace', () {
     const raw =
         'the server returned an error: [403 / M_FORBIDDEN] Sending delayed events is disabled on this homeserver'
