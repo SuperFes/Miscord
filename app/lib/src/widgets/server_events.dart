@@ -101,6 +101,64 @@ class _DateTile extends StatelessWidget {
   }
 }
 
+const _weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+String _ordinal(int n) => switch (n % 100) {
+  11 || 12 || 13 => '${n}th',
+  _ => switch (n % 10) {
+    1 => '${n}st',
+    2 => '${n}nd',
+    3 => '${n}rd',
+    _ => '${n}th',
+  },
+};
+
+/// How often [r] comes round, from a time at [at]: "Every Saturday",
+/// "Every other Saturday", "Monthly on the 12th".
+String repeatLabel(EventRepeat r, DateTime at) {
+  final n = r.interval;
+  return switch (r.every) {
+    RepeatEvery.day => n == 1 ? 'Every day' : 'Every $n days',
+    RepeatEvery.week => switch (n) {
+      1 => 'Every ${_weekdays[at.weekday - 1]}',
+      2 => 'Every other ${_weekdays[at.weekday - 1]}',
+      _ => 'Every $n weeks on ${_weekdays[at.weekday - 1]}',
+    },
+    RepeatEvery.month => n == 1 ? 'Monthly on the ${_ordinal(at.day)}' : 'Every $n months on the ${_ordinal(at.day)}',
+    RepeatEvery.year => n == 1 ? 'Every year on ${_months[at.month - 1]} ${at.day}' : 'Every $n years',
+  };
+}
+
+/// The times [e] starts from its next on, up to [until]: just the one,
+/// unless it repeats. A month without its day has none that month.
+Iterable<DateTime> eventStarts(ServerEvent e, DateTime until) sync* {
+  final first = DateTime.fromMillisecondsSinceEpoch(e.startMs.toInt());
+  final r = e.repeat;
+  if (r == null) {
+    if (!first.isAfter(until)) yield first;
+    return;
+  }
+  for (var k = 0; k < 1000; k++) {
+    final n = k * r.interval;
+    final at = switch (r.every) {
+      RepeatEvery.day => DateTime(first.year, first.month, first.day + n, first.hour, first.minute),
+      RepeatEvery.week => DateTime(first.year, first.month, first.day + 7 * n, first.hour, first.minute),
+      RepeatEvery.month => DateTime(first.year, first.month + n, first.day, first.hour, first.minute),
+      RepeatEvery.year => DateTime(first.year + n, first.month, first.day, first.hour, first.minute),
+    };
+    if (at.isAfter(until)) return;
+    // Dart rolls the 31st of a short month into the next; that month has none.
+    if (at.day == first.day || r.every == RepeatEvery.day || r.every == RepeatEvery.week) yield at;
+  }
+}
+
+/// Whether [e] (or one of its repeats) starts on [day].
+bool eventOn(ServerEvent e, DateTime day) => eventStarts(
+  e,
+  DateTime(day.year, day.month, day.day + 1),
+).any((d) => d.year == day.year && d.month == day.month && d.day == day.day);
+
 /// Happening now: started, and not over (an hour, without an end).
 bool eventLive(ServerEvent e, [DateTime? now]) {
   final t = (now ?? clock()).millisecondsSinceEpoch;
@@ -250,10 +308,7 @@ class _ServerEventsViewState extends State<ServerEventsView> {
     }
   }
 
-  static bool _onDay(ServerEvent e, DateTime day) {
-    final d = DateTime.fromMillisecondsSinceEpoch(e.startMs.toInt());
-    return d.year == day.year && d.month == day.month && d.day == day.day;
-  }
+  static bool _onDay(ServerEvent e, DateTime day) => eventOn(e, day);
 
   String? _channelName(String roomId) =>
       serverChannels(widget.server, ChannelKind.voice).where((c) => c.roomId == roomId).firstOrNull?.name;
@@ -420,6 +475,12 @@ String eventIcs(ServerEvent e, {String? place, String? serverName, DateTime? now
     return '${t.year}${two(t.month)}${two(t.day)}T${two(t.hour)}${two(t.minute)}${two(t.second)}Z';
   }
 
+  String local(int ms) {
+    final t = DateTime.fromMillisecondsSinceEpoch(ms);
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${t.year}${two(t.month)}${two(t.day)}T${two(t.hour)}${two(t.minute)}${two(t.second)}';
+  }
+
   String text(String s) =>
       s.replaceAll('\\', '\\\\').replaceAll(';', '\\;').replaceAll(',', '\\,').replaceAll('\n', '\\n');
   // Lines longer than 75 octets go on in the next, after a space.
@@ -446,8 +507,21 @@ String eventIcs(ServerEvent e, {String? place, String? serverName, DateTime? now
     'BEGIN:VEVENT',
     'UID:${e.id}@${e.serverId.replaceAll(':', '.').replaceAll(RegExp('[^A-Za-z0-9.-]'), '')}',
     'DTSTAMP:${utc((now ?? clock()).millisecondsSinceEpoch)}',
-    'DTSTART:${utc(start)}',
-    'DTEND:${utc(e.endMs?.toInt() ?? start + 3600000)}',
+    // A repeat keeps to the wall clock, as UTC times wouldn't over a clock
+    // change: floating, in this device's time.
+    if (e.repeat case final r?) ...[
+      'DTSTART:${local(start)}',
+      'DTEND:${local(e.endMs?.toInt() ?? start + 3600000)}',
+      'RRULE:FREQ=${switch (r.every) {
+        RepeatEvery.day => 'DAILY',
+        RepeatEvery.week => 'WEEKLY',
+        RepeatEvery.month => 'MONTHLY',
+        RepeatEvery.year => 'YEARLY',
+      }}${r.interval > 1 ? ';INTERVAL=${r.interval}' : ''}',
+    ] else ...[
+      'DTSTART:${utc(start)}',
+      'DTEND:${utc(e.endMs?.toInt() ?? start + 3600000)}',
+    ],
     'SUMMARY:${text(e.title)}',
     if ([e.description, if (serverName != null) 'In $serverName on Miscord'].nonNulls.join('\n\n') case final d
         when d.isNotEmpty)
@@ -665,6 +739,18 @@ class EventCard extends StatelessWidget {
                       ),
                     ],
                   ),
+                if (e.repeat case final r? when !e.cancelled)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.repeat_rounded, size: 16, color: c.textMuted),
+                      const SizedBox(width: 4),
+                      Text(
+                        repeatLabel(r, DateTime.fromMillisecondsSinceEpoch(e.startMs.toInt())),
+                        style: TextStyle(color: c.textMuted, fontSize: 13),
+                      ),
+                    ],
+                  ),
                 if (a != null && a.going + a.interested > 0) _Faces(answers: a),
               ],
             ),
@@ -840,6 +926,7 @@ class _EventEditorState extends State<_EventEditor> {
   late DateTime _start = widget.existing == null
       ? _tomorrowEvening()
       : DateTime.fromMillisecondsSinceEpoch(widget.existing!.startMs.toInt());
+  late EventRepeat? _repeat = widget.existing?.repeat;
   late DateTime? _end = widget.existing?.endMs == null
       ? null
       : DateTime.fromMillisecondsSinceEpoch(widget.existing!.endMs!.toInt());
@@ -917,6 +1004,7 @@ class _EventEditorState extends State<_EventEditor> {
           endMs: _end == null ? null : BigInt.from(_end!.millisecondsSinceEpoch),
           place: _place,
           cover: widget.existing?.cover,
+          repeat: _repeat,
         ),
         announceIn: widget.existing == null ? _announceIn : null,
       );
@@ -1056,6 +1144,24 @@ class _EventEditorState extends State<_EventEditor> {
           final at = await _pick(_end ?? _start.add(const Duration(hours: 2)));
           if (at != null && mounted) setState(() => _end = at);
         }, onClear: () => setState(() => _end = null)),
+        const SizedBox(height: 8),
+        DropdownButtonFormField<EventRepeat?>(
+          key: const ValueKey('repeat'),
+          initialValue: _repeat,
+          decoration: const InputDecoration(prefixIcon: Icon(Icons.repeat_rounded)),
+          items: [
+            const DropdownMenuItem(value: null, child: Text('Doesn\'t repeat')),
+            for (final r in {
+              const EventRepeat(every: RepeatEvery.week, interval: 1),
+              const EventRepeat(every: RepeatEvery.week, interval: 2),
+              const EventRepeat(every: RepeatEvery.month, interval: 1),
+              // Another app's, kept as it was.
+              ?_repeat,
+            })
+              DropdownMenuItem(value: r, child: Text(repeatLabel(r, _start))),
+          ],
+          onChanged: (r) => setState(() => _repeat = r),
+        ),
         if (widget.existing == null && _text.isNotEmpty) ...[
           _heading('Announce in'),
           DropdownButtonFormField<String?>(
@@ -1075,9 +1181,16 @@ class _EventEditorState extends State<_EventEditor> {
             ),
           ),
         ],
-        if (_error case final error?) ...[const SizedBox(height: 14), Text(error, style: TextStyle(color: c.mention))],
       ],
     );
+    // Out of the list, so it's seen however far down that is.
+    final error = switch (_error) {
+      final error? => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+        child: Text(error, style: TextStyle(color: c.mention)),
+      ),
+      null => null,
+    };
     final title = widget.existing == null ? 'Create event' : 'Edit event';
     final save = FilledButton(
       style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
@@ -1092,7 +1205,15 @@ class _EventEditorState extends State<_EventEditor> {
           title: Text(title),
           actions: [Padding(padding: const EdgeInsets.only(right: 12), child: save)],
         ),
-        body: SafeArea(child: form),
+        body: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: form),
+              ?error,
+            ],
+          ),
+        ),
       );
     }
     return Dialog(
@@ -1112,6 +1233,7 @@ class _EventEditorState extends State<_EventEditor> {
               ),
             ),
             Flexible(child: form),
+            ?error,
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
               child: Row(
@@ -1268,9 +1390,9 @@ class _EventsMonthState extends State<EventsMonth> {
     bool same(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
     final byDay = <int, List<ServerEvent>>{};
     for (final e in widget.events) {
-      final start = DateTime.fromMillisecondsSinceEpoch(e.startMs.toInt());
-      if (start.year == _month.year && start.month == _month.month && !e.cancelled) {
-        byDay.putIfAbsent(start.day, () => []).add(e);
+      if (e.cancelled) continue;
+      for (final start in eventStarts(e, DateTime(_month.year, _month.month + 1))) {
+        if (start.year == _month.year && start.month == _month.month) byDay.putIfAbsent(start.day, () => []).add(e);
       }
     }
     final weekdays = [for (var i = 0; i < 7; i++) l.narrowWeekdays[(i + l.firstDayOfWeekIndex) % 7]];
@@ -1474,11 +1596,7 @@ class _UpcomingEventsViewState extends State<UpcomingEventsView> {
         ? events
         : [
             for (final e in events)
-              if (() {
-                final d = DateTime.fromMillisecondsSinceEpoch(e.startMs.toInt());
-                return d.year == _day!.year && d.month == _day!.month && d.day == _day!.day;
-              }())
-                e,
+              if (eventOn(e, _day!)) e,
           ];
     final names = {for (final s in widget.servers) s.spaceId: s.name ?? 'Server'};
     final children = <Widget>[

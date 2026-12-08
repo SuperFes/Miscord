@@ -52,6 +52,49 @@ pub struct ServerEvent {
     /// The channel and message announcing it.
     pub announcement_room: Option<String>,
     pub announcement_event: Option<String>,
+    /// How often it comes round; its start and end are then the next
+    /// time's, or the one on now.
+    pub repeat: Option<EventRepeat>,
+}
+
+/// What an event's repeats are counted in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RepeatEvery {
+    Day,
+    Week,
+    Month,
+    Year,
+}
+
+/// Every `interval` days, weeks, months or years.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EventRepeat {
+    pub every: RepeatEvery,
+    pub interval: u32,
+}
+
+impl From<core::Repeat> for EventRepeat {
+    fn from(r: core::Repeat) -> Self {
+        let every = match r.every {
+            core::Every::Day => RepeatEvery::Day,
+            core::Every::Week => RepeatEvery::Week,
+            core::Every::Month => RepeatEvery::Month,
+            core::Every::Year => RepeatEvery::Year,
+        };
+        Self { every, interval: r.interval }
+    }
+}
+
+impl From<EventRepeat> for core::Repeat {
+    fn from(r: EventRepeat) -> Self {
+        let every = match r.every {
+            RepeatEvery::Day => core::Every::Day,
+            RepeatEvery::Week => core::Every::Week,
+            RepeatEvery::Month => core::Every::Month,
+            RepeatEvery::Year => core::Every::Year,
+        };
+        Self { every, interval: r.interval.max(1) }
+    }
 }
 
 impl From<core::ServerEvent> for ServerEvent {
@@ -69,6 +112,7 @@ impl From<core::ServerEvent> for ServerEvent {
             cover: e.cover,
             cancelled: e.cancelled,
             creator: e.creator,
+            repeat: e.repeat.map(Into::into),
             announcement_room,
             announcement_event,
         }
@@ -91,6 +135,7 @@ pub struct EventDraft {
     pub end_ms: Option<u64>,
     pub place: Option<EventPlace>,
     pub cover: Option<String>,
+    pub repeat: Option<EventRepeat>,
 }
 
 impl From<EventDraft> for core::EventDraft {
@@ -102,6 +147,7 @@ impl From<EventDraft> for core::EventDraft {
             end_ms: d.end_ms,
             place: d.place.map(Into::into),
             cover: d.cover,
+            repeat: d.repeat.map(Into::into),
         }
     }
 }

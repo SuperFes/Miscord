@@ -433,6 +433,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   EventPlace dco_decode_box_autoadd_event_place(dynamic raw);
 
   @protected
+  EventRepeat dco_decode_box_autoadd_event_repeat(dynamic raw);
+
+  @protected
   ExternalGif dco_decode_box_autoadd_external_gif(dynamic raw);
 
   @protected
@@ -620,6 +623,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   EventPlace dco_decode_event_place(dynamic raw);
+
+  @protected
+  EventRepeat dco_decode_event_repeat(dynamic raw);
 
   @protected
   EventRsvp dco_decode_event_rsvp(dynamic raw);
@@ -970,6 +976,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   EventPlace? dco_decode_opt_box_autoadd_event_place(dynamic raw);
 
   @protected
+  EventRepeat? dco_decode_opt_box_autoadd_event_repeat(dynamic raw);
+
+  @protected
   Forwarded? dco_decode_opt_box_autoadd_forwarded(dynamic raw);
 
   @protected
@@ -1144,6 +1153,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Registration dco_decode_registration(dynamic raw);
+
+  @protected
+  RepeatEvery dco_decode_repeat_every(dynamic raw);
 
   @protected
   ReplyPreview dco_decode_reply_preview(dynamic raw);
@@ -1731,6 +1743,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   EventPlace sse_decode_box_autoadd_event_place(SseDeserializer deserializer);
 
   @protected
+  EventRepeat sse_decode_box_autoadd_event_repeat(SseDeserializer deserializer);
+
+  @protected
   ExternalGif sse_decode_box_autoadd_external_gif(SseDeserializer deserializer);
 
   @protected
@@ -1944,6 +1959,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   EventPlace sse_decode_event_place(SseDeserializer deserializer);
+
+  @protected
+  EventRepeat sse_decode_event_repeat(SseDeserializer deserializer);
 
   @protected
   EventRsvp sse_decode_event_rsvp(SseDeserializer deserializer);
@@ -2346,6 +2364,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  EventRepeat? sse_decode_opt_box_autoadd_event_repeat(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   Forwarded? sse_decode_opt_box_autoadd_forwarded(SseDeserializer deserializer);
 
   @protected
@@ -2558,6 +2581,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Registration sse_decode_registration(SseDeserializer deserializer);
+
+  @protected
+  RepeatEvery sse_decode_repeat_every(SseDeserializer deserializer);
 
   @protected
   ReplyPreview sse_decode_reply_preview(SseDeserializer deserializer);
@@ -3226,6 +3252,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_event_repeat(
+    EventRepeat self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_external_gif(
     ExternalGif self,
     SseSerializer serializer,
@@ -3521,6 +3553,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_event_place(EventPlace self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_event_repeat(EventRepeat self, SseSerializer serializer);
 
   @protected
   void sse_encode_event_rsvp(EventRsvp self, SseSerializer serializer);
@@ -4053,6 +4088,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_event_repeat(
+    EventRepeat? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_forwarded(
     Forwarded? self,
     SseSerializer serializer,
@@ -4318,6 +4359,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_registration(Registration self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_repeat_every(RepeatEvery self, SseSerializer serializer);
 
   @protected
   void sse_encode_reply_preview(ReplyPreview self, SseSerializer serializer);

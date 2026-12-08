@@ -19945,6 +19945,8 @@ impl SseDecode for crate::api::server_events::EventDraft {
         let mut var_place =
             <Option<crate::api::server_events::EventPlace>>::sse_decode(deserializer);
         let mut var_cover = <Option<String>>::sse_decode(deserializer);
+        let mut var_repeat =
+            <Option<crate::api::server_events::EventRepeat>>::sse_decode(deserializer);
         return crate::api::server_events::EventDraft {
             title: var_title,
             description: var_description,
@@ -19952,6 +19954,7 @@ impl SseDecode for crate::api::server_events::EventDraft {
             end_ms: var_endMs,
             place: var_place,
             cover: var_cover,
+            repeat: var_repeat,
         };
     }
 }
@@ -20026,6 +20029,18 @@ impl SseDecode for crate::api::server_events::EventPlace {
                 unimplemented!("");
             }
         }
+    }
+}
+
+impl SseDecode for crate::api::server_events::EventRepeat {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_every = <crate::api::server_events::RepeatEvery>::sse_decode(deserializer);
+        let mut var_interval = <u32>::sse_decode(deserializer);
+        return crate::api::server_events::EventRepeat {
+            every: var_every,
+            interval: var_interval,
+        };
     }
 }
 
@@ -21553,6 +21568,19 @@ impl SseDecode for Option<crate::api::server_events::EventPlace> {
     }
 }
 
+impl SseDecode for Option<crate::api::server_events::EventRepeat> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::server_events::EventRepeat>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::api::timeline_types::Forwarded> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -22437,6 +22465,20 @@ impl SseDecode for crate::api::auth::Registration {
     }
 }
 
+impl SseDecode for crate::api::server_events::RepeatEvery {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::server_events::RepeatEvery::Day,
+            1 => crate::api::server_events::RepeatEvery::Week,
+            2 => crate::api::server_events::RepeatEvery::Month,
+            3 => crate::api::server_events::RepeatEvery::Year,
+            _ => unreachable!("Invalid variant for RepeatEvery: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for crate::api::timeline_types::ReplyPreview {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -22856,6 +22898,8 @@ impl SseDecode for crate::api::server_events::ServerEvent {
         let mut var_creator = <String>::sse_decode(deserializer);
         let mut var_announcementRoom = <Option<String>>::sse_decode(deserializer);
         let mut var_announcementEvent = <Option<String>>::sse_decode(deserializer);
+        let mut var_repeat =
+            <Option<crate::api::server_events::EventRepeat>>::sse_decode(deserializer);
         return crate::api::server_events::ServerEvent {
             id: var_id,
             server_id: var_serverId,
@@ -22870,6 +22914,7 @@ impl SseDecode for crate::api::server_events::ServerEvent {
             creator: var_creator,
             announcement_room: var_announcementRoom,
             announcement_event: var_announcementEvent,
+            repeat: var_repeat,
         };
     }
 }
@@ -26264,6 +26309,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::server_events::EventDraft {
             self.end_ms.into_into_dart().into_dart(),
             self.place.into_into_dart().into_dart(),
             self.cover.into_into_dart().into_dart(),
+            self.repeat.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -26343,6 +26389,27 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::server_events::EventPlace>
     for crate::api::server_events::EventPlace
 {
     fn into_into_dart(self) -> crate::api::server_events::EventPlace {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::server_events::EventRepeat {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.every.into_into_dart().into_dart(),
+            self.interval.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::server_events::EventRepeat
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::server_events::EventRepeat>
+    for crate::api::server_events::EventRepeat
+{
+    fn into_into_dart(self) -> crate::api::server_events::EventRepeat {
         self
     }
 }
@@ -27735,6 +27802,29 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::auth::Registration>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::server_events::RepeatEvery {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Day => 0.into_dart(),
+            Self::Week => 1.into_dart(),
+            Self::Month => 2.into_dart(),
+            Self::Year => 3.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::server_events::RepeatEvery
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::server_events::RepeatEvery>
+    for crate::api::server_events::RepeatEvery
+{
+    fn into_into_dart(self) -> crate::api::server_events::RepeatEvery {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::ReplyPreview {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -28212,6 +28302,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::server_events::ServerEvent {
             self.creator.into_into_dart().into_dart(),
             self.announcement_room.into_into_dart().into_dart(),
             self.announcement_event.into_into_dart().into_dart(),
+            self.repeat.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -30191,6 +30282,7 @@ impl SseEncode for crate::api::server_events::EventDraft {
         <Option<u64>>::sse_encode(self.end_ms, serializer);
         <Option<crate::api::server_events::EventPlace>>::sse_encode(self.place, serializer);
         <Option<String>>::sse_encode(self.cover, serializer);
+        <Option<crate::api::server_events::EventRepeat>>::sse_encode(self.repeat, serializer);
     }
 }
 
@@ -30241,6 +30333,14 @@ impl SseEncode for crate::api::server_events::EventPlace {
                 unimplemented!("");
             }
         }
+    }
+}
+
+impl SseEncode for crate::api::server_events::EventRepeat {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::server_events::RepeatEvery>::sse_encode(self.every, serializer);
+        <u32>::sse_encode(self.interval, serializer);
     }
 }
 
@@ -31421,6 +31521,16 @@ impl SseEncode for Option<crate::api::server_events::EventPlace> {
     }
 }
 
+impl SseEncode for Option<crate::api::server_events::EventRepeat> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::server_events::EventRepeat>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::api::timeline_types::Forwarded> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -32147,6 +32257,24 @@ impl SseEncode for crate::api::auth::Registration {
     }
 }
 
+impl SseEncode for crate::api::server_events::RepeatEvery {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::server_events::RepeatEvery::Day => 0,
+                crate::api::server_events::RepeatEvery::Week => 1,
+                crate::api::server_events::RepeatEvery::Month => 2,
+                crate::api::server_events::RepeatEvery::Year => 3,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
 impl SseEncode for crate::api::timeline_types::ReplyPreview {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -32442,6 +32570,7 @@ impl SseEncode for crate::api::server_events::ServerEvent {
         <String>::sse_encode(self.creator, serializer);
         <Option<String>>::sse_encode(self.announcement_room, serializer);
         <Option<String>>::sse_encode(self.announcement_event, serializer);
+        <Option<crate::api::server_events::EventRepeat>>::sse_encode(self.repeat, serializer);
     }
 }
 

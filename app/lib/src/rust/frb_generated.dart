@@ -15129,6 +15129,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  EventRepeat dco_decode_box_autoadd_event_repeat(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_event_repeat(raw);
+  }
+
+  @protected
   ExternalGif dco_decode_box_autoadd_external_gif(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_external_gif(raw);
@@ -15707,8 +15713,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   EventDraft dco_decode_event_draft(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return EventDraft(
       title: dco_decode_String(arr[0]),
       description: dco_decode_opt_String(arr[1]),
@@ -15716,6 +15722,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       endMs: dco_decode_opt_box_autoadd_u_64(arr[3]),
       place: dco_decode_opt_box_autoadd_event_place(arr[4]),
       cover: dco_decode_opt_String(arr[5]),
+      repeat: dco_decode_opt_box_autoadd_event_repeat(arr[6]),
     );
   }
 
@@ -15760,6 +15767,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       default:
         throw Exception("unreachable");
     }
+  }
+
+  @protected
+  EventRepeat dco_decode_event_repeat(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return EventRepeat(
+      every: dco_decode_repeat_every(arr[0]),
+      interval: dco_decode_u_32(arr[1]),
+    );
   }
 
   @protected
@@ -16712,6 +16731,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  EventRepeat? dco_decode_opt_box_autoadd_event_repeat(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_event_repeat(raw);
+  }
+
+  @protected
   Forwarded? dco_decode_opt_box_autoadd_forwarded(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_forwarded(raw);
@@ -17288,6 +17313,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RepeatEvery dco_decode_repeat_every(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return RepeatEvery.values[raw as int];
+  }
+
+  @protected
   ReplyPreview dco_decode_reply_preview(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -17580,8 +17611,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ServerEvent dco_decode_server_event(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 13)
-      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
+    if (arr.length != 14)
+      throw Exception('unexpected arr length: expect 14 but see ${arr.length}');
     return ServerEvent(
       id: dco_decode_String(arr[0]),
       serverId: dco_decode_String(arr[1]),
@@ -17596,6 +17627,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       creator: dco_decode_String(arr[10]),
       announcementRoom: dco_decode_opt_String(arr[11]),
       announcementEvent: dco_decode_opt_String(arr[12]),
+      repeat: dco_decode_opt_box_autoadd_event_repeat(arr[13]),
     );
   }
 
@@ -19021,6 +19053,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  EventRepeat sse_decode_box_autoadd_event_repeat(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_event_repeat(deserializer));
+  }
+
+  @protected
   ExternalGif sse_decode_box_autoadd_external_gif(
     SseDeserializer deserializer,
   ) {
@@ -19711,6 +19751,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_endMs = sse_decode_opt_box_autoadd_u_64(deserializer);
     var var_place = sse_decode_opt_box_autoadd_event_place(deserializer);
     var var_cover = sse_decode_opt_String(deserializer);
+    var var_repeat = sse_decode_opt_box_autoadd_event_repeat(deserializer);
     return EventDraft(
       title: var_title,
       description: var_description,
@@ -19718,6 +19759,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       endMs: var_endMs,
       place: var_place,
       cover: var_cover,
+      repeat: var_repeat,
     );
   }
 
@@ -19782,6 +19824,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       default:
         throw UnimplementedError('');
     }
+  }
+
+  @protected
+  EventRepeat sse_decode_event_repeat(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_every = sse_decode_repeat_every(deserializer);
+    var var_interval = sse_decode_u_32(deserializer);
+    return EventRepeat(every: var_every, interval: var_interval);
   }
 
   @protected
@@ -21233,6 +21283,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  EventRepeat? sse_decode_opt_box_autoadd_event_repeat(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_event_repeat(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   Forwarded? sse_decode_opt_box_autoadd_forwarded(
     SseDeserializer deserializer,
   ) {
@@ -22009,6 +22072,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RepeatEvery sse_decode_repeat_every(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return RepeatEvery.values[inner];
+  }
+
+  @protected
   ReplyPreview sse_decode_reply_preview(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_eventId = sse_decode_String(deserializer);
@@ -22371,6 +22441,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_creator = sse_decode_String(deserializer);
     var var_announcementRoom = sse_decode_opt_String(deserializer);
     var var_announcementEvent = sse_decode_opt_String(deserializer);
+    var var_repeat = sse_decode_opt_box_autoadd_event_repeat(deserializer);
     return ServerEvent(
       id: var_id,
       serverId: var_serverId,
@@ -22385,6 +22456,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       creator: var_creator,
       announcementRoom: var_announcementRoom,
       announcementEvent: var_announcementEvent,
+      repeat: var_repeat,
     );
   }
 
@@ -24057,6 +24129,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_event_repeat(
+    EventRepeat self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_event_repeat(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_external_gif(
     ExternalGif self,
     SseSerializer serializer,
@@ -24703,6 +24784,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_u_64(self.endMs, serializer);
     sse_encode_opt_box_autoadd_event_place(self.place, serializer);
     sse_encode_opt_String(self.cover, serializer);
+    sse_encode_opt_box_autoadd_event_repeat(self.repeat, serializer);
   }
 
   @protected
@@ -24742,6 +24824,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_i_32(2, serializer);
         sse_encode_String(field0, serializer);
     }
+  }
+
+  @protected
+  void sse_encode_event_repeat(EventRepeat self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_repeat_every(self.every, serializer);
+    sse_encode_u_32(self.interval, serializer);
   }
 
   @protected
@@ -25986,6 +26075,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_event_repeat(
+    EventRepeat? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_event_repeat(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_forwarded(
     Forwarded? self,
     SseSerializer serializer,
@@ -26661,6 +26763,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_repeat_every(RepeatEvery self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
   void sse_encode_reply_preview(ReplyPreview self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.eventId, serializer);
@@ -26903,6 +27011,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.creator, serializer);
     sse_encode_opt_String(self.announcementRoom, serializer);
     sse_encode_opt_String(self.announcementEvent, serializer);
+    sse_encode_opt_box_autoadd_event_repeat(self.repeat, serializer);
   }
 
   @protected

@@ -499,7 +499,14 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
         link; announced in a channel as a card (text for other apps);
         reminders fifteen minutes before; Upcoming on Home across servers;
         a month calendar
-    - [ ] Repeating events (weekly, every other week, monthly)
+    - [x] Repeating events (weekly, every other week, monthly): a
+          JSCalendar recurrence rule, each shown at its next time (or the
+          one on now) in its own time zone, through clock changes, a
+          month without its day skipped; other apps' daily, yearly and
+          every-so-many rules read too, and rules picking other days left
+          alone. Going or interested holds for all of them
+    - [ ] Skipping or moving one time of a repeating event
+          (`recurrenceOverrides`), and answering for one time only
     - [x] Adding an event to the device's calendar (an `.ics` file its
           calendar app opens)
     - [ ] A cover image

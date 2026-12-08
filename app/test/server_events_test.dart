@@ -162,4 +162,78 @@ void main() {
     );
     expect(lines.every((l) => l.length <= 75), isTrue, reason: 'folded');
   });
+
+  testWidgets('an event can be made to repeat, every other week say', (tester) async {
+    final client = await _events(tester);
+    await tester.tap(find.text('Create event').first);
+    await _settle(tester);
+    await tester.enterText(find.widgetWithText(TextField, 'Game night'), 'Movie night');
+    await tester.ensureVisible(find.byKey(const ValueKey('repeat')));
+    await tester.tap(find.byKey(const ValueKey('repeat')));
+    await _settle(tester);
+    await tester.tap(find.textContaining('Every other').last);
+    await _settle(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Create event').last);
+    await _settle(tester);
+    expect(client.savedEvents.single.$2.repeat, const EventRepeat(every: RepeatEvery.week, interval: 2));
+  });
+
+  test('how often an event repeats, said as people say it', () {
+    final saturday = DateTime(2026, 12, 12, 20);
+    String label(RepeatEvery every, [int interval = 1]) =>
+        repeatLabel(EventRepeat(every: every, interval: interval), saturday);
+    expect(label(RepeatEvery.week), 'Every Saturday');
+    expect(label(RepeatEvery.week, 2), 'Every other Saturday');
+    expect(label(RepeatEvery.week, 3), 'Every 3 weeks on Saturday');
+    expect(label(RepeatEvery.month), 'Monthly on the 12th');
+    expect(
+      repeatLabel(const EventRepeat(every: RepeatEvery.month, interval: 1), DateTime(2027, 1, 31)),
+      'Monthly on the 31st',
+    );
+    expect(label(RepeatEvery.day), 'Every day');
+    expect(label(RepeatEvery.year), 'Every year on Dec 12');
+  });
+
+  test('a repeating event is on each of its days, a month without its day skipped', () {
+    ServerEvent event(DateTime start, EventRepeat? repeat) => ServerEvent(
+      id: 'e',
+      serverId: '!s',
+      title: 'Game night',
+      startMs: BigInt.from(start.millisecondsSinceEpoch),
+      cancelled: false,
+      creator: '@a:x',
+      repeat: repeat,
+    );
+    final fortnightly = event(DateTime(2026, 12, 12, 20), const EventRepeat(every: RepeatEvery.week, interval: 2));
+    expect(eventStarts(fortnightly, DateTime(2027, 1, 31)), [
+      DateTime(2026, 12, 12, 20),
+      DateTime(2026, 12, 26, 20),
+      DateTime(2027, 1, 9, 20),
+      DateTime(2027, 1, 23, 20),
+    ]);
+    expect(eventOn(fortnightly, DateTime(2027, 1, 9)), isTrue);
+    expect(eventOn(fortnightly, DateTime(2027, 1, 16)), isFalse);
+    final monthly = event(DateTime(2027, 1, 31, 19), const EventRepeat(every: RepeatEvery.month, interval: 1));
+    expect(eventStarts(monthly, DateTime(2027, 5, 1)), [DateTime(2027, 1, 31, 19), DateTime(2027, 3, 31, 19)]);
+    expect(eventStarts(event(DateTime(2026, 12, 12, 20), null), DateTime(2027, 5, 1)), hasLength(1));
+  });
+
+  test('a repeating event goes to a calendar with its rule, on the wall clock', () {
+    final start = DateTime(2026, 12, 12, 20);
+    final ics = eventIcs(
+      ServerEvent(
+        id: 'game-night',
+        serverId: '!haven:example.org',
+        title: 'Game night',
+        startMs: BigInt.from(start.millisecondsSinceEpoch),
+        cancelled: false,
+        creator: '@mira:example.org',
+        repeat: const EventRepeat(every: RepeatEvery.week, interval: 2),
+      ),
+    );
+    final lines = ics.split('\r\n');
+    expect(lines, contains('DTSTART:20261212T200000'));
+    expect(lines, contains('DTEND:20261212T210000'));
+    expect(lines, contains('RRULE:FREQ=WEEKLY;INTERVAL=2'));
+  });
 }

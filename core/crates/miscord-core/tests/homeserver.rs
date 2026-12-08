@@ -2291,6 +2291,7 @@ async fn server_events_are_made_answered_and_cancelled() {
         end_ms: Some(start_ms + 7_200_000),
         place: Some(Place::Channel(voice.clone())),
         cover: None,
+        repeat: None,
     };
     let id = session.save_server_event(&server_id, None, &draft, Some(&news)).await.unwrap();
     let (events, can) = session.server_events(&server_id, false).await.unwrap();

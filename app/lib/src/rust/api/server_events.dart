@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'server_events.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 /// An event as it's being made or changed.
 class EventDraft {
@@ -19,6 +19,7 @@ class EventDraft {
   final BigInt? endMs;
   final EventPlace? place;
   final String? cover;
+  final EventRepeat? repeat;
 
   const EventDraft({
     required this.title,
@@ -27,6 +28,7 @@ class EventDraft {
     this.endMs,
     this.place,
     this.cover,
+    this.repeat,
   });
 
   @override
@@ -36,7 +38,8 @@ class EventDraft {
       startMs.hashCode ^
       endMs.hashCode ^
       place.hashCode ^
-      cover.hashCode;
+      cover.hashCode ^
+      repeat.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -48,7 +51,8 @@ class EventDraft {
           startMs == other.startMs &&
           endMs == other.endMs &&
           place == other.place &&
-          cover == other.cover;
+          cover == other.cover &&
+          repeat == other.repeat;
 }
 
 @freezed
@@ -63,6 +67,25 @@ sealed class EventPlace with _$EventPlace {
 
   /// A link.
   const factory EventPlace.link(String field0) = EventPlace_Link;
+}
+
+/// Every `interval` days, weeks, months or years.
+class EventRepeat {
+  final RepeatEvery every;
+  final int interval;
+
+  const EventRepeat({required this.every, required this.interval});
+
+  @override
+  int get hashCode => every.hashCode ^ interval.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is EventRepeat &&
+          runtimeType == other.runtimeType &&
+          every == other.every &&
+          interval == other.interval;
 }
 
 /// Someone's answer to an event.
@@ -87,6 +110,9 @@ class EventRsvp {
 /// Going, or interested.
 enum Going { going, interested }
 
+/// What an event's repeats are counted in.
+enum RepeatEvery { day, week, month, year }
+
 /// One of a server's events.
 class ServerEvent {
   final String id;
@@ -105,6 +131,10 @@ class ServerEvent {
   final String? announcementRoom;
   final String? announcementEvent;
 
+  /// How often it comes round; its start and end are then the next
+  /// time's, or the one on now.
+  final EventRepeat? repeat;
+
   const ServerEvent({
     required this.id,
     required this.serverId,
@@ -119,6 +149,7 @@ class ServerEvent {
     required this.creator,
     this.announcementRoom,
     this.announcementEvent,
+    this.repeat,
   });
 
   @override
@@ -135,7 +166,8 @@ class ServerEvent {
       cancelled.hashCode ^
       creator.hashCode ^
       announcementRoom.hashCode ^
-      announcementEvent.hashCode;
+      announcementEvent.hashCode ^
+      repeat.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -154,7 +186,8 @@ class ServerEvent {
           cancelled == other.cancelled &&
           creator == other.creator &&
           announcementRoom == other.announcementRoom &&
-          announcementEvent == other.announcementEvent;
+          announcementEvent == other.announcementEvent &&
+          repeat == other.repeat;
 }
 
 /// A server's events, and whether we may make and change them.
