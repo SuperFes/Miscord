@@ -14,19 +14,23 @@ part 'screen.freezed.dart';
 
 /// The apps playing sound, to share one's with the screen; none where
 /// that can't be done.
-Future<List<SoundApp>> soundApps() => RustLib.instance.api.crateApiScreenSoundApps();
+Future<List<SoundApp>> soundApps() =>
+    RustLib.instance.api.crateApiScreenSoundApps();
 
 /// Starts capturing the screen, in place of any being captured. On
 /// Wayland the desktop asks what to share first. `events` hears when it
 /// starts and ends; on Android the app captures and this does nothing.
-Stream<ScreenEvent> captureScreen() => RustLib.instance.api.crateApiScreenCaptureScreen();
+Stream<ScreenEvent> captureScreen() =>
+    RustLib.instance.api.crateApiScreenCaptureScreen();
 
 /// Stops capturing the screen.
-void stopCapturingScreen() => RustLib.instance.api.crateApiScreenStopCapturingScreen();
+void stopCapturingScreen() =>
+    RustLib.instance.api.crateApiScreenStopCapturingScreen();
 
 /// Shows what we're sharing on `view`, replacing what it showed. `sizes`
 /// hears its frames' size whenever it changes.
-Stream<VideoSize> showScreen({required BigInt view}) => RustLib.instance.api.crateApiScreenShowScreen(view: view);
+Stream<VideoSize> showScreen({required BigInt view}) =>
+    RustLib.instance.api.crateApiScreenShowScreen(view: view);
 
 @freezed
 sealed class ScreenEvent with _$ScreenEvent {
@@ -39,7 +43,8 @@ sealed class ScreenEvent with _$ScreenEvent {
   const factory ScreenEvent.ended() = ScreenEvent_Ended;
 
   /// It couldn't start.
-  const factory ScreenEvent.failed({required String reason}) = ScreenEvent_Failed;
+  const factory ScreenEvent.failed({required String reason}) =
+      ScreenEvent_Failed;
 }
 
 @freezed
@@ -66,5 +71,8 @@ class SoundApp {
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) || other is SoundApp && runtimeType == other.runtimeType && name == other.name;
+      identical(this, other) ||
+      other is SoundApp &&
+          runtimeType == other.runtimeType &&
+          name == other.name;
 }

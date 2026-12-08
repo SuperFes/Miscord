@@ -23,6 +23,7 @@ const permissionInfo = <Permission, (String, String)>{
   Permission.mentionEveryone: ('Mention @room', 'Notify everyone in a channel at once.'),
   Permission.manageMessages: ('Manage messages', 'Delete other people\'s messages.'),
   Permission.manageChannels: ('Manage channels', 'Create, rename and delete channels and categories.'),
+  Permission.manageEvents: ('Manage events', 'Schedule the server\'s events, and change or cancel them.'),
   Permission.kick: ('Kick members', 'Remove people from channels and the server. They can come back if invited.'),
   Permission.ban: ('Ban members', 'Remove people for good.'),
   Permission.manageRoles: ('Manage roles', 'Create and change roles, and hand them out.'),

@@ -21246,6 +21246,7 @@ impl SseDecode for crate::api::types::Permission {
             9 => crate::api::types::Permission::ManageRoles,
             10 => crate::api::types::Permission::Administrator,
             11 => crate::api::types::Permission::PrioritySpeaker,
+            12 => crate::api::types::Permission::ManageEvents,
             _ => unreachable!("Invalid variant for Permission: {}", inner),
         };
     }
@@ -26249,6 +26250,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::Permission {
             Self::ManageRoles => 9.into_dart(),
             Self::Administrator => 10.into_dart(),
             Self::PrioritySpeaker => 11.into_dart(),
+            Self::ManageEvents => 12.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -30660,6 +30662,7 @@ impl SseEncode for crate::api::types::Permission {
                 crate::api::types::Permission::ManageRoles => 9,
                 crate::api::types::Permission::Administrator => 10,
                 crate::api::types::Permission::PrioritySpeaker => 11,
+                crate::api::types::Permission::ManageEvents => 12,
                 _ => {
                     unimplemented!("");
                 }

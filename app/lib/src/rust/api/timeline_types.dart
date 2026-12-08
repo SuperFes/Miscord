@@ -37,10 +37,16 @@ class Draft {
     required this.silent,
   });
 
-  static Future<Draft> default_() => RustLib.instance.api.crateApiTimelineTypesDraftDefault();
+  static Future<Draft> default_() =>
+      RustLib.instance.api.crateApiTimelineTypesDraftDefault();
 
   @override
-  int get hashCode => text.hashCode ^ mentions.hashCode ^ emotes.hashCode ^ roles.hashCode ^ silent.hashCode;
+  int get hashCode =>
+      text.hashCode ^
+      mentions.hashCode ^
+      emotes.hashCode ^
+      roles.hashCode ^
+      silent.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -86,19 +92,26 @@ sealed class EntryContent with _$EntryContent {
     /// Loudness over time, each 0 to 1024.
     Uint16List? waveform,
   }) = EntryContent_Media;
-  const factory EntryContent.sticker({required String body, String? sourceJson, int? width, int? height}) =
-      EntryContent_Sticker;
+  const factory EntryContent.sticker({
+    required String body,
+    String? sourceJson,
+    int? width,
+    int? height,
+  }) = EntryContent_Sticker;
 
   /// A GIF or sticker from the GIF search, sent as its link.
   const factory EntryContent.gif(ExternalGif field0) = EntryContent_Gif;
   const factory EntryContent.poll(Poll field0) = EntryContent_Poll;
   const factory EntryContent.redacted() = EntryContent_Redacted;
-  const factory EntryContent.unableToDecrypt({required Undecryptable reason}) = EntryContent_UnableToDecrypt;
-  const factory EntryContent.notice({required String text, String? room}) = EntryContent_Notice;
+  const factory EntryContent.unableToDecrypt({required Undecryptable reason}) =
+      EntryContent_UnableToDecrypt;
+  const factory EntryContent.notice({required String text, String? room}) =
+      EntryContent_Notice;
 
   /// The sender joined.
   const factory EntryContent.joined() = EntryContent_Joined;
-  const factory EntryContent.unsupported({required String description}) = EntryContent_Unsupported;
+  const factory EntryContent.unsupported({required String description}) =
+      EntryContent_Unsupported;
 }
 
 class EventEntry {
@@ -217,7 +230,12 @@ class ExternalGif {
 
   @override
   int get hashCode =>
-      url.hashCode ^ link.hashCode ^ width.hashCode ^ height.hashCode ^ title.hashCode ^ sticker.hashCode;
+      url.hashCode ^
+      link.hashCode ^
+      width.hashCode ^
+      height.hashCode ^
+      title.hashCode ^
+      sticker.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -239,10 +257,19 @@ class Forwarded {
   final String? eventId;
   final BigInt? timestampMs;
 
-  const Forwarded({required this.sender, required this.roomId, this.eventId, this.timestampMs});
+  const Forwarded({
+    required this.sender,
+    required this.roomId,
+    this.eventId,
+    this.timestampMs,
+  });
 
   @override
-  int get hashCode => sender.hashCode ^ roomId.hashCode ^ eventId.hashCode ^ timestampMs.hashCode;
+  int get hashCode =>
+      sender.hashCode ^
+      roomId.hashCode ^
+      eventId.hashCode ^
+      timestampMs.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -275,7 +302,12 @@ class ImagePack {
 
   @override
   int get hashCode =>
-      id.hashCode ^ name.hashCode ^ avatarUrl.hashCode ^ roomId.hashCode ^ stateKey.hashCode ^ images.hashCode;
+      id.hashCode ^
+      name.hashCode ^
+      avatarUrl.hashCode ^
+      roomId.hashCode ^
+      stateKey.hashCode ^
+      images.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -306,7 +338,11 @@ class NewPackImage {
   final Uint8List data;
   final String filename;
 
-  const NewPackImage({required this.shortcode, required this.data, required this.filename});
+  const NewPackImage({
+    required this.shortcode,
+    required this.data,
+    required this.filename,
+  });
 
   @override
   int get hashCode => shortcode.hashCode ^ data.hashCode ^ filename.hashCode;
@@ -450,10 +486,16 @@ class PollAnswer {
   /// We picked it.
   final bool mine;
 
-  const PollAnswer({required this.id, required this.text, required this.votes, required this.mine});
+  const PollAnswer({
+    required this.id,
+    required this.text,
+    required this.votes,
+    required this.mine,
+  });
 
   @override
-  int get hashCode => id.hashCode ^ text.hashCode ^ votes.hashCode ^ mine.hashCode;
+  int get hashCode =>
+      id.hashCode ^ text.hashCode ^ votes.hashCode ^ mine.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -476,10 +518,16 @@ class PollTally {
   /// Our own vote.
   final List<String> mine;
 
-  const PollTally({this.answers, required this.voters, required this.ended, required this.mine});
+  const PollTally({
+    this.answers,
+    required this.voters,
+    required this.ended,
+    required this.mine,
+  });
 
   @override
-  int get hashCode => answers.hashCode ^ voters.hashCode ^ ended.hashCode ^ mine.hashCode;
+  int get hashCode =>
+      answers.hashCode ^ voters.hashCode ^ ended.hashCode ^ mine.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -498,10 +546,16 @@ class Reaction {
   final bool byMe;
   final List<String> senders;
 
-  const Reaction({required this.key, required this.count, required this.byMe, required this.senders});
+  const Reaction({
+    required this.key,
+    required this.count,
+    required this.byMe,
+    required this.senders,
+  });
 
   @override
-  int get hashCode => key.hashCode ^ count.hashCode ^ byMe.hashCode ^ senders.hashCode;
+  int get hashCode =>
+      key.hashCode ^ count.hashCode ^ byMe.hashCode ^ senders.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -520,10 +574,16 @@ class ReplyPreview {
   final String? senderName;
   final String? body;
 
-  const ReplyPreview({required this.eventId, this.sender, this.senderName, this.body});
+  const ReplyPreview({
+    required this.eventId,
+    this.sender,
+    this.senderName,
+    this.body,
+  });
 
   @override
-  int get hashCode => eventId.hashCode ^ sender.hashCode ^ senderName.hashCode ^ body.hashCode;
+  int get hashCode =>
+      eventId.hashCode ^ sender.hashCode ^ senderName.hashCode ^ body.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -543,7 +603,8 @@ class RoleMention {
 
   const RoleMention({this.color, required this.members});
 
-  static Future<RoleMention> default_() => RustLib.instance.api.crateApiTimelineTypesRoleMentionDefault();
+  static Future<RoleMention> default_() =>
+      RustLib.instance.api.crateApiTimelineTypesRoleMentionDefault();
 
   @override
   int get hashCode => color.hashCode ^ members.hashCode;
@@ -551,7 +612,10 @@ class RoleMention {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is RoleMention && runtimeType == other.runtimeType && color == other.color && members == other.members;
+      other is RoleMention &&
+          runtimeType == other.runtimeType &&
+          color == other.color &&
+          members == other.members;
 }
 
 /// A room's own packs, and whether we may change them.
@@ -562,7 +626,11 @@ class RoomPacks {
   /// The ID to add to when the room has no pack yet.
   final String newPackId;
 
-  const RoomPacks({required this.packs, required this.canEdit, required this.newPackId});
+  const RoomPacks({
+    required this.packs,
+    required this.canEdit,
+    required this.newPackId,
+  });
 
   @override
   int get hashCode => packs.hashCode ^ canEdit.hashCode ^ newPackId.hashCode;
@@ -585,8 +653,14 @@ sealed class SendState with _$SendState {
 
   /// For uploads, `sent` of `total` bytes are done; `total` is 0 when
   /// there's nothing to upload or no progress yet.
-  const factory SendState.sending({required BigInt sent, required BigInt total}) = SendState_Sending;
-  const factory SendState.failed({required String message, required bool recoverable}) = SendState_Failed;
+  const factory SendState.sending({
+    required BigInt sent,
+    required BigInt total,
+  }) = SendState_Sending;
+  const factory SendState.failed({
+    required String message,
+    required bool recoverable,
+  }) = SendState_Failed;
 }
 
 /// A warning about who really sent a message.
@@ -603,7 +677,10 @@ class Shield {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is Shield && runtimeType == other.runtimeType && red == other.red && reason == other.reason;
+      other is Shield &&
+          runtimeType == other.runtimeType &&
+          red == other.red &&
+          reason == other.reason;
 }
 
 /// See `miscord_core::timeline::ShieldReason`.
@@ -691,24 +768,38 @@ class ThreadSummary {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is ThreadSummary && runtimeType == other.runtimeType && replies == other.replies && latest == other.latest;
+      other is ThreadSummary &&
+          runtimeType == other.runtimeType &&
+          replies == other.replies &&
+          latest == other.latest;
 }
 
 @freezed
 sealed class TimelineDiff with _$TimelineDiff {
   const TimelineDiff._();
 
-  const factory TimelineDiff.append({required List<TimelineEntry> values}) = TimelineDiff_Append;
+  const factory TimelineDiff.append({required List<TimelineEntry> values}) =
+      TimelineDiff_Append;
   const factory TimelineDiff.clear() = TimelineDiff_Clear;
-  const factory TimelineDiff.pushFront({required TimelineEntry value}) = TimelineDiff_PushFront;
-  const factory TimelineDiff.pushBack({required TimelineEntry value}) = TimelineDiff_PushBack;
+  const factory TimelineDiff.pushFront({required TimelineEntry value}) =
+      TimelineDiff_PushFront;
+  const factory TimelineDiff.pushBack({required TimelineEntry value}) =
+      TimelineDiff_PushBack;
   const factory TimelineDiff.popFront() = TimelineDiff_PopFront;
   const factory TimelineDiff.popBack() = TimelineDiff_PopBack;
-  const factory TimelineDiff.insert({required int index, required TimelineEntry value}) = TimelineDiff_Insert;
-  const factory TimelineDiff.set_({required int index, required TimelineEntry value}) = TimelineDiff_Set;
+  const factory TimelineDiff.insert({
+    required int index,
+    required TimelineEntry value,
+  }) = TimelineDiff_Insert;
+  const factory TimelineDiff.set_({
+    required int index,
+    required TimelineEntry value,
+  }) = TimelineDiff_Set;
   const factory TimelineDiff.remove({required int index}) = TimelineDiff_Remove;
-  const factory TimelineDiff.truncate({required int length}) = TimelineDiff_Truncate;
-  const factory TimelineDiff.reset({required List<TimelineEntry> values}) = TimelineDiff_Reset;
+  const factory TimelineDiff.truncate({required int length}) =
+      TimelineDiff_Truncate;
+  const factory TimelineDiff.reset({required List<TimelineEntry> values}) =
+      TimelineDiff_Reset;
 }
 
 @freezed
@@ -716,7 +807,8 @@ sealed class TimelineEntry with _$TimelineEntry {
   const TimelineEntry._();
 
   const factory TimelineEntry.event(EventEntry field0) = TimelineEntry_Event;
-  const factory TimelineEntry.dateDivider({required BigInt timestampMs}) = TimelineEntry_DateDivider;
+  const factory TimelineEntry.dateDivider({required BigInt timestampMs}) =
+      TimelineEntry_DateDivider;
   const factory TimelineEntry.readMarker() = TimelineEntry_ReadMarker;
   const factory TimelineEntry.timelineStart() = TimelineEntry_TimelineStart;
   const factory TimelineEntry.other() = TimelineEntry_Other;
@@ -733,7 +825,15 @@ enum TimelineKind {
 }
 
 /// Why a message couldn't be decrypted; see `miscord_core::timeline::Undecryptable`.
-enum Undecryptable { waiting, beforeJoined, verifyThisSession, noBackup, withheldUnverified, withheld, untrustedSender }
+enum Undecryptable {
+  waiting,
+  beforeJoined,
+  verifyThisSession,
+  noBackup,
+  withheldUnverified,
+  withheld,
+  untrustedSender,
+}
 
 /// How to send a file.
 class UploadOptions {
@@ -745,7 +845,8 @@ class UploadOptions {
 
   const UploadOptions({required this.compress, this.video});
 
-  static Future<UploadOptions> default_() => RustLib.instance.api.crateApiTimelineTypesUploadOptionsDefault();
+  static Future<UploadOptions> default_() =>
+      RustLib.instance.api.crateApiTimelineTypesUploadOptionsDefault();
 
   @override
   int get hashCode => compress.hashCode ^ video.hashCode;
@@ -753,7 +854,10 @@ class UploadOptions {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is UploadOptions && runtimeType == other.runtimeType && compress == other.compress && video == other.video;
+      other is UploadOptions &&
+          runtimeType == other.runtimeType &&
+          compress == other.compress &&
+          video == other.video;
 }
 
 /// A video's size and length, and a frame from it to show before it plays.
@@ -767,10 +871,12 @@ class VideoDetails {
 
   const VideoDetails({this.width, this.height, this.durationMs, this.poster});
 
-  static Future<VideoDetails> default_() => RustLib.instance.api.crateApiTimelineTypesVideoDetailsDefault();
+  static Future<VideoDetails> default_() =>
+      RustLib.instance.api.crateApiTimelineTypesVideoDetailsDefault();
 
   @override
-  int get hashCode => width.hashCode ^ height.hashCode ^ durationMs.hashCode ^ poster.hashCode;
+  int get hashCode =>
+      width.hashCode ^ height.hashCode ^ durationMs.hashCode ^ poster.hashCode;
 
   @override
   bool operator ==(Object other) =>

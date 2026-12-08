@@ -10,7 +10,8 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `fmt`, `from`, `from`
 
 /// Whether voice messages can be recorded on this device.
-bool canRecordVoice() => RustLib.instance.api.crateApiVoiceMessagesCanRecordVoice();
+bool canRecordVoice() =>
+    RustLib.instance.api.crateApiVoiceMessagesCanRecordVoice();
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<VoiceRecorder>>
 abstract class VoiceRecorder implements RustOpaqueInterface {
@@ -27,8 +28,8 @@ abstract class VoiceRecorder implements RustOpaqueInterface {
   double level();
 
   /// Starts recording from `device`, the system's default when `None`.
-  static VoiceRecorder start({String? device}) =>
-      RustLib.instance.api.crateApiVoiceMessagesVoiceRecorderStart(device: device);
+  static VoiceRecorder start({String? device}) => RustLib.instance.api
+      .crateApiVoiceMessagesVoiceRecorderStart(device: device);
 }
 
 /// A recorded voice message, ready to send.
@@ -40,7 +41,11 @@ class VoiceClip {
   /// Loudness over time, each 0 to 1.
   final Float32List waveform;
 
-  const VoiceClip({required this.data, required this.durationMs, required this.waveform});
+  const VoiceClip({
+    required this.data,
+    required this.durationMs,
+    required this.waveform,
+  });
 
   @override
   int get hashCode => data.hashCode ^ durationMs.hashCode ^ waveform.hashCode;

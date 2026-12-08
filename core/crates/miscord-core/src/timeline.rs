@@ -979,8 +979,9 @@ fn describe(filename: &str, data: &[u8]) -> (mime::Mime, AttachmentInfo) {
 pub enum TimelineKind {
     /// A DM or a room outside any server: everything.
     Standalone,
-    /// A channel in a server: joins, leaves and profile changes are left out,
-    /// because the server's activity feed shows each of them once.
+    /// A channel in a server: joins, leaves, profile changes and changes to
+    /// roles and permissions are left out, because the server's activity
+    /// feed shows each of them once.
     ServerChannel,
     /// A server's space room, shown as its activity feed.
     ServerActivity,
@@ -1003,8 +1004,15 @@ fn is_member_noise(event: &AnySyncTimelineEvent) -> bool {
     )
 }
 
+/// A change to roles and permissions, which saving a server's roles writes
+/// into every channel's power levels at once: the server's activity feed
+/// shows it, once, rather than every channel.
+fn is_permissions_noise(event: &AnySyncTimelineEvent) -> bool {
+    matches!(event, AnySyncTimelineEvent::State(AnySyncStateEvent::RoomPowerLevels(_)))
+}
+
 fn server_channel_filter(event: &AnySyncTimelineEvent, rules: &RoomVersionRules) -> bool {
-    !is_member_noise(event) && default_event_filter(event, rules)
+    !is_member_noise(event) && !is_permissions_noise(event) && default_event_filter(event, rules)
 }
 
 fn is_join(event: &AnySyncTimelineEvent) -> bool {
@@ -1015,7 +1023,7 @@ fn is_join(event: &AnySyncTimelineEvent) -> bool {
 }
 
 fn welcome_channel_filter(event: &AnySyncTimelineEvent, rules: &RoomVersionRules) -> bool {
-    (is_join(event) || !is_member_noise(event)) && default_event_filter(event, rules)
+    (is_join(event) || !is_member_noise(event)) && !is_permissions_noise(event) && default_event_filter(event, rules)
 }
 
 /// A room's live timeline.
@@ -1851,5 +1859,18 @@ mod tests {
         });
         let message = Raw::<AnySyncTimelineEvent>::from_json_string(message.to_string()).unwrap().deserialize().unwrap();
         assert!(!is_member_noise(&message));
+        assert!(!is_permissions_noise(&message));
+
+        // Saving roles changes every channel's power levels: not a line in each.
+        let levels = json!({
+            "type": "m.room.power_levels",
+            "sender": "@alice:x",
+            "state_key": "",
+            "event_id": "$3",
+            "origin_server_ts": 1,
+            "content": { "users": { "@alice:x": 100 } },
+        });
+        let levels = Raw::<AnySyncTimelineEvent>::from_json_string(levels.to_string()).unwrap().deserialize().unwrap();
+        assert!(is_permissions_noise(&levels));
     }
 }

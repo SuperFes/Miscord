@@ -60,7 +60,12 @@ abstract class RoomTimeline implements RustOpaqueInterface {
   });
 
   /// Upload the file at `path` and send it, with an optional Markdown caption.
-  Future<void> sendFile({required String path, Draft? caption, String? replyTo, required UploadOptions options});
+  Future<void> sendFile({
+    required String path,
+    Draft? caption,
+    String? replyTo,
+    required UploadOptions options,
+  });
 
   /// Send a GIF or sticker from the GIF search, as its link.
   Future<void> sendGif({required ExternalGif gif});
