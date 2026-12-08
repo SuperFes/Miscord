@@ -37,14 +37,58 @@ class PresenceStore extends ChangeNotifier {
   PresenceStatus _status = PresenceStatus.online;
   PresenceStatus get status => _status;
 
+  /// When paused notifications come back; null when they aren't paused.
+  DateTime? get pausedUntil => _pausedUntil;
+  DateTime? _pausedUntil;
+  Timer? _pauseEnds;
+
+  /// Nothing should pop up: Do Not Disturb, or notifications paused.
+  bool get quiet => _status == PresenceStatus.busy || _pausedUntil != null;
+
+  /// Reads our status and pause again, as another device may have changed
+  /// them: when the app comes back into sight, say.
+  Future<void> reload() => _loadStatus();
+
   Future<void> _loadStatus() async {
     try {
-      final status = await client.presenceStatus();
-      if (_disposed || status == _status) return;
+      final (status, paused) = await (client.presenceStatus(), client.notificationsPausedUntil()).wait;
+      if (_disposed) return;
+      final until = paused == null ? null : DateTime.fromMillisecondsSinceEpoch(paused.toInt());
+      if (status == _status && until == _pausedUntil) return;
       _status = status;
+      _setPaused(until);
       notifyListeners();
     } catch (e) {
       debugPrint('presence status: $e');
+    }
+  }
+
+  void _setPaused(DateTime? until) {
+    _pauseEnds?.cancel();
+    _pauseEnds = null;
+    if (until != null && !until.isAfter(clock())) until = null;
+    _pausedUntil = until;
+    if (until == null) return;
+    // Back on its own once it's over, on every device; nothing's written.
+    _pauseEnds = Timer(until.difference(clock()), () {
+      _pausedUntil = null;
+      if (!_disposed) notifyListeners();
+    });
+  }
+
+  /// Pauses notifications on every device until [until], or brings them
+  /// back with null.
+  Future<void> pause(DateTime? until) async {
+    final before = _pausedUntil;
+    _setPaused(until);
+    notifyListeners();
+    try {
+      await client.pauseNotifications(until: until == null ? null : BigInt.from(until.millisecondsSinceEpoch));
+    } catch (e) {
+      debugPrint('pause notifications: $e');
+      _setPaused(before);
+      if (!_disposed) notifyListeners();
+      rethrow;
     }
   }
 
@@ -96,6 +140,7 @@ class PresenceStore extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _trackSoon?.cancel();
+    _pauseEnds?.cancel();
     _sub.cancel();
     super.dispose();
   }
@@ -164,6 +209,15 @@ class PresenceScope extends InheritedNotifier<PresenceStore> {
   /// The store, without rebuilding the caller when presence changes.
   static PresenceStore? read(BuildContext context) => context.getInheritedWidgetOfExactType<PresenceScope>()?.notifier;
 }
+
+/// How long notifications can be paused for, from [now]: a while, or
+/// until tomorrow morning.
+List<({String label, DateTime at})> pauseChoices(DateTime now) => [
+  (label: '30 minutes', at: now.add(const Duration(minutes: 30))),
+  (label: '1 hour', at: now.add(const Duration(hours: 1))),
+  (label: '8 hours', at: now.add(const Duration(hours: 8))),
+  (label: 'Until tomorrow', at: DateTime(now.year, now.month, now.day + 1, 8)),
+];
 
 /// The dot colour for [activity].
 Color activityColor(MiscordColors c, Activity activity) => switch (activity) {

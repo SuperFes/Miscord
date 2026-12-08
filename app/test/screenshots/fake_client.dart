@@ -1384,6 +1384,15 @@ class FakeClient implements MiscordClient {
   @override
   Future<void> setPresenceStatus({required PresenceStatus status}) async => presenceStatusValue = status;
 
+  /// Notifications paused until then (ms), as kept in the account.
+  BigInt? pausedUntil;
+
+  @override
+  Future<BigInt?> notificationsPausedUntil() async => pausedUntil;
+
+  @override
+  Future<void> pauseNotifications({BigInt? until}) async => pausedUntil = until;
+
   @override
   Future<void> setAway({required bool away}) async => awayCalls.add(away);
 

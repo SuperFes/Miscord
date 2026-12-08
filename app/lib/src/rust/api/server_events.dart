@@ -20,11 +20,23 @@ class EventDraft {
   final EventPlace? place;
   final String? cover;
 
-  const EventDraft({required this.title, this.description, required this.startMs, this.endMs, this.place, this.cover});
+  const EventDraft({
+    required this.title,
+    this.description,
+    required this.startMs,
+    this.endMs,
+    this.place,
+    this.cover,
+  });
 
   @override
   int get hashCode =>
-      title.hashCode ^ description.hashCode ^ startMs.hashCode ^ endMs.hashCode ^ place.hashCode ^ cover.hashCode;
+      title.hashCode ^
+      description.hashCode ^
+      startMs.hashCode ^
+      endMs.hashCode ^
+      place.hashCode ^
+      cover.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -66,7 +78,10 @@ class EventRsvp {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is EventRsvp && runtimeType == other.runtimeType && userId == other.userId && going == other.going;
+      other is EventRsvp &&
+          runtimeType == other.runtimeType &&
+          userId == other.userId &&
+          going == other.going;
 }
 
 /// Going, or interested.

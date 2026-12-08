@@ -468,6 +468,8 @@ class _HomeScreenState extends State<HomeScreen> {
       onShow: () {
         _hidden = false;
         _setAway();
+        // Paused, resumed or busy from another device meanwhile.
+        unawaited(_presence.reload());
       },
       // The connection usually dropped while away; don't sit out the wait.
       onResume: () {
@@ -490,6 +492,16 @@ class _HomeScreenState extends State<HomeScreen> {
       widget.onSessionChanged();
     });
     _loadProfile();
+  }
+
+  Future<void> _pauseNotifications(DateTime? until) async {
+    try {
+      await _presence.pause(until);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(errorText(e))));
+      }
+    }
   }
 
   /// Online shows as idle while the app is out of sight, or after a while
@@ -767,8 +779,8 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _onNotification(MessageNotification n) async {
     // Already looking at it.
     if (_foreground && _room?.roomId == n.roomId) return;
-    // Do Not Disturb: nothing pops up, as on Discord; it still counts.
-    if (_presence.status == PresenceStatus.busy) return;
+    // Do Not Disturb or paused: nothing pops up, as on Discord; it still counts.
+    if (_presence.quiet) return;
     final notifier = _notifier;
     if (notifier == null) return;
     Uint8List? avatar;
@@ -812,7 +824,7 @@ class _HomeScreenState extends State<HomeScreen> {
   /// An event we're going to or interested in is about to start.
   void _remindOfEvent(DueEvent due) {
     final notifier = _notifier;
-    if (notifier == null || _presence.status == PresenceStatus.busy) return;
+    if (notifier == null || _presence.quiet) return;
     final e = due.event;
     final server = _serverById(due.serverId);
     final place = switch (e.place) {
@@ -2311,7 +2323,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                   right: 8,
                                   bottom: 8,
                                   child: ListenableBuilder(
-                                    listenable: _voice,
+                                    // Our status and pause, set here or by the tray.
+                                    listenable: Listenable.merge([_voice, _presence]),
                                     builder: (context, _) => UserPanel(
                                       above: switch (_voice.state) {
                                         null => null,
@@ -2341,6 +2354,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                       status: _card?.status,
                                       presence: _presence.status,
                                       onPresence: _presence.setStatus,
+                                      pausedUntil: _presence.pausedUntil,
+                                      onPause: _pauseNotifications,
                                       serverFlair: switch (parseHexColor(_server?.accentColor)) {
                                         final accent? => serverColor(accent, c),
                                         null => null,

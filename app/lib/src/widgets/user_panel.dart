@@ -1,11 +1,13 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../clock.dart';
 import '../media.dart' show HoverPlay;
 import '../rust/api/types.dart';
 import '../presence.dart';
 import '../profiles.dart';
 import '../theme.dart';
+import '../timeline/send_later.dart' show formatSendAt, pickDayAndTime;
 import '../background_accounts.dart' show Waiting;
 import 'account_switcher.dart' show WaitingBadge;
 import 'avatar.dart';
@@ -29,6 +31,8 @@ class UserPanel extends StatelessWidget {
     this.onEditProfile,
     this.presence = PresenceStatus.online,
     this.onPresence,
+    this.pausedUntil,
+    this.onPause,
     this.serverFlair,
     this.flair,
     this.above,
@@ -56,6 +60,11 @@ class UserPanel extends StatelessWidget {
   /// Our status as chosen, and choosing another.
   final PresenceStatus presence;
   final ValueChanged<PresenceStatus>? onPresence;
+
+  /// When paused notifications come back, and pausing them (or resuming,
+  /// with null).
+  final DateTime? pausedUntil;
+  final ValueChanged<DateTime?>? onPause;
 
   /// The open server's colour, which runs into ours ([flair]) along the
   /// panel's edge.
@@ -121,6 +130,7 @@ class UserPanel extends StatelessWidget {
                             size: 36,
                             presence: statusColor(c, presence),
                             presenceHollow: presence == PresenceStatus.invisible,
+                            presencePaused: pausedUntil != null,
                           ),
                         ),
                       ),
@@ -140,6 +150,8 @@ class UserPanel extends StatelessWidget {
                           Text(
                             !verified
                                 ? 'Session not verified'
+                                : pausedUntil != null && status == null
+                                ? 'Paused until ${formatSendAt(context, pausedUntil!)}'
                                 : status == null
                                 ? statusLabel(presence)
                                 : statusLine(status!),
@@ -193,6 +205,7 @@ class UserPanel extends StatelessWidget {
                     style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
                   ),
                 ),
+              if (onPause case final onPause?) _PauseMenu(pausedUntil: pausedUntil, onPause: onPause),
               if (onEditProfile case final onEdit?) item(Icons.badge_outlined, 'Edit profile', onEdit),
               if (onSwitchAccount case final onSwitch?) item(Icons.switch_account_rounded, 'Switch accounts', onSwitch),
               if (onSettings case final onSettings?) item(Icons.tune_rounded, 'Settings', onSettings),
@@ -303,6 +316,64 @@ class _SwipeUpState extends State<_SwipeUp> {
     },
     child: widget.child,
   );
+}
+
+/// Pausing notifications for a while, or resuming them while they're
+/// paused.
+class _PauseMenu extends StatelessWidget {
+  const _PauseMenu({required this.pausedUntil, required this.onPause});
+
+  final DateTime? pausedUntil;
+  final ValueChanged<DateTime?> onPause;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final until = pausedUntil;
+    Widget choice(String label, VoidCallback onPressed, {String? detail, IconData? icon}) => MenuItemButton(
+      onPressed: onPressed,
+      leadingIcon: icon == null ? const SizedBox(width: 18) : Icon(icon, size: 18, color: c.textMuted),
+      style: MenuItemButton.styleFrom(minimumSize: Size(220, detail == null ? 36 : 44)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+          ),
+          if (detail != null) Text(detail, style: TextStyle(color: c.textMuted, fontSize: 12)),
+        ],
+      ),
+    );
+    return SubmenuButton(
+      leadingIcon: Icon(
+        until == null ? Icons.notifications_paused_outlined : Icons.notifications_paused_rounded,
+        size: 18,
+        color: until == null ? c.textMuted : c.warning,
+      ),
+      style: SubmenuButton.styleFrom(minimumSize: const Size(200, 36)),
+      menuChildren: [
+        if (until != null)
+          choice(
+            'Resume now',
+            () => onPause(null),
+            detail: 'Paused until ${formatSendAt(context, until)}',
+            icon: Icons.notifications_active_outlined,
+          ),
+        for (final (:label, :at) in pauseChoices(clock()))
+          choice(label, () => onPause(at), detail: label.startsWith('Until') ? formatSendAt(context, at) : null),
+        choice('Pick a time…', () async {
+          final at = await pickDayAndTime(context, initial: until);
+          if (at != null) onPause(at);
+        }, icon: Icons.calendar_month_rounded),
+      ],
+      child: Text(
+        until == null ? 'Pause notifications' : 'Notifications paused',
+        style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+      ),
+    );
+  }
 }
 
 String? _statusHint(PresenceStatus status) => switch (status) {

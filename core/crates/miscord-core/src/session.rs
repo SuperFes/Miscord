@@ -3766,6 +3766,17 @@ impl Session {
         self.presence.set_status(&self.client, status).await
     }
 
+    /// When paused notifications come back; see [`crate::presence`].
+    pub async fn notifications_paused_until(&self) -> Option<u64> {
+        self.presence.paused_until(&self.client).await
+    }
+
+    /// Pauses notifications on every device until `until` (ms since the
+    /// epoch), or brings them back with `None`.
+    pub async fn pause_notifications(&self, until: Option<u64>) -> Result<()> {
+        self.presence.pause(&self.client, until).await
+    }
+
     /// The app came into sight (`false`) or went out of it (`true`).
     pub async fn set_away(&self, away: bool) -> Result<()> {
         self.presence.set_away(&self.client, away).await

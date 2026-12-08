@@ -49,6 +49,7 @@ class Avatar extends StatelessWidget {
     this.size = 40,
     this.presence,
     this.presenceHollow = false,
+    this.presencePaused = false,
     this.shape,
   });
 
@@ -63,6 +64,9 @@ class Avatar extends StatelessWidget {
 
   /// The dot is a ring, Discord's sign for offline.
   final bool presenceHollow;
+
+  /// The dot carries a pause sign: our own notifications are paused.
+  final bool presencePaused;
 
   /// Overrides the person-picture shape, as server icons do.
   final ShapeBorder? shape;
@@ -96,7 +100,7 @@ class Avatar extends StatelessWidget {
             clipper: _CutOut(shape, centre, dot / 2),
             child: SizedBox.square(dimension: size, child: image),
           ),
-          PresenceDot(size: size, color: presence, hollow: presenceHollow),
+          PresenceDot(size: size, color: presence, hollow: presenceHollow, paused: presencePaused),
         ],
       ),
     );
@@ -116,11 +120,14 @@ class Avatar extends StatelessWidget {
 /// The status dot of an avatar of [size], placed in a stack the avatar's
 /// size; [hollow] for offline.
 class PresenceDot extends StatelessWidget {
-  const PresenceDot({super.key, required this.size, required this.color, this.hollow = false});
+  const PresenceDot({super.key, required this.size, required this.color, this.hollow = false, this.paused = false});
 
   final double size;
   final Color color;
   final bool hollow;
+
+  /// Two bars cut into it: notifications paused.
+  final bool paused;
 
   @override
   Widget build(BuildContext context) {
@@ -136,9 +143,34 @@ class PresenceDot extends StatelessWidget {
           shape: BoxShape.circle,
           border: hollow ? Border.all(color: color, width: inner * 0.28) : null,
         ),
+        child: paused ? CustomPaint(painter: _PauseBars(context.colors.panel)) : null,
       ),
     );
   }
+}
+
+/// A pause sign's two bars, in the colour around the dot, so they read as
+/// cut out of it.
+class _PauseBars extends CustomPainter {
+  const _PauseBars(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final paint = Paint()..color = color;
+    final bar = Size(w * 0.16, w * 0.46);
+    for (final x in [w * 0.32, w * 0.52]) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(Offset(x, (w - bar.height) / 2) & bar, Radius.circular(bar.width / 2)),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PauseBars old) => old.color != color;
 }
 
 /// Everything but the status dot's bite, for an avatar decoration to be

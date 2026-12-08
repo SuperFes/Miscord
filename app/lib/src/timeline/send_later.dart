@@ -50,6 +50,12 @@ Future<DateTime?> pickSendTime(BuildContext context, {String title = 'Send later
   );
   if (choice is DateTime) return choice;
   if (choice != _custom || !context.mounted) return null;
+  return pickDayAndTime(context, initial: initial);
+}
+
+/// Asks for a day and a time to come, from today to a year away. Null if
+/// they changed their mind or picked a time that's gone.
+Future<DateTime?> pickDayAndTime(BuildContext context, {DateTime? initial}) async {
   final now = clock();
   final start = initial ?? now.add(const Duration(hours: 1));
   final day = await showDatePicker(

@@ -7,6 +7,7 @@ import 'package:miscord/src/presence.dart';
 import 'package:miscord/src/rust/api/types.dart';
 import 'package:miscord/src/screens/home_screen.dart';
 import 'package:miscord/src/theme.dart';
+import 'package:miscord/src/widgets/avatar.dart';
 
 import 'screenshots/fake_client.dart';
 
@@ -29,6 +30,8 @@ Future<void> _open(WidgetTester tester, FakeClient client) async {
   );
   await _settle(tester);
 }
+
+Finder _pausedDot() => find.byWidgetPredicate((w) => w is Avatar && w.presencePaused);
 
 // Not pumpAndSettle: the typing dots in an open channel never stop.
 Future<void> _settle(WidgetTester tester) async {
@@ -72,6 +75,58 @@ void main() {
     await tester.tap(find.text('Invisible'));
     await _settle(tester);
     expect(client.presenceStatusValue, PresenceStatus.invisible);
+  });
+
+  testWidgets('pausing notifications for a while from the user menu, and resuming them', (tester) async {
+    final client = FakeClient();
+    await _open(tester, client);
+    await tester.tap(find.byTooltip('User settings'));
+    await _settle(tester);
+    await tester.tap(find.text('Pause notifications'));
+    await _settle(tester);
+    await tester.tap(find.text('1 hour'));
+    await _settle(tester);
+    final until = DateTime.fromMillisecondsSinceEpoch(client.pausedUntil!.toInt());
+    expect(until.difference(DateTime.now()).inMinutes, inInclusiveRange(58, 60));
+    expect(client.presenceStatusValue, PresenceStatus.online, reason: 'the status stays as it was');
+    expect(_pausedDot(), findsOneWidget, reason: 'our own dot says so');
+    final store = PresenceScope.read(tester.element(find.text('Theo').last))!;
+    expect(store.quiet, isTrue);
+
+    await tester.tap(find.byTooltip('User settings'));
+    await _settle(tester);
+    await tester.tap(find.text('Notifications paused'));
+    await _settle(tester);
+    await tester.tap(find.text('Resume now'));
+    await _settle(tester);
+    expect(client.pausedUntil, isNull);
+    expect(store.quiet, isFalse);
+    expect(_pausedDot(), findsNothing);
+  });
+
+  testWidgets('a pause from another device is picked up on coming back, and ends on its own', (tester) async {
+    final client = FakeClient();
+    await _open(tester, client);
+    final store = PresenceScope.read(tester.element(find.text('Theo').last))!;
+    client.pausedUntil = BigInt.from(DateTime.now().add(const Duration(minutes: 30)).millisecondsSinceEpoch);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await _settle(tester);
+    expect(store.pausedUntil, isNotNull);
+    expect(_pausedDot(), findsOneWidget);
+    await tester.pump(const Duration(minutes: 31));
+    expect(store.pausedUntil, isNull);
+    expect(_pausedDot(), findsNothing);
+    expect(store.quiet, isFalse);
+  });
+
+  test('pausing offers a while, or until tomorrow morning', () {
+    final choices = pauseChoices(DateTime(2026, 12, 8, 22, 15));
+    expect([for (final c in choices) c.label], ['30 minutes', '1 hour', '8 hours', 'Until tomorrow']);
+    expect(choices.last.at, DateTime(2026, 12, 9, 8));
   });
 
   testWidgets('online drops to idle while the app is out of sight', (tester) async {

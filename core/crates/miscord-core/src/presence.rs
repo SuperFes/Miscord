@@ -3,7 +3,9 @@
 //! (`com.miscord.presence`), so every Miscord device shows the same; while
 //! the app is out of sight or untouched, online drops to idle. Do not
 //! disturb silences notifications on every device, and shows as MSC3026's
-//! busy on homeservers that take it (online on the rest).
+//! busy on homeservers that take it (online on the rest). Notifications
+//! can also be paused until a time, kept in the same place: every device
+//! goes quiet together and comes back on its own when it's over.
 //!
 //! Other people's presence comes with `/sync`, but sliding sync leaves it
 //! out, so the people on screen (a member list, the DM list) are asked
@@ -68,6 +70,20 @@ pub enum Status {
 struct Content {
     #[serde(default)]
     status: Status,
+    /// Notifications are paused until then (ms since the epoch).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    paused_until: Option<u64>,
+}
+
+impl Content {
+    /// The pause, while it lasts.
+    fn paused_until(&self, now: u64) -> Option<u64> {
+        self.paused_until.filter(|&until| until > now)
+    }
+}
+
+fn now_ms() -> u64 {
+    MilliSecondsSinceUnixEpoch::now().get().into()
 }
 
 /// What someone's presence says.
@@ -145,6 +161,8 @@ pub struct Presences {
     tracked: Mutex<Vec<OwnedUserId>>,
     changes: broadcast::Sender<Vec<UserPresence>>,
     written: Mutex<Option<(Status, Instant)>>,
+    /// Our latest pause (or resume), likewise.
+    paused: Mutex<Option<(Option<u64>, Instant)>>,
     /// The state last sent, so an unchanged one isn't sent again.
     applied: Mutex<Option<PresenceState>>,
     /// The app is out of sight.
@@ -158,6 +176,7 @@ impl Default for Presences {
             tracked: Mutex::default(),
             changes: broadcast::Sender::new(64),
             written: Mutex::default(),
+            paused: Mutex::default(),
             applied: Mutex::default(),
             away: AtomicBool::new(false),
         }
@@ -168,7 +187,7 @@ impl Presences {
     /// Our status as chosen, counting a change of ours sync hasn't brought
     /// back yet.
     pub async fn status(&self, client: &Client) -> Status {
-        let stored = stored(client).await;
+        let stored = stored(client).await.status;
         let mut written = self.written.lock().unwrap();
         match *written {
             Some((ours, at)) if ours != stored && at.elapsed() < WRITE_WINS_FOR => ours,
@@ -181,13 +200,35 @@ impl Presences {
 
     /// Chooses our status, for every device.
     pub async fn set_status(&self, client: &Client, status: Status) -> Result<()> {
-        let raw = matrix_sdk::ruma::serde::Raw::new(&Content { status })?.cast_unchecked();
-        client
-            .account()
-            .set_account_data_raw(GlobalAccountDataEventType::from(EVENT_TYPE), raw)
-            .await?;
+        let paused_until = self.paused_until(client).await;
+        save(client, &Content { status, paused_until }).await?;
         *self.written.lock().unwrap() = Some((status, Instant::now()));
         self.apply(client).await
+    }
+
+    /// When notifications come back, while they're paused, counting a
+    /// change of ours sync hasn't brought back yet.
+    pub async fn paused_until(&self, client: &Client) -> Option<u64> {
+        let now = now_ms();
+        let stored = stored(client).await.paused_until(now);
+        let mut paused = self.paused.lock().unwrap();
+        match *paused {
+            Some((ours, at)) if ours != stored && at.elapsed() < WRITE_WINS_FOR => ours.filter(|&u| u > now),
+            _ => {
+                *paused = None;
+                stored
+            }
+        }
+    }
+
+    /// Pauses notifications on every device until `until` (ms since the
+    /// epoch), or brings them back with `None`. The status stays as it is.
+    pub async fn pause(&self, client: &Client, until: Option<u64>) -> Result<()> {
+        let until = until.filter(|&u| u > now_ms());
+        let status = self.status(client).await;
+        save(client, &Content { status, paused_until: until }).await?;
+        *self.paused.lock().unwrap() = Some((until, Instant::now()));
+        Ok(())
     }
 
     /// The app came into or went out of sight; online shows as idle while
@@ -349,22 +390,31 @@ async fn set_busy(client: &Client) -> matrix_sdk::Result<()> {
     Ok(())
 }
 
-/// Do not disturb is on, as last synced: notifications stay quiet.
+/// Do not disturb is on, or notifications are paused, as last synced:
+/// notifications stay quiet.
 pub(crate) async fn do_not_disturb(client: &Client) -> bool {
-    stored(client).await == Status::Busy
+    let content = stored(client).await;
+    content.status == Status::Busy || content.paused_until(now_ms()).is_some()
 }
 
-async fn stored(client: &Client) -> Status {
+async fn stored(client: &Client) -> Content {
     let Ok(Some(raw)) = client
         .account()
         .account_data_raw(GlobalAccountDataEventType::from(EVENT_TYPE))
         .await
     else {
-        return Status::default();
+        return Content::default();
     };
-    serde_json::from_str::<Content>(raw.json().get())
-        .map(|c| c.status)
-        .unwrap_or_default()
+    serde_json::from_str::<Content>(raw.json().get()).unwrap_or_default()
+}
+
+async fn save(client: &Client, content: &Content) -> Result<()> {
+    let raw = matrix_sdk::ruma::serde::Raw::new(content)?.cast_unchecked();
+    client
+        .account()
+        .set_account_data_raw(GlobalAccountDataEventType::from(EVENT_TYPE), raw)
+        .await?;
+    Ok(())
 }
 
 #[cfg(test)]
@@ -406,9 +456,18 @@ mod tests {
     fn a_saved_status_reads_back() {
         let json = serde_json::to_string(&Content {
             status: Status::Invisible,
+            paused_until: None,
         })
         .unwrap();
         assert_eq!(json, r#"{"status":"invisible"}"#);
         assert_eq!(serde_json::from_str::<Content>("{}").unwrap().status, Status::Online);
+    }
+
+    #[test]
+    fn a_pause_lasts_until_its_end() {
+        let content: Content = serde_json::from_str(r#"{"status":"online","paused_until":2000}"#).unwrap();
+        assert_eq!(content.paused_until(1999), Some(2000));
+        assert_eq!(content.paused_until(2000), None, "over: notifications are back");
+        assert_eq!(content.status, Status::Online, "a pause leaves the status alone");
     }
 }

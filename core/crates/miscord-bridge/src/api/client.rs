@@ -394,6 +394,20 @@ impl MiscordClient {
         Ok(on_runtime(async move { session.set_presence_status(status.into()).await }).await?)
     }
 
+    /// When paused notifications come back (ms since the epoch); null when
+    /// they aren't paused.
+    pub async fn notifications_paused_until(&self) -> Option<u64> {
+        let session = self.session.clone();
+        on_runtime(async move { session.notifications_paused_until().await }).await
+    }
+
+    /// Pauses notifications on every device until `until` (ms since the
+    /// epoch), or brings them back with null.
+    pub async fn pause_notifications(&self, until: Option<u64>) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.pause_notifications(until).await }).await?)
+    }
+
     /// The app went out of sight (`away`) or came back; online shows as idle
     /// while it's away.
     pub async fn set_away(&self, away: bool) -> anyhow::Result<()> {

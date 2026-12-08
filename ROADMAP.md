@@ -368,12 +368,12 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
       online shows as idle while the app is out of sight. Sliding sync
       carries no presence, so the people on screen are asked about every
       minute; on servers with presence off (matrix.org) nothing is shown
-  - [ ] **Pause notifications for a while**: from the profile box's
-        status menu, for 30 minutes, 1 hour, 8 hours or until tomorrow,
-        or a time you pick. Kept in account data (with its end time), so
-        every device goes quiet together and comes back on its own; while
-        it lasts the status dot shows a paused glyph of its own beside Do
-        Not Disturb's, and the menu says when it ends, with Resume now
+  - [x] **Pause notifications for a while**: from the profile box's
+        menu, for 30 minutes, 1 hour, 8 hours or until tomorrow morning,
+        or a time you pick. Kept beside the status in `com.miscord.presence`
+        (`paused_until`), so every device goes quiet together and comes
+        back on its own; while it lasts our status dot carries a pause
+        sign, and the menu says when it ends, with Resume now
   - [x] Do Not Disturb as a status of our own, silencing notifications on
         every device (kept in `com.miscord.presence`); shown to others as
         MSC3026 busy where the homeserver accepts it, online elsewhere
