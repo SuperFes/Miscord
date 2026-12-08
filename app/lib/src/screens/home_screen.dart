@@ -8,6 +8,8 @@ import 'package:material_ui/material_ui.dart';
 import '../call_window.dart';
 import '../about.dart' show AppVersion;
 import '../appearance_sync.dart' show ClientAccountSettings;
+import '../event_reminders.dart';
+import '../rust/api/server_events.dart';
 import '../followed_threads.dart';
 import '../server_folders.dart';
 import '../share_accounts.dart';
@@ -416,6 +418,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _openLaunchRoom();
       _openJoined();
       _restorePlace();
+      _startEventReminders();
       _clearReadNotifications();
       _takeWaitingIncoming();
       unawaited(_updateShareTargets());
@@ -771,6 +774,57 @@ class _HomeScreenState extends State<HomeScreen> {
       place,
       avatar: avatar,
       picture: await conversationPicture(n, place, (mxc) => _media.loader.thumbnail(mxc, 192)),
+    );
+  }
+
+  /// Reminders of the events we answered, once there are servers to look in.
+  EventReminders? _eventReminders;
+
+  void _startEventReminders() {
+    if (_eventReminders != null || widget.notifications == null) return;
+    final me = widget.client.userId();
+    final reminders = _eventReminders = EventReminders(
+      servers: () => [for (final s in _list?.servers ?? const <Server>[]) s.spaceId],
+      events: (id) async => (await widget.client.serverEvents(serverId: id, all: false)).events,
+      mine: (server, id) async => (await widget.client.serverEventRsvps(
+        serverId: server,
+        id: id,
+      )).where((r) => r.userId == me).firstOrNull?.going,
+      remind: _remindOfEvent,
+    );
+    unawaited(reminders.start());
+  }
+
+  /// An event we're going to or interested in is about to start.
+  void _remindOfEvent(DueEvent due) {
+    final notifier = _notifier;
+    if (notifier == null || _presence.status == PresenceStatus.busy) return;
+    final e = due.event;
+    final server = _serverById(due.serverId);
+    final place = switch (e.place) {
+      EventPlace_Channel(:final field0) =>
+        _channelsOf(due.serverId).where((c) => c.roomId == field0).firstOrNull?.name ?? 'a voice channel',
+      EventPlace_Somewhere(:final field0) => field0,
+      EventPlace_Link() => 'online',
+      null => null,
+    };
+    unawaited(
+      notifier.show(
+        MessageNotification(
+          roomId: due.serverId,
+          senderId: '',
+          senderName: e.title,
+          roomName: server?.name,
+          // Its own title, not someone's message.
+          isDirect: true,
+          body: ['Starts in ${eventReminderLead.inMinutes} minutes', ?place, ?server?.name].join(' · '),
+          highlight: true,
+          invite: false,
+          timestamp: BigInt.from(clock().millisecondsSinceEpoch),
+          conversationAvatar: server?.avatarUrl,
+        ),
+        (channel: null, server: server?.name),
+      ),
     );
   }
 
@@ -1136,6 +1190,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ..show(const TrayState());
     _securitySub?.cancel();
     _presence.dispose();
+    _eventReminders?.dispose();
     _profiles.dispose();
     _recentEmoji.dispose();
     _saved.dispose();
@@ -1253,6 +1308,12 @@ class _HomeScreenState extends State<HomeScreen> {
     // From the tray, the window may be hidden; on Wayland it comes forward
     // with the token the notification's click gave.
     unawaited(AppWindow.show(SystemNotifier.takeActivationToken()));
+    // An event's reminder: the server's events.
+    if (_serverById(t.room) != null) {
+      setState(() => _serverId = t.room);
+      _openRoom(_OpenRoom.events(t.room));
+      return;
+    }
     if (t.thread != null) {
       _openAt(t.room, eventId: t.event, thread: t.thread);
     } else {
@@ -2306,7 +2367,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                       final ch = _channelsOf(room.roomId).where((c) => c.roomId == id).firstOrNull;
                                       if (ch != null) _openChannel(ch);
                                     },
-                                    onChanged: () => _loadUpcoming(room.roomId),
+                                    onChanged: () {
+                                      unawaited(_loadUpcoming(room.roomId));
+                                      unawaited(_eventReminders?.check());
+                                    },
                                     onBack: back,
                                   )
                                 : room != null && room.guide && _serverById(room.roomId) != null

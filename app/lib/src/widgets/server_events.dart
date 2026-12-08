@@ -136,7 +136,7 @@ class ServerEventsView extends StatefulWidget {
   final ValueChanged<String>? onOpenChannel;
   final VoidCallback? onBack;
 
-  /// Events were made, changed or cancelled here.
+  /// Events were made, changed, cancelled or answered here.
   final VoidCallback? onChanged;
 
   @override
@@ -184,6 +184,7 @@ class _ServerEventsViewState extends State<ServerEventsView> {
     try {
       await widget.client.rsvpServerEvent(serverId: widget.server.spaceId, id: e.id, going: going);
       unawaited(_loadAnswers(e));
+      widget.onChanged?.call();
     } catch (err) {
       if (!mounted) return;
       setState(() => before == null ? _answers.remove(e.id) : _answers[e.id] = before);
