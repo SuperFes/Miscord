@@ -73,6 +73,7 @@ import '../widgets/server_profile.dart';
 import '../widgets/ownership.dart';
 import '../widgets/server_setup.dart';
 import '../widgets/stream_key_dialog.dart';
+import '../widgets/server_events.dart' show ServerEventsView, eventLive;
 import '../widgets/share_picker.dart';
 import '../widgets/swipe_panes.dart';
 import '../widgets/user_panel.dart';
@@ -114,7 +115,12 @@ class _OpenRoom {
     this.mentions = false,
     this.guide = false,
     this.saved = false,
+    this.events = false,
   });
+
+  /// A server's events; [roomId] is the server's ID.
+  const _OpenRoom.events(String server)
+    : this(roomId: server, name: 'Events', kind: TimelineKind.standalone, serverId: server, events: true);
 
   /// Messages saved for later.
   const _OpenRoom.saved() : this(roomId: '', name: 'Saved', kind: TimelineKind.standalone, saved: true);
@@ -131,6 +137,9 @@ class _OpenRoom {
   final String roomId;
   final String name;
   final TimelineKind kind;
+
+  /// A server's events, not a room.
+  final bool events;
   final bool voice;
   final String? topic;
   final String? serverId;
@@ -592,6 +601,8 @@ class _HomeScreenState extends State<HomeScreen> {
         _openRoom(_OpenRoom.mentions(server ?? _allMentions));
       case PlaceView.guide when server != null:
         _openRoom(_OpenRoom.guide(server));
+      case PlaceView.events when server != null:
+        _openRoom(_OpenRoom.events(server));
       case PlaceView.activity when server != null:
         _openRoom(_OpenRoom(roomId: server, name: 'Activity', kind: TimelineKind.serverActivity, serverId: server));
       case PlaceView.room when place.room != null:
@@ -620,6 +631,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final view = switch (room) {
       _OpenRoom(mentions: true) => PlaceView.mentions,
       _OpenRoom(guide: true) => PlaceView.guide,
+      _OpenRoom(events: true) => PlaceView.events,
       _OpenRoom(kind: TimelineKind.serverActivity) => PlaceView.activity,
       _ => PlaceView.room,
     };
@@ -760,6 +772,25 @@ class _HomeScreenState extends State<HomeScreen> {
       avatar: avatar,
       picture: await conversationPicture(n, place, (mxc) => _media.loader.thumbnail(mxc, 192)),
     );
+  }
+
+  /// Each server's events coming up, for its Events row: how many, and
+  /// whether one's on now.
+  final _upcoming = <String, ({int count, bool live})>{};
+
+  Future<void> _loadUpcoming(String serverId) async {
+    try {
+      final events = await widget.client.serverEvents(serverId: serverId, all: false);
+      final now = clock();
+      final coming = events.events.where(
+        (e) => !e.cancelled && (eventLive(e, now) || e.startMs.toInt() > now.millisecondsSinceEpoch),
+      );
+      if (mounted) {
+        setState(() => _upcoming[serverId] = (count: coming.length, live: coming.any((e) => eventLive(e, now))));
+      }
+    } catch (e) {
+      debugPrint('events of $serverId: $e');
+    }
   }
 
   /// The channel and server names for a room's notification.
@@ -1593,7 +1624,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _openRoom(_OpenRoom room) {
     _settlePlace();
-    if (!room.mentions && !room.guide && room.kind != TimelineKind.serverActivity) _visited(room.roomId);
+    if (!room.mentions && !room.guide && !room.events && room.kind != TimelineKind.serverActivity) {
+      _visited(room.roomId);
+    }
     setState(() {
       _room = room;
       _inviteId = null;
@@ -1749,7 +1782,9 @@ class _HomeScreenState extends State<HomeScreen> {
       if (server == null) return KeyEventResult.ignored;
       _notify.markServerRead(server);
     } else {
-      if (room.mentions || room.guide || room.kind == TimelineKind.serverActivity) return KeyEventResult.ignored;
+      if (room.mentions || room.guide || room.events || room.kind == TimelineKind.serverActivity) {
+        return KeyEventResult.ignored;
+      }
       _notify.markRead(room.roomId);
     }
     return KeyEventResult.handled;
@@ -2261,6 +2296,19 @@ class _HomeScreenState extends State<HomeScreen> {
                                     onBack: back,
                                     look: () => widget.client.serverLook(serverId: invite.roomId),
                                   )
+                                : room != null && room.events && _serverById(room.roomId) != null
+                                ? ServerEventsView(
+                                    key: ValueKey('events:${room.roomId}'),
+                                    client: widget.client,
+                                    server: _serverById(room.roomId)!,
+                                    me: widget.client.userId(),
+                                    onOpenChannel: (id) {
+                                      final ch = _channelsOf(room.roomId).where((c) => c.roomId == id).firstOrNull;
+                                      if (ch != null) _openChannel(ch);
+                                    },
+                                    onChanged: () => _loadUpcoming(room.roomId),
+                                    onBack: back,
+                                  )
                                 : room != null && room.guide && _serverById(room.roomId) != null
                                 ? ServerGuideView(
                                     key: ValueKey('guide:${room.roomId}'),
@@ -2500,9 +2548,19 @@ class _HomeScreenState extends State<HomeScreen> {
       final activity = _room?.kind == TimelineKind.serverActivity && _room?.roomId == server.spaceId;
       final mentions = (_room?.mentions ?? false) && _room?.roomId == server.spaceId;
       final guide = (_room?.guide ?? false) && _room?.roomId == server.spaceId;
+      final events = (_room?.events ?? false) && _room?.roomId == server.spaceId;
+      if (!_upcoming.containsKey(server.spaceId)) {
+        _upcoming[server.spaceId] = (count: 0, live: false);
+        WidgetsBinding.instance.addPostFrameCallback((_) => _loadUpcoming(server.spaceId));
+      }
+      final upcoming = _upcoming[server.spaceId]!;
       return ChannelList(
         server: server,
-        selected: activity || mentions || guide ? null : _room?.roomId,
+        selected: activity || mentions || guide || events ? null : _room?.roomId,
+        eventsSelected: events,
+        onEvents: () => _openRoom(_OpenRoom.events(server.spaceId)),
+        upcomingEvents: upcoming.count,
+        liveEvent: upcoming.live,
         guideSelected: guide,
         onGuide: () => _openRoom(_OpenRoom.guide(server.spaceId)),
         counts: ServerCounts(client: widget.client, server: server, fontSize: 11),

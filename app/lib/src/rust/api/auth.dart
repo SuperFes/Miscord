@@ -68,15 +68,12 @@ Future<MiscordClient> register({
 
 /// Prepares signing in by QR code on `homeserver` (it needs OAuth 2.0);
 /// then [`PendingQrLogin::run`].
-Future<PendingQrLogin> startQrLogin({
-  required String dataDir,
-  required String homeserver,
-  String? storePassphrase,
-}) => RustLib.instance.api.crateApiAuthStartQrLogin(
-  dataDir: dataDir,
-  homeserver: homeserver,
-  storePassphrase: storePassphrase,
-);
+Future<PendingQrLogin> startQrLogin({required String dataDir, required String homeserver, String? storePassphrase}) =>
+    RustLib.instance.api.crateApiAuthStartQrLogin(
+      dataDir: dataDir,
+      homeserver: homeserver,
+      storePassphrase: storePassphrase,
+    );
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PendingLink>>
 abstract class PendingLink implements RustOpaqueInterface {
@@ -126,10 +123,7 @@ sealed class LinkStep with _$LinkStep {
 
   /// Scan this on the new device: `width` modules a side, row by row,
   /// dark where true.
-  const factory LinkStep.show_({
-    required List<bool> modules,
-    required int width,
-  }) = LinkStep_Show;
+  const factory LinkStep.show_({required List<bool> modules, required int width}) = LinkStep_Show;
 
   /// It was scanned: type the two digits the new device shows.
   const factory LinkStep.enterCheckCode() = LinkStep_EnterCheckCode;
@@ -206,10 +200,7 @@ class Policy {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is Policy &&
-          runtimeType == other.runtimeType &&
-          name == other.name &&
-          url == other.url;
+      other is Policy && runtimeType == other.runtimeType && name == other.name && url == other.url;
 }
 
 @freezed
@@ -218,17 +209,13 @@ sealed class QrStep with _$QrStep {
 
   /// Scan this with a device already signed in: `width` modules a side,
   /// row by row, dark where true.
-  const factory QrStep.show_({
-    required List<bool> modules,
-    required int width,
-  }) = QrStep_Show;
+  const factory QrStep.show_({required List<bool> modules, required int width}) = QrStep_Show;
 
   /// It was scanned: type the two digits the other device shows.
   const factory QrStep.enterCheckCode() = QrStep_EnterCheckCode;
 
   /// Waiting for the other device to approve this one.
-  const factory QrStep.waitingForApproval({required String userCode}) =
-      QrStep_WaitingForApproval;
+  const factory QrStep.waitingForApproval({required String userCode}) = QrStep_WaitingForApproval;
 
   /// Bringing over keys and verification.
   const factory QrStep.syncingSecrets() = QrStep_SyncingSecrets;
@@ -248,11 +235,7 @@ class Registration {
   /// Policies to agree to.
   final List<Policy> terms;
 
-  const Registration({
-    required this.open,
-    required this.here,
-    required this.terms,
-  });
+  const Registration({required this.open, required this.here, required this.terms});
 
   @override
   int get hashCode => open.hashCode ^ here.hashCode ^ terms.hashCode;
@@ -280,8 +263,5 @@ class SsoProvider {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is SsoProvider &&
-          runtimeType == other.runtimeType &&
-          id == other.id &&
-          name == other.name;
+      other is SsoProvider && runtimeType == other.runtimeType && id == other.id && name == other.name;
 }

@@ -84,10 +84,14 @@ class MessageActions {
     this.anonymousPolls,
     this.onError,
     this.messageLink,
+    this.eventCard,
   });
 
   /// A matrix.to link to a message, to copy or share.
   final String? Function(EventEntry event)? messageLink;
+
+  /// An announced server event's card, for its message.
+  final Widget Function(String serverId, String eventId, String body)? eventCard;
 
   /// Asks anonymous polls' counters; without it, they can't be voted in.
   final AnonymousPollActions? anonymousPolls;
@@ -391,8 +395,7 @@ class _MessageTileState extends State<MessageTile> {
     });
   }
 
-  static bool _mouse(PointerDeviceKind kind) =>
-      kind == PointerDeviceKind.mouse || kind == PointerDeviceKind.trackpad;
+  static bool _mouse(PointerDeviceKind kind) => kind == PointerDeviceKind.mouse || kind == PointerDeviceKind.trackpad;
 
   /// Another message's picker is open.
   bool get _otherPicking => _pickingTile.value != null && _pickingTile.value != this;
@@ -1318,6 +1321,8 @@ class _Content extends StatelessWidget {
           builder: (context, shown, _) =>
               shown ? ExternalGifView(gif: gif) : _text(context, body: gif.link, style: base),
         );
+      case EntryContent_EventAnnouncement(:final serverId, event: final id, :final body):
+        return actions.eventCard?.call(serverId, id, body) ?? _text(context, body: body, style: base);
       case EntryContent_Poll(field0: final poll)
           when poll.anonymous != null && actions.anonymousPolls != null && event.id is ItemId_Event:
         return AnonymousPollCard(

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../errors.dart';
 import '../links.dart';
+import '../widgets/server_events.dart' show EventAnnouncementCard;
 import '../saved.dart';
 import '../channel_symbols.dart';
 import '../rust/api/timeline_types.dart';
@@ -565,6 +566,22 @@ class _MessageListState extends State<MessageList> {
     roomName: widget.resolveRoom,
     memberOf: widget.memberOf,
     onMatrixLink: widget.onMatrixLink,
+    eventCard: switch (_c.later) {
+      null => null,
+      final later => (serverId, eventId, body) => EventAnnouncementCard(
+        key: ValueKey('event:$serverId:$eventId'),
+        client: later.client,
+        serverId: serverId,
+        eventId: eventId,
+        body: body,
+        me: later.client.userId(),
+        channelName: widget.resolveRoom,
+        // Its voice channel, opened as a link to it would be.
+        onJoin: widget.onMatrixLink == null
+            ? null
+            : (room) => widget.onMatrixLink!(MatrixLink.parse(matrixToUrl(room))!),
+      ),
+    },
     onShowEvent: _showEvent,
     onOpenThread: widget.onOpenThread,
     threadReads: widget.threadReads,

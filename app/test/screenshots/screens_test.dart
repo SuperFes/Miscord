@@ -1272,6 +1272,45 @@ void main() {
     await _render(tester, const Size(860, 760), 'home_narrow.png');
   });
 
+  testWidgets('desktop: a server\'s events', (tester) async {
+    await _render(
+      tester,
+      const Size(1440, 900),
+      'events_desktop.png',
+      then: (t) async {
+        await t.tap(find.text('Events'));
+      },
+    );
+  });
+
+  testWidgets('desktop: creating an event', (tester) async {
+    await _render(
+      tester,
+      const Size(1440, 900),
+      'event_editor.png',
+      capture: find.byType(MaterialApp),
+      then: (t) async {
+        await t.tap(find.text('Events'));
+        for (var i = 0; i < 3; i++) {
+          await t.pump(const Duration(milliseconds: 300));
+        }
+        await t.tap(find.text('Create event').first);
+      },
+    );
+  });
+
+  testWidgets('phone: a server\'s events', (tester) async {
+    await _render(
+      tester,
+      const Size(400, 860),
+      'events_phone.png',
+      room: null,
+      then: (t) async {
+        await t.tap(find.text('Events'));
+      },
+    );
+  });
+
   testWidgets('phone: conversation', (tester) async {
     await _render(tester, const Size(400, 860), 'home_phone.png');
   });

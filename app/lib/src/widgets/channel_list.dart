@@ -27,6 +27,10 @@ class ChannelList extends StatefulWidget {
     required this.onActivity,
     this.mentionsSelected = false,
     this.onMentions,
+    this.eventsSelected = false,
+    this.onEvents,
+    this.upcomingEvents = 0,
+    this.liveEvent = false,
     this.guideSelected = false,
     this.onGuide,
     this.counts,
@@ -58,6 +62,12 @@ class ChannelList extends StatefulWidget {
   final bool activitySelected;
   final VoidCallback onActivity;
   final bool mentionsSelected;
+
+  /// The server's events: the row, how many are coming, whether one's on.
+  final bool eventsSelected;
+  final VoidCallback? onEvents;
+  final int upcomingEvents;
+  final bool liveEvent;
 
   /// Under the server's name: who's online and how many are in it.
   final Widget? counts;
@@ -209,6 +219,15 @@ class _ChannelListState extends State<ChannelList> {
                 selected: widget.activitySelected,
                 onTap: widget.onActivity,
               ),
+              if (widget.onEvents case final onEvents?)
+                ShortcutRow(
+                  icon: Icons.event_rounded,
+                  label: 'Events',
+                  selected: widget.eventsSelected,
+                  onTap: onEvents,
+                  note: widget.liveEvent ? 'Live' : (widget.upcomingEvents > 0 ? '${widget.upcomingEvents}' : null),
+                  noteColor: widget.liveEvent ? c.online : null,
+                ),
               if (widget.onMentions case final onMentions?)
                 ShortcutRow(
                   icon: Icons.alternate_email_rounded,
@@ -875,6 +894,8 @@ class ShortcutRow extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.badge = 0,
+    this.note,
+    this.noteColor,
   });
 
   final IconData icon;
@@ -884,6 +905,10 @@ class ShortcutRow extends StatelessWidget {
 
   /// A mention count on the right, when there is one.
   final int badge;
+
+  /// A quiet word on the right instead, such as how many events are coming.
+  final String? note;
+  final Color? noteColor;
 
   @override
   Widget build(BuildContext context) => RowShell(
@@ -898,6 +923,17 @@ class ShortcutRow extends StatelessWidget {
           style: TextStyle(color: color, fontWeight: FontWeight.w500, fontSize: 15),
         ),
         if (badge > 0) ...[const Spacer(), MentionBadge(count: badge)],
+        if (badge == 0 && note != null) ...[
+          const Spacer(),
+          Text(
+            note!,
+            style: TextStyle(
+              color: noteColor ?? (selected ? color : context.colors.textFaint),
+              fontSize: 12,
+              fontWeight: noteColor == null ? FontWeight.w500 : FontWeight.w700,
+            ),
+          ),
+        ],
       ],
     ),
   );

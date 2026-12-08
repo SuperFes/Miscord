@@ -14,6 +14,7 @@ import 'package:miscord/src/rust/api/search.dart';
 import 'package:miscord/src/rust/api/timeline.dart';
 import 'package:miscord/src/rust/api/timeline_types.dart';
 import 'package:miscord/src/rust/api/verification.dart';
+import 'package:miscord/src/rust/api/server_events.dart';
 import 'package:miscord/src/rust/api/types.dart';
 import 'package:miscord/src/rust/api/voice_messages.dart';
 
@@ -380,6 +381,37 @@ List<UserPresence> samplePresence() => [
   _presence('@rook:example.org', Activity.offline),
   _presence('@uma:example.org', Activity.online),
 ];
+
+/// Nerd Haven's events: tomorrow evening in its voice channel, and later
+/// in the week at someone's place.
+List<ServerEvent> sampleEvents() {
+  final today = DateTime.fromMillisecondsSinceEpoch(_base);
+  int at(int days, int hour) => DateTime(today.year, today.month, today.day + days, hour).millisecondsSinceEpoch;
+  return [
+    ServerEvent(
+      id: 'game-night',
+      serverId: '!haven',
+      title: 'Game night: co-op chaos',
+      description: 'Bring a headset. We\'ll start with Deep Rock and see where the night goes.',
+      startMs: BigInt.from(at(1, 20)),
+      endMs: BigInt.from(at(1, 23)),
+      timeZone: 'Europe/London',
+      place: const EventPlace.channel('!hangout'),
+      cancelled: false,
+      creator: '@mira:example.org',
+    ),
+    ServerEvent(
+      id: 'reading-group',
+      serverId: '!haven',
+      title: 'Rust reading group, chapter 9',
+      startMs: BigInt.from(at(5, 18)),
+      timeZone: 'Europe/London',
+      place: const EventPlace.somewhere('The Lamb, upstairs'),
+      cancelled: false,
+      creator: '@sam:example.org',
+    ),
+  ];
+}
 
 // 10:00 today, so the goldens' timestamps don't change with the clock.
 final _base = () {
@@ -1830,6 +1862,65 @@ class FakeClient implements MiscordClient {
 
   @override
   Future<ServerRoles> serverRoles({required String serverId}) async => serverRolesValue;
+
+  /// Nerd Haven's events.
+  List<ServerEvent> serverEventsValue = sampleEvents();
+  bool canManageEvents = true;
+
+  @override
+  Future<ServerEvents> serverEvents({required String serverId, required bool all}) async => ServerEvents(
+    events: [
+      for (final e in serverEventsValue)
+        if (e.serverId == serverId && (all || !e.cancelled)) e,
+    ],
+    canManage: canManageEvents,
+  );
+
+  /// Who answered each event.
+  final rsvpsValue = <String, List<EventRsvp>>{
+    'game-night': const [
+      EventRsvp(userId: '@kai:example.org', going: Going.going),
+      EventRsvp(userId: '@lena:example.org', going: Going.going),
+      EventRsvp(userId: '@mira:example.org', going: Going.interested),
+    ],
+    'reading-group': const [EventRsvp(userId: '@jonas:example.org', going: Going.interested)],
+  };
+
+  @override
+  Future<List<EventRsvp>> serverEventRsvps({required String serverId, required String id}) async =>
+      rsvpsValue[id] ?? const [];
+
+  /// RSVPs sent, by event.
+  final eventAnswers = <(String, Going?)>[];
+
+  @override
+  Future<void> rsvpServerEvent({required String serverId, required String id, Going? going}) async {
+    eventAnswers.add((id, going));
+    final me = userId() ?? '';
+    rsvpsValue[id] = [
+      ...?rsvpsValue[id]?.where((r) => r.userId != me),
+      if (going != null) EventRsvp(userId: me, going: going),
+    ];
+  }
+
+  /// Events made or changed, and where announced.
+  final savedEvents = <(String?, EventDraft, String?)>[];
+
+  @override
+  Future<String> saveServerEvent({
+    required String serverId,
+    String? id,
+    required EventDraft draft,
+    String? announceIn,
+  }) async {
+    savedEvents.add((id, draft, announceIn));
+    return id ?? 'new-event';
+  }
+
+  final cancelledEvents = <String>[];
+
+  @override
+  Future<void> cancelServerEvent({required String serverId, required String id}) async => cancelledEvents.add(id);
 
   /// When everyone joined a server: 3 March 2025, midday UTC.
   BigInt? memberSinceValue = BigInt.from(DateTime.utc(2025, 3, 3, 12).millisecondsSinceEpoch);

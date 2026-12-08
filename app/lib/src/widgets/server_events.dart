@@ -1,0 +1,1093 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../clock.dart';
+import '../errors.dart';
+import '../rust/api/client.dart';
+import '../rust/api/server_events.dart';
+import '../rust/api/types.dart';
+import '../theme.dart';
+import '../timeline/room_view.dart' show RoomHeader;
+import '../timeline/send_later.dart' show formatSendAt;
+import 'avatar.dart';
+
+/// The icon for a server's events.
+const eventsIcon = Icons.event_rounded;
+
+/// A server's channels of one kind, categories included.
+List<Channel> serverChannels(Server s, ChannelKind kind) => [
+  for (final ch in [...s.channels, ...s.categories.expand((c) => c.channels)])
+    if (ch.kind == kind) ch,
+];
+
+/// When an event is, as people say it: "Today at 8:00 PM", "Fri 12 Dec at
+/// 8:00 PM"; with its end on the same day, "– 10:00 PM".
+String eventTime(BuildContext context, ServerEvent e) {
+  final start = DateTime.fromMillisecondsSinceEpoch(e.startMs.toInt());
+  final text = _when(context, start);
+  final endMs = e.endMs;
+  if (endMs == null) return text;
+  final end = DateTime.fromMillisecondsSinceEpoch(endMs.toInt());
+  final l = MaterialLocalizations.of(context);
+  final sameDay = end.year == start.year && end.month == start.month && end.day == start.day;
+  final endTime = l.formatTimeOfDay(
+    TimeOfDay.fromDateTime(end),
+    alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+  );
+  return sameDay ? '$text – $endTime' : '$text – ${_when(context, end)}';
+}
+
+/// "Today at 8:00 PM", "Tomorrow at…", then "Sat, Dec 12 at…" (with the
+/// year when it isn't this one).
+String _when(BuildContext context, DateTime at) {
+  final now = clock();
+  final days = DateTime(at.year, at.month, at.day).difference(DateTime(now.year, now.month, now.day)).inDays;
+  if (days >= 0 && days <= 1) {
+    final s = formatSendAt(context, at);
+    return s[0].toUpperCase() + s.substring(1);
+  }
+  final l = MaterialLocalizations.of(context);
+  final time = l.formatTimeOfDay(
+    TimeOfDay.fromDateTime(at),
+    alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+  );
+  final day = at.year == now.year ? l.formatMediumDate(at) : l.formatShortDate(at);
+  return '$day at $time';
+}
+
+/// A calendar page: the month over the day.
+class _DateTile extends StatelessWidget {
+  const _DateTile({required this.at, required this.dim});
+
+  final DateTime at;
+  final bool dim;
+
+  static const _months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      width: 52,
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      decoration: ShapeDecoration(
+        color: c.chatFill,
+        shape: context.shapes.control(8).copyWith(side: BorderSide(color: c.border)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            _months[at.month - 1],
+            style: TextStyle(
+              color: dim ? c.textFaint : c.mention,
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.8,
+            ),
+          ),
+          Text(
+            '${at.day}',
+            style: TextStyle(color: dim ? c.textFaint : c.text, fontSize: 22, height: 1.1, fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Happening now: started, and not over (an hour, without an end).
+bool eventLive(ServerEvent e, [DateTime? now]) {
+  final t = (now ?? clock()).millisecondsSinceEpoch;
+  final end = e.endMs?.toInt() ?? e.startMs.toInt() + 3600000;
+  return !e.cancelled && t >= e.startMs.toInt() && t < end;
+}
+
+/// What each event's RSVPs come to, for its card.
+typedef EventAnswers = ({int going, int interested, Going? mine, List<String> faces});
+
+EventAnswers answersOf(List<EventRsvp> rsvps, String? me) => (
+  going: rsvps.where((r) => r.going == Going.going).length,
+  interested: rsvps.where((r) => r.going == Going.interested).length,
+  mine: rsvps.where((r) => r.userId == me).firstOrNull?.going,
+  faces: [
+    for (final r in rsvps.where((r) => r.going == Going.going)) r.userId,
+    for (final r in rsvps.where((r) => r.going == Going.interested)) r.userId,
+  ].take(5).toList(),
+);
+
+/// A server's events: what's coming up, as cards, with Interested and
+/// Going on each; those who may also make, change and cancel them.
+class ServerEventsView extends StatefulWidget {
+  const ServerEventsView({
+    super.key,
+    required this.client,
+    required this.server,
+    required this.me,
+    this.onOpenChannel,
+    this.onBack,
+    this.onChanged,
+  });
+
+  final MiscordClient client;
+  final Server server;
+  final String? me;
+  final ValueChanged<String>? onOpenChannel;
+  final VoidCallback? onBack;
+
+  /// Events were made, changed or cancelled here.
+  final VoidCallback? onChanged;
+
+  @override
+  State<ServerEventsView> createState() => _ServerEventsViewState();
+}
+
+class _ServerEventsViewState extends State<ServerEventsView> {
+  ServerEvents? _events;
+  Object? _error;
+  final _answers = <String, EventAnswers>{};
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final events = await widget.client.serverEvents(serverId: widget.server.spaceId, all: false);
+      if (!mounted) return;
+      setState(() {
+        _events = events;
+        _error = null;
+      });
+      for (final e in events.events) {
+        unawaited(_loadAnswers(e));
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = e);
+    }
+  }
+
+  Future<void> _loadAnswers(ServerEvent e) async {
+    try {
+      final rsvps = await widget.client.serverEventRsvps(serverId: widget.server.spaceId, id: e.id);
+      if (mounted) setState(() => _answers[e.id] = answersOf(rsvps, widget.me));
+    } catch (_) {}
+  }
+
+  Future<void> _answer(ServerEvent e, Going? going) async {
+    final before = _answers[e.id];
+    // At once, as Discord does; back if it didn't go.
+    setState(() => _answers[e.id] = _withMine(before, going));
+    try {
+      await widget.client.rsvpServerEvent(serverId: widget.server.spaceId, id: e.id, going: going);
+      unawaited(_loadAnswers(e));
+    } catch (err) {
+      if (!mounted) return;
+      setState(() => before == null ? _answers.remove(e.id) : _answers[e.id] = before);
+      _toast('Couldn\'t answer: ${errorText(err)}');
+    }
+  }
+
+  EventAnswers _withMine(EventAnswers? a, Going? going) {
+    final was = a?.mine;
+    int adjust(int n, Going kind) => n - (was == kind ? 1 : 0) + (going == kind ? 1 : 0);
+    return (
+      going: adjust(a?.going ?? 0, Going.going),
+      interested: adjust(a?.interested ?? 0, Going.interested),
+      mine: going,
+      faces: [
+        if (going != null && widget.me != null) widget.me!,
+        ...?a?.faces.where((f) => f != widget.me),
+      ].take(5).toList(),
+    );
+  }
+
+  void _toast(String message) => ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(message)));
+
+  Future<void> _edit([ServerEvent? existing]) async {
+    final saved = await showEventEditor(context, client: widget.client, server: widget.server, existing: existing);
+    if (saved == true) {
+      widget.onChanged?.call();
+      await _load();
+    }
+  }
+
+  Future<void> _cancel(ServerEvent e) async {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text('Cancel ${e.title}?'),
+        content: const Text(
+          'It stays on everyone\'s list for a day, marked cancelled, so nobody turns up for nothing.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Keep it')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: dialog.colors.mention, minimumSize: const Size(0, 40)),
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('Cancel event'),
+          ),
+        ],
+      ),
+    );
+    if (sure != true) return;
+    try {
+      await widget.client.cancelServerEvent(serverId: widget.server.spaceId, id: e.id);
+      widget.onChanged?.call();
+      await _load();
+    } catch (err) {
+      _toast('Couldn\'t cancel it: ${errorText(err)}');
+    }
+  }
+
+  String? _channelName(String roomId) =>
+      serverChannels(widget.server, ChannelKind.voice).where((c) => c.roomId == roomId).firstOrNull?.name;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final events = _events;
+    final canManage = events?.canManage ?? false;
+    return Container(
+      color: c.chatFill,
+      child: Column(
+        children: [
+          RoomHeader(
+            name: 'Events',
+            icon: eventsIcon,
+            subtitle: widget.server.name,
+            onBack: widget.onBack,
+            actions: [
+              if (canManage)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(minimumSize: const Size(0, 36)),
+                    onPressed: _edit,
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: const Text('Create event'),
+                  ),
+                ),
+            ],
+          ),
+          Expanded(
+            child: switch ((events, _error)) {
+              (null, final error?) => _Message(
+                icon: Icons.cloud_off_rounded,
+                title: 'Couldn\'t load the events',
+                detail: errorText(error),
+                action: TextButton(onPressed: _load, child: const Text('Try again')),
+              ),
+              (null, _) => const Center(child: CircularProgressIndicator()),
+              (final events?, _) when events.events.isEmpty => _Message(
+                icon: eventsIcon,
+                title: 'Nothing planned yet',
+                detail: canManage
+                    ? 'Plan a game night, a watch party or a meetup: everyone sees it here, and can say they\'re going.'
+                    : 'When something\'s planned it shows here, and you can say you\'re going.',
+                action: canManage
+                    ? FilledButton(
+                        style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+                        onPressed: _edit,
+                        child: const Text('Create event'),
+                      )
+                    : null,
+              ),
+              (final events?, _) => RefreshIndicator(
+                onRefresh: _load,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                  children: [
+                    for (final e in events.events)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Align(
+                          alignment: Alignment.topCenter,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 640),
+                            child: EventCard(
+                              event: e,
+                              answers: _answers[e.id],
+                              channelName: switch (e.place) {
+                                EventPlace_Channel(:final field0) => _channelName(field0),
+                                _ => null,
+                              },
+                              onGoing: (going) => _answer(e, going),
+                              onJoin: switch (e.place) {
+                                EventPlace_Channel(:final field0) when widget.onOpenChannel != null =>
+                                  () => widget.onOpenChannel!(field0),
+                                _ => null,
+                              },
+                              onEdit: canManage ? () => _edit(e) : null,
+                              onCancel: canManage ? () => _cancel(e) : null,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Message extends StatelessWidget {
+  const _Message({required this.icon, required this.title, required this.detail, this.action});
+
+  final IconData icon;
+  final String title;
+  final String detail;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(color: c.panel, shape: BoxShape.circle),
+                child: Icon(icon, size: 34, color: c.textFaint),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                title,
+                style: TextStyle(color: c.text, fontSize: 17, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                detail,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: c.textMuted, fontSize: 14),
+              ),
+              if (action case final action?) ...[const SizedBox(height: 16), action],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One event: when, what, where, who's coming, and your answer.
+class EventCard extends StatelessWidget {
+  const EventCard({
+    super.key,
+    required this.event,
+    this.answers,
+    this.channelName,
+    this.onGoing,
+    this.onJoin,
+    this.onEdit,
+    this.onCancel,
+    this.compact = false,
+  });
+
+  final ServerEvent event;
+  final EventAnswers? answers;
+
+  /// The voice channel's name, when it's in one.
+  final String? channelName;
+
+  /// Going, interested, or neither (null).
+  final ValueChanged<Going?>? onGoing;
+
+  /// Opens its voice channel.
+  final VoidCallback? onJoin;
+  final VoidCallback? onEdit;
+  final VoidCallback? onCancel;
+
+  /// In a channel, as an announcement: no description.
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final e = event;
+    final live = eventLive(e);
+    final a = answers;
+    final place = switch (e.place) {
+      EventPlace_Channel() => (Icons.volume_up_rounded, channelName ?? 'Voice channel'),
+      EventPlace_Somewhere(:final field0) => (Icons.place_outlined, field0),
+      EventPlace_Link(:final field0) => (Icons.link_rounded, field0),
+      null => null,
+    };
+    final when = Row(
+      children: [
+        if (live) ...[
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: ShapeDecoration(color: c.online, shape: context.shapes.control(4)),
+            child: const Text(
+              'LIVE',
+              style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.5),
+            ),
+          ),
+          const SizedBox(width: 8),
+        ],
+        Icon(Icons.schedule_rounded, size: 15, color: e.cancelled ? c.textFaint : c.accent),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            e.cancelled ? 'Cancelled · ${eventTime(context, e)}' : eventTime(context, e),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: e.cancelled ? c.textFaint : c.accent,
+              fontWeight: FontWeight.w600,
+              fontSize: 13,
+              decoration: e.cancelled ? TextDecoration.lineThrough : null,
+            ),
+          ),
+        ),
+      ],
+    );
+    return Container(
+      decoration: ShapeDecoration(
+        color: c.panel,
+        shape: context.shapes.surface(12).copyWith(side: BorderSide(color: live ? c.online : c.border)),
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(child: when),
+              if (onEdit != null || onCancel != null)
+                PopupMenuButton<String>(
+                  tooltip: 'More',
+                  icon: Icon(Icons.more_horiz_rounded, color: c.textMuted, size: 20),
+                  onSelected: (choice) => choice == 'edit' ? onEdit?.call() : onCancel?.call(),
+                  itemBuilder: (_) => [
+                    if (onEdit != null && !e.cancelled) const PopupMenuItem(value: 'edit', child: Text('Edit event')),
+                    if (onCancel != null && !e.cancelled)
+                      PopupMenuItem(
+                        value: 'cancel',
+                        child: Text('Cancel event', style: TextStyle(color: c.mention)),
+                      ),
+                  ],
+                )
+              else
+                const SizedBox(height: 40),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _DateTile(at: DateTime.fromMillisecondsSinceEpoch(e.startMs.toInt()), dim: e.cancelled),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        e.title,
+                        style: TextStyle(
+                          color: e.cancelled ? c.textMuted : c.text,
+                          fontSize: compact ? 16 : 18,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      if (e.description case final description? when !compact) ...[
+                        const SizedBox(height: 4),
+                        Text(description, style: TextStyle(color: c.textMuted, fontSize: 14, height: 1.35)),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Wrap(
+              spacing: 12,
+              runSpacing: 10,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (place case (final icon, final label))
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(icon, size: 16, color: c.textMuted),
+                      const SizedBox(width: 4),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 260),
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: c.textMuted, fontSize: 13),
+                        ),
+                      ),
+                    ],
+                  ),
+                if (a != null && a.going + a.interested > 0) _Faces(answers: a),
+              ],
+            ),
+          ),
+          if (!e.cancelled && onGoing != null) ...[
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _AnswerButton(
+                    key: const ValueKey('interested'),
+                    icon: Icons.star_outline_rounded,
+                    on: Icons.star_rounded,
+                    label: 'Interested',
+                    selected: a?.mine == Going.interested,
+                    onTap: () => onGoing!(a?.mine == Going.interested ? null : Going.interested),
+                  ),
+                  _AnswerButton(
+                    key: const ValueKey('going'),
+                    icon: Icons.check_circle_outline_rounded,
+                    on: Icons.check_circle_rounded,
+                    label: 'Going',
+                    selected: a?.mine == Going.going,
+                    onTap: () => onGoing!(a?.mine == Going.going ? null : Going.going),
+                  ),
+                  if (onJoin != null && live)
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(backgroundColor: c.online, minimumSize: const Size(0, 40)),
+                      onPressed: onJoin,
+                      icon: const Icon(Icons.volume_up_rounded, size: 18),
+                      label: const Text('Join'),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Faces extends StatelessWidget {
+  const _Faces({required this.answers});
+
+  final EventAnswers answers;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final a = answers;
+    final parts = [if (a.going > 0) '${a.going} going', if (a.interested > 0) '${a.interested} interested'];
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: 18.0 * a.faces.length + 6,
+          height: 24,
+          child: Stack(
+            children: [
+              for (final (i, user) in a.faces.indexed)
+                Positioned(
+                  left: 18.0 * i,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: c.panel, width: 2),
+                    ),
+                    child: Avatar(userId: user, name: displayName(user, null), size: 20),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 4),
+        Text(parts.join(' · '), style: TextStyle(color: c.textMuted, fontSize: 13)),
+      ],
+    );
+  }
+}
+
+class _AnswerButton extends StatelessWidget {
+  const _AnswerButton({
+    super.key,
+    required this.icon,
+    required this.on,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final IconData on;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return OutlinedButton.icon(
+      onPressed: onTap,
+      style: OutlinedButton.styleFrom(
+        backgroundColor: selected ? c.accent.withValues(alpha: 0.16) : null,
+        foregroundColor: selected ? c.accent : c.text,
+        side: BorderSide(color: selected ? c.accent : c.border),
+      ),
+      icon: Icon(selected ? on : icon, size: 18),
+      label: Text(label),
+    );
+  }
+}
+
+/// Makes an event, or changes [existing]: where, what and when, and for a
+/// new one which channel announces it. True once saved.
+Future<bool?> showEventEditor(
+  BuildContext context, {
+  required MiscordClient client,
+  required Server server,
+  ServerEvent? existing,
+}) {
+  final phone = MediaQuery.sizeOf(context).width < 600;
+  final editor = _EventEditor(client: client, server: server, existing: existing, fullScreen: phone);
+  if (phone) {
+    return Navigator.of(context).push<bool>(MaterialPageRoute(fullscreenDialog: true, builder: (_) => editor));
+  }
+  return showDialog<bool>(context: context, builder: (_) => editor);
+}
+
+enum _Where { channel, somewhere, link }
+
+class _EventEditor extends StatefulWidget {
+  const _EventEditor({required this.client, required this.server, this.existing, required this.fullScreen});
+
+  final MiscordClient client;
+  final Server server;
+  final ServerEvent? existing;
+  final bool fullScreen;
+
+  @override
+  State<_EventEditor> createState() => _EventEditorState();
+}
+
+class _EventEditorState extends State<_EventEditor> {
+  late final _title = TextEditingController(text: widget.existing?.title);
+  late final _description = TextEditingController(text: widget.existing?.description);
+  late final _somewhere = TextEditingController(
+    text: switch (widget.existing?.place) {
+      EventPlace_Somewhere(:final field0) => field0,
+      _ => null,
+    },
+  );
+  late final _link = TextEditingController(
+    text: switch (widget.existing?.place) {
+      EventPlace_Link(:final field0) => field0,
+      _ => null,
+    },
+  );
+  late final List<Channel> _voice = serverChannels(widget.server, ChannelKind.voice);
+  late final List<Channel> _text = serverChannels(widget.server, ChannelKind.text);
+  late _Where _where = switch (widget.existing?.place) {
+    EventPlace_Somewhere() => _Where.somewhere,
+    EventPlace_Link() => _Where.link,
+    _ => _voice.isEmpty ? _Where.somewhere : _Where.channel,
+  };
+  late String? _channel = switch (widget.existing?.place) {
+    EventPlace_Channel(:final field0) => field0,
+    _ => _voice.firstOrNull?.roomId,
+  };
+  late DateTime _start = widget.existing == null
+      ? _tomorrowEvening()
+      : DateTime.fromMillisecondsSinceEpoch(widget.existing!.startMs.toInt());
+  late DateTime? _end = widget.existing?.endMs == null
+      ? null
+      : DateTime.fromMillisecondsSinceEpoch(widget.existing!.endMs!.toInt());
+
+  /// The channel that announces a new event: an announcements channel if
+  /// the server has one.
+  late String? _announceIn =
+      (_text.where((c) => (c.name ?? '').contains('announce')).firstOrNull ??
+              _text.where((c) => c.symbol == 'announcement').firstOrNull ??
+              _text.firstOrNull)
+          ?.roomId;
+  bool _saving = false;
+  String? _error;
+
+  /// When most events are: tomorrow at seven in the evening.
+  static DateTime _tomorrowEvening() {
+    final now = clock();
+    return DateTime(now.year, now.month, now.day + 1, 19);
+  }
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _description.dispose();
+    _somewhere.dispose();
+    _link.dispose();
+    super.dispose();
+  }
+
+  Future<DateTime?> _pick(DateTime initial) async {
+    final now = clock();
+    final day = await showDatePicker(
+      context: context,
+      initialDate: initial.isBefore(now) ? now : initial,
+      firstDate: DateTime(now.year, now.month, now.day),
+      lastDate: now.add(const Duration(days: 730)),
+    );
+    if (day == null || !mounted) return null;
+    final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(initial));
+    if (time == null) return null;
+    return DateTime(day.year, day.month, day.day, time.hour, time.minute);
+  }
+
+  EventPlace? get _place => switch (_where) {
+    _Where.channel => _channel == null ? null : EventPlace.channel(_channel!),
+    _Where.somewhere => _somewhere.text.trim().isEmpty ? null : EventPlace.somewhere(_somewhere.text.trim()),
+    _Where.link => _link.text.trim().isEmpty ? null : EventPlace.link(_link.text.trim()),
+  };
+
+  Future<void> _save() async {
+    if (_title.text.trim().isEmpty) {
+      setState(() => _error = 'Give it a name.');
+      return;
+    }
+    if (_end case final end? when !end.isAfter(_start)) {
+      setState(() => _error = 'It has to end after it starts.');
+      return;
+    }
+    if (widget.existing == null && !_start.isAfter(clock())) {
+      setState(() => _error = 'That time has already gone.');
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await widget.client.saveServerEvent(
+        serverId: widget.server.spaceId,
+        id: widget.existing?.id,
+        draft: EventDraft(
+          title: _title.text.trim(),
+          description: _description.text.trim().isEmpty ? null : _description.text.trim(),
+          startMs: BigInt.from(_start.millisecondsSinceEpoch),
+          endMs: _end == null ? null : BigInt.from(_end!.millisecondsSinceEpoch),
+          place: _place,
+          cover: widget.existing?.cover,
+        ),
+        announceIn: widget.existing == null ? _announceIn : null,
+      );
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = 'Couldn\'t save it: ${errorText(e)}';
+        });
+      }
+    }
+  }
+
+  Widget _heading(String text) {
+    final c = context.colors;
+    return Padding(
+      padding: const EdgeInsets.only(top: 18, bottom: 8),
+      child: Text(
+        text.toUpperCase(),
+        style: TextStyle(color: c.textMuted, fontSize: 12, fontWeight: FontWeight.w700),
+      ),
+    );
+  }
+
+  Widget _timeButton(String label, DateTime? at, VoidCallback onTap, {VoidCallback? onClear}) {
+    final c = context.colors;
+    return OutlinedButton(
+      onPressed: onTap,
+      style: OutlinedButton.styleFrom(
+        alignment: Alignment.centerLeft,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+        side: BorderSide(color: c.border),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.schedule_rounded, size: 18, color: c.textMuted),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              at == null ? label : _capitalised(formatSendAt(context, at)),
+              style: TextStyle(color: at == null ? c.textFaint : c.text),
+            ),
+          ),
+          if (onClear != null && at != null)
+            IconButton(
+              tooltip: 'No end time',
+              visualDensity: VisualDensity.compact,
+              onPressed: onClear,
+              icon: Icon(Icons.close_rounded, size: 18, color: c.textMuted),
+            ),
+        ],
+      ),
+    );
+  }
+
+  static String _capitalised(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final form = ListView(
+      shrinkWrap: !widget.fullScreen,
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+      children: [
+        _heading('Where'),
+        SegmentedButton<_Where>(
+          showSelectedIcon: false,
+          segments: [
+            if (_voice.isNotEmpty)
+              const ButtonSegment(
+                value: _Where.channel,
+                icon: Icon(Icons.volume_up_rounded, size: 18),
+                label: Text('Voice'),
+              ),
+            const ButtonSegment(
+              value: _Where.somewhere,
+              icon: Icon(Icons.place_outlined, size: 18),
+              label: Text('Somewhere'),
+            ),
+            const ButtonSegment(value: _Where.link, icon: Icon(Icons.link_rounded, size: 18), label: Text('Link')),
+          ],
+          selected: {_where},
+          onSelectionChanged: (s) => setState(() => _where = s.first),
+        ),
+        const SizedBox(height: 10),
+        switch (_where) {
+          _Where.channel => DropdownButtonFormField<String>(
+            initialValue: _channel,
+            decoration: const InputDecoration(prefixIcon: Icon(Icons.volume_up_rounded)),
+            items: [
+              for (final ch in _voice) DropdownMenuItem(value: ch.roomId, child: Text(ch.name ?? 'Voice channel')),
+            ],
+            onChanged: (v) => setState(() => _channel = v),
+          ),
+          _Where.somewhere => TextField(
+            controller: _somewhere,
+            decoration: const InputDecoration(
+              hintText: 'Joe\'s place, the park…',
+              prefixIcon: Icon(Icons.place_outlined),
+            ),
+          ),
+          _Where.link => TextField(
+            controller: _link,
+            keyboardType: TextInputType.url,
+            decoration: const InputDecoration(hintText: 'https://', prefixIcon: Icon(Icons.link_rounded)),
+          ),
+        },
+        _heading('What'),
+        TextField(
+          controller: _title,
+          autofocus: widget.existing == null,
+          textCapitalization: TextCapitalization.sentences,
+          maxLength: 100,
+          decoration: const InputDecoration(hintText: 'Game night', counterText: ''),
+        ),
+        const SizedBox(height: 10),
+        TextField(
+          controller: _description,
+          minLines: 2,
+          maxLines: 6,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(hintText: 'What\'s happening, what to bring (optional)'),
+        ),
+        _heading('When'),
+        _timeButton('Starts', _start, () async {
+          final at = await _pick(_start);
+          if (at == null || !mounted) return;
+          setState(() {
+            final length = _end?.difference(_start);
+            _start = at;
+            if (length != null) _end = at.add(length);
+          });
+        }),
+        const SizedBox(height: 8),
+        _timeButton('Ends (optional)', _end, () async {
+          final at = await _pick(_end ?? _start.add(const Duration(hours: 2)));
+          if (at != null && mounted) setState(() => _end = at);
+        }, onClear: () => setState(() => _end = null)),
+        if (widget.existing == null && _text.isNotEmpty) ...[
+          _heading('Announce in'),
+          DropdownButtonFormField<String?>(
+            initialValue: _announceIn,
+            decoration: const InputDecoration(prefixIcon: Icon(Icons.campaign_outlined)),
+            items: [
+              for (final ch in _text) DropdownMenuItem(value: ch.roomId, child: Text('#${ch.name ?? 'channel'}')),
+              const DropdownMenuItem(value: null, child: Text('Don\'t announce it')),
+            ],
+            onChanged: (v) => setState(() => _announceIn = v),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              'Posts the event there as a card people can answer; other Matrix apps show it as text.',
+              style: TextStyle(color: c.textFaint, fontSize: 12),
+            ),
+          ),
+        ],
+        if (_error case final error?) ...[const SizedBox(height: 14), Text(error, style: TextStyle(color: c.mention))],
+      ],
+    );
+    final title = widget.existing == null ? 'Create event' : 'Edit event';
+    final save = FilledButton(
+      style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+      onPressed: _saving ? null : _save,
+      child: Text(widget.existing == null ? 'Create event' : 'Save'),
+    );
+    if (widget.fullScreen) {
+      return Scaffold(
+        backgroundColor: c.sidebar,
+        appBar: AppBar(
+          backgroundColor: c.sidebar,
+          title: Text(title),
+          actions: [Padding(padding: const EdgeInsets.only(right: 12), child: save)],
+        ),
+        body: SafeArea(child: form),
+      );
+    }
+    return Dialog(
+      backgroundColor: c.sidebar,
+      shape: context.shapes.surface(12),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480, maxHeight: 720),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+              child: Text(
+                title,
+                style: TextStyle(color: c.text, fontSize: 20, fontWeight: FontWeight.w700),
+              ),
+            ),
+            Flexible(child: form),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+                  const SizedBox(width: 8),
+                  save,
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A message announcing an event, drawn as the event's card, kept up to
+/// date (time, cancelled, who's going) and answerable; the message's text
+/// while it loads, or when the event can't be found.
+class EventAnnouncementCard extends StatefulWidget {
+  const EventAnnouncementCard({
+    super.key,
+    required this.client,
+    required this.serverId,
+    required this.eventId,
+    required this.body,
+    this.me,
+    this.channelName,
+    this.onJoin,
+  });
+
+  final MiscordClient client;
+  final String serverId;
+  final String eventId;
+  final String body;
+  final String? me;
+  final String? Function(String roomId)? channelName;
+  final ValueChanged<String>? onJoin;
+
+  @override
+  State<EventAnnouncementCard> createState() => _EventAnnouncementCardState();
+}
+
+class _EventAnnouncementCardState extends State<EventAnnouncementCard> {
+  ServerEvent? _event;
+  EventAnswers? _answers;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final events = await widget.client.serverEvents(serverId: widget.serverId, all: true);
+      final event = events.events.where((e) => e.id == widget.eventId).firstOrNull;
+      if (!mounted || event == null) return;
+      setState(() => _event = event);
+      final rsvps = await widget.client.serverEventRsvps(serverId: widget.serverId, id: event.id);
+      if (mounted) setState(() => _answers = answersOf(rsvps, widget.me));
+    } catch (_) {
+      // The text stands in.
+    }
+  }
+
+  Future<void> _answer(Going? going) async {
+    final event = _event;
+    if (event == null) return;
+    try {
+      await widget.client.rsvpServerEvent(serverId: widget.serverId, id: event.id, going: going);
+      await _load();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('Couldn\'t answer: ${errorText(e)}')));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final event = _event;
+    if (event == null) {
+      return Text(widget.body, style: TextStyle(color: context.colors.text, fontSize: 15, height: 1.35));
+    }
+    final channel = switch (event.place) {
+      EventPlace_Channel(:final field0) => field0,
+      _ => null,
+    };
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 520),
+      child: EventCard(
+        event: event,
+        answers: _answers,
+        compact: true,
+        channelName: channel == null ? null : widget.channelName?.call(channel),
+        onGoing: _answer,
+        onJoin: channel == null || widget.onJoin == null ? null : () => widget.onJoin!(channel),
+      ),
+    );
+  }
+}

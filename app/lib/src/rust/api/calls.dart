@@ -13,16 +13,13 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 /// Plays the ringtone through the default speakers, or stops it. Phones
 /// play their own.
-void playRingtone({required bool ringing}) =>
-    RustLib.instance.api.crateApiCallsPlayRingtone(ringing: ringing);
+void playRingtone({required bool ringing}) => RustLib.instance.api.crateApiCallsPlayRingtone(ringing: ringing);
 
 /// The push-to-talk key went down or up, in a call or the mic test.
-void setPushToTalk({required bool talking}) =>
-    RustLib.instance.api.crateApiCallsSetPushToTalk(talking: talking);
+void setPushToTalk({required bool talking}) => RustLib.instance.api.crateApiCallsSetPushToTalk(talking: talking);
 
 /// The microphones and speakers there are.
-Future<AudioDevices> audioDevices() =>
-    RustLib.instance.api.crateApiCallsAudioDevices();
+Future<AudioDevices> audioDevices() => RustLib.instance.api.crateApiCallsAudioDevices();
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MicTest>>
 abstract class MicTest implements RustOpaqueInterface {
@@ -34,13 +31,8 @@ abstract class MicTest implements RustOpaqueInterface {
 
   /// Starts listening with `settings`; with `loopback`, you hear
   /// yourself as the others would.
-  static MicTest start({
-    required VoiceSettings settings,
-    required bool loopback,
-  }) => RustLib.instance.api.crateApiCallsMicTestStart(
-    settings: settings,
-    loopback: loopback,
-  );
+  static MicTest start({required VoiceSettings settings, required bool loopback}) =>
+      RustLib.instance.api.crateApiCallsMicTestStart(settings: settings, loopback: loopback);
 
   /// Stops listening.
   void stop();
@@ -59,10 +51,7 @@ class AudioDevice {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is AudioDevice &&
-          runtimeType == other.runtimeType &&
-          id == other.id &&
-          name == other.name;
+      other is AudioDevice && runtimeType == other.runtimeType && id == other.id && name == other.name;
 }
 
 /// What there is to pick from, and what the system picks by default.
@@ -72,22 +61,12 @@ class AudioDevices {
   final String? defaultInput;
   final String? defaultOutput;
 
-  const AudioDevices({
-    required this.inputs,
-    required this.outputs,
-    this.defaultInput,
-    this.defaultOutput,
-  });
+  const AudioDevices({required this.inputs, required this.outputs, this.defaultInput, this.defaultOutput});
 
-  static Future<AudioDevices> default_() =>
-      RustLib.instance.api.crateApiCallsAudioDevicesDefault();
+  static Future<AudioDevices> default_() => RustLib.instance.api.crateApiCallsAudioDevicesDefault();
 
   @override
-  int get hashCode =>
-      inputs.hashCode ^
-      outputs.hashCode ^
-      defaultInput.hashCode ^
-      defaultOutput.hashCode;
+  int get hashCode => inputs.hashCode ^ outputs.hashCode ^ defaultInput.hashCode ^ defaultOutput.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -123,12 +102,7 @@ class CallParticipant {
   });
 
   @override
-  int get hashCode =>
-      userId.hashCode ^
-      participant.hashCode ^
-      speaking.hashCode ^
-      muted.hashCode ^
-      guestName.hashCode;
+  int get hashCode => userId.hashCode ^ participant.hashCode ^ speaking.hashCode ^ muted.hashCode ^ guestName.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -263,11 +237,7 @@ class CallVideo {
 
   @override
   int get hashCode =>
-      userId.hashCode ^
-      participant.hashCode ^
-      trackSid.hashCode ^
-      screen.hashCode ^
-      unencrypted.hashCode;
+      userId.hashCode ^ participant.hashCode ^ trackSid.hashCode ^ screen.hashCode ^ unencrypted.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -294,16 +264,10 @@ class IncomingCall {
   /// When it stops ringing, in ms since the epoch.
   final PlatformInt64 untilMs;
 
-  const IncomingCall({
-    required this.roomId,
-    required this.caller,
-    this.eventId,
-    required this.untilMs,
-  });
+  const IncomingCall({required this.roomId, required this.caller, this.eventId, required this.untilMs});
 
   @override
-  int get hashCode =>
-      roomId.hashCode ^ caller.hashCode ^ eventId.hashCode ^ untilMs.hashCode;
+  int get hashCode => roomId.hashCode ^ caller.hashCode ^ eventId.hashCode ^ untilMs.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -329,10 +293,7 @@ class MicLevel {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is MicLevel &&
-          runtimeType == other.runtimeType &&
-          dbfs == other.dbfs &&
-          speaking == other.speaking;
+      other is MicLevel && runtimeType == other.runtimeType && dbfs == other.dbfs && speaking == other.speaking;
 }
 
 /// How loud someone is for us.
@@ -348,19 +309,10 @@ class PersonVolume {
   /// Their screen's sound, 0 to 2, heard while their screen is watched.
   final double screenVolume;
 
-  const PersonVolume({
-    required this.userId,
-    required this.volume,
-    required this.muted,
-    required this.screenVolume,
-  });
+  const PersonVolume({required this.userId, required this.volume, required this.muted, required this.screenVolume});
 
   @override
-  int get hashCode =>
-      userId.hashCode ^
-      volume.hashCode ^
-      muted.hashCode ^
-      screenVolume.hashCode;
+  int get hashCode => userId.hashCode ^ volume.hashCode ^ muted.hashCode ^ screenVolume.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -388,10 +340,7 @@ class RoomCall {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is RoomCall &&
-          runtimeType == other.runtimeType &&
-          roomId == other.roomId &&
-          userIds == other.userIds;
+      other is RoomCall && runtimeType == other.runtimeType && roomId == other.roomId && userIds == other.userIds;
 }
 
 /// How big a shown video's frames are, for laying it out.
@@ -402,11 +351,7 @@ class VideoSize {
   /// Clockwise degrees to turn it upright: 0, 90, 180 or 270.
   final int rotation;
 
-  const VideoSize({
-    required this.width,
-    required this.height,
-    required this.rotation,
-  });
+  const VideoSize({required this.width, required this.height, required this.rotation});
 
   @override
   int get hashCode => width.hashCode ^ height.hashCode ^ rotation.hashCode;

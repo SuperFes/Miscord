@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'timeline/message_list.dart' show ReadingPosition;
 
 /// What was open: a room, a server's activity feed, or a mentions inbox.
-enum PlaceView { room, activity, mentions, guide }
+enum PlaceView { room, activity, mentions, guide, events }
 
 /// Where someone was: a server (null for Home), what was open in it, and
 /// on a phone whether the conversation was showing rather than the list.

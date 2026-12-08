@@ -1,0 +1,138 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/rust/api/server_events.dart';
+import 'package:miscord/src/screens/home_screen.dart';
+import 'package:miscord/src/theme.dart';
+import 'package:miscord/src/widgets/server_events.dart';
+
+import 'screenshots/fake_client.dart';
+
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+}
+
+/// Nerd Haven with its events open.
+Future<FakeClient> _events(WidgetTester tester, {FakeClient? client}) async {
+  tester.view.physicalSize = const Size(1440, 900);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final fake = client ?? FakeClient();
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: buildTheme(Brightness.dark).copyWith(platform: TargetPlatform.linux),
+      home: HomeScreen(
+        client: fake,
+        media: FixtureMedia(),
+        onSessionChanged: () {},
+        onLogout: () {},
+        initialServer: '!haven',
+        initialRoom: '!miscord',
+      ),
+    ),
+  );
+  await _settle(tester);
+  await tester.tap(find.text('Events'));
+  await _settle(tester);
+  return fake;
+}
+
+Finder _inCard(String title, Finder what) => find.descendant(
+  of: find.ancestor(of: find.text(title), matching: find.byType(EventCard)),
+  matching: what,
+);
+
+void main() {
+  testWidgets('the sidebar says how many events are coming, and opens them', (tester) async {
+    await _events(tester);
+    expect(find.byType(ServerEventsView), findsOneWidget);
+    expect(find.text('Game night: co-op chaos'), findsOneWidget);
+    expect(find.text('Rust reading group, chapter 9'), findsOneWidget);
+    expect(find.text('2 going · 1 interested'), findsOneWidget);
+    expect(find.text('Hacking Hangout'), findsWidgets, reason: 'the voice channel, by name');
+  });
+
+  testWidgets('going and interested are answered at once, and taken back', (tester) async {
+    final client = await _events(tester);
+    await tester.tap(_inCard('Rust reading group, chapter 9', find.text('Going')));
+    await _settle(tester);
+    expect(client.eventAnswers, [('reading-group', Going.going)]);
+    expect(find.text('1 going · 1 interested'), findsOneWidget, reason: 'counted before the server says so');
+
+    await tester.tap(_inCard('Rust reading group, chapter 9', find.text('Going')));
+    await _settle(tester);
+    expect(client.eventAnswers.last, ('reading-group', null), reason: 'tapped again, not going after all');
+  });
+
+  testWidgets('an event is made in a voice channel and announced in the announcements channel', (tester) async {
+    final client = await _events(tester);
+    await tester.tap(find.text('Create event').first);
+    await _settle(tester);
+    await tester.enterText(find.widgetWithText(TextField, 'Game night'), 'Movie night');
+    await tester.tap(find.widgetWithText(FilledButton, 'Create event').last);
+    await _settle(tester);
+    final (id, draft, announceIn) = client.savedEvents.single;
+    expect(id, isNull);
+    expect(draft.title, 'Movie night');
+    expect(draft.place, const EventPlace.channel('!hangout'));
+    final start = DateTime.fromMillisecondsSinceEpoch(draft.startMs.toInt());
+    expect(start.hour, 19, reason: 'tomorrow evening, unless changed');
+    expect(announceIn, '!announcements');
+    expect(find.byType(Dialog), findsNothing);
+  });
+
+  testWidgets('an event needs a name', (tester) async {
+    final client = await _events(tester);
+    await tester.tap(find.text('Create event').first);
+    await _settle(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Create event').last);
+    await _settle(tester);
+    expect(find.text('Give it a name.'), findsOneWidget);
+    expect(client.savedEvents, isEmpty);
+  });
+
+  testWidgets('cancelling asks first', (tester) async {
+    final client = await _events(tester);
+    await tester.tap(_inCard('Game night: co-op chaos', find.byTooltip('More')));
+    await _settle(tester);
+    await tester.tap(find.text('Cancel event'));
+    await _settle(tester);
+    expect(find.text('Cancel Game night: co-op chaos?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Cancel event'));
+    await _settle(tester);
+    expect(client.cancelledEvents, ['game-night']);
+  });
+
+  testWidgets('who may not manage events can answer them, but not make them', (tester) async {
+    await _events(tester, client: FakeClient()..canManageEvents = false);
+    expect(find.text('Create event'), findsNothing);
+    expect(find.byTooltip('More'), findsNothing);
+    expect(_inCard('Game night: co-op chaos', find.text('Going')), findsOneWidget);
+  });
+
+  testWidgets('an announcement in a channel is the event\'s card, its text while it loads', (tester) async {
+    final client = FakeClient();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: EventAnnouncementCard(
+            client: client,
+            serverId: '!haven',
+            eventId: 'game-night',
+            body: '📅 Game night: co-op chaos\nTomorrow at 8 PM',
+            channelName: (_) => 'Hacking Hangout',
+          ),
+        ),
+      ),
+    );
+    expect(find.text('📅 Game night: co-op chaos\nTomorrow at 8 PM'), findsOneWidget);
+    await _settle(tester);
+    expect(find.byType(EventCard), findsOneWidget);
+    expect(find.text('Game night: co-op chaos'), findsOneWidget);
+    await tester.tap(find.text('Interested'));
+    await _settle(tester);
+    expect(client.eventAnswers, [('game-night', Going.interested)]);
+  });
+}
