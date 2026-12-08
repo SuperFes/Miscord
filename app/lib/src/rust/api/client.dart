@@ -532,6 +532,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Miscord, unless it's over.
   void restoreRing({required IncomingCall call});
 
+  /// The verification in request `flow_id` (a request message's event ID)
+  /// with `user_id`, while it's still going; null once it's over.
+  Future<SessionVerification?> resumeVerification({required String userId, required String flowId});
+
   /// While sync is reconnecting, skip the rest of the wait and try now.
   void retrySyncNow();
 

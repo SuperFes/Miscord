@@ -100,6 +100,10 @@ sealed class EntryContent with _$EntryContent {
     required String event,
     required String body,
   }) = EntryContent_EventAnnouncement;
+
+  /// The sender asks `to` to verify with them by comparing emoji; the
+  /// message's event ID is the request's flow.
+  const factory EntryContent.verificationRequest({required String to}) = EntryContent_VerificationRequest;
   const factory EntryContent.redacted() = EntryContent_Redacted;
   const factory EntryContent.unableToDecrypt({required Undecryptable reason}) = EntryContent_UnableToDecrypt;
   const factory EntryContent.notice({required String text, String? room}) = EntryContent_Notice;

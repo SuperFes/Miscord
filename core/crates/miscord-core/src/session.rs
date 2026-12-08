@@ -4246,6 +4246,16 @@ impl Session {
         crate::verification::verify_user(&self.client, user_id).await
     }
 
+    /// The verification in request `flow_id` with `user_id`, while it's
+    /// still going.
+    pub async fn resume_verification(
+        &self,
+        user_id: &str,
+        flow_id: &str,
+    ) -> Result<Option<crate::verification::Verification>> {
+        crate::verification::resume(&self.client, user_id, flow_id).await
+    }
+
     /// Whether we've verified `user_id`; none when there's nothing to verify.
     pub async fn user_verified(&self, user_id: &str) -> Result<Option<bool>> {
         crate::verification::user_verified(&self.client, user_id).await

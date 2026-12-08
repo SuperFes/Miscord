@@ -93,6 +93,12 @@ impl SessionVerification {
         self.inner.other_user()
     }
 
+    /// Which request it is: the same for every look at it.
+    #[frb(sync)]
+    pub fn flow_id(&self) -> String {
+        self.inner.flow_id()
+    }
+
     pub async fn accept(&self) -> anyhow::Result<()> {
         let inner = self.inner.clone();
         on_runtime(async move { inner.accept().await }).await?;
@@ -153,6 +159,18 @@ impl MiscordClient {
         let session = self.session();
         let inner = on_runtime(async move { session.verify_user(&user_id).await }).await?;
         Ok(SessionVerification { inner })
+    }
+
+    /// The verification in request `flow_id` (a request message's event ID)
+    /// with `user_id`, while it's still going; null once it's over.
+    pub async fn resume_verification(
+        &self,
+        user_id: String,
+        flow_id: String,
+    ) -> anyhow::Result<Option<SessionVerification>> {
+        let session = self.session();
+        let inner = on_runtime(async move { session.resume_verification(&user_id, &flow_id).await }).await?;
+        Ok(inner.map(|inner| SessionVerification { inner }))
     }
 
     /// Whether we've verified `user_id`; null when they have nothing to verify.

@@ -4835,7 +4835,11 @@ async fn verifying_someone_through_a_dm() {
     let theirs = asked.borrow().clone().unwrap();
     assert!(!theirs.is_self_verification());
     assert_eq!(theirs.other_user(), alice_id);
-    theirs.accept().await.unwrap();
+    // Its card in the DM picks up the same one, not a second walking it.
+    let flow = theirs.flow_id();
+    let picked_up = b.resume_verification(&alice_id, &flow).await.unwrap().expect("still going");
+    assert_eq!(picked_up.flow_id(), flow);
+    picked_up.accept().await.unwrap();
 
     let emoji = |v: &miscord_core::verification::Verification| {
         let mut steps = v.steps();
@@ -4868,6 +4872,7 @@ async fn verifying_someone_through_a_dm() {
         .await
         .expect("each shows the other verified");
     }
+    assert!(b.resume_verification(&alice_id, &flow).await.unwrap().is_none(), "over: nothing to pick up");
 }
 
 /// An account without backup sets it up, and the recovery key it's given

@@ -41,6 +41,7 @@ import 'package:miscord/src/screens/emoji_manager.dart';
 import 'package:miscord/src/timeline/code_cards.dart';
 import 'package:miscord/src/timeline/post_cards.dart';
 import 'package:miscord/src/screens/home_screen.dart';
+import 'package:miscord/src/widgets/verification_dock.dart';
 import 'package:miscord/src/screens/login_screen.dart';
 import 'package:miscord/src/screens/profile_editor.dart';
 import 'package:miscord/src/screens/roles_screen.dart';
@@ -166,6 +167,7 @@ Future<void> _render(
   Future<void> Function(WidgetTester tester)? beforeCapture,
   TargetPlatform? platform,
   bool compare = true,
+  VerificationDock? dock,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -175,6 +177,14 @@ Future<void> _render(
     MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: _theme(shape, appTheme).copyWith(platform: platform),
+      builder: dock == null
+          ? null
+          : (context, child) => Stack(
+              children: [
+                child!,
+                Positioned.fill(child: VerificationDockView(dock: dock)),
+              ],
+            ),
       home: AppearanceScope(
         appearance: Appearance(look ?? const AppearanceSettings()),
         child: DefaultTextStyle.merge(
@@ -1327,6 +1337,42 @@ void main() {
     );
   });
 
+  testWidgets('desktop: verifying someone, to one side of the chat', (tester) async {
+    final dock = VerificationDock();
+    final flow = _StillFlow(const VerificationStep.emojis(_verificationEmoji));
+    await _render(
+      tester,
+      const Size(1440, 900),
+      'verification_desktop.png',
+      server: null,
+      room: '!dm1',
+      dock: dock,
+      capture: find.byType(MaterialApp),
+      then: (t) async => dock.show(flow: Future.value(flow), other: 'Mira'),
+    );
+  });
+
+  testWidgets('phone: a verification put aside', (tester) async {
+    final dock = VerificationDock();
+    await _render(
+      tester,
+      const Size(400, 860),
+      'verification_phone.png',
+      server: null,
+      room: '!dm1',
+      dock: dock,
+      capture: find.byType(MaterialApp),
+      then: (t) async {
+        final d = dock.show(
+          flow: Future.value(_StillFlow(const VerificationStep.emojis(_verificationEmoji))),
+          other: 'Mira',
+        );
+        await t.pump();
+        dock.putAside(d);
+      },
+    );
+  });
+
   testWidgets('desktop: upcoming events in every server', (tester) async {
     await _render(
       tester,
@@ -1999,3 +2045,35 @@ class _SteadyMic implements MicListener {
   @override
   void stop() {}
 }
+
+/// A verification that stays at [step].
+class _StillFlow implements VerificationFlow {
+  _StillFlow(this.step);
+
+  final VerificationStep step;
+
+  @override
+  Stream<VerificationStep> get steps => Stream.value(step);
+
+  @override
+  Future<void> accept() async {}
+
+  @override
+  Future<void> confirm() async {}
+
+  @override
+  Future<void> mismatch() async {}
+
+  @override
+  Future<void> cancel() async {}
+}
+
+const _verificationEmoji = [
+  VerificationEmoji(symbol: '🐶', name: 'Dog'),
+  VerificationEmoji(symbol: '🔑', name: 'Key'),
+  VerificationEmoji(symbol: '🎸', name: 'Guitar'),
+  VerificationEmoji(symbol: '🌵', name: 'Cactus'),
+  VerificationEmoji(symbol: '🚀', name: 'Rocket'),
+  VerificationEmoji(symbol: '🍄', name: 'Mushroom'),
+  VerificationEmoji(symbol: '⚓', name: 'Anchor'),
+];

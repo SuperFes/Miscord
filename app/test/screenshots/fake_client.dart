@@ -1577,9 +1577,29 @@ class FakeClient implements MiscordClient {
   @override
   void dismissNewSession({required String deviceId}) {}
 
-  /// Nobody's verified yet, so cards offer it.
+  /// Nobody's verified yet, so cards offer it, unless they're here.
+  Set<String> verifiedUsers = {};
+
   @override
-  Future<bool?> userVerified({required String userId}) async => false;
+  Future<bool?> userVerified({required String userId}) async => verifiedUsers.contains(userId);
+
+  /// Whom we asked to verify; the asking never ends, here.
+  final verifyAsked = <String>[];
+
+  @override
+  Future<SessionVerification> verifyUser({required String userId}) {
+    verifyAsked.add(userId);
+    return Completer<SessionVerification>().future;
+  }
+
+  /// Requests asked after, by flow; none still going.
+  final resumeAsked = <String>[];
+
+  @override
+  Future<SessionVerification?> resumeVerification({required String userId, required String flowId}) async {
+    resumeAsked.add(flowId);
+    return null;
+  }
 
   /// Calls ringing us.
   List<IncomingCall> rings = const [];

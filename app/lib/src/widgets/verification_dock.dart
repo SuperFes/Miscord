@@ -1,0 +1,278 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../rust/api/verification.dart';
+import '../theme.dart';
+import 'emoji_verification.dart';
+
+/// Verifications with people, kept to one side so the chat (or call) they
+/// need stays usable: each a card over the corner, put aside into a pill
+/// and brought back with a tap.
+class VerificationDock extends ChangeNotifier {
+  final _open = <DockedVerification>[];
+
+  List<DockedVerification> get open => List.unmodifiable(_open);
+
+  /// Shows a verification with [other], or brings the one with [id] back
+  /// when it's here already.
+  DockedVerification show({required Future<VerificationFlow> flow, required String other, String? id}) {
+    if (id != null) {
+      for (final d in _open) {
+        if (d.id == id) {
+          expand(d);
+          return d;
+        }
+      }
+    }
+    final docked = DockedVerification._(flow: flow, other: other, id: id);
+    _open.add(docked);
+    notifyListeners();
+    return docked;
+  }
+
+  /// Whether one with [id] is here.
+  bool has(String id) => _open.any((d) => d.id == id);
+
+  void putAside(DockedVerification d) {
+    if (d.aside) return;
+    d.aside = true;
+    notifyListeners();
+  }
+
+  void expand(DockedVerification d) {
+    if (!d.aside) return;
+    d.aside = false;
+    notifyListeners();
+  }
+
+  void close(DockedVerification d) {
+    if (_open.remove(d)) notifyListeners();
+  }
+
+  void _stepped(DockedVerification d, VerificationStep? step, {required bool over}) {
+    d
+      ..step = step
+      ..over = over;
+    notifyListeners();
+  }
+
+  /// Takes them all away, cancelling those still going: another account's
+  /// screen is opening.
+  void clear() {
+    for (final d in _open) {
+      if (!d.over) unawaited(d.flow.then((f) => f.cancel()).catchError((_) {}));
+    }
+    _open.clear();
+    notifyListeners();
+  }
+}
+
+/// The dock the app's verifications with people go in.
+final verificationDock = VerificationDock();
+
+/// One verification in the [VerificationDock].
+class DockedVerification {
+  DockedVerification._({required this.flow, required this.other, this.id});
+
+  final Future<VerificationFlow> flow;
+
+  /// Who it's with, by name.
+  final String other;
+
+  /// Its request's flow, when known, so it isn't shown twice.
+  final String? id;
+
+  /// Put aside into a pill.
+  bool aside = false;
+  VerificationStep? step;
+  bool over = false;
+
+  /// Whether it's waiting on us: to accept, or to compare the emoji.
+  bool get needsYou => !over && (step is VerificationStep_Incoming || step is VerificationStep_Emojis);
+}
+
+/// Where the pills and cards go: over the top right corner, out of the way
+/// of the composer, under the header; across the top on a phone. Fills what it's in, letting
+/// touches through everywhere but the cards.
+class VerificationDockView extends StatefulWidget {
+  const VerificationDockView({super.key, required this.dock});
+
+  final VerificationDock dock;
+
+  @override
+  State<VerificationDockView> createState() => _VerificationDockViewState();
+}
+
+class _VerificationDockViewState extends State<VerificationDockView> {
+  // Its own overlay, for tooltips: it sits above the app's navigator.
+  late final _entry = OverlayEntry(builder: _build);
+
+  Widget _build(BuildContext context) => ListenableBuilder(
+    listenable: widget.dock,
+    builder: (context, _) {
+      final open = widget.dock.open;
+      if (open.isEmpty) return const SizedBox.shrink();
+      final media = MediaQuery.of(context);
+      final phone = media.size.width < 600;
+      return Stack(
+        children: [
+          Positioned(
+            top: media.padding.top + 56,
+            right: 12,
+            left: phone ? 12 : null,
+            child: Material(
+              type: MaterialType.transparency,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (final d in open)
+                    Padding(
+                      key: ObjectKey(d),
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: _Docked(dock: widget.dock, docked: d, phone: phone),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+    },
+  );
+
+  @override
+  Widget build(BuildContext context) => Overlay(initialEntries: [_entry]);
+}
+
+/// A docked verification: its card, or its pill while put aside. The card
+/// stays built underneath, so nothing of it is lost while it's away.
+class _Docked extends StatelessWidget {
+  const _Docked({required this.dock, required this.docked, required this.phone});
+
+  final VerificationDock dock;
+  final DockedVerification docked;
+  final bool phone;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final d = docked;
+    final card = EmojiVerificationView(
+      flow: d.flow,
+      other: d.other,
+      person: true,
+      onClose: () => dock.close(d),
+      onStep: (step, {required over}) => dock._stepped(d, step, over: over),
+      frame: (context, body, actions) => Container(
+        width: phone ? double.infinity : 400,
+        decoration: ShapeDecoration(
+          color: c.sidebar,
+          shape: context.shapes.surface(12).copyWith(side: BorderSide(color: c.border)),
+          shadows: const [BoxShadow(color: Color(0x59000000), blurRadius: 24, offset: Offset(0, 8))],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 4, 0),
+              child: Row(
+                children: [
+                  Icon(Icons.verified_user_outlined, size: 20, color: c.accent),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Verifying ${d.other}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: 15),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Put aside',
+                    onPressed: () => dock.putAside(d),
+                    icon: Icon(Icons.remove_rounded, size: 20, color: c.textMuted),
+                  ),
+                ],
+              ),
+            ),
+            Padding(padding: const EdgeInsets.fromLTRB(16, 4, 16, 8), child: body),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 12, 12),
+              child: Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 8, children: actions),
+            ),
+          ],
+        ),
+      ),
+    );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        if (d.aside) VerificationPill(docked: d, onTap: () => dock.expand(d)),
+        Visibility(visible: !d.aside, maintainState: true, child: card),
+      ],
+    );
+  }
+}
+
+/// A verification put aside: who with and where it is, lit up when it
+/// waits on you.
+class VerificationPill extends StatelessWidget {
+  const VerificationPill({super.key, required this.docked, required this.onTap});
+
+  final DockedVerification docked;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final d = docked;
+    final step = d.step;
+    final done = step is VerificationStep_Done;
+    final (String label, Color color) = switch (step) {
+      _ when d.over && !done => ('Stopped', c.textMuted),
+      VerificationStep_Done() => ('Verified', c.online),
+      VerificationStep_Incoming() => ('Wants to verify you', c.accent),
+      VerificationStep_Emojis() => ('Compare the emoji', c.accent),
+      VerificationStep_Ready() => ('Getting the emoji…', c.textMuted),
+      VerificationStep_Confirmed() => ('Waiting for them…', c.textMuted),
+      _ => ('Waiting to accept…', c.textMuted),
+    };
+    return Material(
+      key: const ValueKey('verification-pill'),
+      color: d.needsYou ? Color.alphaBlend(c.accent.withValues(alpha: 0.18), c.elevated) : c.elevated,
+      elevation: 6,
+      shape: StadiumBorder(side: BorderSide(color: d.needsYou ? c.accent : c.border)),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 16, 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(done ? Icons.verified_user_rounded : Icons.verified_user_outlined, size: 18, color: color),
+              const SizedBox(width: 8),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 160),
+                child: Text(
+                  d.other,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
+                ),
+              ),
+              Text(
+                ' · $label',
+                style: TextStyle(color: color, fontWeight: FontWeight.w500),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

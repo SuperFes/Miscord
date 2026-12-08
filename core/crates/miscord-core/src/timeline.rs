@@ -127,6 +127,9 @@ pub enum EntryContent {
     /// A message announcing one of a server's events, drawn as its card;
     /// `body` is the text other apps show.
     EventAnnouncement { server_id: String, event: String, body: String },
+    /// The sender asks `to` to verify with them by comparing emoji; the
+    /// message's event ID is the request's flow.
+    VerificationRequest { to: String },
     Redacted,
     UnableToDecrypt { reason: Undecryptable },
     /// Membership, profile and other state changes, as one line of text
@@ -645,6 +648,7 @@ pub(crate) fn summary(content: &TimelineItemContent, who: &str) -> String {
         EntryContent::Gif(gif) => gif.summary(),
         EntryContent::Poll(poll) => poll.question,
         EntryContent::EventAnnouncement { body, .. } => body.lines().next().unwrap_or_default().to_owned(),
+        EntryContent::VerificationRequest { .. } => "Asked to verify".into(),
         EntryContent::Redacted => "Message deleted".into(),
         EntryContent::UnableToDecrypt { .. } => "Unable to decrypt".into(),
         EntryContent::Notice { text, .. } => text,
@@ -688,6 +692,7 @@ fn message_content(msgtype: &MessageType, edited: bool, emoji_only: bool) -> Ent
         MessageType::Text(t) => text(&t.body, t.formatted.as_ref(), false, false),
         MessageType::Emote(t) => text(&t.body, t.formatted.as_ref(), true, false),
         MessageType::Notice(t) => text(&t.body, t.formatted.as_ref(), false, true),
+        MessageType::VerificationRequest(r) => EntryContent::VerificationRequest { to: r.to.to_string() },
         MessageType::Image(i) => media(
             MediaKind::Image,
             MediaParts {
@@ -1817,6 +1822,20 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn a_request_to_verify_is_its_card_not_its_fallback_text() {
+        let msgtype: MessageType = serde_json::from_value(json!({
+            "msgtype": "m.key.verification.request",
+            "body": "@kai:x is requesting to verify your key, but your client does not support in-chat key \
+                     verification.",
+            "to": "@sam:x",
+            "from_device": "KAIPHONE",
+            "methods": ["m.sas.v1"],
+        }))
+        .unwrap();
+        assert_eq!(message_content(&msgtype, false, false), EntryContent::VerificationRequest { to: "@sam:x".into() });
+    }
 
     fn member(membership: &str, prev: Option<serde_json::Value>, name: &str) -> AnySyncTimelineEvent {
         let mut ev = json!({

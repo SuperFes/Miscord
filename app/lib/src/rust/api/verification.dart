@@ -21,6 +21,9 @@ abstract class SessionVerification implements RustOpaqueInterface {
   /// The emoji match.
   Future<void> confirm();
 
+  /// Which request it is: the same for every look at it.
+  String flowId();
+
   /// Between two sessions of ours.
   bool isSelfVerification();
 

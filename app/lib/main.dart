@@ -23,6 +23,7 @@ import 'src/rust/frb_generated.dart';
 import 'src/screens/home_screen.dart';
 import 'src/app_icon.dart';
 import 'src/share_accounts.dart';
+import 'src/widgets/verification_dock.dart';
 import 'src/taskbar_icon.dart';
 import 'src/screens/reauth_screen.dart';
 import 'src/screens/login_screen.dart';
@@ -98,7 +99,13 @@ class MiscordApp extends StatelessWidget {
           themeMode: themes.mode,
           builder: (context, child) {
             final s = appearance.value;
-            var app = child!;
+            // Verifications with people float over every screen and dialog.
+            Widget app = Stack(
+              children: [
+                child!,
+                Positioned.fill(child: VerificationDockView(dock: verificationDock)),
+              ],
+            );
             // Asking for less motion here does what the system's setting does.
             if (s.reduceMotion) {
               app = MediaQuery(data: MediaQuery.of(context).copyWith(disableAnimations: true), child: app);

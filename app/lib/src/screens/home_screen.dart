@@ -16,6 +16,7 @@ import '../share_accounts.dart';
 import '../shortcuts.dart';
 import 'server_guide.dart';
 import '../widgets/account_switcher.dart';
+import '../widgets/verification_dock.dart';
 import '../widgets/server_counts.dart';
 import '../updates.dart';
 import '../whats_new.dart';
@@ -395,16 +396,22 @@ class _HomeScreenState extends State<HomeScreen> {
       // Another of our sessions asking to be verified.
       _verificationSub = widget.client.watchVerificationRequests().listen((request) {
         if (!mounted) return;
+        // Someone else: to one side, so the chat stays usable meanwhile.
+        if (!request.isSelfVerification()) {
+          final who = request.otherUser();
+          verificationDock.show(
+            flow: Future.value(RustVerificationFlow(request)),
+            other: displayName(who, _profiles.of(who)?.displayName),
+            id: request.flowId(),
+          );
+          return;
+        }
         showDialog<void>(
           context: context,
           barrierDismissible: false,
           builder: (_) => EmojiVerificationDialog(
             flow: Future.value(RustVerificationFlow(request)),
-            other: request.isSelfVerification()
-                ? null
-                : displayName(request.otherUser(), _profiles.of(request.otherUser())?.displayName),
-            person: !request.isSelfVerification(),
-            canVouch: request.isSelfVerification() ? widget.client.canVouch() : null,
+            canVouch: widget.client.canVouch(),
           ),
         );
       });
@@ -1181,6 +1188,8 @@ class _HomeScreenState extends State<HomeScreen> {
     _newSessionsSub?.cancel();
     _updateTimer?.cancel();
     _supers.dispose();
+    // Another account's screen, or none: its verifications go with it.
+    verificationDock.clear();
     _lifecycle.dispose();
     _idle.dispose();
     _serversSub?.cancel();

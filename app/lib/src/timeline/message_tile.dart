@@ -85,7 +85,11 @@ class MessageActions {
     this.onError,
     this.messageLink,
     this.eventCard,
+    this.verificationCard,
   });
+
+  /// A request to verify's card, for its message: who it's to.
+  final Widget Function(EventEntry event, String to)? verificationCard;
 
   /// A matrix.to link to a message, to copy or share.
   final String? Function(EventEntry event)? messageLink;
@@ -1323,6 +1327,8 @@ class _Content extends StatelessWidget {
         );
       case EntryContent_EventAnnouncement(:final serverId, event: final id, :final body):
         return actions.eventCard?.call(serverId, id, body) ?? _text(context, body: body, style: base);
+      case EntryContent_VerificationRequest(:final to):
+        return actions.verificationCard?.call(event, to) ?? Text('Asked $to to verify', style: faint);
       case EntryContent_Poll(field0: final poll)
           when poll.anonymous != null && actions.anonymousPolls != null && event.id is ItemId_Event:
         return AnonymousPollCard(

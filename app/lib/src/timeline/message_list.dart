@@ -16,6 +16,7 @@ import '../widgets/moderation.dart' show confirmMessageDeletion, confirmReport;
 import 'message_tile.dart';
 import 'pins.dart';
 import 'send_later.dart' show formatSendAt, pickSendTime;
+import '../widgets/verification_card.dart';
 import 'timeline_controller.dart';
 import 'super_reactions.dart';
 import 'thread_reads.dart';
@@ -580,6 +581,15 @@ class _MessageListState extends State<MessageList> {
         onJoin: widget.onMatrixLink == null
             ? null
             : (room) => widget.onMatrixLink!(MatrixLink.parse(matrixToUrl(room))!),
+      ),
+    },
+    verificationCard: switch (_c.later) {
+      null => null,
+      final later => (event, to) => VerificationRequestCard(
+        key: ValueKey('verification:${event.id}'),
+        client: later.client,
+        event: event,
+        to: to,
       ),
     },
     onShowEvent: _showEvent,

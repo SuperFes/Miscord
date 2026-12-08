@@ -1007,6 +1007,12 @@ Element Call's in the same rooms, encryption included.
       from this one (the sessions list), and requests that come in
   - [x] Verifying other people, from their profile card, through the DM
         (theirs come in the same way)
+  - [x] To one side, not a dialog: a card in the corner you can put aside
+        into a pill (lit when it waits on you), so the chat or call stays
+        usable while you compare; above every screen
+  - [x] A request in a chat is a card, not "your client does not support
+        in-chat key verification": who asked whom, Verify to pick it up
+        while it's going (or anew after), or that they're verified
   - [ ] QR codes
 - [x] Set up recovery for accounts that don't have it (the banner and
       Settings → Secure backup), with an optional passphrase; a new
@@ -1054,6 +1060,10 @@ Element Call's in the same rooms, encryption included.
         switcher are kept from its own server, never fetched through
         another's. Signing in to an account already here goes back to it;
         signing out of one opens the next
+  - [x] On the server rail, with more than one: the open account's picture
+        above Home, a tap from the others (their mentions on it), as
+        Slack's workspaces; picked from a list, not swiped through. The
+        accounts dragged into the order you like, kept on the device
   - [x] Alerts: notifications from every account, each grouped and named by
         its account, a tap switching to it; the others' mentions (a count)
         and unreads (a dot) on your avatar in the profile box. While the app

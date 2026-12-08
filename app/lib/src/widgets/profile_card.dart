@@ -8,6 +8,7 @@ import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import 'emoji_verification.dart';
+import 'verification_dock.dart';
 import '../themes.dart' show readableOn;
 import 'avatar.dart';
 import 'decorations.dart';
@@ -76,14 +77,9 @@ Future<void> showProfileCard(
       onVerify: onMessage == null
           ? null
           : closing(
-              () => showDialog<void>(
-                context: context,
-                barrierDismissible: false,
-                builder: (_) => EmojiVerificationDialog(
-                  flow: client.verifyUser(userId: user.userId).then(RustVerificationFlow.new),
-                  other: user.name ?? user.userId,
-                  person: true,
-                ),
+              () => verificationDock.show(
+                flow: client.verifyUser(userId: user.userId).then(RustVerificationFlow.new),
+                other: user.name ?? user.userId,
               ),
             ),
     );

@@ -36,9 +36,9 @@ class RustVerificationFlow implements VerificationFlow {
   Future<void> cancel() => _inner.cancel();
 }
 
-/// Verifying a session by comparing emoji with another of ours, from the
-/// request to done. [flow] is still being asked for when it's outgoing.
-class EmojiVerificationDialog extends StatefulWidget {
+/// Verifying by comparing emoji, in a dialog: with another session of ours,
+/// or someone else. [flow] is still being asked for when it's outgoing.
+class EmojiVerificationDialog extends StatelessWidget {
   const EmojiVerificationDialog({
     super.key,
     required this.flow,
@@ -47,6 +47,57 @@ class EmojiVerificationDialog extends StatefulWidget {
     this.trusted,
     this.canVouch,
   });
+
+  final Future<VerificationFlow> flow;
+  final String? other;
+  final bool person;
+  final Stream<bool>? trusted;
+  final Future<bool>? canVouch;
+
+  /// How long trust has to arrive after a match before it's explained.
+  static const trustWait = EmojiVerificationView.trustWait;
+
+  @override
+  Widget build(BuildContext context) => EmojiVerificationView(
+    flow: flow,
+    other: other,
+    person: person,
+    trusted: trusted,
+    canVouch: canVouch,
+    onClose: () => Navigator.pop(context),
+    frame: (context, body, actions) => AlertDialog(
+      backgroundColor: context.colors.sidebar,
+      title: const Text('Verify by comparing emoji'),
+      content: SizedBox(width: 440, child: body),
+      actions: actions,
+    ),
+  );
+}
+
+/// Lays out a verification's [body] and its [actions].
+typedef VerificationFrame = Widget Function(BuildContext context, Widget body, List<Widget> actions);
+
+/// A verification by comparing emoji, from the request to done, in whatever
+/// [frame] holds it: a dialog, or a card set to one side of the chat.
+class EmojiVerificationView extends StatefulWidget {
+  const EmojiVerificationView({
+    super.key,
+    required this.flow,
+    required this.onClose,
+    required this.frame,
+    this.other,
+    this.person = false,
+    this.trusted,
+    this.canVouch,
+    this.onStep,
+  });
+
+  /// Takes it away; closing before it's over cancels it first.
+  final VoidCallback onClose;
+  final VerificationFrame frame;
+
+  /// Each step as it comes, and whether it's over (an error ends it too).
+  final void Function(VerificationStep? step, {required bool over})? onStep;
 
   final Future<VerificationFlow> flow;
 
@@ -71,10 +122,10 @@ class EmojiVerificationDialog extends StatefulWidget {
   static const trustWait = Duration(seconds: 15);
 
   @override
-  State<EmojiVerificationDialog> createState() => _EmojiVerificationDialogState();
+  State<EmojiVerificationView> createState() => _EmojiVerificationViewState();
 }
 
-class _EmojiVerificationDialogState extends State<EmojiVerificationDialog> {
+class _EmojiVerificationViewState extends State<EmojiVerificationView> {
   VerificationFlow? _flow;
   VerificationStep? _step;
   StreamSubscription<VerificationStep>? _sub;
@@ -106,18 +157,26 @@ class _EmojiVerificationDialogState extends State<EmojiVerificationDialog> {
         _sub = flow.steps.listen((step) {
           setState(() => _step = step);
           if (step is VerificationStep_Done) _awaitTrust();
-        }, onError: (Object e) => setState(() => _error = errorText(e)));
+          _told();
+        }, onError: (Object e) => _failed(errorText(e)));
       },
       onError: (Object e) {
-        if (mounted) setState(() => _error = errorText(e));
+        if (mounted) _failed(errorText(e));
       },
     );
   }
 
+  void _failed(String error) {
+    setState(() => _error = error);
+    _told();
+  }
+
+  void _told() => widget.onStep?.call(_step, over: _over);
+
   void _awaitTrust() {
     final trusted = widget.trusted;
     if (trusted == null || _trust != null) return;
-    _trustTimer = Timer(EmojiVerificationDialog.trustWait, () {
+    _trustTimer = Timer(EmojiVerificationView.trustWait, () {
       if (mounted && _trusted == null) setState(() => _trusted = false);
     });
     _trust = trusted.listen((t) {
@@ -142,7 +201,7 @@ class _EmojiVerificationDialogState extends State<EmojiVerificationDialog> {
     try {
       await action(flow);
     } catch (e) {
-      if (mounted) setState(() => _error = errorText(e));
+      if (mounted) _failed(errorText(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -151,7 +210,7 @@ class _EmojiVerificationDialogState extends State<EmojiVerificationDialog> {
   /// Closing before it's over cancels it, so the other side knows.
   void _close() {
     if (!_over) unawaited(_flow?.cancel().catchError((_) {}));
-    Navigator.pop(context);
+    widget.onClose();
   }
 
   @override
@@ -170,7 +229,7 @@ class _EmojiVerificationDialogState extends State<EmojiVerificationDialog> {
     final (Widget body, List<Widget> actions) = switch ((_error, _step)) {
       (final String error, _) => (
         Text('Couldn\'t verify: ${errorText(error)}', style: TextStyle(color: c.mention)),
-        [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
+        [FilledButton(onPressed: () => widget.onClose(), child: const Text('Close'))],
       ),
       (_, null || VerificationStep_Waiting()) => (
         waiting(
@@ -239,7 +298,7 @@ class _EmojiVerificationDialogState extends State<EmojiVerificationDialog> {
       ),
       (_, VerificationStep_Done()) when widget.trusted != null && _trusted == null => (
         waiting('They match. Waiting for your other session to vouch for this one…'),
-        [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
+        [TextButton(onPressed: () => widget.onClose(), child: const Text('Close'))],
       ),
       (_, VerificationStep_Done()) when _trusted == false => (
         text(
@@ -249,7 +308,7 @@ class _EmojiVerificationDialogState extends State<EmojiVerificationDialog> {
           'again, and send the logs from both (Settings → Troubleshooting) if it still fails. Verifying here with your '
           'recovery key (Element calls it the Security Key) always works.',
         ),
-        [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
+        [FilledButton(onPressed: () => widget.onClose(), child: const Text('Close'))],
       ),
       (_, VerificationStep_Done()) => (
         Row(
@@ -266,19 +325,14 @@ class _EmojiVerificationDialogState extends State<EmojiVerificationDialog> {
             ),
           ],
         ),
-        [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Done'))],
+        [FilledButton(onPressed: () => widget.onClose(), child: const Text('Done'))],
       ),
       (_, VerificationStep_Cancelled(:final field0)) => (
         text('Verification stopped: ${field0.isEmpty ? 'cancelled' : field0}'),
-        [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
+        [FilledButton(onPressed: () => widget.onClose(), child: const Text('Close'))],
       ),
     };
-    return AlertDialog(
-      backgroundColor: c.sidebar,
-      title: const Text('Verify by comparing emoji'),
-      content: SizedBox(width: 440, child: body),
-      actions: actions,
-    );
+    return widget.frame(context, body, actions);
   }
 }
 

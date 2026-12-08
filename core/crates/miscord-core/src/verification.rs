@@ -4,8 +4,9 @@
 //! with them. [`Verification`] walks either through to the end. Only emoji
 //! are offered: we don't show or scan QR codes yet.
 
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, LazyLock, Mutex};
 use std::time::Duration;
 
 use futures_util::StreamExt;
@@ -52,9 +53,32 @@ pub struct Verification {
     step: watch::Sender<Step>,
 }
 
+/// The verifications followed, by our user and device and their flow (both
+/// sides of verifying our own sessions can be in one process), so one asked
+/// for again (from its card in a chat, say) is the same one, not a second
+/// walking the same request.
+static FOLLOWED: LazyLock<Mutex<HashMap<FollowedKey, Verification>>> = LazyLock::new(Mutex::default);
+
+/// Our user ID, our device ID, and the request's flow.
+type FollowedKey = (String, String, String);
+
+fn followed_key(client: &Client, request: &VerificationRequest) -> FollowedKey {
+    (
+        client.user_id().map(ToString::to_string).unwrap_or_default(),
+        client.device_id().map(ToString::to_string).unwrap_or_default(),
+        request.flow_id().to_owned(),
+    )
+}
+
 impl Verification {
-    /// Follows `request` from where it is now.
+    /// Follows `request` from where it is now, or gives the one already
+    /// following it.
     pub(crate) fn follow(client: &Client, request: VerificationRequest) -> Self {
+        let key = followed_key(client, &request);
+        let mut followed = FOLLOWED.lock().unwrap();
+        if let Some(already) = followed.get(&key) {
+            return already.clone();
+        }
         let first = if request.we_started() { Step::Waiting } else { Step::Incoming };
         let verification = Self {
             client: client.clone(),
@@ -63,8 +87,14 @@ impl Verification {
             generation: Arc::default(),
             step: watch::Sender::new(first),
         };
+        followed.insert(key, verification.clone());
         tokio::spawn(verification.clone().drive());
         verification
+    }
+
+    /// Whether it ended, either way.
+    pub fn is_over(&self) -> bool {
+        matches!(*self.step.borrow(), Step::Done | Step::Cancelled(_))
     }
 
     /// Who's on the other side.
@@ -119,6 +149,9 @@ impl Verification {
     }
 
     fn set(&self, step: Step) {
+        if matches!(step, Step::Done | Step::Cancelled(_)) {
+            FOLLOWED.lock().unwrap().remove(&followed_key(&self.client, &self.request));
+        }
         self.step.send_if_modified(|now| {
             let changed = *now != step;
             *now = step;
@@ -311,6 +344,22 @@ pub async fn verify_user(client: &Client, user_id: &str) -> Result<Verification>
         .ok_or_else(|| Error::Timeline("they haven't set up verification yet".into()))?;
     let request = identity.request_verification_with_methods(emoji_only()).await.map_err(failed)?;
     Ok(Verification::follow(client, request))
+}
+
+/// The verification `user_id` asked for, or we asked them for, in the
+/// request `flow_id` (a request message's event ID in a chat), while it's
+/// still going: to pick up from where it is. None once it's over, or when
+/// this session never saw it.
+pub async fn resume(client: &Client, user_id: &str, flow_id: &str) -> Result<Option<Verification>> {
+    let user = matrix_sdk::ruma::UserId::parse(user_id)?;
+    let Some(request) = client.encryption().get_verification_request(&user, flow_id).await else {
+        return Ok(None);
+    };
+    if request.is_done() || request.is_cancelled() || request.is_passive() {
+        return Ok(None);
+    }
+    let verification = Verification::follow(client, request);
+    Ok((!verification.is_over()).then_some(verification))
 }
 
 /// Whether we've verified `user_id`; none when they have no cross-signing
