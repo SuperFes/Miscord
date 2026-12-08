@@ -229,6 +229,18 @@ pub async fn create_role_room(client: Client, server: Room, name: String) -> Res
     Ok(room)
 }
 
+/// The creators Matrix keeps above the power levels, who mustn't be listed
+/// in them: from room version 12. Before, a creator's power is their entry
+/// there like anyone's, and taking it out would leave them with nothing.
+fn privileged_creators(room: &Room, levels: &matrix_sdk::ruma::events::room::power_levels::RoomPowerLevels) -> Vec<String> {
+    room.creators()
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|c| matches!(levels.for_user(c), UserPowerLevel::Infinite))
+        .map(|c| c.to_string())
+        .collect()
+}
+
 /// Who in `server` may change its roles, with their level there: its
 /// creators and everyone who may send `com.miscord.roles`, us included.
 pub async fn keyholders(server: &Room) -> BTreeMap<String, i64> {
@@ -236,8 +248,8 @@ pub async fn keyholders(server: &Room) -> BTreeMap<String, i64> {
     let Ok(levels) = server.power_levels().await else {
         return keyholders;
     };
-    for creator in server.creators().unwrap_or_default() {
-        keyholders.insert(creator.to_string(), 100);
+    for creator in privileged_creators(server, &levels) {
+        keyholders.insert(creator, 100);
     }
     for (user, level) in &levels.users {
         if levels.user_can_send_state(user, StateEventType::from(ROLES_EVENT_TYPE)) {
@@ -448,12 +460,7 @@ async fn apply_to_with(
         UserPowerLevel::Int(l) => i64::from(l),
         _ => i64::MAX,
     };
-    let creators: Vec<String> = room
-        .creators()
-        .unwrap_or_default()
-        .iter()
-        .map(|c| c.to_string())
-        .collect();
+    let creators = privileged_creators(room, &levels);
     let content = stored(room, "m.room.power_levels").await.unwrap_or_default();
     let old = read_levels(&content);
     let overrides: ChannelOverrides = match (overrides, stored(room, OVERRIDES_EVENT_TYPE).await) {
@@ -592,6 +599,7 @@ mod tests {
             permissions: Permissions::empty(),
             room: Some(room.into()),
             mentionable: false,
+            manage_events: false,
         }
     }
 

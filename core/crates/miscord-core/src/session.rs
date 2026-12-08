@@ -2548,6 +2548,7 @@ impl Session {
         name: &str,
         color: Option<&str>,
         permissions: crate::model::roles::Permissions,
+        manage_events: bool,
     ) -> Result<String> {
         use crate::model::roles::{EVERYONE, Role};
         let server = self.joined_room(server_id)?;
@@ -2571,6 +2572,7 @@ impl Session {
                     role.color = color;
                 }
                 role.permissions = permissions;
+                role.manage_events = manage_events;
                 role.id.clone()
             }
             (Some(EVERYONE), None) => {
@@ -2582,6 +2584,7 @@ impl Session {
                     permissions,
                     room: None,
                     mentionable: false,
+                    manage_events,
                 });
                 EVERYONE.to_owned()
             }
@@ -2600,6 +2603,7 @@ impl Session {
                     permissions,
                     room: Some(id.clone()),
                     mentionable: false,
+                    manage_events,
                 });
                 id
             }

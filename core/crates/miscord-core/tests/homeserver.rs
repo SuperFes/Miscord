@@ -2262,6 +2262,37 @@ async fn inviting_to_a_channel_brings_people_into_its_server_too() {
     assert!(link.contains(&format!("com.miscord.channel={}", chess.replace('!', "%21").replace(':', "%3A"))));
 }
 
+/// In rooms from before version 12 a creator's power is what the power
+/// levels give them, like anyone's: saving roles keeps it, rather than
+/// taking the creator out as version 12 rooms want, which left the owner
+/// of an older server with nothing.
+#[tokio::test(flavor = "multi_thread")]
+async fn saving_roles_keeps_an_older_servers_owner_in_charge() {
+    use miscord_core::model::roles::Permissions;
+    use matrix_sdk::ruma::RoomVersionId;
+    let hs = homeserver_or_skip!();
+    let owner = register(&hs, "oldowner").await;
+    let mut request = CreateRoom::new();
+    request.name = Some("Old Guild".into());
+    request.room_version = Some(RoomVersionId::V10);
+    let mut content = CreationContent::new();
+    content.room_type = Some(RoomType::Space);
+    request.creation_content = Some(Raw::new(&content).unwrap());
+    let server = owner.create_room(request).await.unwrap().room_id().to_string();
+
+    let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
+    wait_for(&session, "the server", |list| list.servers.iter().any(|s| s.space_id == server)).await;
+    let (_, can) = session.server_roles(&server).await.unwrap();
+    assert!(can, "the owner may change roles to begin with");
+    session.save_role(&server, None, "Megahead", None, Permissions::everyone_default(), false).await.unwrap();
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    let (_, can) = session.server_roles(&server).await.unwrap();
+    assert!(can, "and still may, after saving a role");
+    owner.sync_once(Default::default()).await.unwrap();
+    let levels = owner.get_room(server.as_str().try_into().unwrap()).unwrap().power_levels().await.unwrap();
+    assert_eq!(levels.users.get(owner.user_id().unwrap()).map(|l| i64::from(*l)), Some(100));
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn roles_open_private_channels_and_give_power() {
     use miscord_core::model::roles::Permissions;
@@ -2283,12 +2314,12 @@ async fn roles_open_private_channels_and_give_power() {
     let desk = session.create_channel(&server_id, Some(&staff), "desk", ChannelKind::Text, false).await.unwrap();
 
     let perms = Permissions::everyone_default() | Permissions::KICK | Permissions::MANAGE_MESSAGES;
-    let role = session.save_role(&server_id, None, "Moderator", Some("#E67E22"), perms).await.unwrap();
-    let vip = session.save_role(&server_id, None, "VIP", None, Permissions::everyone_default()).await.unwrap();
+    let role = session.save_role(&server_id, None, "Moderator", Some("#E67E22"), perms, false).await.unwrap();
+    let vip = session.save_role(&server_id, None, "VIP", None, Permissions::everyone_default(), false).await.unwrap();
     session.set_private(&server_id, &mods_only, true, std::slice::from_ref(&role)).await.unwrap();
     session.set_private(&server_id, &staff, true, std::slice::from_ref(&role)).await.unwrap();
     assert_eq!(session.room_settings(&mods_only).await.unwrap().roles, std::slice::from_ref(&role));
-    assert!(session.save_role(&server_id, None, "Bad", Some("orange"), perms).await.is_err());
+    assert!(session.save_role(&server_id, None, "Bad", Some("orange"), perms, false).await.is_err());
 
     // Newest role at the bottom; most senior first once reordered.
     let (config, can) = session.server_roles(&server_id).await.unwrap();
@@ -2361,7 +2392,7 @@ async fn new_admins_get_role_rooms_and_former_ones_lose_them() {
         wait_for(guest, "the invite", |list| list.invites.iter().any(|i| i.room_id == server_id)).await;
         guest.accept_invite(&server_id).await.unwrap();
     }
-    let role = session.save_role(&server_id, None, "Helper", None, Permissions::everyone_default()).await.unwrap();
+    let role = session.save_role(&server_id, None, "Helper", None, Permissions::everyone_default(), false).await.unwrap();
     let role_room = owner_room(&session, &role);
     let membership = |user: OwnedUserId| {
         let room = role_room.clone();
@@ -5324,7 +5355,7 @@ async fn roles_can_be_made_mentionable() {
     let owner = register(&hs, "pinger").await;
     let session = start(&hs, &localpart(&owner), &scratch_dir(), true).await;
     let server_id = session.create_server("Pings", None, Access::Invite, false).await.unwrap();
-    let role = session.save_role(&server_id, None, "Raiders", None, Permissions::everyone_default()).await.unwrap();
+    let role = session.save_role(&server_id, None, "Raiders", None, Permissions::everyone_default(), false).await.unwrap();
     let mentionable = |config: &miscord_core::model::roles::RolesConfig| config.role(&role).unwrap().mentionable;
     assert!(!mentionable(&session.server_roles(&server_id).await.unwrap().0));
     session.set_role_mentionable(&server_id, &role, true).await.unwrap();
@@ -5433,7 +5464,7 @@ async fn channel_overrides_reach_power_levels() {
         .channels[0]
         .room_id
         .clone();
-    let speakers = session.save_role(&server_id, None, "Speakers", None, Permissions::everyone_default()).await.unwrap();
+    let speakers = session.save_role(&server_id, None, "Speakers", None, Permissions::everyone_default(), false).await.unwrap();
     let (none, can) = session.channel_overrides(&general).await.unwrap();
     assert!(none.overrides.is_empty() && can);
 

@@ -895,6 +895,9 @@ pub enum Permission {
     /// Lowers everyone else in a call while they talk; Administrator
     /// doesn't bring it.
     PrioritySpeaker,
+    /// Creates, changes and cancels the server's events. Server-wide, so
+    /// channel overrides leave it out.
+    ManageEvents,
 }
 
 const PERMISSIONS: [(Permission, roles::Permissions); 12] = [
@@ -1183,6 +1186,13 @@ impl From<(roles::RolesConfig, bool)> for ServerRoles {
             members: config.holders(&r.id),
             everyone: false,
             mentionable: r.mentionable,
+        };
+        let role = |r: &roles::Role| {
+            let mut out = role(r);
+            if r.manage_events {
+                out.permissions.push(Permission::ManageEvents);
+            }
+            out
         };
         let mut list: Vec<ServerRole> = config.senior_first().into_iter().map(role).collect();
         let everyone = config.role(roles::EVERYONE).map_or_else(roles::Permissions::everyone_default, |r| r.permissions);

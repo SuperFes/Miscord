@@ -21,6 +21,10 @@ use serde::{Deserialize, Serialize};
 
 pub const ROLES_EVENT_TYPE: &str = "com.miscord.roles";
 pub const OVERRIDES_EVENT_TYPE: &str = "com.miscord.overrides";
+/// A server's scheduled event, as state in its space (MSC4569, unstable).
+pub const SERVER_EVENT_TYPE: &str = "de.connect2x.msc4569.jscalendar.event";
+/// An RSVP or other change to one, as a message in the space (MSC4569).
+pub const SERVER_EVENT_PATCH_TYPE: &str = "de.connect2x.msc4569.jscalendar.patch";
 pub const EVERYONE: &str = "everyone";
 /// The room type of a role room, so clients can keep it out of room lists.
 pub const ROLE_ROOM_TYPE: &str = "com.miscord.role";
@@ -90,6 +94,11 @@ pub struct Role {
     /// those who may mention everyone can.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub mentionable: bool,
+    /// May create, change and cancel the server's events. A field of its
+    /// own rather than a flag in `permissions`, which Miscords from before
+    /// it would refuse to read.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub manage_events: bool,
 }
 
 /// Content of the `com.miscord.roles` state event.
@@ -178,6 +187,7 @@ impl RolesConfig {
             permissions: Permissions::everyone_default(),
             room: None,
             mentionable: false,
+            manage_events: false,
         });
         roles.insert(0, everyone);
         roles
@@ -291,6 +301,16 @@ impl RolesConfig {
         pl.events.insert(OVERRIDES_EVENT_TYPE.into(), manage_roles);
         pl.events.insert(ROLES_EVENT_TYPE.into(), manage_roles);
         pl.events.insert("m.room.power_levels".into(), manage_roles);
+        // Events: the lowest role that may manage them, administrators else.
+        let manage_events = roles
+            .iter()
+            .filter(|r| levels[&r.id] < ADMIN_LEVEL && (r.manage_events || effective(r).contains(Permissions::ADMINISTRATOR)))
+            .map(|r| levels[&r.id])
+            .min()
+            .unwrap_or_else(|| event(existing, SERVER_EVENT_TYPE).clamp(top + 1, ADMIN_LEVEL));
+        pl.events.insert(SERVER_EVENT_TYPE.into(), manage_events);
+        // Anyone who may post may say they're going.
+        pl.events.insert(SERVER_EVENT_PATCH_TYPE.into(), pl.events_default);
 
         let role_level = |user: &str| {
             self.members
@@ -421,7 +441,7 @@ mod tests {
     use super::*;
 
     fn role(id: &str, position: u32, permissions: Permissions) -> Role {
-        Role { id: id.into(), name: id.into(), color: None, position, permissions, room: None, mentionable: false }
+        Role { id: id.into(), name: id.into(), color: None, position, permissions, room: None, mentionable: false, manage_events: false }
     }
 
     fn community() -> RolesConfig {

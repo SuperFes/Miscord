@@ -950,8 +950,9 @@ impl MiscordClient {
     ) -> anyhow::Result<String> {
         let session = self.session.clone();
         let flags = to_flags(&permissions);
+        let manage_events = permissions.contains(&Permission::ManageEvents);
         Ok(on_runtime(async move {
-            session.save_role(&server_id, role_id.as_deref(), &name, color.as_deref(), flags).await
+            session.save_role(&server_id, role_id.as_deref(), &name, color.as_deref(), flags, manage_events).await
         })
         .await?)
     }
