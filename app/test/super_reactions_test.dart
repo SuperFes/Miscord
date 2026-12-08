@@ -123,6 +123,29 @@ void main() {
     await tester.pump();
   });
 
+  testWidgets('a super reaction with an emoji not on the message yet waits for its reaction to show', (tester) async {
+    final client = await open(tester);
+    client.superReactions.add(
+      const SuperReaction(
+        roomId: '!miscord',
+        eventId: r'$shipit',
+        key: '🎉',
+        sender: '@kai:example.org',
+        upgraded: false,
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(SuperBurst), findsNothing, reason: 'its reaction first, then the burst from it');
+    // The reaction never came: it bursts anyway.
+    await tester.pump(MessageTile.burstWait);
+    await tester.pump();
+    expect(find.byType(SuperBurst), findsOneWidget);
+    await tester.pump(SuperBurst.duration);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(SuperBurst), findsNothing);
+  });
+
   testWidgets('a plain reaction made super levels up before it bursts', (tester) async {
     final client = await open(tester);
     client.superReactions.add(

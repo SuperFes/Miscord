@@ -338,6 +338,10 @@ String formatStamp(BuildContext context, BigInt timestampMs) {
 }
 
 class MessageTile extends StatefulWidget {
+  /// How long a burst waits for its reaction to come back from the server
+  /// before bursting anyway.
+  static const burstWait = Duration(seconds: 4);
+
   const MessageTile({super.key, required this.event, required this.grouped, required this.actions, this.menu = true});
 
   final EventEntry event;
@@ -418,9 +422,43 @@ class _MessageTileState extends State<MessageTile> {
   /// Each reaction's chip, to burst from.
   final _chipKeys = <String, GlobalKey>{};
 
+  /// Bursts waiting for their reaction to show: the key, whether it's an
+  /// upgrade, and how long it's waited for.
+  final _waiting = <String, (bool, Timer)>{};
+
+  /// Bursts [key] from its reaction: at once when it's showing, otherwise
+  /// once it comes in (ours waits on the server), so the reaction shows
+  /// first and bursts.
+  void _burstWhenShown(String key, {bool upgrade = false}) {
+    if (widget.event.reactions.any((r) => r.key == key)) {
+      _burst(key, upgrade: upgrade);
+      return;
+    }
+    _waiting.remove(key)?.$2.cancel();
+    _waiting[key] = (
+      upgrade,
+      Timer(MessageTile.burstWait, () {
+        if (_waiting.remove(key) != null && mounted) _burst(key, upgrade: upgrade);
+      }),
+    );
+    setState(() {});
+  }
+
+  @override
+  void didUpdateWidget(covariant MessageTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    for (final r in widget.event.reactions) {
+      if (_waiting.remove(r.key) case (final upgrade, final timer)?) {
+        timer.cancel();
+        _burst(r.key, upgrade: upgrade);
+      }
+    }
+  }
+
   /// Bursts [key] from its reaction once it's laid out (a new one may not
   /// be yet), or from the message's left side if it can't be found.
   void _burst(String key, {bool upgrade = false}) {
+    if (!mounted) return;
     setState(() {});
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -457,7 +495,7 @@ class _MessageTileState extends State<MessageTile> {
         setState(() {});
         return;
       }
-      _burst(r.key, upgrade: r.upgraded);
+      _burstWhenShown(r.key, upgrade: r.upgraded);
     });
   }
 
@@ -481,6 +519,9 @@ class _MessageTileState extends State<MessageTile> {
     if (_pickingTile.value == this) _pickingTile.value = null;
     _bursts?.cancel();
     _remembered?.cancel();
+    for (final (_, timer) in _waiting.values) {
+      timer.cancel();
+    }
     super.dispose();
   }
 
