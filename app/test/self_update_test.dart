@@ -1,0 +1,160 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:crypto/crypto.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/about.dart';
+import 'package:miscord/src/self_update.dart';
+import 'package:miscord/src/theme.dart';
+import 'package:miscord/src/updates.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+const _url = 'https://github.com/SuperFes/Miscord/releases/download/v0.20.0';
+
+Update _update({bool sums = true, String arch = 'x86_64'}) => Update(
+  version: '0.20.0',
+  page: 'https://github.com/SuperFes/Miscord/releases/tag/v0.20.0',
+  notes: '',
+  assets: {
+    'Miscord-0.20.0-$arch.AppImage': '$_url/Miscord-0.20.0-$arch.AppImage',
+    'Miscord-0.20.0-windows-x64.zip': '$_url/Miscord-0.20.0-windows-x64.zip',
+    if (sums) 'SHA256SUMS': '$_url/SHA256SUMS',
+  },
+);
+
+/// An AppImage running from a folder of its own, and a release whose new
+/// one is [fresh].
+({SelfUpdate self, File running, List<String> restarted}) _setUp(
+  Directory dir, {
+  List<int> fresh = const [1, 2, 3, 4],
+  String? sum,
+}) {
+  final running = File('${dir.path}/Miscord.AppImage')..writeAsBytesSync([9, 9]);
+  final restarted = <String>[];
+  final self = SelfUpdate(
+    appImage: running.path,
+    arch: 'x86_64',
+    fetch: (url) async => '${sum ?? sha256.convert(fresh)}  Miscord-0.20.0-x86_64.AppImage\nabc  other.apk\n',
+    download: (url, sink, progress) async {
+      sink.add(fresh.sublist(0, 2));
+      progress(2, fresh.length);
+      sink.add(fresh.sublist(2));
+      progress(fresh.length, fresh.length);
+    },
+    restarter: (path) async => restarted.add(path),
+  );
+  return (self: self, running: running, restarted: restarted);
+}
+
+void main() {
+  late Directory dir;
+  setUp(() => dir = Directory.systemTemp.createTempSync('self-update'));
+  tearDown(() => dir.deleteSync(recursive: true));
+
+  test('a checksum is found by name in the release\'s listing', () {
+    const sums = 'aa11  Miscord-0.20.0-x86_64.AppImage\nBB22 *Miscord-0.20.0-aarch64.AppImage\n';
+    expect(expectedSum(sums, 'Miscord-0.20.0-x86_64.AppImage'), 'aa11');
+    expect(expectedSum(sums, 'Miscord-0.20.0-aarch64.AppImage'), 'bb22');
+    expect(expectedSum(sums, 'Miscord-0.20.0-windows-x64.zip'), isNull);
+  });
+
+  test('the new AppImage starts without the old one\'s paths', () {
+    final env = cleanEnvironment({
+      'APPDIR': '/tmp/.mount_Miscabc',
+      'APPIMAGE': '/home/me/Miscord.AppImage',
+      'OWD': '/home/me',
+      'HOME': '/home/me',
+      'XDG_DATA_DIRS': '/tmp/.mount_Miscabc/usr/share:/usr/share',
+      'GTK_PATH': '/tmp/.mount_Miscabc/usr/lib/gtk-3.0',
+    });
+    expect(env, {'HOME': '/home/me', 'XDG_DATA_DIRS': '/usr/share'});
+  });
+
+  test('only an AppImage with a file for this machine updates itself', () {
+    expect(SelfUpdate(appImage: '/a/Miscord.AppImage', arch: 'x86_64').canUpdate(_update()), isTrue);
+    expect(SelfUpdate(appImage: '/a/Miscord.AppImage', arch: 'aarch64').canUpdate(_update()), isFalse);
+    expect(SelfUpdate(appImage: null, arch: 'x86_64').canUpdate(_update()), isFalse, reason: 'Windows, a package');
+  });
+
+  test('the new AppImage replaces the running one, runnable, and a restart opens it', () async {
+    final (:self, :running, :restarted) = _setUp(dir);
+    final seen = <SelfUpdateState>[];
+    self.addListener(() => seen.add(self.state));
+    await self.start(_update());
+    expect(self.state, isA<SelfUpdateReady>());
+    expect(running.readAsBytesSync(), [1, 2, 3, 4]);
+    expect(running.statSync().modeString(), 'rwxr-xr-x');
+    expect(dir.listSync(), hasLength(1), reason: 'no download left beside it');
+    expect(
+      [
+        for (final s in seen)
+          if (s is SelfUpdateDownloading) s.progress,
+      ],
+      [null, 0.5, 1.0],
+    );
+
+    var quit = false;
+    await self.restart(quit: () async => quit = true);
+    expect(restarted, [running.path]);
+    expect(quit, isTrue);
+  });
+
+  test('a download that doesn\'t match its checksum is thrown away', () async {
+    final (:self, :running, :restarted) = _setUp(dir, sum: 'deadbeef');
+    await self.start(_update());
+    expect(self.state, isA<SelfUpdateFailed>());
+    expect((self.state as SelfUpdateFailed).reason, contains('checksum'));
+    expect(running.readAsBytesSync(), [9, 9], reason: 'the running one is left alone');
+    expect(dir.listSync(), hasLength(1));
+    await self.restart(quit: () async => fail('nothing to restart into'));
+    expect(restarted, isEmpty);
+  });
+
+  test('a release without checksums isn\'t put in place', () async {
+    final (:self, :running, restarted: _) = _setUp(dir);
+    await self.start(_update(sums: false));
+    expect(self.state, isA<SelfUpdateFailed>());
+    expect(running.readAsBytesSync(), [9, 9]);
+  });
+
+  test('the release\'s files come with an update, and are kept with it', () async {
+    final body = jsonEncode([
+      {
+        'tag_name': 'v0.20.0',
+        'html_url': 'https://github.com/SuperFes/Miscord/releases/tag/v0.20.0',
+        'body': '',
+        'assets': [
+          {'name': 'SHA256SUMS', 'browser_download_url': '$_url/SHA256SUMS'},
+        ],
+      },
+    ]);
+    SharedPreferences.setMockInitialValues({});
+    const current = AppVersion(version: '0.19.0', build: '1', platform: 'Linux x64');
+    final update = await UpdateCheck(fetch: (_) async => body).check(current, now: true);
+    expect(update!.assets, {'SHA256SUMS': '$_url/SHA256SUMS'});
+    expect(Update.fromJson(jsonDecode(jsonEncode(update.toJson())) as Map<String, Object?>).assets, update.assets);
+  });
+
+  testWidgets('the banner updates in place: Update, how far it\'s got, then Restart', (tester) async {
+    late SelfUpdate self;
+    late File running;
+    await tester.runAsync(() async {
+      (:self, :running, restarted: _) = _setUp(dir);
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: UpdateBanner(update: _update(), onDismiss: () {}, self: self),
+        ),
+      ),
+    );
+    expect(find.text('Update'), findsOneWidget);
+    expect(find.text('Download'), findsNothing);
+    await tester.runAsync(() => self.start(_update()));
+    await tester.pump();
+    expect(find.text('Restart to update'), findsOneWidget);
+    expect(running.existsSync(), isTrue);
+  });
+}

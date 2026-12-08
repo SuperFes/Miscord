@@ -1156,12 +1156,16 @@ Element Call's in the same rooms, encryption included.
       Download becomes "Update and restart", with progress, asking first in
       a call; each download's SHA-256 (GitHub gives it) and our signature
       checked before anything's swapped; the release page as the fallback
-  - [ ] AppImage in place: the new file next to `$APPIMAGE`, renamed over
-        it (atomic, fine while running), then a detached
-        `sleep 1; exec "$APPIMAGE"` and quit. Update info and `.zsync` files
-        from appimagetool too (delta downloads; Gear Lever, AppImageLauncher
-        and AppImageUpdate see it). Left to the file's manager when it isn't
-        ours to write (`/opt` and the like)
+  - [x] AppImage in place: the new file downloaded next to `$APPIMAGE`
+        (through any link to it), checked against the release's
+        SHA256SUMS, renamed over it (atomic, fine while running); Restart
+        starts a detached shell that waits for us to quit (one Miscord at a
+        time) and opens it with the old mount's paths taken out of the
+        environment. Asks first in a call; the release page when the folder
+        isn't ours to write (`/opt` and the like) or anything fails
+  - [ ] Update info and `.zsync` files from appimagetool (delta downloads;
+        Gear Lever, AppImageLauncher and AppImageUpdate see it)
+  - [ ] Our own signature on the AppImage, checked as well as the checksum
   - [ ] Windows zip: rename the running `Miscord.exe` aside (Windows allows
         that, not overwriting), unpack the new files, restart, delete the
         old on the next start; later an installer (MSIX or Inno Setup) that

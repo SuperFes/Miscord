@@ -12,17 +12,24 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'about.dart';
+import 'self_update.dart';
+import 'tray.dart' show AppWindow;
 import 'theme.dart';
 import 'whats_new.dart';
-import 'widgets/server_setup.dart' show SetupDialog;
+import 'voice.dart' show VoiceScope;
+import 'widgets/server_setup.dart' show SetupDialog, confirmDanger;
 import 'errors.dart';
 
 /// A release newer than this one.
 class Update {
-  const Update({required this.version, required this.page, required this.notes});
+  const Update({required this.version, required this.page, required this.notes, this.assets = const {}});
 
-  factory Update.fromJson(Map<String, Object?> json) =>
-      Update(version: json['version']! as String, page: json['page']! as String, notes: json['notes'] as String? ?? '');
+  factory Update.fromJson(Map<String, Object?> json) => Update(
+    version: json['version']! as String,
+    page: json['page']! as String,
+    notes: json['notes'] as String? ?? '',
+    assets: (json['assets'] as Map<String, Object?>? ?? const {}).cast<String, String>(),
+  );
 
   final String version;
 
@@ -30,7 +37,10 @@ class Update {
   final String page;
   final String notes;
 
-  Map<String, Object?> toJson() => {'version': version, 'page': page, 'notes': notes};
+  /// The release's files, by name: where each downloads from.
+  final Map<String, String> assets;
+
+  Map<String, Object?> toJson() => {'version': version, 'page': page, 'notes': notes, 'assets': assets};
 }
 
 /// Fetches [url]'s body. Tests give [UpdateCheck] their own.
@@ -103,7 +113,15 @@ class UpdateCheck {
       if (r['draft'] == true) continue;
       final tag = r['tag_name'] as String? ?? '';
       if (!tag.startsWith('v')) continue;
-      return Update(version: tag.substring(1), page: r['html_url']! as String, notes: r['body'] as String? ?? '');
+      return Update(
+        version: tag.substring(1),
+        page: r['html_url']! as String,
+        notes: r['body'] as String? ?? '',
+        assets: {
+          for (final a in (r['assets'] as List<Object?>? ?? const []).cast<Map<String, Object?>>())
+            if ((a['name'], a['browser_download_url']) case (final String name, final String url)) name: url,
+        },
+      );
     }
     return null;
   }
@@ -139,10 +157,13 @@ bool isNewer(String a, String b) {
 
 /// A newer Miscord is out: what's in it, and where to get it.
 class UpdateBanner extends StatelessWidget {
-  const UpdateBanner({super.key, required this.update, required this.onDismiss});
+  const UpdateBanner({super.key, required this.update, required this.onDismiss, this.self});
 
   final Update update;
   final VoidCallback onDismiss;
+
+  /// For tests; the app's otherwise.
+  final SelfUpdate? self;
 
   @override
   Widget build(BuildContext context) {
@@ -175,7 +196,7 @@ class UpdateBanner extends StatelessWidget {
                     onPressed: () => showUpdateNotes(context, update),
                     child: const Text('What\'s new'),
                   ),
-                TextButton(style: buttonStyle, onPressed: _download, child: const Text('Download')),
+                UpdateAction(update: update, banner: true, self: self),
               ],
             ),
           ),
@@ -188,8 +209,90 @@ class UpdateBanner extends StatelessWidget {
       ),
     );
   }
+}
 
-  void _download() => downloadUpdate(update);
+/// What can be done about [update] here: put in place and restarted into,
+/// where Miscord can update itself (the AppImage), or downloaded by hand.
+class UpdateAction extends StatelessWidget {
+  const UpdateAction({super.key, required this.update, this.banner = false, this.self});
+
+  final Update update;
+
+  /// In the banner, on the accent colour; About's otherwise.
+  final bool banner;
+
+  /// For tests; the app's otherwise.
+  final SelfUpdate? self;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final self = this.self ?? selfUpdate;
+    final fg = banner ? c.onAccent : c.text;
+    Widget button(String label, IconData icon, VoidCallback onPressed) => banner
+        ? TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: c.onAccent,
+              visualDensity: VisualDensity.compact,
+              minimumSize: const Size(0, 36),
+            ),
+            onPressed: onPressed,
+            child: Text(label),
+          )
+        : FilledButton.icon(
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 36)),
+            onPressed: onPressed,
+            icon: Icon(icon, size: 18),
+            label: Text(label),
+          );
+    final download = button('Download', Icons.download_rounded, () => downloadUpdate(update));
+    if (!self.canUpdate(update)) return download;
+    return ListenableBuilder(
+      listenable: self,
+      builder: (context, _) => switch (self.state) {
+        SelfUpdateDownloading(:final version, :final progress) when version == update.version => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox.square(
+              dimension: 16,
+              child: CircularProgressIndicator(strokeWidth: 2, value: progress, color: fg),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              progress == null ? 'Downloading…' : 'Downloading… ${(progress * 100).floor()}%',
+              style: TextStyle(color: fg),
+            ),
+          ],
+        ),
+        SelfUpdateReady(:final version) when version == update.version => button(
+          'Restart to update',
+          Icons.restart_alt_rounded,
+          () async {
+            // Restarting leaves the call.
+            if (VoiceScope.read(context)?.roomId != null &&
+                !await confirmDanger(
+                  context,
+                  title: 'Restart now?',
+                  body: 'You\'ll leave the call you\'re in. Miscord opens again straight away, updated.',
+                  action: 'Restart',
+                )) {
+              return;
+            }
+            await self.restart(quit: AppWindow.quit);
+          },
+        ),
+        SelfUpdateFailed(:final version, :final reason) when version == update.version => Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          children: [
+            Text('Couldn\'t update: $reason.', style: TextStyle(color: fg)),
+            download,
+          ],
+        ),
+        _ => button('Update', Icons.system_update_alt_rounded, () => self.start(update)),
+      },
+    );
+  }
 }
 
 /// Opens [update]'s release page, where its files are.
@@ -207,9 +310,9 @@ Future<void> showUpdateNotes(BuildContext context, Update update) => showDialog<
         style: FilledButton.styleFrom(minimumSize: const Size(88, 40)),
         onPressed: () {
           Navigator.pop(context);
-          downloadUpdate(update);
+          selfUpdate.canUpdate(update) ? selfUpdate.start(update) : downloadUpdate(update);
         },
-        child: const Text('Download'),
+        child: Text(selfUpdate.canUpdate(update) ? 'Update' : 'Download'),
       ),
     ],
   ),
@@ -314,12 +417,7 @@ class _UpdateSettingsState extends State<UpdateSettings> {
                           onPressed: () => showUpdateNotes(context, update),
                           child: const Text('What\'s new'),
                         ),
-                      FilledButton.icon(
-                        style: FilledButton.styleFrom(minimumSize: const Size(0, 36)),
-                        onPressed: () => downloadUpdate(update),
-                        icon: const Icon(Icons.download_rounded, size: 18),
-                        label: const Text('Download'),
-                      ),
+                      UpdateAction(update: update),
                     ],
                   ],
                 ),
