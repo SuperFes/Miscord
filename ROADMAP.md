@@ -500,8 +500,9 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
         reminders fifteen minutes before; Upcoming on Home across servers;
         a month calendar
     - [ ] Repeating events (weekly, every other week, monthly)
-    - [ ] A cover image, and adding an event to the phone's calendar or
-          exporting it as `.ics`
+    - [x] Adding an event to the device's calendar (an `.ics` file its
+          calendar app opens)
+    - [ ] A cover image
     - [ ] Reminders that reach a closed phone (a delayed event to oneself)
   - [ ] Bots with commands: `/` suggests the commands bots in the room
         offer (MSC4332), and their replies with buttons
