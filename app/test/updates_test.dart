@@ -128,7 +128,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Check now'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Miscord 0.10.0 is out'), findsOneWidget);
+    expect(find.text('Miscord 0.10.0 is out.'), findsOneWidget);
+    expect(find.text('Download'), findsOneWidget, reason: 'right here, not only in a banner elsewhere');
+    expect(find.textContaining('banner at the top'), findsNothing);
 
     await tester.tap(find.text('Check for updates'));
     await tester.pumpAndSettle();

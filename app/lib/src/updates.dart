@@ -172,24 +172,7 @@ class UpdateBanner extends StatelessWidget {
                 if (update.notes.trim().isNotEmpty)
                   TextButton(
                     style: buttonStyle,
-                    onPressed: () => showDialog<void>(
-                      context: context,
-                      builder: (context) => SetupDialog(
-                        title: 'What\'s new in ${update.version}',
-                        body: ReleaseNotes(update.notes),
-                        actions: [
-                          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
-                          FilledButton(
-                            style: FilledButton.styleFrom(minimumSize: const Size(88, 40)),
-                            onPressed: () {
-                              Navigator.pop(context);
-                              _download();
-                            },
-                            child: const Text('Download'),
-                          ),
-                        ],
-                      ),
-                    ),
+                    onPressed: () => showUpdateNotes(context, update),
                     child: const Text('What\'s new'),
                   ),
                 TextButton(style: buttonStyle, onPressed: _download, child: const Text('Download')),
@@ -206,8 +189,31 @@ class UpdateBanner extends StatelessWidget {
     );
   }
 
-  void _download() => launchUrl(Uri.parse(update.page), mode: LaunchMode.externalApplication);
+  void _download() => downloadUpdate(update);
 }
+
+/// Opens [update]'s release page, where its files are.
+void downloadUpdate(Update update) => launchUrl(Uri.parse(update.page), mode: LaunchMode.externalApplication);
+
+/// What's in [update], with a way to download it.
+Future<void> showUpdateNotes(BuildContext context, Update update) => showDialog<void>(
+  context: context,
+  builder: (context) => SetupDialog(
+    title: 'What\'s new in ${update.version}',
+    body: ReleaseNotes(update.notes),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
+      FilledButton(
+        style: FilledButton.styleFrom(minimumSize: const Size(88, 40)),
+        onPressed: () {
+          Navigator.pop(context);
+          downloadUpdate(update);
+        },
+        child: const Text('Download'),
+      ),
+    ],
+  ),
+);
 
 /// Settings → About's switch for the daily check, and a button to check now.
 class UpdateSettings extends StatefulWidget {
@@ -226,6 +232,9 @@ class _UpdateSettingsState extends State<UpdateSettings> {
   bool _checking = false;
   String? _status;
 
+  /// The newer release the last check found, to download from here.
+  Update? _found;
+
   @override
   void initState() {
     super.initState();
@@ -238,14 +247,14 @@ class _UpdateSettingsState extends State<UpdateSettings> {
     setState(() {
       _checking = true;
       _status = null;
+      _found = null;
     });
     String status;
+    Update? found;
     try {
       final current = await AppVersion.current();
-      final update = await _check.check(current, now: true);
-      status = update == null
-          ? 'You have the latest version.'
-          : 'Miscord ${update.version} is out: download it from the banner at the top.';
+      found = await _check.check(current, now: true);
+      status = found == null ? 'You have the latest version.' : 'Miscord ${found.version} is out.';
     } catch (e) {
       status = 'Couldn\'t check: ${errorText(e)}';
     }
@@ -253,6 +262,7 @@ class _UpdateSettingsState extends State<UpdateSettings> {
       setState(() {
         _checking = false;
         _status = status;
+        _found = found;
       });
     }
   }
@@ -291,7 +301,28 @@ class _UpdateSettingsState extends State<UpdateSettings> {
               const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
             else if (_status case final status?)
               Expanded(
-                child: Text(status, style: TextStyle(color: c.textMuted)),
+                child: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 12,
+                  runSpacing: 4,
+                  children: [
+                    Text(status, style: TextStyle(color: _found == null ? c.textMuted : c.text)),
+                    if (_found case final update?) ...[
+                      if (update.notes.trim().isNotEmpty)
+                        TextButton(
+                          style: TextButton.styleFrom(minimumSize: const Size(0, 36)),
+                          onPressed: () => showUpdateNotes(context, update),
+                          child: const Text('What\'s new'),
+                        ),
+                      FilledButton.icon(
+                        style: FilledButton.styleFrom(minimumSize: const Size(0, 36)),
+                        onPressed: () => downloadUpdate(update),
+                        icon: const Icon(Icons.download_rounded, size: 18),
+                        label: const Text('Download'),
+                      ),
+                    ],
+                  ],
+                ),
               ),
           ],
         ),
