@@ -49,4 +49,40 @@ void main() {
     reminders.dispose();
     again.dispose();
   });
+
+  test('where the system takes them, those to come are scheduled with it, not given here as well', () async {
+    SharedPreferences.setMockInitialValues({});
+    var now = DateTime(2026, 12, 8, 19, 40);
+    final previous = clock;
+    clock = () => now;
+    addTearDown(() => clock = previous);
+    final events = [
+      _event('soon', DateTime(2026, 12, 8, 19, 50)),
+      _event('later', DateTime(2026, 12, 8, 22)),
+      _event('saturday', DateTime(2026, 12, 12, 20)),
+      _event('next month', DateTime(2027, 1, 8, 20)),
+    ];
+    final given = <String>[];
+    final scheduled = <List<String>>[];
+    EventReminders make() => EventReminders(
+      servers: () => ['!s'],
+      events: (_) async => events,
+      mine: (_, _) async => Going.going,
+      remind: (d) => given.add(d.event.id),
+      schedule: (coming) async {
+        scheduled.add([for (final d in coming) d.event.id]);
+        return true;
+      },
+    );
+    final reminders = make();
+    await reminders.check();
+    expect(scheduled.single, ['later', 'saturday'], reason: 'its reminder still to come, within the week');
+    expect(given, ['soon'], reason: 'too late for the system: given here, now');
+
+    now = DateTime(2026, 12, 8, 21, 46);
+    await reminders.check();
+    expect(given, ['soon'], reason: 'the system gives that one');
+    expect(scheduled.last, ['saturday']);
+    reminders.dispose();
+  });
 }

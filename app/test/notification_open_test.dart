@@ -36,6 +36,9 @@ class _Notifier implements Notifier {
       shown.add(n);
 
   @override
+  Future<bool> scheduleReminders(List<ScheduledReminder> reminders) async => false;
+
+  @override
   Future<NotificationTarget?> launchTarget() async => launch;
 
   @override

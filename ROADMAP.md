@@ -503,7 +503,12 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
     - [x] Adding an event to the device's calendar (an `.ics` file its
           calendar app opens)
     - [ ] A cover image
-    - [ ] Reminders that reach a closed phone (a delayed event to oneself)
+    - [x] Reminders that reach a closed phone: on Android those of the
+          coming week are scheduled with the system (inexact, while idle;
+          kept across restarts), less any due in Do Not Disturb, a pause
+          or quiet hours, and scheduled again as those change
+    - [ ] Keeping them current with Miscord closed (an event moved or
+          called off since): the periodic checks could schedule again
   - [ ] Bots with commands: `/` suggests the commands bots in the room
         offer (MSC4332), and their replies with buttons
   - [ ] Custom actions, to be designed. Client side: your own `/`

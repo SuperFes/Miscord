@@ -211,4 +211,8 @@ class AccountNotifier implements Notifier {
 
   @override
   Future<void> stopRinging(String roomId) => _system.stopRingingFor(roomId, account);
+
+  @override
+  Future<bool> scheduleReminders(List<ScheduledReminder> reminders) =>
+      _system.scheduleRemindersFor(reminders, account: account, label: _hub.labelFor(account));
 }

@@ -10,6 +10,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 // ignore: implementation_imports, not exported, and the only way to name the app.
 import 'package:flutter_local_notifications_linux/src/model/hint.dart';
 import 'package:material_ui/material_ui.dart' show WidgetsFlutterBinding;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 import 'clock.dart';
 import 'dirs.dart';
@@ -183,7 +185,16 @@ abstract interface class Notifier {
   /// Rings for [call] from [callerName], with Accept and Decline; [quiet]
   /// when the app plays its own ringtone.
   Future<void> ring(IncomingCall call, String callerName, {String? place, bool quiet = false});
+
+  /// Has the system put [reminders] up at their times, even with Miscord
+  /// closed, in place of those scheduled before. False where it can't (only
+  /// Android can), so the app gives them itself while it runs.
+  Future<bool> scheduleReminders(List<ScheduledReminder> reminders);
 }
+
+/// A reminder for the system to put up at [at]: [n] says what of, [key]
+/// which it is.
+typedef ScheduledReminder = ({String key, DateTime at, MessageNotification n});
 
 /// The system's notifications: the desktop's notification server on Linux,
 /// notification channels on Android, Notification Center on macOS.
@@ -339,6 +350,55 @@ class SystemNotifier implements Notifier {
   @override
   Future<void> show(MessageNotification n, RoomPlace place, {Uint8List? avatar, Uint8List? picture}) =>
       showFor(n, place, avatar: avatar, picture: picture);
+
+  @override
+  Future<bool> scheduleReminders(List<ScheduledReminder> reminders) => scheduleRemindersFor(reminders);
+
+  /// [scheduleReminders], for one of [Accounts].
+  Future<bool> scheduleRemindersFor(
+    List<ScheduledReminder> reminders, {
+    String account = Accounts.first,
+    String? label,
+  }) async {
+    if (!Platform.isAndroid) return false;
+    final prefs = await SharedPreferences.getInstance();
+    final key = 'scheduled_reminders.$account';
+    for (final id in prefs.getStringList(key) ?? const <String>[]) {
+      if (int.tryParse(id) case final id?) await _plugin.cancel(id: id);
+    }
+    final ids = <String>[];
+    for (final r in reminders) {
+      final id = notificationId('reminder ${r.key}', account: account);
+      try {
+        await _plugin.zonedSchedule(
+          id: id,
+          // An instant; no time zone data needed.
+          scheduledDate: tz.TZDateTime.from(r.at, tz.UTC),
+          notificationDetails: NotificationDetails(
+            android: AndroidNotificationDetails(
+              _events.id,
+              _events.name,
+              channelDescription: _events.description,
+              importance: _events.importance,
+              priority: Priority.high,
+              category: AndroidNotificationCategory.event,
+              subText: label,
+            ),
+          ),
+          // Within a few minutes of it, without asking for exact alarms.
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          title: r.n.senderName,
+          body: r.n.body,
+          payload: encodeTarget(r.n, account: account),
+        );
+        ids.add('$id');
+      } catch (e) {
+        debugPrint('schedule reminder: $e');
+      }
+    }
+    await prefs.setStringList(key, ids);
+    return true;
+  }
 
   /// [show], for one of [Accounts]; with more than one signed in, [label]
   /// says which.
@@ -833,6 +893,12 @@ const _Channel _messages = (
   name: 'Messages',
   description: 'Other messages in channels set to notify for everything',
   importance: Importance.defaultImportance,
+);
+const _Channel _events = (
+  id: 'events',
+  name: 'Event reminders',
+  description: 'Events you\'re going to or interested in, a little before they start',
+  importance: Importance.high,
 );
 const _Channel _calls = (
   id: 'calls',

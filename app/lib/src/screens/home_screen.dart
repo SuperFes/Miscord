@@ -9,6 +9,7 @@ import '../call_window.dart';
 import '../about.dart' show AppVersion;
 import '../appearance_sync.dart' show ClientAccountSettings;
 import '../event_reminders.dart';
+import '../quiet_hours.dart';
 import '../rust/api/server_events.dart';
 import '../followed_threads.dart';
 import '../server_folders.dart';
@@ -439,7 +440,9 @@ class _HomeScreenState extends State<HomeScreen> {
     });
     _stopIncoming = IncomingHub.instance.listen(_onIncoming);
     ShareAccounts.off.addListener(_shareAccountsChanged);
-    _presence.addListener(_showTray);
+    _presence
+      ..addListener(_showTray)
+      ..addListener(_presenceChanged);
     Tray.instance?.onBusy = (busy) => _presence.setStatus(busy ? PresenceStatus.busy : PresenceStatus.online);
     Tray.instance?.onMute = _voice.setMuted;
     Tray.instance?.onDeafen = _voice.setDeafened;
@@ -817,6 +820,7 @@ class _HomeScreenState extends State<HomeScreen> {
         id: id,
       )).where((r) => r.userId == me).firstOrNull?.going,
       remind: _remindOfEvent,
+      schedule: _scheduleReminders,
     );
     unawaited(reminders.start());
   }
@@ -825,6 +829,12 @@ class _HomeScreenState extends State<HomeScreen> {
   void _remindOfEvent(DueEvent due) {
     final notifier = _notifier;
     if (notifier == null || _presence.quiet) return;
+    final server = _serverById(due.serverId);
+    unawaited(notifier.show(_reminderOf(due, clock()), (channel: null, server: server?.name)));
+  }
+
+  /// [due]'s reminder, as given at [at].
+  MessageNotification _reminderOf(DueEvent due, DateTime at) {
     final e = due.event;
     final server = _serverById(due.serverId);
     final place = switch (e.place) {
@@ -834,24 +844,50 @@ class _HomeScreenState extends State<HomeScreen> {
       EventPlace_Link() => 'online',
       null => null,
     };
-    unawaited(
-      notifier.show(
-        MessageNotification(
-          roomId: due.serverId,
-          senderId: '',
-          senderName: e.title,
-          roomName: server?.name,
-          // Its own title, not someone's message.
-          isDirect: true,
-          body: ['Starts in ${eventReminderLead.inMinutes} minutes', ?place, ?server?.name].join(' · '),
-          highlight: true,
-          invite: false,
-          timestamp: BigInt.from(clock().millisecondsSinceEpoch),
-          conversationAvatar: server?.avatarUrl,
-        ),
-        (channel: null, server: server?.name),
-      ),
+    return MessageNotification(
+      roomId: due.serverId,
+      senderId: '',
+      senderName: e.title,
+      roomName: server?.name,
+      // Its own title, not someone's message.
+      isDirect: true,
+      body: ['Starts in ${eventReminderLead.inMinutes} minutes', ?place, ?server?.name].join(' · '),
+      highlight: true,
+      invite: false,
+      timestamp: BigInt.from(at.millisecondsSinceEpoch),
+      conversationAvatar: server?.avatarUrl,
     );
+  }
+
+  /// Hands the reminders of [coming] events to the system, but for those
+  /// due while notifications are off here: Do Not Disturb, a pause, or
+  /// quiet hours. Done again when those change.
+  Future<bool> _scheduleReminders(List<DueEvent> coming) async {
+    final notifier = _notifier;
+    if (notifier == null) return false;
+    final quietHours = await QuietHours.load();
+    final paused = _presence.pausedUntil;
+    final busy = _presence.status == PresenceStatus.busy;
+    return notifier.scheduleReminders([
+      for (final d in coming)
+        if (reminderTime(d) case final at
+            when !busy && !(paused != null && at.isBefore(paused)) && !quietHours.covers(at))
+          (key: '${d.serverId} ${d.event.id} ${d.event.startMs}', at: at, n: _reminderOf(d, at)),
+    ]);
+  }
+
+  /// Do Not Disturb and the pause as reminders were last scheduled with.
+  (PresenceStatus, DateTime?)? _scheduledWith;
+
+  void _presenceChanged() {
+    final now = (
+      _presence.status == PresenceStatus.busy ? PresenceStatus.busy : PresenceStatus.online,
+      _presence.pausedUntil,
+    );
+    if (_scheduledWith == now) return;
+    final first = _scheduledWith == null;
+    _scheduledWith = now;
+    if (!first) unawaited(_eventReminders?.check());
   }
 
   /// Each server's events coming up, for its Events row: how many, and
