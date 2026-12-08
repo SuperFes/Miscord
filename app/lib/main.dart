@@ -575,6 +575,10 @@ class _AuthGateState extends State<AuthGate> {
         waiting: Map.of(_waiting),
         listOf: (id) => _background[id]?.list,
         onShare: _shareTo,
+        onReorder: (ids) async {
+          await Accounts.reorder(ids);
+          await _listAccounts();
+        },
       ),
     );
   }

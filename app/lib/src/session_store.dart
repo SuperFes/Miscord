@@ -17,17 +17,39 @@ abstract final class Accounts {
   static const first = '';
   static const _othersKey = 'accounts';
   static const _activeKey = 'active_account';
+  static const _orderKey = 'account_order';
   static const _storage = FlutterSecureStorage();
 
-  /// Every account with a saved session, the first first, then the others
-  /// in the order they were added.
+  /// Every account with a saved session, in the order they were put in,
+  /// else the first first, then the others in the order they were added.
   static Future<List<String>> all() async {
-    final ids = [first, ...await _others()];
+    final ids = ordered([first, ...await _others()], await _order());
     final saved = await Future.wait(ids.map((id) => SessionStore(id).savedSession()));
     return [
       for (final (i, id) in ids.indexed)
         if (saved[i] != null) id,
     ];
+  }
+
+  /// [ids] in [order]'s order, those it doesn't have after, as they were.
+  @visibleForTesting
+  static List<String> ordered(List<String> ids, List<String> order) {
+    final at = {for (final (i, id) in order.indexed) id: i};
+    return [...ids]
+      ..sort((a, b) => (at[a] ?? order.length + ids.indexOf(a)).compareTo(at[b] ?? order.length + ids.indexOf(b)));
+  }
+
+  /// Keeps the order the switcher shows the accounts in.
+  static Future<void> reorder(List<String> ids) => _storage.write(key: _orderKey, value: jsonEncode(ids));
+
+  static Future<List<String>> _order() async {
+    final raw = await _storage.read(key: _orderKey);
+    if (raw == null) return [];
+    try {
+      return [for (final id in jsonDecode(raw) as List) id as String];
+    } on Object {
+      return [];
+    }
   }
 
   /// The account on screen: the one last switched to, or the first.

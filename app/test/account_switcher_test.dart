@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/background_accounts.dart' show Waiting;
 import 'package:miscord/src/rust/api/types.dart';
 import 'package:miscord/src/session_store.dart';
 import 'package:miscord/src/theme.dart';
@@ -14,7 +15,10 @@ void main() {
     added = 0;
   });
 
-  AccountChoices choices() => AccountChoices(
+  final orders = <List<String>>[];
+  setUp(orders.clear);
+
+  AccountChoices choices({Map<String, Waiting> waiting = const {}}) => AccountChoices(
     current: '',
     accounts: const [
       AccountInfo(id: '', userId: '@me:example.org', name: 'Me'),
@@ -22,6 +26,8 @@ void main() {
     ],
     onSwitch: switched.add,
     onAdd: () => added++,
+    waiting: waiting,
+    onReorder: orders.add,
   );
 
   Widget app(Widget child, {Size size = const Size(400, 800)}) => MediaQuery(
@@ -111,5 +117,48 @@ void main() {
       await tester.pumpAndSettle();
       expect(asked, 2);
     });
+  });
+
+  test('accounts in the order they were put in; those it misses after, as they were', () {
+    expect(Accounts.ordered(['', 'a', 'b', 'c'], ['c', '', 'gone']), ['c', '', 'a', 'b']);
+    expect(Accounts.ordered(['', 'a'], []), ['', 'a']);
+  });
+
+  testWidgets('accounts are dragged into another order by the handle', (tester) async {
+    await tester.pumpWidget(app(AccountList(choices: choices())));
+    final handle = find.descendant(
+      of: find.byKey(const ValueKey('order-b2')),
+      matching: find.byIcon(Icons.drag_indicator_rounded),
+    );
+    final gesture = await tester.startGesture(tester.getCenter(handle));
+    for (var i = 0; i < 8; i++) {
+      await gesture.moveBy(const Offset(0, -10));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.pumpAndSettle();
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(orders, [
+      ['b2', ''],
+    ]);
+    expect(
+      tester.getTopLeft(find.text('@me:work.example')).dy,
+      lessThan(tester.getTopLeft(find.text('Me')).dy),
+      reason: 'shown at once',
+    );
+  });
+
+  testWidgets('on the rail, the open account, the others\' mentions on it, one tap from them', (tester) async {
+    await tester.pumpWidget(
+      app(AccountRailButton(choices: choices(waiting: {'b2': const Waiting(mentions: 3, unread: true)}))),
+    );
+    expect(find.text('M'), findsOneWidget, reason: 'its initials, no picture kept');
+    expect(find.text('3'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('account-rail')));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    await tester.tap(find.text('@me:work.example'));
+    await tester.pumpAndSettle();
+    expect(switched, ['b2']);
   });
 }

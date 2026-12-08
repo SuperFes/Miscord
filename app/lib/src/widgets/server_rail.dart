@@ -35,7 +35,12 @@ class ServerRail extends StatefulWidget {
     this.onMoveServer,
     this.folders = const [],
     this.onFoldersChanged,
+    this.account,
   });
+
+  /// Above Home, with several accounts signed in: the open one's, to
+  /// switch from.
+  final Widget? account;
 
   final List<Server> servers;
 
@@ -470,6 +475,13 @@ class _ServerRailState extends State<ServerRail> {
       child: Column(
         children: [
           const SizedBox(height: 12),
+          if (widget.account case final account?) ...[
+            account,
+            Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 8),
+              child: SizedBox(width: 32, child: Divider(height: 1, thickness: 2, color: c.elevated)),
+            ),
+          ],
           RailIcon(
             tooltip: 'Home',
             selected: selected == null,

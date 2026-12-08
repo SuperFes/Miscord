@@ -7,7 +7,7 @@ import '../session_store.dart';
 import '../share_accounts.dart';
 import '../theme.dart';
 import 'avatar.dart' show userColor;
-import 'server_rail.dart' show initials;
+import 'server_rail.dart' show RailIcon, initials;
 
 /// The accounts signed in on this device, and switching between them.
 @immutable
@@ -20,7 +20,12 @@ class AccountChoices {
     this.waiting = const {},
     this.listOf,
     this.onShare,
+    this.onReorder,
   });
+
+  /// Keeps a new order for [accounts], dragged in the switcher; no dragging
+  /// without it.
+  final ValueChanged<List<String>>? onReorder;
 
   /// Another account's servers, rooms and DMs, for sharing to it.
   final ServerList? Function(String account)? listOf;
@@ -114,32 +119,106 @@ class AccountList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    Widget row(AccountInfo account) => _Row(
+      key: ValueKey('account-${account.id}'),
+      leading: AccountPicture(account: account, size: 36),
+      title: account.name ?? account.userId,
+      subtitle: account.userId,
+      trailing: account.id == choices.current
+          ? Icon(Icons.check_rounded, color: c.accent)
+          : WaitingBadge(waiting: choices.waiting[account.id] ?? Waiting.none),
+      onTap: account.id == choices.current ? onDone : () => _then(() => choices.onSwitch(account.id)),
+    );
+    final add = _Row(
+      key: const ValueKey('add-account'),
+      leading: Container(
+        width: 36,
+        height: 36,
+        decoration: ShapeDecoration(color: c.panel, shape: const CircleBorder()),
+        child: Icon(Icons.add_rounded, color: c.online),
+      ),
+      title: 'Add account',
+      onTap: () => _then(choices.onAdd),
+    );
+    final onReorder = choices.onReorder;
+    if (onReorder == null || choices.accounts.length < 2) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [...choices.accounts.map(row), add],
+      );
+    }
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final account in choices.accounts)
-          _Row(
-            key: ValueKey('account-${account.id}'),
-            leading: AccountPicture(account: account, size: 36),
-            title: account.name ?? account.userId,
-            subtitle: account.userId,
-            trailing: account.id == choices.current
-                ? Icon(Icons.check_rounded, color: c.accent)
-                : WaitingBadge(waiting: choices.waiting[account.id] ?? Waiting.none),
-            onTap: account.id == choices.current ? onDone : () => _then(() => choices.onSwitch(account.id)),
+        _Reorderable(accounts: choices.accounts, row: row, onReorder: onReorder),
+        add,
+      ],
+    );
+  }
+}
+
+/// The accounts, put in order by dragging: by the handle, or pressing a
+/// row a moment on a phone. The new order shows at once.
+class _Reorderable extends StatefulWidget {
+  const _Reorderable({required this.accounts, required this.row, required this.onReorder});
+
+  final List<AccountInfo> accounts;
+  final Widget Function(AccountInfo) row;
+  final ValueChanged<List<String>> onReorder;
+
+  @override
+  State<_Reorderable> createState() => _ReorderableState();
+}
+
+class _ReorderableState extends State<_Reorderable> {
+  late List<AccountInfo> _accounts = widget.accounts;
+
+  @override
+  void didUpdateWidget(_Reorderable old) {
+    super.didUpdateWidget(old);
+    if (old.accounts != widget.accounts) _accounts = widget.accounts;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return ReorderableListView(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      buildDefaultDragHandles: false,
+      proxyDecorator: (child, _, _) => Material(color: c.elevated, elevation: 4, child: child),
+      onReorderItem: (from, to) {
+        final next = [..._accounts];
+        next.insert(to, next.removeAt(from));
+        setState(() => _accounts = next);
+        widget.onReorder([for (final a in next) a.id]);
+      },
+      children: [
+        for (final (i, account) in _accounts.indexed)
+          ReorderableDelayedDragStartListener(
+            key: ValueKey('order-${account.id}'),
+            index: i,
+            child: Row(
+              children: [
+                Expanded(child: widget.row(account)),
+                ReorderableDragStartListener(
+                  index: i,
+                  child: MouseRegion(
+                    cursor: SystemMouseCursors.grab,
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: 12),
+                      child: Tooltip(
+                        message: 'Drag to reorder',
+                        child: Icon(Icons.drag_indicator_rounded, size: 20, color: c.textMuted),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-        _Row(
-          key: const ValueKey('add-account'),
-          leading: Container(
-            width: 36,
-            height: 36,
-            decoration: ShapeDecoration(color: c.panel, shape: const CircleBorder()),
-            child: Icon(Icons.add_rounded, color: c.online),
-          ),
-          title: 'Add account',
-          onTap: () => _then(choices.onAdd),
-        ),
       ],
     );
   }
@@ -190,6 +269,42 @@ class _Row extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// At the top of the server rail, with several accounts signed in: the open
+/// one's picture, one tap from the others, with what's waiting in them on
+/// it (their mentions counted, or the pill for anything unread).
+class AccountRailButton extends StatelessWidget {
+  const AccountRailButton({super.key, required this.choices});
+
+  final AccountChoices choices;
+
+  @override
+  Widget build(BuildContext context) {
+    final account = choices.accounts.where((a) => a.id == choices.current).firstOrNull;
+    final picture = account?.picture;
+    final userId = account?.userId ?? '';
+    return RailIcon(
+      key: const ValueKey('account-rail'),
+      tooltip: 'Switch accounts',
+      selected: false,
+      mentions: choices.othersMentions,
+      unread: choices.othersUnread,
+      onTap: () => showAccountSwitcher(context, choices),
+      child: picture != null
+          ? Image.memory(picture, width: 48, height: 48, fit: BoxFit.cover, gaplessPlayback: true)
+          : Container(
+              width: 48,
+              height: 48,
+              alignment: Alignment.center,
+              color: userColor(userId),
+              child: Text(
+                initials(account?.name ?? userId).characters.take(2).toString(),
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 18),
+              ),
+            ),
     );
   }
 }

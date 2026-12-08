@@ -2271,6 +2271,12 @@ class _HomeScreenState extends State<HomeScreen> {
                                         actions: _serverActions,
                                         onMoveServer: (id, before) =>
                                             widget.client.moveServer(serverId: id, before: before),
+                                        account: switch (widget.accounts) {
+                                          final accounts? when accounts.accounts.length > 1 => AccountRailButton(
+                                            choices: accounts,
+                                          ),
+                                          _ => null,
+                                        },
                                       ),
                                     ),
                                     Expanded(
