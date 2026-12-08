@@ -142,6 +142,21 @@ sees ordinary power levels and every server enforces them. A private channel
 or category is restricted (`m.room.join_rules`, `restricted`) to the role
 rooms of the roles it's open to, which every client and server understands.
 
+### Events
+
+A server's scheduled events follow [MSC4569] (calendars, unstable): each is a
+JSCalendar 2.0 event as state in the server's space.
+
+| Type | Where | Format |
+|---|---|---|
+| `de.connect2x.msc4569.jscalendar.event` | State of the server's space, key the event's `uid` | JSCalendar: `title`, `description`, `start` (local, `2026-12-12T20:00:00`) in `timeZone` (IANA), `duration` (`PT3H`), `status` (`confirmed`, `cancelled`), `sequence`, `updated`; a place as `locations` (`{"place": {"name": "…"}}`) or `virtualLocations` (a voice channel as `matrix:roomid/…?action=join`, or a link). Miscord adds `com.miscord.event`: `{"channel": "!voice:…", "cover": "mxc://…", "announcement": {"room_id", "event_id"}}`. Cancelling sets `status`; whoever may send this state (Manage events) makes and changes them |
+| `de.connect2x.msc4569.jscalendar.patch` | A message in the server's space, relating (`rel_type` the same type) to the event's state event | `{"sequence": n, "de.connect2x.msc4569.jscalendar.patch": {"participants/@me:x/participationStatus": "accepted"}}`: `accepted` is going, `tentative` interested, `declined` neither; only a sender's own path counts, their latest wins. Members may send it (power level 0 in the space) |
+| `com.miscord.server_event` | In an `m.room.message` in a channel | `{"server": "!space:…", "id": "uid"}`: the message announces that event; its `body` says what, when and where for every app, and Miscord draws it as the event's card |
+
+Roles that may manage events carry `"manage_events": true` beside their
+permissions in `com.miscord.roles`, rather than a flag in them, which
+Miscords from before it would refuse to read.
+
 ### AutoMod and the join gate
 
 | Type | Where | Format |
@@ -250,6 +265,7 @@ Miscord device agrees.
 [MSC4095]: https://github.com/matrix-org/matrix-spec-proposals/pull/4095
 [MSC4133]: https://github.com/matrix-org/matrix-spec-proposals/pull/4133
 [MSC4221]: https://github.com/matrix-org/matrix-spec-proposals/pull/4221
+[MSC4569]: https://github.com/matrix-org/matrix-spec-proposals/pull/4569
 [MSC4247]: https://github.com/matrix-org/matrix-spec-proposals/pull/4247
 [MSC4289]: https://github.com/matrix-org/matrix-spec-proposals/pull/4289
 [MSC4426]: https://github.com/matrix-org/matrix-spec-proposals/pull/4426

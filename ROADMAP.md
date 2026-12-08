@@ -492,8 +492,17 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
         permission prompt for what it may see and send
   - [ ] "Playing …" rich presence beside your status, set by hand or by a
         game/launcher integration (a profile field, like status)
-  - [ ] Scheduled events for a server (Discord's Events): time, channel,
-        RSVPs, a reminder notification
+  - [x] Scheduled events for a server (Discord's Events), as MSC4569
+        JSCalendar state in the space: an Events row and page (cards with a
+        calendar tile, who's going, Interested and Going), made and changed
+        by roles with Manage events, in a voice channel, somewhere or at a
+        link; announced in a channel as a card (text for other apps);
+        reminders fifteen minutes before; Upcoming on Home across servers;
+        a month calendar
+    - [ ] Repeating events (weekly, every other week, monthly)
+    - [ ] A cover image, and adding an event to the phone's calendar or
+          exporting it as `.ics`
+    - [ ] Reminders that reach a closed phone (a delayed event to oneself)
   - [ ] Bots with commands: `/` suggests the commands bots in the room
         offer (MSC4332), and their replies with buttons
   - [ ] Custom actions, to be designed. Client side: your own `/`
