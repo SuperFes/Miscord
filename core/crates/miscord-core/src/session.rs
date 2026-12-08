@@ -224,6 +224,14 @@ struct StoredSession {
     session: Option<MatrixSession>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     oauth: Option<OAuthSession>,
+    /// When it was made, in milliseconds since the epoch: tokens saved
+    /// beside the store later than this are newer (see [`crate::tokens`]).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    saved_at: u64,
+}
+
+fn is_zero(n: &u64) -> bool {
+    *n == 0
 }
 
 /// Something that happened to the session's tokens.
@@ -267,10 +275,33 @@ impl Backoff {
 }
 
 /// Errors the loop can't get past by trying again: the server has
-/// signed this session out.
-fn sync_error_is_fatal(e: &matrix_sdk::Error) -> bool {
+/// signed this session out. An unknown token isn't that while there's a
+/// refresh token: it has only run out (as while a phone sleeps), and each
+/// request refreshes it and goes again; one the server turns down signs
+/// out through [`SessionChange::UnknownToken`] instead.
+fn sync_error_is_fatal(client: &Client, e: &matrix_sdk::Error) -> bool {
     use matrix_sdk::ruma::api::error::ErrorKind;
     matches!(e.client_api_error_kind(), Some(ErrorKind::UnknownToken { .. }))
+        && client.session_tokens().is_none_or(|t| t.refresh_token.is_none())
+}
+
+/// Puts the tokens saved beside the store in `stored`'s place when they're
+/// the same device's and newer: refreshed after the app last saved it.
+fn newer_tokens(stored: &mut StoredSession, saved: Option<crate::tokens::Saved>) {
+    let Some(saved) = saved.filter(|s| s.at_ms > stored.saved_at) else { return };
+    let (meta, tokens) = match (&mut stored.oauth, &mut stored.session) {
+        (Some(oauth), _) => (&oauth.user.meta, &mut oauth.user.tokens),
+        (None, Some(session)) => (&session.meta, &mut session.tokens),
+        (None, None) => return,
+    };
+    if meta.user_id.as_str() != saved.user_id || meta.device_id.as_str() != saved.device_id {
+        return;
+    }
+    if *tokens != saved.tokens() {
+        info!("restoring with the tokens refreshed after the session was last saved");
+        *tokens = saved.tokens();
+    }
+    stored.saved_at = saved.at_ms;
 }
 
 pub struct Session {
@@ -700,7 +731,7 @@ impl Session {
             None => SearchIndexStoreKind::UnencryptedDirectory(index),
         };
         move_caches(data_dir);
-        Ok(builder
+        let client = builder
             .search_index_store(index)
             // Lets the search sweep page back through history.
             .with_enable_automatic_back_pagination(true)
@@ -719,7 +750,14 @@ impl Session {
                 auto_enable_backups: true,
             })
             .build()
-            .await?)
+            .await?;
+        // Refreshed tokens are written down before they're used.
+        let tokens = crate::tokens::TokenFile::new(data_dir, passphrase);
+        client.set_session_callbacks(
+            Box::new(|client| client.session_tokens().ok_or_else(|| "not signed in".into())),
+            Box::new(move |client| Ok(tokens.save(&client)?)),
+        )?;
+        Ok(client)
     }
 
     pub(crate) fn new(client: Client, data_dir: &Path) -> Self {
@@ -802,7 +840,8 @@ impl Session {
 
     /// Restore a session from the JSON [`Session::login`] returned.
     pub async fn restore(data_dir: &Path, session_json: &str, store_passphrase: Option<&str>) -> Result<Self> {
-        let stored: StoredSession = serde_json::from_str(session_json)?;
+        let mut stored: StoredSession = serde_json::from_str(session_json)?;
+        newer_tokens(&mut stored, crate::tokens::TokenFile::load(data_dir, store_passphrase));
         let session: AuthSession = match (stored.oauth, stored.session) {
             (Some(oauth), _) => AuthSession::OAuth(Box::new(oauth)),
             (None, Some(session)) => session.into(),
@@ -835,7 +874,12 @@ impl Session {
             AuthSession::OAuth(oauth) => (None, Some(*oauth)),
             _ => return Err(Error::NotLoggedIn),
         };
-        Ok(serde_json::to_string(&StoredSession { homeserver: self.client.homeserver().to_string(), session, oauth })?)
+        Ok(serde_json::to_string(&StoredSession {
+            homeserver: self.client.homeserver().to_string(),
+            session,
+            oauth,
+            saved_at: crate::tokens::now_ms(),
+        })?)
     }
 
     /// Whether a soft logout can be answered with a password: the session
@@ -873,6 +917,7 @@ impl Session {
             homeserver: self.client.homeserver().to_string(),
             session: Some(session),
             oauth: None,
+            saved_at: crate::tokens::now_ms(),
         })?)
     }
 
@@ -1768,7 +1813,7 @@ impl Session {
         let sliding = loop {
             match self.sliding_service().await {
                 Ok(sliding) => break sliding,
-                Err(e) if sync_error_is_fatal(&e) => return Err(e.into()),
+                Err(e) if sync_error_is_fatal(&self.client, &e) => return Err(e.into()),
                 Err(e) => self.wait_to_retry(&e, backoff, on_state).await,
             }
         };
@@ -1974,7 +2019,7 @@ impl Session {
                 }
                 Some(state) = states.next() => match state {
                     ServiceState::Error(e) => {
-                        if sliding_sync_error(&e).is_some_and(sync_error_is_fatal) {
+                        if sliding_sync_error(&e).is_some_and(|e| sync_error_is_fatal(&self.client, e)) {
                             break Err(Error::Sync(e.to_string()));
                         }
                         self.wait_to_retry(&e, backoff, on_state).await;
@@ -1995,7 +2040,7 @@ impl Session {
         loop {
             match self.client.sync_once(settings.clone()).await {
                 Ok(_) => break,
-                Err(e) if sync_error_is_fatal(&e) => return Err(e.into()),
+                Err(e) if sync_error_is_fatal(&self.client, &e) => return Err(e.into()),
                 Err(e) => self.wait_to_retry(&e, backoff, on_state).await,
             }
         }
@@ -2014,7 +2059,7 @@ impl Session {
                     }
                     self.refresh_servers().await;
                 }
-                Err(e) if sync_error_is_fatal(&e) => return Err(e),
+                Err(e) if sync_error_is_fatal(&self.client, &e) => return Err(e),
                 Err(e) => self.wait_to_retry(&e, backoff, on_state).await,
             }
             Ok(LoopCtrl::Continue)
@@ -4800,6 +4845,7 @@ pub fn forget_store(data_dir: &Path) -> Result<()> {
         }
     }
     let _ = std::fs::remove_file(data_dir.join(SLIDING_SYNC_READY));
+    crate::tokens::TokenFile::forget(data_dir);
     Ok(())
 }
 
@@ -4891,6 +4937,80 @@ mod tests {
         let stored: StoredSession = serde_json::from_str(json).unwrap();
         assert!(stored.oauth.is_none());
         assert_eq!(stored.session.unwrap().meta.device_id, "DEV");
+    }
+
+    #[test]
+    fn tokens_refreshed_after_the_session_was_saved_are_restored() {
+        use crate::tokens::Saved;
+        let json = r#"{"homeserver":"https://example.org/","oauth":{"client_id":"01ABC","user_id":"@me:example.org","device_id":"DEV","access_token":"old","refresh_token":"used"},"saved_at":100}"#;
+        let refreshed = |at_ms, device_id: &str| Saved {
+            user_id: "@me:example.org".into(),
+            device_id: device_id.into(),
+            at_ms,
+            access_token: "new".into(),
+            refresh_token: Some("fresh".into()),
+        };
+        let tokens = |stored: &StoredSession| stored.oauth.as_ref().unwrap().user.tokens.clone();
+
+        let mut stored: StoredSession = serde_json::from_str(json).unwrap();
+        newer_tokens(&mut stored, Some(refreshed(200, "DEV")));
+        assert_eq!(tokens(&stored).refresh_token.as_deref(), Some("fresh"));
+        assert_eq!(tokens(&stored).access_token, "new");
+
+        // Saved since (signed back in, say): the keychain's are newer.
+        let mut stored: StoredSession = serde_json::from_str(json).unwrap();
+        newer_tokens(&mut stored, Some(refreshed(50, "DEV")));
+        assert_eq!(tokens(&stored).refresh_token.as_deref(), Some("used"));
+
+        // Another device's, from a sign-in before this one.
+        let mut stored: StoredSession = serde_json::from_str(json).unwrap();
+        newer_tokens(&mut stored, Some(refreshed(200, "OTHER")));
+        assert_eq!(tokens(&stored).refresh_token.as_deref(), Some("used"));
+
+        // A password session's too; one saved before this has no time.
+        let json = r#"{"homeserver":"https://example.org/","session":{"user_id":"@me:example.org","device_id":"DEV","access_token":"old","refresh_token":"used"}}"#;
+        let mut stored: StoredSession = serde_json::from_str(json).unwrap();
+        newer_tokens(&mut stored, Some(refreshed(1, "DEV")));
+        assert_eq!(stored.session.unwrap().tokens.refresh_token.as_deref(), Some("fresh"));
+    }
+
+    /// Against a homeserver (`MISCORD_TEST_HOMESERVER`): a refresh is
+    /// written down as it happens, and a restore from the session saved
+    /// before it signs in with the new tokens, not the used ones.
+    #[tokio::test]
+    async fn a_refresh_survives_the_app_not_saving_it() {
+        use matrix_sdk::ruma::api::client::account::register::v3::Request as RegisterRequest;
+        use matrix_sdk::ruma::api::client::uiaa::{AuthData, Dummy};
+        let Some(hs) = std::env::var("MISCORD_TEST_HOMESERVER").ok().filter(|s| !s.is_empty()) else {
+            eprintln!("MISCORD_TEST_HOMESERVER not set; skipping");
+            return;
+        };
+        let dir = std::env::temp_dir().join(format!("miscord-refresh-{}", crate::tokens::now_ms()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let passphrase = Some("hunter2");
+        let client = Session::build_client(&hs, &dir, passphrase, false).await.unwrap();
+        let mut request = RegisterRequest::new();
+        request.username = Some(format!("refresh{}", crate::tokens::now_ms()));
+        request.password = Some("correct horse".into());
+        request.auth = Some(AuthData::Dummy(Dummy::new()));
+        request.refresh_token = true;
+        client.matrix_auth().register(request).await.unwrap();
+        let used = client.session_tokens().unwrap();
+        assert!(used.refresh_token.is_some(), "the homeserver gives refresh tokens");
+        let session = Session::new(client.clone(), &dir);
+        let saved = session.session_json().unwrap();
+
+        tokio::time::sleep(Duration::from_millis(5)).await;
+        client.refresh_access_token().await.unwrap();
+        let fresh = client.session_tokens().unwrap();
+        assert_ne!(fresh.refresh_token, used.refresh_token);
+        drop(session);
+        drop(client);
+
+        let restored = Session::restore(&dir, &saved, passphrase).await.unwrap();
+        assert_eq!(restored.client.session_tokens().unwrap(), fresh);
+        restored.client.whoami().await.unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
