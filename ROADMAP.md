@@ -1152,11 +1152,27 @@ Element Call's in the same rooms, encryption included.
 - [x] Update check for the AppImage (and the Windows zip): at most once a
       day, can be turned off (Settings → About, with "Check now"), a banner
       with the notes and a link to the release
-- [ ] AppImage updates in place: update info and `.zsync` files from
-      appimagetool (delta downloads; Gear Lever/AppImageLauncher see it),
-      releases signed with our key and checked before swapping, an atomic
-      replace next to `$APPIMAGE` and a restart when the person's ready.
-      Left to the file's manager when it isn't ours to write
+- [ ] Self-updating everywhere, or as close as each OS lets us: the banner's
+      Download becomes "Update and restart", with progress, asking first in
+      a call; each download's SHA-256 (GitHub gives it) and our signature
+      checked before anything's swapped; the release page as the fallback
+  - [ ] AppImage in place: the new file next to `$APPIMAGE`, renamed over
+        it (atomic, fine while running), then a detached
+        `sleep 1; exec "$APPIMAGE"` and quit. Update info and `.zsync` files
+        from appimagetool too (delta downloads; Gear Lever, AppImageLauncher
+        and AppImageUpdate see it). Left to the file's manager when it isn't
+        ours to write (`/opt` and the like)
+  - [ ] Windows zip: rename the running `Miscord.exe` aside (Windows allows
+        that, not overwriting), unpack the new files, restart, delete the
+        old on the next start; later an installer (MSIX or Inno Setup) that
+        updates itself the same way, and winget
+  - [ ] macOS, once there's a build: Sparkle, the usual way Mac apps update
+        themselves (signed, notarised)
+  - [ ] Android: Obtainium for now; IzzyOnDroid or our own F-Droid repo so
+        the store app updates it (below); an in-app "Update" that hands the
+        new signed APK to the system installer, for side-loaded installs
+  - [ ] Linux packages (Flatpak, AUR, .deb repo): left to their package
+        managers, the check saying where to update rather than downloading
 - [ ] Android through IzzyOnDroid (takes our signed APKs from the GitHub
       releases, so installs keep updating); F-Droid's main repository later
       (they build and sign it themselves, so it's a separate install).
