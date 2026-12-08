@@ -75,7 +75,7 @@ import '../widgets/server_profile.dart';
 import '../widgets/ownership.dart';
 import '../widgets/server_setup.dart';
 import '../widgets/stream_key_dialog.dart';
-import '../widgets/server_events.dart' show ServerEventsView, eventLive;
+import '../widgets/server_events.dart' show ServerEventsView, UpcomingEventsView, eventLive;
 import '../widgets/share_picker.dart';
 import '../widgets/swipe_panes.dart';
 import '../widgets/user_panel.dart';
@@ -118,7 +118,11 @@ class _OpenRoom {
     this.guide = false,
     this.saved = false,
     this.events = false,
+    this.upcoming = false,
   });
+
+  /// Every server's events, from Home.
+  const _OpenRoom.upcoming() : this(roomId: '', name: 'Upcoming', kind: TimelineKind.standalone, upcoming: true);
 
   /// A server's events; [roomId] is the server's ID.
   const _OpenRoom.events(String server)
@@ -142,6 +146,9 @@ class _OpenRoom {
 
   /// A server's events, not a room.
   final bool events;
+
+  /// Every server's events.
+  final bool upcoming;
   final bool voice;
   final String? topic;
   final String? serverId;
@@ -1685,7 +1692,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _openRoom(_OpenRoom room) {
     _settlePlace();
-    if (!room.mentions && !room.guide && !room.events && room.kind != TimelineKind.serverActivity) {
+    if (!room.mentions && !room.guide && !room.events && !room.upcoming && room.kind != TimelineKind.serverActivity) {
       _visited(room.roomId);
     }
     setState(() {
@@ -2384,6 +2391,14 @@ class _HomeScreenState extends State<HomeScreen> {
                                         : null,
                                     onBack: back,
                                   )
+                                : room != null && room.upcoming
+                                ? UpcomingEventsView(
+                                    key: const ValueKey('upcoming'),
+                                    client: widget.client,
+                                    servers: _list?.servers ?? const [],
+                                    me: widget.client.userId(),
+                                    onBack: back,
+                                  )
                                 : room != null && room.saved
                                 ? SavedView(
                                     key: const ValueKey('saved'),
@@ -2660,6 +2675,8 @@ class _HomeScreenState extends State<HomeScreen> {
       onMentions: () => _openRoom(const _OpenRoom.mentions(_allMentions)),
       savedSelected: _room?.saved ?? false,
       onSaved: () => _openRoom(const _OpenRoom.saved()),
+      upcomingSelected: _room?.upcoming ?? false,
+      onUpcoming: () => _openRoom(const _OpenRoom.upcoming()),
       onSearch: mobile ? () => _searchPage(null) : null,
       onOpen: _openHomeRoom,
       onInvite: _showInvite,

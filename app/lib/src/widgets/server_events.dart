@@ -145,6 +145,8 @@ class ServerEventsView extends StatefulWidget {
 
 class _ServerEventsViewState extends State<ServerEventsView> {
   ServerEvents? _events;
+  bool _month = false;
+  DateTime? _day;
   Object? _error;
   final _answers = <String, EventAnswers>{};
 
@@ -244,6 +246,11 @@ class _ServerEventsViewState extends State<ServerEventsView> {
     }
   }
 
+  static bool _onDay(ServerEvent e, DateTime day) {
+    final d = DateTime.fromMillisecondsSinceEpoch(e.startMs.toInt());
+    return d.year == day.year && d.month == day.month && d.day == day.day;
+  }
+
   String? _channelName(String roomId) =>
       serverChannels(widget.server, ChannelKind.voice).where((c) => c.roomId == roomId).firstOrNull?.name;
 
@@ -262,6 +269,7 @@ class _ServerEventsViewState extends State<ServerEventsView> {
             subtitle: widget.server.name,
             onBack: widget.onBack,
             actions: [
+              _ListOrMonth(month: _month, onChanged: (m) => setState(() => _month = m)),
               if (canManage)
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
@@ -302,32 +310,48 @@ class _ServerEventsViewState extends State<ServerEventsView> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                   children: [
-                    for (final e in events.events)
+                    if (_month)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.only(bottom: 16),
                         child: Align(
                           alignment: Alignment.topCenter,
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 640),
-                            child: EventCard(
-                              event: e,
-                              answers: _answers[e.id],
-                              channelName: switch (e.place) {
-                                EventPlace_Channel(:final field0) => _channelName(field0),
-                                _ => null,
-                              },
-                              onGoing: (going) => _answer(e, going),
-                              onJoin: switch (e.place) {
-                                EventPlace_Channel(:final field0) when widget.onOpenChannel != null =>
-                                  () => widget.onOpenChannel!(field0),
-                                _ => null,
-                              },
-                              onEdit: canManage ? () => _edit(e) : null,
-                              onCancel: canManage ? () => _cancel(e) : null,
+                            child: EventsMonth(
+                              events: events.events,
+                              selected: _day,
+                              onSelect: (d) => setState(() => _day = d),
                             ),
                           ),
                         ),
                       ),
+                    for (final e in events.events)
+                      if (_day == null || _onDay(e, _day!))
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Align(
+                            alignment: Alignment.topCenter,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 640),
+                              child: EventCard(
+                                event: e,
+                                answers: _answers[e.id],
+                                channelName: switch (e.place) {
+                                  EventPlace_Channel(:final field0) => _channelName(field0),
+                                  _ => null,
+                                },
+                                onGoing: (going) => _answer(e, going),
+                                onJoin: switch (e.place) {
+                                  EventPlace_Channel(:final field0) when widget.onOpenChannel != null =>
+                                    () => widget.onOpenChannel!(field0),
+                                  _ => null,
+                                },
+                                onEdit: canManage ? () => _edit(e) : null,
+                                onCancel: canManage ? () => _cancel(e) : null,
+                              ),
+                            ),
+                          ),
+                        ),
                   ],
                 ),
               ),
@@ -396,9 +420,13 @@ class EventCard extends StatelessWidget {
     this.onEdit,
     this.onCancel,
     this.compact = false,
+    this.serverName,
   });
 
   final ServerEvent event;
+
+  /// The server it's in, said above it where events of many are listed.
+  final String? serverName;
   final EventAnswers? answers;
 
   /// The voice channel's name, when it's in one.
@@ -466,6 +494,16 @@ class EventCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (serverName case final name?)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: c.textMuted, fontSize: 12, fontWeight: FontWeight.w700),
+              ),
+            ),
           Row(
             children: [
               Expanded(child: when),
@@ -1091,4 +1129,366 @@ class _EventAnnouncementCardState extends State<EventAnnouncementCard> {
       ),
     );
   }
+}
+
+/// A month of days, with a dot under each that has an event (green when
+/// one's on); picking a day shows just its events.
+class EventsMonth extends StatefulWidget {
+  const EventsMonth({super.key, required this.events, required this.selected, required this.onSelect});
+
+  final List<ServerEvent> events;
+  final DateTime? selected;
+  final ValueChanged<DateTime?> onSelect;
+
+  @override
+  State<EventsMonth> createState() => _EventsMonthState();
+}
+
+class _EventsMonthState extends State<EventsMonth> {
+  late DateTime _month = () {
+    final now = clock();
+    return DateTime(now.year, now.month);
+  }();
+
+  static const _names = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final l = MaterialLocalizations.of(context);
+    final first = DateTime(_month.year, _month.month);
+    final days = DateTime(_month.year, _month.month + 1, 0).day;
+    // Weeks start where the locale starts them.
+    final lead = (first.weekday % 7 - l.firstDayOfWeekIndex) % 7;
+    final today = clock();
+    bool same(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
+    final byDay = <int, List<ServerEvent>>{};
+    for (final e in widget.events) {
+      final start = DateTime.fromMillisecondsSinceEpoch(e.startMs.toInt());
+      if (start.year == _month.year && start.month == _month.month && !e.cancelled) {
+        byDay.putIfAbsent(start.day, () => []).add(e);
+      }
+    }
+    final weekdays = [for (var i = 0; i < 7; i++) l.narrowWeekdays[(i + l.firstDayOfWeekIndex) % 7]];
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+      decoration: ShapeDecoration(
+        color: c.panel,
+        shape: context.shapes.surface(12).copyWith(side: BorderSide(color: c.border)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              IconButton(
+                tooltip: 'Previous month',
+                onPressed: () => setState(() => _month = DateTime(_month.year, _month.month - 1)),
+                icon: const Icon(Icons.chevron_left_rounded),
+              ),
+              Expanded(
+                child: Text(
+                  '${_names[_month.month - 1]} ${_month.year}',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: 15),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Next month',
+                onPressed: () => setState(() => _month = DateTime(_month.year, _month.month + 1)),
+                icon: const Icon(Icons.chevron_right_rounded),
+              ),
+            ],
+          ),
+          Row(
+            children: [
+              for (final d in weekdays)
+                Expanded(
+                  child: Text(
+                    d,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: c.textFaint, fontSize: 12, fontWeight: FontWeight.w700),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          for (var week = 0; week * 7 < lead + days; week++)
+            Row(
+              children: [
+                for (var i = 0; i < 7; i++)
+                  Expanded(
+                    child: () {
+                      final n = week * 7 + i - lead + 1;
+                      if (n < 1 || n > days) return const SizedBox(height: 44);
+                      final day = DateTime(_month.year, _month.month, n);
+                      final events = byDay[n] ?? const [];
+                      final picked = widget.selected != null && same(widget.selected!, day);
+                      final isToday = same(today, day);
+                      return InkWell(
+                        key: ValueKey('day-$n'),
+                        customBorder: context.shapes.control(8),
+                        onTap: events.isEmpty && !picked ? null : () => widget.onSelect(picked ? null : day),
+                        child: Container(
+                          height: 44,
+                          margin: const EdgeInsets.all(2),
+                          decoration: ShapeDecoration(
+                            color: picked ? c.accent : null,
+                            shape: context.shapes
+                                .control(8)
+                                .copyWith(side: isToday && !picked ? BorderSide(color: c.accent) : BorderSide.none),
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                '$n',
+                                style: TextStyle(
+                                  color: picked ? c.onAccent : (events.isEmpty ? c.textMuted : c.text),
+                                  fontWeight: events.isEmpty ? FontWeight.w400 : FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  for (final e in events.take(3))
+                                    Container(
+                                      width: 5,
+                                      height: 5,
+                                      margin: const EdgeInsets.symmetric(horizontal: 1),
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: picked ? c.onAccent : (eventLive(e) ? c.online : c.accent),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }(),
+                  ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Every server's events in one list, by day, or on a month: what's
+/// coming across all of them.
+class UpcomingEventsView extends StatefulWidget {
+  const UpcomingEventsView({
+    super.key,
+    required this.client,
+    required this.servers,
+    required this.me,
+    this.onOpenServerEvents,
+    this.onBack,
+  });
+
+  final MiscordClient client;
+  final List<Server> servers;
+  final String? me;
+
+  /// Opens a server's own events.
+  final ValueChanged<String>? onOpenServerEvents;
+  final VoidCallback? onBack;
+
+  @override
+  State<UpcomingEventsView> createState() => _UpcomingEventsViewState();
+}
+
+class _UpcomingEventsViewState extends State<UpcomingEventsView> {
+  List<ServerEvent>? _events;
+  final _answers = <String, EventAnswers>{};
+  bool _month = false;
+  DateTime? _day;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final found = await Future.wait([
+      for (final s in widget.servers)
+        widget.client
+            .serverEvents(serverId: s.spaceId, all: false)
+            .then((e) => e.events.where((e) => !e.cancelled).toList())
+            .catchError((Object _) => const <ServerEvent>[]),
+    ]);
+    if (!mounted) return;
+    setState(() => _events = [...found.expand((e) => e)]..sort((a, b) => a.startMs.compareTo(b.startMs)));
+    for (final e in _events!) {
+      unawaited(
+        widget.client
+            .serverEventRsvps(serverId: e.serverId, id: e.id)
+            .then((r) {
+              if (mounted) setState(() => _answers['${e.serverId} ${e.id}'] = answersOf(r, widget.me));
+            })
+            .catchError((Object _) {}),
+      );
+    }
+  }
+
+  Future<void> _answer(ServerEvent e, Going? going) async {
+    try {
+      await widget.client.rsvpServerEvent(serverId: e.serverId, id: e.id, going: going);
+      final r = await widget.client.serverEventRsvps(serverId: e.serverId, id: e.id);
+      if (mounted) setState(() => _answers['${e.serverId} ${e.id}'] = answersOf(r, widget.me));
+    } catch (err) {
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)
+            ?.showSnackBar(SnackBar(content: Text('Couldn\'t answer: ${errorText(err)}')));
+      }
+    }
+  }
+
+  String _dayHeading(BuildContext context, DateTime day) {
+    final now = clock();
+    final days = DateTime(day.year, day.month, day.day).difference(DateTime(now.year, now.month, now.day)).inDays;
+    final l = MaterialLocalizations.of(context);
+    return switch (days) {
+      0 => 'Today',
+      1 => 'Tomorrow',
+      _ => day.year == now.year ? l.formatMediumDate(day) : l.formatShortDate(day),
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final events = _events;
+    final shown = events == null
+        ? null
+        : _day == null
+        ? events
+        : [
+            for (final e in events)
+              if (() {
+                final d = DateTime.fromMillisecondsSinceEpoch(e.startMs.toInt());
+                return d.year == _day!.year && d.month == _day!.month && d.day == _day!.day;
+              }())
+                e,
+          ];
+    final names = {for (final s in widget.servers) s.spaceId: s.name ?? 'Server'};
+    final children = <Widget>[
+      if (_month && events != null) ...[
+        EventsMonth(events: events, selected: _day, onSelect: (d) => setState(() => _day = d)),
+        const SizedBox(height: 16),
+      ],
+    ];
+    DateTime? lastDay;
+    for (final e in shown ?? const <ServerEvent>[]) {
+      final start = DateTime.fromMillisecondsSinceEpoch(e.startMs.toInt());
+      final day = DateTime(start.year, start.month, start.day);
+      if (lastDay == null || day != lastDay) {
+        children.add(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+            child: Text(
+              _dayHeading(context, day).toUpperCase(),
+              style: TextStyle(color: c.textMuted, fontSize: 12, fontWeight: FontWeight.w700),
+            ),
+          ),
+        );
+        lastDay = day;
+      }
+      children.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: EventCard(
+            event: e,
+            serverName: names[e.serverId],
+            answers: _answers['${e.serverId} ${e.id}'],
+            channelName: switch (e.place) {
+              EventPlace_Channel(:final field0) => [
+                for (final s in widget.servers) ...serverChannels(s, ChannelKind.voice),
+              ].where((ch) => ch.roomId == field0).firstOrNull?.name,
+              _ => null,
+            },
+            onGoing: (going) => _answer(e, going),
+          ),
+        ),
+      );
+    }
+    return Container(
+      color: c.chatFill,
+      child: Column(
+        children: [
+          RoomHeader(
+            name: 'Upcoming',
+            icon: eventsIcon,
+            subtitle: 'Events in all your servers',
+            onBack: widget.onBack,
+            actions: [_ListOrMonth(month: _month, onChanged: (m) => setState(() => _month = m))],
+          ),
+          Expanded(
+            child: switch (events) {
+              null => const Center(child: CircularProgressIndicator()),
+              [] => const _Message(
+                icon: eventsIcon,
+                title: 'Nothing coming up',
+                detail: 'Events planned in your servers show here, soonest first.',
+              ),
+              _ => RefreshIndicator(
+                onRefresh: _load,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                  children: [
+                    for (final child in children)
+                      Align(
+                        alignment: Alignment.topCenter,
+                        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 640), child: child),
+                      ),
+                  ],
+                ),
+              ),
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// List, or month: the two ways to see events.
+class _ListOrMonth extends StatelessWidget {
+  const _ListOrMonth({required this.month, required this.onChanged});
+
+  final bool month;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(right: 8),
+    child: SegmentedButton<bool>(
+      showSelectedIcon: false,
+      style: SegmentedButton.styleFrom(visualDensity: VisualDensity.compact),
+      segments: const [
+        ButtonSegment(value: false, icon: Icon(Icons.view_agenda_outlined, size: 18), tooltip: 'List'),
+        ButtonSegment(value: true, icon: Icon(Icons.calendar_month_rounded, size: 18), tooltip: 'Month'),
+      ],
+      selected: {month},
+      onSelectionChanged: (s) => onChanged(s.first),
+    ),
+  );
 }

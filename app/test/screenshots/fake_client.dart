@@ -384,8 +384,8 @@ List<UserPresence> samplePresence() => [
 
 /// Nerd Haven's events: tomorrow evening in its voice channel, and later
 /// in the week at someone's place.
-List<ServerEvent> sampleEvents() {
-  final today = DateTime.fromMillisecondsSinceEpoch(_base);
+List<ServerEvent> sampleEvents([DateTime? on]) {
+  final today = on ?? DateTime.fromMillisecondsSinceEpoch(_base);
   int at(int days, int hour) => DateTime(today.year, today.month, today.day + days, hour).millisecondsSinceEpoch;
   return [
     ServerEvent(

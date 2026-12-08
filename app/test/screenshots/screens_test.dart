@@ -222,6 +222,16 @@ Future<void> _frame(WidgetTester tester, String name) async {
   });
 }
 
+/// The events' screenshots, on a day of their own: 7 December 2026, so the
+/// month and its days don't move with the real date.
+FakeClient _eventsClient() {
+  final day = DateTime(2026, 12, 7, 10);
+  final previous = clock;
+  clock = () => day;
+  addTearDown(() => clock = previous);
+  return FakeClient()..serverEventsValue = sampleEvents(day);
+}
+
 Future<void> _renderComposer(WidgetTester tester) async {
   tester.view.physicalSize = const Size(760, 300);
   tester.view.devicePixelRatio = 1;
@@ -1277,6 +1287,7 @@ void main() {
       tester,
       const Size(1440, 900),
       'events_desktop.png',
+      client: _eventsClient(),
       then: (t) async {
         await t.tap(find.text('Events'));
       },
@@ -1288,6 +1299,7 @@ void main() {
       tester,
       const Size(1440, 900),
       'event_editor.png',
+      client: _eventsClient(),
       capture: find.byType(MaterialApp),
       then: (t) async {
         await t.tap(find.text('Events'));
@@ -1299,11 +1311,42 @@ void main() {
     );
   });
 
+  testWidgets('desktop: a server\'s events by the month', (tester) async {
+    await _render(
+      tester,
+      const Size(1440, 900),
+      'events_month.png',
+      client: _eventsClient(),
+      then: (t) async {
+        await t.tap(find.text('Events'));
+        for (var i = 0; i < 3; i++) {
+          await t.pump(const Duration(milliseconds: 300));
+        }
+        await t.tap(find.byTooltip('Month'));
+      },
+    );
+  });
+
+  testWidgets('desktop: upcoming events in every server', (tester) async {
+    await _render(
+      tester,
+      const Size(1440, 900),
+      'events_upcoming.png',
+      client: _eventsClient(),
+      server: null,
+      room: null,
+      then: (t) async {
+        await t.tap(find.text('Upcoming'));
+      },
+    );
+  });
+
   testWidgets('phone: a server\'s events', (tester) async {
     await _render(
       tester,
       const Size(400, 860),
       'events_phone.png',
+      client: _eventsClient(),
       room: null,
       then: (t) async {
         await t.tap(find.text('Events'));

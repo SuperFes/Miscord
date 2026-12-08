@@ -29,6 +29,8 @@ class HomeList extends StatelessWidget {
     this.unreadMentions = 0,
     this.onMentions,
     this.savedSelected = false,
+    this.upcomingSelected = false,
+    this.onUpcoming,
     this.onSaved,
     this.onSearch,
     this.onFind,
@@ -50,6 +52,10 @@ class HomeList extends StatelessWidget {
   /// Opens the messages saved for later; no shortcut without it.
   final VoidCallback? onSaved;
   final bool savedSelected;
+
+  /// Every server's events, together.
+  final bool upcomingSelected;
+  final VoidCallback? onUpcoming;
 
   /// Searches everything (on phones).
   final VoidCallback? onSearch;
@@ -105,6 +111,13 @@ class HomeList extends StatelessWidget {
                 ),
               if (onSaved case final onSaved?)
                 ShortcutRow(icon: Icons.bookmark_rounded, label: 'Saved', selected: savedSelected, onTap: onSaved),
+              if (onUpcoming case final onUpcoming? when list.servers.isNotEmpty)
+                ShortcutRow(
+                  icon: Icons.event_rounded,
+                  label: 'Upcoming',
+                  selected: upcomingSelected,
+                  onTap: onUpcoming,
+                ),
               if (onSearch case final onSearch?)
                 ShortcutRow(icon: Icons.search_rounded, label: 'Search', selected: false, onTap: onSearch),
               if (list.invites.where((i) => !i.request).toList() case final invites when invites.isNotEmpty) ...[
