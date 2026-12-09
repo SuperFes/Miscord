@@ -26,7 +26,23 @@ abstract final class AppWindow {
 
   /// Shows it, raised; `token` is an XDG activation token, letting it take
   /// the focus on Wayland.
-  static Future<void> show([String? token]) => _call<void>('show', token);
+  static Future<void> show([String? token]) async {
+    await _call<void>('show', token);
+    // Back from the tray, Flutter's asked for a frame for the window's new
+    // surface (linux/runner/my_application.cc), but may still count the app
+    // as hidden, which draws nothing until it hears otherwise: a frame now,
+    // and once the window's caught up.
+    _redraw();
+    Timer(const Duration(milliseconds: 150), _redraw);
+  }
+
+  static void _redraw() {
+    try {
+      WidgetsBinding.instance.scheduleForcedFrame();
+    } catch (e) {
+      debugPrint('window redraw: $e');
+    }
+  }
   static Future<void> hide() => _call<void>('hide');
   static Future<bool> visible() async => await _call<bool>('visible') ?? true;
 

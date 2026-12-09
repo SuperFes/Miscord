@@ -19,6 +19,8 @@ struct _MyApplication {
   char** dart_entrypoint_arguments;
   FlMethodChannel* window_channel;
   GtkWindow* window;
+  // Flutter's view; on Wayland it draws into a subsurface of the window's.
+  GtkWidget* view;
   // "miscord/incoming": Matrix links Miscord was opened with.
   FlMethodChannel* incoming_channel;
   // Links waiting for Dart to ask for them ("take"), and whether it has.
@@ -45,6 +47,40 @@ static void first_frame_cb(MyApplication* self, FlView* view) {
 // and a little more) before Miscord quits anyway.
 static const guint kQuitWaitMs = 3000;
 
+// Marks @widget and everything in it as needing layout, so laying it out
+// reaches Flutter's renderer, which GTK would skip as nothing's changed size.
+static void needs_layout(GtkWidget* widget, gpointer) {
+  gtk_widget_queue_resize_no_redraw(widget);
+  if (GTK_IS_CONTAINER(widget)) {
+    gtk_container_forall(GTK_CONTAINER(widget), needs_layout, nullptr);
+  }
+}
+
+// Lays Flutter's view out again where it is, for its renderer to look at the
+// window's Wayland surface. On Wayland it draws into a subsurface of it,
+// which GTK drops when the window hides and makes anew when it's shown; the
+// renderer only looks again when it's mapped or laid out, and as the window
+// comes back it's mapped before GTK has made the new surface, and not laid
+// out at all at the same size: it stayed without a subsurface, and the
+// window came back black. Laid out once hidden, it lets go of the old one,
+// which quitting could otherwise crash drawing into; once shown, it makes a
+// new one and asks Flutter for a frame to put in it.
+static void relayout_view(MyApplication* self) {
+  if (self->view == nullptr) return;
+  GtkAllocation allocation;
+  gtk_widget_get_allocation(self->view, &allocation);
+  needs_layout(self->view, nullptr);
+  GtkRequisition minimum;
+  gtk_widget_get_preferred_size(self->view, &minimum, nullptr);
+  gtk_widget_size_allocate(self->view, &allocation);
+}
+
+static void hide_window(MyApplication* self) {
+  if (self->window == nullptr) return;
+  gtk_widget_hide(GTK_WIDGET(self->window));
+  relayout_view(self);
+}
+
 static gboolean quit_now(gpointer user_data) {
   g_application_quit(G_APPLICATION(user_data));
   return G_SOURCE_REMOVE;
@@ -65,7 +101,7 @@ static void quitting_cb(GObject* object, GAsyncResult* result,
 static void request_quit(MyApplication* self) {
   if (self->quitting) return;
   self->quitting = TRUE;
-  if (self->window != nullptr) gtk_widget_hide(GTK_WIDGET(self->window));
+  hide_window(self);
   if (self->window_channel == nullptr) {
     quit_now(self);
     return;
@@ -81,7 +117,7 @@ static gboolean delete_event_cb(GtkWidget* window, GdkEvent* event,
                                 gpointer user_data) {
   MyApplication* self = MY_APPLICATION(user_data);
   if (self->close_to_tray) {
-    gtk_widget_hide(window);
+    hide_window(self);
   } else {
     request_quit(self);
   }
@@ -105,6 +141,7 @@ static void show_window(MyApplication* self, const char* token) {
   }
   gtk_widget_show(GTK_WIDGET(self->window));
   gtk_window_present(self->window);
+  relayout_view(self);
 }
 
 // An icon installed beside the executable in data/icons.
@@ -138,7 +175,7 @@ static void window_method_cb(FlMethodChannel* channel, FlMethodCall* call,
                           : nullptr);
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
   } else if (strcmp(name, "hide") == 0) {
-    gtk_widget_hide(GTK_WIDGET(window));
+    hide_window(self);
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
   } else if (strcmp(name, "visible") == 0) {
     g_autoptr(FlValue) visible =
@@ -246,6 +283,7 @@ static void my_application_activate(GApplication* application) {
       project, self->dart_entrypoint_arguments);
 
   FlView* view = fl_view_new(project);
+  self->view = GTK_WIDGET(view);
   GdkRGBA background_color;
   // Background defaults to black, override it here if necessary, e.g. #00000000
   // for transparent.
