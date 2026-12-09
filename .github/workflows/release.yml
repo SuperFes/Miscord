@@ -316,12 +316,16 @@ jobs:
   ios:
     name: iOS (unsigned)
     if: github.event_name != 'workflow_dispatch' || inputs.platforms == 'all' || inputs.platforms == 'ios'
-    runs-on: macos-15
+    # Xcode 26's SDK: workmanager's Swift uses iOS 26's background tasks.
+    runs-on: macos-26
     defaults:
       run:
         working-directory: app
     steps:
       - uses: actions/checkout@v7
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
 
       - name: Version
         id: version
