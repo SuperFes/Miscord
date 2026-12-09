@@ -84,8 +84,49 @@ class ServerTagChip extends StatelessWidget {
   }
 }
 
+/// Whether [userId] is someone on Discord, speaking here through the
+/// Discord bridge (its people are `@discord_<their Discord ID>`).
+bool isDiscordGhost(String userId) => _discordGhost.hasMatch(userId);
+
+final _discordGhost = RegExp(r'^@discord_\d+:');
+
+/// Beside the name of someone speaking from Discord, so they aren't taken
+/// for someone here with the same name.
+class DiscordTag extends StatelessWidget {
+  const DiscordTag({super.key, this.size = 11});
+
+  /// The letters' size; the pill grows with it.
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Tooltip(
+      message: 'On Discord, speaking here through the bridge',
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: size * 0.4, vertical: size * 0.12),
+        decoration: ShapeDecoration(
+          color: c.textMuted.withValues(alpha: 0.18),
+          shape: context.shapes.control(size * 0.35),
+        ),
+        child: Text(
+          'DISCORD',
+          maxLines: 1,
+          style: TextStyle(
+            color: c.textMuted,
+            fontSize: size * 0.9,
+            height: 1.25 / 0.9,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.4,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// The server tag [userId] wears, once their profile has come in; nothing
-/// when they wear none.
+/// when they wear none. Someone on Discord gets [DiscordTag] instead.
 class FlairTag extends StatelessWidget {
   const FlairTag({super.key, required this.userId, this.size = 11, this.leading = 6});
 
@@ -97,6 +138,12 @@ class FlairTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (isDiscordGhost(userId)) {
+      return Padding(
+        padding: EdgeInsets.only(left: leading),
+        child: DiscordTag(size: size),
+      );
+    }
     final worn = ProfileScope.maybeOf(context)?.of(userId)?.serverTag;
     if (worn == null) return const SizedBox.shrink();
     return Padding(

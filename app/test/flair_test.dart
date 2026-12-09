@@ -577,6 +577,34 @@ void main() {
     expect(find.text('NERD'), findsOneWidget);
   });
 
+  testWidgets('someone on Discord is told apart from someone here with the same name', (tester) async {
+    expect(isDiscordGhost('@discord_123456789012345678:example.org'), isTrue);
+    expect(isDiscordGhost('@discordbot:example.org'), isFalse, reason: 'the bridge itself');
+    expect(isDiscordGhost('@discord_stu:example.org'), isFalse);
+    expect(isDiscordGhost('@stu:example.org'), isFalse);
+
+    await tester.pumpWidget(
+      _app(
+        Scaffold(
+          body: MemberList(
+            groups: [
+              MemberGroup(
+                name: 'Members',
+                members: [
+                  Member(userId: '@stu:example.org', name: 'Stu'),
+                  Member(userId: '@discord_123456789012345678:example.org', name: 'Stu'),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Stu'), findsNWidgets(2));
+    expect(find.byType(DiscordTag), findsOneWidget);
+    expect(find.text('DISCORD'), findsOneWidget);
+  });
+
   test('tags are the same when they draw the same', () {
     const a = ServerTag(text: 'HQ', badge: 'star', colors: ['#000000', '#ffffff']);
     expect(sameTag(a, const ServerTag(text: 'HQ', badge: 'star', colors: ['#000000', '#ffffff'])), isTrue);

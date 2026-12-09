@@ -614,7 +614,10 @@ class ProfileCardView extends StatelessWidget {
                                   style: TextStyle(color: c.text, fontWeight: FontWeight.w800, fontSize: 20),
                                 ),
                               ),
-                              if (card?.serverTag case final worn?) ...[
+                              if (isDiscordGhost(userId)) ...[
+                                const SizedBox(width: 8),
+                                const DiscordTag(size: 12),
+                              ] else if (card?.serverTag case final worn?) ...[
                                 const SizedBox(width: 8),
                                 ServerTagChip(tag: worn.tag, size: 12, tooltip: 'Server tag'),
                               ],
