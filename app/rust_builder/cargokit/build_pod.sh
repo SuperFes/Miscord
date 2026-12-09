@@ -11,6 +11,12 @@ NEW_PATH=`echo $PATH | tr ":" "\n" | grep -v "Contents/Developer/" | tr "\n" ":"
 
 export PATH=${NEW_PATH%?} # remove trailing :
 
+# Miscord: Xcode's SDKROOT (iPhoneOS's, building for iOS) would reach the
+# host's build scripts too, and clang takes it for C compiled for the host:
+# on an Intel Mac, x86_64 against iOS headers ("Unsupported architecture").
+# Without it, cc and rustc ask xcrun for each target's own SDK.
+unset SDKROOT
+
 env
 
 # Platform name (macosx, iphoneos, iphonesimulator)
