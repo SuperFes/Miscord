@@ -148,7 +148,8 @@ person's messages as the bot, so the box builds the bridge from its release
 with one change (`discord/owner-through-webhook.patch`, on top of
 `DISCORD_IMAGE`); a newer `DISCORD_IMAGE` needs `DISCORD_VERSION` in
 `discord/Dockerfile` to match. Reactions still come from the bot, and a
-thread can't be started on Discord from here, as webhooks can't do either.
+thread can't be started on Discord from here, as webhooks can't do either;
+nor can they type, so typing here isn't shown there (it would be the bot's).
 The pictures are served from `matrix.<domain>/mautrix-discord/avatar/`.
 Miscord makes the webhooks as
 the server comes over, by sending the bridge's `set-relay` command for its

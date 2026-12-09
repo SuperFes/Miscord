@@ -1,6 +1,8 @@
+diff --git a/portal.go b/portal.go
+index db26a0e..73bd31f 100644
 --- a/portal.go
 +++ b/portal.go
-@@ -1536,6 +1536,11 @@
+@@ -1536,6 +1536,11 @@ func (portal *Portal) handleMatrixMessage(sender *User, evt *event.Event) {
  
  	channelID := portal.Key.ChannelID
  	sess := sender.Session
@@ -12,3 +14,15 @@
  	if sess == nil && portal.RelayWebhookID == "" {
  		go portal.sendMessageMetrics(evt, errUserNotLoggedIn, "Ignoring")
  		return
+@@ -2273,6 +2278,11 @@ func (portal *Portal) HandleMatrixTyping(newTyping []id.UserID) {
+ 	portal.currentlyTyping = newTyping
+ 	for _, userID := range startedTyping {
+ 		user := portal.bridge.GetUserByMXID(userID)
++		// Miscord: a bot's typing would show as the bot's, and what they
++		// send goes through the webhook, which can't type: none shown.
++		if user != nil && user.Session != nil && !user.Session.IsUser && portal.RelayWebhookID != "" && !portal.IsPrivateChat() {
++			continue
++		}
+ 		if user != nil && user.Session != nil {
+ 			user.ViewingChannel(portal)
+ 			err := user.Session.ChannelTyping(portal.Key.ChannelID, portal.RefererOptIfUser(user.Session, "")...)
