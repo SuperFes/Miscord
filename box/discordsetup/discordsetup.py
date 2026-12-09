@@ -25,6 +25,12 @@ and its roles, with their colours, what they may do and who has them (the
 Discord people's ghosts). What the server has already is kept: an order,
 pack image, banner or roles set on our side aren't overwritten.
 
+The bridge leaves voice and stage channels out, so the guide makes them as
+Miscord voice channels, in their category and place: calls in them are
+Miscord's (their topic says Discord's voice isn't connected), but the
+server has the rooms it had, and they count as channels for everything
+below.
+
 Channels not everyone sees on Discord are closed on our side as they come
 over (not suggested, invite only), then opened to the roles that see them
 through role rooms (the bridge's bot makes one per such role, with the
@@ -35,7 +41,7 @@ the owner's Miscord writes them into every channel's power levels.
 
 Every ten minutes it goes over the servers brought over again, so channels
 made on Discord later are suggested (or closed), in their place, and their
-owner's too.
+owner's too, and new voice channels are made.
 
 Then people move: the bot answers `/miscord` in the Discord server (through
 an interactions endpoint here, which it points the bot's application at)
@@ -150,6 +156,11 @@ def open_db(path: str) -> sqlite3.Connection:
         );
         -- Channels not everyone sees on Discord: closed as they came over,
         -- opened (restricted to role rooms) once those were made.
+        -- Discord's voice channels, which the bridge doesn't bring: the
+        -- Miscord voice rooms made for them.
+        CREATE TABLE IF NOT EXISTS voice_rooms (
+            guild_id TEXT NOT NULL, dcid TEXT NOT NULL, room TEXT NOT NULL, PRIMARY KEY (guild_id, dcid)
+        );
         CREATE TABLE IF NOT EXISTS private_rooms (
             room TEXT PRIMARY KEY, guild_id TEXT NOT NULL, roles TEXT NOT NULL, opened INTEGER NOT NULL
         );
@@ -455,6 +466,65 @@ def channel_rooms(guild_id: str) -> dict[str, str]:
     ID → room ID."""
     rows = read_bridge("SELECT dcid, mxid FROM portal WHERE dc_guild_id=? AND mxid IS NOT NULL", (guild_id,))
     return {dcid: mxid for dcid, mxid in rows}
+
+
+def guild_rooms(db: sqlite3.Connection, guild_id: str) -> dict[str, str]:
+    """[channel_rooms], and the voice rooms made for the voice channels the
+    bridge leaves out."""
+    voice = db.execute("SELECT dcid, room FROM voice_rooms WHERE guild_id=?", (guild_id,)).fetchall()
+    return {**dict(voice), **channel_rooms(guild_id)}
+
+
+# Miscord's voice channels: Element Call's room type (servers.rs).
+VOICE_ROOM_TYPE = "org.matrix.msc3417.call"
+CALL_MEMBER_EVENT = "org.matrix.msc3401.call.member"
+
+
+def voice_room_request(channel: dict, space: str, owner: str) -> dict:
+    """What makes a Miscord voice channel for Discord voice `channel`, in
+    `space`'s server: open to its members, everyone allowed to join the call
+    (as Miscord makes them), `owner` running it."""
+    name = (channel.get("name") or "voice").strip()
+    return {
+        "preset": "private_chat",
+        "name": name,
+        "topic": "Calls here are Miscord's: Discord's voice channel isn't connected to it.",
+        "creation_content": {"type": VOICE_ROOM_TYPE},
+        "initial_state": [
+            {"type": "m.room.join_rules", "state_key": "",
+             "content": {"join_rule": "restricted", "allow": [{"type": "m.room_membership", "room_id": space}]}},
+            {"type": "m.space.parent", "state_key": space, "content": {"canonical": True, "via": [DOMAIN]}},
+        ],
+        "power_level_content_override": {"events": {CALL_MEMBER_EVENT: 0}, "users": {owner: 100}},
+    }
+
+
+async def make_voice_channels(http: aiohttp.ClientSession, db: sqlite3.Connection, owner: str, guild_id: str,
+                              space: str, channels: list[dict], rooms: dict[str, str]) -> dict[str, str]:
+    """Miscord voice channels for the guild's voice and stage channels that
+    have none: in their category (or the server), in Discord's order, as
+    the bridge doesn't bring voice. Discord ID → room for the ones made."""
+    orders = channel_orders(channels)
+    made = {}
+    for channel in channels:
+        dcid = channel.get("id")
+        if channel.get("type") not in VOICE_TYPES or not dcid or dcid in rooms:
+            continue
+        parent = rooms.get(channel.get("parent_id")) or space
+        try:
+            room = (await matrix(http, "POST", "/_matrix/client/v3/createRoom",
+                                 voice_room_request(channel, space, owner)))["room_id"]
+            child = {"via": [DOMAIN], "suggested": True, "order": orders.get(dcid, "9999")}
+            await matrix(http, "PUT", f"/_matrix/client/v3/rooms/{quoted(parent)}/state/m.space.child/{quoted(room)}", child)
+        except Refused as e:
+            log.warning("couldn't make voice channel %s of guild %s: %s", channel.get("name"), guild_id, e.error)
+            continue
+        with db:
+            db.execute("INSERT OR REPLACE INTO voice_rooms VALUES (?, ?, ?)", (guild_id, dcid, room))
+        made[dcid] = room
+    if made:
+        log.info("guild %s: %d voice channels made", guild_id, len(made))
+    return made
 
 
 # Discord's voice and stage channels, which it lists after the others.
@@ -1016,7 +1086,7 @@ async def arrive_whole(http: aiohttp.ClientSession, db: sqlite3.Connection, owne
     members = await guild_members(http, token, guild_id)
     if roles and await state_of(http, space, ROLES_EVENT) is None:
         await put_state(http, space, ROLES_EVENT, {**roles_config(guild_id, roles, members), FROM_BRIDGE: True})
-    rooms = channel_rooms(guild_id)
+    rooms = guild_rooms(db, guild_id)
     await bring_overrides(http, guild_id, channels, roles, rooms)
     names = {ghost(u["id"]): u.get("global_name") or u.get("username") or ""
              for m in members if (u := m.get("user") or {}).get("id")}
@@ -1040,7 +1110,8 @@ async def go_over(app: web.Application, owner: str, guild_id: str, space: str, t
     (and opened through role rooms), the rest suggested, their overrides."""
     http, db = app["http"], app["db"]
     channels, roles = await discord_layout(http, bot_token_of(owner), guild_id)
-    rooms = channel_rooms(guild_id)
+    rooms = guild_rooms(db, guild_id)
+    rooms.update(await make_voice_channels(http, db, owner, guild_id, space, channels, rooms))
     private = await close_private(http, db, guild_id, channels, roles, rooms)
     await make_miscord_server(http, owner, space, orders_of(channels, rooms), tidy=tidy, private=private)
     if not tidy:

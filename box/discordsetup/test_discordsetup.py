@@ -104,6 +104,58 @@ class Status(unittest.TestCase):
         self.assertIsNone(result["invite_url"])
 
 
+class Voice(unittest.TestCase):
+    """Discord's voice channels, which the bridge leaves out, made here."""
+
+    CHANNELS = [
+        {"id": "1", "type": 4, "name": "Hangout", "position": 0},
+        {"id": "2", "type": 0, "name": "general", "position": 0, "parent_id": "1"},
+        {"id": "3", "type": 2, "name": "Lounge", "position": 1, "parent_id": "1"},
+        {"id": "4", "type": 13, "name": "Stage", "position": 2},
+        {"id": "5", "type": 2, "name": "Made already", "position": 3},
+    ]
+
+    def make(self, rooms: dict, db=None):
+        import asyncio
+        db = db or discordsetup.open_db(":memory:")
+        calls = []
+
+        async def matrix(http, method, path, body=None):
+            calls.append((method, path, body))
+            return {"room_id": f"!voice{len(calls)}:example.org"} if path.endswith("createRoom") else {}
+
+        real, discordsetup.matrix = discordsetup.matrix, matrix
+        try:
+            made = asyncio.run(discordsetup.make_voice_channels(None, db, OWNER, "g", "!space:example.org", self.CHANNELS, rooms))
+        finally:
+            discordsetup.matrix = real
+        return made, calls, db
+
+    def test_voice_channels_are_made_in_their_category_and_place(self):
+        made, calls, db = self.make({"1": "!cat:example.org", "2": "!general:example.org", "5": "!old:example.org"})
+        self.assertEqual(sorted(made), ["3", "4"], "not the text channel, nor one with a room")
+        creates = [b for m, p, b in calls if p.endswith("createRoom")]
+        self.assertEqual([b["name"] for b in creates], ["Lounge", "Stage"])
+        self.assertEqual(creates[0]["creation_content"], {"type": "org.matrix.msc3417.call"})
+        self.assertEqual(creates[0]["power_level_content_override"]["users"], {OWNER: 100})
+        joins = creates[0]["initial_state"][0]["content"]
+        self.assertEqual(joins["allow"], [{"type": "m.room_membership", "room_id": "!space:example.org"}])
+        links = [(p.split("/rooms/")[1].split("/")[0], b) for m, p, b in calls if "m.space.child" in p]
+        self.assertEqual(links[0][0], "%21cat%3Aexample.org", "the Lounge goes in its category")
+        self.assertEqual(links[1][0], "%21space%3Aexample.org", "the stage, with none, in the server")
+        orders = discordsetup.channel_orders(self.CHANNELS)
+        self.assertEqual(links[0][1]["order"], orders["3"])
+        self.assertTrue(links[0][1]["suggested"])
+
+    def test_made_once(self):
+        made, _, db = self.make({"1": "!cat:example.org"})
+        stored = dict(db.execute("SELECT dcid, room FROM voice_rooms WHERE guild_id='g'").fetchall())
+        self.assertEqual(stored, made)
+        again, calls, _ = self.make({"1": "!cat:example.org", **stored}, db)
+        self.assertEqual(again, {})
+        self.assertEqual(calls, [])
+
+
 class MiscordServer(unittest.TestCase):
     def test_owner_raised_to_100(self):
         levels = {"users": {"@discordbot:example.org": 100}, "users_default": 0}
