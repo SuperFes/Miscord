@@ -254,6 +254,11 @@ static void my_application_activate(GApplication* application) {
   gtk_widget_show(GTK_WIDGET(view));
   gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));
 
+  // Ours before Flutter's, which the view connects as it's realized and
+  // which quits, stopping the signal: ours hides to the tray instead, or
+  // quits once Dart has left any call, and stops it in turn.
+  g_signal_connect(window, "delete-event", G_CALLBACK(delete_event_cb), self);
+
   // Show the window when Flutter renders.
   // Requires the view to be realized so we can start rendering.
   g_signal_connect_swapped(view, "first-frame", G_CALLBACK(first_frame_cb),
@@ -269,7 +274,6 @@ static void my_application_activate(GApplication* application) {
       "miscord/window", FL_METHOD_CODEC(codec));
   fl_method_channel_set_method_call_handler(
       self->window_channel, window_method_cb, self, nullptr);
-  g_signal_connect(window, "delete-event", G_CALLBACK(delete_event_cb), self);
   g_unix_signal_add(SIGTERM, terminate_cb, self);
   self->incoming_channel = fl_method_channel_new(
       fl_engine_get_binary_messenger(fl_view_get_engine(view)),
