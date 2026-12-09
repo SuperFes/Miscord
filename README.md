@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="app/linux/packaging/app.miscord.miscord.svg" width="96" alt="">
+  <img src="app/linux/packaging/app.miscord.miscord.png" width="96" alt="">
 </p>
 
 <h1 align="center">Miscord</h1>

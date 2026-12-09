@@ -75,7 +75,7 @@ rm -f "$out"
   --appdir "$appdir" \
   --executable "$appdir/usr/bin/miscord" \
   --desktop-file "$here/app.miscord.miscord.desktop" \
-  --icon-file "$here/app.miscord.miscord.svg" \
+  --icon-file "$here/app.miscord.miscord.png" \
   "${exclude[@]}" \
   --plugin gtk
 
