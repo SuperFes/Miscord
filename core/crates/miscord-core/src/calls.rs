@@ -10,6 +10,10 @@
 //! an encrypted to-device `io.element.call.encryption_keys`, and theirs
 //! come back, for LiveKit's frame encryption. When someone leaves, we make
 //! a new key, as Element Call does, so they can't follow the call after.
+//! When someone's media can't be decrypted for a few seconds, their key
+//! went astray: we ask their device for it again ([`KEY_REQUEST_EVENT`],
+//! Miscord's own), and answer the same of ours. Element Call doesn't ask,
+//! nor answer, so between the two it rests on the first sending.
 //!
 //! Starting a call in a DM rings the others (MSC4075's call notification,
 //! in both its forms, as Element Call sends them), and their ring reaches
@@ -39,6 +43,10 @@ use crate::session::{Error, Result};
 pub const MEMBER_EVENT: &str = "org.matrix.msc3401.call.member";
 /// The to-device event members send their media keys in.
 pub const KEYS_EVENT: &str = "io.element.call.encryption_keys";
+/// Asking a member for their media key again, when theirs never came or
+/// can't decrypt what they send: Miscord's own, as Element Call has none.
+/// Their Miscord sends its newest key back.
+pub const KEY_REQUEST_EVENT: &str = "com.miscord.call.key_request";
 /// Ringing the room for a call: MSC4075's newer form.
 pub const RING_EVENT: &str = "org.matrix.msc4075.rtc.notification";
 /// And its older one, which clients from before it still listen for.
@@ -66,6 +74,12 @@ const KEY_SHARING: Duration = Duration::from_secs(1);
 /// How long a new key is shared before we encrypt with it, so the others
 /// have it first: Element Call's wait.
 const USE_KEY_DELAY: Duration = Duration::from_secs(5);
+/// How long someone's media goes without a key we can use before we ask
+/// them for it, and then between asking again.
+const KEY_REQUEST_AFTER: Duration = Duration::from_secs(3);
+const KEY_REQUEST_AGAIN: Duration = Duration::from_secs(10);
+/// How many times we ask before leaving it.
+const KEY_REQUESTS: u32 = 6;
 /// Keys are numbered round a ring of this many, as in Element Call.
 const KEY_RING: i32 = 256;
 
@@ -1029,7 +1043,9 @@ impl Call {
         // we're here: they send theirs as soon as they see it, once, and a
         // key that came while we were still connecting to LiveKit would be
         // lost, leaving us deaf to them.
-        let key_handler = keys.clone().map(|keys| receive_keys(&client, &room_id, keys));
+        // Members asking us for our key again, for the key sharing to answer.
+        let (asked_tx, asked_rx) = tokio::sync::mpsc::unbounded_channel();
+        let key_handler = keys.clone().map(|keys| receive_keys(&client, &room_id, keys, asked_tx));
         let stop_listening = |handler: &Option<matrix_sdk::event_handler::EventHandlerHandle>| {
             if let Some(handler) = handler {
                 client.remove_event_handler(handler.clone());
@@ -1140,8 +1156,10 @@ impl Call {
                     own_device: device.clone(),
                     key: (0, own),
                     in_use: key_index.clone(),
+                    asked: asked_rx,
                 };
                 tasks.push(tokio::spawn(sharing.run()));
+                tasks.push(tokio::spawn(ask_for_missing_keys(room.clone(), device.clone(), sender.subscribe())));
             }
             Ok(Self {
                 room: room.clone(),
@@ -1299,6 +1317,8 @@ struct KeySharing {
     /// The index our media is encrypted with, which lags a new key by
     /// [`USE_KEY_DELAY`].
     in_use: Arc<AtomicI32>,
+    /// Members' devices that asked for our key again.
+    asked: tokio::sync::mpsc::UnboundedReceiver<(String, String)>,
 }
 
 impl KeySharing {
@@ -1335,6 +1355,11 @@ impl KeySharing {
                 }
             }
             shared.retain(|member, _| now.contains(member));
+            // Asked again: sent again below, if they're in the call.
+            while let Ok((user, device)) = self.asked.try_recv() {
+                debug!(%user, %device, "asked for our call key again");
+                shared.retain(|m, _| !(m.user.as_str() == user && m.device.as_str() == device));
+            }
             for member in &now {
                 if shared.get(member) == Some(&self.key.0) {
                     continue;
@@ -1399,17 +1424,134 @@ impl KeySharing {
     }
 }
 
+/// Whose media we have no key for, and when to ask them for it: after
+/// [`KEY_REQUEST_AFTER`], then every [`KEY_REQUEST_AGAIN`], [`KEY_REQUESTS`]
+/// times at most. Participants by LiveKit identity.
+#[derive(Debug, Default)]
+struct MissingKeys {
+    /// When each is next asked, and how many times they have been.
+    waiting: HashMap<String, (tokio::time::Instant, u32)>,
+}
+
+impl MissingKeys {
+    /// `who`'s media is now in `state`.
+    fn update(&mut self, who: &str, state: livekit::webrtc::native::frame_cryptor::EncryptionState, now: tokio::time::Instant) {
+        use livekit::webrtc::native::frame_cryptor::EncryptionState as S;
+        match state {
+            S::MissingKey | S::DecryptionFailed => {
+                self.waiting.entry(who.to_owned()).or_insert((now + KEY_REQUEST_AFTER, 0));
+            }
+            S::Ok | S::KeyRatcheted => {
+                self.waiting.remove(who);
+            }
+            _ => {}
+        }
+    }
+
+    fn gone(&mut self, who: &str) {
+        self.waiting.remove(who);
+    }
+
+    /// Who to ask now.
+    fn due(&mut self, now: tokio::time::Instant) -> Vec<String> {
+        let mut due = Vec::new();
+        self.waiting.retain(|who, (at, asked)| {
+            if *at <= now {
+                due.push(who.clone());
+                *asked += 1;
+                *at = now + KEY_REQUEST_AGAIN;
+            }
+            *asked < KEY_REQUESTS
+        });
+        due.sort();
+        due
+    }
+}
+
+/// Asks members whose media we can't decrypt for their key again: theirs
+/// went astray, or a new one of theirs did.
+async fn ask_for_missing_keys(room: Room, own_device: String, mut events: broadcast::Receiver<RoomEvent>) {
+    let mut missing = MissingKeys::default();
+    let mut tick = tokio::time::interval(Duration::from_secs(1));
+    loop {
+        tokio::select! {
+            event = events.recv() => match event {
+                Ok(RoomEvent::E2eeStateChanged { participant, state }) => {
+                    if let livekit::prelude::Participant::Remote(p) = participant {
+                        missing.update(&p.identity().0, state, tokio::time::Instant::now());
+                    }
+                }
+                Ok(RoomEvent::ParticipantDisconnected(p)) => missing.gone(&p.identity().0),
+                Ok(_) | Err(broadcast::error::RecvError::Lagged(_)) => {}
+                Err(broadcast::error::RecvError::Closed) => return,
+            },
+            _ = tick.tick() => {
+                for who in missing.due(tokio::time::Instant::now()) {
+                    ask_for_key(&room, &own_device, &who).await;
+                }
+            }
+        }
+    }
+}
+
+/// Asks the member behind LiveKit participant `who` for their key.
+async fn ask_for_key(room: &Room, own_device: &str, who: &str) {
+    use matrix_sdk_base::crypto::CollectStrategy;
+    let client = room.client();
+    let (Some(me), Some((user, device))) = (client.user_id(), who.rsplit_once(':')) else { return };
+    let Ok(user) = UserId::parse(user) else { return };
+    let member = identity(me.as_str(), own_device);
+    let content = json!({
+        "room_id": room.room_id(),
+        "member": { "claimed_device_id": own_device, "id": member },
+    });
+    let Ok(content) = Raw::new(&content) else { return };
+    let target = match client.encryption().get_user_devices(&user).await {
+        Ok(devices) => devices.get(device.into()),
+        Err(e) => {
+            debug!(%user, "no devices to ask for a call key: {e}");
+            None
+        }
+    };
+    let Some(target) = target else { return };
+    match client
+        .encryption()
+        .encrypt_and_send_raw_to_device(vec![&target], KEY_REQUEST_EVENT, content.cast_unchecked(), CollectStrategy::AllDevices)
+        .await
+    {
+        Ok(_) => info!(%user, device, "asked for their call key again"),
+        Err(e) => debug!(%user, "couldn't ask for a call key: {e}"),
+    }
+}
+
 /// Hands the keys other members send us to LiveKit, under their participants.
-fn receive_keys(client: &Client, room_id: &str, keys: KeyProvider) -> matrix_sdk::event_handler::EventHandlerHandle {
+fn receive_keys(
+    client: &Client,
+    room_id: &str,
+    keys: KeyProvider,
+    asked: tokio::sync::mpsc::UnboundedSender<(String, String)>,
+) -> matrix_sdk::event_handler::EventHandlerHandle {
     let room_id = room_id.to_owned();
     client.add_event_handler(move |event: Raw<matrix_sdk::ruma::events::AnyToDeviceEvent>| {
         let keys = keys.clone();
         let room_id = room_id.clone();
+        let asked = asked.clone();
         async move {
             let Ok(json) = event.deserialize_as::<Value>() else {
                 return;
             };
-            if json["type"] != KEYS_EVENT || json["content"]["room_id"] != room_id.as_str() {
+            if json["content"]["room_id"] != room_id.as_str() {
+                return;
+            }
+            if json["type"] == KEY_REQUEST_EVENT {
+                if let (Some(sender), Some(device)) =
+                    (json["sender"].as_str(), json["content"]["member"]["claimed_device_id"].as_str())
+                {
+                    let _ = asked.send((sender.to_owned(), device.to_owned()));
+                }
+                return;
+            }
+            if json["type"] != KEYS_EVENT {
                 return;
             }
             let content = &json["content"];
@@ -1832,6 +1974,26 @@ mod tests {
         rings.call_over("!dm");
         rings.ring(ring(until + 6_000, None));
         assert!(rings.subscribe().borrow().contains_key("!dm"), "an older form's new call, once that call's seen over");
+    }
+
+    #[test]
+    fn a_missing_key_is_asked_for_a_few_times_until_it_comes() {
+        use livekit::webrtc::native::frame_cryptor::EncryptionState as S;
+        let start = tokio::time::Instant::now();
+        let at = |secs: u64| start + Duration::from_secs(secs);
+        let mut missing = MissingKeys::default();
+        missing.update("@kai:x:PHONE", S::MissingKey, start);
+        assert!(missing.due(at(1)).is_empty(), "it may yet come");
+        assert_eq!(missing.due(at(3)), ["@kai:x:PHONE"]);
+        assert!(missing.due(at(5)).is_empty());
+        assert_eq!(missing.due(at(13)), ["@kai:x:PHONE"]);
+        // It came.
+        missing.update("@kai:x:PHONE", S::Ok, at(14));
+        assert!(missing.due(at(30)).is_empty());
+
+        missing.update("@mira:x:LAPTOP", S::DecryptionFailed, at(40));
+        let asked = (0..200).map(|s| missing.due(at(40 + s)).len()).sum::<usize>();
+        assert_eq!(asked, KEY_REQUESTS as usize, "then it's left");
     }
 
     #[test]

@@ -7,6 +7,8 @@
 #include "video_texture.h"
 
 #include <flutter_linux/flutter_linux.h>
+#include <glib-unix.h>
+#include <signal.h>
 
 #include <cstring>
 
@@ -28,6 +30,8 @@ struct _MyApplication {
   // Launched with --hidden (at login): the window stays hidden until Dart
   // shows it, which it does when there's no tray to bring it back from.
   gboolean start_hidden;
+  // Quitting, once Dart has done what it does first (leaving a call).
+  gboolean quitting;
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
@@ -37,13 +41,56 @@ static void first_frame_cb(MyApplication* self, FlView* view) {
   if (!self->start_hidden) gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
 }
 
-// Closing the window while the tray has Miscord only hides it.
+// How long Dart has to get ready to quit (lib/src/tray.dart's quitGrace,
+// and a little more) before Miscord quits anyway.
+static const guint kQuitWaitMs = 3000;
+
+static gboolean quit_now(gpointer user_data) {
+  g_application_quit(G_APPLICATION(user_data));
+  return G_SOURCE_REMOVE;
+}
+
+static void quitting_cb(GObject* object, GAsyncResult* result,
+                        gpointer user_data) {
+  g_autoptr(FlMethodResponse) response = fl_method_channel_invoke_method_finish(
+      FL_METHOD_CHANNEL(object), result, nullptr);
+  quit_now(user_data);
+}
+
+// Quits once Dart has done what it does first, such as leaving a call so
+// the others see us go at once: the window goes straight away, and Miscord
+// quits when Dart answers, or after kQuitWaitMs whatever.
+static void request_quit(MyApplication* self) {
+  if (self->quitting) return;
+  self->quitting = TRUE;
+  if (self->window != nullptr) gtk_widget_hide(GTK_WIDGET(self->window));
+  if (self->window_channel == nullptr) {
+    quit_now(self);
+    return;
+  }
+  g_timeout_add(kQuitWaitMs, quit_now, self);
+  fl_method_channel_invoke_method(self->window_channel, "quitting", nullptr,
+                                  nullptr, quitting_cb, self);
+}
+
+// Closing the window while the tray has Miscord only hides it; otherwise
+// it quits, Dart first.
 static gboolean delete_event_cb(GtkWidget* window, GdkEvent* event,
                                 gpointer user_data) {
   MyApplication* self = MY_APPLICATION(user_data);
-  if (!self->close_to_tray) return FALSE;
-  gtk_widget_hide(window);
+  if (self->close_to_tray) {
+    gtk_widget_hide(window);
+  } else {
+    request_quit(self);
+  }
   return TRUE;
+}
+
+// Asked to stop (logging out, shutting down, `kill`): as closing the window
+// with nothing to hide in.
+static gboolean terminate_cb(gpointer user_data) {
+  request_quit(MY_APPLICATION(user_data));
+  return G_SOURCE_CONTINUE;
 }
 
 // Shows the window, raised. On Wayland a token from whatever asked (the
@@ -221,6 +268,7 @@ static void my_application_activate(GApplication* application) {
   fl_method_channel_set_method_call_handler(
       self->window_channel, window_method_cb, self, nullptr);
   g_signal_connect(window, "delete-event", G_CALLBACK(delete_event_cb), self);
+  g_unix_signal_add(SIGTERM, terminate_cb, self);
   self->incoming_channel = fl_method_channel_new(
       fl_engine_get_binary_messenger(fl_view_get_engine(view)),
       "miscord/incoming", FL_METHOD_CODEC(codec));

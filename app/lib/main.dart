@@ -75,6 +75,7 @@ Future<void> main(List<String> args) async {
   unawaited(desktop.start());
   runApp(MiscordApp(appearance: await Appearance.load(desktop: desktop)));
   if (Platform.isLinux) unawaited(LinuxAppIcon().current().then(TaskbarIcon.show));
+  if (Platform.isLinux) AppWindow.listen();
   unawaited(Tray.start());
 }
 

@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'call_platform.dart';
 import 'global_shortcut.dart';
 import 'soundboard.dart';
+import 'tray.dart' show AppWindow;
 import 'rust/api/calls.dart';
 import 'rust/api/camera.dart' as camera;
 import 'rust/api/camera.dart' show CameraDevice;
@@ -445,8 +446,12 @@ class Voice extends ChangeNotifier {
     } catch (e) {
       debugPrint('lifecycle: $e');
     }
+    AppWindow.beforeQuit.add(_leaveOnQuit);
     unawaited(_load());
   }
+
+  /// Quitting leaves the call first, so the others see us go at once.
+  Future<void> _leaveOnQuit() => roomId == null ? Future.value() : leave();
 
   final VoiceBackend _backend;
 
@@ -1060,6 +1065,7 @@ class Voice extends ChangeNotifier {
 
   @override
   void dispose() {
+    AppWindow.beforeQuit.remove(_leaveOnQuit);
     HardwareKeyboard.instance.removeHandler(_onKey);
     _ringsSub?.cancel();
     if (_ringing) {

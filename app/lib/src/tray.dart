@@ -29,7 +29,36 @@ abstract final class AppWindow {
   static Future<void> show([String? token]) => _call<void>('show', token);
   static Future<void> hide() => _call<void>('hide');
   static Future<bool> visible() async => await _call<bool>('visible') ?? true;
-  static Future<void> quit() => _call<void>('quit');
+
+  /// Quits, once [beforeQuit] has run.
+  static Future<void> quit() async {
+    await runBeforeQuit();
+    await _call<void>('quit');
+  }
+
+  /// Done before Miscord quits, however it's quit (the tray, closing the
+  /// window, the system shutting down): leaving a call, so the others see
+  /// us go at once rather than when the server notices. Each has
+  /// [quitGrace] at most.
+  static final beforeQuit = <Future<void> Function()>{};
+
+  /// How long quitting waits for each of [beforeQuit]. The runner gives up
+  /// waiting a little after.
+  static const quitGrace = Duration(seconds: 2);
+
+  static Future<void> runBeforeQuit() => Future.wait([
+    for (final done in beforeQuit.toList())
+      Future.sync(done).timeout(quitGrace, onTimeout: () {}).catchError((Object e) => debugPrint('before quit: $e')),
+  ]);
+
+  /// Answers the runner, which asks before it quits on its own (the window
+  /// closed, or the system shutting down).
+  static void listen() {
+    _window.setMethodCallHandler((call) async {
+      if (call.method == 'quitting') await runBeforeQuit();
+      return null;
+    });
+  }
 
   /// Closing it hides it, rather than quitting.
   static Future<void> closeToTray(bool on) => _call<void>('setCloseToTray', on);
