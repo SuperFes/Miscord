@@ -292,7 +292,11 @@ class _HomeScreenState extends State<HomeScreen> {
   late final Voice _voice = Voice(
     RustVoiceBackend(widget.client),
     ownId: widget.client.userId() ?? '',
-    platform: Platform.isAndroid ? AndroidCallPlatform() : null,
+    platform: Platform.isAndroid
+        ? AndroidCallPlatform()
+        : Platform.isIOS
+        ? IOSCallPlatform()
+        : null,
     shortcut: Platform.isLinux ? PortalGlobalShortcut() : null,
   );
   late final SuperReactions _supers = SuperReactions(widget.client.userId() ?? '');

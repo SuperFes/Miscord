@@ -9,6 +9,7 @@ import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../downloads.dart';
 import '../media.dart';
@@ -40,6 +41,7 @@ Size fitSize(int? width, int? height, Size max, {Size fallback = const Size(400,
 /// Asks where to save an attachment and downloads it there. On Android it
 /// goes where the user chose downloads to go (asked the first time):
 /// Download/Miscord, a folder of theirs, or wherever the Save dialog says.
+/// On iOS the share sheet saves it: to Photos, to Files, or anywhere else.
 Future<void> saveAttachment(BuildContext context, String sourceJson, String filename) async {
   final cache = MediaScope.maybeOf(context);
   if (cache == null) return;
@@ -62,6 +64,16 @@ Future<void> saveAttachment(BuildContext context, String sourceJson, String file
       if (where == null) return; // cancelled
       messenger.showSnackBar(
         SnackBar(content: Text(place == DownloadPlace.ask ? 'Saved $filename' : 'Saved $filename to $where')),
+      );
+      return;
+    }
+    if (!kIsWeb && Platform.isIOS) {
+      // On an iPad the sheet points at what was tapped.
+      final box = context.findRenderObject() as RenderBox?;
+      final origin = box == null ? null : box.localToGlobal(Offset.zero) & box.size;
+      final file = await cache.file(sourceJson, filename);
+      await SharePlus.instance.share(
+        ShareParams(files: [XFile(file)], fileNameOverrides: [safeFilename(filename)], sharePositionOrigin: origin),
       );
       return;
     }

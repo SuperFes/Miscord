@@ -274,15 +274,25 @@ class SystemNotifier implements Notifier {
     void Function(RingResponse ring, String account)? onRing,
     bool askPermission = true,
   }) async {
-    if (kIsWeb || !(Platform.isLinux || Platform.isAndroid || Platform.isMacOS || Platform.isWindows)) return null;
+    if (kIsWeb ||
+        !(Platform.isLinux || Platform.isAndroid || Platform.isIOS || Platform.isMacOS || Platform.isWindows)) {
+      return null;
+    }
     final plugin = FlutterLocalNotificationsPlugin();
     try {
       final ok = await plugin.initialize(
-        settings: const InitializationSettings(
-          android: AndroidInitializationSettings('ic_notification'),
-          linux: LinuxInitializationSettings(defaultActionName: 'Open'),
-          macOS: DarwinInitializationSettings(),
-          windows: WindowsInitializationSettings(
+        settings: InitializationSettings(
+          android: const AndroidInitializationSettings('ic_notification'),
+          linux: const LinuxInitializationSettings(defaultActionName: 'Open'),
+          // iOS asks once, here; its buttons open Miscord to do their work.
+          iOS: DarwinInitializationSettings(
+            requestAlertPermission: askPermission,
+            requestSoundPermission: askPermission,
+            requestBadgePermission: false,
+            notificationCategories: _darwinCategories,
+          ),
+          macOS: const DarwinInitializationSettings(),
+          windows: const WindowsInitializationSettings(
             appName: 'Miscord',
             appUserModelId: 'Miscord.Miscord',
             guid: 'c5a917cc-9f31-4309-b874-d5c6dd7ddada',
@@ -360,7 +370,7 @@ class SystemNotifier implements Notifier {
     String account = Accounts.first,
     String? label,
   }) async {
-    if (!Platform.isAndroid) return false;
+    if (!(Platform.isAndroid || Platform.isIOS)) return false;
     final prefs = await SharedPreferences.getInstance();
     final key = 'scheduled_reminders.$account';
     for (final id in prefs.getStringList(key) ?? const <String>[]) {
@@ -384,6 +394,7 @@ class SystemNotifier implements Notifier {
               category: AndroidNotificationCategory.event,
               subText: label,
             ),
+            iOS: DarwinNotificationDetails(subtitle: label, interruptionLevel: InterruptionLevel.timeSensitive),
           ),
           // Within a few minutes of it, without asking for exact alarms.
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
@@ -470,6 +481,15 @@ class SystemNotifier implements Notifier {
                 messages: List.of(recent),
               ),
       ),
+      iOS: DarwinNotificationDetails(
+        // A conversation's notifications together.
+        threadIdentifier: key,
+        subtitle: label,
+        categoryIdentifier: n.invite ? null : _darwinMessage,
+        presentBanner: true,
+        presentList: true,
+        presentSound: true,
+      ),
       linux: LinuxNotificationDetails(
         category: LinuxNotificationCategory.imReceived,
         icon: avatar == null ? null : await linuxIcon(avatar),
@@ -513,8 +533,8 @@ class SystemNotifier implements Notifier {
     final desktopTitle = label == null ? desktop.title : '${desktop.title} · $label';
     await _plugin.show(
       id: notificationId(n.roomId, account: account),
-      // Android says which account under the app's name; elsewhere, the title.
-      title: Platform.isAndroid
+      // Android and iOS say which account under the title; elsewhere, the title does.
+      title: Platform.isAndroid || Platform.isIOS
           ? title
           : Platform.isLinux || Platform.isWindows
           ? desktopTitle
@@ -561,7 +581,7 @@ class SystemNotifier implements Notifier {
     String? label,
     bool quiet = false,
   }) async {
-    if (!(Platform.isAndroid || Platform.isLinux || Platform.isWindows)) return;
+    if (!(Platform.isAndroid || Platform.isIOS || Platform.isLinux || Platform.isWindows)) return;
     if ((await QuietHours.load()).covers(clock())) return;
     final left = call.untilMs - clock().millisecondsSinceEpoch;
     if (left <= 0) return;
@@ -587,6 +607,13 @@ class SystemNotifier implements Notifier {
           AndroidNotificationAction(declineCallAction, 'Decline', cancelNotification: true),
           AndroidNotificationAction(answerCallAction, 'Accept', showsUserInterface: true, cancelNotification: true),
         ],
+      ),
+      iOS: DarwinNotificationDetails(
+        subtitle: label,
+        categoryIdentifier: _darwinCall,
+        interruptionLevel: InterruptionLevel.timeSensitive,
+        presentBanner: true,
+        presentSound: !quiet,
       ),
       linux: LinuxNotificationDetails(
         category: LinuxNotificationCategory.im,
@@ -779,6 +806,44 @@ const answerCallAction = 'answer';
 
 /// And saying no, which tells the caller.
 const declineCallAction = 'decline';
+
+/// iOS's kinds of notification, each with its buttons: a message's Reply
+/// (with the text typed) and Mark as read, a call's Decline and Accept.
+/// They open Miscord, which does the rest as a tap on the notification
+/// would.
+const _darwinMessage = 'message';
+const _darwinCall = 'call';
+
+final _darwinCategories = [
+  DarwinNotificationCategory(
+    _darwinMessage,
+    actions: [
+      DarwinNotificationAction.text(
+        replyAction,
+        'Reply',
+        buttonTitle: 'Send',
+        placeholder: 'Message',
+        options: {DarwinNotificationActionOption.foreground},
+      ),
+      DarwinNotificationAction.plain(
+        markReadAction,
+        'Mark as read',
+        options: {DarwinNotificationActionOption.foreground},
+      ),
+    ],
+  ),
+  DarwinNotificationCategory(
+    _darwinCall,
+    actions: [
+      DarwinNotificationAction.plain(
+        declineCallAction,
+        'Decline',
+        options: {DarwinNotificationActionOption.destructive, DarwinNotificationActionOption.foreground},
+      ),
+      DarwinNotificationAction.plain(answerCallAction, 'Accept', options: {DarwinNotificationActionOption.foreground}),
+    ],
+  ),
+];
 
 /// Android's `Notification.FLAG_INSISTENT`: the sound repeats until it's
 /// answered or taken down.

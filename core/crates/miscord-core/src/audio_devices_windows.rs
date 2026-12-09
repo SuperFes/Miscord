@@ -1,8 +1,9 @@
-//! Microphones and speakers on Windows, through WASAPI (by way of cpal), in
-//! the 10 ms frames [`crate::audio`] works in: listing them, recording from
-//! one and playing to one. Windows opens devices in their own format (often
-//! 44.1 or 48 kHz, stereo, floating point), so frames are mixed down or up
-//! and resampled here to the call's 48 kHz mono.
+//! Microphones and speakers on Windows, through WASAPI, and on iOS, through
+//! CoreAudio (both by way of cpal), in the 10 ms frames [`crate::audio`]
+//! works in: listing them, recording from one and playing to one. Devices
+//! open in their own format (often 44.1 or 48 kHz, stereo, floating point),
+//! so frames are mixed down or up and resampled here to the call's 48 kHz
+//! mono. On iOS the app sets up the audio session first (AppDelegate.swift).
 //!
 //! cpal's streams can't leave the thread that made them on Windows, so each
 //! runs on a thread of its own until dropped; the audio callback only moves

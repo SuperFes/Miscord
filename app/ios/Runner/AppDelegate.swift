@@ -1,3 +1,5 @@
+import AVFoundation
+import AudioToolbox
 import Flutter
 import UIKit
 
@@ -7,10 +9,165 @@ import UIKit
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    MiscordPlugin.audioIdle()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "MiscordPlugin") {
+      MiscordPlugin.register(with: registrar)
+    }
+  }
+}
+
+/// Miscord's own channels on iOS, the ones the Android app answers too
+/// (android/…/MainActivity.kt):
+/// - "miscord/auth": the browser finishing sign-in by opening
+///   `com.github.superfes.miscord:/callback?…`, handed to Dart, or kept
+///   until it asks ("takeRedirect").
+/// - "miscord/call": the microphone permission, the audio session set for
+///   a call while one's on (so it goes on with the screen locked, with the
+///   "audio" background mode), and buzzing while a call rings.
+class MiscordPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate {
+  static let redirectScheme = "com.github.superfes.miscord"
+
+  private var auth: FlutterMethodChannel?
+  /// A sign-in redirect that came before Dart asked for it.
+  private var pendingRedirect: String?
+  private var dartListening = false
+  private var buzzing: Timer?
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let plugin = MiscordPlugin()
+    let auth = FlutterMethodChannel(name: "miscord/auth", binaryMessenger: registrar.messenger())
+    auth.setMethodCallHandler { [weak plugin] call, result in
+      guard let plugin else { return result(nil) }
+      switch call.method {
+      case "takeRedirect":
+        plugin.dartListening = true
+        result(plugin.pendingRedirect)
+        plugin.pendingRedirect = nil
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+    plugin.auth = auth
+    let calls = FlutterMethodChannel(name: "miscord/call", binaryMessenger: registrar.messenger())
+    calls.setMethodCallHandler { [weak plugin] call, result in
+      guard let plugin else { return result(nil) }
+      switch call.method {
+      case "askMicrophone":
+        plugin.askMicrophone(result)
+      case "started":
+        MiscordPlugin.audioForCall()
+        result(nil)
+      case "ended":
+        plugin.buzz(false)
+        MiscordPlugin.audioIdle(deactivate: true)
+        result(nil)
+      case "ring":
+        plugin.buzz((call.arguments as? Bool) ?? false)
+        result(nil)
+      case "fullScreenCalls":
+        result(true)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+    registrar.addApplicationDelegate(plugin)
+    registrar.addSceneDelegate(plugin)
+    registrar.publish(plugin)
+  }
+
+  // MARK: Sign-in redirects
+
+  private func opened(_ url: URL) -> Bool {
+    guard url.scheme == MiscordPlugin.redirectScheme else { return false }
+    if dartListening, let auth {
+      auth.invokeMethod("redirect", arguments: url.absoluteString)
+    } else {
+      pendingRedirect = url.absoluteString
+    }
+    return true
+  }
+
+  func scene(
+    _ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions?
+  ) -> Bool {
+    var handled = false
+    for context in connectionOptions?.urlContexts ?? [] where opened(context.url) {
+      handled = true
+    }
+    return handled
+  }
+
+  func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) -> Bool {
+    var handled = false
+    for context in URLContexts where opened(context.url) {
+      handled = true
+    }
+    return handled
+  }
+
+  func application(
+    _ application: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]
+  ) -> Bool {
+    opened(url)
+  }
+
+  // MARK: Calls
+
+  private func askMicrophone(_ result: @escaping FlutterResult) {
+    let session = AVAudioSession.sharedInstance()
+    switch session.recordPermission {
+    case .granted:
+      result(true)
+    case .denied:
+      result(false)
+    default:
+      session.requestRecordPermission { granted in
+        DispatchQueue.main.async { result(granted) }
+      }
+    }
+  }
+
+  /// Out loud and recording, without stopping other apps' sound: voice
+  /// messages, and videos through the speaker rather than the earpiece.
+  static func audioIdle(deactivate: Bool = false) {
+    let session = AVAudioSession.sharedInstance()
+    do {
+      if deactivate {
+        try session.setActive(false, options: .notifyOthersOnDeactivation)
+      }
+      try session.setCategory(
+        .playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP, .mixWithOthers])
+    } catch {
+      NSLog("Miscord: audio session: \(error)")
+    }
+  }
+
+  /// A call: voice chat, Bluetooth headsets' microphones, and other apps'
+  /// sound stopped while it's on.
+  static func audioForCall() {
+    let session = AVAudioSession.sharedInstance()
+    do {
+      try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.defaultToSpeaker, .allowBluetooth])
+      try session.setActive(true)
+    } catch {
+      NSLog("Miscord: call audio session: \(error)")
+    }
+  }
+
+  /// Buzzes every couple of seconds while a call rings; the ringtone
+  /// itself comes from the core.
+  private func buzz(_ on: Bool) {
+    buzzing?.invalidate()
+    buzzing = nil
+    guard on else { return }
+    AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
+    buzzing = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in
+      AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
+    }
   }
 }

@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       platforms:
-        description: Which to build (all, or one of appimage, android, windows)
+        description: Which to build (all, or one of appimage, android, windows, ios)
         default: all
 
 permissions:
@@ -311,13 +311,75 @@ jobs:
           path: app/build/Miscord-*-windows-x64.zip
           if-no-files-found: error
 
+  # Unsigned, for sideloading (AltStore, SideStore and the like sign it
+  # with the user's own Apple ID): no Apple developer account involved.
+  ios:
+    name: iOS (unsigned)
+    if: github.event_name != 'workflow_dispatch' || inputs.platforms == 'all' || inputs.platforms == 'ios'
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Version
+        id: version
+        run: ../.github/version.sh >> "$GITHUB_OUTPUT"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - name: Rust build cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            core/target
+          key: rust-ios-${{ hashFiles('core/Cargo.lock') }}
+          restore-keys: rust-ios-
+
+      # The Rust core checked first: Flutter's build hides Cargo's errors.
+      - name: Check the Rust core
+        working-directory: core
+        run: cargo check --locked -p miscord_bridge --target aarch64-apple-ios
+
+      - name: Build
+        env:
+          KLIPY_KEY: ${{ secrets.KLIPY_KEY }}
+          GIPHY_KEY: ${{ secrets.GIPHY_KEY }}
+          GIFBOX_KEY: ${{ secrets.GIFBOX_KEY }}
+        run: |
+          clean() { local k="${1//[\`\"\' ]/}"; printf '%s' "${k//$'\n'/}"; }
+          flutter build ios --release --no-codesign --build-name "${{ steps.version.outputs.build_name }}" --build-number "${{ github.run_number }}" --dart-define=KLIPY_KEY="$(clean "$KLIPY_KEY")" --dart-define=GIPHY_KEY="$(clean "$GIPHY_KEY")" --dart-define=GIFBOX_KEY="$(clean "$GIFBOX_KEY")"
+
+      # An .ipa is the app in a Payload folder, zipped.
+      - name: Package
+        run: |
+          mkdir -p build/ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ipa/Payload/
+          cd build/ipa && zip -qry "../Miscord-${{ steps.version.outputs.version }}-ios-unsigned.ipa" Payload
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ios
+          path: app/build/Miscord-*-ios-unsigned.ipa
+          if-no-files-found: error
+
   release:
     name: Draft release
-    # Windows is new: a release goes out without it if its build fails.
+    # Windows and iOS are new: a release goes out without them if their
+    # builds fail.
     if: >-
       always() && github.ref_type == 'tag'
       && needs.appimage.result == 'success' && needs.android.result == 'success'
-    needs: [appimage, android, windows]
+    needs: [appimage, android, windows, ios]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

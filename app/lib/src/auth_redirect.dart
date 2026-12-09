@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 
-/// On Android the browser finishes signing in by opening
-/// `com.github.superfes.miscord:/callback?…`, which MainActivity passes on
-/// through this channel.
+/// On the phones the browser finishes signing in by opening
+/// `com.github.superfes.miscord:/callback?…`, which the app (MainActivity on
+/// Android, AppDelegate.swift on iOS) passes on through this channel.
 class AuthRedirects {
   static const _channel = MethodChannel('miscord/auth');
   static Completer<String>? _waiting;

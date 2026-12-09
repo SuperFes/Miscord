@@ -213,20 +213,20 @@ fn crc32(data: &[u8]) -> u32 {
 }
 
 /// Records a voice message from a microphone.
-#[cfg(any(target_os = "linux", target_os = "android", windows))]
+#[cfg(any(target_os = "linux", target_os = "android", windows, target_os = "ios"))]
 pub struct Recorder {
     state: std::sync::Arc<std::sync::Mutex<Recording>>,
     running: Option<crate::audio_devices::Running>,
 }
 
-#[cfg(any(target_os = "linux", target_os = "android", windows))]
+#[cfg(any(target_os = "linux", target_os = "android", windows, target_os = "ios"))]
 struct Recording {
     samples: Vec<i16>,
     /// The latest frame's loudness, 0 to 1.
     level: f32,
 }
 
-#[cfg(any(target_os = "linux", target_os = "android", windows))]
+#[cfg(any(target_os = "linux", target_os = "android", windows, target_os = "ios"))]
 impl Recorder {
     /// Starts recording from `device`, the system's default when `None`.
     pub fn start(device: Option<&str>) -> Result<Self> {
@@ -280,7 +280,7 @@ impl Recorder {
 
 /// Whether voice messages can be recorded here.
 pub fn can_record() -> bool {
-    cfg!(any(target_os = "linux", target_os = "android", windows))
+    cfg!(any(target_os = "linux", target_os = "android", windows, target_os = "ios"))
 }
 
 #[cfg(test)]

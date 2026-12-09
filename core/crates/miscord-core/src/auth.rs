@@ -3,7 +3,7 @@
 //! the older single sign-on for servers without it.
 //!
 //! The browser does the signing in. On desktop it comes back to a server
-//! on localhost; on Android to our `com.github.superfes.miscord:` scheme,
+//! on localhost; on the phones to our `com.github.superfes.miscord:` scheme,
 //! which the app hands to [`OAuthLogin::finish`].
 
 use std::path::{Path, PathBuf};
@@ -15,7 +15,7 @@ use matrix_sdk::reqwest::Url;
 use matrix_sdk::ruma::api::client::session::get_login_types::v3::LoginType;
 use matrix_sdk::ruma::serde::Raw;
 use matrix_sdk::utils::UrlOrQuery;
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 use matrix_sdk::utils::local_server::{
     LocalServerBuilder, LocalServerIpAddress, LocalServerRedirectHandle, LocalServerResponse,
     LocalServerShutdownHandle,
@@ -26,11 +26,11 @@ use crate::session::{DEVICE_NAME, Error, Result, Session};
 /// Shown on the server's consent screen, and where the redirect scheme
 /// comes from: MAS wants a custom scheme to start with this host reversed.
 pub const CLIENT_URI: &str = "https://github.com/SuperFes/Miscord";
-/// Where the browser sends Android back to the app.
+/// Where the browser sends the phones back to the app.
 pub const MOBILE_REDIRECT_URI: &str = "com.github.superfes.miscord:/callback";
 
 /// The page the browser lands on once desktop sign-in is done.
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 const SIGNED_IN_PAGE: &str = "<!doctype html><meta charset=utf-8><title>Miscord</title>\
 <body style=\"font-family:sans-serif;background:#1e1f22;color:#dbdee1;display:grid;place-items:center;height:90vh\">\
 <p>You can close this tab and go back to Miscord.</p>";
@@ -121,7 +121,7 @@ pub struct OAuthLogin {
     data_dir: PathBuf,
     url: Url,
     state: CsrfToken,
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     redirect: LocalServerRedirectHandle,
 }
 
@@ -133,7 +133,7 @@ impl OAuthLogin {
         crate::session::forget_store(data_dir)?;
         let client = Session::build_client(homeserver, data_dir, store_passphrase, true).await?;
 
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         let (redirect_uri, redirect) = {
             let (url, handle) = LocalServerBuilder::new()
                 .ip_address(LocalServerIpAddress::Localhostv4)
@@ -142,7 +142,7 @@ impl OAuthLogin {
                 .await?;
             (url, handle)
         };
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         let redirect_uri = Url::parse(MOBILE_REDIRECT_URI).expect("valid redirect URI");
 
         let metadata = Raw::new(&client_metadata(&redirect_uri)).map_err(Error::Session)?;
@@ -161,7 +161,7 @@ impl OAuthLogin {
             data_dir: data_dir.to_owned(),
             url: data.url,
             state: data.state,
-            #[cfg(not(target_os = "android"))]
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
             redirect,
         })
     }
@@ -174,7 +174,7 @@ impl OAuthLogin {
     /// Something that makes a waiting [`OAuthLogin::finish`] give up.
     pub fn canceller(&self) -> LoginCanceller {
         LoginCanceller {
-            #[cfg(not(target_os = "android"))]
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
             redirect: self.redirect.shutdown_handle(),
         }
     }
@@ -183,7 +183,7 @@ impl OAuthLogin {
     /// back and `redirect` is ignored; on Android `redirect` is the URL the
     /// app was opened with.
     pub async fn finish(self, redirect: Option<&str>) -> Result<Session> {
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         let response = {
             let _ = redirect;
             match self.redirect.await {
@@ -194,7 +194,7 @@ impl OAuthLogin {
                 }
             }
         };
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         let response = match redirect.map(Url::parse) {
             Some(Ok(url)) => UrlOrQuery::Url(url),
             _ => {
@@ -219,7 +219,7 @@ pub struct SsoLogin {
     client: Client,
     data_dir: PathBuf,
     url: String,
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     redirect: LocalServerRedirectHandle,
 }
 
@@ -234,20 +234,20 @@ impl SsoLogin {
     ) -> Result<Self> {
         crate::session::forget_store(data_dir)?;
         let client = Session::build_client(homeserver, data_dir, store_passphrase, true).await?;
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         let (redirect_uri, redirect) = LocalServerBuilder::new()
             .ip_address(LocalServerIpAddress::Localhostv4)
             .response(LocalServerResponse::Html(SIGNED_IN_PAGE.to_owned()))
             .spawn()
             .await?;
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         let redirect_uri = Url::parse(MOBILE_REDIRECT_URI).expect("valid redirect URI");
         let url = client.matrix_auth().get_sso_login_url(redirect_uri.as_str(), provider).await?;
         Ok(Self {
             client,
             data_dir: data_dir.to_owned(),
             url,
-            #[cfg(not(target_os = "android"))]
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
             redirect,
         })
     }
@@ -258,7 +258,7 @@ impl SsoLogin {
 
     pub fn canceller(&self) -> LoginCanceller {
         LoginCanceller {
-            #[cfg(not(target_os = "android"))]
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
             redirect: self.redirect.shutdown_handle(),
         }
     }
@@ -266,7 +266,7 @@ impl SsoLogin {
     /// Signs in with the token the browser comes back with. On desktop this
     /// waits for it; on Android `redirect` is the URL the app was opened with.
     pub async fn finish(self, redirect: Option<&str>) -> Result<Session> {
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         let callback = {
             let _ = redirect;
             match self.redirect.await {
@@ -274,7 +274,7 @@ impl SsoLogin {
                 None => return Err(Error::OAuth("sign-in cancelled".into())),
             }
         };
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         let callback = match redirect.map(Url::parse) {
             Some(Ok(url)) => UrlOrQuery::Url(url),
             _ => return Err(Error::OAuth("sign-in cancelled".into())),
@@ -574,7 +574,7 @@ fn qr_modules(data: &[u8]) -> Option<(Vec<bool>, u32)> {
 
 /// Cancels an [`OAuthLogin`] from elsewhere while it waits.
 pub struct LoginCanceller {
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     redirect: LocalServerShutdownHandle,
 }
 
@@ -582,7 +582,7 @@ impl LoginCanceller {
     /// Stops the desktop redirect server. On Android nothing waits: the app
     /// simply never calls [`OAuthLogin::finish`], or passes no redirect.
     pub fn cancel(self) {
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         self.redirect.shutdown();
     }
 }

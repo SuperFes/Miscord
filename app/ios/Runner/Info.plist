@@ -15,7 +15,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>miscord</string>
+	<string>Miscord</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -24,6 +24,35 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>Signing in</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.github.superfes.miscord</string>
+			</array>
+		</dict>
+	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Miscord uses the microphone for calls and voice messages.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Miscord uses the camera for photos and videos you send.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Miscord opens your photos and videos so you can send them.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Miscord saves pictures and videos you choose to keep.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
+	<key>UIFileSharingEnabled</key>
+	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

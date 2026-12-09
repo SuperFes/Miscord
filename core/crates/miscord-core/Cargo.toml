@@ -68,9 +68,15 @@ livekit = { version = "0.12", default-features = false, features = ["native", "r
 # LiveKit's WebRTC takes the JVM in its own jni version's types; see calls::init_android.
 jni = "0.21"
 
-# Desktop OAuth sign-in comes back to a server on localhost; Android uses
+# Microphones and speakers on iOS: CoreAudio, through cpal, as on Windows.
+# Mozilla's roots for LiveKit, as on Android: the system's can't be read.
+[target.'cfg(target_os = "ios")'.dependencies]
+cpal = "0.18"
+livekit = { version = "0.12", default-features = false, features = ["native", "rustls-tls-webpki-roots"] }
+
+# Desktop OAuth sign-in comes back to a server on localhost; the phones use
 # a custom URL scheme instead.
-[target.'cfg(not(target_os = "android"))'.dependencies]
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 matrix-sdk = { workspace = true, features = ["local-server"] }
 # The system's certificates, as everything else on the desktop trusts.
 livekit = { version = "0.12", default-features = false, features = ["native", "rustls-tls-native-roots"] }

@@ -4,13 +4,14 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import 'rust/api/calls.dart' show playRingtone;
 import 'rust/api/camera.dart' show CameraDevice;
 import 'rust/api/screen.dart' show ScreenEvent;
 import 'errors.dart';
 
-/// What a call needs from the phone: the microphone permission, and a
-/// foreground service whose notification keeps the call going with the
-/// screen off (android/…/CallService.kt). Null on desktops.
+/// What a call needs from the phone: the microphone permission, and on
+/// Android a foreground service whose notification keeps the call going
+/// with the screen off (android/…/CallService.kt). Null on desktops.
 abstract interface class CallPlatform {
   /// Asks for the microphone if it isn't allowed yet; whether it is.
   Future<bool> askMicrophone();
@@ -48,6 +49,22 @@ class AndroidCallPlatform implements CallPlatform {
 
   void _invoke(String method, [Object? argument]) =>
       _call.invokeMethod<void>(method, argument).catchError((Object e) => debugPrint('call service: $e'));
+}
+
+/// iOS's side of a call (ios/Runner/AppDelegate.swift), on the same
+/// channel: the microphone permission, and the audio session set for a call
+/// while one's on, which keeps it going with the screen locked. A ringing
+/// call buzzes there, and the ringtone is the core's, as on desktops.
+class IOSCallPlatform extends AndroidCallPlatform {
+  @override
+  void ring(bool on) {
+    super.ring(on);
+    try {
+      playRingtone(ringing: on);
+    } catch (e) {
+      debugPrint('ringtone: $e');
+    }
+  }
 }
 
 /// Whether a call ringing while Miscord is closed may take the whole

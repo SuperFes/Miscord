@@ -13,7 +13,7 @@ pub mod audio_devices;
 #[cfg(target_os = "android")]
 #[path = "audio_devices_android.rs"]
 pub mod audio_devices;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "ios"))]
 #[path = "audio_devices_windows.rs"]
 pub mod audio_devices;
 pub mod auth;

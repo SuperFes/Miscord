@@ -77,9 +77,10 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
   /// Android's microphone permission, refused.
   bool _micRefused = false;
 
-  bool get _supported => widget.supported ?? (Platform.isLinux || Platform.isAndroid || Platform.isWindows);
+  bool get _supported =>
+      widget.supported ?? (Platform.isLinux || Platform.isAndroid || Platform.isIOS || Platform.isWindows);
 
-  /// Android routes the sound itself: nothing to pick.
+  /// The phones route the sound themselves: nothing to pick.
   bool get _pickDevices => widget.supported ?? (Platform.isLinux || Platform.isWindows);
 
   /// Turning other apps down, through PulseAudio / PipeWire: Linux alone so far.

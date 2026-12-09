@@ -19,7 +19,9 @@ import '../widgets/discord_moving.dart';
 typedef RedirectWaiter = ({Future<String> Function() next, void Function() cancel});
 
 RedirectWaiter? get _platformRedirects =>
-    defaultTargetPlatform == TargetPlatform.android ? (next: AuthRedirects.next, cancel: AuthRedirects.cancel) : null;
+    defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS
+    ? (next: AuthRedirects.next, cancel: AuthRedirects.cancel)
+    : null;
 
 Future<bool> _openExternally(Uri url) => launchUrl(url, mode: LaunchMode.externalApplication);
 
