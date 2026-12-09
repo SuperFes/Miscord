@@ -8,11 +8,13 @@ import '../links.dart';
 import '../widgets/server_events.dart' show EventAnnouncementCard;
 import '../saved.dart';
 import '../channel_symbols.dart';
+import '../screens/pack_browser.dart';
 import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import '../widgets/forward_dialog.dart' show ForwardScope;
 import '../widgets/moderation.dart' show confirmMessageDeletion, confirmReport;
+import 'emotes.dart';
 import 'message_tile.dart';
 import 'pins.dart';
 import 'send_later.dart' show formatSendAt, pickSendTime;
@@ -79,6 +81,7 @@ class MessageList extends StatefulWidget {
     required this.controller,
     required this.roomName,
     required this.onError,
+    this.onPacksChanged,
     required this.resolveRoom,
     this.memberOf,
     this.onMatrixLink,
@@ -108,6 +111,9 @@ class MessageList extends StatefulWidget {
   /// newest they've seen stands out; see [dmMarks].
   final bool oneToOne;
   final ValueChanged<String> onError;
+
+  /// Something was added to one of our packs from here: the room reloads them.
+  final VoidCallback? onPacksChanged;
   final String? Function(String roomId) resolveRoom;
   final Member? Function(String userId)? memberOf;
   final bool Function(MatrixLink link)? onMatrixLink;
@@ -598,6 +604,18 @@ class _MessageListState extends State<MessageList> {
       ),
     },
     onShowEvent: _showEvent,
+    onEmote: switch (_c.later) {
+      null => null,
+      final later => (context, image) async {
+        final added = await showEmoteCard(
+          context,
+          calls: PackCalls.of(later.client),
+          image: image,
+          pack: packOf(_c.packs, image.url),
+        );
+        if (added) widget.onPacksChanged?.call();
+      },
+    },
     onOpenThread: widget.onOpenThread,
     threadReads: widget.threadReads,
     onShowProfile: widget.onShowProfile,

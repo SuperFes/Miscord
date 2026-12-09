@@ -456,6 +456,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int dco_decode_box_autoadd_i_32(dynamic raw);
 
   @protected
+  ImagePack dco_decode_box_autoadd_image_pack(dynamic raw);
+
+  @protected
   IncomingCall dco_decode_box_autoadd_incoming_call(dynamic raw);
 
   @protected
@@ -657,6 +660,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Forwarded dco_decode_forwarded(dynamic raw);
 
   @protected
+  FoundPack dco_decode_found_pack(dynamic raw);
+
+  @protected
   GateStatus dco_decode_gate_status(dynamic raw);
 
   @protected
@@ -753,6 +759,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<EventRsvp> dco_decode_list_event_rsvp(dynamic raw);
 
   @protected
+  List<FoundPack> dco_decode_list_found_pack(dynamic raw);
+
+  @protected
   List<GuideChannel> dco_decode_list_guide_channel(dynamic raw);
 
   @protected
@@ -806,6 +815,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<PackImageFailure> dco_decode_list_pack_image_failure(dynamic raw);
+
+  @protected
+  List<PackServer> dco_decode_list_pack_server(dynamic raw);
 
   @protected
   List<Permission> dco_decode_list_permission(dynamic raw);
@@ -1095,6 +1107,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PackImageFailure dco_decode_pack_image_failure(dynamic raw);
+
+  @protected
+  PackServer dco_decode_pack_server(dynamic raw);
 
   @protected
   Permission dco_decode_permission(dynamic raw);
@@ -1787,6 +1802,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int sse_decode_box_autoadd_i_32(SseDeserializer deserializer);
 
   @protected
+  ImagePack sse_decode_box_autoadd_image_pack(SseDeserializer deserializer);
+
+  @protected
   IncomingCall sse_decode_box_autoadd_incoming_call(
     SseDeserializer deserializer,
   );
@@ -2018,6 +2036,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Forwarded sse_decode_forwarded(SseDeserializer deserializer);
 
   @protected
+  FoundPack sse_decode_found_pack(SseDeserializer deserializer);
+
+  @protected
   GateStatus sse_decode_gate_status(SseDeserializer deserializer);
 
   @protected
@@ -2124,6 +2145,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<EventRsvp> sse_decode_list_event_rsvp(SseDeserializer deserializer);
 
   @protected
+  List<FoundPack> sse_decode_list_found_pack(SseDeserializer deserializer);
+
+  @protected
   List<GuideChannel> sse_decode_list_guide_channel(
     SseDeserializer deserializer,
   );
@@ -2193,6 +2217,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<PackImageFailure> sse_decode_list_pack_image_failure(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<PackServer> sse_decode_list_pack_server(SseDeserializer deserializer);
 
   @protected
   List<Permission> sse_decode_list_permission(SseDeserializer deserializer);
@@ -2548,6 +2575,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PackImageFailure sse_decode_pack_image_failure(SseDeserializer deserializer);
+
+  @protected
+  PackServer sse_decode_pack_server(SseDeserializer deserializer);
 
   @protected
   Permission sse_decode_permission(SseDeserializer deserializer);
@@ -3340,6 +3370,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_i_32(int self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_image_pack(
+    ImagePack self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_incoming_call(
     IncomingCall self,
     SseSerializer serializer,
@@ -3646,6 +3682,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_forwarded(Forwarded self, SseSerializer serializer);
 
   @protected
+  void sse_encode_found_pack(FoundPack self, SseSerializer serializer);
+
+  @protected
   void sse_encode_gate_status(GateStatus self, SseSerializer serializer);
 
   @protected
@@ -3778,6 +3817,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_found_pack(
+    List<FoundPack> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_guide_channel(
     List<GuideChannel> self,
     SseSerializer serializer,
@@ -3873,6 +3918,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_pack_image_failure(
     List<PackImageFailure> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_pack_server(
+    List<PackServer> self,
     SseSerializer serializer,
   );
 
@@ -4351,6 +4402,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     PackImageFailure self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_pack_server(PackServer self, SseSerializer serializer);
 
   @protected
   void sse_encode_permission(Permission self, SseSerializer serializer);

@@ -399,13 +399,15 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
         it), and upload many pictures at once, saved as one change
   - [x] Animated custom emoji, moving while their message or picker cell
         is hovered (see Extras)
-  - [ ] Bring in packs from elsewhere: "Add to my emoji" on a pack a
-        room or server shows (Element's, Cinny's, FluffyChat's packs on any
-        homeserver, copied into your personal pack or one of your
-        servers, pictures re-used by their mxc: links rather than
-        uploaded again), a pack's link pasted in, a sticker or emoji in a
-        message saved on its own, and a folder or zip of pictures
-        (Discord-export style) as a new pack
+  - [~] Bring in packs from elsewhere: a pack browser (Your emoji or a
+        server's emoji → Find packs) with every pack in the rooms and servers
+        you're in, searchable, and any room's from its link or address when
+        anyone can read it (Element's, Cinny's, FluffyChat's packs on any
+        homeserver). A pack up close: use it in all your rooms, copy it to
+        your own emoji or into a server you run as a pack of its own, the
+        pictures re-used by their mxc: links rather than uploaded again.
+        Still to come: a folder or zip of pictures (Discord-export style)
+        as a new pack
 - [x] **GIF picker**, like Discord's: a GIF button beside stickers and emoji
       with GIFs and stickers from KLIPY (Tenor's API closed on 30 June 2026;
       GIPHY's production keys need approval and payment), browsed by
@@ -1285,9 +1287,11 @@ the same thing. Within each group, the most wanted first.
       messages, by Whisper on the box (opt-in by its admin, unencrypted
       rooms) or on the device (whisper.cpp, small model, desktops and
       newer phones). Needs voice messages first (section 1)
-- [ ] **Steal an emoji** [C]: tap a custom emoji or sticker in a message
-      to see its pack, and add it to yours or a server's you run (the
-      most used Discord bot feature there is)
+- [x] **Steal an emoji** [C]: tap a custom emoji or sticker in a message
+      to see it big, its name and its pack, and add it to yours or a server's
+      you run (the most used Discord bot feature there is); from there, the
+      whole pack. Encrypted stickers stay where they are: a pack can only
+      point at a picture anyone may fetch
 - [ ] **Checklists** [C]: a message whose items anyone (or only the
       sender) can tick, as Telegram's, with relations like poll answers;
       the task tracker (section 2) can collect them
@@ -1501,13 +1505,22 @@ config in room state), which a Miscord homeserver would ship.
             ones the bot is in and bridged whole. The owner gets power 100 in
             the server and its channels, every channel is suggested, and the
             bridge's own "Discord" space is left out
-      - [ ] It arrives as a Miscord server: categories, channels in their
-            order, topics, the icon and banner, custom emoji and stickers as
-            the server's packs, roles with their colours and what they may
-            do, recent history backfilled
-      - [ ] Both sides talk while people move: Discord's messages from
+      - [~] It arrives as a Miscord server: categories, channels, topics
+            and the icon from the bridge, recent history backfilled; the
+            rest from the guide, with the bot's token: channels in Discord's
+            order, the banner and description, custom emoji and stickers as
+            the server's packs, roles with their colours, permissions and
+            who has them (the ghosts). Kept up every ten minutes for new
+            channels (suggested, ordered, the owner's). Still to come:
+            per-channel permission overrides, roles' power written into
+            channels without the owner saving the roles once
+      - [~] Both sides talk while people move: Discord's messages from
             each person's ghost, ours into Discord through webhooks with our
-            names and pictures
+            names and pictures. Each channel's webhook is made as the server
+            is brought over (Miscord sends the bridge's set-relay command for
+            the owner, in a room with its bot that it then leaves) and caught
+            up on each time the owner starts Miscord (or opens it from there
+            again), for channels made on Discord later
       - [ ] Inviting people over: the bot posts (and answers a `/miscord`
             command with) a sign-up link of each person's own, a single-use
             registration token for the box with their Discord name and

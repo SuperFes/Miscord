@@ -1002,6 +1002,7 @@ class _RoomViewState extends State<RoomView> {
                                   (final TimelineController controller, _) => MessageList(
                                     key: ValueKey((widget.roomId, widget.kind, controller.focused)),
                                     controller: controller,
+                                    onPacksChanged: () => _loadPacks(widget.roomId),
                                     roomName: widget.name,
                                     onError: _toast,
                                     resolveRoom: widget.resolveRoom,

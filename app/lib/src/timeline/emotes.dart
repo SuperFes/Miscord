@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:markdown/markdown.dart' as md;
 import 'package:material_ui/material_ui.dart';
@@ -6,11 +8,13 @@ import '../media.dart';
 import '../theme.dart';
 import '../rust/api/timeline_types.dart';
 
-/// Draws `emote` elements as inline images, [size] tall.
+/// Draws `emote` elements as inline images, [size] tall; [onTap] gets the
+/// picture's URL and alt text.
 class EmoteBuilder extends MarkdownElementBuilder {
-  EmoteBuilder({this.size = 22});
+  EmoteBuilder({this.size = 22, this.onTap});
 
   final double size;
+  final void Function(String url, String alt)? onTap;
 
   @override
   Widget? visitElementAfterWithContext(
@@ -20,10 +24,18 @@ class EmoteBuilder extends MarkdownElementBuilder {
     TextStyle? parentStyle,
   ) {
     final alt = element.attributes['alt'] ?? '';
+    final url = element.attributes['src'] ?? '';
+    final image = EmoteImage(url: url, alt: alt, size: size);
     return Text.rich(
       WidgetSpan(
         alignment: PlaceholderAlignment.middle,
-        child: EmoteImage(url: element.attributes['src'] ?? '', alt: alt, size: size),
+        child: switch (onTap) {
+          final tap? when url.startsWith('mxc://') => MouseRegion(
+            cursor: SystemMouseCursors.click,
+            child: GestureDetector(onTap: () => tap(url, alt), child: image),
+          ),
+          _ => image,
+        },
       ),
     );
   }
@@ -90,6 +102,48 @@ PackImage? emoteByUrl(List<ImagePack> packs, String url) {
     }
   }
   return null;
+}
+
+/// The `mxc://` URL of a media source that isn't encrypted; null otherwise.
+String? plainMxc(String sourceJson) {
+  try {
+    final source = jsonDecode(sourceJson);
+    if (source case {'url': final String url} when url.startsWith('mxc://')) return url;
+  } catch (_) {}
+  return null;
+}
+
+/// The pack of [packs] a picture is in, if any.
+ImagePack? packOf(List<ImagePack> packs, String url) =>
+    packs.where((p) => p.images.any((i) => i.url == url)).firstOrNull;
+
+/// A custom emoji from a message as a pack image: the pack's own entry
+/// when it's in one of [packs], else made from its alt text (`:wave:`).
+PackImage emoteImage(List<ImagePack> packs, {required String url, required String alt}) =>
+    emoteByUrl(packs, url) ??
+    PackImage(shortcode: _shortcodeFrom(alt, 'emoji'), url: url, body: null, emoticon: true, sticker: false);
+
+/// A sticker from a message as a pack image, likewise.
+PackImage stickerImage(List<ImagePack> packs, {required String url, required String body, int? width, int? height}) =>
+    emoteByUrl(packs, url) ??
+    PackImage(
+      shortcode: _shortcodeFrom(body, 'sticker'),
+      url: url,
+      body: body.isEmpty ? null : body,
+      width: width,
+      height: height,
+      emoticon: false,
+      sticker: true,
+    );
+
+String _shortcodeFrom(String text, String fallback) {
+  final code = text
+      .trim()
+      .replaceAll(RegExp(r'^:|:$'), '')
+      .replaceAll(RegExp(r'[^\p{L}\p{N}_+\-]+', unicode: true), '_')
+      .replaceAll(RegExp(r'_+'), '_')
+      .replaceAll(RegExp(r'^_|_$'), '');
+  return code.isEmpty ? fallback : (code.length > 60 ? code.substring(0, 60) : code);
 }
 
 /// Wraps [builder]'s button in a popup of the stickers in [packs]; picking

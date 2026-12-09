@@ -323,14 +323,18 @@ pub async fn room_own_packs(client: &Client, room: &Room, cache: &PackCache, fet
     } else {
         packs.extend(legacy);
     }
+    (packs, can_edit_packs(room).await)
+}
+
+/// Whether we may change `room`'s packs.
+pub async fn can_edit_packs(room: &Room) -> bool {
     let me = room.own_user_id();
-    let can_edit = match room.power_levels().await {
+    match room.power_levels().await {
         Ok(levels) => [ROOM_PACK, LEGACY_ROOM_PACK]
             .iter()
             .all(|t| levels.user_can_send_state(me, StateEventType::from(*t))),
         Err(_) => false,
-    };
-    (packs, can_edit)
+    }
 }
 
 /// The user's own pack, possibly without images.
@@ -646,6 +650,245 @@ pub async fn remove_image(client: &Client, cache: &PackCache, pack_id: &str, sho
     store(client, &target, content, cache).await
 }
 
+/// A shortcode not yet in `taken`: `code`, or `code_2`, `code_3`…
+fn free_shortcode(code: &str, taken: &serde_json::Map<String, Value>) -> String {
+    let code: String = code.trim().trim_matches(':').chars().take(60).collect();
+    let code = if valid_shortcode(&code) { code } else { "emoji".to_owned() };
+    if !taken.contains_key(&code) {
+        return code;
+    }
+    (2..).map(|n| format!("{code}_{n}")).find(|c| !taken.contains_key(c)).expect("some number is free")
+}
+
+/// An image as a pack lists it, its picture re-used (not uploaded again),
+/// with how it's used when that differs from the pack's.
+fn listed_image(image: &PackImage, pack_usage: (bool, bool)) -> Value {
+    let mut listed = serde_json::json!({ "url": image.url });
+    if let Some(body) = image.body.as_deref().filter(|b| !b.is_empty()) {
+        listed["body"] = body.into();
+    }
+    if let (Some(w), Some(h)) = (image.width, image.height) {
+        listed["info"] = serde_json::json!({ "w": w, "h": h });
+    }
+    let wanted = (image.emoticon, image.sticker);
+    if wanted != pack_usage {
+        let list: Vec<&str> =
+            [(wanted.0, "emoticon"), (wanted.1, "sticker")].iter().filter(|(on, _)| *on).map(|(_, u)| *u).collect();
+        listed["usage"] = list.into();
+    }
+    listed
+}
+
+/// `images` added to `content`'s, skipping pictures it has already and
+/// renaming where a shortcode's taken. How many went in.
+fn merge_images(content: &mut Value, images: &[PackImage]) -> usize {
+    let pack_usage = usage(content.get("pack").and_then(|p| p.get("usage"))).unwrap_or((true, true));
+    if !content.get("images").is_some_and(Value::is_object) {
+        content["images"] = serde_json::json!({});
+    }
+    let have = content["images"].as_object_mut().expect("just made an object");
+    let mut urls: HashSet<String> =
+        have.values().filter_map(|i| i.get("url").and_then(Value::as_str)).map(str::to_owned).collect();
+    let mut added = 0;
+    for image in images {
+        if !image.url.starts_with("mxc://") || !urls.insert(image.url.clone()) {
+            continue;
+        }
+        let code = free_shortcode(&image.shortcode, have);
+        have.insert(code, listed_image(image, pack_usage));
+        added += 1;
+    }
+    added
+}
+
+/// Adds pictures from another pack (or a message) to one of ours, re-using
+/// them where they are: nothing is uploaded again. Pictures the pack has
+/// already are skipped, and a taken shortcode gets a number. How many went in.
+pub async fn copy_images(client: &Client, cache: &PackCache, pack_id: &str, images: &[PackImage]) -> Result<usize> {
+    let target = target(client, pack_id).await?;
+    let mut content = stored_content(client, &target, cache).await;
+    let added = merge_images(&mut content, images);
+    if added > 0 {
+        store(client, &target, content, cache).await?;
+    }
+    Ok(added)
+}
+
+/// A state key for a new pack named `name` in a room whose packs have `taken`.
+fn new_state_key(name: &str, taken: &HashSet<String>) -> String {
+    let base: String = name
+        .to_lowercase()
+        .chars()
+        .map(|c| if c.is_alphanumeric() { c } else { '_' })
+        .collect::<String>()
+        .split('_')
+        .filter(|p| !p.is_empty())
+        .collect::<Vec<_>>()
+        .join("_");
+    let base = if base.is_empty() { "pack".to_owned() } else { base.chars().take(40).collect() };
+    if !taken.contains(&base) {
+        return base;
+    }
+    (2..).map(|n| format!("{base}_{n}")).find(|k| !taken.contains(k)).expect("some number is free")
+}
+
+/// Copies a whole pack into `room` (a server we may change) as a pack of
+/// its own, with its name and icon; its pictures re-used. The new pack's ID.
+pub async fn copy_pack_into(client: &Client, cache: &PackCache, room: &Room, pack: &Pack) -> Result<String> {
+    let (existing, can_edit) = room_own_packs(client, room, cache, true).await;
+    if !can_edit {
+        return Err(Error::Media("you can't change this server's emoji".into()));
+    }
+    let taken: HashSet<String> = existing.iter().map(|p| p.state_key.clone()).collect();
+    let state_key = new_state_key(&pack.name, &taken);
+    let mut meta = serde_json::json!({ "display_name": pack.name });
+    if let Some(icon) = &pack.avatar_url {
+        meta["avatar_url"] = icon.as_str().into();
+    }
+    let mut content = serde_json::json!({ "pack": meta, "images": {} });
+    merge_images(&mut content, &pack.images);
+    let target = PackTarget::Room {
+        room_id: room.room_id().to_owned(),
+        event_type: LEGACY_ROOM_PACK.to_owned(),
+        state_key: state_key.clone(),
+    };
+    store(client, &target, content, cache).await?;
+    Ok(pack_id(room.room_id(), LEGACY_ROOM_PACK, &state_key))
+}
+
+/// A pack found while browsing, with where it's from.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct FoundPack {
+    pub pack: Pack,
+    /// The room or server it's in; empty for our own.
+    pub room_name: String,
+    /// In a server (a space) rather than a channel or DM.
+    pub in_server: bool,
+    /// We may change it.
+    pub can_edit: bool,
+    /// We use it in every room (`m.image_pack.rooms`).
+    pub everywhere: bool,
+    /// We're in its room: it can be used everywhere without copying it.
+    pub joined: bool,
+}
+
+async fn room_label(room: &Room) -> String {
+    match room.display_name().await {
+        Ok(name) => name.to_string(),
+        Err(_) => room.room_id().to_string(),
+    }
+}
+
+/// Every pack in the rooms and servers we're in, ours first, then servers',
+/// then the rest, each by name. MSC2545 packs sync may not have brought are
+/// asked for in servers (`fetch_missing`), where packs usually are.
+pub async fn browse(client: &Client, cache: &PackCache, fetch_missing: bool) -> Vec<FoundPack> {
+    let everywhere = enabled_everywhere(client).await;
+    let mut found = vec![FoundPack {
+        pack: personal_pack(client).await,
+        room_name: String::new(),
+        in_server: false,
+        can_edit: true,
+        everywhere: true,
+        joined: true,
+    }];
+    let rooms = client.joined_rooms();
+    let everywhere = &everywhere;
+    let lookups = rooms.iter().map(|room| async move {
+        let in_server = room.is_space();
+        let (packs, can_edit) = room_own_packs(client, room, cache, fetch_missing && in_server).await;
+        if packs.is_empty() {
+            return Vec::new();
+        }
+        let name = room_label(room).await;
+        packs
+            .into_iter()
+            .map(|pack| FoundPack {
+                everywhere: everywhere.contains(&pack.id),
+                pack,
+                room_name: name.clone(),
+                in_server,
+                can_edit,
+                joined: true,
+            })
+            .collect()
+    });
+    let mut rest: Vec<FoundPack> = futures_util::future::join_all(lookups).await.into_iter().flatten().collect();
+    rest.sort_by(|a, b| {
+        (!a.in_server, a.room_name.to_lowercase(), a.pack.name.to_lowercase())
+            .cmp(&(!b.in_server, b.room_name.to_lowercase(), b.pack.name.to_lowercase()))
+    });
+    found.extend(rest);
+    found
+}
+
+/// The packs of a room from its link (`#alias:server`, a room ID, a
+/// `matrix.to` or `matrix:` link), whether we're in it or not: a room
+/// anyone can read shows its packs to everyone.
+pub async fn packs_at(client: &Client, cache: &PackCache, link: &str) -> Result<Vec<FoundPack>> {
+    use matrix_sdk::ruma::api::client::state::get_state_events;
+    let (id, _via) = crate::servers::parse_address(link).map_err(|_| Error::Invalid("that isn't a room's link".into()))?;
+    let room_id = match OwnedRoomId::try_from(id.as_str()) {
+        Ok(room_id) => room_id,
+        Err(_) => {
+            let alias = matrix_sdk::ruma::OwnedRoomAliasId::try_from(id.as_str())?;
+            client
+                .resolve_room_alias(&alias)
+                .await
+                .map_err(|_| Error::Invalid(format!("there's no room at {alias}")))?
+                .room_id
+        }
+    };
+    if let Some(room) = client.get_room(&room_id).filter(|r| r.state() == matrix_sdk::RoomState::Joined) {
+        let everywhere = enabled_everywhere(client).await;
+        let (packs, can_edit) = room_own_packs(client, &room, cache, true).await;
+        let name = room_label(&room).await;
+        return Ok(packs
+            .into_iter()
+            .map(|pack| FoundPack {
+                everywhere: everywhere.contains(&pack.id),
+                pack,
+                room_name: name.clone(),
+                in_server: room.is_space(),
+                can_edit,
+                joined: true,
+            })
+            .collect());
+    }
+    let state = client
+        .send(get_state_events::v3::Request::new(room_id.clone()))
+        .await
+        .map_err(|_| Error::Invalid("that room keeps its packs to the people in it: join it to see them".into()))?;
+    let events: Vec<Value> = state.room_state.iter().filter_map(|raw| serde_json::from_str(raw.json().get()).ok()).collect();
+    let text = |ty: &str, key: &str| {
+        events
+            .iter()
+            .find(|e| e.get("type").and_then(Value::as_str) == Some(ty))
+            .and_then(|e| e.get("content")?.get(key)?.as_str().map(str::to_owned))
+    };
+    let name = text("m.room.name", "name").or_else(|| text("m.room.canonical_alias", "alias")).unwrap_or_else(|| room_id.to_string());
+    let icon = text("m.room.avatar", "url");
+    let in_server = text("m.room.create", "type").as_deref() == Some("m.space");
+    let mut packs: Vec<FoundPack> = events
+        .iter()
+        .filter_map(|e| {
+            let ty = e.get("type")?.as_str()?;
+            if ty != ROOM_PACK && ty != LEGACY_ROOM_PACK {
+                return None;
+            }
+            let key = e.get("state_key")?.as_str()?.to_owned();
+            let mut pack = parse(e.get("content")?, pack_id(&room_id, ty, &key), Some(room_id.to_string()), key, &name)?;
+            pack.avatar_url = pack.avatar_url.or_else(|| icon.clone());
+            Some(FoundPack { pack, room_name: name.clone(), in_server, can_edit: false, everywhere: false, joined: false })
+        })
+        .collect();
+    packs.sort_by(|a, b| a.pack.state_key.cmp(&b.pack.state_key));
+    if packs.is_empty() {
+        return Err(Error::Invalid(format!("{name} has no emoji or stickers")));
+    }
+    Ok(packs)
+}
+
 /// Shortcode → URL for the custom emoji a message uses.
 pub type Emotes = BTreeMap<String, String>;
 
@@ -654,6 +897,49 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    fn image(code: &str, url: &str, emoticon: bool, sticker: bool) -> PackImage {
+        PackImage {
+            shortcode: code.into(),
+            url: url.into(),
+            body: Some(format!("{code}!")),
+            width: Some(32),
+            height: Some(32),
+            emoticon,
+            sticker,
+        }
+    }
+
+    #[test]
+    fn copying_reuses_pictures_skips_dupes_and_renames() {
+        let mut content = json!({
+            "pack": { "usage": ["emoticon"] },
+            "images": { "wave": { "url": "mxc://x/mine" }, "cat": { "url": "mxc://x/cat" } },
+        });
+        let added = merge_images(
+            &mut content,
+            &[
+                image("wave", "mxc://y/theirs", true, false),
+                image("cat", "mxc://x/cat", true, false),
+                image("hi", "mxc://y/hi", false, true),
+                image("nope", "https://y/no", true, false),
+            ],
+        );
+        assert_eq!(added, 2);
+        let images = &content["images"];
+        assert_eq!(images["wave"]["url"], "mxc://x/mine");
+        assert_eq!(images["wave_2"], json!({ "url": "mxc://y/theirs", "body": "wave!", "info": { "w": 32, "h": 32 } }));
+        assert_eq!(images["hi"]["usage"], json!(["sticker"]), "said when it differs from the pack's");
+        assert_eq!(images.as_object().unwrap().len(), 4);
+    }
+
+    #[test]
+    fn new_pack_state_keys() {
+        let taken: HashSet<String> = ["", "the_den"].iter().map(|s| s.to_string()).collect();
+        assert_eq!(new_state_key("Blob Cats!", &taken), "blob_cats");
+        assert_eq!(new_state_key("The Den", &taken), "the_den_2");
+        assert_eq!(new_state_key("!!!", &taken), "pack");
+    }
 
     #[test]
     fn both_formats_parse_with_usage() {

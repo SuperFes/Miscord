@@ -85,7 +85,12 @@ class MessageActions {
     this.messageLink,
     this.eventCard,
     this.verificationCard,
+    this.onEmote,
   });
+
+  /// Opens a custom emoji's or sticker's card, to see its pack and take
+  /// it for your own; null leaves them plain pictures.
+  final void Function(BuildContext context, PackImage image)? onEmote;
 
   /// A request to verify's card, for its message: who it's to.
   final Widget Function(EventEntry event, String to)? verificationCard;
@@ -1216,7 +1221,13 @@ class _Content extends StatelessWidget {
         selectable: !touchPlatform(context),
       ),
       // Only custom emoji: big, like jumbo emoji.
-      'emote': EmoteBuilder(size: doc.onlyEmotes ? 48 : 22),
+      'emote': EmoteBuilder(
+        size: doc.onlyEmotes ? 48 : 22,
+        onTap: switch (actions.onEmote) {
+          null => null,
+          final open => (url, alt) => open(context, emoteImage(actions.packs, url: url, alt: alt)),
+        },
+      ),
       'mention': MentionBuilder(
         colors: c,
         userName: (id) => actions.memberOf?.call(id)?.name,
@@ -1353,6 +1364,7 @@ class _Content extends StatelessWidget {
         );
       case EntryContent_Sticker(:final body, :final sourceJson, :final width, :final height):
         if (sourceJson == null) return Text('[sticker] $body', style: faint);
+        final url = plainMxc(sourceJson);
         return _ImageAttachment(
           sourceJson: sourceJson,
           filename: body,
@@ -1362,6 +1374,14 @@ class _Content extends StatelessWidget {
           fallback: const Size(160, 160),
           whole: true,
           sticker: true,
+          // Only a picture that isn't encrypted can go in a pack.
+          onTap: switch ((actions.onEmote, url)) {
+            (final open?, final url?) => () => open(
+              context,
+              stickerImage(actions.packs, url: url, body: body, width: width, height: height),
+            ),
+            _ => null,
+          },
         );
       case EntryContent_Gif(field0: final gif):
         return ValueListenableBuilder(
@@ -1818,9 +1838,13 @@ class _ImageAttachment extends StatefulWidget {
     this.sticker = false,
     this.sent = true,
     this.thumbnailJson,
+    this.onTap,
   });
 
   final String sourceJson;
+
+  /// A sticker's tap; others open the viewer.
+  final VoidCallback? onTap;
 
   /// The sender's own thumbnail, which encrypted pictures need: the
   /// homeserver can't make one of what it can't read.
@@ -1901,7 +1925,17 @@ class _ImageAttachmentState extends State<_ImageAttachment> {
     if (widget.sticker) {
       return Padding(
         padding: const EdgeInsets.only(top: 4),
-        child: Tooltip(message: widget.filename, waitDuration: const Duration(milliseconds: 800), child: image),
+        child: Tooltip(
+          message: widget.filename,
+          waitDuration: const Duration(milliseconds: 800),
+          child: switch (widget.onTap) {
+            null => image,
+            final tap => MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(onTap: tap, child: image),
+            ),
+          },
+        ),
       );
     }
     return Padding(

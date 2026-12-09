@@ -8,7 +8,7 @@ use miscord_core::threads::ThreadList as CoreThreadList;
 use miscord_core::timeline::{RoomTimeline as CoreTimeline, Upload};
 
 use crate::api::client::{on_runtime, MiscordClient, RUNTIME};
-use crate::api::timeline_types::{Draft, PollTally, ExternalGif, ImagePack, ItemId, NewPackImage, PackImage, PackImageFailure, RoomPacks, ThreadItem, TimelineDiff, TimelineKind, UploadOptions};
+use crate::api::timeline_types::{Draft, PollTally, ExternalGif, FoundPack, ImagePack, ItemId, NewPackImage, PackImage, PackImageFailure, PackServer, RoomPacks, ThreadItem, TimelineDiff, TimelineKind, UploadOptions};
 use crate::frb_generated::StreamSink;
 
 #[frb(opaque)]
@@ -213,6 +213,48 @@ impl MiscordClient {
         let images = images.into_iter().map(|i| (i.shortcode, i.data, i.filename)).collect();
         let failed = on_runtime(async move { session.add_pack_images(&pack_id, images, emoticon, sticker).await }).await?;
         Ok(failed.into_iter().map(|(shortcode, error)| PackImageFailure { shortcode, error }).collect())
+    }
+
+    /// Every pack in the rooms and servers we're in, ours first, then
+    /// servers', then the rest.
+    pub async fn browse_packs(&self) -> Vec<FoundPack> {
+        let session = self.session();
+        on_runtime(async move { session.browse_packs().await }).await.into_iter().map(Into::into).collect()
+    }
+
+    /// The packs of the room at a link (an address, room ID, `matrix.to` or
+    /// `matrix:` link), whether we're in it or not.
+    pub async fn packs_at(&self, link: String) -> anyhow::Result<Vec<FoundPack>> {
+        let session = self.session();
+        Ok(on_runtime(async move { session.packs_at(&link).await }).await?.into_iter().map(Into::into).collect())
+    }
+
+    /// The servers whose emoji we may change, by name.
+    pub async fn pack_servers(&self) -> Vec<PackServer> {
+        let session = self.session();
+        on_runtime(async move { session.pack_servers().await })
+            .await
+            .into_iter()
+            .map(|(room_id, name, avatar_url)| PackServer { room_id, name, avatar_url })
+            .collect()
+    }
+
+    /// Adds pictures from another pack or a message to one of ours, re-using
+    /// them rather than uploading them again: how many went in (those it
+    /// has already are skipped).
+    pub async fn copy_pack_images(&self, pack_id: String, images: Vec<PackImage>) -> anyhow::Result<u32> {
+        let session = self.session();
+        let images: Vec<miscord_core::emotes::PackImage> = images.into_iter().map(Into::into).collect();
+        let added = on_runtime(async move { session.copy_pack_images(&pack_id, &images).await }).await?;
+        Ok(u32::try_from(added).unwrap_or(u32::MAX))
+    }
+
+    /// Copies a whole pack into a server we may change, as a pack of its
+    /// own: the new pack's ID.
+    pub async fn copy_pack_into(&self, room_id: String, pack: ImagePack) -> anyhow::Result<String> {
+        let session = self.session();
+        let pack: miscord_core::emotes::Pack = pack.into();
+        Ok(on_runtime(async move { session.copy_pack_into(&room_id, &pack).await }).await?)
     }
 
     /// Gives a pack's image a new shortcode.

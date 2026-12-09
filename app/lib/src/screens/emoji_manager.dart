@@ -8,6 +8,7 @@ import '../rust/api/client.dart';
 import '../rust/api/timeline_types.dart';
 import '../theme.dart';
 import '../errors.dart';
+import 'pack_browser.dart';
 
 /// Where the manager's packs come from: a server's own, or the user's.
 sealed class EmojiSource {
@@ -41,10 +42,20 @@ final _shortcode = RegExp(r'^[\p{L}\p{N}_+\-]{1,64}$', unicode: true);
 
 /// A server's emoji and stickers, or your own: browse, upload and remove.
 class EmojiManager extends StatefulWidget {
-  const EmojiManager({super.key, required this.client, required this.source, this.pickImage, this.pickImages});
+  const EmojiManager({
+    super.key,
+    required this.client,
+    required this.source,
+    this.pickImage,
+    this.pickImages,
+    this.packCalls,
+  });
 
   final MiscordClient client;
   final EmojiSource source;
+
+  /// Overrides the pack browser's calls, for tests.
+  final PackCalls? packCalls;
 
   /// Overrides the file picker, for tests: one picture, or several.
   final Future<(Uint8List, String)?> Function()? pickImage;
@@ -97,6 +108,13 @@ class _EmojiManagerState extends State<EmojiManager> {
     } catch (e) {
       if (mounted) setState(() => _error = e);
     }
+  }
+
+  /// The pack browser; what's copied from there shows here after.
+  Future<void> _browse() async {
+    await Navigator.of(context)
+        .push(mediaRoute<void>(context, (_) => PackBrowser(calls: widget.packCalls ?? PackCalls.of(widget.client))));
+    if (mounted) _load();
   }
 
   void _toast(String message) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
@@ -350,7 +368,19 @@ class _EmojiManagerState extends State<EmojiManager> {
     }
     return Scaffold(
       backgroundColor: c.chat,
-      appBar: AppBar(backgroundColor: c.sidebar, foregroundColor: c.text, title: Text(title)),
+      appBar: AppBar(
+        backgroundColor: c.sidebar,
+        foregroundColor: c.text,
+        title: Text(title),
+        actions: [
+          TextButton.icon(
+            onPressed: _browse,
+            icon: const Icon(Icons.collections_outlined, size: 18),
+            label: const Text('Find packs'),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
       floatingActionButton: _canEdit && packs != null
           ? FloatingActionButton.extended(
               onPressed: _upload,

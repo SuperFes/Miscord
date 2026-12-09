@@ -578,6 +578,52 @@ impl From<miscord_core::emotes::Pack> for ImagePack {
     }
 }
 
+impl From<ImagePack> for miscord_core::emotes::Pack {
+    fn from(p: ImagePack) -> Self {
+        Self {
+            id: p.id,
+            name: p.name,
+            avatar_url: p.avatar_url,
+            room_id: p.room_id,
+            state_key: p.state_key,
+            images: p.images.into_iter().map(Into::into).collect(),
+        }
+    }
+}
+
+/// A server whose emoji we may change: where pictures and packs can go.
+#[derive(Debug, Clone)]
+pub struct PackServer {
+    pub room_id: String,
+    pub name: String,
+    pub avatar_url: Option<String>,
+}
+
+/// A pack found while browsing; see `miscord_core::emotes::FoundPack`.
+#[derive(Debug, Clone)]
+pub struct FoundPack {
+    pub pack: ImagePack,
+    /// The room or server it's in; empty for our own.
+    pub room_name: String,
+    pub in_server: bool,
+    pub can_edit: bool,
+    pub everywhere: bool,
+    pub joined: bool,
+}
+
+impl From<miscord_core::emotes::FoundPack> for FoundPack {
+    fn from(f: miscord_core::emotes::FoundPack) -> Self {
+        Self {
+            pack: f.pack.into(),
+            room_name: f.room_name,
+            in_server: f.in_server,
+            can_edit: f.can_edit,
+            everywhere: f.everywhere,
+            joined: f.joined,
+        }
+    }
+}
+
 /// A picture to add to a pack, under a shortcode.
 #[derive(Debug, Clone)]
 pub struct NewPackImage {

@@ -1915,6 +1915,7 @@ impl Session {
                 if let Err(e) = crate::profiles::refresh_worn_tag(&client).await {
                     warn!("couldn't refresh the server tag we wear: {e}");
                 }
+                crate::discord_bridge::catch_up_relays(&client).await;
             });
         }
         if self.search_sweep.swap(true, Ordering::SeqCst) {
@@ -3649,7 +3650,21 @@ impl Session {
     pub async fn bring_over_discord(&self, guild_id: &str) -> Result<String> {
         let space = crate::discord_bridge::bring_over(&self.client, guild_id).await?;
         let server = self.client.user_id().ok_or(Error::NotLoggedIn)?.server_name().to_string();
-        self.join_server(&space, &[server]).await
+        let space = self.join_server(&space, &[server]).await?;
+        // The server's ours either way; channels left without a relay are
+        // set up when it's opened from here again.
+        match crate::discord_bridge::set_up_relays(&self.client, &space).await {
+            Ok(0) => {}
+            Ok(left) => tracing::warn!(left, "Discord channels still without a relay"),
+            Err(e) => tracing::warn!("setting up the Discord relays: {e}"),
+        }
+        Ok(space)
+    }
+
+    /// Gives the channels of a Discord server we brought over the relay
+    /// webhooks they're still without: how many are left without one.
+    pub async fn set_up_discord_relays(&self, space: &str) -> Result<u32> {
+        Ok(crate::discord_bridge::set_up_relays(&self.client, space).await?.try_into().unwrap_or(u32::MAX))
     }
 
     /// Our stream key for going live in `room_id`'s call; see [`crate::live`].
@@ -4122,6 +4137,50 @@ impl Session {
         sticker: bool,
     ) -> Result<Vec<(String, String)>> {
         crate::emotes::add_images(&self.client, &self.packs, pack_id, images, (emoticon, sticker)).await
+    }
+
+    /// Every pack in the rooms and servers we're in, ours first.
+    pub async fn browse_packs(&self) -> Vec<crate::emotes::FoundPack> {
+        let sliding = self.uses_sliding_sync() == Some(true);
+        crate::emotes::browse(&self.client, &self.packs, sliding).await
+    }
+
+    /// The packs of the room at a link, joined or not.
+    pub async fn packs_at(&self, link: &str) -> Result<Vec<crate::emotes::FoundPack>> {
+        crate::emotes::packs_at(&self.client, &self.packs, link).await
+    }
+
+    /// The servers whose emoji we may change, as (space, name, icon), by name:
+    /// where a picture or pack can be copied.
+    pub async fn pack_servers(&self) -> Vec<(String, String, Option<String>)> {
+        let servers: Vec<(String, String, Option<String>)> = self
+            .servers
+            .borrow()
+            .servers
+            .iter()
+            .map(|s| (s.space_id.clone(), s.name.clone().unwrap_or_default(), s.avatar_url.clone()))
+            .collect();
+        let mut ours = Vec::new();
+        for (id, name, icon) in servers {
+            if let Ok(room) = self.joined_room(&id)
+                && crate::emotes::can_edit_packs(&room).await
+            {
+                ours.push((id, name, icon));
+            }
+        }
+        ours.sort_by_key(|(_, name, _)| name.to_lowercase());
+        ours
+    }
+
+    /// Adds pictures to one of our packs, re-using them: how many went in.
+    pub async fn copy_pack_images(&self, pack_id: &str, images: &[crate::emotes::PackImage]) -> Result<usize> {
+        crate::emotes::copy_images(&self.client, &self.packs, pack_id, images).await
+    }
+
+    /// Copies a whole pack into a server we may change: the new pack's ID.
+    pub async fn copy_pack_into(&self, room_id: &str, pack: &crate::emotes::Pack) -> Result<String> {
+        let room = self.joined_room(room_id)?;
+        crate::emotes::copy_pack_into(&self.client, &self.packs, &room, pack).await
     }
 
     pub async fn rename_pack_image(&self, pack_id: &str, old: &str, new: &str) -> Result<()> {

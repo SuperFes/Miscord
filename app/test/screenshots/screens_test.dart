@@ -38,6 +38,7 @@ import 'package:miscord/src/rust/api/timeline.dart' show RoomTimeline;
 import 'package:miscord/src/rust/api/timeline_types.dart';
 import 'package:miscord/src/screens/discover_screen.dart';
 import 'package:miscord/src/screens/emoji_manager.dart';
+import 'package:miscord/src/screens/pack_browser.dart';
 import 'package:miscord/src/timeline/code_cards.dart';
 import 'package:miscord/src/timeline/post_cards.dart';
 import 'package:miscord/src/screens/home_screen.dart';
@@ -717,6 +718,38 @@ Future<void> _renderEmojiManager(WidgetTester tester) async {
     await tester.pump(const Duration(milliseconds: 100));
   }
   expect(client.added, [('!haven|m.room.image_pack|', 'party_parrot', true, false)]);
+}
+
+Future<void> _renderPackBrowser(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(900, 820);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final client = FakeClient();
+  await tester.pumpWidget(
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: _theme(),
+      home: MediaScope(
+        cache: MediaCache(FixtureMedia()),
+        child: PackBrowser(calls: PackCalls.of(client)),
+      ),
+    ),
+  );
+  await _settleImages(tester);
+  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/pack_browser.png'));
+
+  // A pack up close.
+  await tester.tap(find.text('Haven stickers'));
+  await _settleImages(tester);
+  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/pack_page.png'));
+
+  // One of its pictures, to take for your own.
+  await tester.tap(find.byTooltip(':gem:'));
+  await _settleImages(tester);
+  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/emote_card.png'));
+  await tester.tap(find.text('Add to my emoji'));
+  await _settleImages(tester);
+  expect(client.packCalls, ['copy user gem']);
 }
 
 Future<void> _renderProfileEditor(WidgetTester tester) async {
@@ -1635,6 +1668,8 @@ void main() {
   });
 
   testWidgets('server emoji manager and uploading', _renderEmojiManager);
+
+  testWidgets('emoji packs: browsing, a pack, an emoji card', _renderPackBrowser);
 
   testWidgets('sticker picker', (tester) async {
     await _render(

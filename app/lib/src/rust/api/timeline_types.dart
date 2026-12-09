@@ -12,7 +12,7 @@ import 'types.dart';
 part 'timeline_types.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `all`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 /// What the composer sends: Markdown as it was typed, the mentions picked
 /// in it (what was typed for each → its `matrix.to` link), and the custom
@@ -295,6 +295,48 @@ class Forwarded {
           timestampMs == other.timestampMs;
 }
 
+/// A pack found while browsing; see `miscord_core::emotes::FoundPack`.
+class FoundPack {
+  final ImagePack pack;
+
+  /// The room or server it's in; empty for our own.
+  final String roomName;
+  final bool inServer;
+  final bool canEdit;
+  final bool everywhere;
+  final bool joined;
+
+  const FoundPack({
+    required this.pack,
+    required this.roomName,
+    required this.inServer,
+    required this.canEdit,
+    required this.everywhere,
+    required this.joined,
+  });
+
+  @override
+  int get hashCode =>
+      pack.hashCode ^
+      roomName.hashCode ^
+      inServer.hashCode ^
+      canEdit.hashCode ^
+      everywhere.hashCode ^
+      joined.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FoundPack &&
+          runtimeType == other.runtimeType &&
+          pack == other.pack &&
+          roomName == other.roomName &&
+          inServer == other.inServer &&
+          canEdit == other.canEdit &&
+          everywhere == other.everywhere &&
+          joined == other.joined;
+}
+
 /// An image pack usable in a room; see `miscord_core::emotes`.
 class ImagePack {
   final String id;
@@ -431,6 +473,27 @@ class PackImageFailure {
           runtimeType == other.runtimeType &&
           shortcode == other.shortcode &&
           error == other.error;
+}
+
+/// A server whose emoji we may change: where pictures and packs can go.
+class PackServer {
+  final String roomId;
+  final String name;
+  final String? avatarUrl;
+
+  const PackServer({required this.roomId, required this.name, this.avatarUrl});
+
+  @override
+  int get hashCode => roomId.hashCode ^ name.hashCode ^ avatarUrl.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PackServer &&
+          runtimeType == other.runtimeType &&
+          roomId == other.roomId &&
+          name == other.name &&
+          avatarUrl == other.avatarUrl;
 }
 
 /// A poll ([MSC3381]): its answers with their votes so far.

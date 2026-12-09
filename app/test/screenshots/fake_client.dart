@@ -1764,6 +1764,67 @@ class FakeClient implements MiscordClient {
   Future<RoomPacks> roomPacks({required String roomId}) async =>
       RoomPacks(packs: samplePacks, canEdit: true, newPackId: '$roomId|im.ponies.room_emotes|');
 
+  @override
+  Future<List<FoundPack>> browsePacks() async => [
+    const FoundPack(
+      pack: ImagePack(
+        id: 'user',
+        name: 'Personal',
+        stateKey: '',
+        images: [
+          PackImage(shortcode: 'me', url: 'mxc://example.org/avatar4', emoticon: true, sticker: false),
+          PackImage(shortcode: 'thumbs', url: 'mxc://example.org/animated', emoticon: true, sticker: false),
+        ],
+      ),
+      roomName: '',
+      inServer: false,
+      canEdit: true,
+      everywhere: true,
+      joined: true,
+    ),
+    for (final p in samplePacks)
+      FoundPack(
+        pack: p,
+        roomName: 'Nerd Haven',
+        inServer: true,
+        canEdit: false,
+        everywhere: everywhere.contains(p.id),
+        joined: true,
+      ),
+    FoundPack(
+      pack: ImagePack(
+        id: '!dm2|im.ponies.room_emotes|',
+        name: 'Blob friends',
+        avatarUrl: 'mxc://example.org/avatar2',
+        roomId: '!dm2',
+        stateKey: '',
+        images: [for (final p in samplePacks) ...p.images.where((i) => i.emoticon).skip(1)],
+      ),
+      roomName: 'Game night',
+      inServer: false,
+      canEdit: false,
+      everywhere: false,
+      joined: true,
+    ),
+  ];
+
+  @override
+  Future<List<PackServer>> packServers() async => const [
+    PackServer(roomId: '!haven', name: 'Nerd Haven', avatarUrl: 'mxc://example.org/server0'),
+  ];
+
+  @override
+  Future<int> copyPackImages({required String packId, required List<PackImage> images}) async {
+    packCalls.add('copy $packId ${images.map((i) => i.shortcode).join(' ')}');
+    return images.length;
+  }
+
+  @override
+  Future<String> copyPackInto({required String roomId, required ImagePack pack}) async {
+    packCalls.add('copy pack $roomId ${pack.name}');
+    return '$roomId|im.ponies.room_emotes|copy';
+  }
+
   /// Pictures added through the emoji manager: pack, shortcode, emoji, sticker.
   final added = <(String, String, bool, bool)>[];
 
