@@ -55,6 +55,43 @@ class Invite(unittest.TestCase):
         self.assertFalse(permissions & (1 << 3), "never administrator")
 
 
+class Status(unittest.TestCase):
+    """What the app's "Pick the server" step is told, from a stand-in bridge."""
+
+    def status(self, ping: dict, saved: bool = True) -> dict:
+        import asyncio
+        db = discordsetup.open_db(":memory:")
+        if saved:
+            db.execute("INSERT INTO bots VALUES (?, ?, ?, ?, ?)", (OWNER, "42", "4242", "Relay", ""))
+
+        async def bridge(http, method, path, user, body=None):
+            return (200, {"discord": ping}) if path == "ping" else (200, {"guilds": []})
+
+        real, discordsetup.bridge = discordsetup.bridge, bridge
+        try:
+            return asyncio.run(discordsetup.status({"http": None, "db": db}, OWNER))
+        finally:
+            discordsetup.bridge = real
+
+    def test_the_link_is_there_while_the_bridge_is_still_connecting(self):
+        result = self.status({"logged_in": False, "connected": False})
+        self.assertIn("client_id=4242", result["invite_url"])
+        self.assertEqual(result["bot"]["name"], "Relay")
+
+    def test_signed_in_without_saying_who(self):
+        result = self.status({"logged_in": True, "connected": False})
+        self.assertIn("client_id=4242", result["invite_url"])
+
+    def test_another_bot_signed_in_elsewhere(self):
+        result = self.status({"logged_in": True, "connected": True, "id": "99"})
+        self.assertEqual(result["bot"]["id"], "99")
+        self.assertIn("client_id=99", result["invite_url"])
+
+    def test_nothing_signed_in(self):
+        result = self.status({"logged_in": False}, saved=False)
+        self.assertIsNone(result["invite_url"])
+
+
 class MiscordServer(unittest.TestCase):
     def test_owner_raised_to_100(self):
         levels = {"users": {"@discordbot:example.org": 100}, "users_default": 0}

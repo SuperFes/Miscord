@@ -298,13 +298,16 @@ async def status(app: web.Application, user: str) -> dict:
     discord = ping.get("discord") or {}
     signed_in = bool(discord.get("logged_in"))
     result = {"signed_in": signed_in, "connected": bool(discord.get("connected")), "bot": None, "invite_url": None, "guilds": []}
-    if not signed_in:
-        return result
     row = bot_of(db, user)
-    if row and row[0] == discord.get("id"):
+    # The bot signed in through here, even while the bridge is still
+    # connecting (it doesn't say who it is until it has): its link to add
+    # it to a server is what the owner needs next.
+    if row and discord.get("id") in (None, "", row[0]):
         result["bot"] = {"id": row[0], "name": row[2], "avatar_url": row[3]}
         result["invite_url"] = invite_url(row[1])
-    elif discord.get("id"):
+    if not signed_in:
+        return result
+    if not result["bot"] and discord.get("id"):
         result["bot"] = {"id": discord["id"], "name": "", "avatar_url": ""}
         result["invite_url"] = invite_url(discord["id"])
     code, listed = await bridge(http, "GET", "guilds", user)

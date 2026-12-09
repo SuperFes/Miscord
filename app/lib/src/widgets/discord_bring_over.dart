@@ -85,6 +85,10 @@ class _DiscordBringOverDialogState extends State<DiscordBringOverDialog> {
   String? _error;
   Timer? _poll;
 
+  /// The link that adds the bot to a server, from the check before signing
+  /// in: the bridge may not say it yet while it's still connecting.
+  String? _checkedInvite;
+
   @override
   void initState() {
     super.initState();
@@ -149,6 +153,7 @@ class _DiscordBringOverDialogState extends State<DiscordBringOverDialog> {
         }
         return;
       }
+      _checkedInvite = check.inviteUrl.isEmpty ? null : check.inviteUrl;
       final status = await widget.bridge.signIn(token);
       if (!mounted) return;
       _token.clear();
@@ -179,6 +184,7 @@ class _DiscordBringOverDialogState extends State<DiscordBringOverDialog> {
       setState(() {
         _status = status;
         _picked = null;
+        _checkedInvite = null;
         _step = _Step.bot;
         _working = false;
       });
@@ -365,7 +371,7 @@ class _DiscordBringOverDialogState extends State<DiscordBringOverDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (status?.inviteUrl case final invite?)
+        if (status?.inviteUrl ?? _checkedInvite case final invite?)
           Align(
             alignment: Alignment.centerLeft,
             child: OutlinedButton.icon(
@@ -386,7 +392,10 @@ class _DiscordBringOverDialogState extends State<DiscordBringOverDialog> {
         const FieldLabel('Servers the bot is in'),
         if (guilds.isEmpty)
           Text(
-            'Waiting for the bot to join one: open the link above, pick your server in Discord and authorize it.',
+            (status?.inviteUrl ?? _checkedInvite) != null
+                ? 'Waiting for the bot to join one: open the link above, pick your server in Discord and authorize it.'
+                : 'Waiting for the bot to join one. Add it to your Discord server from its page in the Developer '
+                      'Portal (OAuth2, then URL Generator, with the bot scope), and it shows here.',
             style: TextStyle(color: c.textMuted, fontSize: 13),
           ),
         RadioGroup<String>(

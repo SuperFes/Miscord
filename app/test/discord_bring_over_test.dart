@@ -137,6 +137,33 @@ void main() {
     expect(space, '!den:example.org');
   });
 
+  testWidgets('the link to add the bot is there while the bridge is still connecting', (tester) async {
+    final opened = <Uri>[];
+    // Signed in, but the bridge doesn't know the bot yet: no link from it.
+    const connecting = DiscordBridgeStatus(signedIn: false, connected: false, guilds: []);
+    await _open(
+      tester,
+      DiscordBridgeCalls(
+        status: () async => connecting,
+        check: (token) async => const DiscordTokenCheck(
+          bot: _bot,
+          missing: [],
+          inviteUrl: 'https://discord.com/oauth2/authorize?client_id=4242',
+        ),
+        signIn: (token) async => connecting,
+        signOut: () async => _signedOut,
+        bringOver: (_) async => '!x:example.org',
+      ),
+      opened: opened,
+    );
+    await tester.enterText(find.byKey(const Key('discord-token')), 'abc.def');
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pick the server'), findsOneWidget);
+    await tester.tap(find.text('Add the bot to a Discord server'));
+    expect(opened.single.queryParameters['client_id'], '4242');
+  });
+
   testWidgets('a server brought over already is opened, not brought again', (tester) async {
     final relaysFor = <String>[];
     final result = _open(
