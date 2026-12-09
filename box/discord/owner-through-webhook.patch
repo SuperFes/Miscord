@@ -1,0 +1,14 @@
+--- a/portal.go
++++ b/portal.go
+@@ -1536,6 +1536,11 @@
+ 
+ 	channelID := portal.Key.ChannelID
+ 	sess := sender.Session
++	// Miscord: whoever signed the bridge in with a bot speaks through the
++	// relay webhook too, under their own name and picture, not as the bot.
++	if sess != nil && !sess.IsUser && portal.RelayWebhookID != "" && !portal.IsPrivateChat() {
++		sess = nil
++	}
+ 	if sess == nil && portal.RelayWebhookID == "" {
+ 		go portal.sendMessageMetrics(evt, errUserNotLoggedIn, "Ignoring")
+ 		return

@@ -299,10 +299,11 @@ pub async fn set_up_relays(client: &Client, space: &str) -> Result<usize> {
         }
     }
     .await;
+    // Left, not forgotten: the SDK's forget drops the room's event cache
+    // but keeps its state, so the leave arriving in the next sync can't
+    // make the cache again and every sync after fails ("CacheStateAlreadyExists")
+    // until Miscord restarts.
     let _ = room.leave().await;
-    if let Some(room) = client.get_room(&room_id) {
-        let _ = room.forget().await;
-    }
     done
 }
 

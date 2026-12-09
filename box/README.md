@@ -141,10 +141,16 @@ Every ten minutes the guide goes over the servers brought over again, so
 channels made on Discord later are suggested (or closed), in Discord's
 order, and the owner's.
 
-Messages sent here reach Discord too. Whoever brought the server over speaks
-as the bot; everyone else through a webhook in each channel, called
-"Miscord", under their own name and picture (the picture served from
-`matrix.<domain>/mautrix-discord/avatar/`). Miscord makes the webhooks as
+Messages sent here reach Discord too, each through a webhook in each
+channel, called "Miscord", under the sender's own name and picture, whoever
+brought the server over included. Upstream mautrix-discord sends that
+person's messages as the bot, so the box builds the bridge from its release
+with one change (`discord/owner-through-webhook.patch`, on top of
+`DISCORD_IMAGE`); a newer `DISCORD_IMAGE` needs `DISCORD_VERSION` in
+`discord/Dockerfile` to match. Reactions still come from the bot, and a
+thread can't be started on Discord from here, as webhooks can't do either.
+The pictures are served from `matrix.<domain>/mautrix-discord/avatar/`.
+Miscord makes the webhooks as
 the server comes over, by sending the bridge's `set-relay` command for its
 owner in a room with the bridge's bot ("Discord bridge setup") that it
 leaves again; the bot needs Manage Webhooks, which its invite link asks

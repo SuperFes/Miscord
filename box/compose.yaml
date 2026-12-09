@@ -174,7 +174,11 @@ services:
 
   # The Discord bridge: Discord servers brought over, kept talking both ways.
   discord:
-    image: ${DISCORD_IMAGE}
+    image: miscord-discord:local
+    build:
+      context: ./discord
+      args:
+        DISCORD_IMAGE: ${DISCORD_IMAGE}
     profiles: [discord]
     restart: unless-stopped
     # Starts as root to hand /data to UID:GID, then runs as them.
