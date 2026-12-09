@@ -21116,6 +21116,7 @@ impl SseDecode for crate::api::timeline_types::EntryContent {
                 let mut var_notice = <bool>::sse_decode(deserializer);
                 let mut var_edited = <bool>::sse_decode(deserializer);
                 let mut var_emojiOnly = <bool>::sse_decode(deserializer);
+                let mut var_effect = <Option<String>>::sse_decode(deserializer);
                 return crate::api::timeline_types::EntryContent::Text {
                     body: var_body,
                     html: var_html,
@@ -21123,6 +21124,7 @@ impl SseDecode for crate::api::timeline_types::EntryContent {
                     notice: var_notice,
                     edited: var_edited,
                     emoji_only: var_emojiOnly,
+                    effect: var_effect,
                 };
             }
             1 => {
@@ -27917,6 +27919,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::EntryContent 
                 notice,
                 edited,
                 emoji_only,
+                effect,
             } => [
                 0.into_dart(),
                 body.into_into_dart().into_dart(),
@@ -27925,6 +27928,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::timeline_types::EntryContent 
                 notice.into_into_dart().into_dart(),
                 edited.into_into_dart().into_dart(),
                 emoji_only.into_into_dart().into_dart(),
+                effect.into_into_dart().into_dart(),
             ]
             .into_dart(),
             crate::api::timeline_types::EntryContent::Media {
@@ -32043,6 +32047,7 @@ impl SseEncode for crate::api::timeline_types::EntryContent {
                 notice,
                 edited,
                 emoji_only,
+                effect,
             } => {
                 <i32>::sse_encode(0, serializer);
                 <String>::sse_encode(body, serializer);
@@ -32051,6 +32056,7 @@ impl SseEncode for crate::api::timeline_types::EntryContent {
                 <bool>::sse_encode(notice, serializer);
                 <bool>::sse_encode(edited, serializer);
                 <bool>::sse_encode(emoji_only, serializer);
+                <Option<String>>::sse_encode(effect, serializer);
             }
             crate::api::timeline_types::EntryContent::Media {
                 kind,

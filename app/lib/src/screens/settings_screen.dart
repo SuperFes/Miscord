@@ -1030,6 +1030,20 @@ class _AppearanceSectionState extends State<AppearanceSection> {
             style: TextStyle(color: c.textMuted),
           ),
         ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: s.effects,
+          onChanged: appearance.setEffects,
+          title: Text(
+            'Message effects',
+            style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+          ),
+          subtitle: Text(
+            'Confetti, snow and the rest play over the room as a message with them comes in, as sent with '
+            '/confetti or a 🎉. Never while motion is reduced.',
+            style: TextStyle(color: c.textMuted),
+          ),
+        ),
       ],
     );
   }

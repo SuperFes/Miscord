@@ -103,7 +103,7 @@ pub enum MediaKind {
 
 #[derive(Debug, Clone)]
 pub enum EntryContent {
-    Text { body: String, html: Option<String>, emote: bool, notice: bool, edited: bool, emoji_only: bool },
+    Text { body: String, html: Option<String>, emote: bool, notice: bool, edited: bool, emoji_only: bool, effect: Option<String> },
     Media {
         kind: MediaKind,
         filename: String,
@@ -348,8 +348,8 @@ impl From<core::EntryContent> for EntryContent {
     fn from(c: core::EntryContent) -> Self {
         use core::EntryContent as C;
         match c {
-            C::Text { body, html, emote, notice, edited, emoji_only } => {
-                Self::Text { body, html, emote, notice, edited, emoji_only }
+            C::Text { body, html, emote, notice, edited, emoji_only, effect } => {
+                Self::Text { body, html, emote, notice, edited, emoji_only, effect }
             }
             C::Media {
                 kind,

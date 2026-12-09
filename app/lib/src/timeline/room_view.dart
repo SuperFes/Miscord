@@ -28,6 +28,7 @@ import 'pins.dart';
 import 'search.dart';
 import 'thread_reads.dart';
 import 'threads.dart';
+import 'effects.dart';
 import 'timeline_controller.dart';
 import 'uploads.dart';
 import '../errors.dart';
@@ -999,35 +1000,38 @@ class _RoomViewState extends State<RoomView> {
                                     ),
                                   ),
                                   (null, _) => const Center(child: CircularProgressIndicator()),
-                                  (final TimelineController controller, _) => MessageList(
-                                    key: ValueKey((widget.roomId, widget.kind, controller.focused)),
-                                    controller: controller,
-                                    onPacksChanged: () => _loadPacks(widget.roomId),
-                                    roomName: widget.name,
-                                    onError: _toast,
-                                    resolveRoom: widget.resolveRoom,
-                                    memberOf: _memberOf,
-                                    onMatrixLink: widget.onMatrixLink,
-                                    memoryKey: '${widget.roomId}/${widget.kind.name}',
-                                    reveal: _reveal,
-                                    pins: widget._activity ? null : _pinActions,
-                                    deleteOthers: _canDeleteOthers,
-                                    voice: widget.voice,
-                                    oneToOne: widget._oneToOne,
-                                    symbol: _symbol,
-                                    onNotLoaded: _openAround,
-                                    onJumpToPresent: _backToLive,
-                                    onShowProfile: _showProfile,
-                                    threadReads: _threadReads,
-                                    onWave: widget.kind == TimelineKind.welcomeChannel && _posting.canPost
-                                        ? (userId, name) => _wave(controller, userId, name)
-                                        : null,
-                                    onOpenThread: widget._activity
-                                        ? null
-                                        : (e) => switch (e.id) {
-                                            ItemId_Event(:final field0) => _openThread(field0, threadTitle(e)),
-                                            ItemId_Transaction() => null,
-                                          },
+                                  (final TimelineController controller, _) => EffectOverlay(
+                                    effects: controller.effects,
+                                    child: MessageList(
+                                      key: ValueKey((widget.roomId, widget.kind, controller.focused)),
+                                      controller: controller,
+                                      onPacksChanged: () => _loadPacks(widget.roomId),
+                                      roomName: widget.name,
+                                      onError: _toast,
+                                      resolveRoom: widget.resolveRoom,
+                                      memberOf: _memberOf,
+                                      onMatrixLink: widget.onMatrixLink,
+                                      memoryKey: '${widget.roomId}/${widget.kind.name}',
+                                      reveal: _reveal,
+                                      pins: widget._activity ? null : _pinActions,
+                                      deleteOthers: _canDeleteOthers,
+                                      voice: widget.voice,
+                                      oneToOne: widget._oneToOne,
+                                      symbol: _symbol,
+                                      onNotLoaded: _openAround,
+                                      onJumpToPresent: _backToLive,
+                                      onShowProfile: _showProfile,
+                                      threadReads: _threadReads,
+                                      onWave: widget.kind == TimelineKind.welcomeChannel && _posting.canPost
+                                          ? (userId, name) => _wave(controller, userId, name)
+                                          : null,
+                                      onOpenThread: widget._activity
+                                          ? null
+                                          : (e) => switch (e.id) {
+                                              ItemId_Event(:final field0) => _openThread(field0, threadTitle(e)),
+                                              ItemId_Transaction() => null,
+                                            },
+                                    ),
                                   ),
                                 },
                               ),

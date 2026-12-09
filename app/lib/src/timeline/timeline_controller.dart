@@ -66,6 +66,39 @@ bool continuesGroup(TimelineEntry? previous, TimelineEntry current) {
   return gap >= 0 && gap < groupWindow.inMilliseconds;
 }
 
+/// A message sent longer ago than this doesn't play its effect: it's
+/// history, not arriving.
+const effectFresh = Duration(seconds: 60);
+
+/// The same effect from the same message (its local echo, then the server's)
+/// plays once in this long.
+const _effectRepeat = Duration(seconds: 30);
+
+/// The effect of the newest message that [diffs] bring in, if it's
+/// [effectFresh] at [now]: what the room plays over itself.
+({String effect, String key})? arrivingEffect(List<TimelineDiff> diffs, DateTime now) {
+  ({String effect, String key})? found;
+  void check(TimelineEntry value) {
+    if (value case TimelineEntry_Event(field0: final e)) {
+      if (e.content case EntryContent_Text(:final effect?, :final body)) {
+        final age = now.millisecondsSinceEpoch - e.timestampMs.toInt();
+        if (age < effectFresh.inMilliseconds) found = (effect: effect, key: '${e.sender}|$effect|$body');
+      }
+    }
+  }
+
+  for (final diff in diffs) {
+    switch (diff) {
+      case TimelineDiff_PushBack(:final value) || TimelineDiff_Insert(:final value):
+        check(value);
+      case TimelineDiff_Append(:final values):
+        values.forEach(check);
+      default:
+    }
+  }
+  return found;
+}
+
 /// We stop counting as typing after this long without a keystroke.
 const typingIdle = Duration(seconds: 5);
 
@@ -102,6 +135,7 @@ class TimelineController extends ChangeNotifier {
   TimelineController(this.timeline, {this.focused = false}) : reachedEnd = !focused {
     _sub = timeline.watch().listen((diffs) {
       applyDiffs(entries, diffs);
+      if (!focused) _effectFrom(diffs);
       notifyListeners();
     });
     _typingSub = timeline.watchTyping().listen(_typed);
@@ -123,6 +157,20 @@ class TimelineController extends ChangeNotifier {
   }
 
   bool _disposed = false;
+
+  /// The effects of messages as they come in, by name, for the room to play.
+  final effects = ValueNotifier<({String effect, int n})?>(null);
+  final Map<String, DateTime> _effectsPlayed = {};
+
+  void _effectFrom(List<TimelineDiff> diffs) {
+    final now = clock();
+    final arriving = arrivingEffect(diffs, now);
+    if (arriving == null) return;
+    _effectsPlayed.removeWhere((_, at) => now.difference(at) > _effectRepeat);
+    if (_effectsPlayed.containsKey(arriving.key)) return;
+    _effectsPlayed[arriving.key] = now;
+    effects.value = (effect: arriving.effect, n: (effects.value?.n ?? 0) + 1);
+  }
 
   /// Whether to preview linked pages: by default not in encrypted rooms;
   /// see the privacy settings.
@@ -496,6 +544,7 @@ class TimelineController extends ChangeNotifier {
     _scheduledDue?.cancel();
     _sub.cancel();
     _typingSub.cancel();
+    effects.dispose();
     timeline.dispose();
     super.dispose();
   }

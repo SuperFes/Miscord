@@ -33,6 +33,7 @@ pub mod automod;
 pub mod devices;
 pub mod discover;
 pub mod dms;
+pub mod effects;
 pub mod emotes;
 pub mod forward;
 pub mod gifs;

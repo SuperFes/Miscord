@@ -34,6 +34,7 @@ use matrix_sdk_ui::timeline::{
 use serde::Serialize;
 use tokio::sync::broadcast::error::RecvError;
 
+use crate::effects::Effect;
 use crate::compose::Draft;
 use crate::emotes::PackImage;
 use crate::session::{Error, Result};
@@ -85,6 +86,8 @@ pub enum EntryContent {
         edited: bool,
         /// Only emoji: rendered large, like Discord's jumbo emoji.
         emoji_only: bool,
+        /// The [effect](crate::effects) it plays as it comes in, by name.
+        effect: Option<String>,
     },
     Media {
         kind: MediaKind,
@@ -682,6 +685,8 @@ fn message_content(msgtype: &MessageType, edited: bool, emoji_only: bool) -> Ent
             notice,
             edited,
             emoji_only,
+            // Bots' notices don't set anything off.
+            effect: (!notice).then(|| Effect::of_emoji(body)).flatten().map(|e| e.name().to_owned()),
         }
     };
     let dims = |w: Option<_>, h: Option<_>| match (w, h) {
@@ -763,14 +768,23 @@ fn message_content(msgtype: &MessageType, edited: bool, emoji_only: bool) -> Ent
                 waveform: None,
             },
         ),
-        other => EntryContent::Text {
-            body: other.body().to_owned(),
-            html: None,
-            emote: false,
-            notice: false,
-            edited,
-            emoji_only: false,
-        },
+        // An effect's message type has a text message's fields.
+        other => {
+            let data = other.data();
+            let html = (data.get("format").and_then(|f| f.as_str()) == Some("org.matrix.custom.html"))
+                .then(|| data.get("formatted_body").and_then(|b| b.as_str()).map(str::to_owned))
+                .flatten();
+            let effect = Effect::of_msgtype(other.msgtype()).or_else(|| Effect::of_emoji(other.body()));
+            EntryContent::Text {
+                body: other.body().to_owned(),
+                html: html.filter(|_| effect.is_some()),
+                emote: false,
+                notice: false,
+                edited,
+                emoji_only: false,
+                effect: effect.map(|e| e.name().to_owned()),
+            }
+        }
     }
 }
 
@@ -1835,6 +1849,19 @@ mod tests {
         }))
         .unwrap();
         assert_eq!(message_content(&msgtype, false, false), EntryContent::VerificationRequest { to: "@sam:x".into() });
+    }
+
+    #[test]
+    fn effects_come_from_elements_message_types_and_emoji() {
+        let effect = |content: serde_json::Value| match message_content(&serde_json::from_value(content).unwrap(), false, false) {
+            EntryContent::Text { effect, html, .. } => (effect, html),
+            other => panic!("not text: {other:?}"),
+        };
+        let confetti = json!({"msgtype": "nic.custom.confetti", "body": "yay", "format": "org.matrix.custom.html", "formatted_body": "<b>yay</b>"});
+        assert_eq!(effect(confetti), (Some("confetti".into()), Some("<b>yay</b>".into())));
+        assert_eq!(effect(json!({"msgtype": "m.text", "body": "snow ❄️"})).0.as_deref(), Some("snowfall"));
+        assert_eq!(effect(json!({"msgtype": "m.notice", "body": "🎉 deployed"})).0, None, "not from bots");
+        assert_eq!(effect(json!({"msgtype": "org.example.other", "body": "hi"})).0, None);
     }
 
     fn member(membership: &str, prev: Option<serde_json::Value>, name: &str) -> AnySyncTimelineEvent {

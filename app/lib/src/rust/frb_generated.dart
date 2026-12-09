@@ -16623,6 +16623,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           notice: dco_decode_bool(raw[4]),
           edited: dco_decode_bool(raw[5]),
           emojiOnly: dco_decode_bool(raw[6]),
+          effect: dco_decode_opt_String(raw[7]),
         );
       case 1:
         return EntryContent_Media(
@@ -20844,6 +20845,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         var var_notice = sse_decode_bool(deserializer);
         var var_edited = sse_decode_bool(deserializer);
         var var_emojiOnly = sse_decode_bool(deserializer);
+        var var_effect = sse_decode_opt_String(deserializer);
         return EntryContent_Text(
           body: var_body,
           html: var_html,
@@ -20851,6 +20853,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           notice: var_notice,
           edited: var_edited,
           emojiOnly: var_emojiOnly,
+          effect: var_effect,
         );
       case 1:
         var var_kind = sse_decode_media_kind(deserializer);
@@ -26126,6 +26129,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         notice: final notice,
         edited: final edited,
         emojiOnly: final emojiOnly,
+        effect: final effect,
       ):
         sse_encode_i_32(0, serializer);
         sse_encode_String(body, serializer);
@@ -26134,6 +26138,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_bool(notice, serializer);
         sse_encode_bool(edited, serializer);
         sse_encode_bool(emojiOnly, serializer);
+        sse_encode_opt_String(effect, serializer);
       case EntryContent_Media(
         kind: final kind,
         filename: final filename,

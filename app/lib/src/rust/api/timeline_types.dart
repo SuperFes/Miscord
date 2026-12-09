@@ -71,6 +71,7 @@ sealed class EntryContent with _$EntryContent {
     required bool notice,
     required bool edited,
     required bool emojiOnly,
+    String? effect,
   }) = EntryContent_Text;
   const factory EntryContent.media({
     required MediaKind kind,

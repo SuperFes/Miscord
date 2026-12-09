@@ -1299,9 +1299,11 @@ the same thing. Within each group, the most wanted first.
 - [ ] **Checklists** [C]: a message whose items anyone (or only the
       sender) can tick, as Telegram's, with relations like poll answers;
       the task tracker (section 2) can collect them
-- [ ] **Message effects** [C]: `/confetti`, `/fireworks`, `/snow` over the
-      chat, the way Element sends and plays them, so they cross between
-      the two; off with Reduce motion
+- [x] **Message effects** [C]: `/confetti`, `/fireworks`, `/hearts`,
+      `/snowfall`, `/rainfall` and `/spaceinvaders` over the chat as the
+      message comes in, sent in Element's message types and set off by the
+      same emoji (🎉), so they cross between the two; off with Reduce
+      motion or its own switch in Appearance
 - [ ] **Disappearing and view-once media** [C]: a timer per room, or a
       picture that opens once (Signal, WhatsApp, Telegram), in MSC2228's
       and MSC4425's fields. Said plainly that another app may keep it

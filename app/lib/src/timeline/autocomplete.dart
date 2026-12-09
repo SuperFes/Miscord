@@ -97,6 +97,12 @@ const commands = [
   CommandSuggestion('tableflip', '/tableflip message', 'Adds (╯°□°)╯︵ ┻━┻'),
   CommandSuggestion('unflip', '/unflip message', 'Adds ┬─┬ノ( º _ ºノ)'),
   CommandSuggestion('spoiler', '/spoiler message', 'Hides the whole message until it\'s tapped'),
+  CommandSuggestion('confetti', '/confetti message', 'Sends it with confetti 🎉'),
+  CommandSuggestion('fireworks', '/fireworks message', 'Sends it with fireworks 🎆'),
+  CommandSuggestion('hearts', '/hearts message', 'Sends it with love 💝'),
+  CommandSuggestion('snowfall', '/snowfall message', 'Sends it with snow falling ❄️'),
+  CommandSuggestion('rainfall', '/rainfall message', 'Sends it with rain falling 🌧️'),
+  CommandSuggestion('spaceinvaders', '/spaceinvaders message', 'Sends it with space invaders 👾'),
 ];
 
 /// What a picked role mention links to, before the role's ID; the core

@@ -16,6 +16,7 @@ const _darkThemeKey = 'appearance.dark_theme';
 const _lightThemeKey = 'appearance.light_theme';
 const _accentKey = 'appearance.accent';
 const _reduceMotionKey = 'appearance.reduce_motion';
+const _effectsKey = 'appearance.message_effects';
 const _chatTextSizeKey = 'appearance.chat_text_size';
 const _densityKey = 'appearance.message_density';
 const _groupSpacingKey = 'appearance.group_spacing';
@@ -64,6 +65,7 @@ class AppearanceSettings {
     this.accent = AccentSource.theme,
     this.customAccent,
     this.reduceMotion = false,
+    this.effects = true,
     this.chatTextSize = 15,
     this.density = MessageDensity.cozy,
     this.groupSpacing = 14,
@@ -86,6 +88,10 @@ class AppearanceSettings {
   /// reduce-motion setting does.
   final bool reduceMotion;
 
+  /// Plays message effects (`/confetti` and the rest) as they come in;
+  /// [reduceMotion] stops them too.
+  final bool effects;
+
   /// Messages' text size, in logical pixels; names and times follow it.
   final double chatTextSize;
   final MessageDensity density;
@@ -105,6 +111,7 @@ class AppearanceSettings {
     AccentSource? accent,
     Color? customAccent,
     bool? reduceMotion,
+    bool? effects,
     double? chatTextSize,
     MessageDensity? density,
     double? groupSpacing,
@@ -118,6 +125,7 @@ class AppearanceSettings {
     accent: accent ?? this.accent,
     customAccent: customAccent ?? this.customAccent,
     reduceMotion: reduceMotion ?? this.reduceMotion,
+    effects: effects ?? this.effects,
     chatTextSize: chatTextSize ?? this.chatTextSize,
     density: density ?? this.density,
     groupSpacing: groupSpacing ?? this.groupSpacing,
@@ -155,6 +163,7 @@ class Appearance extends ValueNotifier<AppearanceSettings> {
         accent: custom != null ? AccentSource.custom : AccentSource.values.asNameMap()[accent] ?? AccentSource.theme,
         customAccent: custom,
         reduceMotion: prefs.getBool(_reduceMotionKey) ?? false,
+        effects: prefs.getBool(_effectsKey) ?? true,
         chatTextSize: (prefs.getDouble(_chatTextSizeKey) ?? chatTextSizes.standard).clamp(
           chatTextSizes.min,
           chatTextSizes.max,
@@ -269,6 +278,7 @@ class Appearance extends ValueNotifier<AppearanceSettings> {
       accent: source,
       customAccent: source == AccentSource.custom ? custom ?? value.customAccent : value.customAccent,
       reduceMotion: value.reduceMotion,
+      effects: value.effects,
       chatTextSize: value.chatTextSize,
       density: value.density,
       groupSpacing: value.groupSpacing,
@@ -285,6 +295,15 @@ class Appearance extends ValueNotifier<AppearanceSettings> {
     value = value.copyWith(reduceMotion: on);
     try {
       await (await SharedPreferences.getInstance()).setBool(_reduceMotionKey, on);
+    } catch (e) {
+      debugPrint('save appearance: $e');
+    }
+  }
+
+  Future<void> setEffects(bool on) async {
+    value = value.copyWith(effects: on);
+    try {
+      await (await SharedPreferences.getInstance()).setBool(_effectsKey, on);
     } catch (e) {
       debugPrint('save appearance: $e');
     }

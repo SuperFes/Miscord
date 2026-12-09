@@ -150,10 +150,10 @@ return unsupported(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String body,  String? html,  bool emote,  bool notice,  bool edited,  bool emojiOnly)?  text,TResult Function( MediaKind kind,  String filename,  String? caption,  String? captionHtml,  BigInt? size,  String? sourceJson,  int? width,  int? height,  String? mimetype,  BigInt? durationMs,  String? thumbnailJson,  bool animated,  bool voice,  Uint16List? waveform)?  media,TResult Function( String body,  String? sourceJson,  int? width,  int? height)?  sticker,TResult Function( ExternalGif field0)?  gif,TResult Function( Poll field0)?  poll,TResult Function( String serverId,  String event,  String body)?  eventAnnouncement,TResult Function( String to)?  verificationRequest,TResult Function()?  redacted,TResult Function( Undecryptable reason)?  unableToDecrypt,TResult Function( String text,  String? room)?  notice,TResult Function()?  joined,TResult Function( String description)?  unsupported,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String body,  String? html,  bool emote,  bool notice,  bool edited,  bool emojiOnly,  String? effect)?  text,TResult Function( MediaKind kind,  String filename,  String? caption,  String? captionHtml,  BigInt? size,  String? sourceJson,  int? width,  int? height,  String? mimetype,  BigInt? durationMs,  String? thumbnailJson,  bool animated,  bool voice,  Uint16List? waveform)?  media,TResult Function( String body,  String? sourceJson,  int? width,  int? height)?  sticker,TResult Function( ExternalGif field0)?  gif,TResult Function( Poll field0)?  poll,TResult Function( String serverId,  String event,  String body)?  eventAnnouncement,TResult Function( String to)?  verificationRequest,TResult Function()?  redacted,TResult Function( Undecryptable reason)?  unableToDecrypt,TResult Function( String text,  String? room)?  notice,TResult Function()?  joined,TResult Function( String description)?  unsupported,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case EntryContent_Text() when text != null:
-return text(_that.body,_that.html,_that.emote,_that.notice,_that.edited,_that.emojiOnly);case EntryContent_Media() when media != null:
+return text(_that.body,_that.html,_that.emote,_that.notice,_that.edited,_that.emojiOnly,_that.effect);case EntryContent_Media() when media != null:
 return media(_that.kind,_that.filename,_that.caption,_that.captionHtml,_that.size,_that.sourceJson,_that.width,_that.height,_that.mimetype,_that.durationMs,_that.thumbnailJson,_that.animated,_that.voice,_that.waveform);case EntryContent_Sticker() when sticker != null:
 return sticker(_that.body,_that.sourceJson,_that.width,_that.height);case EntryContent_Gif() when gif != null:
 return gif(_that.field0);case EntryContent_Poll() when poll != null:
@@ -182,10 +182,10 @@ return unsupported(_that.description);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String body,  String? html,  bool emote,  bool notice,  bool edited,  bool emojiOnly)  text,required TResult Function( MediaKind kind,  String filename,  String? caption,  String? captionHtml,  BigInt? size,  String? sourceJson,  int? width,  int? height,  String? mimetype,  BigInt? durationMs,  String? thumbnailJson,  bool animated,  bool voice,  Uint16List? waveform)  media,required TResult Function( String body,  String? sourceJson,  int? width,  int? height)  sticker,required TResult Function( ExternalGif field0)  gif,required TResult Function( Poll field0)  poll,required TResult Function( String serverId,  String event,  String body)  eventAnnouncement,required TResult Function( String to)  verificationRequest,required TResult Function()  redacted,required TResult Function( Undecryptable reason)  unableToDecrypt,required TResult Function( String text,  String? room)  notice,required TResult Function()  joined,required TResult Function( String description)  unsupported,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String body,  String? html,  bool emote,  bool notice,  bool edited,  bool emojiOnly,  String? effect)  text,required TResult Function( MediaKind kind,  String filename,  String? caption,  String? captionHtml,  BigInt? size,  String? sourceJson,  int? width,  int? height,  String? mimetype,  BigInt? durationMs,  String? thumbnailJson,  bool animated,  bool voice,  Uint16List? waveform)  media,required TResult Function( String body,  String? sourceJson,  int? width,  int? height)  sticker,required TResult Function( ExternalGif field0)  gif,required TResult Function( Poll field0)  poll,required TResult Function( String serverId,  String event,  String body)  eventAnnouncement,required TResult Function( String to)  verificationRequest,required TResult Function()  redacted,required TResult Function( Undecryptable reason)  unableToDecrypt,required TResult Function( String text,  String? room)  notice,required TResult Function()  joined,required TResult Function( String description)  unsupported,}) {final _that = this;
 switch (_that) {
 case EntryContent_Text():
-return text(_that.body,_that.html,_that.emote,_that.notice,_that.edited,_that.emojiOnly);case EntryContent_Media():
+return text(_that.body,_that.html,_that.emote,_that.notice,_that.edited,_that.emojiOnly,_that.effect);case EntryContent_Media():
 return media(_that.kind,_that.filename,_that.caption,_that.captionHtml,_that.size,_that.sourceJson,_that.width,_that.height,_that.mimetype,_that.durationMs,_that.thumbnailJson,_that.animated,_that.voice,_that.waveform);case EntryContent_Sticker():
 return sticker(_that.body,_that.sourceJson,_that.width,_that.height);case EntryContent_Gif():
 return gif(_that.field0);case EntryContent_Poll():
@@ -210,10 +210,10 @@ return unsupported(_that.description);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String body,  String? html,  bool emote,  bool notice,  bool edited,  bool emojiOnly)?  text,TResult? Function( MediaKind kind,  String filename,  String? caption,  String? captionHtml,  BigInt? size,  String? sourceJson,  int? width,  int? height,  String? mimetype,  BigInt? durationMs,  String? thumbnailJson,  bool animated,  bool voice,  Uint16List? waveform)?  media,TResult? Function( String body,  String? sourceJson,  int? width,  int? height)?  sticker,TResult? Function( ExternalGif field0)?  gif,TResult? Function( Poll field0)?  poll,TResult? Function( String serverId,  String event,  String body)?  eventAnnouncement,TResult? Function( String to)?  verificationRequest,TResult? Function()?  redacted,TResult? Function( Undecryptable reason)?  unableToDecrypt,TResult? Function( String text,  String? room)?  notice,TResult? Function()?  joined,TResult? Function( String description)?  unsupported,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String body,  String? html,  bool emote,  bool notice,  bool edited,  bool emojiOnly,  String? effect)?  text,TResult? Function( MediaKind kind,  String filename,  String? caption,  String? captionHtml,  BigInt? size,  String? sourceJson,  int? width,  int? height,  String? mimetype,  BigInt? durationMs,  String? thumbnailJson,  bool animated,  bool voice,  Uint16List? waveform)?  media,TResult? Function( String body,  String? sourceJson,  int? width,  int? height)?  sticker,TResult? Function( ExternalGif field0)?  gif,TResult? Function( Poll field0)?  poll,TResult? Function( String serverId,  String event,  String body)?  eventAnnouncement,TResult? Function( String to)?  verificationRequest,TResult? Function()?  redacted,TResult? Function( Undecryptable reason)?  unableToDecrypt,TResult? Function( String text,  String? room)?  notice,TResult? Function()?  joined,TResult? Function( String description)?  unsupported,}) {final _that = this;
 switch (_that) {
 case EntryContent_Text() when text != null:
-return text(_that.body,_that.html,_that.emote,_that.notice,_that.edited,_that.emojiOnly);case EntryContent_Media() when media != null:
+return text(_that.body,_that.html,_that.emote,_that.notice,_that.edited,_that.emojiOnly,_that.effect);case EntryContent_Media() when media != null:
 return media(_that.kind,_that.filename,_that.caption,_that.captionHtml,_that.size,_that.sourceJson,_that.width,_that.height,_that.mimetype,_that.durationMs,_that.thumbnailJson,_that.animated,_that.voice,_that.waveform);case EntryContent_Sticker() when sticker != null:
 return sticker(_that.body,_that.sourceJson,_that.width,_that.height);case EntryContent_Gif() when gif != null:
 return gif(_that.field0);case EntryContent_Poll() when poll != null:
@@ -236,7 +236,7 @@ return unsupported(_that.description);case _:
 
 
 class EntryContent_Text extends EntryContent {
-  const EntryContent_Text({required this.body, this.html, required this.emote, required this.notice, required this.edited, required this.emojiOnly}): super._();
+  const EntryContent_Text({required this.body, this.html, required this.emote, required this.notice, required this.edited, required this.emojiOnly, this.effect}): super._();
   
 
  final  String body;
@@ -245,6 +245,7 @@ class EntryContent_Text extends EntryContent {
  final  bool notice;
  final  bool edited;
  final  bool emojiOnly;
+ final  String? effect;
 
 /// Create a copy of EntryContent
 /// with the given fields replaced by the non-null parameter values.
@@ -256,18 +257,18 @@ $EntryContent_TextCopyWith<EntryContent_Text> get copyWith => _$EntryContent_Tex
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is EntryContent_Text&&(identical(other.body, body) || other.body == body)&&(identical(other.html, html) || other.html == html)&&(identical(other.emote, emote) || other.emote == emote)&&(identical(other.notice, notice) || other.notice == notice)&&(identical(other.edited, edited) || other.edited == edited)&&(identical(other.emojiOnly, emojiOnly) || other.emojiOnly == emojiOnly));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is EntryContent_Text&&(identical(other.body, body) || other.body == body)&&(identical(other.html, html) || other.html == html)&&(identical(other.emote, emote) || other.emote == emote)&&(identical(other.notice, notice) || other.notice == notice)&&(identical(other.edited, edited) || other.edited == edited)&&(identical(other.emojiOnly, emojiOnly) || other.emojiOnly == emojiOnly)&&(identical(other.effect, effect) || other.effect == effect));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,body,html,emote,notice,edited,emojiOnly);
+    return Object.hash(runtimeType,body,html,emote,notice,edited,emojiOnly,effect);
 }
 
 @override
 String toString() {
-    return 'EntryContent.text(body: $body, html: $html, emote: $emote, notice: $notice, edited: $edited, emojiOnly: $emojiOnly)';
+    return 'EntryContent.text(body: $body, html: $html, emote: $emote, notice: $notice, edited: $edited, emojiOnly: $emojiOnly, effect: $effect)';
 }
 
 
@@ -278,7 +279,7 @@ abstract mixin class $EntryContent_TextCopyWith<$Res> implements $EntryContentCo
   factory $EntryContent_TextCopyWith(EntryContent_Text value, $Res Function(EntryContent_Text) _then) = _$EntryContent_TextCopyWithImpl;
 @useResult
 $Res call({
- String body, String? html, bool emote, bool notice, bool edited, bool emojiOnly
+ String body, String? html, bool emote, bool notice, bool edited, bool emojiOnly, String? effect
 });
 
 
@@ -295,7 +296,7 @@ class _$EntryContent_TextCopyWithImpl<$Res>
 
 /// Create a copy of EntryContent
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? body = null,Object? html = freezed,Object? emote = null,Object? notice = null,Object? edited = null,Object? emojiOnly = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? body = null,Object? html = freezed,Object? emote = null,Object? notice = null,Object? edited = null,Object? emojiOnly = null,Object? effect = freezed,}) {
   return _then(EntryContent_Text(
 body: null == body ? _self.body : body // ignore: cast_nullable_to_non_nullable
 as String,html: freezed == html ? _self.html : html // ignore: cast_nullable_to_non_nullable
@@ -303,7 +304,8 @@ as String?,emote: null == emote ? _self.emote : emote // ignore: cast_nullable_t
 as bool,notice: null == notice ? _self.notice : notice // ignore: cast_nullable_to_non_nullable
 as bool,edited: null == edited ? _self.edited : edited // ignore: cast_nullable_to_non_nullable
 as bool,emojiOnly: null == emojiOnly ? _self.emojiOnly : emojiOnly // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,effect: freezed == effect ? _self.effect : effect // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

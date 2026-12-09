@@ -18,7 +18,8 @@
 //! - A message (not a caption) may start with a command, as on Discord
 //!   and IRC: `/me waves` is an emote ("* Sam waves"); `/shrug`,
 //!   `/tableflip` and `/unflip` add their faces; `/spoiler text` hides
-//!   it all. `//` sends a leading `/` as it is.
+//!   it all. `//` sends a leading `/` as it is. `/confetti` and the
+//!   other [effects](crate::effects) send the message with its effect.
 //!
 //! - `@silent` at the start, as on Discord, sends it without notifying
 //!   anyone (see [`SILENT`]); so does [`Draft::silent`].
@@ -36,6 +37,7 @@ use matrix_sdk::ruma::events::room::message::{
 use matrix_sdk::ruma::{OwnedUserId, UserId};
 use pulldown_cmark::{CowStr, Event, Options, Parser, Tag, TagEnd};
 
+use crate::effects::Effect;
 use crate::emotes::Emotes;
 
 const MATRIX_TO: &str = "https://matrix.to/#/";
@@ -96,14 +98,16 @@ impl Draft {
     /// emote; plus who it mentions.
     pub fn message(&self) -> (MessageType, Mentions) {
         let (_, text) = silent_prefix(&self.text);
-        let (emote, text) = command(text);
+        let (kind, text) = command(text);
         let (content, mentions) = compose(&text, &self.mentions, &self.emotes, &self.roles);
-        let message = if emote {
-            let mut emote = EmoteMessageEventContent::plain(content.body);
-            emote.formatted = content.formatted;
-            MessageType::Emote(emote)
-        } else {
-            MessageType::Text(content)
+        let message = match kind {
+            Kind::Emote => {
+                let mut emote = EmoteMessageEventContent::plain(content.body);
+                emote.formatted = content.formatted;
+                MessageType::Emote(emote)
+            }
+            Kind::Effect(effect) => effect_message(effect, content),
+            Kind::Text => MessageType::Text(content),
         };
         (message, mentions)
     }
@@ -128,24 +132,54 @@ fn silent_prefix(text: &str) -> (bool, &str) {
     }
 }
 
-/// Carries out a command at the start of `text`: whether it's an emote,
-/// and the text to send. Anything else starting with `/` goes as it is.
-fn command(text: &str) -> (bool, Cow<'_, str>) {
-    let Some(rest) = text.strip_prefix('/') else { return (false, text.into()) };
+/// What a message is sent as.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Kind {
+    Text,
+    Emote,
+    /// Element's message type for the effect.
+    Effect(Effect),
+}
+
+/// Carries out a command at the start of `text`: what it's sent as, and
+/// the text to send. Anything else starting with `/` goes as it is.
+fn command(text: &str) -> (Kind, Cow<'_, str>) {
+    let Some(rest) = text.strip_prefix('/') else { return (Kind::Text, text.into()) };
     if rest.starts_with('/') {
-        return (false, rest.into());
+        return (Kind::Text, rest.into());
     }
     let (name, arg) = rest.split_once(char::is_whitespace).unwrap_or((rest, ""));
-    let with = |face: &str| (false, Cow::Owned(if arg.trim().is_empty() { face.to_owned() } else { format!("{arg} {face}") }));
+    let with = |face: &str| {
+        (Kind::Text, Cow::Owned(if arg.trim().is_empty() { face.to_owned() } else { format!("{arg} {face}") }))
+    };
+    if let Some(effect) = Effect::of_command(name) {
+        // As Element sends it: alone, an emote whose emoji sets it off.
+        return match arg.trim() {
+            "" => (Kind::Emote, effect.fallback().into()),
+            _ => (Kind::Effect(effect), arg.trim_start().into()),
+        };
+    }
     match name {
-        "me" if !arg.trim().is_empty() => (true, arg.into()),
+        "me" if !arg.trim().is_empty() => (Kind::Emote, arg.into()),
         // Escaped, as Markdown would eat its arm otherwise.
         "shrug" => with(r"¯\\\_(ツ)\_/¯"),
         "tableflip" => with("(╯°□°)╯︵ ┻━┻"),
         "unflip" => with("┬─┬ノ( º _ ºノ)"),
-        "spoiler" if !arg.trim().is_empty() => (false, format!("||{}||", arg.trim()).into()),
-        _ => (false, text.into()),
+        "spoiler" if !arg.trim().is_empty() => (Kind::Text, format!("||{}||", arg.trim()).into()),
+        _ => (Kind::Text, text.into()),
     }
+}
+
+/// `content` as `effect`'s message type, its formatting and all.
+fn effect_message(effect: Effect, content: TextMessageEventContent) -> MessageType {
+    let body = content.body.clone();
+    let mut data = match serde_json::to_value(&content) {
+        Ok(serde_json::Value::Object(o)) => o,
+        _ => serde_json::Map::new(),
+    };
+    data.remove("body");
+    data.remove("msgtype");
+    MessageType::new(effect.msgtype(), body, data).unwrap_or(MessageType::Text(content))
 }
 
 fn compose(
@@ -684,6 +718,20 @@ mod tests {
         assert_eq!(body("a /me b").0, "a /me b");
         // Captions take no commands.
         assert_eq!(Draft::from("/me waves").content().0.body, "/me waves");
+    }
+
+    #[test]
+    fn effects_go_as_elements_message_types() {
+        let send = |text: &str| Draft::from(text).message().0;
+        let m = send("/confetti happy *birthday*");
+        assert_eq!(m.msgtype(), "nic.custom.confetti");
+        assert_eq!(m.body(), "happy *birthday*");
+        assert_eq!(m.data()["formatted_body"], "happy <em>birthday</em>");
+        // Alone, Element's emote, whose emoji sets it off.
+        match send("/snowfall") {
+            MessageType::Emote(e) => assert_eq!(e.body, "sends snowfall ❄"),
+            other => panic!("not an emote: {other:?}"),
+        }
     }
 
     #[test]
