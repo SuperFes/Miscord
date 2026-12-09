@@ -3,8 +3,8 @@
 # the channel's webhook, under their own name and picture, as everyone else
 # here does, instead of as the bot.
 #
-# The source is the release DISCORD_IMAGE is; built as upstream builds it,
-# then put in place of the release's own binary.
+# The source is the release DISCORD_IMAGE is, built as upstream's
+# Dockerfile builds it, put in place of the release's own binary.
 ARG DISCORD_IMAGE=dock.mau.dev/mautrix/discord:v0.7.7
 
 FROM golang:1-alpine3.24 AS builder
@@ -16,4 +16,7 @@ COPY owner-through-webhook.patch .
 RUN git apply owner-through-webhook.patch && go build -o /usr/bin/mautrix-discord
 
 FROM ${DISCORD_IMAGE}
+# The release's binary has libolm built in; ours links Alpine's, which the
+# release image (Alpine too, the same version) leaves out.
+RUN apk add --no-cache olm
 COPY --from=builder /usr/bin/mautrix-discord /usr/bin/mautrix-discord
