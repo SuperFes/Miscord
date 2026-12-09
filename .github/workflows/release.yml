@@ -317,7 +317,7 @@ jobs:
     name: iOS (unsigned)
     if: github.event_name != 'workflow_dispatch' || inputs.platforms == 'all' || inputs.platforms == 'ios'
     # Xcode 26's SDK: workmanager's Swift uses iOS 26's background tasks.
-    runs-on: macos-15
+    runs-on: macos-15-intel
     defaults:
       run:
         working-directory: app
