@@ -52,8 +52,10 @@ static gboolean quit_now(gpointer user_data) {
 
 static void quitting_cb(GObject* object, GAsyncResult* result,
                         gpointer user_data) {
-  g_autoptr(FlMethodResponse) response = fl_method_channel_invoke_method_finish(
+  // Whatever Dart answered (or failed to), it's done.
+  FlMethodResponse* response = fl_method_channel_invoke_method_finish(
       FL_METHOD_CHANNEL(object), result, nullptr);
+  g_clear_object(&response);
   quit_now(user_data);
 }
 
