@@ -115,9 +115,9 @@ impl View {
     }
 }
 
-/// Linux and Windows: a view for a texture that calls `ready(user_data)`, from any
+/// The desktops and iOS: a view for a texture that calls `ready(user_data)`, from any
 /// thread, when a frame is waiting; it takes it with [miscord_video_view_frame].
-#[cfg(any(target_os = "linux", windows))]
+#[cfg(not(target_os = "android"))]
 #[unsafe(no_mangle)]
 pub extern "C" fn miscord_video_view_new(
     ready: extern "C" fn(*mut std::ffi::c_void),
@@ -137,12 +137,12 @@ pub extern "C" fn miscord_video_view_new(
     add(Box::new(move |_| ready.call()))
 }
 
-/// Linux and Windows: the newest frame of `view`, RGBA, valid until the next call or
+/// The desktops and iOS: the newest frame of `view`, RGBA, valid until the next call or
 /// until the view is freed. False when there's been none yet.
 ///
 /// # Safety
 /// The out pointers must be valid to write.
-#[cfg(any(target_os = "linux", windows))]
+#[cfg(not(target_os = "android"))]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn miscord_video_view_frame(
     view: u64,
@@ -166,8 +166,8 @@ pub unsafe extern "C" fn miscord_video_view_frame(
     true
 }
 
-/// Linux and Windows: the texture is gone; nothing will call `ready` after this.
-#[cfg(any(target_os = "linux", windows))]
+/// The desktops and iOS: the texture is gone; nothing will call `ready` after this.
+#[cfg(not(target_os = "android"))]
 #[unsafe(no_mangle)]
 pub extern "C" fn miscord_video_view_free(view: u64) {
     remove(view);

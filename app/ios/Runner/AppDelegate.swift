@@ -18,6 +18,9 @@ import UIKit
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "MiscordPlugin") {
       MiscordPlugin.register(with: registrar)
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "MiscordVideo") {
+      MiscordVideo.register(with: registrar)
+    }
   }
 }
 
