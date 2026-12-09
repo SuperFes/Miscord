@@ -352,11 +352,38 @@ fn membership(user: &UserId, device: &str, service_url: &str, created_ts: u64, e
     })
 }
 
-/// Who's in the call in `room`, as (user, device), from their memberships.
-pub async fn members(room: &Room) -> Vec<(OwnedUserId, OwnedDeviceId)> {
+/// Someone's device in a call, and when it joined: the membership's
+/// `created_ts`, which renewals keep, so a new one means they left and came
+/// back (or the event's own time, for memberships without one).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct CallMember {
+    pub user: OwnedUserId,
+    pub device: OwnedDeviceId,
+    pub joined: u64,
+}
+
+/// A call membership's member, unless it's a leave or has run out by `now`
+/// (ms): a client that quit without leaving, on a homeserver with no
+/// delayed leave, is gone once its `expires` is up.
+fn call_member(json: &Value, now: u64) -> Option<CallMember> {
+    let content = &json["content"];
+    let device = content["device_id"].as_str()?;
+    let user = OwnedUserId::try_from(json["sender"].as_str()?).ok()?;
+    let joined = content["created_ts"].as_u64().or_else(|| json["origin_server_ts"].as_u64())?;
+    if let Some(expires) = content["expires"].as_u64()
+        && joined.saturating_add(expires) < now
+    {
+        return None;
+    }
+    Some(CallMember { user, device: OwnedDeviceId::from(device), joined })
+}
+
+/// Who's in the call in `room`, from their memberships.
+pub async fn call_members(room: &Room) -> Vec<CallMember> {
     let Ok(events) = room.get_state_events(MEMBER_EVENT.into()).await else {
         return Vec::new();
     };
+    let now = now_ms();
     events
         .into_iter()
         .filter_map(|raw| {
@@ -364,11 +391,14 @@ pub async fn members(room: &Room) -> Vec<(OwnedUserId, OwnedDeviceId)> {
                 matrix_sdk::deserialized_responses::RawAnySyncOrStrippedState::Sync(e) => e.deserialize_as().ok()?,
                 _ => return None,
             };
-            let device = json["content"]["device_id"].as_str()?;
-            let sender = OwnedUserId::try_from(json["sender"].as_str()?).ok()?;
-            Some((sender, OwnedDeviceId::from(device)))
+            call_member(&json, now)
         })
         .collect()
+}
+
+/// Who's in the call in `room`, as (user, device).
+pub async fn members(room: &Room) -> Vec<(OwnedUserId, OwnedDeviceId)> {
+    call_members(room).await.into_iter().map(|m| (m.user, m.device)).collect()
 }
 
 /// Who's in the call in each room that has one: room id to users, the
@@ -985,6 +1015,26 @@ impl Call {
                 None
             }
         };
+        // Encrypted rooms get encrypted calls, as in Element Call.
+        let encrypted = room.latest_encryption_state().await.is_ok_and(|s| s.is_encrypted());
+        let keys = encrypted.then(|| {
+            KeyProvider::new(KeyProviderOptions {
+                ratchet_window_size: 10,
+                key_ring_size: 256,
+                key_derivation_algorithm: KeyDerivationAlgorithm::HKDF,
+                ..Default::default()
+            })
+        });
+        // Listening for the others' keys before our membership tells them
+        // we're here: they send theirs as soon as they see it, once, and a
+        // key that came while we were still connecting to LiveKit would be
+        // lost, leaving us deaf to them.
+        let key_handler = keys.clone().map(|keys| receive_keys(&client, &room_id, keys));
+        let stop_listening = |handler: &Option<matrix_sdk::event_handler::EventHandlerHandle>| {
+            if let Some(handler) = handler {
+                client.remove_event_handler(handler.clone());
+            }
+        };
         let created_ts = now_ms();
         let expires = if delay_id.is_some() { EXPIRES_WITH_DELAY } else { EXPIRES };
         let content = Raw::new(&membership(&user, &device, &service_url, created_ts, expires))?.cast_unchecked();
@@ -994,7 +1044,10 @@ impl Call {
         let sent = room
             .send_state_event_raw(MEMBER_EVENT, &state_key, content)
             .await
-            .inspect_err(|e| warn!(%room_id, "couldn't send our call membership: {e}"))?;
+            .inspect_err(|e| {
+                warn!(%room_id, "couldn't send our call membership: {e}");
+                stop_listening(&key_handler);
+            })?;
         debug!(%room_id, delayed_leave = delay_id.is_some(), "call membership sent");
         IN_CALL.lock().unwrap().push(room_id.to_string());
         if ring {
@@ -1004,16 +1057,6 @@ impl Call {
         // otherwise, and the others would see us in a call we never reached.
         let joined: Result<Self> = async {
 
-            // Encrypted rooms get encrypted calls, as in Element Call.
-            let encrypted = room.latest_encryption_state().await.is_ok_and(|s| s.is_encrypted());
-            let keys = encrypted.then(|| {
-                KeyProvider::new(KeyProviderOptions {
-                    ratchet_window_size: 10,
-                    key_ring_size: 256,
-                    key_derivation_algorithm: KeyDerivationAlgorithm::HKDF,
-                    ..Default::default()
-                })
-            });
             let mut options = RoomOptions::default();
             options.auto_subscribe = true;
             options.encryption = keys.clone().map(|key_provider| E2eeOptions {
@@ -1086,12 +1129,10 @@ impl Call {
                     }
                 }));
             }
-            let mut key_handler = None;
             let key_index = Arc::new(AtomicI32::new(0));
             if let Some(keys) = keys.clone() {
                 let own = new_key()?;
                 keys.set_key(&ParticipantIdentity(identity(user.as_str(), &device)), 0, own.clone());
-                key_handler = Some(receive_keys(&client, &room_id, keys.clone()));
                 let sharing = KeySharing {
                     room: room.clone(),
                     keys,
@@ -1111,7 +1152,7 @@ impl Call {
                 state_key: state_key.clone(),
                 delay_id,
                 tasks,
-                key_handler,
+                key_handler: key_handler.clone(),
                 watched,
                 camera: Default::default(),
                 screen: Default::default(),
@@ -1121,6 +1162,7 @@ impl Call {
         .await;
         if let Err(e) = &joined {
             warn!(%room_id, "couldn't join the call: {e}");
+            stop_listening(&key_handler);
             left(room_id.as_str());
             if let Ok(empty) = Raw::new(&json!({})).map(Raw::cast_unchecked)
                 && let Err(e) = room.send_state_event_raw(MEMBER_EVENT, &state_key, empty).await
@@ -1266,17 +1308,20 @@ impl KeySharing {
             return;
         };
         let ours = ParticipantIdentity(identity(me.as_str(), &self.own_device));
-        // Which key index each member's device has had from us.
-        let mut shared: HashMap<(OwnedUserId, OwnedDeviceId), i32> = HashMap::new();
-        let mut before: HashSet<(OwnedUserId, OwnedDeviceId)> = HashSet::new();
+        // Which key index each member's device has had from us, since it
+        // joined: one that leaves and comes back (a new `created_ts`) is a
+        // new member, who needs our key again even if we never saw it go.
+        let mut shared: HashMap<CallMember, i32> = HashMap::new();
+        let mut before: HashSet<CallMember> = HashSet::new();
         let mut switch_at: Option<tokio::time::Instant> = None;
         loop {
-            let now: HashSet<_> = members(&self.room)
+            let now: HashSet<CallMember> = call_members(&self.room)
                 .await
                 .into_iter()
-                .filter(|(user, device)| !(*user == me && device.as_str() == self.own_device))
+                .filter(|m| !(m.user == me && m.device.as_str() == self.own_device))
                 .collect();
-            // Someone left: they had our key, so the rest get a new one.
+            // Someone left (or left and came back): they had our key, so
+            // the rest get a new one.
             if before.iter().any(|m| !now.contains(m)) {
                 match new_key() {
                     Ok(key) => {
@@ -1290,12 +1335,13 @@ impl KeySharing {
                 }
             }
             shared.retain(|member, _| now.contains(member));
-            for (user, device) in &now {
-                if shared.get(&(user.clone(), device.clone())) == Some(&self.key.0) {
+            for member in &now {
+                if shared.get(member) == Some(&self.key.0) {
                     continue;
                 }
-                if self.send(&me, user, device).await {
-                    shared.insert((user.clone(), device.clone()), self.key.0);
+                if self.send(&me, &member.user, &member.device).await {
+                    debug!(user = %member.user, device = %member.device, index = self.key.0, "sent our call key");
+                    shared.insert(member.clone(), self.key.0);
                 }
             }
             before = now;
@@ -1732,6 +1778,24 @@ impl MicTest {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_member_is_their_join_and_runs_out() {
+        let event = |content: Value| json!({ "sender": "@bro:example.org", "origin_server_ts": 500, "content": content });
+        let joined = call_member(&event(json!({ "device_id": "D", "created_ts": 1000, "expires": 900_000 })), 2000).unwrap();
+        assert_eq!((joined.user.as_str(), joined.device.as_str(), joined.joined), ("@bro:example.org", "D", 1000));
+        // Renewed: the same join, so nobody needs our key again.
+        let renewed = call_member(&event(json!({ "device_id": "D", "created_ts": 1000, "expires": 1_200_000 })), 2000);
+        assert_eq!(renewed.as_ref(), Some(&joined));
+        // Back after leaving, even unseen: a new member.
+        let back = call_member(&event(json!({ "device_id": "D", "created_ts": 5000, "expires": 900_000 })), 6000).unwrap();
+        assert_ne!(back, joined);
+        // Quit without leaving: gone once it runs out.
+        assert!(call_member(&event(json!({ "device_id": "D", "created_ts": 1000, "expires": 900_000 })), 901_001).is_none());
+        // A leave, and an older client's membership timed by its event.
+        assert!(call_member(&event(json!({})), 2000).is_none());
+        assert_eq!(call_member(&event(json!({ "device_id": "D" })), 2000).unwrap().joined, 500);
+    }
 
     #[test]
     fn a_stream_from_obs_is_its_streamers_screen() {

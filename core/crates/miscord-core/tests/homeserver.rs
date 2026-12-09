@@ -3718,6 +3718,183 @@ async fn an_encrypted_call_carries_audio_between_members() {
         .unwrap();
 }
 
+/// Someone who leaves and rejoins a call (or whose app quit without
+/// leaving, on a homeserver without delayed leaves) gets the others' keys
+/// again: they were deaf to everyone already in the call otherwise.
+#[tokio::test(flavor = "multi_thread")]
+async fn rejoining_a_call_gets_the_keys_again() {
+    use futures_util::StreamExt;
+    use livekit::options::TrackPublishOptions;
+    use livekit::prelude::{LocalAudioTrack, LocalTrack, RemoteTrack, RoomEvent, TrackSource};
+    use livekit::webrtc::audio_frame::AudioFrame;
+    use livekit::webrtc::audio_source::native::NativeAudioSource;
+    use livekit::webrtc::audio_source::{AudioSourceOptions, RtcAudioSource};
+    use livekit::webrtc::audio_stream::native::NativeAudioStream;
+    use matrix_sdk::ruma::events::room::encryption::RoomEncryptionEventContent;
+    use miscord_core::calls::{self, Call};
+
+    let hs = homeserver_or_skip!();
+    let alice = register(&hs, "stayer").await;
+    let bob = register(&hs, "rejoiner").await;
+    let room_id = create_room(&alice, "voice", false, &[bob.user_id().unwrap().to_owned()]).await;
+    bob.join_room_by_id(&room_id).await.unwrap();
+    let alices = alice.get_room(&room_id).unwrap();
+    alices.send_state_event(RoomEncryptionEventContent::with_recommended_defaults()).await.unwrap();
+    // As Miscord's voice channels have it: anyone may join the call.
+    {
+        use matrix_sdk::ruma::api::client::state::get_state_event_for_key::v3::Request;
+        use matrix_sdk::ruma::events::StateEventType;
+        let request = Request::new(room_id.clone(), StateEventType::RoomPowerLevels, String::new());
+        let current = alice.send(request).await.unwrap();
+        let mut levels: serde_json::Value = serde_json::from_str(current.event_or_content.get()).unwrap();
+        levels["events"][calls::MEMBER_EVENT] = 0.into();
+        alices.send_state_event_raw("m.room.power_levels", "", levels).await.unwrap();
+    }
+    let a = start(&hs, &localpart(&alice), &scratch_dir(), false).await;
+    let b = start(&hs, &localpart(&bob), &scratch_dir(), false).await;
+    for s in [&a, &b] {
+        wait_for(s, "the room", |list| list.orphans.iter().any(|r| r.room_id == room_id.as_str())).await;
+    }
+    let room = |s: &Session| s.client().get_room(&room_id).unwrap();
+    tokio::time::timeout(WAIT, async {
+        while !room(&a).latest_encryption_state().await.unwrap().is_encrypted()
+            || !room(&b).latest_encryption_state().await.unwrap().is_encrypted()
+        {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("both see the room encrypted");
+
+    let call_a = Call::join(&room(&a)).await.unwrap();
+    let call_b = Call::join(&room(&b)).await.unwrap();
+    assert!(call_a.encrypted() && call_b.encrypted());
+    tokio::time::timeout(WAIT, async {
+        while calls::members(&room(&a)).await.len() < 2 || calls::members(&room(&b)).await.len() < 2 {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("both see two members");
+    // The sidebar's feed: both of them in the room's call, for both.
+    let both = {
+        let mut people = vec![alice.user_id().unwrap().to_string(), bob.user_id().unwrap().to_string()];
+        people.sort();
+        people
+    };
+    for s in [&a, &b] {
+        let mut feed = s.calls();
+        tokio::time::timeout(
+            WAIT,
+            feed.wait_for(|calls| {
+                calls.get(room_id.as_str()).is_some_and(|people| {
+                    let mut people = people.clone();
+                    people.sort();
+                    people == both
+                })
+            }),
+        )
+        .await
+        .expect("the calls feed shows both")
+        .unwrap();
+    }
+    // And each sees the other connected to the media.
+    tokio::time::timeout(WAIT, async {
+        while call_b.participants().is_empty() || call_a.participants().is_empty() {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .expect("each sees the other's participant");
+    assert_eq!(
+        call_b.participants()[0].identity,
+        calls::identity(alice.user_id().unwrap().as_str(), a.client().device_id().unwrap().as_str())
+    );
+    assert_eq!(call_a.connection(), calls::Connection::Connected);
+    assert_eq!(call_a.room_id(), room_id.as_str());
+
+    // Alice publishes a 440 Hz tone.
+    let source = NativeAudioSource::new(AudioSourceOptions::default(), 48_000, 1, 100);
+    let track = LocalAudioTrack::create_audio_track("mic", RtcAudioSource::Native(source.clone()));
+    let options = TrackPublishOptions { source: TrackSource::Microphone, ..Default::default() };
+    call_a.livekit().local_participant().publish_track(LocalTrack::Audio(track), options).await.unwrap();
+    let tone = tokio::spawn(async move {
+        let mut phase = 0f32;
+        loop {
+            let samples: Vec<i16> = (0..480)
+                .map(|_| {
+                    phase += 440.0 * std::f32::consts::TAU / 48_000.0;
+                    (phase.sin() * 8_000.0) as i16
+                })
+                .collect();
+            let frame = AudioFrame { data: samples.into(), sample_rate: 48_000, num_channels: 1, samples_per_channel: 480 };
+            if source.capture_frame(&frame).await.is_err() {
+                break;
+            }
+        }
+    });
+
+    // Bob hears it: loud frames only come through decrypted.
+    let mut events = call_b.events();
+    let heard = tokio::time::timeout(Duration::from_secs(30), async {
+        while let Ok(event) = events.recv().await {
+            if let RoomEvent::TrackSubscribed { track: RemoteTrack::Audio(track), .. } = event {
+                let mut stream = NativeAudioStream::new(track.rtc_track(), 48_000, 1);
+                while let Some(frame) = stream.next().await {
+                    let loudest = frame.data.iter().map(|s| s.unsigned_abs()).max().unwrap_or(0);
+                    if loudest > 2_000 {
+                        return loudest;
+                    }
+                }
+            }
+        }
+        0
+    })
+    .await
+    .expect("bob heard alice in time");
+    assert!(heard > 2_000);
+
+    // Bob leaves and comes straight back, quicker than Alice looks: she
+    // may never see him gone, but his new membership is a new join, and
+    // he must have her key again or he hears nothing.
+    call_b.leave().await.unwrap();
+    let call_b = Call::join(&room(&b)).await.unwrap();
+    // Alice's track is there already this time, or comes as an event.
+    let mut events = call_b.events();
+    let heard = tokio::time::timeout(Duration::from_secs(30), async {
+        let track = loop {
+            let existing = call_b.livekit().remote_participants().values().find_map(|p| {
+                p.track_publications().values().find_map(|publication| match publication.track() {
+                    Some(RemoteTrack::Audio(track)) => Some(track),
+                    _ => None,
+                })
+            });
+            if let Some(track) = existing {
+                break track;
+            }
+            if let Ok(Ok(RoomEvent::TrackSubscribed { track: RemoteTrack::Audio(track), .. })) =
+                tokio::time::timeout(Duration::from_millis(200), events.recv()).await
+            {
+                break track;
+            }
+        };
+        let mut stream = NativeAudioStream::new(track.rtc_track(), 48_000, 1);
+        while let Some(frame) = stream.next().await {
+            let loudest = frame.data.iter().map(|s| s.unsigned_abs()).max().unwrap_or(0);
+            if loudest > 2_000 {
+                return loudest;
+            }
+        }
+        0
+    })
+    .await
+    .expect("bob heard alice again after rejoining");
+    assert!(heard > 2_000);
+    tone.abort();
+    call_a.leave().await.unwrap();
+    call_b.leave().await.unwrap();
+}
+
 /// Three in an encrypted call and one leaves: the others' keys move on, as
 /// Element Call's do, so the one who left can't follow it, and those still
 /// in it hear each other on the new key.
