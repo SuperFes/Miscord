@@ -160,6 +160,15 @@ bool eventOn(ServerEvent e, DateTime day) => eventStarts(
 ).any((d) => d.year == day.year && d.month == day.month && d.day == day.day);
 
 /// Happening now: started, and not over (an hour, without an end).
+/// What a server's Events row shows at [now]: how many of [events] are on
+/// or still to come, and whether one's on.
+({int count, bool live}) upcomingOf(Iterable<ServerEvent> events, DateTime now) {
+  final coming = events.where(
+    (e) => !e.cancelled && (eventLive(e, now) || e.startMs.toInt() > now.millisecondsSinceEpoch),
+  );
+  return (count: coming.length, live: coming.any((e) => eventLive(e, now)));
+}
+
 bool eventLive(ServerEvent e, [DateTime? now]) {
   final t = (now ?? clock()).millisecondsSinceEpoch;
   final end = e.endMs?.toInt() ?? e.startMs.toInt() + 3600000;
@@ -190,6 +199,7 @@ class ServerEventsView extends StatefulWidget {
     this.onOpenChannel,
     this.onBack,
     this.onChanged,
+    this.onLoaded,
   });
 
   final MiscordClient client;
@@ -200,6 +210,9 @@ class ServerEventsView extends StatefulWidget {
 
   /// Events were made, changed, cancelled or answered here.
   final VoidCallback? onChanged;
+
+  /// The events as loaded, for the server's Events row to count.
+  final ValueChanged<List<ServerEvent>>? onLoaded;
 
   @override
   State<ServerEventsView> createState() => _ServerEventsViewState();
@@ -226,6 +239,7 @@ class _ServerEventsViewState extends State<ServerEventsView> {
         _events = events;
         _error = null;
       });
+      widget.onLoaded?.call(events.events);
       for (final e in events.events) {
         unawaited(_loadAnswers(e));
       }

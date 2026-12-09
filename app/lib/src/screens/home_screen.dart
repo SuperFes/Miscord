@@ -78,7 +78,7 @@ import '../widgets/server_profile.dart';
 import '../widgets/ownership.dart';
 import '../widgets/server_setup.dart';
 import '../widgets/stream_key_dialog.dart';
-import '../widgets/server_events.dart' show ServerEventsView, UpcomingEventsView, eventLive;
+import '../widgets/server_events.dart' show ServerEventsView, UpcomingEventsView, upcomingOf;
 import '../widgets/share_picker.dart';
 import '../widgets/swipe_panes.dart';
 import '../widgets/user_panel.dart';
@@ -372,6 +372,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    _upcomingTick = Timer.periodic(const Duration(minutes: 1), (_) => _checkUpcoming());
     EmojiGlyph.warmUp();
     loadSkinTone();
     // Future.sync: a client that can't say (throwing at once) just can't.
@@ -905,22 +906,44 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!first) unawaited(_eventReminders?.check());
   }
 
-  /// Each server's events coming up, for its Events row: how many, and
-  /// whether one's on now.
-  final _upcoming = <String, ({int count, bool live})>{};
+  /// Each server's events as last loaded, and when, for its Events row:
+  /// counted against the time as it's shown, so ended ones drop off.
+  final _upcoming = <String, ({List<ServerEvent> events, DateTime at})>{};
+
+  /// Loaded again after this long, for events made, changed or cancelled
+  /// elsewhere.
+  static const _upcomingFresh = Duration(minutes: 5);
+
+  /// Checks the open server's Events row each minute.
+  Timer? _upcomingTick;
+
+  /// What the open server's Events row last showed.
+  ({int count, bool live})? _upcomingShown;
 
   Future<void> _loadUpcoming(String serverId) async {
     try {
       final events = await widget.client.serverEvents(serverId: serverId, all: false);
-      final now = clock();
-      final coming = events.events.where(
-        (e) => !e.cancelled && (eventLive(e, now) || e.startMs.toInt() > now.millisecondsSinceEpoch),
-      );
-      if (mounted) {
-        setState(() => _upcoming[serverId] = (count: coming.length, live: coming.any((e) => eventLive(e, now))));
-      }
+      _gotUpcoming(serverId, events.events);
     } catch (e) {
       debugPrint('events of $serverId: $e');
+    }
+  }
+
+  void _gotUpcoming(String serverId, List<ServerEvent> events) {
+    if (mounted) setState(() => _upcoming[serverId] = (events: events, at: clock()));
+  }
+
+  /// Each minute: the open server's events loaded again once they're old,
+  /// or its row shown again if one has started or ended.
+  void _checkUpcoming() {
+    final id = _server?.spaceId;
+    final loaded = id == null ? null : _upcoming[id];
+    if (id == null || loaded == null) return;
+    final now = clock();
+    if (now.difference(loaded.at) >= _upcomingFresh) {
+      unawaited(_loadUpcoming(id));
+    } else if (upcomingOf(loaded.events, now) != _upcomingShown) {
+      setState(() {});
     }
   }
 
@@ -1235,6 +1258,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    _upcomingTick?.cancel();
     _folders?.dispose();
     _homeFocus.dispose();
     _followed?.dispose();
@@ -2494,6 +2518,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       final ch = _channelsOf(room.roomId).where((c) => c.roomId == id).firstOrNull;
                                       if (ch != null) _openChannel(ch);
                                     },
+                                    onLoaded: (events) => _gotUpcoming(room.roomId, events),
                                     onChanged: () {
                                       unawaited(_loadUpcoming(room.roomId));
                                       unawaited(_eventReminders?.check());
@@ -2758,11 +2783,14 @@ class _HomeScreenState extends State<HomeScreen> {
       final mentions = (_room?.mentions ?? false) && _room?.roomId == server.spaceId;
       final guide = (_room?.guide ?? false) && _room?.roomId == server.spaceId;
       final events = (_room?.events ?? false) && _room?.roomId == server.spaceId;
-      if (!_upcoming.containsKey(server.spaceId)) {
-        _upcoming[server.spaceId] = (count: 0, live: false);
+      final loaded = _upcoming[server.spaceId];
+      if (loaded == null || clock().difference(loaded.at) >= _upcomingFresh) {
+        // Shown as it was meanwhile; nothing yet the first time.
+        _upcoming[server.spaceId] = (events: loaded?.events ?? const [], at: clock());
         WidgetsBinding.instance.addPostFrameCallback((_) => _loadUpcoming(server.spaceId));
       }
-      final upcoming = _upcoming[server.spaceId]!;
+      final upcoming = upcomingOf(_upcoming[server.spaceId]!.events, clock());
+      _upcomingShown = upcoming;
       return ChannelList(
         server: server,
         selected: activity || mentions || guide || events ? null : _room?.roomId,

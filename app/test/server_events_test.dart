@@ -236,4 +236,23 @@ void main() {
     expect(lines, contains('DTEND:20261212T210000'));
     expect(lines, contains('RRULE:FREQ=WEEKLY;INTERVAL=2'));
   });
+
+  test('the Events row counts what\'s still on or to come, as time goes', () {
+    ServerEvent event(String id, DateTime start, {bool cancelled = false}) => ServerEvent(
+      id: id,
+      serverId: '!s',
+      title: id,
+      startMs: BigInt.from(start.millisecondsSinceEpoch),
+      endMs: BigInt.from(start.add(const Duration(hours: 1)).millisecondsSinceEpoch),
+      cancelled: cancelled,
+      creator: '@a:x',
+    );
+    final events = [
+      event('tonight', DateTime(2026, 12, 9, 20)),
+      event('called off', DateTime(2026, 12, 10, 20), cancelled: true),
+    ];
+    expect(upcomingOf(events, DateTime(2026, 12, 9, 12)), (count: 1, live: false));
+    expect(upcomingOf(events, DateTime(2026, 12, 9, 20, 30)), (count: 1, live: true));
+    expect(upcomingOf(events, DateTime(2026, 12, 9, 21, 1)), (count: 0, live: false), reason: 'it\'s over');
+  });
 }
