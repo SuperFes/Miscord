@@ -1866,7 +1866,9 @@ impl Session {
                 }
                 looks.handle_event(room.room_id(), event.json().get());
                 roles.handle_event(room.room_id(), event.json().get());
-                if let Some(config) = roles.power_levels_changed(room.room_id(), event.json().get()) {
+                if let Some(config) = roles.from_bridge(event.json().get()) {
+                    tokio::spawn(crate::roles::apply_brought(room, config));
+                } else if let Some(config) = roles.power_levels_changed(room.room_id(), event.json().get()) {
                     tokio::spawn(crate::roles::follow_power_levels(room, config));
                 }
             }
@@ -1892,7 +1894,9 @@ impl Session {
             async move {
                 looks.handle_event(room.room_id(), event.json().get());
                 roles.handle_event(room.room_id(), event.json().get());
-                if let Some(config) = roles.power_levels_changed(room.room_id(), event.json().get()) {
+                if let Some(config) = roles.from_bridge(event.json().get()) {
+                    tokio::spawn(crate::roles::apply_brought(room, config));
+                } else if let Some(config) = roles.power_levels_changed(room.room_id(), event.json().get()) {
                     tokio::spawn(crate::roles::follow_power_levels(room, config));
                 } else if own_join(&room, event.json().get()) {
                     tokio::spawn(keep_server_look(room, servers));
@@ -1915,7 +1919,7 @@ impl Session {
                 if let Err(e) = crate::profiles::refresh_worn_tag(&client).await {
                     warn!("couldn't refresh the server tag we wear: {e}");
                 }
-                crate::discord_bridge::catch_up_relays(&client).await;
+                crate::discord_bridge::catch_up(&client).await;
             });
         }
         if self.search_sweep.swap(true, Ordering::SeqCst) {
@@ -3659,6 +3663,36 @@ impl Session {
             Err(e) => tracing::warn!("setting up the Discord relays: {e}"),
         }
         Ok(space)
+    }
+
+    /// How many of a Discord server we brought over have moved.
+    pub async fn discord_moved(&self, space: &str) -> Result<crate::discord_bridge::DiscordMoved> {
+        crate::discord_bridge::moved(&self.client, space).await
+    }
+
+    /// Tells a Discord server we brought over that it's moving.
+    pub async fn announce_discord_move(&self, space: &str) -> Result<crate::discord_bridge::DiscordMoved> {
+        crate::discord_bridge::announce(&self.client, space).await
+    }
+
+    /// Sends everyone on Discord who hasn't moved their own link by DM:
+    /// how many it's sending.
+    pub async fn send_discord_links(&self, space: &str) -> Result<u32> {
+        crate::discord_bridge::send_links(&self.client, space).await
+    }
+
+    /// Makes Discord's side of a server we brought over read only, or opens it again.
+    pub async fn set_discord_read_only(&self, space: &str, on: bool) -> Result<crate::discord_bridge::DiscordMoved> {
+        crate::discord_bridge::set_read_only(&self.client, space, on).await
+    }
+
+    /// Claims a Discord person's link for us and joins the server: its
+    /// space's room ID and name.
+    pub async fn claim_discord_link(&self, code: &str) -> Result<(String, String)> {
+        let (space, guild) = crate::discord_bridge::claim(&self.client, code).await?;
+        let server = matrix_sdk::ruma::RoomId::parse(&space)?.server_name().map(|s| s.to_string());
+        let space = self.join_server(&space, &server.into_iter().collect::<Vec<_>>()).await?;
+        Ok((space, guild))
     }
 
     /// Gives the channels of a Discord server we brought over the relay

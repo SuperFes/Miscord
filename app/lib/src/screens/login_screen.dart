@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -11,6 +12,7 @@ import '../rust/api/client.dart';
 import '../session_store.dart';
 import '../theme.dart';
 import '../errors.dart';
+import '../widgets/discord_moving.dart';
 
 /// Waits for the browser to send the app back after signing in; null on
 /// desktop, where the Rust side listens on localhost itself.
@@ -31,6 +33,7 @@ class LoginScreen extends StatefulWidget {
     RedirectWaiter? redirects,
     Future<bool> Function(Uri url)? openUrl,
     this.probeDelay = const Duration(milliseconds: 600),
+    this.readDiscordLink = discordJoinInfo,
   }) : redirects = redirects ?? _platformRedirects,
        openUrl = openUrl ?? _openExternally;
 
@@ -51,6 +54,9 @@ class LoginScreen extends StatefulWidget {
   /// to sign in.
   final Duration probeDelay;
 
+  /// Reads a Discord person's link to a server, pasted as the homeserver.
+  final Future<DiscordJoinInfo?> Function({required String link}) readDiscordLink;
+
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
@@ -70,6 +76,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
   /// Ignores answers for a server that has since been replaced.
   int _probe = 0;
+
+  /// The Discord server a link pasted as the homeserver joins, once in.
+  DiscordJoinInfo? _discordJoin;
 
   /// The user chose a password over the browser.
   bool _usePassword = false;
@@ -104,6 +113,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void _onServerChanged(String _) {
     _probeTimer?.cancel();
+    if (_discordJoin case final join? when _server != join.server) {
+      _discordJoin = null;
+      pendingDiscordClaim.value = null;
+    }
     setState(() {
       _options = null;
       _probeError = null;
@@ -124,6 +137,28 @@ class _LoginScreenState extends State<LoginScreen> {
       _probing = true;
       _probeError = null;
     });
+    // A Discord person's own link: its server, and the server it joins.
+    if (discordJoinCode(server) != null) {
+      try {
+        final info = await widget.readDiscordLink(link: server);
+        if (!mounted || probe != _probe) return;
+        if (info == null) throw StateError('it isn\'t a link to a server');
+        _homeserver.text = info.server;
+        pendingDiscordClaim.value = info.code;
+        if (info.registrationToken case final token? when !info.claimed) {
+          unawaited(Clipboard.setData(ClipboardData(text: token)));
+        }
+        setState(() => _discordJoin = info);
+        return await _probeNow();
+      } catch (e) {
+        if (!mounted || probe != _probe) return;
+        setState(() {
+          _probing = false;
+          _probeError = 'Couldn\'t read that link: ${errorText(e)}';
+        });
+        return;
+      }
+    }
     try {
       final options = await widget.store.loginOptions(server);
       if (!mounted || probe != _probe) return;
@@ -370,6 +405,7 @@ class _LoginScreenState extends State<LoginScreen> {
       label: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
     );
     return [
+      if (_discordJoin case final join?) ...[DiscordJoinCard(info: join), const SizedBox(height: 12)],
       TextField(
         controller: _homeserver,
         enabled: !_busy,

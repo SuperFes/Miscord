@@ -1510,10 +1510,16 @@ config in room state), which a Miscord homeserver would ship.
             rest from the guide, with the bot's token: channels in Discord's
             order, the banner and description, custom emoji and stickers as
             the server's packs, roles with their colours, permissions and
-            who has them (the ghosts). Kept up every ten minutes for new
-            channels (suggested, ordered, the owner's). Still to come:
-            per-channel permission overrides, roles' power written into
-            channels without the owner saving the roles once
+            who has them (the ghosts). Channels not everyone sees on Discord
+            stay closed (invite only, not suggested) and open to the roles
+            that see them through role rooms the guide makes (with their
+            ghosts in), and each channel's overwrites for roles come over as
+            Miscord's overrides. The guide marks roles it writes, and the
+            owner's Miscord writes them into every channel's power levels (as
+            they come in, and once a session). Kept up every ten minutes for
+            new channels (suggested or closed, ordered, the owner's). Left
+            out: overwrites for single people, and changes to roles made on
+            Discord afterwards
       - [~] Both sides talk while people move: Discord's messages from
             each person's ghost, ours into Discord through webhooks with our
             names and pictures. Each channel's webhook is made as the server
@@ -1521,14 +1527,23 @@ config in room state), which a Miscord homeserver would ship.
             the owner, in a room with its bot that it then leaves) and caught
             up on each time the owner starts Miscord (or opens it from there
             again), for channels made on Discord later
-      - [ ] Inviting people over: the bot posts (and answers a `/miscord`
-            command with) a sign-up link of each person's own, a single-use
-            registration token for the box with their Discord name and
-            picture filled in; once signed up, their Discord ghost is theirs
-            (linked, so their roles carry over and their old messages say
-            who they are now), and they're in the server already
-      - [ ] Counting who's moved, for the owner: how many have, and turning
-            Discord's side into read-only "we've moved" when they're ready
+      - [~] Inviting people over: the bot answers `/miscord` in Discord
+            (the guide sets itself as the bot's interactions endpoint) with
+            a link of each person's own that only they see, or DMs everyone
+            theirs, and posts that the server is moving. The link's page says
+            what to do; pasted into Miscord's sign-in it fills in the server
+            and a single-use registration token from MAS's admin API, and
+            once signed in (or pasted into "Join a server") it claims their
+            ghost: its roles are theirs, they're invited to the server and
+            its role rooms, and the ghost is linked to them
+            (`com.miscord.discord.member`). Tested on the test box against a
+            fake Discord. Still to come: their old messages saying who they
+            are now (the link is there to show)
+      - [x] Counting who's moved, for the owner (the server's settings,
+            "Moving from Discord"): how many of Discord's people have, who,
+            and turning Discord's side read only (@everyone may not send in
+            any text channel, the bot and our webhooks still post, a notice
+            saying how to get your link), and open again as it was
     - [ ] TURN over TLS on 443, for networks that block everything else
     - [ ] Miscord asking for call tokens on MSC4195's stable endpoint
           (`/_matrix/client/v1/rtc/livekit/…`, through the homeserver)

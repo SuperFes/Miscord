@@ -9,6 +9,7 @@ import 'package:miscord/src/rust/api/client.dart';
 import 'package:miscord/src/screens/login_screen.dart';
 import 'package:miscord/src/session_store.dart';
 import 'package:miscord/src/theme.dart';
+import 'package:miscord/src/widgets/discord_moving.dart';
 
 class _Client implements MiscordClient {
   @override
@@ -127,7 +128,12 @@ void main() {
   late List<Uri> opened;
   late List<MiscordClient> loggedIn;
 
-  Future<_Store> pump(WidgetTester tester, Map<String, LoginOptions> options, {RedirectWaiter? redirects}) async {
+  Future<_Store> pump(
+    WidgetTester tester,
+    Map<String, LoginOptions> options, {
+    RedirectWaiter? redirects,
+    Future<DiscordJoinInfo?> Function({required String link})? readDiscordLink,
+  }) async {
     opened = [];
     loggedIn = [];
     final store = _Store(options);
@@ -143,6 +149,7 @@ void main() {
             return true;
           },
           probeDelay: const Duration(milliseconds: 10),
+          readDiscordLink: readDiscordLink ?? ({required link}) async => null,
         ),
       ),
     );
@@ -155,6 +162,39 @@ void main() {
     await tester.pump(const Duration(milliseconds: 20));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('a Discord person\'s link fills in the server and is claimed once in', (tester) async {
+    final read = <String>[];
+    await pump(
+      tester,
+      {'matrix.org': _oauth, 'den.example.org': _both},
+      readDiscordLink: ({required link}) async {
+        read.add(link);
+        return const DiscordJoinInfo(
+          code: 'c0de',
+          server: 'den.example.org',
+          guild: 'The Den',
+          name: 'Mira',
+          avatarUrl: '',
+          registrationToken: 'tok3n',
+          claimed: false,
+        );
+      },
+    );
+    addTearDown(() => pendingDiscordClaim.value = null);
+    await server(tester, 'https://matrix.den.example.org/discord/join/c0de');
+    expect(read, ['https://matrix.den.example.org/discord/join/c0de']);
+    expect(find.widgetWithText(TextField, 'den.example.org'), findsOneWidget);
+    expect(find.text('Joining The Den as Mira'), findsOneWidget);
+    expect(find.text('tok3n', findRichText: true), findsNothing);
+    expect(find.textContaining('tok3n', findRichText: true), findsOneWidget);
+    expect(find.text('Continue in browser'), findsOneWidget, reason: 'the server it named, asked as usual');
+    expect(pendingDiscordClaim.value, 'c0de');
+
+    await server(tester, 'matrix.org');
+    expect(find.text('Joining The Den as Mira'), findsNothing);
+    expect(pendingDiscordClaim.value, isNull, reason: 'another server: not that link any more');
+  });
 
   testWidgets('an OAuth server signs in through the browser (desktop)', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.linux;

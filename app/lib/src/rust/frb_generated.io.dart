@@ -424,6 +424,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DiscordBot dco_decode_box_autoadd_discord_bot(dynamic raw);
 
   @protected
+  DiscordJoinInfo dco_decode_box_autoadd_discord_join_info(dynamic raw);
+
+  @protected
   Draft dco_decode_box_autoadd_draft(dynamic raw);
 
   @protected
@@ -616,7 +619,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DiscordBridgeStatus dco_decode_discord_bridge_status(dynamic raw);
 
   @protected
+  DiscordClaimed dco_decode_discord_claimed(dynamic raw);
+
+  @protected
   DiscordGuild dco_decode_discord_guild(dynamic raw);
+
+  @protected
+  DiscordJoinInfo dco_decode_discord_join_info(dynamic raw);
+
+  @protected
+  DiscordMoved dco_decode_discord_moved(dynamic raw);
+
+  @protected
+  DiscordMover dco_decode_discord_mover(dynamic raw);
 
   @protected
   DiscordTokenCheck dco_decode_discord_token_check(dynamic raw);
@@ -752,6 +767,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<DiscordGuild> dco_decode_list_discord_guild(dynamic raw);
+
+  @protected
+  List<DiscordMover> dco_decode_list_discord_mover(dynamic raw);
 
   @protected
   List<EventRsvp> dco_decode_list_event_rsvp(dynamic raw);
@@ -1001,6 +1019,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   DiscordBot? dco_decode_opt_box_autoadd_discord_bot(dynamic raw);
+
+  @protected
+  DiscordJoinInfo? dco_decode_opt_box_autoadd_discord_join_info(dynamic raw);
 
   @protected
   Draft? dco_decode_opt_box_autoadd_draft(dynamic raw);
@@ -1770,6 +1791,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DiscordBot sse_decode_box_autoadd_discord_bot(SseDeserializer deserializer);
 
   @protected
+  DiscordJoinInfo sse_decode_box_autoadd_discord_join_info(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   Draft sse_decode_box_autoadd_draft(SseDeserializer deserializer);
 
   @protected
@@ -1990,7 +2016,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  DiscordClaimed sse_decode_discord_claimed(SseDeserializer deserializer);
+
+  @protected
   DiscordGuild sse_decode_discord_guild(SseDeserializer deserializer);
+
+  @protected
+  DiscordJoinInfo sse_decode_discord_join_info(SseDeserializer deserializer);
+
+  @protected
+  DiscordMoved sse_decode_discord_moved(SseDeserializer deserializer);
+
+  @protected
+  DiscordMover sse_decode_discord_mover(SseDeserializer deserializer);
 
   @protected
   DiscordTokenCheck sse_decode_discord_token_check(
@@ -2136,6 +2174,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<DiscordGuild> sse_decode_list_discord_guild(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<DiscordMover> sse_decode_list_discord_mover(
     SseDeserializer deserializer,
   );
 
@@ -2429,6 +2472,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   DiscordBot? sse_decode_opt_box_autoadd_discord_bot(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  DiscordJoinInfo? sse_decode_opt_box_autoadd_discord_join_info(
     SseDeserializer deserializer,
   );
 
@@ -3317,6 +3365,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_discord_join_info(
+    DiscordJoinInfo self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_draft(Draft self, SseSerializer serializer);
 
   @protected
@@ -3632,7 +3686,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_discord_claimed(
+    DiscordClaimed self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_discord_guild(DiscordGuild self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_discord_join_info(
+    DiscordJoinInfo self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_discord_moved(DiscordMoved self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_discord_mover(DiscordMover self, SseSerializer serializer);
 
   @protected
   void sse_encode_discord_token_check(
@@ -3805,6 +3877,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_discord_guild(
     List<DiscordGuild> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_discord_mover(
+    List<DiscordMover> self,
     SseSerializer serializer,
   );
 
@@ -4212,6 +4290,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_discord_bot(
     DiscordBot? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_discord_join_info(
+    DiscordJoinInfo? self,
     SseSerializer serializer,
   );
 

@@ -48,9 +48,9 @@ class Invite(unittest.TestCase):
         query = urllib.parse.parse_qs(url.query)
         self.assertEqual((url.netloc, url.path), ("discord.com", "/oauth2/authorize"))
         self.assertEqual(query["client_id"], ["1234"])
-        self.assertEqual(query["scope"], ["bot"])
+        self.assertEqual(query["scope"], ["bot applications.commands"])
         permissions = int(query["permissions"][0])
-        for bit in (10, 11, 16, 29):  # view, send, history, webhooks
+        for bit in (10, 11, 16, 28, 29):  # view, send, history, permissions, webhooks
             self.assertTrue(permissions & (1 << bit), bit)
         self.assertFalse(permissions & (1 << 3), "never administrator")
 
@@ -187,3 +187,114 @@ class Packs(unittest.TestCase):
         self.assertTrue(discordsetup.sticker_url({"id": "6", "format_type": 4}).endswith("/stickers/6.gif?size=320"))
         self.assertIsNone(discordsetup.banner_url({"id": "7", "banner": None}))
         self.assertTrue(discordsetup.banner_url({"id": "7", "banner": "a_x"}).endswith("/banners/7/a_x.gif?size=1024"))
+
+
+GUILD = "100"
+EVERYONE_ROLE = {"id": GUILD, "permissions": str((1 << 10) | (1 << 11))}
+MODS = {"id": "200", "name": "Mods", "permissions": str(1 << 13), "position": 2}
+ADMINS = {"id": "300", "name": "Admins", "permissions": str(1 << 3), "position": 3}
+BOT_ROLE = {"id": "400", "name": "Bot", "permissions": "0", "managed": True}
+ROLES = [EVERYONE_ROLE, MODS, ADMINS, BOT_ROLE]
+
+
+def channel(*overwrites, **extra):
+    return {"id": "1", "type": 0, "permission_overwrites": list(overwrites), **extra}
+
+
+def overwrite(role_id, allow=0, deny=0, kind=0):
+    return {"id": role_id, "type": kind, "allow": str(allow), "deny": str(deny)}
+
+
+class Private(unittest.TestCase):
+    def test_everyone_sees_an_open_channel(self):
+        self.assertIsNone(discordsetup.viewers(GUILD, channel(), ROLES))
+        self.assertIsNone(discordsetup.viewers(GUILD, channel(overwrite(MODS["id"], deny=1 << 11)), ROLES))
+
+    def test_hidden_from_everyone_seen_by_its_roles_and_admins(self):
+        mods_only = channel(overwrite(GUILD, deny=1 << 10), overwrite(MODS["id"], allow=1 << 10))
+        self.assertEqual(discordsetup.viewers(GUILD, mods_only, ROLES), ["200", "300"], "never the bot's own role")
+
+    def test_a_role_denied_stays_out(self):
+        hidden = channel(overwrite(GUILD, deny=1 << 10), overwrite(MODS["id"], deny=1 << 10))
+        self.assertEqual(discordsetup.viewers(GUILD, hidden, ROLES), ["300"])
+
+    def test_people_alone_are_left_out(self):
+        hidden = channel(overwrite(GUILD, deny=1 << 10), overwrite("999", allow=1 << 10, kind=1))
+        self.assertEqual(discordsetup.viewers(GUILD, hidden, ROLES), ["300"])
+
+    def test_overrides_by_name(self):
+        read_only = channel(overwrite(GUILD, deny=(1 << 11) | (1 << 10)), overwrite(MODS["id"], allow=1 << 11),
+                            overwrite(BOT_ROLE["id"], allow=1 << 11), overwrite("999", allow=1 << 11, kind=1))
+        kept = {r["id"] for r in ROLES if not r.get("managed")}
+        self.assertEqual(discordsetup.channel_overrides(GUILD, read_only, kept), {"overrides": [
+            {"role_id": "everyone", "deny": "SEND_MESSAGES"},
+            {"role_id": "200", "allow": "SEND_MESSAGES"},
+        ]}, "who sees it is its join rule; the bot's role and single people left out")
+        self.assertIsNone(discordsetup.channel_overrides(GUILD, channel(overwrite(GUILD, deny=1 << 10)), kept))
+
+
+class ReadOnly(unittest.TestCase):
+    def test_sending_denied_and_put_back(self):
+        before = channel(overwrite(GUILD, allow=(1 << 11) | (1 << 6), deny=(1 << 38) | (1 << 2)))
+        new, denied = discordsetup.read_only_overwrite(before, GUILD)
+        self.assertEqual(int(new["allow"]), 1 << 6)
+        self.assertEqual(int(new["deny"]), discordsetup.SENDING | (1 << 2))
+        self.assertEqual(denied, 1 << 38)
+        after = channel(overwrite(GUILD, allow=int(new["allow"]), deny=int(new["deny"])))
+        self.assertEqual(discordsetup.reopened_overwrite(after, GUILD, denied),
+                         {"type": 0, "allow": str(1 << 6), "deny": str((1 << 38) | (1 << 2))})
+
+    def test_no_overwrite_before(self):
+        new, denied = discordsetup.read_only_overwrite(channel(), GUILD)
+        self.assertEqual((new["allow"], int(new["deny"]), denied), ("0", discordsetup.SENDING, 0))
+
+
+class Moving(unittest.TestCase):
+    def setUp(self):
+        self.db = discordsetup.open_db(":memory:")
+        self.db.execute("INSERT INTO brought_over VALUES (?, ?, ?, 0)", (GUILD, OWNER, "!space:example.org"))
+        self.addCleanup(self.db.close)
+        discordsetup.remember_guild_name(self.db, GUILD, "The Den")
+
+    def command(self, user_id="7", guild=GUILD):
+        return {"type": 2, "guild_id": guild, "data": {"name": "miscord"},
+                "member": {"user": {"id": user_id, "username": "mira", "global_name": "Mira", "avatar": None}}}
+
+    def test_ping(self):
+        self.assertEqual(discordsetup.answer_interaction(self.db, {"type": 1}), {"type": 1})
+
+    def test_each_person_gets_their_own_link_privately(self):
+        first = discordsetup.answer_interaction(self.db, self.command())
+        again = discordsetup.answer_interaction(self.db, self.command())
+        other = discordsetup.answer_interaction(self.db, self.command("8"))
+        self.assertEqual(first["data"]["flags"], 64, "only they see it")
+        self.assertIn("**The Den**", first["data"]["content"])
+        self.assertIn(f"{discordsetup.PUBLIC_URL}/join/", first["data"]["content"])
+        self.assertEqual(first, again, "the same link each time")
+        self.assertNotEqual(first, other)
+        self.assertEqual(self.db.execute("SELECT name FROM invites WHERE discord_id='7'").fetchone(), ("Mira",))
+
+    def test_elsewhere(self):
+        self.assertIn("isn't on Miscord", discordsetup.answer_interaction(self.db, self.command(guild="5"))["data"]["content"])
+        self.assertIn("only know", discordsetup.answer_interaction(self.db, {"type": 2, "data": {"name": "x"}})["data"]["content"])
+
+    def test_signatures(self):
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+        key = Ed25519PrivateKey.generate()
+        public = key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex()
+        body, ts = b'{"type":1}', "1700000000"
+        signature = key.sign(ts.encode() + body).hex()
+        self.assertTrue(discordsetup.verified(public, signature, ts, body))
+        self.assertFalse(discordsetup.verified(public, signature, ts, b'{"type":2}'))
+        self.assertFalse(discordsetup.verified(public, "zz", ts, body))
+
+    def test_page_escapes_and_says_what_to_do(self):
+        info = {"server": "example.org", "guild": "<Den>", "name": "Mi<ra", "avatar_url": "", "registration": "token",
+                "registration_token": "abc", "claimed": False, "download_url": "https://x/dl"}
+        page = discordsetup.join_page(info, "https://matrix.example.org/discord/join/c")
+        self.assertIn("Hi Mi&lt;ra!", page)
+        self.assertNotIn("<Den>", page)
+        self.assertIn("<code>abc</code>", page)
+        self.assertIn("Join a server", page)
+        self.assertIn("has been used", discordsetup.join_page({**info, "claimed": True}, "x"))

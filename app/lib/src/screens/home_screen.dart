@@ -46,6 +46,7 @@ import '../timeline/message_list.dart' show Reveal, readingPositions;
 import '../timeline/room_view.dart';
 import '../timeline/search.dart';
 import '../widgets/panel_sizes.dart';
+import '../widgets/discord_moving.dart';
 import '../widgets/dm_actions.dart';
 import '../widgets/emoji_picker.dart';
 import '../themes.dart' show serverColor;
@@ -375,6 +376,11 @@ class _HomeScreenState extends State<HomeScreen> {
       if (can && mounted) setState(() => _canMakeCallLinks = true);
     }, onError: (Object e) => debugPrint('call links: $e'));
     _serverId = widget.initialServer;
+    // Signed in with a Discord person's link: their server, theirs now.
+    if (pendingDiscordClaim.value case final code?) {
+      pendingDiscordClaim.value = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _claimDiscordLink(code));
+    }
     try {
       _folders = ServerFolders(ClientAccountSettings(widget.client, ServerFolders.kind));
     } catch (e) {
@@ -1961,6 +1967,18 @@ class _HomeScreenState extends State<HomeScreen> {
         serverId: _serverId,
       ),
     );
+  }
+
+  /// Joins the server a Discord person's link is for, as them.
+  Future<void> _claimDiscordLink(String code) async {
+    try {
+      final claimed = await widget.client.claimDiscordLink(code: code);
+      if (mounted) _openJoinedServer(claimed.space);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Couldn\'t join from your Discord link: ${errorText(e)}')));
+    }
   }
 
   /// The rail's "+": a new server, or one joined by its link, opened at

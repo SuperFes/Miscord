@@ -78,6 +78,8 @@ import 'package:miscord/src/rust/api/types.dart'
         SuperReaction;
 import 'package:miscord/src/server_folders.dart';
 import 'package:miscord/src/theme.dart';
+import 'package:miscord/src/rust/api/client.dart' show DiscordMoved, DiscordMover;
+import 'package:miscord/src/widgets/discord_moving.dart';
 import 'package:miscord/src/themes.dart';
 import 'package:miscord/src/timeline/search.dart';
 import 'package:miscord/src/followed_threads.dart';
@@ -718,6 +720,40 @@ Future<void> _renderEmojiManager(WidgetTester tester) async {
     await tester.pump(const Duration(milliseconds: 100));
   }
   expect(client.added, [('!haven|m.room.image_pack|', 'party_parrot', true, false)]);
+}
+
+Future<void> _renderDiscordMove(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(700, 900);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  const names = ['Mira', 'Theo', 'Juno', 'Sasha', 'Kit', 'Ren', 'Ola', 'Bea', 'Ash'];
+  final moved = DiscordMoved(
+    members: 42,
+    invited: 23,
+    moved: names.length,
+    people: [for (final n in names) DiscordMover(name: n, userId: '@${n.toLowerCase()}:haven.chat')],
+    readOnly: false,
+    commands: true,
+  );
+  await tester.pumpWidget(
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: _theme(),
+      home: Scaffold(
+        body: DiscordMoveDialog(
+          serverName: 'Haven',
+          calls: DiscordMoveCalls(
+            moved: () async => moved,
+            announce: () async => moved,
+            sendLinks: () async => 0,
+            setReadOnly: (_) async => moved,
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/discord_move.png'));
 }
 
 Future<void> _renderPackBrowser(WidgetTester tester) async {
@@ -1670,6 +1706,8 @@ void main() {
   testWidgets('server emoji manager and uploading', _renderEmojiManager);
 
   testWidgets('emoji packs: browsing, a pack, an emoji card', _renderPackBrowser);
+
+  testWidgets('moving from Discord', _renderDiscordMove);
 
   testWidgets('sticker picker', (tester) async {
     await _render(

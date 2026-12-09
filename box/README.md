@@ -126,9 +126,20 @@ the channels in Discord's order, the server's banner and description, its
 custom emoji and stickers as the server's packs (Lottie stickers aside), and
 its roles with their colours and what they may do, with who has them
 (Discord's people's ghosts, as far as fits in one event). Whatever the
-server has already, such as an order or roles set here, is kept. Every ten
-minutes the guide goes over the servers brought over again, so channels
-made on Discord later are suggested, in Discord's order, and the owner's.
+server has already, such as an order or roles set here, is kept.
+
+Channels not everyone sees on Discord stay closed here: invite only as they
+come over, then open to the roles that see them, through a hidden room per
+role (made by the bridge's bot, with the role's people in it), as Miscord's
+private channels work. Each channel's permission overwrites for roles come
+over too. The owner's Miscord writes the roles into every channel's power
+levels by itself, as they arrive and once each time it starts. Overwrites
+for single people, and changes to roles made on Discord afterwards, aren't
+brought over.
+
+Every ten minutes the guide goes over the servers brought over again, so
+channels made on Discord later are suggested (or closed), in Discord's
+order, and the owner's.
 
 Messages sent here reach Discord too. Whoever brought the server over speaks
 as the bot; everyone else through a webhook in each channel, called
@@ -147,8 +158,37 @@ gives the bridge one bot at a time. The bridge's data is in `data/discord`
 (its database, `mautrix-discord.db`), and its own space for each person
 ("Discord") is left out of their server list.
 
-Not there yet: per-channel permission overrides, and sign-up links for
-Discord's people.
+### Moving people over
+
+Each Discord person gets a link of their own, which brings their name, roles
+and channels along:
+
+- **`/miscord`** in the Discord server answers with their link, which only
+  they see. For that, the guide sets itself as the bot's interactions
+  endpoint (`matrix.<domain>/discord/interactions/…`), which Discord checks
+  it can reach from the internet: on a box Discord can't reach, there's no
+  `/miscord`, and links go by DM instead.
+- Or the owner sends everyone their link by DM, a second apart, from the
+  server's settings in Miscord (**Moving from Discord**), which also posts in
+  Discord that the server is moving.
+
+The link's page (`matrix.<domain>/discord/join/…`) says what to do. Pasted
+into Miscord's sign-in screen, it fills in this server, and with
+`REGISTRATION=token` an invite code of their own (a one-use registration
+token the guide gets from MAS's admin API, on MAS's internal port only, as
+a client `setup.sh` gives it). Once they're in, or with the link pasted into
+**Join a server**, it claims their Discord self: the roles their ghost had
+are theirs, they're invited to the server and its role rooms, and the ghost
+is linked to them (a `com.miscord.discord.member` state event in the space).
+A link is theirs alone: once used, it's refused to anyone else.
+
+**Moving from Discord** shows the owner how many of Discord's people have
+moved, and who. When they're ready, it makes Discord's side read only:
+@everyone may no longer send in any text channel (the bot, and so the owner,
+still may, as may Miscord's webhooks), with a notice saying how to get your
+link. Turned off, every channel's permissions go back as they were. The bot
+needs Manage Permissions for that, which its invite link asks for now; a bot
+added before has to be added again with the link.
 
 ## Bots by plugin (maubot)
 

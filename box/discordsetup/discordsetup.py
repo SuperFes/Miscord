@@ -25,8 +25,28 @@ and its roles, with their colours, what they may do and who has them (the
 Discord people's ghosts). What the server has already is kept: an order,
 pack image, banner or roles set on our side aren't overwritten.
 
+Channels not everyone sees on Discord are closed on our side as they come
+over (not suggested, invite only), then opened to the roles that see them
+through role rooms (the bridge's bot makes one per such role, with the
+role's people in it), as Miscord makes private channels. Each channel's
+permission overrides for roles come over as Miscord's `com.miscord.overrides`.
+Whenever it writes the roles, it marks them (`com.miscord.from_bridge`), so
+the owner's Miscord writes them into every channel's power levels.
+
 Every ten minutes it goes over the servers brought over again, so channels
-made on Discord later are suggested, in their place, and their owner's too.
+made on Discord later are suggested (or closed), in their place, and their
+owner's too.
+
+Then people move: the bot answers `/miscord` in the Discord server (through
+an interactions endpoint here, which it points the bot's application at)
+with a link of each person's own, seen only by them, or sends everyone
+theirs in a DM when the owner asks. The link's page (and Miscord, given
+the link) has them sign up here, with a registration token of their own
+when the box hands those out, and claim their Discord ghost: its roles
+become theirs, they're invited to the server and the role rooms, and the
+ghost is linked to them (`com.miscord.discord.member`, keyed by their
+Discord ID, with `user_id` and `ghost`). The owner sees how many have moved, and can make Discord's side
+read only (only the bot and Miscord's webhooks still post there).
 
     POST /discord/status     {"openid_token"}                 -> status
     POST /discord/check      {"openid_token", "token"}        -> {"bot", "missing", "invite_url"}
@@ -34,6 +54,20 @@ made on Discord later are suggested, in their place, and their owner's too.
     POST /discord/bring_over {"openid_token", "guild_id"}     -> {"space"}
     POST /discord/sign_out   {"openid_token"}                 -> status
     POST /discord/relays     {"openid_token", "space"}        -> {"bridge_bot", "channels"}
+    POST /discord/moved      {"openid_token", "space"}        -> moved
+    POST /discord/announce   {"openid_token", "space"}        -> moved
+    POST /discord/send_links {"openid_token", "space"}        -> {"sent", "failed"}
+    POST /discord/read_only  {"openid_token", "space", "on"}  -> moved
+    POST /discord/claim      {"openid_token", "code"}         -> {"space", "guild"}
+    GET  /discord/join/CODE                                   -> the link's page
+    GET  /discord/join/CODE.json                              -> {"server", "guild", "name", "avatar_url",
+                                                                  "registration_token", "claimed", "download_url"}
+    POST /discord/interactions/APP_ID                         <- Discord
+
+A moved is {"members", "invited", "moved", "people": [{"name", "user_id"}],
+"read_only", "commands"}: Discord's people (bots left out), how many have
+a link, how many have claimed theirs, who (newest first), whether Discord's
+side is read only, and whether `/miscord` reaches us.
 
 A status is {"signed_in", "connected", "bot": {"id", "name", "avatar_url"} or
 null, "invite_url" or null, "guilds": [{"id", "name", "icon", "space"}]},
@@ -45,12 +79,15 @@ import json
 import logging
 import re
 import os
+import secrets
 import sqlite3
 import time
 import urllib.parse
 
 import aiohttp
 from aiohttp import web
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 DOMAIN = os.environ["MISCORD_DOMAIN"]
 SYNAPSE = os.environ.get("SYNAPSE_URL", "http://synapse:8008")
@@ -65,14 +102,25 @@ DISCORD_API = os.environ.get("DISCORD_API", "https://discord.com/api/v10")
 DISCORD_CDN = os.environ.get("DISCORD_CDN", "https://cdn.discordapp.com")
 DISCORD_MEDIA = os.environ.get("DISCORD_MEDIA", "https://media.discordapp.net")
 SWEEP_SECONDS = int(os.environ.get("DISCORDSETUP_SWEEP_SECONDS", "600"))
+# Where Discord and people's browsers reach this service.
+PUBLIC_URL = os.environ.get("DISCORDSETUP_PUBLIC_URL", f"https://matrix.{DOMAIN}/discord").rstrip("/")
+# Who may sign up here: token (each link brings a registration token of its
+# own, from MAS's admin API), open or closed.
+REGISTRATION = os.environ.get("REGISTRATION", "token")
+MAS_URL = os.environ.get("MAS_URL", "http://mas:8080")
+MAS_ADMIN_URL = os.environ.get("MAS_ADMIN_URL", "http://mas:8081")
+MAS_CLIENT_ID = os.environ.get("MAS_CLIENT_ID", "")
+MAS_CLIENT_SECRET = os.environ.get("MAS_CLIENT_SECRET", "")
+DOWNLOAD_URL = os.environ.get("MISCORD_DOWNLOAD_URL", "https://github.com/SuperFes/Miscord/releases/latest")
 
 # What the bot may do in a Discord server, asked for in its invite link:
 # add reactions, view channels, send messages, manage messages (a moderator's
 # delete on our side deletes there too), embed links, attach files, read
 # message history, use external emoji, manage webhooks (our people's
 # messages go out through them, with their names and pictures), create
-# public threads, use external stickers, send messages in threads.
-BOT_PERMISSIONS = sum(1 << bit for bit in (6, 10, 11, 13, 14, 15, 16, 18, 29, 35, 37, 38))
+# public threads, use external stickers, send messages in threads, and
+# manage permissions (making Discord's side read only once people move).
+BOT_PERMISSIONS = sum(1 << bit for bit in (6, 10, 11, 13, 14, 15, 16, 18, 28, 29, 35, 37, 38))
 
 # The application flags that say a privileged intent is on: the plain one
 # for verified bots, the limited one for bots in under 100 servers.
@@ -100,13 +148,35 @@ def open_db(path: str) -> sqlite3.Connection:
         CREATE TABLE IF NOT EXISTS brought_over (
             guild_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, space TEXT NOT NULL, at INTEGER NOT NULL
         );
+        -- Channels not everyone sees on Discord: closed as they came over,
+        -- opened (restricted to role rooms) once those were made.
+        CREATE TABLE IF NOT EXISTS private_rooms (
+            room TEXT PRIMARY KEY, guild_id TEXT NOT NULL, roles TEXT NOT NULL, opened INTEGER NOT NULL
+        );
+        -- Each Discord person's own link, and who claimed it.
+        CREATE TABLE IF NOT EXISTS invites (
+            code TEXT PRIMARY KEY, guild_id TEXT NOT NULL, discord_id TEXT NOT NULL,
+            name TEXT NOT NULL, avatar_url TEXT NOT NULL, registration_token TEXT,
+            created INTEGER NOT NULL, user_id TEXT, claimed INTEGER, dm_sent INTEGER,
+            UNIQUE (guild_id, discord_id)
+        );
+        CREATE TABLE IF NOT EXISTS guild_names (guild_id TEXT PRIMARY KEY, name TEXT NOT NULL);
+        -- Bots' applications, for checking what Discord sends us.
+        CREATE TABLE IF NOT EXISTS apps (
+            app_id TEXT PRIMARY KEY, public_key TEXT NOT NULL, endpoint_ok INTEGER NOT NULL
+        );
+        -- Discord channels made read only, and what @everyone was denied before.
+        CREATE TABLE IF NOT EXISTS read_only (
+            guild_id TEXT NOT NULL, channel_id TEXT NOT NULL, denied INTEGER NOT NULL,
+            bot_overwrite INTEGER NOT NULL, PRIMARY KEY (guild_id, channel_id)
+        );
         """
     )
     return db
 
 
 def invite_url(app_id: str) -> str:
-    query = urllib.parse.urlencode({"client_id": app_id, "scope": "bot", "permissions": BOT_PERMISSIONS})
+    query = urllib.parse.urlencode({"client_id": app_id, "scope": "bot applications.commands", "permissions": BOT_PERMISSIONS})
     return f"https://discord.com/oauth2/authorize?{query}"
 
 
@@ -325,22 +395,28 @@ async def relays(app: web.Application, user: str, body: dict) -> dict:
     """The channels of a server `user` brought over, for setting up their
     relays: the bridge only takes its set-relay command from the owner, so
     Miscord sends it to the bridge's bot for them and asks here how it went."""
-    space = body.get("space")
-    if not isinstance(space, str) or not space.startswith("!"):
-        raise Refused(400, "M_BAD_JSON", "space is needed")
-    row = app["db"].execute("SELECT guild_id FROM brought_over WHERE space=? AND user_id=?", (space, user)).fetchone()
-    if row is None:
-        raise Refused(404, "M_NOT_FOUND", "You haven't brought that server over")
+    guild_id, _ = owned(app["db"], user, body)
     try:
         db = sqlite3.connect(f"file:{BRIDGE_DB}?mode=ro", uri=True, timeout=5)
         try:
-            channels = relay_channels(db, row[0])
+            channels = relay_channels(db, guild_id)
         finally:
             db.close()
     except sqlite3.Error as e:
         log.warning("couldn't read the bridge's database: %s", e)
         raise Refused(502, "M_UNKNOWN", "Couldn't read the Discord bridge's database")
     return {"bridge_bot": f"@{BRIDGE_BOT}:{DOMAIN}", "channels": channels}
+
+
+def owned(db: sqlite3.Connection, user: str, body: dict) -> tuple[str, str]:
+    """The guild and space of `body`'s server, which `user` brought over."""
+    space = body.get("space")
+    if not isinstance(space, str) or not space.startswith("!"):
+        raise Refused(400, "M_BAD_JSON", "space is needed")
+    row = db.execute("SELECT guild_id FROM brought_over WHERE space=? AND user_id=?", (space, user)).fetchone()
+    if row is None:
+        raise Refused(404, "M_NOT_FOUND", "You haven't brought that server over")
+    return row[0], space
 
 
 def quoted(room: str) -> str:
@@ -476,6 +552,82 @@ def roles_config(guild_id: str, roles: list[dict], members: list[dict]) -> dict:
     return config
 
 
+VIEW_BIT, ADMIN_BIT = 10, 3
+
+
+def _sees(bits: int, everyone_overwrite: dict | None, role_overwrite: dict | None) -> bool:
+    """Whether `bits` (the server-wide permissions) see a channel with these
+    overwrites, as Discord works it out: administrators see everything,
+    then @everyone's overwrite, then the role's."""
+    if bits & (1 << ADMIN_BIT):
+        return True
+    for overwrite in (everyone_overwrite, role_overwrite):
+        if overwrite:
+            bits = (bits & ~int(overwrite.get("deny") or 0)) | int(overwrite.get("allow") or 0)
+    return bool(bits & (1 << VIEW_BIT))
+
+
+def role_overwrites(channel: dict) -> dict[str, dict]:
+    """A channel's overwrites for roles (not single people), by role ID."""
+    return {o["id"]: o for o in channel.get("permission_overwrites") or []
+            if str(o.get("type")) == "0" and o.get("id")}
+
+
+def viewers(guild_id: str, channel: dict, roles: list[dict]) -> list[str] | None:
+    """Who sees a channel that not everyone does: the Discord IDs of the
+    roles that do (integrations' own left out), or None when everyone does.
+    Overwrites for single people are left out: Miscord has none."""
+    base = {r["id"]: int(r.get("permissions") or 0) for r in roles}
+    overwrites = role_overwrites(channel)
+    everyone = base.get(guild_id, 0)
+    if _sees(everyone, overwrites.get(guild_id), None):
+        return None
+    return [r["id"] for r in roles
+            if r["id"] != guild_id and not r.get("managed")
+            and _sees(everyone | base[r["id"]], overwrites.get(guild_id), overwrites.get(r["id"]))]
+
+
+def channel_overrides(guild_id: str, channel: dict, kept: set[str]) -> dict | None:
+    """A channel's `com.miscord.overrides` from its overwrites for roles
+    we have (`kept`, Discord IDs, and @everyone); None when there are none.
+    Who sees it isn't among them: that's its join rule."""
+    out = []
+    for role_id, overwrite in role_overwrites(channel).items():
+        ours = EVERYONE if role_id == guild_id else role_id
+        if ours != EVERYONE and role_id not in kept:
+            continue
+        entry = {"role_id": ours}
+        if allow := permissions_of(overwrite.get("allow")):
+            entry["allow"] = allow
+        if deny := permissions_of(overwrite.get("deny")):
+            entry["deny"] = deny
+        if len(entry) > 1:
+            out.append(entry)
+    return {"overrides": out} if out else None
+
+
+# What a read-only Discord channel denies @everyone: sending, and threads.
+# Only what the bot has itself, as Discord lets a bot set no other.
+SENDING = (1 << 11) | (1 << 35) | (1 << 38)
+# The text channels people write in: text, announcement, forum.
+WRITABLE_TYPES = (0, 5, 15)
+
+
+def read_only_overwrite(channel: dict, guild_id: str) -> tuple[dict, int]:
+    """@everyone's overwrite with sending denied, and what of it was denied
+    already (put back when Discord's side opens again)."""
+    current = role_overwrites(channel).get(guild_id) or {}
+    allow, deny = int(current.get("allow") or 0), int(current.get("deny") or 0)
+    return {"type": 0, "allow": str(allow & ~SENDING), "deny": str(deny | SENDING)}, deny & SENDING
+
+
+def reopened_overwrite(channel: dict, guild_id: str, denied: int) -> dict:
+    """@everyone's overwrite as it was before Discord's side was made read only."""
+    current = role_overwrites(channel).get(guild_id) or {}
+    allow, deny = int(current.get("allow") or 0), int(current.get("deny") or 0)
+    return {"type": 0, "allow": str(allow), "deny": str((deny & ~SENDING) | denied)}
+
+
 def shortcode(name: str, taken: set[str]) -> str:
     """A pack shortcode from a Discord name: letters, digits, `_` and `-`,
     made unique among `taken`."""
@@ -551,6 +703,27 @@ async def discord_get(http: aiohttp.ClientSession, token: str, path: str):
         return None
 
 
+async def discord_send(http: aiohttp.ClientSession, token: str, method: str, path: str, body=None) -> tuple[int, object]:
+    """A change through Discord's API as the bot: its status and answer
+    (0 when Discord can't be reached)."""
+    try:
+        async with http.request(method, f"{DISCORD_API}{path}", json=body, headers={"Authorization": f"Bot {token}"}) as r:
+            text = await r.text()
+            try:
+                data = json.loads(text) if text else None
+            except ValueError:
+                data = None
+            if r.status == 429:
+                await asyncio.sleep(min(float((data or {}).get("retry_after") or 1), 30))
+                return await discord_send(http, token, method, path, body)
+            if r.status >= 400:
+                log.info("Discord answered %s to %s %s: %s", r.status, method, path.split("?")[0], (data or {}).get("message"))
+            return r.status, data
+    except aiohttp.ClientError as e:
+        log.info("couldn't reach Discord for %s: %s", path.split("?")[0], e)
+        return 0, None
+
+
 async def guild_members(http: aiohttp.ClientSession, token: str, guild_id: str, pages: int = 50) -> list[dict]:
     """The guild's members, a thousand at a time (the Server Members intent)."""
     members, after = [], "0"
@@ -603,9 +776,11 @@ async def put_state(http: aiohttp.ClientSession, room: str, event_type: str, con
 
 
 async def make_miscord_server(http: aiohttp.ClientSession, owner: str, space: str,
-                              orders: dict[str, str] | None = None, tidy: bool = True):
+                              orders: dict[str, str] | None = None, tidy: bool = True,
+                              private: set[str] | frozenset = frozenset()):
     """The bridged server as a Miscord server for `owner`; see the top.
-    `orders` are room ID → `m.space.child` order, set on links without one."""
+    `orders` are room ID → `m.space.child` order, set on links without one;
+    `private` rooms aren't suggested."""
     orders = orders or {}
     rooms, categories = [space], [space]
     state = await matrix(http, "GET", f"/_matrix/client/v3/rooms/{quoted(space)}/state")
@@ -622,7 +797,11 @@ async def make_miscord_server(http: aiohttp.ClientSession, owner: str, space: st
                     create = await state_of(http, child, "m.room.create")
                     if create and create.get("type") == "m.space":
                         categories.append(child)
-            content = suggested(event["content"]) or dict(event["content"])
+            content = dict(event["content"])
+            if child in private:
+                content.pop("suggested", None)
+            else:
+                content = suggested(content) or content
             if child in orders and not isinstance(content.get("order"), str):
                 content["order"] = orders[child]
             if content != event["content"]:
@@ -645,14 +824,17 @@ async def make_miscord_server(http: aiohttp.ClientSession, owner: str, space: st
                 log.info("tidying the bridge's own space: %s", e.error)
 
 
-async def orders_for(http: aiohttp.ClientSession, token: str | None, guild_id: str) -> dict[str, str]:
-    """Room ID → its place in Discord's order, for the guild's bridged rooms."""
+async def discord_layout(http: aiohttp.ClientSession, token: str | None, guild_id: str) -> tuple[list[dict], list[dict]]:
+    """The guild's channels and roles, from Discord; none it doesn't answer."""
     if not token:
-        return {}
+        return [], []
     channels = await discord_get(http, token, f"/guilds/{guild_id}/channels")
-    if not isinstance(channels, list):
-        return {}
-    rooms = channel_rooms(guild_id)
+    roles = await discord_get(http, token, f"/guilds/{guild_id}/roles")
+    return (channels if isinstance(channels, list) else []), (roles if isinstance(roles, list) else [])
+
+
+def orders_of(channels: list[dict], rooms: dict[str, str]) -> dict[str, str]:
+    """Room ID → its place in Discord's order, for the guild's bridged rooms."""
     return {rooms[dcid]: order for dcid, order in channel_orders(channels).items() if dcid in rooms}
 
 
@@ -660,9 +842,132 @@ async def orders_for(http: aiohttp.ClientSession, token: str | None, guild_id: s
 PACK_EVENT = "im.ponies.room_emotes"
 BANNER_EVENT = "page.codeberg.everypizza.room.banner"
 ROLES_EVENT = "com.miscord.roles"
+OVERRIDES_EVENT = "com.miscord.overrides"
+ROLE_ROOM_TYPE = "com.miscord.role"
+# On roles we wrote: the owner's Miscord writes them into power levels.
+FROM_BRIDGE = "com.miscord.from_bridge"
+# A Discord person's ghost, linked to who they are here, keyed by their
+# Discord ID (a state key that looks like a user ID is only theirs to set).
+GHOST_LINK = "com.miscord.discord.member"
 
 
-async def arrive_whole(http: aiohttp.ClientSession, owner: str, guild_id: str, space: str):
+async def close_private(http: aiohttp.ClientSession, db: sqlite3.Connection, guild_id: str,
+                        channels: list[dict], roles: list[dict], rooms: dict[str, str]) -> set[str]:
+    """The guild's rooms not everyone sees on Discord, new ones closed now
+    (invite only) until their role rooms open them."""
+    if roles:
+        for channel in channels:
+            room = rooms.get(channel.get("id"))
+            who = viewers(guild_id, channel, roles) if room else None
+            if who is None or db.execute("SELECT 1 FROM private_rooms WHERE room=?", (room,)).fetchone():
+                continue
+            if await put_state(http, room, "m.room.join_rules", {"join_rule": "invite"}):
+                with db:
+                    db.execute("INSERT OR REPLACE INTO private_rooms VALUES (?, ?, ?, 0)", (room, guild_id, json.dumps(who)))
+    return {room for (room,) in db.execute("SELECT room FROM private_rooms WHERE guild_id=?", (guild_id,))}
+
+
+async def bring_overrides(http: aiohttp.ClientSession, guild_id: str, channels: list[dict],
+                          roles: list[dict], rooms: dict[str, str]):
+    """Each channel's overwrites for roles, as Miscord's overrides, where it has none."""
+    kept = {r["id"] for r in roles if not r.get("managed")}
+    for channel in channels:
+        room = rooms.get(channel.get("id"))
+        if room is None or (content := channel_overrides(guild_id, channel, kept)) is None:
+            continue
+        if await state_of(http, room, OVERRIDES_EVENT) is None:
+            await put_state(http, room, OVERRIDES_EVENT, content)
+
+
+async def ensure_ghost(http: aiohttp.ClientSession, user_id: str, name: str | None):
+    """A Discord person's ghost made now if the bridge hasn't yet (it makes
+    them as they post), so it can hold a role room."""
+    body = {"type": "m.login.application_service", "username": user_id[1:].split(":", 1)[0], "inhibit_login": True}
+    try:
+        async with http.post(f"{SYNAPSE}/_matrix/client/v3/register", json=body,
+                             headers={"Authorization": f"Bearer {AS_TOKEN}"}) as r:
+            if r.status != 200:
+                return  # M_USER_IN_USE: there already
+        if name:
+            await matrix(http, "PUT", f"/_matrix/client/v3/profile/{quoted(user_id)}/displayname?user_id={quoted(user_id)}",
+                         {"displayname": name})
+    except (aiohttp.ClientError, Refused) as e:
+        log.info("making %s: %s", user_id, e)
+
+
+def is_ghost(user_id: str) -> bool:
+    return user_id.startswith("@discord_") and user_id.endswith(f":{DOMAIN}")
+
+
+async def make_role_room(http: aiohttp.ClientSession, owner: str, guild_name: str, role: dict,
+                         holders: list[str], names: dict[str, str]) -> str | None:
+    """A role's hidden room, as Miscord makes them, with its ghosts in it and
+    everyone else holding it (and the owner) invited."""
+    name = (role.get("name") or "role").strip()
+    try:
+        made = await matrix(http, "POST", "/_matrix/client/v3/createRoom", {
+            "preset": "private_chat", "name": name, "topic": f"Who has the {name} role in {guild_name}",
+            "creation_content": {"type": ROLE_ROOM_TYPE},
+            # Nobody talks in it; only admins change who's in it.
+            "power_level_content_override": {"events_default": 100, "invite": 100, "kick": 100},
+            "invite": [owner],
+        })
+    except Refused as e:
+        log.warning("couldn't make a room for the %s role: %s", name, e.error)
+        return None
+    room = made["room_id"]
+    levels = await state_of(http, room, "m.room.power_levels") or {}
+    if (content := raised(levels, owner)) is not None:
+        await put_state(http, room, "m.room.power_levels", content)
+    for user in holders:
+        if user == owner:
+            continue
+        try:
+            if is_ghost(user):
+                await ensure_ghost(http, user, names.get(user))
+            await matrix(http, "POST", f"/_matrix/client/v3/rooms/{quoted(room)}/invite", {"user_id": user})
+            if is_ghost(user):
+                await matrix(http, "POST", f"/_matrix/client/v3/join/{quoted(room)}?user_id={quoted(user)}", {})
+        except Refused as e:
+            log.info("putting %s in the %s role room: %s", user, name, e.error)
+    return room
+
+
+async def open_private(http: aiohttp.ClientSession, db: sqlite3.Connection, owner: str, guild_id: str,
+                       space: str, names: dict[str, str] | None = None):
+    """Opens the guild's closed rooms to the roles that see them on Discord,
+    through role rooms made for those roles. A room no role of ours sees
+    (only administrators, or roles not in the server's roles) stays invite
+    only."""
+    rows = db.execute("SELECT room, roles FROM private_rooms WHERE guild_id=? AND opened=0", (guild_id,)).fetchall()
+    if not rows:
+        return
+    config = await state_of(http, space, ROLES_EVENT)
+    if not config or not isinstance(config.get("roles"), list):
+        return
+    by_id = {r.get("id"): r for r in config["roles"] if isinstance(r, dict)}
+    members = config.get("members") if isinstance(config.get("members"), dict) else {}
+    guild_name = (await state_of(http, space, "m.room.name") or {}).get("name") or "the server"
+    made = False
+    for _, roles in rows:
+        for role_id in json.loads(roles):
+            role = by_id.get(role_id)
+            if role is None or role.get("room"):
+                continue
+            holders = [user for user, ids in members.items() if role_id in (ids or [])]
+            if room := await make_role_room(http, owner, guild_name, role, holders, names or {}):
+                role["room"], made = room, True
+    if made and not await put_state(http, space, ROLES_EVENT, {**config, FROM_BRIDGE: True}):
+        return
+    for room, roles in rows:
+        allow = [by_id[r]["room"] for r in json.loads(roles) if (by_id.get(r) or {}).get("room")]
+        rule = {"join_rule": "restricted", "allow": [{"type": "m.room_membership", "room_id": a} for a in allow]}
+        if not allow or await put_state(http, room, "m.room.join_rules", rule):
+            with db:
+                db.execute("UPDATE private_rooms SET opened=1 WHERE room=?", (room,))
+
+
+async def arrive_whole(http: aiohttp.ClientSession, db: sqlite3.Connection, owner: str, guild_id: str, space: str):
     """What the bridge leaves behind, brought over from Discord; see the top."""
     token = bot_token_of(owner)
     if not token:
@@ -672,6 +977,7 @@ async def arrive_whole(http: aiohttp.ClientSession, owner: str, guild_id: str, s
     if not isinstance(guild, dict):
         return
     name = guild.get("name") or "Discord"
+    remember_guild_name(db, guild_id, guild.get("name") or "")
 
     if (url := banner_url(guild)) and not (await state_of(http, space, BANNER_EVENT) or {}).get("url"):
         if mxc := await reupload(http, url, "banner.png"):
@@ -701,11 +1007,15 @@ async def arrive_whole(http: aiohttp.ClientSession, owner: str, guild_id: str, s
     if (pack := merged_pack(existing, f"{name} stickers", "sticker", stickers)) is not None:
         await put_state(http, space, PACK_EVENT, pack, "stickers")
 
-    if await state_of(http, space, ROLES_EVENT) is None:
-        roles = await discord_get(http, token, f"/guilds/{guild_id}/roles")
-        if isinstance(roles, list) and roles:
-            config = roles_config(guild_id, roles, await guild_members(http, token, guild_id))
-            await put_state(http, space, ROLES_EVENT, config)
+    channels, roles = await discord_layout(http, token, guild_id)
+    members = await guild_members(http, token, guild_id)
+    if roles and await state_of(http, space, ROLES_EVENT) is None:
+        await put_state(http, space, ROLES_EVENT, {**roles_config(guild_id, roles, members), FROM_BRIDGE: True})
+    rooms = channel_rooms(guild_id)
+    await bring_overrides(http, guild_id, channels, roles, rooms)
+    names = {ghost(u["id"]): u.get("global_name") or u.get("username") or ""
+             for m in members if (u := m.get("user") or {}).get("id")}
+    await open_private(http, db, owner, guild_id, space, names)
     log.info("guild %s arrived whole: %d emoji, %d stickers", guild_id, len(emoji), len(stickers))
 
 
@@ -715,10 +1025,22 @@ async def sweep(app: web.Application):
         await asyncio.sleep(SWEEP_SECONDS)
         for guild_id, owner, space in app["db"].execute("SELECT guild_id, user_id, space FROM brought_over").fetchall():
             try:
-                orders = await orders_for(app["http"], bot_token_of(owner), guild_id)
-                await make_miscord_server(app["http"], owner, space, orders, tidy=False)
+                await go_over(app, owner, guild_id, space)
             except Exception as e:  # noqa: BLE001: one server's trouble mustn't stop the rest
                 log.warning("going over guild %s: %s", guild_id, e)
+
+
+async def go_over(app: web.Application, owner: str, guild_id: str, space: str, tidy: bool = False):
+    """Discord's layout on our side: channels in order, private ones closed
+    (and opened through role rooms), the rest suggested, their overrides."""
+    http, db = app["http"], app["db"]
+    channels, roles = await discord_layout(http, bot_token_of(owner), guild_id)
+    rooms = channel_rooms(guild_id)
+    private = await close_private(http, db, guild_id, channels, roles, rooms)
+    await make_miscord_server(http, owner, space, orders_of(channels, rooms), tidy=tidy, private=private)
+    if not tidy:
+        await bring_overrides(http, guild_id, channels, roles, rooms)
+        await open_private(http, db, owner, guild_id, space)
 
 
 def in_background(app: web.Application, work) -> None:
@@ -749,9 +1071,423 @@ async def bring_over(app: web.Application, user: str, body: dict) -> dict:
     with app["db"]:
         app["db"].execute("INSERT OR REPLACE INTO brought_over VALUES (?, ?, ?, ?)", (guild_id, user, space, int(time.time())))
     log.info("%s brought guild %s over as %s", user, guild_id, space)
-    await make_miscord_server(app["http"], user, space, await orders_for(app["http"], bot_token_of(user), guild_id))
-    in_background(app, arrive_whole(app["http"], user, guild_id, space))
+    await go_over(app, user, guild_id, space, tidy=True)
+    in_background(app, arrive_whole(app["http"], app["db"], user, guild_id, space))
+    in_background(app, set_up_commands(app, user, guild_id))
     return {"space": space}
+
+
+# Moving people over: their own links, `/miscord`, claims, the count.
+
+MISCORD_COMMAND = {"name": "miscord", "description": "Get your own link to this server on Miscord", "type": 1}
+LINK_TEXT = ("Here's your own link to **{guild}** on Miscord: {link}\n"
+             "It's only for you: it brings your name, your roles and the channels you're in along.")
+ANNOUNCEMENT = ("**{guild} is moving to Miscord.** Type `/miscord` to get your own link: it brings your name, "
+                "your roles and the channels you're in along. Until everyone's over, what's said on either side "
+                "shows on both.")
+ANNOUNCEMENT_BY_DM = ("**{guild} is moving to Miscord.** Look out for a DM from me with your own link: it brings "
+                      "your name, your roles and the channels you're in along. Until everyone's over, what's said "
+                      "on either side shows on both.")
+MOVED_NOTICE = ("**{guild} has moved to Miscord**, so it's read only here now. Type `/miscord` to get your own "
+                "link; what's said there still shows here.")
+
+
+def join_link(code: str) -> str:
+    return f"{PUBLIC_URL}/join/{code}"
+
+
+def invite_code(db: sqlite3.Connection, guild_id: str, user: dict) -> str:
+    """The Discord person's own link code, made the first time it's asked for."""
+    name = user.get("global_name") or user.get("username") or "someone"
+    row = db.execute("SELECT code FROM invites WHERE guild_id=? AND discord_id=?", (guild_id, user["id"])).fetchone()
+    with db:
+        if row:
+            db.execute("UPDATE invites SET name=?, avatar_url=? WHERE code=?", (name, avatar_of(user), row[0]))
+            return row[0]
+        code = secrets.token_urlsafe(12)
+        db.execute("INSERT INTO invites (code, guild_id, discord_id, name, avatar_url, created) VALUES (?, ?, ?, ?, ?, ?)",
+                   (code, guild_id, user["id"], name, avatar_of(user), int(time.time())))
+    return code
+
+
+def guild_name(db: sqlite3.Connection, guild_id: str) -> str:
+    row = db.execute("SELECT name FROM guild_names WHERE guild_id=?", (guild_id,)).fetchone()
+    return row[0] if row else "This server"
+
+
+def remember_guild_name(db: sqlite3.Connection, guild_id: str, name: str):
+    if name:
+        with db:
+            db.execute("INSERT OR REPLACE INTO guild_names VALUES (?, ?)", (guild_id, name))
+
+
+def private_reply(text: str) -> dict:
+    """An answer to a command only its sender sees."""
+    return {"type": 4, "data": {"content": text, "flags": 64}}
+
+
+def answer_interaction(db: sqlite3.Connection, event: dict) -> dict:
+    """What we answer something Discord sends us: its ping, and `/miscord`
+    with the sender's own link."""
+    if event.get("type") == 1:
+        return {"type": 1}
+    if event.get("type") != 2 or (event.get("data") or {}).get("name") != MISCORD_COMMAND["name"]:
+        return private_reply("I only know /miscord.")
+    guild_id, user = event.get("guild_id"), (event.get("member") or {}).get("user")
+    if not guild_id or not isinstance(user, dict) or not user.get("id"):
+        return private_reply("Use /miscord in the server that's moving.")
+    if not db.execute("SELECT 1 FROM brought_over WHERE guild_id=?", (guild_id,)).fetchone():
+        return private_reply("This server isn't on Miscord yet.")
+    return private_reply(LINK_TEXT.format(guild=guild_name(db, guild_id), link=join_link(invite_code(db, guild_id, user))))
+
+
+def verified(public_key: str, signature: str, timestamp: str, body: bytes) -> bool:
+    """Whether Discord signed this, with the application's key."""
+    try:
+        Ed25519PublicKey.from_public_bytes(bytes.fromhex(public_key)).verify(bytes.fromhex(signature), timestamp.encode() + body)
+        return True
+    except (ValueError, InvalidSignature):
+        return False
+
+
+async def interactions(request: web.Request) -> web.Response:
+    db = request.app["db"]
+    row = db.execute("SELECT public_key FROM apps WHERE app_id=?", (request.match_info["app_id"],)).fetchone()
+    body = await request.read()
+    if row is None or not verified(row[0], request.headers.get("X-Signature-Ed25519", ""),
+                                   request.headers.get("X-Signature-Timestamp", ""), body):
+        return web.Response(status=401, text="invalid request signature")
+    try:
+        event = json.loads(body)
+    except ValueError:
+        return web.Response(status=400)
+    return web.json_response(answer_interaction(db, event) if isinstance(event, dict) else {"type": 1})
+
+
+async def set_up_commands(app: web.Application, owner: str, guild_id: str) -> bool:
+    """Points the bot's application at us for `/miscord` and adds the command
+    to the guild: whether Discord took both. Discord checks the endpoint
+    answers from the internet before taking it."""
+    http, db = app["http"], app["db"]
+    token = bot_token_of(owner)
+    me = await discord_get(http, token, "/applications/@me") if token else None
+    if not isinstance(me, dict) or not me.get("id") or not me.get("verify_key"):
+        return False
+    app_id, url = str(me["id"]), f"{PUBLIC_URL}/interactions/{me['id']}"
+    with db:
+        db.execute("INSERT INTO apps VALUES (?, ?, 0) ON CONFLICT(app_id) DO UPDATE SET public_key=excluded.public_key",
+                   (app_id, me["verify_key"]))
+    ok = me.get("interactions_endpoint_url") == url
+    if not ok:
+        code, _ = await discord_send(http, token, "PATCH", "/applications/@me", {"interactions_endpoint_url": url})
+        ok = code == 200
+        if not ok:
+            log.warning("Discord won't send /miscord to %s: is it reachable from the internet?", url)
+    code, _ = await discord_send(http, token, "PUT", f"/applications/{app_id}/guilds/{guild_id}/commands", [MISCORD_COMMAND])
+    ok = ok and code == 200
+    with db:
+        db.execute("UPDATE apps SET endpoint_ok=? WHERE app_id=?", (int(ok), app_id))
+    return ok
+
+
+def commands_work(db: sqlite3.Connection, owner: str) -> bool:
+    row = db.execute("SELECT a.endpoint_ok FROM bots b JOIN apps a ON a.app_id=b.app_id WHERE b.user_id=?", (owner,)).fetchone()
+    return bool(row and row[0])
+
+
+MEMBER_COUNT_SECONDS = 600
+
+
+async def member_count(app: web.Application, token: str | None, guild_id: str) -> int:
+    """Discord's people in the guild, bots left out; counted every ten minutes at most."""
+    counted = app["member_counts"].get(guild_id)
+    if counted and time.time() - counted[0] < MEMBER_COUNT_SECONDS:
+        return counted[1]
+    members = await guild_members(app["http"], token, guild_id) if token else []
+    count = sum(1 for m in members if not (m.get("user") or {}).get("bot"))
+    if members:
+        app["member_counts"][guild_id] = (time.time(), count)
+    return count
+
+
+async def moved(app: web.Application, user: str, body: dict) -> dict:
+    db = app["db"]
+    guild_id, _ = owned(db, user, body)
+    people = db.execute("SELECT name, user_id FROM invites WHERE guild_id=? AND user_id IS NOT NULL ORDER BY claimed DESC",
+                        (guild_id,)).fetchall()
+    invited = db.execute("SELECT COUNT(*) FROM invites WHERE guild_id=?", (guild_id,)).fetchone()[0]
+    read_only_now = db.execute("SELECT 1 FROM read_only WHERE guild_id=?", (guild_id,)).fetchone() is not None
+    return {
+        "members": await member_count(app, bot_token_of(user), guild_id),
+        "invited": invited,
+        "moved": len(people),
+        "people": [{"name": name, "user_id": who} for name, who in people[:100]],
+        "read_only": read_only_now,
+        "commands": commands_work(db, user),
+    }
+
+
+async def post_notice(app: web.Application, token: str, guild_id: str, text: str) -> bool:
+    """Posts in the guild's system channel, or its first text channel."""
+    http = app["http"]
+    guild = await discord_get(http, token, f"/guilds/{guild_id}")
+    if not isinstance(guild, dict):
+        return False
+    remember_guild_name(app["db"], guild_id, guild.get("name") or "")
+    channel = guild.get("system_channel_id")
+    if not channel:
+        channels, _ = await discord_layout(http, token, guild_id)
+        orders = channel_orders(channels)
+        writable = sorted((c for c in channels if c.get("type") in (0, 5)), key=lambda c: orders.get(c["id"], ""))
+        channel = writable[0]["id"] if writable else None
+    if not channel:
+        return False
+    code, _ = await discord_send(http, token, "POST", f"/channels/{channel}/messages",
+                                 {"content": text.format(guild=guild.get("name") or "This server")})
+    return code == 200
+
+
+async def announce(app: web.Application, user: str, body: dict) -> dict:
+    guild_id, _ = owned(app["db"], user, body)
+    token = bot_token_of(user)
+    if not token:
+        raise Refused(400, "COM_MISCORD_NOT_SIGNED_IN", "Give the bridge your bot first")
+    commands = await set_up_commands(app, user, guild_id)
+    if not await post_notice(app, token, guild_id, ANNOUNCEMENT if commands else ANNOUNCEMENT_BY_DM):
+        raise Refused(502, "M_UNKNOWN", "The bot couldn't post in the Discord server")
+    return await moved(app, user, body)
+
+
+async def send_links(app: web.Application, user: str, body: dict) -> dict:
+    """Sends everyone on Discord who hasn't moved their own link, in a DM, a
+    second apart (in the background): how many it'll send."""
+    db, http = app["db"], app["http"]
+    guild_id, _ = owned(db, user, body)
+    token = bot_token_of(user)
+    if not token:
+        raise Refused(400, "COM_MISCORD_NOT_SIGNED_IN", "Give the bridge your bot first")
+    guild = await discord_get(http, token, f"/guilds/{guild_id}")
+    name = (guild or {}).get("name") or guild_name(db, guild_id)
+    remember_guild_name(db, guild_id, name)
+    done = {d for (d,) in db.execute("SELECT discord_id FROM invites WHERE guild_id=? AND (user_id IS NOT NULL OR dm_sent IS NOT NULL)",
+                                     (guild_id,))}
+    people = [u for m in await guild_members(http, token, guild_id)
+              if (u := m.get("user") or {}).get("id") and not u.get("bot") and u["id"] not in done]
+
+    async def send():
+        sent = failed = 0
+        for person in people:
+            code = invite_code(db, guild_id, person)
+            status_code, dm = await discord_send(http, token, "POST", "/users/@me/channels", {"recipient_id": person["id"]})
+            if status_code == 200 and isinstance(dm, dict):
+                status_code, _ = await discord_send(http, token, "POST", f"/channels/{dm['id']}/messages",
+                                                    {"content": LINK_TEXT.format(guild=name, link=join_link(code))})
+            if status_code == 200:
+                sent += 1
+                with db:
+                    db.execute("UPDATE invites SET dm_sent=? WHERE code=?", (int(time.time()), code))
+            else:
+                failed += 1
+            await asyncio.sleep(1)
+        log.info("guild %s: sent %d links, %d couldn't be sent", guild_id, sent, failed)
+
+    in_background(app, send())
+    return {"sending": len(people)}
+
+
+async def read_only(app: web.Application, user: str, body: dict) -> dict:
+    """Makes Discord's side read only (sending denied to @everyone in every
+    text channel, the bot still allowed, so the owner and Miscord's webhooks
+    still post), or opens it again as it was."""
+    db, http = app["db"], app["http"]
+    guild_id, _ = owned(db, user, body)
+    token = bot_token_of(user)
+    bot = bot_of(db, user)
+    if not token or not bot:
+        raise Refused(400, "COM_MISCORD_NOT_SIGNED_IN", "Give the bridge your bot first")
+    channels = await discord_get(http, token, f"/guilds/{guild_id}/channels")
+    if not isinstance(channels, list):
+        raise Refused(502, "M_UNKNOWN", "Couldn't ask Discord for the server's channels")
+    by_id = {c["id"]: c for c in channels}
+    done = {c: (d, b) for c, d, b in db.execute("SELECT channel_id, denied, bot_overwrite FROM read_only WHERE guild_id=?", (guild_id,))}
+    tried = failed = 0
+    if body.get("on") is True:
+        for channel in channels:
+            if channel.get("type") not in WRITABLE_TYPES or channel["id"] in done:
+                continue
+            tried += 1
+            overwrite, denied = read_only_overwrite(channel, guild_id)
+            code, _ = await discord_send(http, token, "PUT", f"/channels/{channel['id']}/permissions/{guild_id}", overwrite)
+            if code not in (200, 204):
+                failed += 1
+                continue
+            has_own = any(o.get("id") == bot[0] for o in channel.get("permission_overwrites") or [])
+            if not has_own:
+                code, _ = await discord_send(http, token, "PUT", f"/channels/{channel['id']}/permissions/{bot[0]}",
+                                             {"type": 1, "allow": str(SENDING), "deny": "0"})
+            with db:
+                db.execute("INSERT OR REPLACE INTO read_only VALUES (?, ?, ?, ?)",
+                           (guild_id, channel["id"], denied, int(not has_own and code in (200, 204))))
+        if tried and failed == tried:
+            raise Refused(403, "COM_MISCORD_BOT_PERMISSIONS",
+                          "The bot may not change the channels' permissions on Discord. Add it to the server again "
+                          "with its invite link, which now asks for Manage Permissions, and try again.")
+        if tried > failed:
+            await post_notice(app, token, guild_id, MOVED_NOTICE)
+    else:
+        for channel_id, (denied, bot_overwrite) in done.items():
+            if (channel := by_id.get(channel_id)) is not None:
+                code, _ = await discord_send(http, token, "PUT", f"/channels/{channel_id}/permissions/{guild_id}",
+                                             reopened_overwrite(channel, guild_id, denied))
+                if code not in (200, 204):
+                    continue
+                if bot_overwrite:
+                    await discord_send(http, token, "DELETE", f"/channels/{channel_id}/permissions/{bot[0]}")
+            with db:
+                db.execute("DELETE FROM read_only WHERE guild_id=? AND channel_id=?", (guild_id, channel_id))
+    return await moved(app, user, body)
+
+
+async def registration_token(http: aiohttp.ClientSession) -> str | None:
+    """A one-use registration token from MAS's admin API, good for a month."""
+    if REGISTRATION != "token" or not (MAS_CLIENT_ID and MAS_CLIENT_SECRET):
+        return None
+    try:
+        async with http.post(f"{MAS_URL}/oauth2/token", data={"grant_type": "client_credentials", "scope": "urn:mas:admin"},
+                             auth=aiohttp.BasicAuth(MAS_CLIENT_ID, MAS_CLIENT_SECRET)) as r:
+            if r.status != 200:
+                log.warning("MAS wouldn't give us an admin token: %s", r.status)
+                return None
+            access = (await r.json(content_type=None))["access_token"]
+        expires = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + 30 * 86400))
+        async with http.post(f"{MAS_ADMIN_URL}/api/admin/v1/user-registration-tokens",
+                             json={"usage_limit": 1, "expires_at": expires},
+                             headers={"Authorization": f"Bearer {access}"}) as r:
+            if r.status not in (200, 201):
+                log.warning("MAS wouldn't make a registration token: %s %s", r.status, await r.text())
+                return None
+            return (await r.json(content_type=None))["data"]["attributes"]["token"]
+    except (aiohttp.ClientError, ValueError, KeyError, TypeError) as e:
+        log.warning("couldn't get a registration token from MAS: %s", e)
+        return None
+
+
+async def join_info(app: web.Application, code: str) -> dict:
+    db = app["db"]
+    row = db.execute("SELECT guild_id, name, avatar_url, registration_token, user_id FROM invites WHERE code=?",
+                     (code,)).fetchone()
+    if row is None or not db.execute("SELECT 1 FROM brought_over WHERE guild_id=?", (row[0],)).fetchone():
+        raise Refused(404, "M_NOT_FOUND", "That link isn't known here")
+    guild_id, name, avatar, token, claimed_by = row
+    if token is None and claimed_by is None and (token := await registration_token(app["http"])):
+        with db:
+            db.execute("UPDATE invites SET registration_token=? WHERE code=?", (token, code))
+    return {
+        "server": DOMAIN,
+        "guild": guild_name(db, guild_id),
+        "name": name,
+        "avatar_url": avatar,
+        "registration": REGISTRATION,
+        "registration_token": token if claimed_by is None else None,
+        "claimed": claimed_by is not None,
+        "download_url": DOWNLOAD_URL,
+    }
+
+
+def join_page(info: dict, link: str) -> str:
+    """The link's page, for whoever opens it in a browser."""
+    from html import escape as e
+    avatar = f'<img class="face" src="{e(info["avatar_url"])}" alt="">' if info["avatar_url"] else ""
+    if info["claimed"]:
+        steps = f"<p>This link has been used. {e(info['guild'])} is waiting in Miscord.</p>"
+    else:
+        token = info["registration_token"]
+        code = (f'<p>Your invite code, if Miscord asks for one: <code>{e(token)}</code></p>' if token else "")
+        closed = info["registration"] == "closed"
+        steps = f"""
+<ol>
+  <li><a class="button" href="{e(info['download_url'])}">Get Miscord</a></li>
+  <li>{"Ask the server's admin for an account on" if closed else "Paste this link into Miscord's sign-in screen to make your account on"}
+      <b>{e(info['server'])}</b>{"" if closed else ": it fills in the server for you"}.</li>
+  <li>Once you're in, Miscord takes you to {e(info['guild'])}. Already have an account on {e(info['server'])}?
+      Paste this link into <b>+</b> → <b>Join a server</b>.</li>
+</ol>
+{code}
+<p class="link"><code>{e(link)}</code></p>"""
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{e(info['guild'])} on Miscord</title>
+<style>
+:root {{ color-scheme: light dark; --bg: #f2f3f5; --card: #fff; --text: #1e1f22; --muted: #5c5e66; --accent: #5865f2; }}
+@media (prefers-color-scheme: dark) {{ :root {{ --bg: #1e1f22; --card: #2b2d31; --text: #f2f3f5; --muted: #b5bac1; }} }}
+body {{ margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }}
+main {{ max-width: 34rem; margin: 3rem auto; padding: 1.5rem; background: var(--card); border-radius: 12px; }}
+.face {{ width: 64px; height: 64px; border-radius: 50%; }}
+.button {{ display: inline-block; padding: .4rem 1rem; border-radius: 6px; background: var(--accent); color: #fff; text-decoration: none; }}
+li {{ margin: .6rem 0; }} code {{ word-break: break-all; }} .link {{ color: var(--muted); font-size: .9em; }}
+</style></head>
+<body><main>
+{avatar}
+<h1>Hi {e(info['name'])}!</h1>
+<p><b>{e(info['guild'])}</b> is moving to Miscord, and this link is yours: it brings your name, your roles and the
+channels you're in along.</p>
+{steps}
+</main></body></html>"""
+
+
+async def join(request: web.Request) -> web.Response:
+    code = request.match_info["code"]
+    as_json = code.endswith(".json")
+    code = code.removesuffix(".json")
+    try:
+        info = await join_info(request.app, code)
+    except Refused as e:
+        if as_json:
+            return web.json_response({"errcode": e.errcode, "error": e.error}, status=e.status)
+        return web.Response(status=e.status, text=e.error)
+    if as_json:
+        return web.json_response(info, headers={"Access-Control-Allow-Origin": "*"})
+    return web.Response(text=join_page(info, join_link(code)), content_type="text/html")
+
+
+async def claim(app: web.Application, user: str, body: dict) -> dict:
+    """`user` claims a Discord person's link: their ghost is linked to them,
+    its roles are theirs, and they're invited to the server and its role
+    rooms."""
+    db, http = app["db"], app["http"]
+    code = body.get("code")
+    if not isinstance(code, str) or not code:
+        raise Refused(400, "M_BAD_JSON", "code is needed")
+    row = db.execute("SELECT guild_id, discord_id, user_id FROM invites WHERE code=?", (code,)).fetchone()
+    if row is None:
+        raise Refused(404, "M_NOT_FOUND", "That link isn't known here")
+    guild_id, discord_id, claimed_by = row
+    if claimed_by is not None and claimed_by != user:
+        raise Refused(403, "M_FORBIDDEN", "Someone else has used that link already")
+    server = db.execute("SELECT space FROM brought_over WHERE guild_id=?", (guild_id,)).fetchone()
+    if server is None:
+        raise Refused(404, "M_NOT_FOUND", "That server isn't on Miscord any more")
+    space, ghost_id = server[0], ghost(discord_id)
+    with db:
+        db.execute("UPDATE invites SET user_id=?, claimed=COALESCE(claimed, ?) WHERE code=?", (user, int(time.time()), code))
+    await put_state(http, space, GHOST_LINK, {"user_id": user, "ghost": ghost_id}, discord_id)
+    role_rooms = []
+    config = await state_of(http, space, ROLES_EVENT)
+    if config and isinstance(config.get("members"), dict) and isinstance(config.get("roles"), list):
+        theirs = config["members"].get(ghost_id) or []
+        mine = config["members"].get(user) or []
+        held = mine + [r for r in theirs if r not in mine]
+        if held != mine:
+            config["members"][user] = held
+            await put_state(http, space, ROLES_EVENT, {**config, FROM_BRIDGE: True})
+        role_rooms = [r["room"] for r in config["roles"] if isinstance(r, dict) and r.get("id") in held and r.get("room")]
+    for room in [space, *role_rooms]:
+        try:
+            await matrix(http, "POST", f"/_matrix/client/v3/rooms/{quoted(room)}/invite", {"user_id": user})
+        except Refused as e:
+            log.info("inviting %s to %s: %s", user, room, e.error)  # there already, most likely
+    log.info("%s claimed Discord person %s in guild %s", user, discord_id, guild_id)
+    return {"space": space, "guild": guild_name(db, guild_id)}
 
 
 async def handle(request: web.Request, action) -> web.Response:
@@ -778,6 +1514,7 @@ async def lifecycle(app: web.Application):
     app["http"] = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=600))
     app["db"] = open_db(DB)
     app["tasks"] = set()
+    app["member_counts"] = {}
     in_background(app, sweep(app))
     yield
     for task in list(app["tasks"]):
@@ -796,10 +1533,17 @@ def make_app() -> web.Application:
         "bring_over": bring_over,
         "sign_out": sign_out,
         "relays": relays,
+        "moved": moved,
+        "announce": announce,
+        "send_links": send_links,
+        "read_only": read_only,
+        "claim": claim,
     }
     for name, action in actions.items():
         app.router.add_post(f"/discord/{name}", lambda r, a=action: handle(r, a))
     app.router.add_get("/discord/health", health)
+    app.router.add_get("/discord/join/{code}", join)
+    app.router.add_post("/discord/interactions/{app_id}", interactions)
     return app
 
 

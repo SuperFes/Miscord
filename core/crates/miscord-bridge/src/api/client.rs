@@ -66,6 +66,74 @@ pub struct DiscordTokenCheck {
     pub invite_url: String,
 }
 
+/// How many of a server's Discord people have moved: Discord's people
+/// (bots left out), how many have their own link, how many claimed it, who
+/// (newest first), whether Discord's side is read only, and whether
+/// `/miscord` reaches our server.
+#[derive(Debug, Clone)]
+pub struct DiscordMoved {
+    pub members: u32,
+    pub invited: u32,
+    pub moved: u32,
+    pub people: Vec<DiscordMover>,
+    pub read_only: bool,
+    pub commands: bool,
+}
+
+/// Someone who moved: their Discord name, and who they are here.
+#[derive(Debug, Clone)]
+pub struct DiscordMover {
+    pub name: String,
+    pub user_id: String,
+}
+
+fn discord_moved(moved: miscord_core::discord_bridge::DiscordMoved) -> DiscordMoved {
+    DiscordMoved {
+        members: moved.members,
+        invited: moved.invited,
+        moved: moved.moved,
+        people: moved.people.into_iter().map(|(name, user_id)| DiscordMover { name, user_id }).collect(),
+        read_only: moved.read_only,
+        commands: moved.commands,
+    }
+}
+
+/// A Discord person's own link to a server, read before signing in: the
+/// code to claim once in, the homeserver to sign up on, the Discord
+/// server, their name and picture there, their invite code for signing up
+/// when the server hands them out, and whether someone used it already.
+#[derive(Debug, Clone)]
+pub struct DiscordJoinInfo {
+    pub code: String,
+    pub server: String,
+    pub guild: String,
+    pub name: String,
+    pub avatar_url: String,
+    pub registration_token: Option<String>,
+    pub claimed: bool,
+}
+
+/// A server joined through a Discord person's link: its space and name.
+#[derive(Debug, Clone)]
+pub struct DiscordClaimed {
+    pub space: String,
+    pub guild: String,
+}
+
+/// Reads a Discord person's link to a server; None when `link` isn't one.
+pub async fn discord_join_info(link: String) -> anyhow::Result<Option<DiscordJoinInfo>> {
+    let info = on_runtime(async move { miscord_core::discord_bridge::join_info(&link).await }).await?;
+    Ok(info.map(|i| DiscordJoinInfo {
+        code: i.code,
+        server: i.server,
+        guild: i.guild,
+        name: i.name,
+        avatar_url: i.avatar_url,
+        registration_token: i.registration_token,
+        claimed: i.claimed,
+    }))
+}
+
 fn discord_bot(bot: miscord_core::discord_bridge::DiscordBot) -> DiscordBot {
     DiscordBot { id: bot.id, name: bot.name }
 }
@@ -1501,6 +1569,41 @@ impl MiscordClient {
     pub async fn set_up_discord_relays(&self, space: String) -> anyhow::Result<u32> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.set_up_discord_relays(&space).await }).await?)
+    }
+
+    /// How many of a Discord server we brought over have moved.
+    pub async fn discord_moved(&self, space: String) -> anyhow::Result<DiscordMoved> {
+        let session = self.session.clone();
+        Ok(discord_moved(on_runtime(async move { session.discord_moved(&space).await }).await?))
+    }
+
+    /// Tells a Discord server we brought over that it's moving (with
+    /// `/miscord` when Discord can reach our server).
+    pub async fn announce_discord_move(&self, space: String) -> anyhow::Result<DiscordMoved> {
+        let session = self.session.clone();
+        Ok(discord_moved(on_runtime(async move { session.announce_discord_move(&space).await }).await?))
+    }
+
+    /// Sends everyone on Discord who hasn't moved their own link by DM:
+    /// how many it's sending.
+    pub async fn send_discord_links(&self, space: String) -> anyhow::Result<u32> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.send_discord_links(&space).await }).await?)
+    }
+
+    /// Makes Discord's side of a server we brought over read only (only the
+    /// bot and our webhooks still post there), or opens it again.
+    pub async fn set_discord_read_only(&self, space: String, on: bool) -> anyhow::Result<DiscordMoved> {
+        let session = self.session.clone();
+        Ok(discord_moved(on_runtime(async move { session.set_discord_read_only(&space, on).await }).await?))
+    }
+
+    /// Claims a Discord person's link (its code) for us, making their
+    /// Discord self ours, and joins the server.
+    pub async fn claim_discord_link(&self, code: String) -> anyhow::Result<DiscordClaimed> {
+        let session = self.session.clone();
+        let (space, guild) = on_runtime(async move { session.claim_discord_link(&code).await }).await?;
+        Ok(DiscordClaimed { space, guild })
     }
 
     /// Whether the server takes streams from OBS into calls (going live).

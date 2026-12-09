@@ -33,6 +33,10 @@ use crate::session::Result;
 
 type Content = Map<String, Value>;
 
+/// On roles a bridge wrote (the Discord bridge's guide), which it can't
+/// write into power levels itself: a keyholder's Miscord does.
+pub const FROM_BRIDGE: &str = "com.miscord.from_bridge";
+
 /// Whether `room` is a role room, which no room list shows.
 pub fn is_role_room(room: &Room) -> bool {
     room.room_type().is_some_and(|t| t.to_string() == ROLE_ROOM_TYPE)
@@ -187,6 +191,22 @@ impl RolesCache {
         self.levels_seen.lock().unwrap().insert(id).then_some(config)
     }
 
+    /// The server's roles when `json` is a new `com.miscord.roles` that a
+    /// bridge wrote (marked [`FROM_BRIDGE`]), for its keyholders to write
+    /// into power levels.
+    pub fn from_bridge(&self, json: &str) -> Option<RolesConfig> {
+        let event = serde_json::from_str::<Value>(json).ok()?;
+        if event.get("type")?.as_str()? != ROLES_EVENT_TYPE
+            || !event.get("state_key")?.as_str()?.is_empty()
+            || event.get("content")?.get(FROM_BRIDGE)?.as_bool() != Some(true)
+        {
+            return None;
+        }
+        let config = serde_json::from_value(event.get("content")?.clone()).ok()?;
+        let id = event.get("event_id")?.as_str()?.to_owned();
+        self.levels_seen.lock().unwrap().insert(id).then_some(config)
+    }
+
     /// Role rooms of `servers`: room ID → server ID.
     pub fn role_rooms<'a>(&self, servers: impl Iterator<Item = &'a str>) -> HashMap<String, String> {
         let roles = self.roles.lock().unwrap();
@@ -308,6 +328,63 @@ pub async fn follow_power_levels(server: Room, config: RolesConfig) {
         .collect();
     apply(&config, &keyholders, &role_rooms).await;
     sync_role_rooms(&config, &keyholders, &role_rooms).await;
+}
+
+/// Writes roles a bridge wrote into the power levels of everything of
+/// `server` we're in (its categories, their channels, its role rooms), and
+/// brings the role rooms' members in line, when we're one of its
+/// keyholders. Nothing changes where nothing needs to.
+pub async fn apply_brought(server: Room, config: RolesConfig) {
+    let keyholders = keyholders(&server).await;
+    if !keyholders.contains_key(server.own_user_id().as_str()) {
+        return;
+    }
+    let client = server.client();
+    let joined = |id: &str| {
+        OwnedRoomId::try_from(id)
+            .ok()
+            .and_then(|id| client.get_room(&id))
+            .filter(|r| r.state() == RoomState::Joined)
+    };
+    let mut rooms: Vec<Room> = Vec::new();
+    let mut parents = vec![server.clone()];
+    while let Some(parent) = parents.pop() {
+        for child in space_children(&parent).await {
+            let Some(room) = joined(&child) else { continue };
+            if rooms.iter().any(|r| r.room_id() == room.room_id()) || room.room_id() == server.room_id() {
+                continue;
+            }
+            if room.is_space() {
+                parents.push(room.clone());
+            }
+            rooms.push(room);
+        }
+    }
+    let role_rooms: Vec<Room> = config.roles.iter().filter_map(|r| joined(r.room.as_deref()?)).collect();
+    apply(&config, &keyholders, std::slice::from_ref(&server)).await;
+    apply(&config, &keyholders, &rooms).await;
+    apply(&config, &keyholders, &role_rooms).await;
+    sync_role_rooms(&config, &keyholders, &role_rooms).await;
+}
+
+/// The rooms a space links to, from the store.
+async fn space_children(space: &Room) -> Vec<String> {
+    let Ok(events) = space.get_state_events(StateEventType::SpaceChild).await else {
+        return Vec::new();
+    };
+    events
+        .into_iter()
+        .filter_map(|raw| {
+            let json = match raw {
+                RawAnySyncOrStrippedState::Sync(raw) => raw.json().get().to_owned(),
+                RawAnySyncOrStrippedState::Stripped(raw) => raw.json().get().to_owned(),
+            };
+            let event: Value = serde_json::from_str(&json).ok()?;
+            // A link without `via` is a link taken away.
+            event["content"]["via"].as_array().filter(|v| !v.is_empty())?;
+            event["state_key"].as_str().map(str::to_owned)
+        })
+        .collect()
 }
 
 /// Saves `config` and writes it into the power levels of `rooms`: the
@@ -645,6 +722,22 @@ mod tests {
             ])
         );
         assert_eq!((out.ban, out.kick), (50, 20));
+    }
+
+    #[test]
+    fn roles_from_a_bridge_are_followed_once() {
+        let cache = RolesCache::default();
+        let event = |id: &str, marked: bool| {
+            json!({
+                "type": ROLES_EVENT_TYPE, "state_key": "", "event_id": id,
+                "content": {"roles": [], "members": {"@a:x": ["1"]}, FROM_BRIDGE: marked},
+            })
+            .to_string()
+        };
+        let config = cache.from_bridge(&event("$1", true)).expect("marked");
+        assert_eq!(config.members["@a:x"], ["1"]);
+        assert!(cache.from_bridge(&event("$1", true)).is_none(), "sync brought it twice");
+        assert!(cache.from_bridge(&event("$2", false)).is_none(), "an admin's own");
     }
 
     #[test]

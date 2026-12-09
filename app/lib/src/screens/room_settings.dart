@@ -9,6 +9,7 @@ import '../theme.dart';
 import '../widgets/automod.dart' show AutoModDialog;
 import '../widgets/avatar.dart';
 import '../widgets/bots.dart';
+import '../widgets/discord_moving.dart';
 import '../widgets/moderation.dart';
 import '../widgets/ownership.dart';
 import '../widgets/server_setup.dart';
@@ -200,6 +201,9 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
   /// The bots our homeserver offers; a server's page lists them if any.
   List<ServerBot> _bots = const [];
 
+  /// We brought this server over from Discord: it has a moving page.
+  bool _fromDiscord = false;
+
   bool get _server => widget.kind == SettingsKind.server;
   bool get _channel => widget.kind == SettingsKind.textChannel || widget.kind == SettingsKind.voiceChannel;
 
@@ -241,10 +245,13 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
                 .channelOverrides(channelId: widget.roomId)
                 .then<ChannelOverrides?>((o) => o, onError: (_) => null);
       final bots = _server ? await offeredBots(widget.client, widget.roomId) : const <ServerBot>[];
+      final fromDiscord =
+          _server && settings.canChangeLook && await broughtOverFromDiscord(widget.client, widget.roomId);
       if (!mounted) return;
       setState(() {
         _saved = settings;
         _bots = bots;
+        _fromDiscord = fromDiscord;
         _overrides = overrides;
         _serverRoles = [...?roles?.roles.where((r) => !r.everyone)];
         _reset();
@@ -1213,6 +1220,25 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
               context: context,
               builder: (_) =>
                   AutoModDialog(client: widget.client, serverId: widget.roomId, channels: widget.welcomeChoices),
+            ),
+          ),
+        ],
+        if (_fromDiscord) ...[
+          gap(),
+          ListTile(
+            tileColor: c.sidebar,
+            shape: context.shapes.surface(8),
+            leading: Icon(Icons.moving_rounded, color: c.textMuted),
+            title: Text('Moving from Discord', style: TextStyle(color: c.text)),
+            subtitle: Text(
+              'Who has come over, telling everyone how, and making Discord\'s side read only',
+              style: TextStyle(color: c.textMuted, fontSize: 12),
+            ),
+            trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
+            onTap: () => showDiscordMoveDialog(
+              context,
+              calls: DiscordMoveCalls.of(widget.client, widget.roomId),
+              serverName: _saved?.name ?? 'the server',
             ),
           ),
         ],

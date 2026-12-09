@@ -8,6 +8,7 @@ import '../rust/api/types.dart';
 import '../theme.dart';
 import 'avatar.dart';
 import 'discord_bring_over.dart';
+import 'discord_moving.dart';
 import 'new_message_dialog.dart';
 import '../errors.dart';
 
@@ -219,6 +220,11 @@ class _AddServerDialogState extends State<AddServerDialog> {
   void _join() {
     final address = _address.text.trim();
     if (address.isEmpty) return;
+    // A Discord person's own link, from a Discord server that moved here.
+    if (discordJoinCode(address) case final code?) {
+      _run(() async => (await widget.client.claimDiscordLink(code: code)).space, 'Couldn\'t join');
+      return;
+    }
     _run(() => widget.client.joinServer(space: address, via: const []), 'Couldn\'t join');
   }
 
@@ -421,6 +427,14 @@ class _AddServerDialogState extends State<AddServerDialog> {
           Padding(
             padding: const EdgeInsets.only(bottom: 2),
             child: Text(example, style: TextStyle(color: c.textMuted, fontSize: 13)),
+          ),
+        if (_discord)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              'or your own link from /miscord, in a Discord server that moved here',
+              style: TextStyle(color: c.textMuted, fontSize: 13),
+            ),
           ),
       ],
     );

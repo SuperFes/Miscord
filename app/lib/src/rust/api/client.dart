@@ -18,8 +18,12 @@ import 'timeline_types.dart';
 import 'types.dart';
 import 'verification.dart';
 
-// These functions are ignored because they are not marked as `pub`: `discord_bot`, `discord_status`, `live_session`, `new`, `on_runtime`, `register`, `session`, `shared_session`, `unregister`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `discord_bot`, `discord_moved`, `discord_status`, `live_session`, `new`, `on_runtime`, `register`, `session`, `shared_session`, `unregister`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+
+/// Reads a Discord person's link to a server; None when `link` isn't one.
+Future<DiscordJoinInfo?> discordJoinInfo({required String link}) =>
+    RustLib.instance.api.crateApiClientDiscordJoinInfo(link: link);
 
 /// Password login. Save [`MiscordClient::session_json`] afterwards.
 Future<MiscordClient> login({
@@ -124,6 +128,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Says which app and system this session is, for the account's
   /// sessions lists (ours and Element's).
   Future<void> announceClient({required String version, required String os});
+
+  /// Tells a Discord server we brought over that it's moving (with
+  /// `/miscord` when Discord can reach our server).
+  Future<DiscordMoved> announceDiscordMove({required String space});
 
   /// Whether our server can count anonymous votes.
   Future<bool> anonymousPolls();
@@ -237,6 +245,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// bridge.
   Future<DiscordTokenCheck> checkDiscordBot({required String token});
 
+  /// Claims a Discord person's link (its code) for us, making their
+  /// Discord self ours, and joins the server.
+  Future<DiscordClaimed> claimDiscordLink({required String code});
+
   /// Close a DM: it leaves the list until someone writes in it again.
   Future<void> closeDm({required String roomId});
 
@@ -334,6 +346,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Where we stand with our server's Discord bridge.
   Future<DiscordBridgeStatus> discordBridgeStatus();
+
+  /// How many of a Discord server we brought over have moved.
+  Future<DiscordMoved> discordMoved({required String space});
 
   /// Public servers matching `term` from `homeserver`'s directory (ours
   /// when none), from `since` of an earlier page.
@@ -761,6 +776,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// People to message, from the homeserver's user directory.
   Future<List<Profile>> searchUsers({required String term});
 
+  /// Sends everyone on Discord who hasn't moved their own link by DM:
+  /// how many it's sending.
+  Future<int> sendDiscordLinks({required String space});
+
   /// Sends a poll in a room (in `thread` where given): `max_selections`
   /// answers each, results shown as votes come in when `disclosed`,
   /// ending by itself at `ends_at` (ms since the epoch) where given.
@@ -879,6 +898,13 @@ abstract class MiscordClient implements RustOpaqueInterface {
   Future<void> setDeviceNotifications({
     required String deviceId,
     required bool enabled,
+  });
+
+  /// Makes Discord's side of a server we brought over read only (only the
+  /// bot and our webhooks still post there), or opens it again.
+  Future<DiscordMoved> setDiscordReadOnly({
+    required String space,
+    required bool on_,
   });
 
   /// Keeps a server's join gate: the rules newcomers agree to and how
@@ -1354,6 +1380,25 @@ class DiscordBridgeStatus {
           guilds == other.guilds;
 }
 
+/// A server joined through a Discord person's link: its space and name.
+class DiscordClaimed {
+  final String space;
+  final String guild;
+
+  const DiscordClaimed({required this.space, required this.guild});
+
+  @override
+  int get hashCode => space.hashCode ^ guild.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DiscordClaimed &&
+          runtimeType == other.runtimeType &&
+          space == other.space &&
+          guild == other.guild;
+}
+
 /// A Discord server our bot is in: its icon an mxc:// URI or empty, its
 /// space once brought over.
 class DiscordGuild {
@@ -1382,6 +1427,115 @@ class DiscordGuild {
           name == other.name &&
           icon == other.icon &&
           space == other.space;
+}
+
+/// A Discord person's own link to a server, read before signing in: the
+/// code to claim once in, the homeserver to sign up on, the Discord
+/// server, their name and picture there, their invite code for signing up
+/// when the server hands them out, and whether someone used it already.
+class DiscordJoinInfo {
+  final String code;
+  final String server;
+  final String guild;
+  final String name;
+  final String avatarUrl;
+  final String? registrationToken;
+  final bool claimed;
+
+  const DiscordJoinInfo({
+    required this.code,
+    required this.server,
+    required this.guild,
+    required this.name,
+    required this.avatarUrl,
+    this.registrationToken,
+    required this.claimed,
+  });
+
+  @override
+  int get hashCode =>
+      code.hashCode ^
+      server.hashCode ^
+      guild.hashCode ^
+      name.hashCode ^
+      avatarUrl.hashCode ^
+      registrationToken.hashCode ^
+      claimed.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DiscordJoinInfo &&
+          runtimeType == other.runtimeType &&
+          code == other.code &&
+          server == other.server &&
+          guild == other.guild &&
+          name == other.name &&
+          avatarUrl == other.avatarUrl &&
+          registrationToken == other.registrationToken &&
+          claimed == other.claimed;
+}
+
+/// How many of a server's Discord people have moved: Discord's people
+/// (bots left out), how many have their own link, how many claimed it, who
+/// (newest first), whether Discord's side is read only, and whether
+/// `/miscord` reaches our server.
+class DiscordMoved {
+  final int members;
+  final int invited;
+  final int moved;
+  final List<DiscordMover> people;
+  final bool readOnly;
+  final bool commands;
+
+  const DiscordMoved({
+    required this.members,
+    required this.invited,
+    required this.moved,
+    required this.people,
+    required this.readOnly,
+    required this.commands,
+  });
+
+  @override
+  int get hashCode =>
+      members.hashCode ^
+      invited.hashCode ^
+      moved.hashCode ^
+      people.hashCode ^
+      readOnly.hashCode ^
+      commands.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DiscordMoved &&
+          runtimeType == other.runtimeType &&
+          members == other.members &&
+          invited == other.invited &&
+          moved == other.moved &&
+          people == other.people &&
+          readOnly == other.readOnly &&
+          commands == other.commands;
+}
+
+/// Someone who moved: their Discord name, and who they are here.
+class DiscordMover {
+  final String name;
+  final String userId;
+
+  const DiscordMover({required this.name, required this.userId});
+
+  @override
+  int get hashCode => name.hashCode ^ userId.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DiscordMover &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          userId == other.userId;
 }
 
 /// A bot token checked with Discord: the switches still off in the

@@ -95,6 +95,7 @@ DISCORD_AS_TOKEN=$(random)
 DISCORD_HS_TOKEN=$(random)
 DISCORD_PROVISIONING_SECRET=$(random)
 DISCORD_AVATAR_KEY=$(random)
+DISCORDSETUP_MAS_SECRET=$(random)
 LIVEKIT_KEY=miscord
 LIVEKIT_SECRET=$(random)
 EOF
@@ -104,7 +105,8 @@ fi
 for var in LK_JWT_AS_TOKEN LK_JWT_HS_TOKEN HOOKSHOT_AS_TOKEN HOOKSHOT_HS_TOKEN \
     MAUBOT_PASSWORD MAUBOT_SECRET MAUBOT_PICKLE_KEY DRAUPNIR_ANTISPAM_TOKEN \
     LIVE_AS_TOKEN LIVE_HS_TOKEN POLLS_AS_TOKEN POLLS_HS_TOKEN AUTOMOD_AS_TOKEN AUTOMOD_HS_TOKEN \
-    CALLLINKS_AS_TOKEN CALLLINKS_HS_TOKEN DISCORD_AS_TOKEN DISCORD_HS_TOKEN DISCORD_PROVISIONING_SECRET DISCORD_AVATAR_KEY; do
+    CALLLINKS_AS_TOKEN CALLLINKS_HS_TOKEN DISCORD_AS_TOKEN DISCORD_HS_TOKEN DISCORD_PROVISIONING_SECRET DISCORD_AVATAR_KEY \
+    DISCORDSETUP_MAS_SECRET; do
     grep -q "^$var=" data/secrets.env || printf '%s=%s\n' $var "$(random)" >>data/secrets.env
 done
 . ./data/secrets.env
@@ -253,6 +255,8 @@ disable_existing_loggers: false
 EOF
 
 # MAS.
+# The Discord bridge's guide, as a client of MAS's admin API (a fixed ULID).
+DISCORDSETUP_MAS_CLIENT=0000000000000000000D1SC0RD
 FROM=${SMTP_FROM:-noreply@$D}
 # The SMTP password in a file of its own, out of the config.
 printf '%s' "$SMTP_PASSWORD" >data/mas/smtp-password
@@ -271,7 +275,7 @@ http:
       resources: [{name: discovery}, {name: human}, {name: oauth}, {name: compat}, {name: graphql}, {name: assets}]
       binds: [{address: '[::]:8080'}]
     - name: internal
-      resources: [{name: health}]
+      resources: [{name: health}$([ "$DISCORD" = false ] || echo ', {name: adminapi}')]
       binds: [{address: '[::]:8081'}]
   trusted_proxies: [172.16.0.0/12, 192.168.0.0/16, 10.0.0.0/8, fd00::/8]
 database:
@@ -320,6 +324,20 @@ account:
   password_recovery_enabled: $EMAIL
   email_change_allowed: $EMAIL
 EOF
+    if [ "$DISCORD" = true ]; then
+        # The Discord bridge's guide hands each Discord person a registration
+        # token of their own, through MAS's admin API (on the internal
+        # listener only).
+        cat <<EOF
+clients:
+  - client_id: $DISCORDSETUP_MAS_CLIENT
+    client_auth_method: client_secret_basic
+    client_secret: "$DISCORDSETUP_MAS_SECRET"
+policy:
+  data:
+    admin_clients: [$DISCORDSETUP_MAS_CLIENT]
+EOF
+    fi
     cat data/mas/secrets.yaml
 } >data/mas/config.yaml
 
@@ -942,6 +960,10 @@ EOF
 MISCORD_DOMAIN=$D
 DISCORD_AS_TOKEN=$DISCORD_AS_TOKEN
 DISCORD_PROVISIONING_SECRET=$DISCORD_PROVISIONING_SECRET
+DISCORDSETUP_PUBLIC_URL=$HOMESERVER/discord
+REGISTRATION=$REGISTRATION
+MAS_CLIENT_ID=$DISCORDSETUP_MAS_CLIENT
+MAS_CLIENT_SECRET=$DISCORDSETUP_MAS_SECRET
 EOF
     docker compose build -q discordsetup >/dev/null 2>&1 || { echo "couldn't build the Discord bridge's guide: docker compose build discordsetup" >&2; exit 1; }
 else

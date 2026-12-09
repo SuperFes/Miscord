@@ -11,8 +11,20 @@
 //! Everyone else's messages reach Discord through a webhook in each channel,
 //! under their own name and face. The bridge sets one up only on its owner's
 //! command, so [`set_up_relays`] sends it for us, in a room of its own with
-//! the bridge's bot that's left once done, and [`catch_up_relays`] once a
+//! the bridge's bot that's left once done, and [`catch_up`] once a
 //! session for channels made on Discord since.
+//!
+//! The guide writes the server's roles (and changes them as people claim
+//! their Discord selves) marked as from the bridge, and the owner's Miscord
+//! writes them into every channel's power levels: as they come in, and
+//! again in [`catch_up`].
+//!
+//! People move with a link of their own, from the bot's `/miscord` in
+//! Discord or a DM: [`join_info`] reads one (before signing in, to know the
+//! server and their invite code), [`claim`] makes their Discord self theirs.
+//! The owner follows along with [`moved`], tells Discord with [`announce`],
+//! sends everyone their link with [`send_links`] and closes Discord's side
+//! with [`set_read_only`].
 
 use matrix_sdk::Client;
 use serde_json::{Value, json};
@@ -199,15 +211,23 @@ fn without_relay(channels: &[RelayChannel]) -> Vec<&str> {
     channels.iter().filter(|c| !c.relay).map(|c| c.room.as_str()).collect()
 }
 
-/// Catches up on the relays of every server we brought over, for channels
-/// made on Discord since: once a session, quietly. Nothing to do (no
-/// bridge, not signed in, nothing missing) costs a request or two.
-pub async fn catch_up_relays(client: &Client) {
+/// Catches up on every server we brought over, once a session, quietly:
+/// relays for channels made on Discord since, and the roles written into
+/// every channel's power levels. Nothing to do (no bridge, not signed in,
+/// nothing missing) costs a request or two.
+pub async fn catch_up(client: &Client) {
     if service_url(client).await.is_none() {
         return;
     }
     let Ok(status) = status(client).await else { return };
     for space in status.guilds.iter().filter_map(|g| g.space.as_deref()) {
+        if let Some(server) = matrix_sdk::ruma::RoomId::parse(space).ok().and_then(|id| client.get_room(&id)) {
+            match crate::roles::fetch(client, server.room_id()).await {
+                Ok(config) if !config.roles.is_empty() => crate::roles::apply_brought(server, config).await,
+                Ok(_) => {}
+                Err(e) => tracing::debug!(%space, "couldn't fetch a Discord server's roles: {e}"),
+            }
+        }
         match set_up_relays(client, space).await {
             Ok(0) => {}
             Ok(left) => tracing::warn!(%space, left, "Discord channels still without a relay"),
@@ -290,6 +310,143 @@ pub async fn set_up_relays(client: &Client, space: &str) -> Result<usize> {
 /// carry the sender's own name.
 const WEBHOOK_NAME: &str = "Miscord";
 
+/// How many of a server's Discord people have moved, for its owner.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct DiscordMoved {
+    /// Discord's people in the server, bots left out.
+    pub members: u32,
+    /// How many have their own link.
+    pub invited: u32,
+    /// How many have claimed theirs.
+    pub moved: u32,
+    /// Who has moved, newest first: their Discord name and who they are here.
+    pub people: Vec<(String, String)>,
+    /// Discord's side is read only.
+    pub read_only: bool,
+    /// `/miscord` reaches the guide (Discord took its address).
+    pub commands: bool,
+}
+
+fn number(json: &Value, key: &str) -> u32 {
+    json[key].as_u64().unwrap_or(0).min(u64::from(u32::MAX)) as u32
+}
+
+fn parse_moved(json: &Value) -> DiscordMoved {
+    DiscordMoved {
+        members: number(json, "members"),
+        invited: number(json, "invited"),
+        moved: number(json, "moved"),
+        people: json["people"]
+            .as_array()
+            .map(|people| people.iter().filter_map(|p| Some((text(p, "name"), p["user_id"].as_str()?.to_owned()))).collect())
+            .unwrap_or_default(),
+        read_only: json["read_only"].as_bool().unwrap_or(false),
+        commands: json["commands"].as_bool().unwrap_or(false),
+    }
+}
+
+/// How many of `space`'s Discord people have moved.
+pub async fn moved(client: &Client, space: &str) -> Result<DiscordMoved> {
+    Ok(parse_moved(&ask(client, "moved", json!({ "space": space })).await?))
+}
+
+/// Tells the Discord server it's moving, in its system channel: with
+/// `/miscord` when Discord can reach the guide, else that links come by DM.
+pub async fn announce(client: &Client, space: &str) -> Result<DiscordMoved> {
+    Ok(parse_moved(&ask(client, "announce", json!({ "space": space })).await?))
+}
+
+/// Sends everyone on Discord who hasn't moved their own link by DM, a
+/// second apart: how many it's sending.
+pub async fn send_links(client: &Client, space: &str) -> Result<u32> {
+    Ok(number(&ask(client, "send_links", json!({ "space": space })).await?, "sending"))
+}
+
+/// Makes the Discord server read only (only the bot and our webhooks still
+/// post there), or opens it again as it was.
+pub async fn set_read_only(client: &Client, space: &str, on: bool) -> Result<DiscordMoved> {
+    Ok(parse_moved(&ask(client, "read_only", json!({ "space": space, "on": on })).await?))
+}
+
+/// A Discord person's own link to a server here: the guide's address and
+/// their code, from `https://matrix.example.org/discord/join/CODE`.
+pub fn parse_join_link(link: &str) -> Option<(String, String)> {
+    let link = link.trim();
+    let url = matrix_sdk::reqwest::Url::parse(link).ok()?;
+    if !matches!(url.scheme(), "https" | "http") {
+        return None;
+    }
+    let path = url.path().trim_end_matches('/');
+    let (base, code) = path.rsplit_once("/join/")?;
+    let code = code.strip_suffix(".json").unwrap_or(code);
+    if code.is_empty() || code.contains('/') || !base.ends_with("/discord") {
+        return None;
+    }
+    let mut origin = url.clone();
+    origin.set_path(base);
+    origin.set_query(None);
+    origin.set_fragment(None);
+    Some((origin.to_string(), code.to_owned()))
+}
+
+/// What a Discord person's link says, read before they've signed in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DiscordJoinInfo {
+    /// The code to claim once signed in.
+    pub code: String,
+    /// The homeserver to sign up on.
+    pub server: String,
+    /// The Discord server they're joining.
+    pub guild: String,
+    /// Their name on Discord.
+    pub name: String,
+    pub avatar_url: String,
+    /// Their invite code for signing up, when the server hands them out.
+    pub registration_token: Option<String>,
+    /// Someone has used the link already.
+    pub claimed: bool,
+}
+
+fn parse_join_info(code: &str, json: &Value) -> Option<DiscordJoinInfo> {
+    Some(DiscordJoinInfo {
+        code: code.to_owned(),
+        server: json["server"].as_str()?.to_owned(),
+        guild: text(json, "guild"),
+        name: text(json, "name"),
+        avatar_url: text(json, "avatar_url"),
+        registration_token: json["registration_token"].as_str().filter(|t| !t.is_empty()).map(str::to_owned),
+        claimed: json["claimed"].as_bool().unwrap_or(false),
+    })
+}
+
+/// Reads a Discord person's link; None when `link` isn't one.
+pub async fn join_info(link: &str) -> Result<Option<DiscordJoinInfo>> {
+    let Some((base, code)) = parse_join_link(link) else { return Ok(None) };
+    let failed = |e: matrix_sdk::reqwest::Error| Error::Timeline(format!("Discord link: {e}"));
+    let response = matrix_sdk::reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(30))
+        .build()
+        .map_err(failed)?
+        .get(format!("{base}/join/{code}.json"))
+        .send()
+        .await
+        .map_err(failed)?;
+    let status = response.status();
+    let json: Value = serde_json::from_slice(&response.bytes().await.map_err(failed)?).unwrap_or(Value::Null);
+    if !status.is_success() {
+        return Err(Error::Invalid(json["error"].as_str().map_or_else(|| status.to_string(), str::to_owned)));
+    }
+    parse_join_info(&code, &json).map(Some).ok_or_else(|| Error::Timeline("the Discord link answered oddly".into()))
+}
+
+/// Claims a Discord person's link (its code) for us: their roles become
+/// ours and we're invited to the server, whose space ID and name it gives.
+pub async fn claim(client: &Client, code: &str) -> Result<(String, String)> {
+    let json = ask(client, "claim", json!({ "code": code })).await?;
+    let space = json["space"].as_str().ok_or_else(|| Error::Timeline("the Discord bridge answered oddly".into()))?;
+    Ok((space.to_owned(), text(&json, "guild")))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -325,6 +482,38 @@ mod tests {
         }));
         assert_eq!(bot.as_deref(), Some("@discordbot:x"));
         assert_eq!(without_relay(&channels), ["!b:x"]);
+    }
+
+    #[test]
+    fn join_links() {
+        assert_eq!(
+            parse_join_link(" https://matrix.example.org:8443/discord/join/AbC-12_x?utm=1 "),
+            Some(("https://matrix.example.org:8443/discord".into(), "AbC-12_x".into()))
+        );
+        assert_eq!(
+            parse_join_link("https://matrix.example.org/discord/join/c.json").map(|l| l.1),
+            Some("c".into())
+        );
+        for not in ["https://matrix.example.org/discord/join/", "https://x.org/join/c", "matrix:r/x:y", "#den:example.org"] {
+            assert_eq!(parse_join_link(not), None, "{not}");
+        }
+    }
+
+    #[test]
+    fn moved_and_join_info_parse() {
+        let moved = parse_moved(&json!({
+            "members": 40, "invited": 20, "moved": 2, "read_only": true, "commands": false,
+            "people": [{"name": "Mira", "user_id": "@mira:x"}, {"name": "no id"}],
+        }));
+        assert_eq!((moved.members, moved.invited, moved.moved, moved.read_only), (40, 20, 2, true));
+        assert_eq!(moved.people, [("Mira".to_owned(), "@mira:x".to_owned())]);
+        let info = parse_join_info("c", &json!({
+            "server": "example.org", "guild": "Den", "name": "Mira", "avatar_url": "",
+            "registration_token": "tok", "claimed": false,
+        }))
+        .unwrap();
+        assert_eq!((info.server.as_str(), info.registration_token.as_deref()), ("example.org", Some("tok")));
+        assert_eq!(parse_join_info("c", &json!({"registration_token": ""})), None);
     }
 
     #[test]
