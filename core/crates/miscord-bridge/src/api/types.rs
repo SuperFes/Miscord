@@ -167,6 +167,29 @@ impl From<miscord_core::mentions::Mention> for Mention {
     }
 }
 
+/// A room in the unreads view, and its unread messages.
+#[derive(Debug, Clone)]
+pub struct UnreadRoom {
+    pub room_id: String,
+    /// Oldest first.
+    pub messages: Vec<MessageNotification>,
+    /// There are older unread messages than these.
+    pub more: bool,
+    /// Marked unread by hand, with nothing new in it.
+    pub marked: bool,
+}
+
+impl From<miscord_core::unreads::UnreadRoom> for UnreadRoom {
+    fn from(r: miscord_core::unreads::UnreadRoom) -> Self {
+        Self {
+            room_id: r.room_id,
+            messages: r.messages.into_iter().map(Into::into).collect(),
+            more: r.more,
+            marked: r.marked,
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct Channel {
     pub room_id: String,

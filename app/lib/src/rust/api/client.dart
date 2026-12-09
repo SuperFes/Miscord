@@ -499,6 +499,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Mark a room read up to its newest message.
   Future<void> markRead({required String roomId});
 
+  /// Mark these rooms read up to their newest messages.
+  Future<void> markRoomsRead({required List<String> roomIds});
+
   /// Mark every unread channel of a server read.
   Future<void> markServerRead({required String spaceId});
 
@@ -1191,6 +1194,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Lifts someone's ban from a server and its channels.
   Future<void> unbanMember({required String serverId, required String userId});
+
+  /// Every unread channel and DM that isn't muted, with its unread
+  /// messages oldest first; the room with the newest one leads.
+  Future<List<UnreadRoom>> unreads();
 
   /// Uploads image bytes, giving their `mxc://` URI.
   Future<String> uploadPicture({

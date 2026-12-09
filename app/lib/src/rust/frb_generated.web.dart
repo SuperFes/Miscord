@@ -939,6 +939,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<TimelineEntry> dco_decode_list_timeline_entry(dynamic raw);
 
   @protected
+  List<UnreadRoom> dco_decode_list_unread_room(dynamic raw);
+
+  @protected
   List<UserPresence> dco_decode_list_user_presence(dynamic raw);
 
   @protected
@@ -1377,6 +1380,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Unread dco_decode_unread(dynamic raw);
+
+  @protected
+  UnreadRoom dco_decode_unread_room(dynamic raw);
 
   @protected
   UploadOptions dco_decode_upload_options(dynamic raw);
@@ -2382,6 +2388,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<UnreadRoom> sse_decode_list_unread_room(SseDeserializer deserializer);
+
+  @protected
   List<UserPresence> sse_decode_list_user_presence(
     SseDeserializer deserializer,
   );
@@ -2876,6 +2885,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Unread sse_decode_unread(SseDeserializer deserializer);
+
+  @protected
+  UnreadRoom sse_decode_unread_room(SseDeserializer deserializer);
 
   @protected
   UploadOptions sse_decode_upload_options(SseDeserializer deserializer);
@@ -4183,6 +4195,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_unread_room(
+    List<UnreadRoom> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_user_presence(
     List<UserPresence> self,
     SseSerializer serializer,
@@ -4759,6 +4777,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_unread(Unread self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_unread_room(UnreadRoom self, SseSerializer serializer);
 
   @protected
   void sse_encode_upload_options(UploadOptions self, SseSerializer serializer);

@@ -1731,6 +1731,17 @@ void main() {
     );
   });
 
+  testWidgets('unreads, everywhere', (tester) async {
+    await _render(
+      tester,
+      const Size(1440, 900),
+      'unreads_desktop.png',
+      server: null,
+      room: null,
+      then: (t) => t.tap(find.text('Unreads')),
+    );
+  });
+
   testWidgets('phone: a server\'s mentions', (tester) async {
     await _render(
       tester,

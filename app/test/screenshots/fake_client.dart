@@ -1155,6 +1155,63 @@ class FakeSearch implements MessageSearch {
 /// Mira's "can you review" message in the sample timeline, which mentions Sam.
 const reviewRequestId = r'$review-request';
 
+/// What Unreads shows: a server's channel with a few new messages, a DM,
+/// and a room marked unread by hand.
+final sampleUnreads = [
+  UnreadRoom(
+    roomId: '!general',
+    messages: [
+      _mention(
+        '!general',
+        'general',
+        '@jonas:example.org',
+        'Jonas',
+        -40,
+        'Anyone up for a round tonight?',
+        avatar: 1,
+      ).message,
+      _mention('!general', 'general', '@jonas:example.org', 'Jonas', -39, 'Thinking 9pm, voice in Lounge').message,
+      _mention(
+        '!general',
+        'general',
+        '@mira:example.org',
+        'Mira',
+        -31,
+        'I\'m in! Bringing the new map pack',
+        avatar: 0,
+      ).message,
+      _mention(
+        '!general',
+        'general',
+        '@discord_208311960514035712:example.org',
+        'Stu',
+        -22,
+        'Count me in from Discord, still moving over 😅',
+      ).message,
+    ],
+    more: true,
+    marked: false,
+  ),
+  UnreadRoom(
+    roomId: '!dm2',
+    messages: [
+      _mention(
+        '!dm2',
+        'Jonas',
+        '@jonas:example.org',
+        'Jonas',
+        -8,
+        'Did you see the patch notes?',
+        avatar: 1,
+        direct: true,
+      ).message,
+    ],
+    more: false,
+    marked: false,
+  ),
+  const UnreadRoom(roomId: '!showcase', messages: [], more: false, marked: true),
+];
+
 final sampleMentions = [
   _mention(
     '!miscord',
@@ -2405,6 +2462,15 @@ class FakeClient implements MiscordClient {
 
   /// Rooms and servers marked read, in order.
   final markedRead = <String>[];
+
+  @override
+  Future<List<UnreadRoom>> unreads() async => [
+    for (final r in sampleUnreads)
+      if (!markedRead.contains(r.roomId)) r,
+  ];
+
+  @override
+  Future<void> markRoomsRead({required List<String> roomIds}) async => markedRead.addAll(roomIds);
 
   @override
   Future<void> markRead({required String roomId}) async => markedRead.add(roomId);

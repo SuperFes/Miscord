@@ -91,6 +91,7 @@ import '../timeline/super_reactions.dart';
 import '../tray.dart';
 import '../saved.dart';
 import '../widgets/saved_view.dart';
+import '../widgets/unreads_view.dart';
 import '../widgets/forward_dialog.dart';
 import '../widgets/call_link_dialog.dart';
 import '../favourite_gifs.dart';
@@ -122,6 +123,7 @@ class _OpenRoom {
     this.saved = false,
     this.events = false,
     this.upcoming = false,
+    this.unreads = false,
   });
 
   /// Every server's events, from Home.
@@ -130,6 +132,9 @@ class _OpenRoom {
   /// A server's events; [roomId] is the server's ID.
   const _OpenRoom.events(String server)
     : this(roomId: server, name: 'Events', kind: TimelineKind.standalone, serverId: server, events: true);
+
+  /// Every unread message, from Home.
+  const _OpenRoom.unreads() : this(roomId: '', name: 'Unreads', kind: TimelineKind.standalone, unreads: true);
 
   /// Messages saved for later.
   const _OpenRoom.saved() : this(roomId: '', name: 'Saved', kind: TimelineKind.standalone, saved: true);
@@ -169,6 +174,7 @@ class _OpenRoom {
   final bool mentions;
   final bool guide;
   final bool saved;
+  final bool unreads;
 }
 
 /// [_OpenRoom.roomId] of the inbox covering every room.
@@ -637,6 +643,8 @@ class _HomeScreenState extends State<HomeScreen> {
     switch (place.view) {
       case PlaceView.mentions:
         _openRoom(_OpenRoom.mentions(server ?? _allMentions));
+      case PlaceView.unreads when server == null:
+        _openRoom(const _OpenRoom.unreads());
       case PlaceView.guide when server != null:
         _openRoom(_OpenRoom.guide(server));
       case PlaceView.events when server != null:
@@ -668,6 +676,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final room = _room;
     final view = switch (room) {
       _OpenRoom(mentions: true) => PlaceView.mentions,
+      _OpenRoom(unreads: true) => PlaceView.unreads,
       _OpenRoom(guide: true) => PlaceView.guide,
       _OpenRoom(events: true) => PlaceView.events,
       _OpenRoom(kind: TimelineKind.serverActivity) => PlaceView.activity,
@@ -1341,18 +1350,45 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// Where a mention was, for the inbox.
-  MentionPlace _mentionPlace(Mention m) {
-    final roomId = m.message.roomId;
+  MentionPlace _mentionPlace(Mention m) => _conversationPlace(m.message.roomId, m.message);
+
+  MentionPlace _unreadPlace(UnreadRoom r) => _conversationPlace(r.roomId, r.messages.firstOrNull);
+
+  /// Where [roomId] is, for a line in Mentions or Unreads; [m], a message
+  /// in it, names a room the list doesn't know.
+  MentionPlace _conversationPlace(String roomId, MessageNotification? m) {
     for (final s in _list?.servers ?? const <Server>[]) {
       for (final ch in [...s.channels, ...s.categories.expand((c) => c.channels)]) {
         if (ch.roomId == roomId) return (name: ch.name ?? 'channel', server: s.name ?? 'Server', direct: false);
       }
     }
-    final direct =
-        _list?.directMessages.followedBy(_list!.closedDirectMessages).any((d) => d.roomId == roomId) ??
-        m.message.isDirect;
-    return (name: m.message.roomName ?? m.message.senderName, server: null, direct: direct);
+    final dms = [...?_list?.directMessages, ...?_list?.closedDirectMessages];
+    final dm = dms.where((d) => d.roomId == roomId).firstOrNull;
+    final direct = dm != null || (m?.isDirect ?? false);
+    final other = [...?_list?.orphans].where((r) => r.roomId == roomId).firstOrNull;
+    return (
+      name: m?.roomName ?? dm?.name ?? other?.name ?? m?.senderName ?? 'Conversation',
+      server: null,
+      direct: direct,
+    );
   }
+
+  /// The rooms Unreads lists, as the sidebar shows them unread: joined,
+  /// not muted, with something new.
+  List<(String, Unread)> get _unreadRooms {
+    final list = _list;
+    if (list == null) return const [];
+    return [
+      for (final s in list.servers)
+        for (final ch in [...s.channels, ...s.categories.expand((c) => c.channels)])
+          if (isUnread(ch.joined, ch.unread, ch.notify)) (ch.roomId, ch.unread),
+      for (final r in [...list.directMessages, ...list.orphans])
+        if (isUnread(true, r.unread, r.notify)) (r.roomId, r.unread),
+    ];
+  }
+
+  /// Changes when a room is read or written in, for Unreads to look again.
+  int get _unreadKey => Object.hashAll([for (final (id, u) in _unreadRooms) (id, u.notifications, u.hasUnread)]);
 
   void _openMention(Mention m) => _openMessage(m.message);
 
@@ -2483,6 +2519,16 @@ class _HomeScreenState extends State<HomeScreen> {
                                     me: widget.client.userId(),
                                     onBack: back,
                                   )
+                                : room != null && room.unreads
+                                ? UnreadsView(
+                                    key: const ValueKey('unreads'),
+                                    calls: UnreadsCalls.of(widget.client),
+                                    place: _unreadPlace,
+                                    refreshKey: _unreadKey,
+                                    onOpen: _openMessage,
+                                    onOpenRoom: _openAt,
+                                    onBack: back,
+                                  )
                                 : room != null && room.saved
                                 ? SavedView(
                                     key: const ValueKey('saved'),
@@ -2753,10 +2799,13 @@ class _HomeScreenState extends State<HomeScreen> {
     return HomeList(
       list: list,
       me: widget.client.userId(),
-      selected: mentions || (_room?.saved ?? false) ? null : _inviteId ?? _room?.roomId,
+      selected: mentions || (_room?.saved ?? false) || (_room?.unreads ?? false) ? null : _inviteId ?? _room?.roomId,
       mentionsSelected: mentions && _room?.roomId == _allMentions,
       unreadMentions: _unreadMentions,
       onMentions: () => _openRoom(const _OpenRoom.mentions(_allMentions)),
+      unreadsSelected: _room?.unreads ?? false,
+      unreadRooms: _unreadRooms.length,
+      onUnreads: () => _openRoom(const _OpenRoom.unreads()),
       savedSelected: _room?.saved ?? false,
       onSaved: () => _openRoom(const _OpenRoom.saved()),
       upcomingSelected: _room?.upcoming ?? false,

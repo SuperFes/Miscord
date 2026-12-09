@@ -956,6 +956,32 @@ impl Session {
         self.notify.mentions.fetch_page(&self.client).await
     }
 
+    /// Every unread channel and DM that isn't muted, with its unread
+    /// messages; the one with the newest first.
+    pub async fn unreads(&self) -> Vec<crate::unreads::UnreadRoom> {
+        let settings = self.notification_settings().await;
+        let mut out = Vec::new();
+        for room in self.client.joined_rooms() {
+            let level = crate::notifications::room_level(settings, &room).await;
+            if crate::unreads::counts(&room, level)
+                && let Some(unread) = crate::unreads::unread_in(&room).await
+            {
+                out.push(unread);
+            }
+        }
+        crate::unreads::sort(&mut out);
+        out
+    }
+
+    /// Mark these rooms read, as [`Self::mark_read`] does one.
+    pub async fn mark_rooms_read(&self, room_ids: &[String]) -> Result<()> {
+        for id in room_ids {
+            crate::notifications::mark_room_read(&self.client, &self.joined_room(id)?, self.privacy.receipt()).await?;
+        }
+        self.refresh_servers().await;
+        Ok(())
+    }
+
     /// Take a mention out of the inbox.
     pub async fn dismiss_mention(&self, event_id: &str) {
         self.notify.mentions.dismiss(&self.client, event_id).await;

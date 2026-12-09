@@ -15,7 +15,7 @@ use futures_util::StreamExt;
 
 use crate::api::types::{
     AuditEntry, AutoModRule, Ban, ServerAutoMod, ServerBot, IdentityResetAuth, ServerTemplate, ChannelOverride, ChannelOverrides, DownloadProgress, OverrideWarning, Posting, JoinRequest, StreamSource, OwnLinkPreviews,
-    AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, MessageRef, MutualServer, NameColor, LinkedRoom, NotifyDefaults, NotifyLevel, Permission,
+    AccountPage, ChannelKind, DeviceInfo, DiscoverPage, LinkPreview, MemberGroup, Mention, MessageNotification, UnreadRoom, MessageRef, MutualServer, NameColor, LinkedRoom, NotifyDefaults, NotifyLevel, Permission,
     PresenceStatus, PrivacySettings, Profile, RecentEmoji, ProfileEdit, ProfileImage, RoomSettings, Security, ServerAccess, ServerList, ServerGuide, ServerLook, ServerProfile, ServerRoles, ServerTag, ServerTagState, SessionEvent, SuperReaction, WearableTag, SignOut,
     StreamKey, SyncStatus, UserCard, UserPresence, to_flags,
 };
@@ -649,6 +649,20 @@ impl MiscordClient {
     pub async fn dismiss_mentions(&self, room_ids: Vec<String>) {
         let session = self.session.clone();
         on_runtime(async move { session.dismiss_mentions(&room_ids).await }).await;
+    }
+
+    /// Every unread channel and DM that isn't muted, with its unread
+    /// messages oldest first; the room with the newest one leads.
+    pub async fn unreads(&self) -> Vec<UnreadRoom> {
+        let session = self.session.clone();
+        let rooms = on_runtime(async move { session.unreads().await }).await;
+        rooms.into_iter().map(Into::into).collect()
+    }
+
+    /// Mark these rooms read up to their newest messages.
+    pub async fn mark_rooms_read(&self, room_ids: Vec<String>) -> anyhow::Result<()> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.mark_rooms_read(&room_ids).await }).await?)
     }
 
     /// The account's sessions, this one first.

@@ -1276,9 +1276,13 @@ the same thing. Within each group, the most wanted first.
       device; "Remind me…" brings it back as a notification on every device
       running Miscord, or as it next starts. Later: a delayed event to
       yourself, so a closed phone hears it too
-- [ ] **Unreads view** [C]: beside the mentions inbox, every unread
-      message across channels in one scroll, grouped by channel, with
-      "mark this channel read" (Slack's Unreads, Discord's inbox)
+- [x] **Unreads view** [C]: under Mentions on Home, every unread
+      message across channels and DMs in one scroll, grouped by where it
+      is (the newest first, muted ones left out as in the sidebar), with
+      "Mark read" per room and "Mark all read" (Slack's Unreads, Discord's
+      inbox). Worked out on the device from the event cache, so encrypted
+      rooms count; a room with more than the device holds says the rest
+      are in the channel
 - [ ] **Translate a message** [C/B]: from the message menu, into your
       language; on the device with Firefox's Bergamot models (nothing
       leaves it), or the box's LibreTranslate if its admin turns it on.

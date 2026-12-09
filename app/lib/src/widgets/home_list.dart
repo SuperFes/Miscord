@@ -28,6 +28,9 @@ class HomeList extends StatelessWidget {
     this.mentionsSelected = false,
     this.unreadMentions = 0,
     this.onMentions,
+    this.unreadsSelected = false,
+    this.unreadRooms = 0,
+    this.onUnreads,
     this.savedSelected = false,
     this.upcomingSelected = false,
     this.onUpcoming,
@@ -48,6 +51,13 @@ class HomeList extends StatelessWidget {
 
   /// Opens every mention; no shortcut without it.
   final VoidCallback? onMentions;
+
+  /// Opens every unread message; no shortcut without it.
+  final VoidCallback? onUnreads;
+  final bool unreadsSelected;
+
+  /// How many conversations are unread, beside the shortcut.
+  final int unreadRooms;
 
   /// Opens the messages saved for later; no shortcut without it.
   final VoidCallback? onSaved;
@@ -108,6 +118,14 @@ class HomeList extends StatelessWidget {
                     onTap: onMentions,
                     badge: unreadMentions,
                   ),
+                ),
+              if (onUnreads case final onUnreads?)
+                ShortcutRow(
+                  icon: Icons.mark_chat_unread_rounded,
+                  label: 'Unreads',
+                  selected: unreadsSelected,
+                  onTap: onUnreads,
+                  note: unreadRooms == 0 ? null : '$unreadRooms',
                 ),
               if (onSaved case final onSaved?)
                 ShortcutRow(icon: Icons.bookmark_rounded, label: 'Saved', selected: savedSelected, onTap: onSaved),
