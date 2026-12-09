@@ -173,6 +173,52 @@ void main() {
     expect(shown.urls, [bsky, toot, 'https://example.org/about']);
   });
 
+  test('a bundled preview of a carded link goes, even under another of its addresses', () {
+    final actions = MessageActions(
+      onReact: (_, _) {},
+      onReply: (_) {},
+      onEdit: (_) {},
+      onDelete: (_) {},
+      onNeedReply: (_) {},
+      roomName: (_) => null,
+      linkPreviews: true,
+      bundledPreviews: true,
+    );
+    // As the Discord bridge sends it: Discord's address for the video.
+    const video = LinkPreview(url: 'https://www.youtube.com/watch?v=5PSjMmRoHfY', title: 'Starface');
+    const page = LinkPreview(url: 'https://example.org/about', title: 'About');
+    final event = EventEntry(
+      id: const ItemId.event(r'$bridged'),
+      sender: '@discord_1:x',
+      timestampMs: BigInt.zero,
+      isOwn: false,
+      editable: false,
+      canReply: true,
+      highlighted: false,
+      content: const EntryContent.text(
+        body: 'https://youtu.be/5PSjMmRoHfY?si=abc and https://example.org/about',
+        emote: false,
+        notice: false,
+        edited: false,
+        emojiOnly: false,
+      ),
+      reactions: const [],
+      sendState: const SendState.sent(),
+      readBy: const [],
+      bundledPreviews: const [video, page],
+    );
+    var shown = actions.previewsOf(event);
+    expect(shown.posts, ['https://youtu.be/5PSjMmRoHfY?si=abc']);
+    expect(shown.bundled, [page]);
+
+    // Without the card, the bundled preview is what shows.
+    embedCardsEnabled.value = false;
+    addTearDown(() => embedCardsEnabled.value = true);
+    shown = actions.previewsOf(event);
+    expect(shown.posts, isEmpty);
+    expect(shown.bundled, [video, page]);
+  });
+
   test('Reddit and Imgur links get cards only with the user\'s own key', () {
     final actions = MessageActions(
       onReact: (_, _) {},

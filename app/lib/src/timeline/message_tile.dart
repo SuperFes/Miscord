@@ -214,12 +214,17 @@ class MessageActions {
           if (wantsPostCard(url)) url,
       ];
       bool notCode(String url) => !code.contains(url) && !media.contains(url) && !posts.contains(url);
+      // A sender's preview may name the link otherwise than the message
+      // does (Discord's, through the bridge, the site's own address for a
+      // youtu.be link): one for a site whose links here have a card goes.
+      final carded = {for (final url in posts) postLinkNetwork(url)};
+      bool notCarded(String url) => notCode(url) && !(wantsPostCard(url) && carded.contains(postLinkNetwork(url)));
       if (event.bundledPreviews case final bundled?) {
         return (
           bundled: bundledPreviews
               ? [
                   for (final p in bundled)
-                    if (notCode(p.url)) p,
+                    if (notCarded(p.url)) p,
                 ]
               : const [],
           urls: const [],
