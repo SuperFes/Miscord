@@ -1196,6 +1196,18 @@ Element Call's in the same rooms, encryption included.
       (they build and sign it themselves, so it's a separate install).
       Obtainium works now. No Play Store
 - [ ] More packaging: Flatpak, Windows installer, macOS dmg, TestFlight
+- [ ] macOS, later (audited 2026-12-09; about a day for a first build, a
+      day more for cameras): voice through cpal (CoreAudio, as iOS and
+      Windows), screen sharing through WebRTC's capturer, call video through
+      the iOS texture (`ios/Runner/VideoTextures.swift`, built for both),
+      cameras through AVFoundation; the runner unsandboxed for direct
+      download, with a menu bar item for the tray, the Dock badge, `matrix:`
+      links and a LaunchAgent to start at login; notifications' macOS
+      settings. Unsigned without a paid Apple account: "Open Anyway" in
+      Privacy & Security the first time, and the legacy keychain asking
+      again after each update. No self-update; push-to-talk, turning other
+      apps down and the call pop-out stay Linux's. Built on a macOS 26
+      runner, Apple Silicon only
 - [x] The app icon, with eight to pick from in Settings → Appearance: on
       Linux a `.desktop` file in `~/.local/share/applications` overrides the
       installed one (a file of the person's own keeps everything but its
