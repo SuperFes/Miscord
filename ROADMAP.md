@@ -1488,15 +1488,19 @@ config in room state), which a Miscord homeserver would ship.
           automatic as it can be, so a community moves in an evening.
           mautrix-discord in bot mode (a Discord server's admin adds it);
           puppeting your own account off, as Discord bans self-bots
-      - [ ] In the box (`DISCORD=true`): mautrix-discord as an application
-            service, encrypted as hookshot is (MSC4190), offered under
-            Bots; tested with a real Discord test server
-      - [ ] "Bring over a Discord server" in Miscord: a guide through the
-            one step only the Discord owner can do (make the bot in the
-            Developer Portal, turn on the Message Content and Server Members
-            intents, open its invite link), then paste the token and pick the
-            guild; Miscord talks to the bridge for you (`login-token bot`,
-            bridging the guild whole) instead of commands in a DM
+      - [~] In the box (`DISCORD=true`): mautrix-discord as an application
+            service, encrypted as hookshot is (MSC4190), and a guide service
+            in front of its provisioning API (OpenID, as polls; bot tokens
+            checked with Discord, a person's turned away). Built and started
+            on the test box; not yet tried with a real Discord test server
+      - [~] "Bring over a Discord server" under the rail's "+": a guide
+            through the one step only the Discord owner can do (make the bot
+            in the Developer Portal, turn on the Message Content and Server
+            Members intents, copy its token), the intents checked before the
+            bridge takes it, the invite link, then the guild picked from the
+            ones the bot is in and bridged whole. The owner gets power 100 in
+            the server and its channels, every channel is suggested, and the
+            bridge's own "Discord" space is left out
       - [ ] It arrives as a Miscord server: categories, channels in their
             order, topics, the icon and banner, custom emoji and stickers as
             the server's packs, roles with their colours and what they may

@@ -172,6 +172,36 @@ services:
     depends_on:
       synapse: {condition: service_healthy}
 
+  # The Discord bridge: Discord servers brought over, kept talking both ways.
+  discord:
+    image: ${DISCORD_IMAGE}
+    profiles: [discord]
+    restart: unless-stopped
+    # Starts as root to hand /data to UID:GID, then runs as them.
+    environment:
+      UID: ${MISCORD_UID}
+      GID: ${MISCORD_GID}
+    volumes:
+      - ./data/discord:/data
+    depends_on:
+      synapse: {condition: service_healthy}
+
+  # Miscord's guide to it (discordsetup/discordsetup.py).
+  discordsetup:
+    image: miscord-discordsetup:local
+    build: ./discordsetup
+    profiles: [discord]
+    restart: unless-stopped
+    user: ${MISCORD_UID}:${MISCORD_GID}
+    env_file: data/discordsetup/discordsetup.env
+    volumes:
+      - ./data/discordsetup:/data
+      # The bridge's database, only read (for its own space of each person),
+      # but SQLite wants the folder writable for its lock files even so.
+      - ./data/discord:/bridge
+    depends_on:
+      synapse: {condition: service_healthy}
+
   maubot:
     image: ${MAUBOT_IMAGE}
     profiles: [maubot]

@@ -29,6 +29,61 @@ pub struct CallLink {
     pub expires_at: u64,
 }
 
+/// A Discord bot the bridge takes.
+#[derive(Debug, Clone)]
+pub struct DiscordBot {
+    pub id: String,
+    pub name: String,
+}
+
+/// A Discord server our bot is in: its icon an mxc:// URI or empty, its
+/// space once brought over.
+#[derive(Debug, Clone)]
+pub struct DiscordGuild {
+    pub id: String,
+    pub name: String,
+    pub icon: String,
+    pub space: Option<String>,
+}
+
+/// Where we stand with our server's Discord bridge.
+#[derive(Debug, Clone)]
+pub struct DiscordBridgeStatus {
+    pub signed_in: bool,
+    pub connected: bool,
+    pub bot: Option<DiscordBot>,
+    /// Adds the bot to a Discord server.
+    pub invite_url: Option<String>,
+    pub guilds: Vec<DiscordGuild>,
+}
+
+/// A bot token checked with Discord: the switches still off in the
+/// Developer Portal (`server_members`, `message_content`).
+#[derive(Debug, Clone)]
+pub struct DiscordTokenCheck {
+    pub bot: DiscordBot,
+    pub missing: Vec<String>,
+    pub invite_url: String,
+}
+
+fn discord_bot(bot: miscord_core::discord_bridge::DiscordBot) -> DiscordBot {
+    DiscordBot { id: bot.id, name: bot.name }
+}
+
+fn discord_status(status: miscord_core::discord_bridge::DiscordBridgeStatus) -> DiscordBridgeStatus {
+    DiscordBridgeStatus {
+        signed_in: status.signed_in,
+        connected: status.connected,
+        bot: status.bot.map(discord_bot),
+        invite_url: status.invite_url,
+        guilds: status
+            .guilds
+            .into_iter()
+            .map(|g| DiscordGuild { id: g.id, name: g.name, icon: g.icon, space: g.space })
+            .collect(),
+    }
+}
+
 /// What a background check found: messages to notify, and calls ringing us.
 #[derive(Debug, Clone)]
 pub struct BackgroundFound {
@@ -1400,6 +1455,44 @@ impl MiscordClient {
     pub async fn end_call_link(&self, code: String) -> anyhow::Result<()> {
         let session = self.session.clone();
         Ok(on_runtime(async move { session.end_call_link(&code).await }).await?)
+    }
+
+    /// Whether our server can bring Discord servers over.
+    pub async fn can_bring_over_discord(&self) -> bool {
+        let session = self.session.clone();
+        on_runtime(async move { session.can_bring_over_discord().await }).await
+    }
+
+    /// Where we stand with our server's Discord bridge.
+    pub async fn discord_bridge_status(&self) -> anyhow::Result<DiscordBridgeStatus> {
+        let session = self.session.clone();
+        Ok(discord_status(on_runtime(async move { session.discord_bridge_status().await }).await?))
+    }
+
+    /// Checks a Discord bot token with Discord, without giving it to the
+    /// bridge.
+    pub async fn check_discord_bot(&self, token: String) -> anyhow::Result<DiscordTokenCheck> {
+        let session = self.session.clone();
+        let found = on_runtime(async move { session.check_discord_bot(&token).await }).await?;
+        Ok(DiscordTokenCheck { bot: discord_bot(found.bot), missing: found.missing, invite_url: found.invite_url })
+    }
+
+    /// Gives our server's Discord bridge our bot.
+    pub async fn sign_in_discord_bot(&self, token: String) -> anyhow::Result<DiscordBridgeStatus> {
+        let session = self.session.clone();
+        Ok(discord_status(on_runtime(async move { session.sign_in_discord_bot(&token).await }).await?))
+    }
+
+    /// Takes our bot back from the Discord bridge.
+    pub async fn sign_out_discord_bot(&self) -> anyhow::Result<DiscordBridgeStatus> {
+        let session = self.session.clone();
+        Ok(discord_status(on_runtime(async move { session.sign_out_discord_bot().await }).await?))
+    }
+
+    /// Brings a Discord server over and joins it: its space's room ID.
+    pub async fn bring_over_discord(&self, guild_id: String) -> anyhow::Result<String> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.bring_over_discord(&guild_id).await }).await?)
     }
 
     /// Whether the server takes streams from OBS into calls (going live).

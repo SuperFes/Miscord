@@ -7,6 +7,7 @@ import '../rust/api/client.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import 'avatar.dart';
+import 'discord_bring_over.dart';
 import 'new_message_dialog.dart';
 import '../errors.dart';
 
@@ -154,11 +155,27 @@ class _AddServerDialogState extends State<AddServerDialog> {
   bool _working = false;
   String? _error;
 
+  /// Our server can bring Discord servers over.
+  bool _discord = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.client.canBringOverDiscord().then((can) {
+      if (can && mounted) setState(() => _discord = true);
+    }, onError: (_) {});
+  }
+
   @override
   void dispose() {
     _name.dispose();
     _address.dispose();
     super.dispose();
+  }
+
+  Future<void> _bringOverDiscord() async {
+    final space = await showDiscordBringOverDialog(context, widget.client);
+    if (space != null && mounted) Navigator.pop(context, space);
   }
 
   void _go(_Step step) => setState(() {
@@ -268,6 +285,16 @@ class _AddServerDialogState extends State<AddServerDialog> {
         ),
         const SizedBox(height: 8),
         FilledButton.tonal(onPressed: () => _go(_Step.join), child: const Text('Join a server')),
+        if (_discord) ...[
+          const SizedBox(height: 16),
+          ChoiceTile(
+            key: const Key('bring-over-discord'),
+            icon: Icons.move_down_rounded,
+            title: 'Bring over a Discord server',
+            subtitle: 'Its channels and history, still talking with Discord while people move',
+            onTap: _bringOverDiscord,
+          ),
+        ],
         const SizedBox(height: 20),
         Text(
           'START FROM A TEMPLATE',

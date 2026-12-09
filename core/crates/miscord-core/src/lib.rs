@@ -24,6 +24,7 @@ pub mod camera;
 pub mod screen;
 pub mod calls;
 pub mod code_links;
+pub mod discord_bridge;
 pub mod social_posts;
 pub mod compose;
 pub mod anonymous_polls;

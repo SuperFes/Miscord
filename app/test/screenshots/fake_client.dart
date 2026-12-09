@@ -1652,6 +1652,8 @@ class FakeClient implements MiscordClient {
 
   @override
   Future<bool> canGoLive() async => false;
+  @override
+  Future<bool> canBringOverDiscord() async => false;
 
   @override
   Future<void> setCallVoiceSettings({required VoiceSettings settings}) async {}

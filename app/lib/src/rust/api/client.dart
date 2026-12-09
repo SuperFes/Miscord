@@ -18,8 +18,8 @@ import 'timeline_types.dart';
 import 'types.dart';
 import 'verification.dart';
 
-// These functions are ignored because they are not marked as `pub`: `live_session`, `new`, `on_runtime`, `register`, `session`, `shared_session`, `unregister`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `discord_bot`, `discord_status`, `live_session`, `new`, `on_runtime`, `register`, `session`, `shared_session`, `unregister`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Password login. Save [`MiscordClient::session_json`] afterwards.
 Future<MiscordClient> login({
@@ -175,6 +175,12 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   Future<List<Ban>> bans({required String serverId});
 
+  /// Brings a Discord server over and joins it: its space's room ID.
+  Future<String> bringOverDiscord({required String guildId});
+
+  /// Whether our server can bring Discord servers over.
+  Future<bool> canBringOverDiscord();
+
   /// Whether we may delete other people's messages in a room.
   Future<bool> canDeleteOthers({required String roomId});
 
@@ -222,6 +228,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// A channel's permission overrides for roles, and whether we may change
   /// them.
   Future<ChannelOverrides> channelOverrides({required String channelId});
+
+  /// Checks a Discord bot token with Discord, without giving it to the
+  /// bridge.
+  Future<DiscordTokenCheck> checkDiscordBot({required String token});
 
   /// Close a DM: it leaves the list until someone writes in it again.
   Future<void> closeDm({required String roomId});
@@ -302,6 +312,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// The account's sessions, this one first.
   Future<List<DeviceInfo>> devices();
+
+  /// Where we stand with our server's Discord bridge.
+  Future<DiscordBridgeStatus> discordBridgeStatus();
 
   /// Public servers matching `term` from `homeserver`'s directory (ours
   /// when none), from `since` of an earlier page.
@@ -1054,12 +1067,18 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// no such view, or no call.
   Stream<VideoSize> showVideo({required BigInt view, required String trackSid});
 
+  /// Gives our server's Discord bridge our bot.
+  Future<DiscordBridgeStatus> signInDiscordBot({required String token});
+
   /// Signs sessions out. Without a password this may come back asking for
   /// one, or with the account page to finish on.
   Future<SignOut> signOutDevices({
     required List<String> deviceIds,
     String? password,
   });
+
+  /// Takes our bot back from the Discord bridge.
+  Future<DiscordBridgeStatus> signOutDiscordBot();
 
   /// Whether a soft logout can be answered with a password, rather than
   /// signing in through the browser again.
@@ -1245,4 +1264,117 @@ class CallLink {
           url == other.url &&
           code == other.code &&
           expiresAt == other.expiresAt;
+}
+
+/// A Discord bot the bridge takes.
+class DiscordBot {
+  final String id;
+  final String name;
+
+  const DiscordBot({required this.id, required this.name});
+
+  @override
+  int get hashCode => id.hashCode ^ name.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DiscordBot &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name;
+}
+
+/// Where we stand with our server's Discord bridge.
+class DiscordBridgeStatus {
+  final bool signedIn;
+  final bool connected;
+  final DiscordBot? bot;
+
+  /// Adds the bot to a Discord server.
+  final String? inviteUrl;
+  final List<DiscordGuild> guilds;
+
+  const DiscordBridgeStatus({
+    required this.signedIn,
+    required this.connected,
+    this.bot,
+    this.inviteUrl,
+    required this.guilds,
+  });
+
+  @override
+  int get hashCode =>
+      signedIn.hashCode ^
+      connected.hashCode ^
+      bot.hashCode ^
+      inviteUrl.hashCode ^
+      guilds.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DiscordBridgeStatus &&
+          runtimeType == other.runtimeType &&
+          signedIn == other.signedIn &&
+          connected == other.connected &&
+          bot == other.bot &&
+          inviteUrl == other.inviteUrl &&
+          guilds == other.guilds;
+}
+
+/// A Discord server our bot is in: its icon an mxc:// URI or empty, its
+/// space once brought over.
+class DiscordGuild {
+  final String id;
+  final String name;
+  final String icon;
+  final String? space;
+
+  const DiscordGuild({
+    required this.id,
+    required this.name,
+    required this.icon,
+    this.space,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^ name.hashCode ^ icon.hashCode ^ space.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DiscordGuild &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          icon == other.icon &&
+          space == other.space;
+}
+
+/// A bot token checked with Discord: the switches still off in the
+/// Developer Portal (`server_members`, `message_content`).
+class DiscordTokenCheck {
+  final DiscordBot bot;
+  final List<String> missing;
+  final String inviteUrl;
+
+  const DiscordTokenCheck({
+    required this.bot,
+    required this.missing,
+    required this.inviteUrl,
+  });
+
+  @override
+  int get hashCode => bot.hashCode ^ missing.hashCode ^ inviteUrl.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DiscordTokenCheck &&
+          runtimeType == other.runtimeType &&
+          bot == other.bot &&
+          missing == other.missing &&
+          inviteUrl == other.inviteUrl;
 }

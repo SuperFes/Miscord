@@ -3619,6 +3619,39 @@ impl Session {
         crate::call_links::end(&self.client, code).await
     }
 
+    /// Whether our server can bring Discord servers over; see [`crate::discord_bridge`].
+    pub async fn can_bring_over_discord(&self) -> bool {
+        crate::discord_bridge::service_url(&self.client).await.is_some()
+    }
+
+    /// Where we stand with our server's Discord bridge.
+    pub async fn discord_bridge_status(&self) -> Result<crate::discord_bridge::DiscordBridgeStatus> {
+        crate::discord_bridge::status(&self.client).await
+    }
+
+    /// Checks a Discord bot token, without giving it to the bridge.
+    pub async fn check_discord_bot(&self, token: &str) -> Result<crate::discord_bridge::DiscordTokenCheck> {
+        crate::discord_bridge::check(&self.client, token).await
+    }
+
+    /// Gives our server's Discord bridge our bot.
+    pub async fn sign_in_discord_bot(&self, token: &str) -> Result<crate::discord_bridge::DiscordBridgeStatus> {
+        crate::discord_bridge::sign_in(&self.client, token).await
+    }
+
+    /// Takes our bot back from the Discord bridge.
+    pub async fn sign_out_discord_bot(&self) -> Result<crate::discord_bridge::DiscordBridgeStatus> {
+        crate::discord_bridge::sign_out(&self.client).await
+    }
+
+    /// Brings a Discord server over and joins it, with its channels: its
+    /// space's room ID.
+    pub async fn bring_over_discord(&self, guild_id: &str) -> Result<String> {
+        let space = crate::discord_bridge::bring_over(&self.client, guild_id).await?;
+        let server = self.client.user_id().ok_or(Error::NotLoggedIn)?.server_name().to_string();
+        self.join_server(&space, &[server]).await
+    }
+
     /// Our stream key for going live in `room_id`'s call; see [`crate::live`].
     pub async fn stream_key(&self, room_id: &str, reset: bool) -> Result<crate::live::StreamKey> {
         crate::live::stream_key(&self.client, room_id, reset).await

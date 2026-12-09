@@ -16,9 +16,9 @@ A Matrix homeserver with everything Miscord uses, in one Docker Compose stack:
 | Poll counter | anonymous polls: votes counted out of the room, only totals shown |
 | AutoMod | a server's rules enforced: blocked words, links, invites, mass mentions, a join gate |
 | Call links | guests in a voice channel's call from a browser, without an account |
+| mautrix-discord + its guide (optional) | Discord servers brought over, still talking with Discord |
 
-Still to come: recording and streaming out (LiveKit Egress) and the Discord
-bridge.
+Still to come: recording and streaming out (LiveKit Egress).
 
 ## What it needs
 
@@ -97,6 +97,41 @@ and its cache in Valkey (an open-source Redis), which runs alongside it.
 Anyone with an account here can add webhooks and feeds to rooms where they
 can give hookshot moderator rights.
 
+## Bringing Discord servers over
+
+Set `DISCORD=true` in `.env`, run `./setup.sh`, then
+`docker compose up -d --force-recreate`. In Miscord, the rail's "+" then
+offers **Bring over a Discord server**, and walks the Discord server's owner
+through the one part only they can do:
+
+1. In Discord's [Developer Portal](https://discord.com/developers/applications),
+   a New Application; under Bot, Server Members Intent and Message Content
+   Intent turned on, and the bot's token copied (Reset Token).
+2. The token pasted into Miscord. It goes to this server, which checks it
+   with Discord (saying which of those switches are still off) and gives it
+   to the bridge, mautrix-discord, which signs in to Discord as the bot.
+3. The bot added to the Discord server from the link Miscord shows, and the
+   server picked from the ones the bot is in.
+
+The server arrives as a Miscord server: its categories and channels, each
+with its last 50 messages, Discord's people as they are on Discord. Whoever
+brought it over runs it (the bridge's own power level, 100, in the server
+and every channel), and anyone in it can join its channels, as on Discord.
+From then on Discord's messages come in as they're sent; if the bridge was
+down, it catches up (up to 1000 messages a channel).
+
+Only bots: someone's own Discord account is turned away, as Discord bans
+self-bots. Anyone with an account here may bring a server over; each person
+gives the bridge one bot at a time. The bridge's data is in `data/discord`
+(its database, `mautrix-discord.db`), and its own space for each person
+("Discord") is left out of their server list.
+
+Not there yet: messages from people on this side reaching Discord (through
+a webhook in each channel, with their names and pictures), Discord's roles,
+emoji and stickers, and sign-up links for Discord's people. Until then,
+messages sent here by whoever brought the server over reach Discord as the
+bot; anyone else's don't.
+
 ## Bots by plugin (maubot)
 
 Set `MAUBOT=true` in `.env`, run `./setup.sh`, then
@@ -147,7 +182,7 @@ yours, for one channel, for anyone in that channel; getting a new one stops
 the old one working. In an encrypted channel the stream isn't end-to-end
 encrypted (the server sees it), and Miscord says so on it.
 
-Turning one of these off (`HOOKSHOT=false`, `MAUBOT=false`, `LIVE=false`, or
+Turning one of these off (`HOOKSHOT=false`, `MAUBOT=false`, `LIVE=false`, `DISCORD=false`, or
 an empty `DRAUPNIR_MANAGER`) and running `./setup.sh` stops it; its data stays
 for turning it on again.
 

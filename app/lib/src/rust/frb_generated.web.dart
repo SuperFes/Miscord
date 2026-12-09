@@ -423,6 +423,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CodeCardState dco_decode_box_autoadd_code_card_state(dynamic raw);
 
   @protected
+  DiscordBot dco_decode_box_autoadd_discord_bot(dynamic raw);
+
+  @protected
   Draft dco_decode_box_autoadd_draft(dynamic raw);
 
   @protected
@@ -606,6 +609,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DeviceInfo dco_decode_device_info(dynamic raw);
 
   @protected
+  DiscordBot dco_decode_discord_bot(dynamic raw);
+
+  @protected
+  DiscordBridgeStatus dco_decode_discord_bridge_status(dynamic raw);
+
+  @protected
+  DiscordGuild dco_decode_discord_guild(dynamic raw);
+
+  @protected
+  DiscordTokenCheck dco_decode_discord_token_check(dynamic raw);
+
+  @protected
   DiscoverPage dco_decode_discover_page(dynamic raw);
 
   @protected
@@ -730,6 +745,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<DeviceInfo> dco_decode_list_device_info(dynamic raw);
+
+  @protected
+  List<DiscordGuild> dco_decode_list_discord_guild(dynamic raw);
 
   @protected
   List<EventRsvp> dco_decode_list_event_rsvp(dynamic raw);
@@ -970,6 +988,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CodeCardState? dco_decode_opt_box_autoadd_code_card_state(dynamic raw);
+
+  @protected
+  DiscordBot? dco_decode_opt_box_autoadd_discord_bot(dynamic raw);
 
   @protected
   Draft? dco_decode_opt_box_autoadd_draft(dynamic raw);
@@ -1733,6 +1754,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  DiscordBot sse_decode_box_autoadd_discord_bot(SseDeserializer deserializer);
+
+  @protected
   Draft sse_decode_box_autoadd_draft(SseDeserializer deserializer);
 
   @protected
@@ -1942,6 +1966,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DeviceInfo sse_decode_device_info(SseDeserializer deserializer);
 
   @protected
+  DiscordBot sse_decode_discord_bot(SseDeserializer deserializer);
+
+  @protected
+  DiscordBridgeStatus sse_decode_discord_bridge_status(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  DiscordGuild sse_decode_discord_guild(SseDeserializer deserializer);
+
+  @protected
+  DiscordTokenCheck sse_decode_discord_token_check(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   DiscoverPage sse_decode_discover_page(SseDeserializer deserializer);
 
   @protected
@@ -2074,6 +2114,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<DeviceInfo> sse_decode_list_device_info(SseDeserializer deserializer);
+
+  @protected
+  List<DiscordGuild> sse_decode_list_discord_guild(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<EventRsvp> sse_decode_list_event_rsvp(SseDeserializer deserializer);
@@ -2354,6 +2399,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CodeCardState? sse_decode_opt_box_autoadd_code_card_state(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  DiscordBot? sse_decode_opt_box_autoadd_discord_bot(
     SseDeserializer deserializer,
   );
 
@@ -3233,6 +3283,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_discord_bot(
+    DiscordBot self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_draft(Draft self, SseSerializer serializer);
 
   @protected
@@ -3533,6 +3589,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_device_info(DeviceInfo self, SseSerializer serializer);
 
   @protected
+  void sse_encode_discord_bot(DiscordBot self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_discord_bridge_status(
+    DiscordBridgeStatus self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_discord_guild(DiscordGuild self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_discord_token_check(
+    DiscordTokenCheck self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_discover_page(DiscoverPage self, SseSerializer serializer);
 
   @protected
@@ -3688,6 +3762,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_device_info(
     List<DeviceInfo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_discord_guild(
+    List<DiscordGuild> self,
     SseSerializer serializer,
   );
 
@@ -4077,6 +4157,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_code_card_state(
     CodeCardState? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_discord_bot(
+    DiscordBot? self,
     SseSerializer serializer,
   );
 

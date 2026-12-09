@@ -27,7 +27,7 @@ done
 
 # Settings added to .env.example since this .env was made, at their defaults.
 for var in BOX_SUBNET SMTP_HOST SMTP_PORT SMTP_MODE SMTP_USER SMTP_PASSWORD SMTP_FROM \
-    DRAUPNIR_MANAGER DRAUPNIR_IMAGE HOOKSHOT HOOKSHOT_IMAGE MAUBOT MAUBOT_IMAGE REDIS_IMAGE LIVE INGRESS_IMAGE TURN POLLS AUTOMOD CALL_LINKS; do
+    DRAUPNIR_MANAGER DRAUPNIR_IMAGE HOOKSHOT HOOKSHOT_IMAGE MAUBOT MAUBOT_IMAGE REDIS_IMAGE LIVE INGRESS_IMAGE TURN POLLS AUTOMOD CALL_LINKS DISCORD DISCORD_IMAGE; do
     grep -q "^$var=" .env || grep "^$var=" .env.example >>.env
 done
 set -a
@@ -41,6 +41,7 @@ case "$TURN" in true | false) ;; *) echo "TURN must be true or false" >&2; exit 
 case "$POLLS" in true | false) ;; *) echo "POLLS must be true or false" >&2; exit 1 ;; esac
 case "$AUTOMOD" in true | false) ;; *) echo "AUTOMOD must be true or false" >&2; exit 1 ;; esac
 case "$CALL_LINKS" in true | false) ;; *) echo "CALL_LINKS must be true or false" >&2; exit 1 ;; esac
+case "$DISCORD" in true | false) ;; *) echo "DISCORD must be true or false" >&2; exit 1 ;; esac
 [ "$TURN" = false ] || [ "$TLS" = internal ] || [ -n "$ACME_EMAIL" ] ||
     { echo "TURN=true needs ACME_EMAIL in .env: TURN's certificate comes from ZeroSSL, which asks for one (or set TURN=false)" >&2; exit 1; }
 case "$DRAUPNIR_MANAGER" in "" | "@"*":$MISCORD_DOMAIN") ;; *) echo "DRAUPNIR_MANAGER must be a Matrix ID on this server, @you:$MISCORD_DOMAIN" >&2; exit 1 ;; esac
@@ -54,6 +55,7 @@ PROFILES=
 [ "$POLLS" = false ] || PROFILES=${PROFILES:+$PROFILES,}polls
 [ "$AUTOMOD" = false ] || PROFILES=${PROFILES:+$PROFILES,}automod
 [ "$CALL_LINKS" = false ] || PROFILES=${PROFILES:+$PROFILES,}calllinks
+[ "$DISCORD" = false ] || PROFILES=${PROFILES:+$PROFILES,}discord
 if grep -q '^COMPOSE_PROFILES=' .env; then
     sed -i "s/^COMPOSE_PROFILES=.*/COMPOSE_PROFILES=$PROFILES/" .env
 else
@@ -61,7 +63,7 @@ else
 fi
 
 umask 077
-mkdir -p data/synapse/media_store data/mas data/livekit data/ntfy/cache data/caddy data/draupnir/config data/hookshot data/redis data/maubot data/live data/polls data/automod data/calllinks
+mkdir -p data/synapse/media_store data/mas data/livekit data/ntfy/cache data/caddy data/draupnir/config data/hookshot data/redis data/maubot data/live data/polls data/automod data/calllinks data/discord data/discordsetup
 
 random() { head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
 
@@ -89,6 +91,10 @@ AUTOMOD_AS_TOKEN=$(random)
 AUTOMOD_HS_TOKEN=$(random)
 CALLLINKS_AS_TOKEN=$(random)
 CALLLINKS_HS_TOKEN=$(random)
+DISCORD_AS_TOKEN=$(random)
+DISCORD_HS_TOKEN=$(random)
+DISCORD_PROVISIONING_SECRET=$(random)
+DISCORD_AVATAR_KEY=$(random)
 LIVEKIT_KEY=miscord
 LIVEKIT_SECRET=$(random)
 EOF
@@ -98,7 +104,7 @@ fi
 for var in LK_JWT_AS_TOKEN LK_JWT_HS_TOKEN HOOKSHOT_AS_TOKEN HOOKSHOT_HS_TOKEN \
     MAUBOT_PASSWORD MAUBOT_SECRET MAUBOT_PICKLE_KEY DRAUPNIR_ANTISPAM_TOKEN \
     LIVE_AS_TOKEN LIVE_HS_TOKEN POLLS_AS_TOKEN POLLS_HS_TOKEN AUTOMOD_AS_TOKEN AUTOMOD_HS_TOKEN \
-    CALLLINKS_AS_TOKEN CALLLINKS_HS_TOKEN; do
+    CALLLINKS_AS_TOKEN CALLLINKS_HS_TOKEN DISCORD_AS_TOKEN DISCORD_HS_TOKEN DISCORD_PROVISIONING_SECRET DISCORD_AVATAR_KEY; do
     grep -q "^$var=" data/secrets.env || printf '%s=%s\n' $var "$(random)" >>data/secrets.env
 done
 . ./data/secrets.env
@@ -179,7 +185,7 @@ user_directory: {enabled: true, search_all_users: true}
 # application service: Synapse vouches for room membership to it (MSC4502),
 # passes it /rtc/livekit requests (MSC4512), and lets it send the leave
 # a dropped participant scheduled.
-app_service_config_files: [/data/lk-jwt.yaml$([ "$HOOKSHOT" = false ] || echo ', /data/hookshot.yaml')$([ "$LIVE" = false ] || echo ', /data/live.yaml')$([ "$POLLS" = false ] || echo ', /data/polls.yaml')$([ "$AUTOMOD" = false ] || echo ', /data/automod.yaml')$([ "$CALL_LINKS" = false ] || echo ', /data/calllinks.yaml')]
+app_service_config_files: [/data/lk-jwt.yaml$([ "$HOOKSHOT" = false ] || echo ', /data/hookshot.yaml')$([ "$LIVE" = false ] || echo ', /data/live.yaml')$([ "$POLLS" = false ] || echo ', /data/polls.yaml')$([ "$AUTOMOD" = false ] || echo ', /data/automod.yaml')$([ "$CALL_LINKS" = false ] || echo ', /data/calllinks.yaml')$([ "$DISCORD" = false ] || echo ', /data/discord.yaml')]
 matrix_rtc:
   transports: [{type: livekit, livekit_service_url: "$JWT"}]
 max_event_delay_duration: 30d
@@ -195,7 +201,8 @@ experimental_features:
   msc4133_enabled: true   # custom profile fields
   msc4502_enabled: true   # the JWT service's membership checks
   msc4512_enabled: true   # requests proxied to the JWT service
-  # For bots that encrypt as an application service (hookshot): to-device
+  # For bots that encrypt as an application service (hookshot, the Discord
+  # bridge): to-device
   # messages, device lists and one-time key counts sent to them.
   msc2409_to_device_messages_enabled: true
   msc3202_transaction_extensions: true
@@ -550,6 +557,18 @@ if [ "$HOOKSHOT" = true ]; then
 		reverse_proxy hookshot:9000
 	}'
 fi
+DISCORD_ROUTE=
+if [ "$DISCORD" = true ]; then
+    DISCORD_ROUTE='
+	# The Discord bridge: Miscord'"'"'s guide to it, and our people'"'"'s pictures,
+	# which Discord fetches for the messages it relays.
+	handle /discord/* {
+		reverse_proxy discordsetup:8080
+	}
+	handle /mautrix-discord/avatar/* {
+		reverse_proxy discord:29334
+	}'
+fi
 # Going live: Miscord finds the stream-key service here.
 LIVE_WELL_KNOWN=
 [ "$LIVE" = false ] || LIVE_WELL_KNOWN=$(printf ',"com.miscord.live":{"stream_key_url":"https://rtc.%s%s/live/stream_key"}' "$D" "$PORT")
@@ -559,12 +578,15 @@ CALLLINKS_WELL_KNOWN=
 # Anonymous polls: Miscord finds where votes are counted here.
 POLLS_WELL_KNOWN=
 [ "$POLLS" = false ] || POLLS_WELL_KNOWN=$(printf ',"com.miscord.polls":{"url":"https://matrix.%s%s/polls"}' "$D" "$PORT")
+# Bringing Discord servers over: Miscord finds the guide here.
+DISCORD_WELL_KNOWN=
+[ "$DISCORD" = false ] || DISCORD_WELL_KNOWN=$(printf ',"com.miscord.discord_bridge":{"url":"https://matrix.%s%s/discord"}' "$D" "$PORT")
 # The bots this server offers, for Miscord's "Add to server" (./manage.sh
 # offer, and hookshot when it's on).
 BOTS_WELL_KNOWN=$(printf ',"com.miscord.bots":{"url":"https://%s%s/.well-known/miscord/bots.json"}' "$D" "$PORT")
 ./manage.sh offers
-CLIENT_WELL_KNOWN=$(printf '{"m.homeserver":{"base_url":"%s"},"org.matrix.msc2965.authentication":{"issuer":"%s/","account":"%s/account/"},"org.matrix.msc4143.rtc_foci":[{"type":"livekit","livekit_service_url":"%s"}]%s%s%s%s}' \
-    "$HOMESERVER" "$AUTH" "$AUTH" "$JWT" "$LIVE_WELL_KNOWN" "$POLLS_WELL_KNOWN" "$CALLLINKS_WELL_KNOWN" "$BOTS_WELL_KNOWN")
+CLIENT_WELL_KNOWN=$(printf '{"m.homeserver":{"base_url":"%s"},"org.matrix.msc2965.authentication":{"issuer":"%s/","account":"%s/account/"},"org.matrix.msc4143.rtc_foci":[{"type":"livekit","livekit_service_url":"%s"}]%s%s%s%s%s}' \
+    "$HOMESERVER" "$AUTH" "$AUTH" "$JWT" "$LIVE_WELL_KNOWN" "$POLLS_WELL_KNOWN" "$CALLLINKS_WELL_KNOWN" "$DISCORD_WELL_KNOWN" "$BOTS_WELL_KNOWN")
 {
     echo "{"
     echo "	http_port $HTTP_PORT"
@@ -632,7 +654,7 @@ matrix.$D {
 	}
 	handle /_synapse/client/* {
 		reverse_proxy synapse:8008
-	}$HOOKSHOT_ROUTE$POLLS_ROUTE
+	}$HOOKSHOT_ROUTE$POLLS_ROUTE$DISCORD_ROUTE
 	handle {
 		respond 404
 	}
@@ -759,6 +781,173 @@ else
     rm -f data/synapse/hookshot.yaml
 fi
 
+# The Discord bridge (mautrix-discord) and Miscord's guide to it
+# (discordsetup.py). Bot logins only: the guide turns a person's own token
+# away, and the bridge's own commands are for this server's people alone.
+# Its keys for encrypted rooms come from Synapse without a login (MSC4190),
+# as hookshot's do.
+if [ "$DISCORD" = true ]; then
+    DOMAIN_RE=$(printf '%s' "$D" | sed 's/\./\\./g')
+    cat >data/synapse/discord.yaml <<EOF
+id: discord
+as_token: "$DISCORD_AS_TOKEN"
+hs_token: "$DISCORD_HS_TOKEN"
+url: http://discord:29334
+sender_localpart: discordbot
+rate_limited: false
+receive_ephemeral: true
+de.sorunome.msc2409.push_ephemeral: true
+org.matrix.msc3202: true
+io.element.msc4190: true
+namespaces:
+  rooms: []
+  aliases: []
+  users:
+    - {regex: '@discordbot:$DOMAIN_RE', exclusive: true}
+    - {regex: '@discord_.*:$DOMAIN_RE', exclusive: true}
+EOF
+    cp data/synapse/discord.yaml data/discord/registration.yaml
+    cat >data/discord/config.yaml <<EOF
+homeserver:
+    address: http://synapse:8008
+    domain: "$D"
+    software: standard
+    status_endpoint: null
+    message_send_checkpoint_endpoint: null
+    async_media: false
+    websocket: false
+    ping_interval_seconds: 0
+appservice:
+    address: http://discord:29334
+    hostname: 0.0.0.0
+    port: 29334
+    database:
+        type: sqlite3-fk-wal
+        uri: file:/data/mautrix-discord.db?_txlock=immediate
+        max_open_conns: 5
+        max_idle_conns: 1
+        max_conn_idle_time: null
+        max_conn_lifetime: null
+    id: discord
+    bot:
+        username: discordbot
+        displayname: Discord bridge
+        avatar: ""
+    ephemeral_events: true
+    async_transactions: false
+    as_token: "$DISCORD_AS_TOKEN"
+    hs_token: "$DISCORD_HS_TOKEN"
+bridge:
+    username_template: discord_{{.}}
+    displayname_template: '{{if .Webhook}}Webhook{{else}}{{or .GlobalName .Username}}{{if .Bot}} (bot){{end}}{{end}}'
+    # Miscord puts the # before a channel's name itself.
+    channel_name_template: '{{.Name}}'
+    guild_name_template: '{{.Name}}'
+    private_chat_portal_meta: default
+    # Discord fetches our people's pictures from here, for the messages it
+    # relays with their names.
+    public_address: "$HOMESERVER"
+    avatar_proxy_key: "$DISCORD_AVATAR_KEY"
+    portal_message_buffer: 128
+    startup_private_channel_create_limit: 5
+    delivery_receipts: false
+    message_status_events: false
+    message_error_notices: true
+    # Anyone in the server may join its channels, as on Discord.
+    restricted_rooms: true
+    autojoin_thread_on_open: true
+    embed_fields_as_tables: true
+    mute_channels_on_create: false
+    sync_direct_chat_list: false
+    resend_bridge_info: false
+    custom_emoji_reactions: true
+    delete_portal_on_channel_delete: false
+    # The server stays ours if the bot leaves (or is kicked from) Discord's.
+    delete_guild_on_leave: false
+    federate_rooms: true
+    prefix_webhook_messages: true
+    enable_webhook_avatars: true
+    use_discord_cdn_upload: true
+    forbid_dming_strangers: true
+    proxy:
+    cache_media: unencrypted
+    direct_media:
+        enabled: false
+        server_name: ""
+        well_known_response:
+        allow_proxy: true
+        server_key: generate
+    animated_sticker:
+        target: webp
+        args: {width: 320, height: 320, fps: 25}
+    double_puppet_server_map: {}
+    double_puppet_allow_discovery: false
+    login_shared_secret_map: {}
+    command_prefix: '!discord'
+    management_room_text:
+        welcome: "Hello, I'm the Discord bridge."
+        welcome_connected: "Use \`help\` for help."
+        welcome_unconnected: "Bring a Discord server over from Miscord: + → Bring over a Discord server."
+        additional_help: ""
+    # A server arrives with its recent history, and catches up on what it
+    # missed while the bridge was down.
+    backfill:
+        forward_limits:
+            initial: {dm: 0, channel: 50, thread: 20}
+            missed: {dm: 0, channel: 1000, thread: 200}
+        max_guild_members: -1
+    encryption:
+        allow: true
+        default: false
+        appservice: true
+        msc4190: true
+        require: false
+        allow_key_sharing: false
+        plaintext_mentions: true
+        delete_keys:
+            delete_outbound_on_ack: false
+            dont_store_outbound: false
+            ratchet_on_decrypt: false
+            delete_fully_used_on_decrypt: false
+            delete_prev_on_new_session: false
+            delete_on_device_delete: false
+            periodically_delete_expired: false
+            delete_outdated_inbound: false
+        verification_levels:
+            receive: unverified
+            send: unverified
+            share: cross-signed-tofu
+        rotation:
+            enable_custom: false
+            milliseconds: 604800000
+            messages: 100
+            disable_device_change_key_rotation: false
+    # For discordsetup only, on the box's network.
+    provisioning:
+        prefix: /_matrix/provision
+        shared_secret: "$DISCORD_PROVISIONING_SECRET"
+        debug_endpoints: false
+    # Everyone else's messages go to Discord through a channel's relay
+    # webhook, with their names and pictures.
+    permissions:
+        "*": relay
+        "$D": user
+logging:
+    min_level: info
+    writers:
+    - type: stdout
+      format: pretty
+EOF
+    cat >data/discordsetup/discordsetup.env <<EOF
+MISCORD_DOMAIN=$D
+DISCORD_AS_TOKEN=$DISCORD_AS_TOKEN
+DISCORD_PROVISIONING_SECRET=$DISCORD_PROVISIONING_SECRET
+EOF
+    docker compose build -q discordsetup >/dev/null 2>&1 || { echo "couldn't build the Discord bridge's guide: docker compose build discordsetup" >&2; exit 1; }
+else
+    rm -f data/synapse/discord.yaml
+fi
+
 # Draupnir: its config, and the first time, its account and access token.
 # Making the account takes MAS and Synapse running, so they're started here.
 if [ -n "$DRAUPNIR_MANAGER" ]; then
@@ -863,10 +1052,11 @@ fi
 
 # Bots turned off: compose leaves a service whose profile is off running, so
 # they're stopped here (their data stays, for turning them on again).
-for svc in draupnir hookshot redis maubot ingress live polls automod calllinks; do
+for svc in draupnir hookshot redis maubot ingress live polls automod calllinks discord discordsetup; do
     case $svc in
         redis) wanted="hookshot live" ;;
         ingress) wanted=live ;;
+        discord | discordsetup) wanted=discord ;;
         *) wanted=$svc ;;
     esac
     keep=false
