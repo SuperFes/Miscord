@@ -48,6 +48,7 @@ import 'super_reactions.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../widgets/notify_menu.dart' show showContextMenu;
+import '../share_origin.dart';
 
 /// Reactions offered in the hover bar and long-press sheet.
 const quickReactions = ['👍', '❤️', '😂', '🎉', '😮', '😢', '🔥', '👀'];
@@ -577,7 +578,9 @@ class _MessageTileState extends State<MessageTile> {
         _MenuAction(
           Icons.share_rounded,
           'Share…',
-          () => SharePlus.instance.share(ShareParams(text: [?body, ?link].join('\n\n'))),
+          () => SharePlus.instance.share(
+            ShareParams(text: [?body, ?link].join('\n\n'), sharePositionOrigin: shareOrigin()),
+          ),
         ),
       if (a.pinnable(e) != null)
         _MenuAction(

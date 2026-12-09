@@ -17,6 +17,7 @@ import '../rust/api/timeline_types.dart';
 import '../theme.dart';
 import 'now_playing.dart';
 import 'uploads.dart';
+import '../share_origin.dart';
 import 'voice_record.dart' show Waveform;
 import '../errors.dart';
 
@@ -68,9 +69,7 @@ Future<void> saveAttachment(BuildContext context, String sourceJson, String file
       return;
     }
     if (!kIsWeb && Platform.isIOS) {
-      // On an iPad the sheet points at what was tapped.
-      final box = context.findRenderObject() as RenderBox?;
-      final origin = box == null ? null : box.localToGlobal(Offset.zero) & box.size;
+      final origin = shareOrigin(context);
       final file = await cache.file(sourceJson, filename);
       await SharePlus.instance.share(
         ShareParams(files: [XFile(file)], fileNameOverrides: [safeFilename(filename)], sharePositionOrigin: origin),

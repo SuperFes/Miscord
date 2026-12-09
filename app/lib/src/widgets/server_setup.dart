@@ -11,6 +11,7 @@ import 'discord_bring_over.dart';
 import 'discord_moving.dart';
 import 'new_message_dialog.dart';
 import '../errors.dart';
+import '../share_origin.dart';
 
 /// What a server's menus can do to the server itself, for those allowed.
 class ServerActions {
@@ -661,7 +662,9 @@ bool sharesLinks(BuildContext context) => switch (Theme.of(context).platform) {
 /// Hands [link] to another app on phones, or copies it, saying so.
 Future<void> shareLink(BuildContext context, String link, {required String name}) async {
   if (sharesLinks(context)) {
-    await SharePlus.instance.share(ShareParams(text: 'Join $name on Matrix: $link', subject: name));
+    await SharePlus.instance.share(
+      ShareParams(text: 'Join $name on Matrix: $link', subject: name, sharePositionOrigin: shareOrigin(context)),
+    );
     return;
   }
   await Clipboard.setData(ClipboardData(text: link));

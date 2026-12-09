@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
-import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/foundation.dart' show ValueListenable, kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
@@ -59,6 +59,7 @@ import 'voice_settings.dart';
 import '../voice.dart';
 import '../timeline/timeline_controller.dart' show privacyVersion;
 import '../errors.dart';
+import '../share_origin.dart';
 
 /// User settings: profile, emoji, sessions, notifications and privacy.
 class SettingsScreen extends StatelessWidget {
@@ -376,7 +377,10 @@ class _NotificationSettingsState extends State<NotificationSettings> {
         _heading(context, 'When Miscord is closed', small: true),
         if (!_supported)
           Text(
-            'On this device notifications show while Miscord is running.',
+            !kIsWeb && Platform.isIOS
+                ? 'On iPhone, messages notify you while Miscord is open, and for a little while after you leave '
+                      'it, until iOS puts it to sleep. Event reminders still come, as they\'re set ahead of time.'
+                : 'On this device notifications show while Miscord is running.',
             style: TextStyle(color: c.textMuted, height: 1.4),
           )
         else if (delivery == null)
@@ -1996,6 +2000,7 @@ class LogSection extends StatelessWidget {
         files: [XFile.fromData(log.bytes!, name: log.name, mimeType: 'text/plain')],
         fileNameOverrides: [log.name],
         subject: 'Miscord log',
+        sharePositionOrigin: shareOrigin(),
       ),
     );
   }

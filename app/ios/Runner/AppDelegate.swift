@@ -26,6 +26,8 @@ import UIKit
 /// - "miscord/auth": the browser finishing sign-in by opening
 ///   `com.github.superfes.miscord:/callback?…`, handed to Dart, or kept
 ///   until it asks ("takeRedirect").
+/// - "miscord/incoming": `matrix:` links Miscord is opened with, handed to
+///   Dart, or kept until it asks ("take").
 /// - "miscord/call": the microphone permission, the audio session set for
 ///   a call while one's on (so it goes on with the screen locked, with the
 ///   "audio" background mode), and buzzing while a call rings.
@@ -33,6 +35,10 @@ class MiscordPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate {
   static let redirectScheme = "com.github.superfes.miscord"
 
   private var auth: FlutterMethodChannel?
+  private var incoming: FlutterMethodChannel?
+  /// `matrix:` links that came before Dart asked for them.
+  private var pendingLinks: [String] = []
+  private var dartTookLinks = false
   /// A sign-in redirect that came before Dart asked for it.
   private var pendingRedirect: String?
   private var dartListening = false
@@ -53,6 +59,19 @@ class MiscordPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate {
       }
     }
     plugin.auth = auth
+    let incoming = FlutterMethodChannel(name: "miscord/incoming", binaryMessenger: registrar.messenger())
+    incoming.setMethodCallHandler { [weak plugin] call, result in
+      guard let plugin else { return result(nil) }
+      switch call.method {
+      case "take":
+        plugin.dartTookLinks = true
+        result(plugin.pendingLinks.map { ["kind": "link", "value": $0] })
+        plugin.pendingLinks.removeAll()
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+    plugin.incoming = incoming
     let calls = FlutterMethodChannel(name: "miscord/call", binaryMessenger: registrar.messenger())
     calls.setMethodCallHandler { [weak plugin] call, result in
       guard let plugin else { return result(nil) }
@@ -83,6 +102,14 @@ class MiscordPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate {
   // MARK: Sign-in redirects
 
   private func opened(_ url: URL) -> Bool {
+    if url.scheme?.lowercased() == "matrix" {
+      if dartTookLinks, let incoming {
+        incoming.invokeMethod("link", arguments: url.absoluteString)
+      } else {
+        pendingLinks.append(url.absoluteString)
+      }
+      return true
+    }
     guard url.scheme == MiscordPlugin.redirectScheme else { return false }
     if dartListening, let auth {
       auth.invokeMethod("redirect", arguments: url.absoluteString)

@@ -287,15 +287,9 @@ class _RoomGroup extends StatelessWidget {
                   const SizedBox(width: 8),
                   TextButton.icon(
                     onPressed: onMarkRead,
-                    style: TextButton.styleFrom(
-                      foregroundColor: c.textMuted,
-                      visualDensity: VisualDensity.compact,
-                    ),
+                    style: TextButton.styleFrom(foregroundColor: c.textMuted, visualDensity: VisualDensity.compact),
                     icon: const Icon(Icons.done_rounded, size: 16),
-                    label: const Text(
-                      'Mark read',
-                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
-                    ),
+                    label: const Text('Mark read', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
                   ),
                 ],
               ),

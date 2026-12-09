@@ -18,7 +18,7 @@ abstract final class Accounts {
   static const _othersKey = 'accounts';
   static const _activeKey = 'active_account';
   static const _orderKey = 'account_order';
-  static const _storage = FlutterSecureStorage();
+  static const _storage = FlutterSecureStorage(iOptions: keychainOnThisDevice);
 
   /// Every account with a saved session, in the order they were put in,
   /// else the first first, then the others in the order they were added.
@@ -148,6 +148,11 @@ abstract final class Accounts {
   }
 }
 
+/// The keychain on iOS: readable once the phone's been unlocked since it
+/// started, so Miscord woken with the phone locked still finds its account,
+/// and kept to this device, out of backups and iCloud.
+const keychainOnThisDevice = IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device);
+
 /// An account as the switcher shows it.
 @immutable
 class AccountInfo {
@@ -170,7 +175,7 @@ class SessionStore {
   /// Which of [Accounts] this is.
   final String account;
 
-  static const _storage = FlutterSecureStorage();
+  static const _storage = FlutterSecureStorage(iOptions: keychainOnThisDevice);
 
   String get _sessionKey => account == Accounts.first ? 'matrix_session' : 'matrix_session.$account';
   String get _infoKey => account == Accounts.first ? 'account_info' : 'account_info.$account';

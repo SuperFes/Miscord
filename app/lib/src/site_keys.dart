@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import 'session_store.dart' show keychainOnThisDevice;
 import 'rust/api/types.dart' show SiteKeys;
 import 'timeline/post_cards.dart' show xViaFxTwitter;
 
@@ -10,7 +11,7 @@ import 'timeline/post_cards.dart' show xViaFxTwitter;
 final imgurClientId = ValueNotifier<String?>(null);
 final redditClientId = ValueNotifier<String?>(null);
 
-const _storage = FlutterSecureStorage();
+const _storage = FlutterSecureStorage(iOptions: keychainOnThisDevice);
 const _imgurKey = 'imgur_client_id';
 const _redditKey = 'reddit_client_id';
 
