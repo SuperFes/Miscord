@@ -1051,8 +1051,26 @@ fn is_permissions_noise(event: &AnySyncTimelineEvent) -> bool {
     matches!(event, AnySyncTimelineEvent::State(AnySyncStateEvent::RoomPowerLevels(_)))
 }
 
+/// A message sent with an [effect](crate::effects), not an edit to one:
+/// its message type is Element's own, which the SDK's filter leaves out,
+/// so it showed while it was being sent and then never again.
+fn is_effect(event: &AnySyncTimelineEvent) -> bool {
+    use matrix_sdk::ruma::events::room::message::Relation;
+    use matrix_sdk::ruma::events::{AnySyncMessageLikeEvent, SyncMessageLikeEvent};
+
+    let AnySyncTimelineEvent::MessageLike(AnySyncMessageLikeEvent::RoomMessage(SyncMessageLikeEvent::Original(m))) = event else {
+        return false;
+    };
+    Effect::of_msgtype(m.content.msgtype.msgtype()).is_some() && !matches!(m.content.relates_to, Some(Relation::Replacement(_)))
+}
+
+/// What any timeline shows: the SDK's choice, and effects.
+fn shown(event: &AnySyncTimelineEvent, rules: &RoomVersionRules) -> bool {
+    is_effect(event) || default_event_filter(event, rules)
+}
+
 fn server_channel_filter(event: &AnySyncTimelineEvent, rules: &RoomVersionRules) -> bool {
-    !is_member_noise(event) && !is_permissions_noise(event) && default_event_filter(event, rules)
+    !is_member_noise(event) && !is_permissions_noise(event) && shown(event, rules)
 }
 
 fn is_join(event: &AnySyncTimelineEvent) -> bool {
@@ -1063,7 +1081,7 @@ fn is_join(event: &AnySyncTimelineEvent) -> bool {
 }
 
 fn welcome_channel_filter(event: &AnySyncTimelineEvent, rules: &RoomVersionRules) -> bool {
-    (is_join(event) || !is_member_noise(event)) && !is_permissions_noise(event) && default_event_filter(event, rules)
+    (is_join(event) || !is_member_noise(event)) && !is_permissions_noise(event) && shown(event, rules)
 }
 
 /// A room's live timeline.
@@ -1176,7 +1194,7 @@ impl RoomTimeline {
         let builder = match kind {
             TimelineKind::ServerChannel => builder.event_filter(server_channel_filter),
             TimelineKind::WelcomeChannel => builder.event_filter(welcome_channel_filter),
-            TimelineKind::Standalone | TimelineKind::ServerActivity => builder,
+            TimelineKind::Standalone | TimelineKind::ServerActivity => builder.event_filter(shown),
         };
         Ok(Self {
             timeline: builder.build().await.map_err(|e| Error::Timeline(e.to_string()))?,
@@ -1849,6 +1867,29 @@ mod tests {
         }))
         .unwrap();
         assert_eq!(message_content(&msgtype, false, false), EntryContent::VerificationRequest { to: "@sam:x".into() });
+    }
+
+    #[test]
+    fn effect_messages_stay_in_the_timeline_but_edits_to_them_dont() {
+        let event = |content: serde_json::Value| -> AnySyncTimelineEvent {
+            serde_json::from_value(json!({
+                "type": "m.room.message", "event_id": "$e", "sender": "@a:x",
+                "origin_server_ts": 1, "content": content,
+            }))
+            .unwrap()
+        };
+        let rules = matrix_sdk::ruma::RoomVersionId::V11.rules().unwrap();
+        let confetti = event(json!({"msgtype": "nic.custom.confetti", "body": "yay"}));
+        assert!(shown(&confetti, &rules));
+        assert!(server_channel_filter(&confetti, &rules));
+        let edit = event(json!({
+            "msgtype": "nic.custom.confetti", "body": "* yay!",
+            "m.new_content": {"msgtype": "nic.custom.confetti", "body": "yay!"},
+            "m.relates_to": {"rel_type": "m.replace", "event_id": "$o"},
+        }));
+        assert!(!shown(&edit, &rules));
+        assert!(!shown(&event(json!({"msgtype": "org.example.other", "body": "hi"})), &rules));
+        assert!(shown(&event(json!({"msgtype": "m.text", "body": "hi"})), &rules));
     }
 
     #[test]
