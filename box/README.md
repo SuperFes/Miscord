@@ -120,17 +120,35 @@ and every channel), and anyone in it can join its channels, as on Discord.
 From then on Discord's messages come in as they're sent; if the bridge was
 down, it catches up (up to 1000 messages a channel).
 
+The bridge brings only channels, so the guide brings the rest, with the
+bot's token from Discord's API, in the background after the server arrives:
+the channels in Discord's order, the server's banner and description, its
+custom emoji and stickers as the server's packs (Lottie stickers aside), and
+its roles with their colours and what they may do, with who has them
+(Discord's people's ghosts, as far as fits in one event). Whatever the
+server has already, such as an order or roles set here, is kept. Every ten
+minutes the guide goes over the servers brought over again, so channels
+made on Discord later are suggested, in Discord's order, and the owner's.
+
+Messages sent here reach Discord too. Whoever brought the server over speaks
+as the bot; everyone else through a webhook in each channel, called
+"Miscord", under their own name and picture (the picture served from
+`matrix.<domain>/mautrix-discord/avatar/`). Miscord makes the webhooks as
+the server comes over, by sending the bridge's `set-relay` command for its
+owner in a room with the bridge's bot ("Discord bridge setup") that it
+leaves again; the bot needs Manage Webhooks, which its invite link asks
+for. A channel made on Discord later gets its webhook the next time the
+owner starts Miscord, or opens the server from **Bring over a Discord
+server** again.
+
 Only bots: someone's own Discord account is turned away, as Discord bans
 self-bots. Anyone with an account here may bring a server over; each person
 gives the bridge one bot at a time. The bridge's data is in `data/discord`
 (its database, `mautrix-discord.db`), and its own space for each person
 ("Discord") is left out of their server list.
 
-Not there yet: messages from people on this side reaching Discord (through
-a webhook in each channel, with their names and pictures), Discord's roles,
-emoji and stickers, and sign-up links for Discord's people. Until then,
-messages sent here by whoever brought the server over reach Discord as the
-bot; anyone else's don't.
+Not there yet: per-channel permission overrides, and sign-up links for
+Discord's people.
 
 ## Bots by plugin (maubot)
 

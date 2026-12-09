@@ -7,6 +7,12 @@
 //! Once brought over, the server is ours to run (the guide gives us the
 //! bridge's power in it) and every channel is suggested, so joining the
 //! server joins them.
+//!
+//! Everyone else's messages reach Discord through a webhook in each channel,
+//! under their own name and face. The bridge sets one up only on its owner's
+//! command, so [`set_up_relays`] sends it for us, in a room of its own with
+//! the bridge's bot that's left once done, and [`catch_up_relays`] once a
+//! session for channels made on Discord since.
 
 use matrix_sdk::Client;
 use serde_json::{Value, json};
@@ -163,6 +169,127 @@ pub async fn bring_over(client: &Client, guild_id: &str) -> Result<String> {
     json["space"].as_str().map(str::to_owned).ok_or_else(|| Error::Timeline("the Discord bridge answered oddly".into()))
 }
 
+/// A channel of a server we brought over.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct RelayChannel {
+    room: String,
+    relay: bool,
+}
+
+fn parse_relays(json: &Value) -> (Option<String>, Vec<RelayChannel>) {
+    let channels = json["channels"]
+        .as_array()
+        .map(|channels| {
+            channels
+                .iter()
+                .filter_map(|c| {
+                    Some(RelayChannel { room: c["room"].as_str()?.to_owned(), relay: c["relay"].as_bool().unwrap_or(false) })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    (json["bridge_bot"].as_str().map(str::to_owned), channels)
+}
+
+async fn relays(client: &Client, space: &str) -> Result<(Option<String>, Vec<RelayChannel>)> {
+    Ok(parse_relays(&ask(client, "relays", json!({ "space": space })).await?))
+}
+
+fn without_relay(channels: &[RelayChannel]) -> Vec<&str> {
+    channels.iter().filter(|c| !c.relay).map(|c| c.room.as_str()).collect()
+}
+
+/// Catches up on the relays of every server we brought over, for channels
+/// made on Discord since: once a session, quietly. Nothing to do (no
+/// bridge, not signed in, nothing missing) costs a request or two.
+pub async fn catch_up_relays(client: &Client) {
+    if service_url(client).await.is_none() {
+        return;
+    }
+    let Ok(status) = status(client).await else { return };
+    for space in status.guilds.iter().filter_map(|g| g.space.as_deref()) {
+        match set_up_relays(client, space).await {
+            Ok(0) => {}
+            Ok(left) => tracing::warn!(%space, left, "Discord channels still without a relay"),
+            // Someone else's server, brought over with our bot: theirs to set up.
+            Err(e) => tracing::debug!(%space, "catching up on Discord relays: {e}"),
+        }
+    }
+}
+
+/// Gives every channel of `space`, a server we brought over, its relay
+/// webhook, so everyone's messages reach Discord and not only ours. Returns
+/// how many channels are still without one.
+pub async fn set_up_relays(client: &Client, space: &str) -> Result<usize> {
+    use matrix_sdk::ruma::api::client::membership::joined_members;
+    use matrix_sdk::ruma::api::client::room::create_room::v3::{Request, RoomPreset};
+    use matrix_sdk::ruma::events::room::message::RoomMessageEventContent;
+    use matrix_sdk::ruma::{OwnedUserId, RoomId};
+    use std::time::{Duration, Instant};
+
+    let (bot, channels) = relays(client, space).await?;
+    let missing: Vec<String> = without_relay(&channels).into_iter().map(str::to_owned).collect();
+    if missing.is_empty() {
+        return Ok(0);
+    }
+    let bot: OwnedUserId = bot
+        .and_then(|b| b.try_into().ok())
+        .ok_or_else(|| Error::Timeline("the Discord bridge answered oddly".into()))?;
+
+    // Unencrypted: it's only commands, and the bridge answers them at once.
+    // Version 11, as the bridge's own rooms: it checks we're the room's
+    // admin from its power levels, which since version 12 leave out its
+    // creator.
+    let mut request = Request::new();
+    request.name = Some("Discord bridge setup".to_owned());
+    request.preset = Some(RoomPreset::PrivateChat);
+    request.room_version = Some(matrix_sdk::ruma::RoomVersionId::V11);
+    request.invite = vec![bot.clone()];
+    let room = client.create_room(request).await?;
+    let room_id = room.room_id().to_owned();
+
+    let done = async {
+        let joined = Instant::now();
+        loop {
+            let members = client.send(joined_members::v3::Request::new(room_id.clone())).await?;
+            if members.joined.contains_key(&bot) {
+                break;
+            }
+            if joined.elapsed() > Duration::from_secs(30) {
+                return Err(Error::Timeline("the Discord bridge's bot didn't answer".into()));
+            }
+            tokio::time::sleep(Duration::from_millis(500)).await;
+        }
+        for channel in &missing {
+            if RoomId::parse(channel).is_err() {
+                continue;
+            }
+            room.send(RoomMessageEventContent::text_plain(format!("!discord set-relay {channel} --create {WEBHOOK_NAME}")))
+                .await?;
+        }
+        // Each is a call to Discord; Discord paces webhook creation.
+        let deadline = Instant::now() + Duration::from_secs(20 + 2 * missing.len() as u64);
+        loop {
+            tokio::time::sleep(Duration::from_secs(2)).await;
+            let (_, channels) = relays(client, space).await?;
+            let left = without_relay(&channels).len();
+            if left == 0 || Instant::now() > deadline {
+                return Ok(left);
+            }
+        }
+    }
+    .await;
+    let _ = room.leave().await;
+    if let Some(room) = client.get_room(&room_id) {
+        let _ = room.forget().await;
+    }
+    done
+}
+
+/// What each channel's webhook is called on Discord; messages through it
+/// carry the sender's own name.
+const WEBHOOK_NAME: &str = "Miscord";
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -184,6 +311,20 @@ mod tests {
         assert_eq!(status.guilds.len(), 2);
         assert_eq!(status.guilds[0].space.as_deref(), Some("!s:x"));
         assert_eq!(status.guilds[1].space, None);
+    }
+
+    #[test]
+    fn relays_parse() {
+        let (bot, channels) = parse_relays(&json!({
+            "bridge_bot": "@discordbot:x",
+            "channels": [
+                {"room": "!a:x", "name": "general", "relay": true},
+                {"room": "!b:x", "name": "news", "relay": false},
+                {"name": "no room"},
+            ],
+        }));
+        assert_eq!(bot.as_deref(), Some("@discordbot:x"));
+        assert_eq!(without_relay(&channels), ["!b:x"]);
     }
 
     #[test]

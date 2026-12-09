@@ -17,19 +17,33 @@ it's theirs to run; every channel is suggested, so people joining the server
 join its channels, as on Discord; and it's taken out of the bridge's
 "Discord" space, which would otherwise make it a category of that.
 
+Then, as the bridge brings only the channels, their names, topics and
+icons, it brings the rest over itself (in the background, with the bot's
+token, from Discord's API): the channels in Discord's order, the server's
+banner and description, its custom emoji and stickers as the server's packs,
+and its roles, with their colours, what they may do and who has them (the
+Discord people's ghosts). What the server has already is kept: an order,
+pack image, banner or roles set on our side aren't overwritten.
+
+Every ten minutes it goes over the servers brought over again, so channels
+made on Discord later are suggested, in their place, and their owner's too.
+
     POST /discord/status     {"openid_token"}                 -> status
     POST /discord/check      {"openid_token", "token"}        -> {"bot", "missing", "invite_url"}
     POST /discord/sign_in    {"openid_token", "token"}        -> status
     POST /discord/bring_over {"openid_token", "guild_id"}     -> {"space"}
     POST /discord/sign_out   {"openid_token"}                 -> status
+    POST /discord/relays     {"openid_token", "space"}        -> {"bridge_bot", "channels"}
 
 A status is {"signed_in", "connected", "bot": {"id", "name", "avatar_url"} or
 null, "invite_url" or null, "guilds": [{"id", "name", "icon", "space"}]},
 icon an mxc:// URI or "", space the server's room ID once brought over.
 """
 
+import asyncio
 import json
 import logging
+import re
 import os
 import sqlite3
 import time
@@ -44,9 +58,13 @@ BRIDGE = os.environ.get("BRIDGE_URL", "http://discord:29334")
 AS_TOKEN = os.environ["DISCORD_AS_TOKEN"]
 SECRET = os.environ["DISCORD_PROVISIONING_SECRET"]
 BRIDGE_DB = os.environ.get("BRIDGE_DB", "/bridge/mautrix-discord.db")
+BRIDGE_BOT = os.environ.get("BRIDGE_BOT", "discordbot")
 DB = os.environ.get("DISCORDSETUP_DB", "/data/discordsetup.db")
 PORT = int(os.environ.get("DISCORDSETUP_PORT", "8080"))
 DISCORD_API = os.environ.get("DISCORD_API", "https://discord.com/api/v10")
+DISCORD_CDN = os.environ.get("DISCORD_CDN", "https://cdn.discordapp.com")
+DISCORD_MEDIA = os.environ.get("DISCORD_MEDIA", "https://media.discordapp.net")
+SWEEP_SECONDS = int(os.environ.get("DISCORDSETUP_SWEEP_SECONDS", "600"))
 
 # What the bot may do in a Discord server, asked for in its invite link:
 # add reactions, view channels, send messages, manage messages (a moderator's
@@ -285,24 +303,310 @@ def suggested(child: dict) -> dict | None:
 
 def personal_space(user: str) -> str | None:
     """The bridge's "Discord" space for `user`, from the bridge's database."""
+    rows = read_bridge('SELECT space_room FROM "user" WHERE mxid=?', (user,))
+    return rows[0][0] if rows and rows[0][0] else None
+
+
+# Discord's text and announcement channels: the ones a webhook can speak in.
+RELAYABLE_TYPES = (0, 5)
+
+
+def relay_channels(db: sqlite3.Connection, guild_id: str) -> list[dict]:
+    """The guild's channels the bridge has rooms for, and whether each has a
+    relay webhook: how anyone but the owner reaches Discord."""
+    marks = ",".join("?" * len(RELAYABLE_TYPES))
+    rows = db.execute(
+        f"SELECT mxid, plain_name, relay_webhook_id FROM portal WHERE dc_guild_id=? AND mxid IS NOT NULL"
+        f" AND type IN ({marks}) ORDER BY plain_name", (guild_id, *RELAYABLE_TYPES)).fetchall()
+    return [{"room": mxid, "name": name, "relay": bool(webhook)} for mxid, name, webhook in rows]
+
+
+async def relays(app: web.Application, user: str, body: dict) -> dict:
+    """The channels of a server `user` brought over, for setting up their
+    relays: the bridge only takes its set-relay command from the owner, so
+    Miscord sends it to the bridge's bot for them and asks here how it went."""
+    space = body.get("space")
+    if not isinstance(space, str) or not space.startswith("!"):
+        raise Refused(400, "M_BAD_JSON", "space is needed")
+    row = app["db"].execute("SELECT guild_id FROM brought_over WHERE space=? AND user_id=?", (space, user)).fetchone()
+    if row is None:
+        raise Refused(404, "M_NOT_FOUND", "You haven't brought that server over")
     try:
         db = sqlite3.connect(f"file:{BRIDGE_DB}?mode=ro", uri=True, timeout=5)
         try:
-            row = db.execute('SELECT space_room FROM "user" WHERE mxid=?', (user,)).fetchone()
+            channels = relay_channels(db, row[0])
         finally:
             db.close()
     except sqlite3.Error as e:
         log.warning("couldn't read the bridge's database: %s", e)
-        return None
-    return row[0] if row and row[0] else None
+        raise Refused(502, "M_UNKNOWN", "Couldn't read the Discord bridge's database")
+    return {"bridge_bot": f"@{BRIDGE_BOT}:{DOMAIN}", "channels": channels}
 
 
 def quoted(room: str) -> str:
     return urllib.parse.quote(room, safe="")
 
 
-async def make_miscord_server(http: aiohttp.ClientSession, owner: str, space: str):
-    """The bridged server as a Miscord server for `owner`; see the top."""
+def read_bridge(query: str, args: tuple) -> list[tuple]:
+    """Rows from the bridge's database, read only; none if it can't be read."""
+    try:
+        db = sqlite3.connect(f"file:{BRIDGE_DB}?mode=ro", uri=True, timeout=5)
+        try:
+            return db.execute(query, args).fetchall()
+        finally:
+            db.close()
+    except sqlite3.Error as e:
+        log.warning("couldn't read the bridge's database: %s", e)
+        return []
+
+
+def bot_token_of(owner: str) -> str | None:
+    """The bot token `owner` gave the bridge, without its "Bot " prefix."""
+    rows = read_bridge('SELECT discord_token FROM "user" WHERE mxid=?', (owner,))
+    token = rows[0][0] if rows and rows[0][0] else None
+    if token and token.lower().startswith("bot "):
+        token = token[4:]
+    return token or None
+
+
+def channel_rooms(guild_id: str) -> dict[str, str]:
+    """The guild's channels and categories the bridge has rooms for: Discord
+    ID → room ID."""
+    rows = read_bridge("SELECT dcid, mxid FROM portal WHERE dc_guild_id=? AND mxid IS NOT NULL", (guild_id,))
+    return {dcid: mxid for dcid, mxid in rows}
+
+
+# Discord's voice and stage channels, which it lists after the others.
+VOICE_TYPES = (2, 13)
+
+
+def channel_orders(channels: list[dict]) -> dict[str, str]:
+    """Discord ID → an `m.space.child` order putting channels as Discord
+    does: categories by position, and in each, text channels before voice
+    ones, each by position, ties broken by ID (older first)."""
+    def key(c: dict):
+        return (c.get("type") in VOICE_TYPES, int(c.get("position") or 0), int(c["id"]))
+
+    categories = sorted((c for c in channels if c.get("type") == 4), key=key)
+    within: dict[str | None, list[dict]] = {}
+    for c in channels:
+        if c.get("type") != 4:
+            within.setdefault(c.get("parent_id"), []).append(c)
+    ordered = sorted(within.pop(None, []), key=key)
+    for category in categories:
+        ordered.append(category)
+        ordered.extend(sorted(within.pop(category["id"], []), key=key))
+    return {c["id"]: f"{i:04d}" for i, c in enumerate(ordered)}
+
+
+# Discord's permission bits → Miscord's (miscord-model's roles.rs), by name.
+PERMISSIONS = {
+    0: "INVITE",
+    1: "KICK",
+    2: "BAN",
+    3: "ADMINISTRATOR",
+    4: "MANAGE_CHANNELS",
+    6: "ADD_REACTIONS",
+    8: "PRIORITY_SPEAKER",
+    11: "SEND_MESSAGES",
+    13: "MANAGE_MESSAGES",
+    17: "MENTION_EVERYONE",
+    20: "CONNECT_VOICE",
+    28: "MANAGE_ROLES",
+}
+MANAGE_EVENTS_BIT = 33
+EVERYONE = "everyone"
+# A state event may be 64 KiB; the roles, with who has them, stay well under.
+ROLES_MAX_BYTES = 48 * 1024
+
+
+def permissions_of(bits) -> str:
+    """Discord's permissions as Miscord writes them: flag names joined by " | "."""
+    bits = int(bits or 0)
+    return " | ".join(name for bit, name in PERMISSIONS.items() if bits & (1 << bit))
+
+
+def ghost(user_id: str) -> str:
+    """The bridge's Matrix user for a Discord person (its username_template)."""
+    return f"@discord_{user_id}:{DOMAIN}"
+
+
+def roles_config(guild_id: str, roles: list[dict], members: list[dict]) -> dict:
+    """A `com.miscord.roles` from Discord's roles and who has them. Roles
+    the integrations manage (a bot's own role) are left out. Who has which
+    role is added from the most senior role down, for as long as it fits."""
+    ours = []
+    for role in roles:
+        if role.get("managed") and role["id"] != guild_id:
+            continue
+        is_everyone = role["id"] == guild_id
+        bits = int(role.get("permissions") or 0)
+        entry = {
+            "id": EVERYONE if is_everyone else role["id"],
+            "name": "everyone" if is_everyone else (role.get("name") or "role")[:100],
+            "color": f"#{role['color']:06x}" if role.get("color") and not is_everyone else None,
+            "position": 0 if is_everyone else max(1, int(role.get("position") or 0)),
+            "permissions": permissions_of(bits),
+        }
+        if role.get("mentionable") and not is_everyone:
+            entry["mentionable"] = True
+        if bits & (1 << MANAGE_EVENTS_BIT):
+            entry["manage_events"] = True
+        ours.append(entry)
+    ours.sort(key=lambda r: -r["position"])
+    config = {"roles": ours, "members": {}}
+    size = len(json.dumps(config))
+    for role in ours:
+        if role["id"] == EVERYONE:
+            continue
+        for member in members:
+            user = (member.get("user") or {})
+            if user.get("bot") or role["id"] not in (member.get("roles") or []):
+                continue
+            who = ghost(user["id"])
+            held = config["members"].get(who)
+            entry_size = len(json.dumps(role["id"])) + (len(json.dumps(who)) + 6 if held is None else 2)
+            if size + entry_size > ROLES_MAX_BYTES:
+                log.info("guild %s: who has which role cut short at %s, to fit in an event", guild_id, role["name"])
+                return config
+            size += entry_size
+            if held is None:
+                config["members"][who] = held = []
+            held.append(role["id"])
+    return config
+
+
+def shortcode(name: str, taken: set[str]) -> str:
+    """A pack shortcode from a Discord name: letters, digits, `_` and `-`,
+    made unique among `taken`."""
+    base = re.sub(r"[^\w-]+", "_", name, flags=re.UNICODE).strip("_")[:60] or "image"
+    code, n = base, 2
+    while code in taken:
+        code, n = f"{base}_{n}", n + 1
+    taken.add(code)
+    return code
+
+
+def emoji_url(emoji: dict) -> str:
+    return f"{DISCORD_CDN}/emojis/{emoji['id']}.{'gif' if emoji.get('animated') else 'png'}?size=128"
+
+
+# Discord's sticker formats: PNG, APNG, Lottie (vector, which we skip), GIF.
+STICKER_EXTENSIONS = {1: "png", 2: "png", 4: "gif"}
+
+
+def sticker_url(sticker: dict) -> str | None:
+    ext = STICKER_EXTENSIONS.get(sticker.get("format_type"))
+    return f"{DISCORD_MEDIA}/stickers/{sticker['id']}.{ext}?size=320" if ext else None
+
+
+def banner_url(guild: dict) -> str | None:
+    banner = guild.get("banner")
+    if not banner:
+        return None
+    return f"{DISCORD_CDN}/banners/{guild['id']}/{banner}.{'gif' if banner.startswith('a_') else 'png'}?size=1024"
+
+
+# Each image brought over carries its Discord ID, so it's brought only once.
+DISCORD_ID = "com.miscord.discord_id"
+
+
+def brought_ids(pack: dict | None) -> set[str]:
+    images = (pack or {}).get("images") or {}
+    return {i[DISCORD_ID] for i in images.values() if isinstance(i, dict) and isinstance(i.get(DISCORD_ID), str)}
+
+
+def merged_pack(existing: dict | None, display_name: str, usage: str, images: list[tuple[str, dict]]) -> dict | None:
+    """An image pack with Discord's `images` (name, image) added, under a
+    name of their own where theirs is taken; None when there's nothing new."""
+    pack = dict(existing or {})
+    have = dict(pack.get("images") or {})
+    taken, brought = set(have), brought_ids(existing)
+    added = False
+    for name, image in images:
+        if image.get(DISCORD_ID) in brought:
+            continue
+        have[shortcode(name, taken)] = {**image, "usage": [usage]}
+        added = True
+    if not added:
+        return None
+    pack["images"] = have
+    pack.setdefault("pack", {"display_name": display_name, "usage": [usage]})
+    return pack
+
+
+async def discord_get(http: aiohttp.ClientSession, token: str, path: str):
+    """GET from Discord's API as the bot; None when it doesn't answer."""
+    try:
+        async with http.get(f"{DISCORD_API}{path}", headers={"Authorization": f"Bot {token}"}) as r:
+            if r.status == 429:
+                await asyncio.sleep(min(float((await r.json(content_type=None)).get("retry_after") or 1), 30))
+                return await discord_get(http, token, path)
+            if r.status != 200:
+                log.info("Discord answered %s to %s", r.status, path.split("?")[0])
+                return None
+            return await r.json(content_type=None)
+    except (aiohttp.ClientError, ValueError) as e:
+        log.info("couldn't ask Discord for %s: %s", path.split("?")[0], e)
+        return None
+
+
+async def guild_members(http: aiohttp.ClientSession, token: str, guild_id: str, pages: int = 50) -> list[dict]:
+    """The guild's members, a thousand at a time (the Server Members intent)."""
+    members, after = [], "0"
+    for _ in range(pages):
+        page = await discord_get(http, token, f"/guilds/{guild_id}/members?limit=1000&after={after}")
+        if not isinstance(page, list) or not page:
+            break
+        members.extend(page)
+        if len(page) < 1000:
+            break
+        after = page[-1]["user"]["id"]
+    return members
+
+
+async def reupload(http: aiohttp.ClientSession, url: str, name: str) -> str | None:
+    """A Discord image, put in the homeserver's media as the bridge's bot."""
+    try:
+        async with http.get(url) as r:
+            if r.status != 200:
+                return None
+            data, kind = await r.read(), r.content_type or "application/octet-stream"
+        if len(data) > 8 * 1024 * 1024:
+            return None
+        query = urllib.parse.urlencode({"filename": name})
+        async with http.post(f"{SYNAPSE}/_matrix/media/v3/upload?{query}", data=data,
+                             headers={"Authorization": f"Bearer {AS_TOKEN}", "Content-Type": kind}) as r:
+            if r.status != 200:
+                return None
+            return (await r.json(content_type=None)).get("content_uri")
+    except aiohttp.ClientError as e:
+        log.info("couldn't bring %s over: %s", name, e)
+        return None
+
+
+async def state_of(http: aiohttp.ClientSession, room: str, event_type: str, key: str = "") -> dict | None:
+    """A state event's content, or None when there's none."""
+    try:
+        return await matrix(http, "GET", f"/_matrix/client/v3/rooms/{quoted(room)}/state/{event_type}/{quoted(key)}")
+    except Refused:
+        return None
+
+
+async def put_state(http: aiohttp.ClientSession, room: str, event_type: str, content: dict, key: str = "") -> bool:
+    try:
+        await matrix(http, "PUT", f"/_matrix/client/v3/rooms/{quoted(room)}/state/{event_type}/{quoted(key)}", content)
+        return True
+    except Refused as e:
+        log.warning("couldn't set %s in %s: %s", event_type, room, e.error)
+        return False
+
+
+async def make_miscord_server(http: aiohttp.ClientSession, owner: str, space: str,
+                              orders: dict[str, str] | None = None, tidy: bool = True):
+    """The bridged server as a Miscord server for `owner`; see the top.
+    `orders` are room ID → `m.space.child` order, set on links without one."""
+    orders = orders or {}
     rooms, categories = [space], [space]
     state = await matrix(http, "GET", f"/_matrix/client/v3/rooms/{quoted(space)}/state")
     for parent in categories:
@@ -315,13 +619,13 @@ async def make_miscord_server(http: aiohttp.ClientSession, owner: str, space: st
             if child not in rooms:
                 rooms.append(child)
                 if parent == space:
-                    try:
-                        create = await matrix(http, "GET", f"/_matrix/client/v3/rooms/{quoted(child)}/state/m.room.create/")
-                        if create.get("type") == "m.space":
-                            categories.append(child)
-                    except Refused:
-                        pass
-            if (content := suggested(event["content"])) is not None:
+                    create = await state_of(http, child, "m.room.create")
+                    if create and create.get("type") == "m.space":
+                        categories.append(child)
+            content = suggested(event["content"]) or dict(event["content"])
+            if child in orders and not isinstance(content.get("order"), str):
+                content["order"] = orders[child]
+            if content != event["content"]:
                 await matrix(http, "PUT", f"/_matrix/client/v3/rooms/{quoted(parent)}/state/m.space.child/{quoted(child)}", content)
     for room in rooms:
         try:
@@ -330,7 +634,7 @@ async def make_miscord_server(http: aiohttp.ClientSession, owner: str, space: st
                 await matrix(http, "PUT", f"/_matrix/client/v3/rooms/{quoted(room)}/state/m.room.power_levels/", content)
         except Refused as e:
             log.warning("couldn't make %s an admin of %s: %s", owner, room, e.error)
-    if (mine := personal_space(owner)) is not None:
+    if tidy and (mine := personal_space(owner)) is not None:
         for step in (
             ("PUT", f"/_matrix/client/v3/rooms/{quoted(mine)}/state/m.space.child/{quoted(space)}", {}),
             ("POST", f"/_matrix/client/v3/rooms/{quoted(mine)}/kick", {"user_id": owner, "reason": "Brought over into Miscord"}),
@@ -339,6 +643,90 @@ async def make_miscord_server(http: aiohttp.ClientSession, owner: str, space: st
                 await matrix(http, *step)
             except Refused as e:
                 log.info("tidying the bridge's own space: %s", e.error)
+
+
+async def orders_for(http: aiohttp.ClientSession, token: str | None, guild_id: str) -> dict[str, str]:
+    """Room ID → its place in Discord's order, for the guild's bridged rooms."""
+    if not token:
+        return {}
+    channels = await discord_get(http, token, f"/guilds/{guild_id}/channels")
+    if not isinstance(channels, list):
+        return {}
+    rooms = channel_rooms(guild_id)
+    return {rooms[dcid]: order for dcid, order in channel_orders(channels).items() if dcid in rooms}
+
+
+# The pack event clients read most (MSC2545), and the banner's (MSC4221).
+PACK_EVENT = "im.ponies.room_emotes"
+BANNER_EVENT = "page.codeberg.everypizza.room.banner"
+ROLES_EVENT = "com.miscord.roles"
+
+
+async def arrive_whole(http: aiohttp.ClientSession, owner: str, guild_id: str, space: str):
+    """What the bridge leaves behind, brought over from Discord; see the top."""
+    token = bot_token_of(owner)
+    if not token:
+        log.warning("no bot token for %s in the bridge's database: guild %s comes over bare", owner, guild_id)
+        return
+    guild = await discord_get(http, token, f"/guilds/{guild_id}")
+    if not isinstance(guild, dict):
+        return
+    name = guild.get("name") or "Discord"
+
+    if (url := banner_url(guild)) and not (await state_of(http, space, BANNER_EVENT) or {}).get("url"):
+        if mxc := await reupload(http, url, "banner.png"):
+            await put_state(http, space, BANNER_EVENT, {"url": mxc})
+    if (description := (guild.get("description") or "").strip()) and not (await state_of(http, space, "m.room.topic") or {}).get("topic"):
+        await put_state(http, space, "m.room.topic", {"topic": description})
+
+    existing = await state_of(http, space, PACK_EVENT)
+    emoji, brought = [], brought_ids(existing)
+    for e in guild.get("emojis") or []:
+        if e.get("available") is False or not e.get("id") or e["id"] in brought:
+            continue
+        code = e.get("name") or "emoji"
+        if mxc := await reupload(http, emoji_url(e), f"{code}.{'gif' if e.get('animated') else 'png'}"):
+            emoji.append((code, {"url": mxc, "body": f":{code}:", DISCORD_ID: e["id"]}))
+    if (pack := merged_pack(existing, f"{name} emoji", "emoticon", emoji)) is not None:
+        await put_state(http, space, PACK_EVENT, pack)
+
+    existing = await state_of(http, space, PACK_EVENT, "stickers")
+    stickers, brought = [], brought_ids(existing)
+    for s in await discord_get(http, token, f"/guilds/{guild_id}/stickers") or []:
+        if not (url := sticker_url(s)) or s.get("available") is False or s.get("id") in brought:
+            continue
+        label = s.get("name") or "sticker"
+        if mxc := await reupload(http, url, f"{label}.{url.rsplit('.', 1)[1].split('?')[0]}"):
+            stickers.append((label, {"url": mxc, "body": s.get("description") or label, DISCORD_ID: s["id"]}))
+    if (pack := merged_pack(existing, f"{name} stickers", "sticker", stickers)) is not None:
+        await put_state(http, space, PACK_EVENT, pack, "stickers")
+
+    if await state_of(http, space, ROLES_EVENT) is None:
+        roles = await discord_get(http, token, f"/guilds/{guild_id}/roles")
+        if isinstance(roles, list) and roles:
+            config = roles_config(guild_id, roles, await guild_members(http, token, guild_id))
+            await put_state(http, space, ROLES_EVENT, config)
+    log.info("guild %s arrived whole: %d emoji, %d stickers", guild_id, len(emoji), len(stickers))
+
+
+async def sweep(app: web.Application):
+    """Goes over the servers brought over now and then; see the top."""
+    while True:
+        await asyncio.sleep(SWEEP_SECONDS)
+        for guild_id, owner, space in app["db"].execute("SELECT guild_id, user_id, space FROM brought_over").fetchall():
+            try:
+                orders = await orders_for(app["http"], bot_token_of(owner), guild_id)
+                await make_miscord_server(app["http"], owner, space, orders, tidy=False)
+            except Exception as e:  # noqa: BLE001: one server's trouble mustn't stop the rest
+                log.warning("going over guild %s: %s", guild_id, e)
+
+
+def in_background(app: web.Application, work) -> None:
+    task = asyncio.ensure_future(work)
+    app["tasks"].add(task)
+    task.add_done_callback(app["tasks"].discard)
+    task.add_done_callback(lambda t: t.cancelled() or t.exception() is None
+                           or log.warning("bringing the rest over: %s", t.exception()))
 
 
 async def bring_over(app: web.Application, user: str, body: dict) -> dict:
@@ -361,7 +749,8 @@ async def bring_over(app: web.Application, user: str, body: dict) -> dict:
     with app["db"]:
         app["db"].execute("INSERT OR REPLACE INTO brought_over VALUES (?, ?, ?, ?)", (guild_id, user, space, int(time.time())))
     log.info("%s brought guild %s over as %s", user, guild_id, space)
-    await make_miscord_server(app["http"], user, space)
+    await make_miscord_server(app["http"], user, space, await orders_for(app["http"], bot_token_of(user), guild_id))
+    in_background(app, arrive_whole(app["http"], user, guild_id, space))
     return {"space": space}
 
 
@@ -388,7 +777,11 @@ async def lifecycle(app: web.Application):
     # Bringing a big server over makes a room for each of its channels.
     app["http"] = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=600))
     app["db"] = open_db(DB)
+    app["tasks"] = set()
+    in_background(app, sweep(app))
     yield
+    for task in list(app["tasks"]):
+        task.cancel()
     app["db"].close()
     await app["http"].close()
 
@@ -402,6 +795,7 @@ def make_app() -> web.Application:
         "sign_in": sign_in,
         "bring_over": bring_over,
         "sign_out": sign_out,
+        "relays": relays,
     }
     for name, action in actions.items():
         app.router.add_post(f"/discord/{name}", lambda r, a=action: handle(r, a))

@@ -37,10 +37,11 @@ void main() {
   test('the changelog has every version bundled, newest first', () async {
     final all = await allReleaseNotes();
     final versions = all.map((n) => n.version).toList();
-    expect(versions.first, '0.20.0');
+    expect(versions.first, '0.21.0');
     expect(
       versions,
       containsAllInOrder([
+        '0.21.0',
         '0.20.0',
         '0.19.0',
         '0.18.1',
@@ -61,11 +62,11 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: buildTheme(Brightness.dark),
-        home: ChangelogPage(notes: all, current: '0.20.0'),
+        home: ChangelogPage(notes: all, current: '0.21.0'),
       ),
     );
     expect(find.text('Changelog'), findsOneWidget);
-    expect(find.byKey(const ValueKey('version-0.20.0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('version-0.21.0')), findsOneWidget);
     expect(find.text('This version'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('version-0.4.0')),

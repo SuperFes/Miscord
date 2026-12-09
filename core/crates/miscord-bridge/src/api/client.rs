@@ -1495,6 +1495,14 @@ impl MiscordClient {
         Ok(on_runtime(async move { session.bring_over_discord(&guild_id).await }).await?)
     }
 
+    /// Gives a Discord server we brought over the relay webhooks its
+    /// channels are still without, so everyone's messages reach Discord:
+    /// how many are left without one.
+    pub async fn set_up_discord_relays(&self, space: String) -> anyhow::Result<u32> {
+        let session = self.session.clone();
+        Ok(on_runtime(async move { session.set_up_discord_relays(&space).await }).await?)
+    }
+
     /// Whether the server takes streams from OBS into calls (going live).
     pub async fn can_go_live(&self) -> bool {
         let session = self.session.clone();

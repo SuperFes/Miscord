@@ -32,6 +32,7 @@ Future<String?> showDiscordBringOverDialog(
       signIn: (token) => client.signInDiscordBot(token: token),
       signOut: client.signOutDiscordBot,
       bringOver: (guild) => client.bringOverDiscord(guildId: guild),
+      setUpRelays: (space) => client.setUpDiscordRelays(space: space),
     ),
     openUrl: openUrl ?? _openExternally,
   ),
@@ -45,6 +46,7 @@ class DiscordBridgeCalls {
     required this.signIn,
     required this.signOut,
     required this.bringOver,
+    this.setUpRelays,
   });
 
   final Future<DiscordBridgeStatus> Function() status;
@@ -54,6 +56,10 @@ class DiscordBridgeCalls {
 
   /// Brings a Discord server over and joins it: its space ID.
   final Future<String> Function(String guildId) bringOver;
+
+  /// Gives a server brought over the relays its channels are still without
+  /// (bringing it over does this too): how many are left without one.
+  final Future<int> Function(String space)? setUpRelays;
 }
 
 Future<bool> _openExternally(Uri url) => launchUrl(url, mode: LaunchMode.externalApplication);
@@ -208,6 +214,13 @@ class _DiscordBringOverDialogState extends State<DiscordBringOverDialog> {
     }
   }
 
+  /// Opens a server brought over already, catching up on its relays
+  /// meanwhile (it may have new channels, or some that timed out).
+  void _openBroughtOver(String space) {
+    widget.bridge.setUpRelays?.call(space).ignore();
+    Navigator.pop(context, space);
+  }
+
   Future<void> _open(String url) async {
     if (!await widget.openUrl(Uri.parse(url)) && mounted) {
       setState(() => _error = 'Couldn\'t open $url');
@@ -254,7 +267,7 @@ class _DiscordBringOverDialogState extends State<DiscordBringOverDialog> {
             onPressed: picked == null
                 ? null
                 : picked.space != null
-                ? () => Navigator.pop(context, picked.space)
+                ? () => _openBroughtOver(picked.space!)
                 : _bringOver,
           ),
         ],

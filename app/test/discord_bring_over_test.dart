@@ -138,6 +138,7 @@ void main() {
   });
 
   testWidgets('a server brought over already is opened, not brought again', (tester) async {
+    final relaysFor = <String>[];
     final result = _open(
       tester,
       DiscordBridgeCalls(
@@ -146,6 +147,10 @@ void main() {
         signIn: (_) async => throw UnimplementedError(),
         signOut: () async => _signedOut,
         bringOver: (_) async => throw StateError('brought over twice'),
+        setUpRelays: (space) async {
+          relaysFor.add(space);
+          return 0;
+        },
       ),
     );
     await result;
@@ -155,5 +160,6 @@ void main() {
     await tester.tap(find.text('Open it'));
     await tester.pumpAndSettle();
     expect(find.text('Pick the server'), findsNothing);
+    expect(relaysFor, ['!den:x'], reason: 'channels without a relay are caught up on');
   });
 }

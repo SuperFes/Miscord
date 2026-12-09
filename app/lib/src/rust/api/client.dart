@@ -178,6 +178,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Brings a Discord server over and joins it: its space's room ID.
   Future<String> bringOverDiscord({required String guildId});
 
+  /// Every pack in the rooms and servers we're in, ours first, then
+  /// servers', then the rest.
+  Future<List<FoundPack>> browsePacks();
+
   /// Whether our server can bring Discord servers over.
   Future<bool> canBringOverDiscord();
 
@@ -242,6 +246,21 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// of a file on GitHub, GitLab or Codeberg); none for other links. The
   /// forge is asked straight from this device.
   Future<CodeCard?> codeCard({required String url});
+
+  /// Adds pictures from another pack or a message to one of ours, re-using
+  /// them rather than uploading them again: how many went in (those it
+  /// has already are skipped).
+  Future<int> copyPackImages({
+    required String packId,
+    required List<PackImage> images,
+  });
+
+  /// Copies a whole pack into a server we may change, as a pack of its
+  /// own: the new pack's ID.
+  Future<String> copyPackInto({
+    required String roomId,
+    required ImagePack pack,
+  });
 
   /// Makes a link anyone can join a room's call from, in a browser and
   /// without an account, lasting `hours`: (its URL, its code to end it,
@@ -533,6 +552,13 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// The user's own choice of link previews in a room.
   Future<OwnLinkPreviews> ownLinkPreviews({required String roomId});
+
+  /// The servers whose emoji we may change, by name.
+  Future<List<PackServer>> packServers();
+
+  /// The packs of the room at a link (an address, room ID, `matrix.to` or
+  /// `matrix:` link), whether we're in it or not.
+  Future<List<FoundPack>> packsAt({required String link});
 
   /// The room packs we enabled in every room, by ID.
   Future<List<String>> packsEnabledEverywhere();
@@ -1056,6 +1082,11 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// A channel's topic, or a server's description; empty clears it.
   Future<void> setTopic({required String roomId, required String topic});
+
+  /// Gives a Discord server we brought over the relay webhooks its
+  /// channels are still without, so everyone's messages reach Discord:
+  /// how many are left without one.
+  Future<int> setUpDiscordRelays({required String space});
 
   /// The channel a server's newcomers land in and are joined to, or `None`
   /// for its first.
