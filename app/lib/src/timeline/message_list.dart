@@ -18,6 +18,7 @@ import 'pins.dart';
 import 'send_later.dart' show formatSendAt, pickSendTime;
 import '../widgets/verification_card.dart';
 import 'timeline_controller.dart';
+import 'receipts.dart';
 import 'super_reactions.dart';
 import 'thread_reads.dart';
 
@@ -103,7 +104,8 @@ class MessageList extends StatefulWidget {
   /// Waves at someone who joined, from their join line.
   final void Function(String userId, String name)? onWave;
 
-  /// A DM with one other person; see [MessageActions.oneToOne].
+  /// A DM with one other person: ours not seen yet get a tick, and the
+  /// newest they've seen stands out; see [dmMarks].
   final bool oneToOne;
   final ValueChanged<String> onError;
   final String? Function(String roomId) resolveRoom;
@@ -605,7 +607,6 @@ class _MessageListState extends State<MessageList> {
     packs: _c.packs,
     pins: widget.pins,
     deleteOthers: widget.deleteOthers,
-    oneToOne: widget.oneToOne,
     onError: widget.onError,
     anonymousPolls: switch (_c.later) {
       null => null,
@@ -678,6 +679,7 @@ class _MessageListState extends State<MessageList> {
       listenable: _c,
       builder: (context, _) {
         final entries = _c.entries;
+        final marks = widget.oneToOne ? dmMarks(entries) : null;
         final list = ListView.builder(
           key: _viewport,
           controller: _scroll,
@@ -715,7 +717,7 @@ class _MessageListState extends State<MessageList> {
             final entry = entries[index];
             final previous = index > 0 ? entries[index - 1] : null;
             return switch (entry) {
-              TimelineEntry_Event(:final field0) => _tile(field0, continuesGroup(previous, entry), c),
+              TimelineEntry_Event(:final field0) => _tile(field0, continuesGroup(previous, entry), c, marks),
               TimelineEntry_DateDivider(:final timestampMs) => _DateDivider(timestampMs: timestampMs),
               TimelineEntry_ReadMarker() => const _NewMarker(),
               TimelineEntry_TimelineStart() =>
@@ -758,7 +760,7 @@ class _MessageListState extends State<MessageList> {
     );
   }
 
-  Widget _tile(EventEntry event, bool grouped, MiscordColors c) {
+  Widget _tile(EventEntry event, bool grouped, MiscordColors c, DmMarks? marks) {
     final id = switch (event.id) {
       ItemId_Event(:final field0) => field0,
       ItemId_Transaction() => null,
@@ -768,10 +770,17 @@ class _MessageListState extends State<MessageList> {
       event: event,
       grouped: grouped,
       actions: _actions,
+      sentTick: marks != null && marks.sent.contains(id),
     );
+    // In a DM with one person, what they've seen last stands out.
+    final seen = marks != null && id != null && marks.seen == id;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
-      color: id != null && id == _flash ? c.accent.withValues(alpha: 0.18) : Colors.transparent,
+      color: id != null && id == _flash
+          ? c.accent.withValues(alpha: 0.18)
+          : seen
+          ? c.accent.withValues(alpha: 0.08)
+          : Colors.transparent,
       child: tile,
     );
   }

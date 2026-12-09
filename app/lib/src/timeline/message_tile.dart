@@ -76,7 +76,6 @@ class MessageActions {
     this.deleteOthers = false,
     this.onReport,
     this.onWave,
-    this.oneToOne = false,
     this.saved,
     this.onForward,
     this.onVote,
@@ -135,10 +134,6 @@ class MessageActions {
     (_, ItemId_Event(:final field0), SendState_Sent(), _) => field0,
     _ => null,
   };
-
-  /// A DM with one other person: their receipt on our message reads "Seen",
-  /// as messaging apps have it, rather than a lone face.
-  final bool oneToOne;
 
   final void Function(EventEntry event, String key) onReact;
 
@@ -342,9 +337,20 @@ class MessageTile extends StatefulWidget {
   /// before bursting anyway.
   static const burstWait = Duration(seconds: 4);
 
-  const MessageTile({super.key, required this.event, required this.grouped, required this.actions, this.menu = true});
+  const MessageTile({
+    super.key,
+    required this.event,
+    required this.grouped,
+    required this.actions,
+    this.menu = true,
+    this.sentTick = false,
+  });
 
   final EventEntry event;
+
+  /// Our message in a DM with one person that's gone out but isn't seen
+  /// yet. (There, receipts show only on what they've seen last.)
+  final bool sentTick;
 
   /// Offers the hover bar and long-press menu; off where a message is only
   /// shown, such as the pinned list.
@@ -809,13 +815,10 @@ class _MessageTileState extends State<MessageTile> {
 
   /// Faces of who has read this far, for the right-hand gutter.
   Widget? _receipts() {
+    if (widget.sentTick) return const SentTick();
     final readBy = widget.event.readBy;
     if (readBy.isEmpty) return null;
-    return ReadReceipts(
-      userIds: readBy,
-      memberOf: widget.actions.memberOf,
-      seen: widget.actions.oneToOne && widget.event.isOwn,
-    );
+    return ReadReceipts(userIds: readBy, memberOf: widget.actions.memberOf);
   }
 
   @override

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../rust/api/timeline_types.dart';
 import '../rust/api/types.dart';
 import '../theme.dart';
 import '../widgets/avatar.dart';
@@ -40,13 +41,55 @@ String readersSummary(List<String> names) {
   return '${names.take(2).join(', ')} and $others others';
 }
 
+/// How far our messages have got in a DM with one person.
+class DmMarks {
+  const DmMarks({this.seen, this.readers = const [], this.sent = const {}});
+
+  /// Our newest message they've seen, while they haven't answered since:
+  /// highlighted, with their face, to find at a glance.
+  final String? seen;
+  final List<String> readers;
+
+  /// Ours sent since, not seen yet: a tick each, all at the bottom, so they
+  /// go as they're read.
+  final Set<String> sent;
+}
+
+/// Works out [DmMarks] from [entries], oldest first. They've seen what
+/// their receipt is on and everything before it; a message of theirs means
+/// they've seen everything before it too, and leaves nothing to mark.
+DmMarks dmMarks(List<TimelineEntry> entries) {
+  final sent = <String>{};
+  for (final entry in entries.reversed) {
+    if (entry is! TimelineEntry_Event) continue;
+    final e = entry.field0;
+    if (e.content is EntryContent_Notice || e.content is EntryContent_Joined) continue;
+    if (!e.isOwn) break;
+    final id = switch (e.id) {
+      ItemId_Event(:final field0) => field0,
+      ItemId_Transaction() => null,
+    };
+    if (e.readBy.isNotEmpty && id != null) return DmMarks(seen: id, readers: e.readBy, sent: sent);
+    if (id != null && e.sendState is SendState_Sent) sent.add(id);
+  }
+  return DmMarks(sent: sent);
+}
+
+/// The tick on our message that's gone out but isn't seen yet.
+class SentTick extends StatelessWidget {
+  const SentTick({super.key});
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: 'Sent',
+    child: Icon(Icons.check_rounded, size: 14, color: context.colors.textMuted),
+  );
+}
+
 /// Small faces of the people who have read up to a message, most recent at
 /// the right. Hover for names; tap for the full list.
 class ReadReceipts extends StatelessWidget {
-  const ReadReceipts({super.key, required this.userIds, this.memberOf, this.seen = false});
-
-  /// Says "Seen" beside the face, for our message in a DM with one person.
-  final bool seen;
+  const ReadReceipts({super.key, required this.userIds, this.memberOf});
 
   final List<String> userIds;
   final Member? Function(String userId)? memberOf;
@@ -131,15 +174,6 @@ class ReadReceipts extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (seen) ...[
-                Icon(Icons.done_all_rounded, size: 14, color: c.textMuted),
-                const SizedBox(width: 3),
-                Text(
-                  'Seen',
-                  style: TextStyle(color: c.textMuted, fontSize: 11, fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(width: 4),
-              ],
               if (extra > 0)
                 Padding(
                   padding: const EdgeInsets.only(right: 2),
