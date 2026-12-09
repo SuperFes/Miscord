@@ -58,14 +58,19 @@ class Invite(unittest.TestCase):
 class Status(unittest.TestCase):
     """What the app's "Pick the server" step is told, from a stand-in bridge."""
 
+    guilds: list = []
+
     def status(self, ping: dict, saved: bool = True) -> dict:
         import asyncio
         db = discordsetup.open_db(":memory:")
+        asked = self.asked = []
         if saved:
             db.execute("INSERT INTO bots VALUES (?, ?, ?, ?, ?)", (OWNER, "42", "4242", "Relay", ""))
 
         async def bridge(http, method, path, user, body=None):
-            return (200, {"discord": ping}) if path == "ping" else (200, {"guilds": []})
+            asked.append(path)
+            # As mautrix-discord v0.7.7 answers: "Discord", capitalised.
+            return (200, {"Discord": ping, "mxid": OWNER}) if path == "ping" else (200, {"guilds": self.guilds})
 
         real, discordsetup.bridge = discordsetup.bridge, bridge
         try:
@@ -86,6 +91,13 @@ class Status(unittest.TestCase):
         result = self.status({"logged_in": True, "connected": True, "id": "99"})
         self.assertEqual(result["bot"]["id"], "99")
         self.assertIn("client_id=99", result["invite_url"])
+
+    def test_the_servers_are_asked_for_once_signed_in(self):
+        self.guilds = [{"id": "7", "name": "The Den", "avatar_url": "", "mxid": "", "bridging_mode": "nothing"}]
+        result = self.status({"id": "42", "logged_in": True, "connected": True})
+        self.assertEqual(self.asked, ["ping", "guilds"])
+        self.assertEqual(result["guilds"], [{"id": "7", "name": "The Den", "icon": "", "space": None}])
+        self.assertTrue(result["signed_in"])
 
     def test_nothing_signed_in(self):
         result = self.status({"logged_in": False}, saved=False)

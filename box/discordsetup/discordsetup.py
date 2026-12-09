@@ -295,7 +295,9 @@ async def status(app: web.Application, user: str) -> dict:
     code, ping = await bridge(http, "GET", "ping", user)
     if code != 200:
         raise Refused(502, "M_UNKNOWN", ping.get("error") or f"The Discord bridge answered {code}")
-    discord = ping.get("discord") or {}
+    # mautrix-discord v0.7.7 sends it as "Discord": its Go field has no
+    # JSON name of its own. Either, should a later one name it.
+    discord = ping.get("Discord") or ping.get("discord") or {}
     signed_in = bool(discord.get("logged_in"))
     result = {"signed_in": signed_in, "connected": bool(discord.get("connected")), "bot": None, "invite_url": None, "guilds": []}
     row = bot_of(db, user)
