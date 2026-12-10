@@ -124,10 +124,18 @@ What's missing before Miscord can replace another client for everyday chat.
           referrer YouTube wants), drawn off screen into a texture, a
           session that keeps nothing, links and the player's title opened
           in the browser, its fullscreen filling the screen
-    - [ ] WPE WebKit bundled in the AppImage, with its helper processes and
-          GStreamer's free codecs (Ubuntu 22.04, which builds it, has no
-          WPE with the platform API: build it in CI, cached, and find the
-          helpers beside the library rather than at a fixed path)
+    - [x] In the AppImage, with the system's WPE WebKit (2.54 or so, with
+          its platform API: Debian unstable, Arch, Gentoo…): the library is
+          built in Debian unstable, and the AppImage leaves GLib and what's
+          under it (PulseAudio, D-Bus, libmount, libgcrypt…) to the system,
+          so the system's WPE can load into it
+    - [x] Qt WebEngine where there's no WPE WebKit (Fedora, Bazzite's KDE
+          image): `miscord-web-qt`, a process of its own drawing the page
+          off screen in software, its frames shared through memory; built
+          against Debian trixie's Qt 6.8, so any later Qt 6 runs it
+    - [ ] WPE WebKit bundled in the AppImage itself, with its helper
+          processes and GStreamer's free codecs (built in CI, cached, the
+          helpers found beside the library rather than at a fixed path)
     - [ ] Android's WebView, Windows' WebView2
     - [ ] Bandcamp, Twitch clips and VODs (its player wants a parent
           domain: miscord.me, as the page's base, may do)
@@ -1261,6 +1269,10 @@ Element Call's in the same rooms, encryption included.
       releases, so installs keep updating); F-Droid's main repository later
       (they build and sign it themselves, so it's a separate install).
       Obtainium works now. No Play Store
+- [ ] System packages for Linux, next after 0.24: Debian first (a .deb
+      and an apt repo; the user's preference), then Fedora/Bazzite (.rpm or
+      a COPR), Arch (AUR) and Gentoo (an overlay), each using the system's
+      libraries and its WPE WebKit; the AppImage stays for everywhere else
 - [ ] More packaging: Flatpak, Windows installer, macOS dmg, TestFlight
 - [ ] macOS, later (audited 2026-12-09; about a day for a first build, a
       day more for cameras): voice through cpal (CoreAudio, as iOS and

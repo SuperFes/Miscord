@@ -22,6 +22,7 @@ import 'src/rust/api/types.dart';
 import 'src/rust/frb_generated.dart';
 import 'src/screens/home_screen.dart';
 import 'src/app_icon.dart';
+import 'src/appimage_entry.dart';
 import 'src/share_accounts.dart';
 import 'src/widgets/verification_dock.dart';
 import 'src/taskbar_icon.dart';
@@ -74,6 +75,7 @@ Future<void> main(List<String> args) async {
   final desktop = DesktopTheme();
   unawaited(desktop.start());
   runApp(MiscordApp(appearance: await Appearance.load(desktop: desktop)));
+  if (Platform.isLinux) unawaited(AppImageEntry().refresh());
   if (Platform.isLinux) unawaited(LinuxAppIcon().current().then(TaskbarIcon.show));
   if (Platform.isLinux) AppWindow.listen();
   unawaited(Tray.start());

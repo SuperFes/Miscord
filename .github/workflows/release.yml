@@ -102,6 +102,11 @@ jobs:
         run: |
           clean() { local k="${1//[\`\"\' ]/}"; printf '%s' "${k//$'\n'/}"; }
           flutter build linux --release --build-name "${{ steps.version.outputs.build_name }}" --build-number "${{ github.run_number }}" --dart-define=KLIPY_KEY="$(clean "$KLIPY_KEY")" --dart-define=GIPHY_KEY="$(clean "$GIPHY_KEY")" --dart-define=GIFBOX_KEY="$(clean "$GIFBOX_KEY")"
+      # The sites' own players (linux/web): their engines, for the system's
+      # WPE WebKit (Debian unstable's) or Qt WebEngine (Debian trixie's),
+      # which Ubuntu 22.04 has neither of; used where the system has one.
+      - name: Web players
+        run: linux/web/build-in-debian.sh build/linux/${{ matrix.flutter_arch }}/release/bundle
       - run: linux/packaging/build-appimage.sh "${{ steps.version.outputs.version }}"
 
       - uses: actions/upload-artifact@v7

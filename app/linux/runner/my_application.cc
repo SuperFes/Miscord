@@ -18,8 +18,22 @@
 // The sites' own players in web pages (linux/web), when libmiscord_web.so
 // was built, beside us, and WPE WebKit is on this system to load it with.
 // Without it Dart finds no "miscord/web", and cards open on the site.
+// It sits in lib/ beside the executable: the bundle's own lib/, and in
+// the AppImage usr/bin/lib/, where linuxdeploy leaves it be (in usr/lib
+// it would go looking for WPE WebKit, which the build machine hasn't got).
 static void web_pages_register(FlView* view) {
-  void* lib = dlopen("libmiscord_web.so", RTLD_NOW | RTLD_LOCAL);
+  void* lib = nullptr;
+  g_autofree gchar* exe = g_file_read_link("/proc/self/exe", nullptr);
+  if (exe != nullptr) {
+    g_autofree gchar* dir = g_path_get_dirname(exe);
+    g_autofree gchar* path =
+        g_build_filename(dir, "lib", "libmiscord_web.so", nullptr);
+    lib = dlopen(path, RTLD_NOW | RTLD_LOCAL);
+  }
+  // A distro's package, with it in the system's library folders.
+  if (lib == nullptr) {
+    lib = dlopen("libmiscord_web.so", RTLD_NOW | RTLD_LOCAL);
+  }
   if (lib == nullptr) {
     g_debug("web pages: %s", dlerror());
     return;

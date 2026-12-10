@@ -1,16 +1,17 @@
-#ifndef MISCORD_WEB_ENGINE_H_
-#define MISCORD_WEB_ENGINE_H_
+#ifndef MISCORD_WPE_ENGINE_H_
+#define MISCORD_WPE_ENGINE_H_
 
 #include <cstdint>
 #include <memory>
 #include <string>
 
-// A web page drawn off screen by WPE WebKit, for the official players of
+// The WPE WebKit engine (libmiscord_web_wpe.so, through web_backend.h):
+// a web page drawn off screen by WPE WebKit, for the official players of
 // the sites that only allow those (YouTube, Vimeo, TikTok, Spotify,
 // SoundCloud). WPE hands each frame to us instead of to a window; input
 // comes from whoever shows the frames. No Flutter in here, so a test can
 // drive a real page without the app.
-namespace web {
+namespace wpe_engine {
 
 // What a page tells whoever shows it. Called on the GLib main thread.
 class Delegate {
@@ -63,6 +64,6 @@ class Page {
   std::unique_ptr<State> state_;
 };
 
-}  // namespace web
+}  // namespace wpe_engine
 
-#endif  // MISCORD_WEB_ENGINE_H_
+#endif  // MISCORD_WPE_ENGINE_H_

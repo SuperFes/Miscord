@@ -70,6 +70,10 @@ dependencies:
   html: ^0.15.7
   highlight: ^0.7.0
   package_info_plus: ^10.2.2
+  webview_flutter: ^4.14.1
+  webview_flutter_android: ^4.14.1
+  webview_flutter_wkwebview: ^3.27.2
+  webview_windows: ^0.4.0
 
 dev_dependencies:
   flutter_test:

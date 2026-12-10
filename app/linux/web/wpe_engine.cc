@@ -1,4 +1,6 @@
-#include "web_engine.h"
+#include "wpe_engine.h"
+
+#include "web_backend.h"
 
 #include <wpe/webkit.h>
 #include <wpe/wpe-platform.h>
@@ -6,6 +8,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <new>
 #include <vector>
 
 // WPE's platform API wants a display, a toplevel and a view of our own to
@@ -37,15 +40,15 @@ struct _MiscordWebDisplay {
 
 struct _MiscordWebToplevel {
   WPEToplevel parent_instance;
-  web::Page::State* page;
+  wpe_engine::Page::State* page;
 };
 
 struct _MiscordWebSurface {
   WPEView parent_instance;
-  web::Page::State* page;
+  wpe_engine::Page::State* page;
 };
 
-struct web::Page::State {
+struct wpe_engine::Page::State {
   Delegate* delegate;
   WebKitWebView* view;
   WPEView* surface;
@@ -73,7 +76,7 @@ G_DEFINE_FINAL_TYPE(MiscordWebSurface, miscord_web_surface, WPE_TYPE_VIEW)
 constexpr gint64 kFrameMicros = 16667;
 
 static gboolean let_go(gpointer data) {
-  auto* page = static_cast<web::Page::State*>(data);
+  auto* page = static_cast<wpe_engine::Page::State*>(data);
   page->pacer = 0;
   page->last_frame = g_get_monotonic_time();
   if (page->held != nullptr) {
@@ -87,7 +90,7 @@ static gboolean let_go(gpointer data) {
 
 static gboolean surface_render_buffer(WPEView* view, WPEBuffer* buffer, const WPERectangle*, guint, GError** error) {
   auto* self = MISCORD_WEB_SURFACE(view);
-  web::Page::State* page = self->page;
+  wpe_engine::Page::State* page = self->page;
   if (page != nullptr && WPE_IS_BUFFER_SHM(buffer)) {
     auto* shm = WPE_BUFFER_SHM(buffer);
     const int width = wpe_buffer_get_width(buffer);
@@ -159,7 +162,7 @@ static gboolean toplevel_resize(WPEToplevel* toplevel, int width, int height) {
 
 static gboolean toplevel_set_fullscreen(WPEToplevel* toplevel, gboolean on) {
   auto* self = MISCORD_WEB_TOPLEVEL(toplevel);
-  web::Page::State* page = self->page;
+  wpe_engine::Page::State* page = self->page;
   const auto state = wpe_toplevel_get_state(toplevel);
   wpe_toplevel_state_changed(
       toplevel, static_cast<WPEToplevelState>(on ? state | WPE_TOPLEVEL_STATE_FULLSCREEN
@@ -249,7 +252,7 @@ const char* PolicyName(WebKitPolicyDecisionType type) {
 // The page stays the player: a new window, or a link the player itself
 // follows (its title, "Watch on YouTube"), opens in the browser instead.
 gboolean OnDecidePolicy(WebKitWebView*, WebKitPolicyDecision* decision, WebKitPolicyDecisionType type, gpointer data) {
-  auto* page = static_cast<web::Page::State*>(data);
+  auto* page = static_cast<wpe_engine::Page::State*>(data);
   if (type == WEBKIT_POLICY_DECISION_TYPE_RESPONSE) return FALSE;
   WebKitNavigationAction* action =
       webkit_navigation_policy_decision_get_navigation_action(WEBKIT_NAVIGATION_POLICY_DECISION(decision));
@@ -273,12 +276,12 @@ gboolean OnDecidePolicy(WebKitWebView*, WebKitPolicyDecision* decision, WebKitPo
 WebKitWebView* OnCreate(WebKitWebView*, WebKitNavigationAction* action, gpointer data) {
   const char* uri = webkit_uri_request_get_uri(webkit_navigation_action_get_request(action));
   if (Debugging()) g_message("web: window for %s", uri);
-  if (uri != nullptr && g_str_has_prefix(uri, "https://")) static_cast<web::Page::State*>(data)->delegate->Open(uri);
+  if (uri != nullptr && g_str_has_prefix(uri, "https://")) static_cast<wpe_engine::Page::State*>(data)->delegate->Open(uri);
   return nullptr;
 }
 
 gboolean OnWebProcessTerminated(WebKitWebView*, WebKitWebProcessTerminationReason, gpointer data) {
-  static_cast<web::Page::State*>(data)->delegate->Crashed();
+  static_cast<wpe_engine::Page::State*>(data)->delegate->Crashed();
   return FALSE;
 }
 
@@ -301,7 +304,7 @@ void Send(WPEView* view, WPEEvent* event) {
 
 }  // namespace
 
-namespace web {
+namespace wpe_engine {
 
 Page::Page(Delegate* delegate, const std::string& html, const std::string& base, int width, int height,
            double scale)
@@ -430,4 +433,70 @@ void Page::Run(const std::string& script) {
   webkit_web_view_evaluate_javascript(state_->view, script.c_str(), -1, nullptr, nullptr, nullptr, nullptr, nullptr);
 }
 
-}  // namespace web
+}  // namespace wpe_engine
+
+// --- libmiscord_web_wpe.so's face (web_backend.h).
+
+namespace {
+
+// Hands a page's news to the delegate on the other side of the C line.
+class Relay : public wpe_engine::Delegate {
+ public:
+  explicit Relay(const MiscordWebDelegate& to) : to_(to) {}
+  void Frame(const uint8_t* rgba, int width, int height) override { to_.frame(to_.data, rgba, width, height); }
+  void Cursor(const char* name) override { to_.cursor(to_.data, name); }
+  void Fullscreen(bool on) override { to_.fullscreen(to_.data, on); }
+  void Open(const char* url) override { to_.open(to_.data, url); }
+  void Crashed() override { to_.crashed(to_.data); }
+
+ private:
+  MiscordWebDelegate to_;
+};
+
+}  // namespace
+
+struct MiscordWebPage {
+  Relay relay;
+  wpe_engine::Page page;
+};
+
+namespace {
+
+wpe_engine::Page& P(MiscordWebPage* page) { return page->page; }
+
+const MiscordWebBackend backend = {
+    1,
+    [](const MiscordWebDelegate* delegate, const char* html, const char* base, int width, int height,
+       double scale) -> MiscordWebPage* {
+      // The relay first, as the page may speak while it's being made.
+      auto* page = static_cast<MiscordWebPage*>(operator new(sizeof(MiscordWebPage)));
+      new (&page->relay) Relay(*delegate);
+      new (&page->page) wpe_engine::Page(&page->relay, html, base, width, height, scale);
+      return page;
+    },
+    [](MiscordWebPage* page) {
+      page->page.~Page();
+      page->relay.~Relay();
+      operator delete(page);
+    },
+    [](MiscordWebPage* page, int width, int height, double scale) { P(page).Resize(width, height, scale); },
+    [](MiscordWebPage* page, int kind, double x, double y, int button, unsigned buttons, unsigned modifiers) {
+      if (kind < 0 || kind > static_cast<int>(wpe_engine::Pointer::kLeave)) return;
+      P(page).PointerEvent(static_cast<wpe_engine::Pointer>(kind), x, y, button, buttons, modifiers);
+    },
+    [](MiscordWebPage* page, double x, double y, double dx, double dy, int precise, unsigned modifiers) {
+      P(page).Scroll(x, y, dx, dy, precise != 0, modifiers);
+    },
+    [](MiscordWebPage* page, int down, unsigned keyval, unsigned modifiers) {
+      P(page).Key(down != 0, keyval, modifiers);
+    },
+    [](MiscordWebPage* page, int on) { P(page).Focus(on != 0); },
+    [](MiscordWebPage* page) { P(page).LeaveFullscreen(); },
+    [](MiscordWebPage* page, const char* script) { P(page).Run(script); },
+};
+
+}  // namespace
+
+extern "C" __attribute__((visibility("default"))) const MiscordWebBackend* miscord_web_wpe_backend(void) {
+  return &backend;
+}

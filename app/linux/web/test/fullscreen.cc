@@ -1,13 +1,15 @@
 // YouTube's player through the engine: `f` asks for fullscreen, leaving
 // gives it back, and its title opens in the browser.
 // Build from app/linux/web:
-//   g++ -std=c++17 -o /tmp/x test/fullscreen.cc web_engine.cc $(pkg-config --cflags --libs wpe-webkit-2.0 wpe-platform-2.0)
+//   g++ -std=c++17 -o /tmp/x test/fullscreen.cc web_pages.cc $(pkg-config --cflags --libs gio-2.0) -ldl
+// and run with MISCORD_WEB_DIR set to where libmiscord_web_wpe.so and
+// miscord-web-qt are (MISCORD_WEB=wpe or qt picks one).
 #include <glib.h>
 
 #include <cstdio>
 #include <string>
 
-#include "../web_engine.h"
+#include "../web_page.h"
 
 namespace {
 GMainLoop* loop;
@@ -44,29 +46,31 @@ int main() {
       "<iframe src=\"https://www.youtube-nocookie.com/embed/jNQXAC9IVRw?autoplay=1&rel=0\" "
       "allow=\"autoplay; fullscreen\" allowfullscreen></iframe>";
   static D d;
-  static web::Page page(&d, html, "https://miscord.me/", 640, 360, 1.0);
-  page.Focus(true);
+  static auto page = web::NewPage(&d, html, "https://miscord.me/", 640, 360, 1.0);
+  fprintf(stderr, "engine %s\n", web::EngineName(web::Available()));
+  if (!page) return 1;
+  page->Focus(true);
   static int tick = 0;
   g_timeout_add(500, [](gpointer) -> gboolean {
     tick++;
     if (tick == 10) {
       // Into the player first, as a click would.
-      page.PointerEvent(web::Pointer::kEnter, 320, 300, 0, 0, 0);
-      page.PointerEvent(web::Pointer::kMove, 320, 300, 0, 0, 0);
-      page.PointerEvent(web::Pointer::kDown, 320, 200, 1, 1, 0);
-      page.PointerEvent(web::Pointer::kUp, 320, 200, 1, 0, 0);
+      page->PointerEvent(web::Pointer::kEnter, 320, 300, 0, 0, 0);
+      page->PointerEvent(web::Pointer::kMove, 320, 300, 0, 0, 0);
+      page->PointerEvent(web::Pointer::kDown, 320, 200, 1, 1, 0);
+      page->PointerEvent(web::Pointer::kUp, 320, 200, 1, 0, 0);
     }
-    if (tick == 12) { page.Key(true, 'f', 0); page.Key(false, 'f', 0); }
-    if (tick == 16) page.LeaveFullscreen();
+    if (tick == 12) { page->Key(true, 'f', 0); page->Key(false, 'f', 0); }
+    if (tick == 16) page->LeaveFullscreen();
     if (tick == 19) {
-      page.PointerEvent(web::Pointer::kMove, 110, 24, 0, 0, 0);
+      page->PointerEvent(web::Pointer::kMove, 110, 24, 0, 0, 0);
       d.save = true;
     }
     if (tick == 20) {
       // The title, top left.
-      page.PointerEvent(web::Pointer::kMove, 120, 22, 0, 0, 0);
-      page.PointerEvent(web::Pointer::kDown, 120, 22, 1, 1, 0);
-      page.PointerEvent(web::Pointer::kUp, 120, 22, 1, 0, 0);
+      page->PointerEvent(web::Pointer::kMove, 120, 22, 0, 0, 0);
+      page->PointerEvent(web::Pointer::kDown, 120, 22, 1, 1, 0);
+      page->PointerEvent(web::Pointer::kUp, 120, 22, 1, 0, 0);
     }
     if (tick == 26) {
       fprintf(stderr, "on %d off %d opened %d\n", fullscreen_on, fullscreen_off, opened);

@@ -2,13 +2,15 @@
 // frames: web/test/play <player URL> <out dir> [click after seconds].
 // Not part of the app; for trying players against WPE by hand.
 // Build from app/linux/web:
-//   g++ -std=c++17 -o /tmp/x test/play.cc web_engine.cc $(pkg-config --cflags --libs wpe-webkit-2.0 wpe-platform-2.0)
+//   g++ -std=c++17 -o /tmp/x test/play.cc web_pages.cc $(pkg-config --cflags --libs gio-2.0) -ldl
+// and run with MISCORD_WEB_DIR set to where libmiscord_web_wpe.so and
+// miscord-web-qt are (MISCORD_WEB=wpe or qt picks one).
 #include <glib.h>
 
 #include <cstdio>
 #include <string>
 
-#include "../web_engine.h"
+#include "../web_page.h"
 
 namespace {
 
@@ -58,18 +60,20 @@ int main(int argc, char** argv) {
       "<iframe src=\"" + std::string(argv[1]) +
       "\" allow=\"autoplay; encrypted-media; fullscreen; picture-in-picture\" allowfullscreen></iframe></body></html>";
   static Saver saver(argv[2]);
-  static web::Page page(&saver, html, "https://miscord.me/", 640, 360, 1.0);
-  page.Focus(true);
+  static auto page = web::NewPage(&saver, html, "https://miscord.me/", 640, 360, 1.0);
+  fprintf(stderr, "engine %s\n", web::EngineName(web::Available()));
+  if (!page) return 1;
+  page->Focus(true);
   static int click = argc > 3 ? atoi(argv[3]) : 0;
   static int tick = 0;
   g_timeout_add_seconds(1, [](gpointer) -> gboolean {
     tick++;
     if (tick == 6) saver.Save("a-6s");
     if (click && tick == click) {
-      page.PointerEvent(web::Pointer::kEnter, 320, 180, 0, 0, 0);
-      page.PointerEvent(web::Pointer::kMove, 320, 180, 0, 0, 0);
-      page.PointerEvent(web::Pointer::kDown, 320, 180, 1, 1, 0);
-      page.PointerEvent(web::Pointer::kUp, 320, 180, 1, 0, 0);
+      page->PointerEvent(web::Pointer::kEnter, 320, 180, 0, 0, 0);
+      page->PointerEvent(web::Pointer::kMove, 320, 180, 0, 0, 0);
+      page->PointerEvent(web::Pointer::kDown, 320, 180, 1, 1, 0);
+      page->PointerEvent(web::Pointer::kUp, 320, 180, 1, 0, 0);
       fprintf(stderr, "clicked\n");
     }
     if (tick == 12) saver.Save("b-12s");

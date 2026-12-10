@@ -1,8 +1,7 @@
-// "miscord/web": pages drawn by WPE WebKit (web_engine.cc) into Flutter
-// textures, for the players of the sites that only allow their own. Built
-// into libmiscord_web.so only where WPE WebKit is at hand, and loaded by
-// the runner if it's there: without it, Dart finds no channel and the
-// cards open on the site as before.
+// "miscord/web": pages drawn off screen (web_page.h: WPE WebKit, or Qt
+// WebEngine) into Flutter textures, for the players of the sites that only
+// allow their own. "available" says whether this system has either engine;
+// without, the cards open on the site as before.
 //
 // Dart calls:
 //   create {html, base, width, height, scale} -> {id, texture}
@@ -22,7 +21,7 @@
 #include <mutex>
 #include <vector>
 
-#include "web_engine.h"
+#include "web_page.h"
 
 namespace {
 
@@ -107,8 +106,10 @@ class Embed : public web::Delegate {
   Embed(int64_t id, const char* html, const char* base, int width, int height, double scale) : id_(id) {
     texture_ = MISCORD_WEB_TEXTURE(g_object_new(miscord_web_texture_get_type(), nullptr));
     fl_texture_registrar_register_texture(registrar, FL_TEXTURE(texture_));
-    page_ = std::make_unique<web::Page>(this, html, base, width, height, scale);
+    page_ = web::NewPage(this, html, base, width, height, scale);
   }
+
+  bool ok() const { return page_ != nullptr; }
 
   ~Embed() override {
     // The page first, so no frame comes for a texture that's gone.
@@ -179,7 +180,7 @@ void MethodCall(FlMethodChannel*, FlMethodCall* call, gpointer) {
   FlValue* args = fl_method_call_get_args(call);
   g_autoptr(FlMethodResponse) response = nullptr;
   if (strcmp(name, "available") == 0) {
-    response = FL_METHOD_RESPONSE(fl_method_success_response_new(fl_value_new_bool(TRUE)));
+    response = FL_METHOD_RESPONSE(fl_method_success_response_new(fl_value_new_bool(web::Available() != web::Engine::kNone)));
   } else if (strcmp(name, "create") == 0) {
     const char* html = String(args, "html");
     const char* base = String(args, "base");
@@ -190,6 +191,11 @@ void MethodCall(FlMethodChannel*, FlMethodCall* call, gpointer) {
       double scale = Double(args, "scale");
       auto embed = std::make_unique<Embed>(id, html, base, static_cast<int>(Int(args, "width")),
                                            static_cast<int>(Int(args, "height")), scale > 0 ? scale : 1);
+      if (!embed->ok()) {
+        response = FL_METHOD_RESPONSE(fl_method_error_response_new("unavailable", "no web engine", nullptr));
+        fl_method_call_respond(call, response, nullptr);
+        return;
+      }
       g_autoptr(FlValue) result = fl_value_new_map();
       fl_value_set_string_take(result, "id", fl_value_new_int(id));
       fl_value_set_string_take(result, "texture", fl_value_new_int(embed->texture_id()));

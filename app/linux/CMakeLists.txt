@@ -57,11 +57,8 @@ pkg_check_modules(GTK REQUIRED IMPORTED_TARGET gtk+-3.0)
 # Application build; see runner/CMakeLists.txt.
 add_subdirectory("runner")
 
-# Web pages for the sites' own players (web/), where WPE WebKit is at hand.
-pkg_check_modules(WPE IMPORTED_TARGET wpe-webkit-2.0 wpe-platform-2.0)
-if(WPE_FOUND)
-  add_subdirectory("web")
-endif()
+# Web pages for the sites' own players (web/).
+add_subdirectory("web")
 
 # Run the Flutter tool portions of the build. This must not be removed.
 add_dependencies(${BINARY_NAME} flutter_assemble)
@@ -106,8 +103,12 @@ install(FILES "${FLUTTER_ICU_DATA_FILE}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}
 install(FILES "${FLUTTER_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
   COMPONENT Runtime)
 
-if(TARGET miscord_web)
-  install(TARGETS miscord_web LIBRARY DESTINATION "${INSTALL_BUNDLE_LIB_DIR}" COMPONENT Runtime)
+install(TARGETS miscord_web LIBRARY DESTINATION "${INSTALL_BUNDLE_LIB_DIR}" COMPONENT Runtime)
+if(TARGET miscord_web_wpe)
+  install(TARGETS miscord_web_wpe LIBRARY DESTINATION "${INSTALL_BUNDLE_LIB_DIR}" COMPONENT Runtime)
+endif()
+if(TARGET miscord-web-qt)
+  install(TARGETS miscord-web-qt RUNTIME DESTINATION "${INSTALL_BUNDLE_LIB_DIR}" COMPONENT Runtime)
 endif()
 
 foreach(bundled_library ${PLUGIN_BUNDLED_LIBRARIES})

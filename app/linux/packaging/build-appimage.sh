@@ -52,6 +52,12 @@ rm -rf "$appdir"
 mkdir -p "$appdir/usr/bin/lib"
 cp -a "$bundle/miscord" "$bundle/data" "$appdir/usr/bin/"
 cp -a "$bundle/lib/libapp.so" "$appdir/usr/bin/lib/"
+# The sites' own players (linux/web): libmiscord_web.so and the engines
+# beside it, which use the system's WPE WebKit or Qt WebEngine where it has
+# one. linuxdeploy mustn't go looking for those, and doesn't in usr/bin/lib.
+for file in libmiscord_web.so libmiscord_web_wpe.so miscord-web-qt; do
+  if [[ -f $bundle/lib/$file ]]; then cp -a "$bundle/lib/$file" "$appdir/usr/bin/lib/"; fi
+done
 export LD_LIBRARY_PATH=$PWD/$bundle/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
 
 # CI runners have no FUSE.
@@ -64,11 +70,21 @@ export LDAI_OUTPUT=$out
 # Never bundled: what sits beside the GPU's drivers has to be the system's.
 # An old libva, say, breaks the system's FFmpeg, which PipeWire's video
 # plugin loads into us when the screen is shared (vaMapBuffer2 missing).
-exclude=(
-  --exclude-library='libva.so*' --exclude-library='libva-*.so*'
-  --exclude-library='libvulkan.so*' --exclude-library='libOpenCL.so*'
-  --exclude-library='libdrm*.so*'
+system_libs=(
+  'libva.so*' 'libva-*.so*' 'libvulkan.so*' 'libOpenCL.so*' 'libdrm*.so*'
+  # GLib, and what's beneath it, are the system's too: the system's WPE
+  # WebKit (the sites' own players, linux/web) loads into us and needs a
+  # GLib as new as the one it was built with, not the build machine's.
+  # GLib keeps its old functions, so ours runs on a newer one. PulseAudio
+  # and D-Bus come along, as they'd otherwise pull in this machine's
+  # libsystemd, which distros without systemd don't have; libgcrypt too,
+  # which wants the system's libgpg-error.
+  'libglib-2.0.so*' 'libgio-2.0.so*' 'libgobject-2.0.so*' 'libgmodule-2.0.so*' 'libgthread-2.0.so*'
+  'libffi.so*' 'libpcre2-8.so*' 'libmount.so*' 'libblkid.so*' 'libselinux.so*' 'libsystemd.so*'
+  'libdbus-1.so*' 'libpulse.so*' 'libpulse-simple.so*' 'libpulsecommon-*.so*' 'libgcrypt.so*'
 )
+exclude=()
+for lib in "${system_libs[@]}"; do exclude+=("--exclude-library=$lib"); done
 
 rm -f "$out"
 "$linuxdeploy" \
@@ -86,13 +102,13 @@ grep -q '^export GDK_BACKEND=x11' "$hook"
 sed -i 's/^export GDK_BACKEND=x11.*/if [ -n "${MISCORD_X11:-}" ]; then export GDK_BACKEND=x11; fi/' "$hook"
 # The GTK plugin deploys its loaders' libraries itself, without the
 # exclusions; out they go, and the last pass leaves them out.
-gpu_libs() {
-  find "$appdir/usr/lib" -maxdepth 1 \( -name 'libva.so*' -o -name 'libva-*.so*' -o -name 'libvulkan.so*' \
-    -o -name 'libOpenCL.so*' -o -name 'libdrm*.so*' \)
+bundled_system_libs() {
+  local lib
+  for lib in "${system_libs[@]}"; do find "$appdir/usr/lib" -maxdepth 1 -name "$lib"; done
 }
-gpu_libs | xargs -r rm -f
+bundled_system_libs | xargs -r rm -f
 
 "$linuxdeploy" --appdir "$appdir" "${exclude[@]}" --output appimage
-if [[ -n $(gpu_libs) ]]; then echo "still bundled: $(gpu_libs)" >&2; exit 1; fi
+if [[ -n $(bundled_system_libs) ]]; then echo "still bundled: $(bundled_system_libs)" >&2; exit 1; fi
 
 echo "$out"
