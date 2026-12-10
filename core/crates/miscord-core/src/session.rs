@@ -724,9 +724,13 @@ impl Session {
         } else {
             builder.homeserver_url(homeserver)
         };
-        // The search index, encrypted like the store when it is.
+        // The search index, encrypted like the store when it is. On Windows
+        // it's kept in memory: the SDK names each room's folder after the
+        // room's ID, and the colon in every ID isn't allowed in a Windows
+        // path, so on disk no room could ever be indexed.
         let index = data_dir.join(SEARCH_INDEX);
         let index = match passphrase {
+            _ if cfg!(windows) => SearchIndexStoreKind::InMemory,
             Some(key) => SearchIndexStoreKind::EncryptedDirectory(index, key.to_owned()),
             None => SearchIndexStoreKind::UnencryptedDirectory(index),
         };
