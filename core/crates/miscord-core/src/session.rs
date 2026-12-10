@@ -3663,9 +3663,11 @@ impl Session {
         keys: bool,
         history: &[String],
         progress: &crate::account_history::Progress,
+        identity_key: Option<String>,
     ) -> Result<crate::account_export::AccountArchive> {
-        let archive =
+        let mut archive =
             crate::account_export::export(&self.client, &self.data_dir, passphrase, keys, history, progress).await?;
+        archive.identity_key = identity_key.filter(|k| crate::identity::public_of(k).is_ok());
         let sealed = {
             let (archive, passphrase) = (archive.clone(), passphrase.to_owned());
             tokio::task::spawn_blocking(move || crate::account_export::seal(&archive, &passphrase))

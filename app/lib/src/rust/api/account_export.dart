@@ -35,6 +35,9 @@ abstract class AccountExport implements RustOpaqueInterface {
   /// One conversation's messages, oldest first.
   Future<List<ExportedMessage>> history({required String roomId});
 
+  /// The identity key that links the person's accounts, if it came along.
+  String? get identityKey;
+
   /// Its rooms: servers first, then rooms, then direct messages.
   List<ExportedRoom> get rooms;
 

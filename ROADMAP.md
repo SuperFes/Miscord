@@ -1148,8 +1148,9 @@ Element Call's in the same rooms, encryption included.
         was in the room and the two are linked, and offers to let the new
         one in (an invite marked as a DM); requests that don't check out
         never show
-  - [ ] The identity key carried in the export, to link accounts from
-        another device
+  - [x] The identity key carried in the export (locked with it), so the
+        new account is linked to the old wherever it's brought in, and its
+        DMs can be asked back into right away
   - [ ] A merged view of your own accounts, off by default
 
 ## 6. Platforms and release

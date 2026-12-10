@@ -483,6 +483,7 @@ mod tests {
             account_data: BTreeMap::new(),
             rooms: Vec::new(),
             room_keys: None,
+            identity_key: None,
             history: vec![ArchivedHistory {
                 room_id: "!dm:x".into(),
                 name: Some("Mira".into()),

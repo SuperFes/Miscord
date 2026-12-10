@@ -42,6 +42,10 @@ pub struct AccountArchive {
     /// export (locked with the same passphrase); none if left out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub room_keys: Option<String>,
+    /// The identity key that links the person's accounts, so the new
+    /// account can be linked from wherever it's brought in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub identity_key: Option<String>,
     /// The messages of the conversations picked, to read.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub history: Vec<crate::account_history::ArchivedHistory>,
@@ -327,6 +331,7 @@ pub async fn export(
         account_data,
         rooms,
         room_keys,
+        identity_key: None,
         history: histories,
     })
 }
@@ -687,6 +692,7 @@ mod tests {
                 account_data: BTreeMap::new(),
             }],
             room_keys: None,
+            identity_key: None,
             history: Vec::new(),
         }
     }

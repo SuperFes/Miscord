@@ -7453,7 +7453,14 @@ async fn account_export_moves_to_another_account() {
     let file = dir.join("me.miscord");
     let progress = miscord_core::account_history::Progress::default();
     let exported = session
-        .export_account(&file, "a long passphrase", true, &[lounge.to_string()], &progress)
+        .export_account(
+            &file,
+            "a long passphrase",
+            true,
+            &[lounge.to_string()],
+            &progress,
+            Some(miscord_core::identity::new_key()),
+        )
         .await
         .unwrap();
     assert_eq!(exported.history.len(), 1);
@@ -7474,6 +7481,8 @@ async fn account_export_moves_to_another_account() {
     assert!(open_file(&file, "not it").await.is_err());
     let archive = open_file(&file, "a long passphrase").await.unwrap();
     assert_eq!(archive.user_id, me);
+    assert_eq!(archive.identity_key, exported.identity_key, "the linking key comes along");
+    assert!(archive.identity_key.is_some());
 
     // Into the new account.
     let arrived = start(&hs, &localpart(&fresh), &scratch_dir(), true).await;

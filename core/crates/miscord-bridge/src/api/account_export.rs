@@ -211,6 +211,12 @@ impl AccountExport {
         rooms
     }
 
+    /// The identity key that links the person's accounts, if it came along.
+    #[frb(sync, getter)]
+    pub fn identity_key(&self) -> Option<String> {
+        self.archive.identity_key.clone()
+    }
+
     /// The conversations whose messages it holds.
     #[frb(sync, getter)]
     pub fn histories(&self) -> Vec<ExportedHistory> {
@@ -290,10 +296,11 @@ impl MiscordClient {
         keys: bool,
         history: Vec<String>,
         progress: &ExportProgress,
+        identity_key: Option<String>,
     ) -> anyhow::Result<ExportSummary> {
         let (session, progress) = (self.session(), progress.inner.clone());
         let archive = on_runtime(async move {
-            session.export_account(&PathBuf::from(path), &passphrase, keys, &history, &progress).await
+            session.export_account(&PathBuf::from(path), &passphrase, keys, &history, &progress, identity_key).await
         })
         .await?;
         Ok(ExportSummary {

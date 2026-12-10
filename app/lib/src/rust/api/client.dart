@@ -429,6 +429,7 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required bool keys,
     required List<String> history,
     required ExportProgress progress,
+    String? identityKey,
   });
 
   /// Finishes the reset with the password, or once it's approved in the

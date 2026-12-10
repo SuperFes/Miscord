@@ -13,6 +13,7 @@ import '../rust/api/client.dart';
 import '../share_origin.dart';
 import '../theme.dart';
 import 'archive_reader.dart';
+import 'linked_accounts.dart' show IdentityKeys;
 
 /// Unlocks an export: the bridge's, or a test's stand-in.
 typedef OpenExport = Future<AccountExport> Function(String path, String passphrase);
@@ -64,7 +65,11 @@ class AccountDataSection extends StatefulWidget {
     this.pickFile,
     this.save,
     this.newProgress = ExportProgress.new,
+    this.keys,
   });
+
+  /// Where this device's linking key is kept; the keychain by default.
+  final IdentityKeys? keys;
 
   final MiscordClient client;
   final OpenExport open;
@@ -160,7 +165,12 @@ class _AccountDataSectionState extends State<AccountDataSection> {
     });
     try {
       temp = await _tempFile(name);
+      String? identityKey;
+      try {
+        identityKey = await (widget.keys ?? IdentityKeys.device).read();
+      } catch (_) {}
       final summary = await widget.client.exportAccount(
+        identityKey: identityKey,
         path: temp.path,
         passphrase: _passphrase.text,
         keys: _keys,
@@ -227,8 +237,13 @@ class _AccountDataSectionState extends State<AccountDataSection> {
     if (unlocked == null || !mounted) return;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) =>
-            ImportScreen(client: widget.client, export: unlocked.$1, passphrase: unlocked.$2, save: widget.save),
+        builder: (_) => ImportScreen(
+          client: widget.client,
+          export: unlocked.$1,
+          passphrase: unlocked.$2,
+          save: widget.save,
+          keys: widget.keys,
+        ),
       ),
     );
   }
@@ -496,7 +511,17 @@ enum _Stage { choosing, running, done }
 /// Choosing what of an export to bring in, bringing it in step by step,
 /// and what came of each part.
 class ImportScreen extends StatefulWidget {
-  const ImportScreen({super.key, required this.client, required this.export, required this.passphrase, this.save});
+  const ImportScreen({
+    super.key,
+    required this.client,
+    required this.export,
+    required this.passphrase,
+    this.save,
+    this.keys,
+  });
+
+  /// Where this device's linking key is kept; the keychain by default.
+  final IdentityKeys? keys;
 
   final MiscordClient client;
   final AccountExport export;
@@ -516,6 +541,17 @@ class _ImportScreenState extends State<ImportScreen> {
   bool _profile = true;
   bool _settings = true;
   late bool _keys = widget.export.hasKeys;
+
+  /// The linking key the export brought, if any.
+  late final String? _identityKey = () {
+    try {
+      return widget.export.identityKey;
+    } catch (_) {
+      return null;
+    }
+  }();
+  late bool _link = _identityKey != null;
+  String? _linkResult;
   _Stage _stage = _Stage.choosing;
 
   // What came of each part.
@@ -610,12 +646,39 @@ class _ImportScreenState extends State<ImportScreen> {
       }
       if (mounted) setState(() {});
     }
+    if (_link && _identityKey != null) {
+      _linkResult = await _linkUp(_identityKey);
+      if (mounted) setState(() {});
+    }
     for (final room in _rooms.where((r) => _picked.contains(r.id))) {
       if (!mounted) return;
       final outcome = await client.importAccountRoom(from: export, roomId: room.id);
       if (mounted) setState(() => _outcomes[room.id] = outcome);
     }
     if (mounted) setState(() => _stage = _Stage.done);
+  }
+
+  /// Keeps the export's linking key on this device (unless it has one of
+  /// its own) and links this account with the export's.
+  Future<String> _linkUp(String key) async {
+    final keys = widget.keys ?? IdentityKeys.device;
+    try {
+      final here = await keys.read();
+      if (here != null && keys.publicOf(here) != keys.publicOf(key)) {
+        return 'Couldn\'t: this device already has a linking key of its own';
+      }
+      if (here == null) await keys.write(key);
+      await widget.client.linkIdentity(key: key, others: [widget.export.userId]);
+      final me = widget.client.userId();
+      final linked = me != null && await widget.client.samePerson(a: widget.export.userId, b: me);
+      if (linked) {
+        setState(() => _linked = true);
+        return 'Linked with ${widget.export.userId}';
+      }
+      return 'Ready, but ${widget.export.userId} doesn\'t show the link: link it from its own Your data';
+    } catch (e) {
+      return 'Couldn\'t: ${errorText(e)}';
+    }
   }
 
   Future<void> _startDm(ExportedRoom room) async {
@@ -778,6 +841,14 @@ class _ImportScreenState extends State<ImportScreen> {
           result: _settingsResult,
           key: const ValueKey('import-settings'),
         ),
+        if (_identityKey != null)
+          _check(
+            'Link this account with ${export.userId}, to show they\'re the same person',
+            _link,
+            (v) => setState(() => _link = v),
+            result: _linkResult,
+            key: const ValueKey('import-link'),
+          ),
         if (export.hasKeys)
           _check(
             'Message keys, to read your encrypted history',

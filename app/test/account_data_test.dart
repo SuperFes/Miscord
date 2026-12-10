@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/rust/api/account_export.dart';
 import 'package:miscord/src/screens/account_data.dart';
 import 'package:miscord/src/screens/archive_reader.dart';
+import 'package:miscord/src/screens/linked_accounts.dart';
 import 'package:miscord/src/theme.dart';
 
 import 'screenshots/fake_client.dart';
@@ -29,6 +30,11 @@ class _Export implements AccountExport {
   int get settings => 12;
   @override
   String get userId => '@sam:old.example';
+
+  String? identity;
+
+  @override
+  String? get identityKey => identity;
 
   @override
   List<ExportedHistory> get histories => const [
@@ -94,6 +100,14 @@ class _Progress implements ExportProgress {
 
 class _Client extends FakeClient {
   final exported = <(String, String, bool, List<String>)>[];
+  String? exportedKey;
+  final linkedTo = <(String, List<String>)>[];
+
+  @override
+  Future<void> linkIdentity({required String key, required List<String> others}) async {
+    linkedTo.add((key, others));
+    linkedToOld = true;
+  }
   final steps = <String>[];
   final dms = <List<String>>[];
 
@@ -111,8 +125,10 @@ class _Client extends FakeClient {
     required bool keys,
     required List<String> history,
     required ExportProgress progress,
+    String? identityKey,
   }) async {
     exported.add((path, passphrase, keys, history));
+    exportedKey = identityKey;
     return ExportSummary(
       servers: 2,
       rooms: 5,
@@ -192,6 +208,7 @@ void main() {
         AccountDataSection(
           client: client,
           newProgress: _Progress.new,
+          keys: IdentityKeys(read: () async => 'device key', write: (_) async {}, make: () => '', publicOf: (k) => k),
           save: (file, name) async {
             saved.add(name);
             return '/home/sam/$name';
@@ -228,6 +245,7 @@ void main() {
     expect(client.exported.single.$2, 'a long passphrase');
     expect(client.exported.single.$3, isFalse, reason: 'keys switched off');
     expect(client.exported.single.$4, ['!dm', '!games']);
+    expect(client.exportedKey, 'device key', reason: 'the linking key goes along');
     expect(saved.single, endsWith('.miscord'));
     final done = tester.widget<Text>(find.byKey(const ValueKey('export-done'))).data!;
     expect(done, contains('2 servers, 5 rooms, 3 direct messages'));
@@ -256,6 +274,39 @@ void main() {
     expect((asked.$1, asked.$2), ('!dm', '@sam:old.example'));
     expect(asked.$3, ['@mira:old.example']);
     expect(find.text('Asked them to let you back in'), findsOneWidget);
+  });
+
+  testWidgets('an export\'s linking key links the new account, and then DMs can be asked back into', (tester) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final client = _Client();
+    String? stored;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: ImportScreen(
+          client: client,
+          export: _Export()..identity = 'their key',
+          passphrase: 'x',
+          keys: IdentityKeys(
+            read: () async => stored,
+            write: (k) async => stored = k,
+            make: () => '',
+            publicOf: (k) => k,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.byKey(const ValueKey('import-link')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('import-start')));
+    await tester.pumpAndSettle();
+    expect(stored, 'their key');
+    expect(client.linkedTo.single.$1, 'their key');
+    expect(client.linkedTo.single.$2, ['@sam:old.example']);
+    expect(find.text('Linked with @sam:old.example'), findsOneWidget);
+    expect(find.byKey(const ValueKey('import-handoff-!dm')), findsOneWidget);
   });
 
   testWidgets('a kept conversation can be read, searched and saved as a web page', (tester) async {
