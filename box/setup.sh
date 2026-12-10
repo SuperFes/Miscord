@@ -716,7 +716,7 @@ $SITE_HOST {
 
 EOF
     fi
-    for name in $REDIRECT_DOMAINS; do
+    for name in $(printf '%s' "$REDIRECT_DOMAINS" | tr ',' ' '); do
         cat <<EOF
 $name {
 	redir https://$SITE_HOST$PORT{uri}

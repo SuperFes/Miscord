@@ -310,7 +310,7 @@ itself is in `signup/`.
 The site can have a domain of its own while accounts and Matrix stay on
 `MISCORD_DOMAIN`: set `SITE_DOMAIN=miscordim.com` (pointed at this host), and
 visiting `MISCORD_DOMAIN` goes to the site, its `.well-known` still answering
-for Matrix. `REDIRECT_DOMAINS` lists other domains you own that send visitors
+for Matrix. `REDIRECT_DOMAINS` (comma-separated) lists other domains you own that send visitors
 there too, each needing its DNS pointed here for its certificate.
 
 ## Calls from strict networks (TURN)
