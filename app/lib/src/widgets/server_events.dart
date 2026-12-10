@@ -15,6 +15,7 @@ import 'package:open_filex/open_filex.dart';
 import '../timeline/room_view.dart' show RoomHeader;
 import '../timeline/send_later.dart' show formatSendAt;
 import 'avatar.dart';
+import 'event_repeat.dart';
 
 /// The icon for a server's events.
 const eventsIcon = Icons.event_rounded;
@@ -100,64 +101,6 @@ class _DateTile extends StatelessWidget {
     );
   }
 }
-
-const _weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-String _ordinal(int n) => switch (n % 100) {
-  11 || 12 || 13 => '${n}th',
-  _ => switch (n % 10) {
-    1 => '${n}st',
-    2 => '${n}nd',
-    3 => '${n}rd',
-    _ => '${n}th',
-  },
-};
-
-/// How often [r] comes round, from a time at [at]: "Every Saturday",
-/// "Every other Saturday", "Monthly on the 12th".
-String repeatLabel(EventRepeat r, DateTime at) {
-  final n = r.interval;
-  return switch (r.every) {
-    RepeatEvery.day => n == 1 ? 'Every day' : 'Every $n days',
-    RepeatEvery.week => switch (n) {
-      1 => 'Every ${_weekdays[at.weekday - 1]}',
-      2 => 'Every other ${_weekdays[at.weekday - 1]}',
-      _ => 'Every $n weeks on ${_weekdays[at.weekday - 1]}',
-    },
-    RepeatEvery.month => n == 1 ? 'Monthly on the ${_ordinal(at.day)}' : 'Every $n months on the ${_ordinal(at.day)}',
-    RepeatEvery.year => n == 1 ? 'Every year on ${_months[at.month - 1]} ${at.day}' : 'Every $n years',
-  };
-}
-
-/// The times [e] starts from its next on, up to [until]: just the one,
-/// unless it repeats. A month without its day has none that month.
-Iterable<DateTime> eventStarts(ServerEvent e, DateTime until) sync* {
-  final first = DateTime.fromMillisecondsSinceEpoch(e.startMs.toInt());
-  final r = e.repeat;
-  if (r == null) {
-    if (!first.isAfter(until)) yield first;
-    return;
-  }
-  for (var k = 0; k < 1000; k++) {
-    final n = k * r.interval;
-    final at = switch (r.every) {
-      RepeatEvery.day => DateTime(first.year, first.month, first.day + n, first.hour, first.minute),
-      RepeatEvery.week => DateTime(first.year, first.month, first.day + 7 * n, first.hour, first.minute),
-      RepeatEvery.month => DateTime(first.year, first.month + n, first.day, first.hour, first.minute),
-      RepeatEvery.year => DateTime(first.year + n, first.month, first.day, first.hour, first.minute),
-    };
-    if (at.isAfter(until)) return;
-    // Dart rolls the 31st of a short month into the next; that month has none.
-    if (at.day == first.day || r.every == RepeatEvery.day || r.every == RepeatEvery.week) yield at;
-  }
-}
-
-/// Whether [e] (or one of its repeats) starts on [day].
-bool eventOn(ServerEvent e, DateTime day) => eventStarts(
-  e,
-  DateTime(day.year, day.month, day.day + 1),
-).any((d) => d.year == day.year && d.month == day.month && d.day == day.day);
 
 /// Happening now: started, and not over (an hour, without an end).
 /// What a server's Events row shows at [now]: how many of [events] are on
@@ -322,7 +265,38 @@ class _ServerEventsViewState extends State<ServerEventsView> {
     }
   }
 
-  static bool _onDay(ServerEvent e, DateTime day) => eventOn(e, day);
+  /// Leaves out the time of a repeating event that's showing.
+  Future<void> _skip(ServerEvent e) async {
+    final l = MaterialLocalizations.of(context);
+    final at = DateTime.fromMillisecondsSinceEpoch(e.startMs.toInt());
+    final when = '${l.formatMediumDate(at)}, ${l.formatTimeOfDay(TimeOfDay.fromDateTime(at))}';
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text('Skip ${e.title} on ${l.formatMediumDate(at)}?'),
+        content: Text('Just $when is left out. The times after it stay as they are.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Keep it')),
+          FilledButton(
+            key: const ValueKey('skip-event-confirm'),
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('Skip this one'),
+          ),
+        ],
+      ),
+    );
+    if (sure != true) return;
+    try {
+      await widget.client.skipServerEventTime(serverId: widget.server.spaceId, id: e.id, startMs: e.startMs);
+      widget.onChanged?.call();
+      await _load();
+    } catch (err) {
+      _toast('Couldn\'t skip it: ${errorText(err)}');
+    }
+  }
+
+  bool _onDay(ServerEvent e, DateTime day) => eventOn(widget.client, e, day);
 
   String? _channelName(String roomId) =>
       serverChannels(widget.server, ChannelKind.voice).where((c) => c.roomId == roomId).firstOrNull?.name;
@@ -391,6 +365,7 @@ class _ServerEventsViewState extends State<ServerEventsView> {
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 640),
                             child: EventsMonth(
+                              client: widget.client,
                               events: events.events,
                               selected: _day,
                               onSelect: (d) => setState(() => _day = d),
@@ -421,6 +396,7 @@ class _ServerEventsViewState extends State<ServerEventsView> {
                                 },
                                 onEdit: canManage ? () => _edit(e) : null,
                                 onCancel: canManage ? () => _cancel(e) : null,
+                                onSkip: canManage && e.repeat != null ? () => _skip(e) : null,
                               ),
                             ),
                           ),
@@ -526,12 +502,21 @@ String eventIcs(ServerEvent e, {String? place, String? serverName, DateTime? now
     if (e.repeat case final r?) ...[
       'DTSTART:${local(start)}',
       'DTEND:${local(e.endMs?.toInt() ?? start + 3600000)}',
-      'RRULE:FREQ=${switch (r.every) {
-        RepeatEvery.day => 'DAILY',
-        RepeatEvery.week => 'WEEKLY',
-        RepeatEvery.month => 'MONTHLY',
-        RepeatEvery.year => 'YEARLY',
-      }}${r.interval > 1 ? ';INTERVAL=${r.interval}' : ''}',
+      'RRULE:${[
+        'FREQ=${switch (r.every) {
+          RepeatEvery.day => 'DAILY',
+          RepeatEvery.week => 'WEEKLY',
+          RepeatEvery.month => 'MONTHLY',
+          RepeatEvery.year => 'YEARLY',
+        }}',
+        if (r.interval > 1) 'INTERVAL=${r.interval}',
+        if (r.days.isNotEmpty) 'BYDAY=${r.days.map((d) => '${d.nth == 0 ? '' : d.nth}${const ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'][d.weekday.clamp(1, 7) - 1]}').join(',')}',
+        if (r.monthDays.isNotEmpty) 'BYMONTHDAY=${r.monthDays.join(',')}',
+        if (r.months.isNotEmpty) 'BYMONTH=${r.months.join(',')}',
+        if (r.count case final count?) 'COUNT=$count',
+        if (r.untilMs case final until?) 'UNTIL=${local(until.toInt())}',
+      ].join(';')}',
+      if (r.skipped.isNotEmpty) 'EXDATE:${r.skipped.map((t) => local(t.toInt())).join(',')}',
     ] else ...[
       'DTSTART:${utc(start)}',
       'DTEND:${utc(e.endMs?.toInt() ?? start + 3600000)}',
@@ -583,6 +568,7 @@ class EventCard extends StatelessWidget {
     this.onJoin,
     this.onEdit,
     this.onCancel,
+    this.onSkip,
     this.compact = false,
     this.serverName,
     this.onCalendar,
@@ -607,6 +593,9 @@ class EventCard extends StatelessWidget {
   final VoidCallback? onJoin;
   final VoidCallback? onEdit;
   final VoidCallback? onCancel;
+
+  /// Leaves out the time showing, for a repeating event.
+  final VoidCallback? onSkip;
 
   /// In a channel, as an announcement: no description.
   final bool compact;
@@ -675,19 +664,22 @@ class EventCard extends StatelessWidget {
           Row(
             children: [
               Expanded(child: when),
-              if (onEdit != null || onCancel != null || onCalendar != null)
+              if (onEdit != null || onCancel != null || onCalendar != null || onSkip != null)
                 PopupMenuButton<String>(
                   tooltip: 'More',
                   icon: Icon(Icons.more_horiz_rounded, color: c.textMuted, size: 20),
                   onSelected: (choice) => switch (choice) {
                     'edit' => onEdit?.call(),
                     'cancel' => onCancel?.call(),
+                    'skip' => onSkip?.call(),
                     _ => onCalendar?.call(),
                   },
                   itemBuilder: (_) => [
                     if (onCalendar != null && !e.cancelled)
                       const PopupMenuItem(value: 'calendar', child: Text('Add to calendar')),
                     if (onEdit != null && !e.cancelled) const PopupMenuItem(value: 'edit', child: Text('Edit event')),
+                    if (onSkip != null && !e.cancelled)
+                      const PopupMenuItem(value: 'skip', child: Text('Skip this one')),
                     if (onCancel != null && !e.cancelled)
                       PopupMenuItem(
                         value: 'cancel',
@@ -955,6 +947,57 @@ class _EventEditorState extends State<_EventEditor> {
   bool _saving = false;
   String? _error;
 
+  /// Bumped to put the repeat picker back on what's chosen, after the
+  /// custom one is left without choosing.
+  int _repeatPicks = 0;
+
+  /// Doesn't repeat, the usual ways for the start, the one chosen if it's
+  /// none of those, and a custom one.
+  Widget _repeatPicker() {
+    final current = _repeat;
+    final options = <EventRepeat?>[
+      null,
+      // The chosen one itself where it's among them, keeping its skipped times.
+      for (final o in repeatSuggestions(_start)) sameRepeat(o, current) ? current : o,
+    ];
+    if (current != null && !options.any((o) => sameRepeat(o, current))) options.add(current);
+    const custom = -1;
+    return KeyedSubtree(
+      key: ValueKey(_repeatPicks),
+      child: DropdownButtonFormField<int>(
+        key: const ValueKey('repeat'),
+        initialValue: options.indexWhere((o) => sameRepeat(o, current)),
+        isExpanded: true,
+        decoration: const InputDecoration(prefixIcon: Icon(Icons.repeat_rounded)),
+        items: [
+          for (final (i, o) in options.indexed)
+            DropdownMenuItem(
+              value: i,
+              child: Text(
+                o == null ? 'Doesn\'t repeat' : repeatLabel(o, _start),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          const DropdownMenuItem(value: custom, child: Text('Custom…')),
+        ],
+        onChanged: (i) async {
+          if (i == null) return;
+          if (i != custom) {
+            setState(() => _repeat = options[i]);
+            return;
+          }
+          final picked = await pickCustomRepeat(context, widget.client, _start, _repeat);
+          if (!mounted) return;
+          setState(() {
+            if (picked != null) _repeat = picked;
+            _repeatPicks++;
+          });
+        },
+      ),
+    );
+  }
+
   /// When most events are: tomorrow at seven in the evening.
   static DateTime _tomorrowEvening() {
     final now = clock();
@@ -1159,23 +1202,7 @@ class _EventEditorState extends State<_EventEditor> {
           if (at != null && mounted) setState(() => _end = at);
         }, onClear: () => setState(() => _end = null)),
         const SizedBox(height: 8),
-        DropdownButtonFormField<EventRepeat?>(
-          key: const ValueKey('repeat'),
-          initialValue: _repeat,
-          decoration: const InputDecoration(prefixIcon: Icon(Icons.repeat_rounded)),
-          items: [
-            const DropdownMenuItem(value: null, child: Text('Doesn\'t repeat')),
-            for (final r in {
-              const EventRepeat(every: RepeatEvery.week, interval: 1),
-              const EventRepeat(every: RepeatEvery.week, interval: 2),
-              const EventRepeat(every: RepeatEvery.month, interval: 1),
-              // Another app's, kept as it was.
-              ?_repeat,
-            })
-              DropdownMenuItem(value: r, child: Text(repeatLabel(r, _start))),
-          ],
-          onChanged: (r) => setState(() => _repeat = r),
-        ),
+        _repeatPicker(),
         if (widget.existing == null && _text.isNotEmpty) ...[
           _heading('Announce in'),
           DropdownButtonFormField<String?>(
@@ -1361,7 +1388,15 @@ class _EventAnnouncementCardState extends State<EventAnnouncementCard> {
 /// A month of days, with a dot under each that has an event (green when
 /// one's on); picking a day shows just its events.
 class EventsMonth extends StatefulWidget {
-  const EventsMonth({super.key, required this.events, required this.selected, required this.onSelect});
+  const EventsMonth({
+    super.key,
+    required this.client,
+    required this.events,
+    required this.selected,
+    required this.onSelect,
+  });
+
+  final MiscordClient client;
 
   final List<ServerEvent> events;
   final DateTime? selected;
@@ -1405,8 +1440,8 @@ class _EventsMonthState extends State<EventsMonth> {
     final byDay = <int, List<ServerEvent>>{};
     for (final e in widget.events) {
       if (e.cancelled) continue;
-      for (final start in eventStarts(e, DateTime(_month.year, _month.month + 1))) {
-        if (start.year == _month.year && start.month == _month.month) byDay.putIfAbsent(start.day, () => []).add(e);
+      for (final start in eventStarts(widget.client, e, first, DateTime(_month.year, _month.month + 1))) {
+        byDay.putIfAbsent(start.day, () => []).add(e);
       }
     }
     final weekdays = [for (var i = 0; i < 7; i++) l.narrowWeekdays[(i + l.firstDayOfWeekIndex) % 7]];
@@ -1614,12 +1649,12 @@ class _UpcomingEventsViewState extends State<UpcomingEventsView> {
         ? events
         : [
             for (final e in events)
-              if (eventOn(e, _day!)) e,
+              if (eventOn(widget.client, e, _day!)) e,
           ];
     final names = {for (final s in widget.servers) s.spaceId: s.name ?? 'Server'};
     final children = <Widget>[
       if (_month && events != null) ...[
-        EventsMonth(events: events, selected: _day, onSelect: (d) => setState(() => _day = d)),
+        EventsMonth(client: widget.client, events: events, selected: _day, onSelect: (d) => setState(() => _day = d)),
         const SizedBox(height: 16),
       ],
     ];

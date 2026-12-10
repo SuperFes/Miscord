@@ -9,8 +9,10 @@
 //! to `accepted` or `tentative` (`declined` takes it back). Times are kept
 //! as JSCalendar does, local to their time zone; Miscord writes the zone of
 //! the device making the event. An event that comes round again has a
-//! JSCalendar recurrence rule (every so many days, weeks, months or years),
-//! and is shown at its next time; going or interested is for all of them.
+//! JSCalendar recurrence rule (see [`crate::recurrence`]: every so many
+//! days, weeks, months or years, on picked weekdays or days of the month,
+//! some times skipped), and is shown at its next time; going or interested
+//! is for all of them.
 
 use std::collections::BTreeMap;
 use std::str::FromStr;
@@ -43,138 +45,7 @@ pub enum Place {
     Link(String),
 }
 
-/// What an event's repeats are counted in.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Every {
-    Day,
-    Week,
-    Month,
-    Year,
-}
-
-impl Every {
-    fn frequency(self) -> &'static str {
-        match self {
-            Self::Day => "daily",
-            Self::Week => "weekly",
-            Self::Month => "monthly",
-            Self::Year => "yearly",
-        }
-    }
-
-    fn from_frequency(frequency: &str) -> Option<Self> {
-        match frequency {
-            "daily" => Some(Self::Day),
-            "weekly" => Some(Self::Week),
-            "monthly" => Some(Self::Month),
-            "yearly" => Some(Self::Year),
-            _ => None,
-        }
-    }
-
-    /// The least time between two, to start counting from near now.
-    fn shortest_ms(self) -> u64 {
-        const DAY: u64 = 86_400_000;
-        match self {
-            Self::Day => DAY - 3_600_000,
-            Self::Week => 7 * DAY - 3_600_000,
-            Self::Month => 28 * DAY,
-            Self::Year => 365 * DAY,
-        }
-    }
-}
-
-/// How often an event comes round: every `interval` days, weeks, months or
-/// years, on the day (of the week, month or year) it first did.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Repeat {
-    pub every: Every,
-    pub interval: u32,
-}
-
-/// A JSCalendar recurrence rule, as far as Miscord follows one.
-struct Rule {
-    repeat: Repeat,
-    until: Option<DateTime>,
-    count: Option<u32>,
-}
-
-impl Rule {
-    /// The event's rule, if it has one Miscord can follow: one rule, with
-    /// no `by…` parts picking other days.
-    fn of(content: &Value) -> Option<Self> {
-        let rules = content["recurrenceRules"].as_array()?;
-        let [rule] = rules.as_slice() else { return None };
-        let rule = rule.as_object()?;
-        if rule.keys().any(|k| k.starts_with("by")) {
-            return None;
-        }
-        let every = Every::from_frequency(rule.get("frequency")?.as_str()?)?;
-        let interval = rule.get("interval").and_then(Value::as_u64).unwrap_or(1).clamp(1, 1000) as u32;
-        Some(Self {
-            repeat: Repeat { every, interval },
-            until: rule.get("until").and_then(Value::as_str).and_then(|u| DateTime::from_str(u).ok()),
-            count: rule.get("count").and_then(Value::as_u64).map(|c| c.clamp(1, 100_000) as u32),
-        })
-    }
-
-    /// The `n`th time from `start` (the 0th is `start`), if there's one:
-    /// a month without the day, say, has none.
-    fn nth(&self, start: DateTime, n: u64) -> Option<DateTime> {
-        let steps = n.checked_mul(u64::from(self.repeat.interval))?;
-        match self.repeat.every {
-            Every::Day | Every::Week => {
-                let days = if self.repeat.every == Every::Week { steps.checked_mul(7)? } else { steps };
-                start.checked_add(Span::new().try_days(i64::try_from(days).ok()?).ok()?).ok()
-            }
-            Every::Month => {
-                let months = i64::from(start.year()) * 12 + i64::from(start.month()) - 1 + i64::try_from(steps).ok()?;
-                let date = jiff::civil::Date::new(i16::try_from(months / 12).ok()?, (months % 12 + 1) as i8, start.day()).ok()?;
-                Some(date.to_datetime(start.time()))
-            }
-            Every::Year => {
-                let year = i16::try_from(i64::from(start.year()) + i64::try_from(steps).ok()?).ok()?;
-                Some(jiff::civil::Date::new(year, start.month(), start.day()).ok()?.to_datetime(start.time()))
-            }
-        }
-    }
-
-    /// The time that's on now or next, from the first at `start` lasting
-    /// `length_ms`; the last once they're over.
-    fn next(&self, start: &jiff::ZonedDateTime, length_ms: u64, now_ms: u64) -> jiff::ZonedDateTime {
-        let tz = start.time_zone().clone();
-        let civil = start.datetime();
-        let start_ms = start.timestamp().as_millisecond().max(0) as u64;
-        // Counting from near now, but from the first when only so many come.
-        let mut n = match self.count {
-            Some(_) => 0,
-            None => {
-                let period = self.repeat.every.shortest_ms() * u64::from(self.repeat.interval);
-                (now_ms.saturating_sub(start_ms + length_ms) / period).saturating_sub(1)
-            }
-        };
-        let mut last = start.clone();
-        let mut seen = 0u32;
-        for _ in 0..5000 {
-            let Some(at) = self.nth(civil, n) else {
-                n += 1;
-                continue;
-            };
-            n += 1;
-            if self.until.is_some_and(|until| at > until) || self.count.is_some_and(|c| seen >= c) {
-                break;
-            }
-            seen += 1;
-            let Ok(zoned) = at.to_zoned_datetime(tz.clone()) else { continue };
-            let ends = zoned.timestamp().as_millisecond().max(0) as u64 + length_ms;
-            last = zoned;
-            if ends > now_ms {
-                break;
-            }
-        }
-        last
-    }
-}
+pub use crate::recurrence::{Every, NthDay, Repeat};
 
 /// One of a server's events.
 #[derive(Debug, Clone, PartialEq)]
@@ -203,6 +74,8 @@ pub struct ServerEvent {
     /// How often it comes round; its start and end are then the next
     /// time's (or the one on now).
     pub repeat: Option<Repeat>,
+    /// When it first was, for a repeating one (its `start_ms` otherwise).
+    pub first_start_ms: u64,
 }
 
 /// An event as it's being made or changed.
@@ -295,12 +168,12 @@ pub fn content(draft: &EventDraft, sequence: u64, zone: &(TimeZone, String), ann
     if let Some(description) = draft.description.as_deref().map(str::trim).filter(|d| !d.is_empty()) {
         obj.insert("description".into(), description.into());
     }
-    if let Some(repeat) = draft.repeat {
-        let mut rule = json!({ "@type": "RecurrenceRule", "frequency": repeat.every.frequency() });
-        if repeat.interval > 1 {
-            rule["interval"] = repeat.interval.into();
-        }
+    if let Some(repeat) = &draft.repeat {
+        let (rule, skipped) = repeat.to_jscalendar(&zone.0);
         obj.insert("recurrenceRules".into(), json!([rule]));
+        if let Some(skipped) = skipped {
+            obj.insert("recurrenceOverrides".into(), skipped);
+        }
     }
     let mut miscord = Map::new();
     match &draft.place {
@@ -345,17 +218,17 @@ pub fn parse(server_id: &str, id: &str, content: &Value, creator: &str, event_id
     let tz_name = content["timeZone"].as_str();
     // Without a zone, JSCalendar's time is floating: wherever you are.
     let tz = tz_name.and_then(|n| TimeZone::get(n).ok()).unwrap_or_else(TimeZone::system);
-    let first = DateTime::from_str(content["start"].as_str()?).ok()?.to_zoned_datetime(tz).ok()?;
+    let first = DateTime::from_str(content["start"].as_str()?).ok()?.to_zoned_datetime(tz.clone()).ok()?;
     let span = content["duration"].as_str().and_then(|d| Span::from_str(d).ok());
     let end_of = |start: &jiff::ZonedDateTime| span.and_then(|span| start.checked_add(span).ok()).filter(|end| end > start);
-    let rule = Rule::of(content);
+    let rule = Repeat::of(content, &tz);
     let start = match &rule {
         Some(rule) => {
             // An hour, for picking which is on, when it doesn't say.
             let length = end_of(&first).map_or(3_600_000, |end| end.duration_since(&first).as_millis().max(0) as u64);
             rule.next(&first, length, now_ms)
         }
-        None => first,
+        None => first.clone(),
     };
     let end = end_of(&start);
     let miscord = &content[MISCORD];
@@ -388,7 +261,8 @@ pub fn parse(server_id: &str, id: &str, content: &Value, creator: &str, event_id
         event_id: event_id.to_owned(),
         sequence: content["sequence"].as_u64().unwrap_or(0),
         announcement,
-        repeat: rule.map(|r| r.repeat),
+        first_start_ms: first.timestamp().as_millisecond().max(0) as u64,
+        repeat: rule,
     })
 }
 
@@ -467,22 +341,8 @@ fn announcement_text(draft: &EventDraft, zone: &(TimeZone, String), channel_name
     }
     .unwrap_or_default();
     let mut text = format!("📅 {}\n{when}{place}", draft.title.trim());
-    if let Some(r) = draft.repeat {
-        let day = start.strftime("%A");
-        let every = match (r.every, r.interval) {
-            (Every::Day, 1) => "Every day".to_owned(),
-            (Every::Week, 1) => format!("Every {day}"),
-            (Every::Week, 2) => format!("Every other {day}"),
-            (Every::Month, 1) => format!("Monthly on the {}", start.strftime("%-d")),
-            (Every::Year, 1) => "Every year".to_owned(),
-            (every, n) => format!("Every {n} {}", match every {
-                Every::Day => "days",
-                Every::Week => "weeks",
-                Every::Month => "months",
-                Every::Year => "years",
-            }),
-        };
-        text.push_str(&format!("\n🔁 {every}"));
+    if let Some(r) = &draft.repeat {
+        text.push_str(&format!("\n🔁 {}", r.describe(&start)));
     }
     if let Some(d) = draft.description.as_deref().map(str::trim).filter(|d| !d.is_empty()) {
         text.push_str(&format!("\n\n{d}"));
@@ -551,6 +411,46 @@ async fn open_rsvps(server: &Room) {
 
 /// Cancels an event: it stays, marked cancelled, for whoever had it.
 pub async fn cancel(server: &Room, id: &str) -> Result<()> {
+    let mut content = stored(server, id).await?;
+    content.as_object_mut().ok_or_else(gone)?.insert("status".into(), "cancelled".into());
+    resend(server, id, content).await
+}
+
+/// Leaves out the time a repeating event starts at `start_ms`, as an
+/// override of the stored event's, in its own time zone.
+pub async fn skip(server: &Room, id: &str, start_ms: u64) -> Result<()> {
+    let mut content = stored(server, id).await?;
+    if content["recurrenceRules"].as_array().is_none_or(Vec::is_empty) {
+        return Err(Error::Invalid("that event doesn't repeat".into()));
+    }
+    let tz = content["timeZone"].as_str().and_then(|n| TimeZone::get(n).ok()).unwrap_or_else(TimeZone::system);
+    let at = timestamp(start_ms)?.to_zoned_datetime(tz).datetime().strftime("%Y-%m-%dT%H:%M:%S").to_string();
+    let obj = content.as_object_mut().ok_or_else(gone)?;
+    let overrides = obj.entry("recurrenceOverrides").or_insert_with(|| json!({}));
+    if !overrides.is_object() {
+        *overrides = json!({});
+    }
+    overrides[at] = json!({ "excluded": true });
+    resend(server, id, content).await
+}
+
+/// When `event` starts from `from_ms` until before `until_ms`: its one
+/// time, or its repeats'.
+pub fn starts(event: &ServerEvent, from_ms: u64, until_ms: u64) -> Vec<u64> {
+    let Some(repeat) = &event.repeat else {
+        return if (from_ms..until_ms).contains(&event.start_ms) { vec![event.start_ms] } else { Vec::new() };
+    };
+    let tz = event.time_zone.as_deref().and_then(|n| TimeZone::get(n).ok()).unwrap_or_else(TimeZone::system);
+    let Ok(first) = timestamp(event.first_start_ms).map(|t| t.to_zoned_datetime(tz)) else { return Vec::new() };
+    repeat.starts(&first, from_ms, until_ms)
+}
+
+fn gone() -> Error {
+    Error::Invalid("that event is gone".into())
+}
+
+/// An event's content as stored, with whatever other apps put in it.
+async fn stored(server: &Room, id: &str) -> Result<Value> {
     use matrix_sdk::ruma::api::client::state::get_state_event_for_key;
     let request = get_state_event_for_key::v3::Request::new(server.room_id().to_owned(), SERVER_EVENT_TYPE.into(), id.to_owned());
     let response = server.client().send(request).await?;
@@ -558,8 +458,12 @@ pub async fn cancel(server: &Room, id: &str) -> Result<()> {
     if content.get("content").is_some() {
         content = content["content"].take();
     }
-    let obj = content.as_object_mut().ok_or_else(|| Error::Invalid("that event is gone".into()))?;
-    obj.insert("status".into(), "cancelled".into());
+    Ok(content)
+}
+
+/// Sends a changed event back, as the next version of it.
+async fn resend(server: &Room, id: &str, mut content: Value) -> Result<()> {
+    let obj = content.as_object_mut().ok_or_else(gone)?;
     let sequence = obj.get("sequence").and_then(Value::as_u64).unwrap_or(0) + 1;
     obj.insert("sequence".into(), sequence.into());
     obj.insert("updated".into(), Timestamp::now().strftime("%Y-%m-%dT%H:%M:%SZ").to_string().into());
@@ -712,7 +616,7 @@ mod tests {
         let draft = EventDraft {
             title: "Game night".into(),
             start_ms: start,
-            repeat: Some(Repeat { every: Every::Week, interval: 2 }),
+            repeat: Some(Repeat::new(Every::Week, 2)),
             ..Default::default()
         };
         let content = content(&draft, 0, &zone(), None).unwrap();
@@ -761,10 +665,33 @@ mod tests {
     }
 
     #[test]
-    fn a_rule_picking_other_days_isnt_followed() {
-        let tuesdays = repeating("2026-12-12T20:00:00", json!({ "frequency": "weekly", "byDay": [{ "day": "tu" }] }));
-        let e = parse("!s", "x", &tuesdays, "@a:x", "$e", denver("2027-01-10T12:00")).unwrap();
+    fn a_rule_picking_days_is_followed_and_one_beyond_isnt() {
+        let third_saturdays =
+            repeating("2026-12-19T20:00:00", json!({ "frequency": "monthly", "byDay": [{ "day": "sa", "nthOfPeriod": 3 }] }));
+        let e = parse("!s", "x", &third_saturdays, "@a:x", "$e", denver("2027-01-10T12:00")).unwrap();
+        assert_eq!(e.start_ms, denver("2027-01-16T20:00"));
+        assert_eq!(e.first_start_ms, denver("2026-12-19T20:00"));
+        assert_eq!(starts(&e, denver("2027-01-01T00:00"), denver("2027-04-01T00:00")), [
+            denver("2027-01-16T20:00"),
+            denver("2027-02-20T20:00"),
+            denver("2027-03-20T20:00"),
+        ]);
+        let by_position =
+            repeating("2026-12-12T20:00:00", json!({ "frequency": "monthly", "bySetPosition": [-1], "byDay": [{ "day": "mo" }] }));
+        let e = parse("!s", "x", &by_position, "@a:x", "$e", denver("2027-01-10T12:00")).unwrap();
         assert_eq!((e.repeat, e.start_ms), (None, denver("2026-12-12T20:00")));
+    }
+
+    #[test]
+    fn a_skipped_time_is_passed_over() {
+        let mut weekly = repeating("2026-12-12T20:00:00", json!({ "frequency": "weekly" }));
+        weekly["recurrenceOverrides"] = json!({ "2026-12-19T20:00:00": { "excluded": true } });
+        let e = parse("!s", "x", &weekly, "@a:x", "$e", denver("2026-12-14T12:00")).unwrap();
+        assert_eq!(e.start_ms, denver("2026-12-26T20:00"));
+        // And it goes out again with the event.
+        let draft = EventDraft { title: "Game night".into(), start_ms: e.first_start_ms, repeat: e.repeat.clone(), ..Default::default() };
+        let back = content(&draft, 1, &zone(), None).unwrap();
+        assert_eq!(back["recurrenceOverrides"], weekly["recurrenceOverrides"]);
     }
 
     #[test]

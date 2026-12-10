@@ -1,5 +1,6 @@
 //! A server's scheduled events; see [`miscord_core::server_events`].
 
+use flutter_rust_bridge::frb;
 use miscord_core::server_events as core;
 
 use super::client::{MiscordClient, on_runtime};
@@ -55,6 +56,8 @@ pub struct ServerEvent {
     /// How often it comes round; its start and end are then the next
     /// time's, or the one on now.
     pub repeat: Option<EventRepeat>,
+    /// When it first was, for a repeating one (its `start_ms` otherwise).
+    pub first_start_ms: u64,
 }
 
 /// What an event's repeats are counted in.
@@ -66,11 +69,31 @@ pub enum RepeatEvery {
     Year,
 }
 
-/// Every `interval` days, weeks, months or years.
+/// A weekday an event repeats on: 1 for Monday to 7 for Sunday. With
+/// `nth`, only that one of its month: 3 for the third, -1 for the last;
+/// 0 for every one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RepeatDay {
+    pub weekday: u8,
+    pub nth: i8,
+}
+
+/// How often an event comes round: every `interval` days, weeks, months
+/// or years, on the weekdays or days of the month picked (none: the
+/// first's), until a time or for so many times, some times skipped.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EventRepeat {
     pub every: RepeatEvery,
     pub interval: u32,
+    pub days: Vec<RepeatDay>,
+    /// 1 to 31, or -1 for the last day.
+    pub month_days: Vec<i8>,
+    /// For a yearly one, the months (1 to 12).
+    pub months: Vec<u8>,
+    pub until_ms: Option<u64>,
+    pub count: Option<u32>,
+    /// The times (their starts) it's not on.
+    pub skipped: Vec<u64>,
 }
 
 impl From<core::Repeat> for EventRepeat {
@@ -81,7 +104,16 @@ impl From<core::Repeat> for EventRepeat {
             core::Every::Month => RepeatEvery::Month,
             core::Every::Year => RepeatEvery::Year,
         };
-        Self { every, interval: r.interval }
+        Self {
+            every,
+            interval: r.interval,
+            days: r.days.into_iter().map(|d| RepeatDay { weekday: d.weekday, nth: d.nth }).collect(),
+            month_days: r.month_days,
+            months: r.months,
+            until_ms: r.until_ms,
+            count: r.count,
+            skipped: r.skipped,
+        }
     }
 }
 
@@ -93,7 +125,15 @@ impl From<EventRepeat> for core::Repeat {
             RepeatEvery::Month => core::Every::Month,
             RepeatEvery::Year => core::Every::Year,
         };
-        Self { every, interval: r.interval.max(1) }
+        Self {
+            days: r.days.into_iter().map(|d| core::NthDay { weekday: d.weekday, nth: d.nth }).collect(),
+            month_days: r.month_days,
+            months: r.months,
+            until_ms: r.until_ms,
+            count: r.count,
+            skipped: r.skipped,
+            ..core::Repeat::new(every, r.interval)
+        }
     }
 }
 
@@ -113,8 +153,33 @@ impl From<core::ServerEvent> for ServerEvent {
             cancelled: e.cancelled,
             creator: e.creator,
             repeat: e.repeat.map(Into::into),
+            first_start_ms: e.first_start_ms,
             announcement_room,
             announcement_event,
+        }
+    }
+}
+
+impl From<ServerEvent> for core::ServerEvent {
+    fn from(e: ServerEvent) -> Self {
+        let announcement = e.announcement_room.zip(e.announcement_event);
+        Self {
+            id: e.id,
+            server_id: e.server_id,
+            title: e.title,
+            description: e.description,
+            start_ms: e.start_ms,
+            end_ms: e.end_ms,
+            time_zone: e.time_zone,
+            place: e.place.map(Into::into),
+            cover: e.cover,
+            cancelled: e.cancelled,
+            creator: e.creator,
+            event_id: String::new(),
+            sequence: 0,
+            announcement,
+            repeat: e.repeat.map(Into::into),
+            first_start_ms: e.first_start_ms,
         }
     }
 }
@@ -208,6 +273,20 @@ impl MiscordClient {
             session.save_server_event(&server_id, id.as_deref(), &draft, announce_in.as_deref()).await
         })
         .await?)
+    }
+
+    /// Leaves out one time of a repeating event, the one starting at
+    /// `start_ms`.
+    pub async fn skip_server_event_time(&self, server_id: String, id: String, start_ms: u64) -> anyhow::Result<()> {
+        let session = self.session();
+        Ok(on_runtime(async move { session.skip_server_event_time(&server_id, &id, start_ms).await }).await?)
+    }
+
+    /// When `event` starts from `from_ms` until before `until_ms`: its one
+    /// time, or its repeats'.
+    #[frb(sync)]
+    pub fn server_event_starts(&self, event: ServerEvent, from_ms: u64, until_ms: u64) -> Vec<u64> {
+        core::starts(&event.into(), from_ms, until_ms)
     }
 
     pub async fn cancel_server_event(&self, server_id: String, id: String) -> anyhow::Result<()> {

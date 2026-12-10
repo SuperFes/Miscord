@@ -813,6 +813,14 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required String id,
   });
 
+  /// When `event` starts from `from_ms` until before `until_ms`: its one
+  /// time, or its repeats'.
+  Uint64List serverEventStarts({
+    required ServerEvent event,
+    required BigInt fromMs,
+    required BigInt untilMs,
+  });
+
   /// A server's events, soonest first; with `all`, past and cancelled
   /// ones too.
   Future<ServerEvents> serverEvents({
@@ -1143,6 +1151,14 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Whether a soft logout can be answered with a password, rather than
   /// signing in through the browser again.
   bool signedInWithPassword();
+
+  /// Leaves out one time of a repeating event, the one starting at
+  /// `start_ms`.
+  Future<void> skipServerEventTime({
+    required String serverId,
+    required String id,
+    required BigInt startMs,
+  });
 
   /// The DM with these people, created if needed (a group DM for several).
   /// Returns its room ID.

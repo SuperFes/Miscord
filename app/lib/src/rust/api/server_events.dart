@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'server_events.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 /// An event as it's being made or changed.
 class EventDraft {
@@ -69,15 +69,46 @@ sealed class EventPlace with _$EventPlace {
   const factory EventPlace.link(String field0) = EventPlace_Link;
 }
 
-/// Every `interval` days, weeks, months or years.
+/// How often an event comes round: every `interval` days, weeks, months
+/// or years, on the weekdays or days of the month picked (none: the
+/// first's), until a time or for so many times, some times skipped.
 class EventRepeat {
   final RepeatEvery every;
   final int interval;
+  final List<RepeatDay> days;
 
-  const EventRepeat({required this.every, required this.interval});
+  /// 1 to 31, or -1 for the last day.
+  final Int8List monthDays;
+
+  /// For a yearly one, the months (1 to 12).
+  final Uint8List months;
+  final BigInt? untilMs;
+  final int? count;
+
+  /// The times (their starts) it's not on.
+  final Uint64List skipped;
+
+  const EventRepeat({
+    required this.every,
+    required this.interval,
+    required this.days,
+    required this.monthDays,
+    required this.months,
+    this.untilMs,
+    this.count,
+    required this.skipped,
+  });
 
   @override
-  int get hashCode => every.hashCode ^ interval.hashCode;
+  int get hashCode =>
+      every.hashCode ^
+      interval.hashCode ^
+      days.hashCode ^
+      monthDays.hashCode ^
+      months.hashCode ^
+      untilMs.hashCode ^
+      count.hashCode ^
+      skipped.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -85,7 +116,13 @@ class EventRepeat {
       other is EventRepeat &&
           runtimeType == other.runtimeType &&
           every == other.every &&
-          interval == other.interval;
+          interval == other.interval &&
+          days == other.days &&
+          monthDays == other.monthDays &&
+          months == other.months &&
+          untilMs == other.untilMs &&
+          count == other.count &&
+          skipped == other.skipped;
 }
 
 /// Someone's answer to an event.
@@ -109,6 +146,27 @@ class EventRsvp {
 
 /// Going, or interested.
 enum Going { going, interested }
+
+/// A weekday an event repeats on: 1 for Monday to 7 for Sunday. With
+/// `nth`, only that one of its month: 3 for the third, -1 for the last;
+/// 0 for every one.
+class RepeatDay {
+  final int weekday;
+  final int nth;
+
+  const RepeatDay({required this.weekday, required this.nth});
+
+  @override
+  int get hashCode => weekday.hashCode ^ nth.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RepeatDay &&
+          runtimeType == other.runtimeType &&
+          weekday == other.weekday &&
+          nth == other.nth;
+}
 
 /// What an event's repeats are counted in.
 enum RepeatEvery { day, week, month, year }
@@ -135,6 +193,9 @@ class ServerEvent {
   /// time's, or the one on now.
   final EventRepeat? repeat;
 
+  /// When it first was, for a repeating one (its `start_ms` otherwise).
+  final BigInt firstStartMs;
+
   const ServerEvent({
     required this.id,
     required this.serverId,
@@ -150,6 +211,7 @@ class ServerEvent {
     this.announcementRoom,
     this.announcementEvent,
     this.repeat,
+    required this.firstStartMs,
   });
 
   @override
@@ -167,7 +229,8 @@ class ServerEvent {
       creator.hashCode ^
       announcementRoom.hashCode ^
       announcementEvent.hashCode ^
-      repeat.hashCode;
+      repeat.hashCode ^
+      firstStartMs.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -187,7 +250,8 @@ class ServerEvent {
           creator == other.creator &&
           announcementRoom == other.announcementRoom &&
           announcementEvent == other.announcementEvent &&
-          repeat == other.repeat;
+          repeat == other.repeat &&
+          firstStartMs == other.firstStartMs;
 }
 
 /// A server's events, and whether we may make and change them.

@@ -3,8 +3,9 @@
 
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
+import 'dart:typed_data' hide Uint64List;
 
+import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart' show Uint64List;
 import 'package:miscord/src/media.dart';
 import 'package:miscord/src/clock.dart';
 import 'package:miscord/src/rust/api/calls.dart';
@@ -394,6 +395,7 @@ List<ServerEvent> sampleEvents([DateTime? on]) {
       title: 'Game night: co-op chaos',
       description: 'Bring a headset. We\'ll start with Deep Rock and see where the night goes.',
       startMs: BigInt.from(at(1, 20)),
+      firstStartMs: BigInt.from(at(1, 20)),
       endMs: BigInt.from(at(1, 23)),
       timeZone: 'Europe/London',
       place: const EventPlace.channel('!hangout'),
@@ -405,6 +407,7 @@ List<ServerEvent> sampleEvents([DateTime? on]) {
       serverId: '!haven',
       title: 'Rust reading group, chapter 9',
       startMs: BigInt.from(at(5, 18)),
+      firstStartMs: BigInt.from(at(5, 18)),
       timeZone: 'Europe/London',
       place: const EventPlace.somewhere('The Lamb, upstairs'),
       cancelled: false,
@@ -2070,6 +2073,53 @@ class FakeClient implements MiscordClient {
 
   @override
   Future<void> cancelServerEvent({required String serverId, required String id}) async => cancelledEvents.add(id);
+
+  /// Times left out of repeating events: event and start.
+  final skippedEventTimes = <(String, BigInt)>[];
+
+  @override
+  Future<void> skipServerEventTime({required String serverId, required String id, required BigInt startMs}) async =>
+      skippedEventTimes.add((id, startMs));
+
+  /// When an event starts, as far as the fixtures go: every so many days,
+  /// weeks (on its weekdays), months (on its day) or years. The real
+  /// reckoning is the core's, tested there.
+  @override
+  Uint64List serverEventStarts({required ServerEvent event, required BigInt fromMs, required BigInt untilMs}) {
+    final from = fromMs.toInt(), until = untilMs.toInt();
+    final first = DateTime.fromMillisecondsSinceEpoch(event.firstStartMs.toInt());
+    final r = event.repeat;
+    final out = <BigInt>[];
+    void add(DateTime at) {
+      final ms = at.millisecondsSinceEpoch;
+      if (ms >= from && ms < until && !r!.skipped.contains(BigInt.from(ms))) out.add(BigInt.from(ms));
+    }
+
+    if (r == null) {
+      final ms = event.startMs.toInt();
+      return Uint64List.fromList([if (ms >= from && ms < until) BigInt.from(ms)]);
+    }
+    for (var k = 0; k < 2000 && out.length < 1000; k++) {
+      final n = k * r.interval;
+      final DateTime at = switch (r.every) {
+        RepeatEvery.day => DateTime(first.year, first.month, first.day + n, first.hour, first.minute),
+        RepeatEvery.week => DateTime(first.year, first.month, first.day + 7 * n, first.hour, first.minute),
+        RepeatEvery.month => DateTime(first.year, first.month + n, first.day, first.hour, first.minute),
+        RepeatEvery.year => DateTime(first.year + n, first.month, first.day, first.hour, first.minute),
+      };
+      if (at.millisecondsSinceEpoch >= until) break;
+      if (r.every == RepeatEvery.week && r.days.isNotEmpty) {
+        final monday = DateTime(at.year, at.month, at.day - (first.weekday - 1), first.hour, first.minute);
+        for (final d in r.days) {
+          final day = DateTime(monday.year, monday.month, monday.day + d.weekday - 1, first.hour, first.minute);
+          if (!day.isBefore(first)) add(day);
+        }
+      } else if (at.day == first.day || r.every == RepeatEvery.day || r.every == RepeatEvery.week) {
+        add(at);
+      }
+    }
+    return Uint64List.fromList(out);
+  }
 
   /// When everyone joined a server: 3 March 2025, midday UTC.
   BigInt? memberSinceValue = BigInt.from(DateTime.utc(2025, 3, 3, 12).millisecondsSinceEpoch);

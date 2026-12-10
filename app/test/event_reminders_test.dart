@@ -9,6 +9,7 @@ ServerEvent _event(String id, DateTime start, {bool cancelled = false}) => Serve
   serverId: '!s',
   title: id,
   startMs: BigInt.from(start.millisecondsSinceEpoch),
+  firstStartMs: BigInt.from(start.millisecondsSinceEpoch),
   cancelled: cancelled,
   creator: '@a:x',
 );

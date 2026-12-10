@@ -505,10 +505,22 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
           JSCalendar recurrence rule, each shown at its next time (or the
           one on now) in its own time zone, through clock changes, a
           month without its day skipped; other apps' daily, yearly and
-          every-so-many rules read too, and rules picking other days left
-          alone. Going or interested holds for all of them
-    - [ ] Skipping or moving one time of a repeating event
-          (`recurrenceOverrides`), and answering for one time only
+          every-so-many rules read too. Going or interested holds for all
+          of them
+    - [x] Repeats of any shape (`miscord_core::recurrence`): picked
+          weekdays (Tuesdays and Thursdays), the nth or last weekday of
+          the month (the 3rd Saturday, the 1st and 3rd Monday, the last
+          Friday), days of the month (the last day), yearly ones in a
+          month, every so many of any, ending on a date or after so many
+          times. The editor offers the usual ones for the start and a
+          Custom sheet showing the next dates; the core works out every
+          time, for the calendar too, and `.ics` files carry the rule
+    - [x] Skipping one time of a repeating event (`recurrenceOverrides`,
+          `excluded`)
+    - [ ] Moving one time of a repeating event, and answering for one
+          time only
+    - [ ] A calendar feed to subscribe to (webcal) from the box, for
+          Google Calendar and the rest
     - [x] Adding an event to the device's calendar (an `.ics` file its
           calendar app opens)
     - [ ] A cover image

@@ -514,6 +514,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SearchFilters dco_decode_box_autoadd_search_filters(dynamic raw);
 
   @protected
+  ServerEvent dco_decode_box_autoadd_server_event(dynamic raw);
+
+  @protected
   ServerGuide dco_decode_box_autoadd_server_guide(dynamic raw);
 
   @protected
@@ -694,6 +697,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlatformInt64 dco_decode_i_64(dynamic raw);
 
   @protected
+  int dco_decode_i_8(dynamic raw);
+
+  @protected
   IdentityResetAuth dco_decode_identity_reset_auth(dynamic raw);
 
   @protected
@@ -860,7 +866,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Int16List dco_decode_list_prim_i_16_strict(dynamic raw);
 
   @protected
+  Int8List dco_decode_list_prim_i_8_strict(dynamic raw);
+
+  @protected
   Uint16List dco_decode_list_prim_u_16_strict(dynamic raw);
+
+  @protected
+  Uint64List dco_decode_list_prim_u_64_strict(dynamic raw);
 
   @protected
   List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
@@ -890,6 +902,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<(String, int)> dco_decode_list_record_string_u_32(dynamic raw);
+
+  @protected
+  List<RepeatDay> dco_decode_list_repeat_day(dynamic raw);
 
   @protected
   List<RoomCall> dco_decode_list_room_call(dynamic raw);
@@ -1213,6 +1228,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Registration dco_decode_registration(dynamic raw);
+
+  @protected
+  RepeatDay dco_decode_repeat_day(dynamic raw);
 
   @protected
   RepeatEvery dco_decode_repeat_every(dynamic raw);
@@ -1901,6 +1919,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  ServerEvent sse_decode_box_autoadd_server_event(SseDeserializer deserializer);
+
+  @protected
   ServerGuide sse_decode_box_autoadd_server_guide(SseDeserializer deserializer);
 
   @protected
@@ -2099,6 +2120,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
 
   @protected
+  int sse_decode_i_8(SseDeserializer deserializer);
+
+  @protected
   IdentityResetAuth sse_decode_identity_reset_auth(
     SseDeserializer deserializer,
   );
@@ -2295,7 +2319,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Int16List sse_decode_list_prim_i_16_strict(SseDeserializer deserializer);
 
   @protected
+  Int8List sse_decode_list_prim_i_8_strict(SseDeserializer deserializer);
+
+  @protected
   Uint16List sse_decode_list_prim_u_16_strict(SseDeserializer deserializer);
+
+  @protected
+  Uint64List sse_decode_list_prim_u_64_strict(SseDeserializer deserializer);
 
   @protected
   List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
@@ -2331,6 +2361,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<(String, int)> sse_decode_list_record_string_u_32(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<RepeatDay> sse_decode_list_repeat_day(SseDeserializer deserializer);
 
   @protected
   List<RoomCall> sse_decode_list_room_call(SseDeserializer deserializer);
@@ -2718,6 +2751,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Registration sse_decode_registration(SseDeserializer deserializer);
+
+  @protected
+  RepeatDay sse_decode_repeat_day(SseDeserializer deserializer);
 
   @protected
   RepeatEvery sse_decode_repeat_every(SseDeserializer deserializer);
@@ -3542,6 +3578,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_server_event(
+    ServerEvent self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_server_guide(
     ServerGuide self,
     SseSerializer serializer,
@@ -3783,6 +3825,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_i_8(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_identity_reset_auth(
@@ -4061,8 +4106,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_prim_i_8_strict(Int8List self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_prim_u_16_strict(
     Uint16List self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_prim_u_64_strict(
+    Uint64List self,
     SseSerializer serializer,
   );
 
@@ -4108,6 +4162,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_record_string_u_32(
     List<(String, int)> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_repeat_day(
+    List<RepeatDay> self,
     SseSerializer serializer,
   );
 
@@ -4601,6 +4661,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_registration(Registration self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_repeat_day(RepeatDay self, SseSerializer serializer);
 
   @protected
   void sse_encode_repeat_every(RepeatEvery self, SseSerializer serializer);

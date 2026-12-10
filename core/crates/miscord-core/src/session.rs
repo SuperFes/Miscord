@@ -2395,6 +2395,12 @@ impl Session {
         crate::server_events::cancel(&self.joined_room(server_id)?, id).await
     }
 
+    /// Leaves out one time of a repeating event: the one starting at
+    /// `start_ms`.
+    pub async fn skip_server_event_time(&self, server_id: &str, id: &str, start_ms: u64) -> Result<()> {
+        crate::server_events::skip(&self.joined_room(server_id)?, id, start_ms).await
+    }
+
     /// Who's going to one of a server's events, and who's interested.
     pub async fn server_event_rsvps(
         &self,
