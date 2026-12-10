@@ -63,6 +63,7 @@ import '../errors.dart';
 import 'account_data.dart';
 import 'handover.dart';
 import 'linked_accounts.dart';
+import '../merged_dms.dart';
 import '../share_origin.dart';
 
 /// User settings: profile, emoji, sessions, notifications and privacy.
@@ -115,6 +116,20 @@ class SettingsScreen extends StatelessWidget {
           _sectionHeading(context, 'Accounts', small: true),
           AccountList(choices: accounts),
           if (Platform.isAndroid && accounts.accounts.length > 1) ShareAccountsList(choices: accounts),
+          if (accounts.accounts.length > 1 && accounts.onOpenRoom != null)
+            ValueListenableBuilder<bool>(
+              valueListenable: mergedDms,
+              builder: (context, merged, _) => SwitchListTile(
+                key: const ValueKey('merged-dms'),
+                title: const Text('All accounts\' direct messages together'),
+                subtitle: const Text(
+                  'Each account\'s conversations in one list, marked with whose they are. Opening one switches '
+                  'to its account.',
+                ),
+                value: merged,
+                onChanged: setMergedDms,
+              ),
+            ),
         ],
         _sectionHeading(context, 'User settings', small: true),
         if (onEditProfile case final onEdit?)

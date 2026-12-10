@@ -11,6 +11,8 @@ import 'channel_list.dart';
 import 'dm_actions.dart';
 import 'notify_menu.dart';
 import 'server_rail.dart' show MentionBadge, initials;
+import '../session_store.dart' show AccountInfo;
+import 'package:flutter/foundation.dart' show mergeSort;
 
 /// Home: invites, direct messages, and rooms that aren't in any server.
 class HomeList extends StatelessWidget {
@@ -40,9 +42,18 @@ class HomeList extends StatelessWidget {
     this.dmActions,
     this.onAddPeople,
     this.onLeaveRoom,
+    this.otherDms = const [],
+    this.onOpenOther,
   });
 
   final ServerList list;
+
+  /// Other accounts' direct messages, shown among ours when the merged
+  /// view is on, each marked with its account.
+  final List<OtherDm> otherDms;
+
+  /// Opens one of [otherDms]: its account, then the conversation.
+  final void Function(OtherDm dm)? onOpenOther;
 
   /// Our user ID, to tell the note to self.
   final String? me;
@@ -170,15 +181,25 @@ class HomeList extends StatelessWidget {
                   icon: Icon(Icons.add_rounded, color: c.textMuted),
                 ),
               ),
-              for (final dm in list.directMessages)
-                DirectMessageRow(
-                  room: dm,
-                  me: me,
-                  selected: dm.roomId == selected,
-                  onTap: () => onOpen(dm),
-                  onMenu: (position) => _menu(context, position, dm, 'conversation'),
-                ),
-              if (list.directMessages.isEmpty)
+              for (final entry in mergeDms(list.directMessages, otherDms))
+                if (entry case (:AccountInfo account, :RoomSummary room))
+                  DirectMessageRow(
+                    key: ValueKey('other-dm-${account.id}-${room.roomId}'),
+                    room: room,
+                    me: account.userId,
+                    account: account,
+                    selected: false,
+                    onTap: () => onOpenOther?.call((account: account, room: room)),
+                  )
+                else if (entry case final RoomSummary dm)
+                  DirectMessageRow(
+                    room: dm,
+                    me: me,
+                    selected: dm.roomId == selected,
+                    onTap: () => onOpen(dm),
+                    onMenu: (position) => _menu(context, position, dm, 'conversation'),
+                  ),
+              if (list.directMessages.isEmpty && otherDms.isEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
                   child: Text(
@@ -401,6 +422,24 @@ String dmTime(BuildContext context, DateTime time, {DateTime? now}) {
 }
 
 /// A conversation in the DM list: avatar, name, newest message and when.
+/// A direct message of another account on this device.
+typedef OtherDm = ({AccountInfo account, RoomSummary room});
+
+/// Ours (pinned first, as they come) with [others] put in by when their
+/// last message was: one list, newest first below the pinned.
+List<Object> mergeDms(List<RoomSummary> ours, List<OtherDm> others) {
+  if (others.isEmpty) return ours;
+  int when(RoomSummary r) => r.lastMessage?.timestamp.toInt() ?? 0;
+  final pinned = ours.where((r) => r.pinned).toList();
+  final rest = <(int, Object)>[
+    for (final r in ours.where((r) => !r.pinned)) (when(r), r),
+    for (final o in others) (when(o.room), o),
+  ];
+  // Stable, so ours keep their order among themselves.
+  mergeSort(rest, compare: (a, b) => b.$1.compareTo(a.$1));
+  return [...pinned, for (final (_, e) in rest) e];
+}
+
 class DirectMessageRow extends StatelessWidget {
   const DirectMessageRow({
     super.key,
@@ -409,7 +448,11 @@ class DirectMessageRow extends StatelessWidget {
     required this.onTap,
     this.onMenu,
     this.me,
+    this.account,
   });
+
+  /// The account it's in, when it isn't the one open.
+  final AccountInfo? account;
 
   final RoomSummary room;
   final String? me;
@@ -437,7 +480,38 @@ class DirectMessageRow extends StatelessWidget {
           children: [
             Opacity(
               opacity: muted ? 0.5 : 1,
-              child: DmAvatar(room: room, me: me),
+              child: switch (account) {
+                null => DmAvatar(room: room, me: me),
+                final account => Tooltip(
+                  message: 'On ${account.userId}',
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      DmAvatar(room: room, me: me),
+                      // Top left: bottom right is where presence goes.
+                      Positioned(
+                        left: -3,
+                        top: -3,
+                        child: Container(
+                          key: const ValueKey('dm-account-badge'),
+                          width: 16,
+                          height: 16,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: userColor(account.userId),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: c.sidebar, width: 2),
+                          ),
+                          child: Text(
+                            initials(account.name ?? account.userId.substring(1)),
+                            style: const TextStyle(color: Colors.white, fontSize: 6.5, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              },
             ),
             const SizedBox(width: 10),
             Expanded(

@@ -18,6 +18,8 @@ import 'package:flutter/services.dart' show FontLoader, LogicalKeyboardKey;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/widgets/account_switcher.dart';
+import 'package:miscord/src/merged_dms.dart';
 import 'package:miscord/src/app_icon.dart';
 import 'package:miscord/src/about.dart';
 import 'package:miscord/src/appearance.dart';
@@ -67,6 +69,7 @@ import 'package:miscord/src/rust/api/types.dart'
         CodeCardState,
         CodeLabel,
         DeviceInfo,
+        LastMessage,
         PostCard,
         PostMedia,
         PostMediaKind,
@@ -74,8 +77,11 @@ import 'package:miscord/src/rust/api/types.dart'
         NotifyLevel,
         Recovery,
         RoomSettings,
+        RoomSummary,
+        ServerList,
         ServerProfile,
-        SuperReaction;
+        SuperReaction,
+        Unread;
 import 'package:miscord/src/server_folders.dart';
 import 'package:miscord/src/theme.dart';
 import 'package:miscord/src/rust/api/client.dart' show DiscordMoved, DiscordMover;
@@ -178,6 +184,7 @@ Future<void> _render(
   TargetPlatform? platform,
   bool compare = true,
   VerificationDock? dock,
+  AccountChoices? accounts,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -206,6 +213,7 @@ Future<void> _render(
             onLogout: () {},
             initialServer: server,
             initialRoom: room,
+            accounts: accounts,
           ),
         ),
       ),
@@ -1869,6 +1877,60 @@ void main() {
 
   testWidgets('phone: direct messages and invites', (tester) async {
     await _render(tester, const Size(400, 860), 'home_phone_dms.png', server: null, room: null);
+  });
+
+  testWidgets('phone: every account\'s DMs together', (tester) async {
+    mergedDms.value = true;
+    addTearDown(() => mergedDms.value = false);
+    final at = sampleServers.directMessages.first.lastMessage!.timestamp;
+    RoomSummary theirs(String id, String name, String body, int minutesAgo, {int mentions = 0}) => RoomSummary(
+      roomId: id,
+      name: name,
+      unread: Unread(
+        notifications: BigInt.from(mentions),
+        highlights: BigInt.from(mentions),
+        hasUnread: mentions > 0,
+      ),
+      notify: NotifyLevel.all,
+      lastMessage: LastMessage(
+        senderId: '@$name:work.example'.toLowerCase(),
+        senderName: name,
+        body: body,
+        timestamp: at - BigInt.from(minutesAgo * 60000),
+        own: false,
+      ),
+      memberCount: BigInt.two,
+      pinned: false,
+    );
+    final work = ServerList(
+      servers: const [],
+      orphans: const [],
+      directMessages: [
+        theirs('!w1', 'Priya', 'The deploy is green, merging now', -4, mentions: 1),
+        theirs('!w2', 'Dana', 'Standup moved to 10:30', 90),
+      ],
+      closedDirectMessages: const [],
+      pinnedDms: const [],
+      invites: const [],
+    );
+    await _render(
+      tester,
+      const Size(400, 860),
+      'merged_dms_phone.png',
+      server: null,
+      room: null,
+      accounts: AccountChoices(
+        current: '',
+        accounts: const [
+          AccountInfo(id: '', userId: '@sam:example.org', name: 'Sam'),
+          AccountInfo(id: 'w', userId: '@sam:work.example', name: 'Work'),
+        ],
+        onSwitch: (_) {},
+        onAdd: () {},
+        listOf: (id) => id == 'w' ? work : null,
+        onOpenRoom: (_, _) {},
+      ),
+    );
   });
 
   testWidgets('phone: someone calling, over the DMs', (tester) async {

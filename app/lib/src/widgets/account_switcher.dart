@@ -21,6 +21,7 @@ class AccountChoices {
     this.waiting = const {},
     this.listOf,
     this.clientOf,
+    this.onOpenRoom,
     this.onShare,
     this.onReorder,
   });
@@ -28,6 +29,9 @@ class AccountChoices {
   /// Each account's client while it's running, open or in the background:
   /// for linking them.
   final MiscordClient? Function(String account)? clientOf;
+
+  /// Switches to [account] and opens its room [roomId].
+  final void Function(String account, String roomId)? onOpenRoom;
 
   /// Keeps a new order for [accounts], dragged in the switcher; no dragging
   /// without it.

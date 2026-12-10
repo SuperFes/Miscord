@@ -88,6 +88,7 @@ import '../voice.dart';
 import '../widgets/emoji_verification.dart';
 import '../widgets/verify_session.dart';
 import '../widgets/handoff_banner.dart';
+import '../merged_dms.dart';
 import '../rust/api/identity.dart' show Handoff;
 import '../timeline/super_reactions.dart';
 import '../tray.dart';
@@ -408,6 +409,8 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     try {
       _superSub = widget.client.watchSuperReactions().listen(_supers.add);
+      unawaited(loadMergedDms());
+      mergedDms.addListener(_mergedChanged);
       _newSessionsSub = widget.client.watchNewSessions().listen((sessions) {
         if (mounted) setState(() => _newSessions = sessions);
       });
@@ -1267,6 +1270,22 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  void _mergedChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// The other accounts' direct messages, when the merged view is on.
+  List<OtherDm> _otherDms() {
+    final accounts = widget.accounts;
+    if (!mergedDms.value || accounts == null || accounts.onOpenRoom == null) return const [];
+    return [
+      for (final account in accounts.accounts)
+        if (account.id != accounts.current)
+          for (final room in accounts.listOf?.call(account.id)?.directMessages ?? const <RoomSummary>[])
+            (account: account, room: room),
+    ];
+  }
+
   @override
   void dispose() {
     _upcomingTick?.cancel();
@@ -1285,6 +1304,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _verificationSub?.cancel();
     _newSessionsSub?.cancel();
     _handoffSub?.cancel();
+    mergedDms.removeListener(_mergedChanged);
     _updateTimer?.cancel();
     _supers.dispose();
     // Another account's screen, or none: its verifications go with it.
@@ -2870,6 +2890,8 @@ class _HomeScreenState extends State<HomeScreen> {
       notify: _notify,
       dmActions: _dmActions,
       onLeaveRoom: (room) => _leaveRoom(room.roomId, room.name ?? 'this room', listed: false, channel: false),
+      otherDms: _otherDms(),
+      onOpenOther: (dm) => widget.accounts?.onOpenRoom?.call(dm.account.id, dm.room.roomId),
       onAddPeople: (room) =>
           showRoomInviteDialog(context, widget.client, roomId: room.roomId, name: room.name ?? room.roomId),
     );

@@ -1115,7 +1115,7 @@ Element Call's in the same rooms, encryption included.
         routing in the app's tests
 - [x] Settings screen: profile, emoji, sessions, account, notifications and
       privacy
-- [~] Taking your data to another account (Settings → Account & security →
+- [x] Taking your data to another account (Settings → Account & security →
       Your data), on any homeserver; the IDs don't move, the data does
   - [x] Download it: one file locked with a passphrase, with the profile
         (pictures carried whole), every piece of account data (global and per
@@ -1151,7 +1151,9 @@ Element Call's in the same rooms, encryption included.
   - [x] The identity key carried in the export (locked with it), so the
         new account is linked to the old wherever it's brought in, and its
         DMs can be asked back into right away
-  - [ ] A merged view of your own accounts, off by default
+  - [x] A merged view of your own accounts, off by default (Settings →
+        Accounts): every signed-in account's DMs in one list by time, each
+        marked with its account, opening one switches to it
 
 ## 6. Platforms and release
 

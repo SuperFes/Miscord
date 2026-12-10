@@ -90,6 +90,10 @@ class NotificationHub {
   @visibleForTesting
   NotificationTarget? takeWaiting(String account) => _waiting.remove(account);
 
+  /// Opens [target] in [account]: at once if it's on screen, else once
+  /// it's switched to and its home screen is up.
+  void openIn(String account, NotificationTarget target) => answerOpen(target, account);
+
   /// A notification of [account]'s was tapped.
   @visibleForTesting
   void answerOpen(NotificationTarget target, String account) {

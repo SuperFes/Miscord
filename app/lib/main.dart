@@ -583,6 +583,7 @@ class _AuthGateState extends State<AuthGate> {
         waiting: Map.of(_waiting),
         listOf: (id) => _background[id]?.list,
         clientOf: (id) => id == _store.account ? client : _background[id]?.client,
+        onOpenRoom: (id, room) => _hub.openIn(id, (room: room, event: null, thread: null)),
         onShare: _shareTo,
         onReorder: (ids) async {
           await Accounts.reorder(ids);
