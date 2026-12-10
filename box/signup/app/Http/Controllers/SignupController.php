@@ -7,6 +7,7 @@ use AltchaOrg\Altcha\Altcha;
 use AltchaOrg\Altcha\CreateChallengeOptions;
 use AltchaOrg\Altcha\VerifySolutionOptions;
 use App\Mas;
+use App\Releases;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,9 +33,12 @@ class SignupController extends Controller
 
     public function __construct(private Mas $mas) {}
 
-    public function landing(): Response
+    public function landing(Releases $releases): Response
     {
-        return Inertia::render('Landing', $this->site());
+        return Inertia::render('Landing', $this->site() + [
+            'latest' => $releases->latest(),
+            'discord' => config('miscord.discord'),
+        ]);
     }
 
     public function form(Request $request): Response

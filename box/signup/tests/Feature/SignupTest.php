@@ -112,8 +112,23 @@ class SignupTest extends TestCase
 
     public function test_the_front_page_shows(): void
     {
+        Http::fake(['api.github.com/*' => Http::response([
+            'tag_name' => 'v0.22.0',
+            'published_at' => '2026-12-09T22:00:00Z',
+            'html_url' => 'https://github.com/SuperFes/Miscord/releases/tag/v0.22.0',
+            'body' => "Miscord on the **iPhone**, and [Discord](https://x) servers.\n\n### iPhone\n- More",
+        ])]);
         $this->get('/')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('Landing')->where('domain', 'example.org'));
+            ->component('Landing')->where('domain', 'example.org')
+            ->where('latest.version', '0.22.0')
+            ->where('latest.summary', 'Miscord on the iPhone, and Discord servers.'));
+    }
+
+    public function test_the_front_page_shows_without_github(): void
+    {
+        Http::fake(['api.github.com/*' => Http::response(null, 503)]);
+        $this->get('/')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Landing')->where('latest', null));
     }
 
     public function test_the_form_takes_the_code_from_its_link(): void

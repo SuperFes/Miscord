@@ -1,5 +1,17 @@
 <script>
+    import { onMount } from 'svelte';
+
     let { releases } = $props();
+
+    // The one for this device, from what the browser says it is.
+    let yours = $state(null);
+    onMount(() => {
+        const ua = navigator.userAgent;
+        if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) yours = 'iPhone and iPad';
+        else if (/Android/.test(ua)) yours = 'Android';
+        else if (/Windows/.test(ua)) yours = 'Windows';
+        else if (/Linux|X11/.test(ua)) yours = 'Linux';
+    });
 
     const platforms = [
         { name: 'Linux', note: 'AppImage, updates itself', icon: 'M3 4h18v12H3zM8 20h8M12 16v4' },
@@ -11,9 +23,9 @@
 
 <div class="grid">
     {#each platforms as p}
-        <a class="tile cut" href={releases}>
+        <a class="tile cut" class:yours={yours === p.name} href={releases}>
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={p.icon} /></svg>
-            <span><span class="name">{p.name}</span><span class="note">{p.note}</span></span>
+            <span><span class="name">{p.name}{#if yours === p.name}<span class="mine">This device</span>{/if}</span><span class="note">{p.note}</span></span>
         </a>
     {/each}
 </div>
@@ -22,6 +34,8 @@
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
     .tile { text-decoration: none; color: var(--text); background: var(--chat); border: 1px solid var(--border); padding: 16px 18px; min-height: 44px; display: flex; align-items: center; gap: 14px; transition: background-color 120ms ease; }
     .tile:hover { background: var(--panel); color: var(--text); }
-    .name { display: block; font-weight: 600; }
+    .tile.yours { border-color: var(--accent); }
+    .name { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+    .mine { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--on-accent); background: var(--accent); padding: 2px 6px; }
     .note { display: block; color: var(--muted); font-size: 14px; }
 </style>

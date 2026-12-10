@@ -19,8 +19,12 @@ return [
     // Its PBKDF2 rounds per try: about a second's work in a phone's browser.
     'altcha_cost' => (int) env('ALTCHA_COST', 5000),
 
-    // Where the app's downloads are.
+    // Where the app's downloads are, and its latest version from GitHub.
+    'repo' => env('MISCORD_REPO', 'SuperFes/Miscord'),
     'releases' => env('MISCORD_RELEASES', 'https://github.com/SuperFes/Miscord/releases/latest'),
+
+    // Whether this box brings Discord servers over (the FAQ says so).
+    'discord' => (bool) env('MISCORD_DISCORD', false),
 
     // The server's rules, linked from the form when there are some.
     'rules_url' => env('SIGNUP_RULES_URL', ''),
