@@ -42,6 +42,9 @@ pub struct AccountArchive {
     /// export (locked with the same passphrase); none if left out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub room_keys: Option<String>,
+    /// The messages of the conversations picked, to read.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub history: Vec<crate::account_history::ArchivedHistory>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -243,12 +246,15 @@ fn keys_path(data_dir: &Path) -> PathBuf {
 }
 
 /// Everything of the signed-in account worth taking elsewhere; with `keys`,
-/// its message keys locked with `passphrase`.
+/// its message keys locked with `passphrase`; and the messages of the
+/// rooms in `history`.
 pub async fn export(
     client: &Client,
     data_dir: &Path,
     passphrase: &str,
     keys: bool,
+    history: &[String],
+    progress: &crate::account_history::Progress,
 ) -> Result<AccountArchive> {
     let user_id = client.user_id().ok_or(Error::NotLoggedIn)?.to_string();
     let (account_data, mut room_data) = all_account_data(client).await?;
@@ -302,6 +308,18 @@ pub async fn export(
     } else {
         None
     };
+    let picked: Vec<_> = client
+        .joined_rooms()
+        .into_iter()
+        .filter(|r| history.iter().any(|id| id == r.room_id().as_str()))
+        .collect();
+    progress.conversations.store(picked.len() as u32, std::sync::atomic::Ordering::Relaxed);
+    let mut histories = Vec::new();
+    for (i, room) in picked.iter().enumerate() {
+        progress.conversation.store(i as u32 + 1, std::sync::atomic::Ordering::Relaxed);
+        let direct = rooms.iter().any(|r| r.id == room.room_id().as_str() && r.kind == RoomKind::Direct);
+        histories.push(crate::account_history::room_history(room, direct, progress).await);
+    }
     Ok(AccountArchive {
         user_id,
         exported_at_ms: now_ms(),
@@ -309,6 +327,7 @@ pub async fn export(
         account_data,
         rooms,
         room_keys,
+        history: histories,
     })
 }
 
@@ -668,6 +687,7 @@ mod tests {
                 account_data: BTreeMap::new(),
             }],
             room_keys: None,
+            history: Vec::new(),
         }
     }
 

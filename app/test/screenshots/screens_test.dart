@@ -98,6 +98,7 @@ import 'fit_check.dart';
 
 import 'package:miscord/src/rust/api/account_export.dart';
 import 'package:miscord/src/screens/account_data.dart';
+import 'package:miscord/src/screens/archive_reader.dart';
 
 /// Opening at login, in the tray.
 class _LoginEntry extends Autostart {
@@ -1111,6 +1112,22 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('import-start')));
     await tester.pumpAndSettle();
     await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/import_done_phone.png'));
+  });
+
+  testWidgets('phone: a conversation kept in an export', (tester) async {
+    tester.view.physicalSize = const Size(400, 860);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final export = _SampleExport();
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: _theme(),
+        home: ArchiveReader(export: export, history: export.histories.first),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/archive_reader_phone.png'));
   });
 
   testWidgets('login: browser sign-in offered', _renderLogin);
@@ -2258,6 +2275,37 @@ class _SampleExport implements AccountExport {
   int get settings => 14;
   @override
   String get userId => '@sam:old.example';
+  @override
+  List<ExportedHistory> get histories => const [
+    ExportedHistory(roomId: '!dm1', name: 'Mira', direct: true, messages: 2318, complete: true),
+    ExportedHistory(roomId: '!dm2', name: 'Kai', direct: true, messages: 412, complete: true),
+  ];
+
+  @override
+  Future<List<ExportedMessage>> history({required String roomId}) async {
+    var n = 0;
+    ExportedMessage say(String who, DateTime when, String body, {String? note, String? reply, bool edited = false}) =>
+        ExportedMessage(
+          id: 'm${n++}',
+          sender: who == 'Mira' ? '@mira:old.example' : '@sam:old.example',
+          senderName: who,
+          timestampMs: when.millisecondsSinceEpoch,
+          kind: note == null ? ExportedMessageKind.text : ExportedMessageKind.image,
+          body: body,
+          note: note,
+          replyTo: reply,
+          edited: edited,
+        );
+    return [
+      say('Mira', DateTime(2026, 11, 3, 9, 15), 'Are we still on for the hike on Saturday?'),
+      say('Mira', DateTime(2026, 11, 3, 9, 16), 'The forecast says sun until about three'),
+      say('Sam', DateTime(2026, 11, 3, 9, 40), 'Yes! I found a route that loops past the lake', reply: 'm0'),
+      say('Sam', DateTime(2026, 11, 3, 9, 41), '', note: 'Picture: trail-map.png'),
+      say('Mira', DateTime(2026, 11, 3, 10, 2), 'Perfect. I\'ll bring the good sandwiches', edited: true),
+      say('Sam', DateTime(2026, 11, 4, 18, 30), 'Meet at the bridge at 8?'),
+      say('Mira', DateTime(2026, 11, 4, 18, 34), 'See you there'),
+    ];
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

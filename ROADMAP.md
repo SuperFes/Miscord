@@ -1125,7 +1125,10 @@ Element Call's in the same rooms, encryption included.
         joined again (by ID through its servers, then its address, waiting
         out rate limits) with its tags and the like; what takes an invite is
         listed, and a DM's person can be messaged from the new account
-  - [ ] A readable archive of DMs (and channels picked), viewable in the app
+  - [x] A readable archive: every DM's messages (and channels picked, by
+        server) kept in the export, decrypted where the keys are at hand,
+        edits in place and reply quotes gone; read in the app with a search,
+        or saved as one web page that shows times in the reader's own zone
   - [ ] With the old account still signed in: it invites the new one
         everywhere and gives it its roles
   - [ ] Signed links between accounts (one identity key, many accounts, each

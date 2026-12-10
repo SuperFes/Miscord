@@ -403,10 +403,13 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Writes this account's data to `path`, locked with `passphrase`; with
   /// `keys`, the keys to its encrypted messages too.
+  /// The messages of the rooms in `history` go in too, as `progress` shows.
   Future<ExportSummary> exportAccount({
     required String path,
     required String passphrase,
     required bool keys,
+    required List<String> history,
+    required ExportProgress progress,
   });
 
   /// Finishes the reset with the password, or once it's approved in the
@@ -439,6 +442,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// `view` stops showing its video.
   void hideVideo({required BigInt view});
+
+  /// The conversations whose messages can go in an export.
+  List<HistoryChoice> historyChoices();
 
   /// The custom emoji and sticker packs usable in a room.
   Future<List<ImagePack>> imagePacks({required String roomId});

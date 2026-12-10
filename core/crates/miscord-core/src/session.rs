@@ -3645,17 +3645,19 @@ impl Session {
         crate::live::service_url(&self.client).await.is_some()
     }
 
-    /// Whether our server makes call links; see [`crate::call_links`].
-    /// Whether our homeserver makes calendar feeds.
     /// Writes everything of this account worth taking to another one to
     /// `path`, locked with `passphrase`; with `keys`, its message keys too.
+    /// The messages of the rooms in `history` go in too, as `progress` shows.
     pub async fn export_account(
         &self,
         path: &Path,
         passphrase: &str,
         keys: bool,
+        history: &[String],
+        progress: &crate::account_history::Progress,
     ) -> Result<crate::account_export::AccountArchive> {
-        let archive = crate::account_export::export(&self.client, &self.data_dir, passphrase, keys).await?;
+        let archive =
+            crate::account_export::export(&self.client, &self.data_dir, passphrase, keys, history, progress).await?;
         let sealed = {
             let (archive, passphrase) = (archive.clone(), passphrase.to_owned());
             tokio::task::spawn_blocking(move || crate::account_export::seal(&archive, &passphrase))
@@ -3666,6 +3668,41 @@ impl Session {
         tokio::fs::write(&partial, sealed).await?;
         tokio::fs::rename(&partial, path).await?;
         Ok(archive)
+    }
+
+    /// The conversations whose history can go in an export: direct
+    /// messages first, then channels by server, then other rooms.
+    pub fn history_choices(&self) -> Vec<crate::account_history::Choice> {
+        let servers = self.servers.borrow();
+        let mut choices: Vec<_> = self
+            .client
+            .joined_rooms()
+            .into_iter()
+            .filter(|r| !r.is_space())
+            .map(|room| {
+                let id = room.room_id().as_str();
+                let server = servers.servers.iter().find(|s| s.all_channels().any(|c| c.room_id == id));
+                crate::account_history::Choice {
+                    room_id: id.to_owned(),
+                    name: room
+                        .cached_display_name()
+                        .map(|n| n.to_string())
+                        .or_else(|| room.name())
+                        .unwrap_or_else(|| id.to_owned()),
+                    direct: !room.direct_targets().is_empty(),
+                    server: server.map(|s| s.name.clone().unwrap_or_else(|| s.space_id.clone())),
+                }
+            })
+            .collect();
+        choices.sort_by(|a, b| {
+            (!a.direct, a.server.is_none(), &a.server, a.name.to_lowercase()).cmp(&(
+                !b.direct,
+                b.server.is_none(),
+                &b.server,
+                b.name.to_lowercase(),
+            ))
+        });
+        choices
     }
 
     /// Brings in the profile of an export. Returns how many fields were set.
@@ -3700,6 +3737,7 @@ impl Session {
         crate::account_export::import_keys(&self.client, &self.data_dir, archive, passphrase).await
     }
 
+    /// Whether our homeserver makes calendar feeds.
     pub async fn can_subscribe_calendar(&self) -> bool {
         crate::calendar_feeds::service_url(&self.client).await.is_some()
     }
@@ -3714,6 +3752,7 @@ impl Session {
         crate::calendar_feeds::revoke(&self.client, server_id).await
     }
 
+    /// Whether our server makes call links; see [`crate::call_links`].
     pub async fn can_make_call_links(&self) -> bool {
         crate::call_links::service_url(&self.client).await.is_some()
     }

@@ -7420,11 +7420,50 @@ async fn account_export_moves_to_another_account() {
     })
     .await;
 
+    // Something said in the lounge: a message, one edited, a reply.
+    let room = old.get_room(&lounge).unwrap();
+    let first = room
+        .send_raw("m.room.message", serde_json::json!({"msgtype": "m.text", "body": "hello all"}))
+        .await
+        .unwrap()
+        .response
+        .event_id;
+    let typo = room
+        .send_raw("m.room.message", serde_json::json!({"msgtype": "m.text", "body": "teh plan"}))
+        .await
+        .unwrap()
+        .response
+        .event_id;
+    room.send_raw(
+        "m.room.message",
+        serde_json::json!({"msgtype": "m.text", "body": "* the plan",
+            "m.new_content": {"msgtype": "m.text", "body": "the plan"},
+            "m.relates_to": {"rel_type": "m.replace", "event_id": typo}}),
+    )
+    .await
+    .unwrap();
+    room.send_raw(
+        "m.room.message",
+        serde_json::json!({"msgtype": "m.text", "body": "> <@x:y> hello all\n\nand you",
+            "m.relates_to": {"m.in_reply_to": {"event_id": first}}}),
+    )
+    .await
+    .unwrap();
+
     let file = dir.join("me.miscord");
+    let progress = miscord_core::account_history::Progress::default();
     let exported = session
-        .export_account(&file, "a long passphrase", true)
+        .export_account(&file, "a long passphrase", true, &[lounge.to_string()], &progress)
         .await
         .unwrap();
+    assert_eq!(exported.history.len(), 1);
+    let said = &exported.history[0].messages;
+    let bodies: Vec<&str> = said.iter().map(|m| m.body.as_str()).collect();
+    assert_eq!(bodies, ["hello all", "the plan", "and you"], "oldest first, edits in place, quotes gone");
+    assert!(said[1].edited);
+    assert_eq!(said[2].reply_to.as_deref(), Some(first.as_str()));
+    assert_eq!(progress.messages.load(std::sync::atomic::Ordering::Relaxed), 3);
+    assert!(miscord_core::account_history::web_page(&exported).contains("the plan"));
     assert!(
         exported
             .rooms

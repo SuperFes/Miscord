@@ -2,10 +2,12 @@
 //! [`miscord_core::account_export`].
 
 use std::path::PathBuf;
+use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
 use flutter_rust_bridge::frb;
 use miscord_core::account_export as core;
+use miscord_core::account_history as history;
 
 use super::client::{on_runtime, MiscordClient};
 
@@ -61,6 +63,89 @@ pub struct ExportSummary {
     pub direct: u32,
     pub settings: u32,
     pub keys: bool,
+    /// Conversations whose messages it took, and how many messages.
+    pub conversations: u32,
+    pub messages: u32,
+}
+
+/// How far an export has got saving history, read while it runs.
+#[frb(opaque)]
+pub struct ExportProgress {
+    inner: Arc<history::Progress>,
+}
+
+impl ExportProgress {
+    #[frb(sync)]
+    pub fn new() -> Self {
+        Self { inner: Arc::default() }
+    }
+
+    /// The conversation being saved, from 1; 0 before history starts.
+    #[frb(sync, getter)]
+    pub fn conversation(&self) -> u32 {
+        self.inner.conversation.load(Ordering::Relaxed)
+    }
+
+    #[frb(sync, getter)]
+    pub fn conversations(&self) -> u32 {
+        self.inner.conversations.load(Ordering::Relaxed)
+    }
+
+    #[frb(sync, getter)]
+    pub fn messages(&self) -> u64 {
+        self.inner.messages.load(Ordering::Relaxed)
+    }
+}
+
+/// A conversation whose history can go in an export.
+#[derive(Debug, Clone)]
+pub struct HistoryChoice {
+    pub room_id: String,
+    pub name: String,
+    pub direct: bool,
+    /// The server it's a channel of, by name.
+    pub server: Option<String>,
+}
+
+/// A conversation's history in an export.
+#[derive(Debug, Clone)]
+pub struct ExportedHistory {
+    pub room_id: String,
+    pub name: String,
+    pub direct: bool,
+    pub messages: u32,
+    /// Whether it goes back to the start.
+    pub complete: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ExportedMessageKind {
+    Text,
+    Emote,
+    Notice,
+    Image,
+    Video,
+    Audio,
+    File,
+    Sticker,
+    Location,
+    Unreadable,
+}
+
+/// A message kept in an export.
+#[derive(Debug, Clone)]
+pub struct ExportedMessage {
+    pub id: String,
+    pub sender: String,
+    pub sender_name: String,
+    pub timestamp_ms: i64,
+    pub kind: ExportedMessageKind,
+    pub body: String,
+    /// What stands in for a file or an unreadable message.
+    pub note: Option<String>,
+    /// The message it replies to, if it's in the export.
+    pub reply_to: Option<String>,
+    pub edited: bool,
 }
 
 /// How many message keys came in, and how many the export had.
@@ -125,6 +210,61 @@ impl AccountExport {
         rooms.sort_by_key(|r| r.kind as u8);
         rooms
     }
+
+    /// The conversations whose messages it holds.
+    #[frb(sync, getter)]
+    pub fn histories(&self) -> Vec<ExportedHistory> {
+        self.archive
+            .history
+            .iter()
+            .map(|h| ExportedHistory {
+                room_id: h.room_id.clone(),
+                name: h.name.clone().unwrap_or_else(|| h.room_id.clone()),
+                direct: h.direct,
+                messages: h.messages.len() as u32,
+                complete: h.complete,
+            })
+            .collect()
+    }
+
+    /// One conversation's messages, oldest first.
+    pub fn history(&self, room_id: String) -> Vec<ExportedMessage> {
+        let Some(h) = self.archive.history.iter().find(|h| h.room_id == room_id) else {
+            return Vec::new();
+        };
+        let ids: std::collections::HashSet<&str> = h.messages.iter().map(|m| m.id.as_str()).collect();
+        h.messages
+            .iter()
+            .map(|m| ExportedMessage {
+                id: m.id.clone(),
+                sender: m.sender.clone(),
+                sender_name: h.people.get(&m.sender).cloned().unwrap_or_else(|| m.sender.clone()),
+                timestamp_ms: m.ts as i64,
+                kind: match m.kind {
+                    history::MessageKind::Text => ExportedMessageKind::Text,
+                    history::MessageKind::Emote => ExportedMessageKind::Emote,
+                    history::MessageKind::Notice => ExportedMessageKind::Notice,
+                    history::MessageKind::Image => ExportedMessageKind::Image,
+                    history::MessageKind::Video => ExportedMessageKind::Video,
+                    history::MessageKind::Audio => ExportedMessageKind::Audio,
+                    history::MessageKind::File => ExportedMessageKind::File,
+                    history::MessageKind::Sticker => ExportedMessageKind::Sticker,
+                    history::MessageKind::Location => ExportedMessageKind::Location,
+                    history::MessageKind::Unreadable => ExportedMessageKind::Unreadable,
+                },
+                note: history::placeholder(m),
+                body: m.body.clone(),
+                reply_to: m.reply_to.clone().filter(|r| ids.contains(r.as_str())),
+                edited: m.edited,
+            })
+            .collect()
+    }
+
+    /// Writes its messages to `path` as one web page, to keep.
+    pub fn save_web_page(&self, path: String) -> anyhow::Result<()> {
+        std::fs::write(path, history::web_page(&self.archive))?;
+        Ok(())
+    }
 }
 
 /// Unlocks the export at `path` with `passphrase`.
@@ -142,17 +282,18 @@ pub async fn open_account_export(
 impl MiscordClient {
     /// Writes this account's data to `path`, locked with `passphrase`; with
     /// `keys`, the keys to its encrypted messages too.
+    /// The messages of the rooms in `history` go in too, as `progress` shows.
     pub async fn export_account(
         &self,
         path: String,
         passphrase: String,
         keys: bool,
+        history: Vec<String>,
+        progress: &ExportProgress,
     ) -> anyhow::Result<ExportSummary> {
-        let session = self.session();
+        let (session, progress) = (self.session(), progress.inner.clone());
         let archive = on_runtime(async move {
-            session
-                .export_account(&PathBuf::from(path), &passphrase, keys)
-                .await
+            session.export_account(&PathBuf::from(path), &passphrase, keys, &history, &progress).await
         })
         .await?;
         Ok(ExportSummary {
@@ -161,7 +302,19 @@ impl MiscordClient {
             direct: count(&archive, core::RoomKind::Direct),
             settings: archive.account_data.len() as u32,
             keys: archive.room_keys.is_some(),
+            conversations: archive.history.len() as u32,
+            messages: archive.history.iter().map(|h| h.messages.len() as u32).sum(),
         })
+    }
+
+    /// The conversations whose messages can go in an export.
+    #[frb(sync)]
+    pub fn history_choices(&self) -> Vec<HistoryChoice> {
+        self.session()
+            .history_choices()
+            .into_iter()
+            .map(|c| HistoryChoice { room_id: c.room_id, name: c.name, direct: c.direct, server: c.server })
+            .collect()
     }
 
     /// Brings in an export's profile. Returns how many fields were set.

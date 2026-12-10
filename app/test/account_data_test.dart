@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/rust/api/account_export.dart';
 import 'package:miscord/src/screens/account_data.dart';
+import 'package:miscord/src/screens/archive_reader.dart';
 import 'package:miscord/src/theme.dart';
 
 import 'screenshots/fake_client.dart';
@@ -30,18 +31,97 @@ class _Export implements AccountExport {
   String get userId => '@sam:old.example';
 
   @override
+  List<ExportedHistory> get histories => const [
+    ExportedHistory(roomId: '!dm', name: 'Mira', direct: true, messages: 3, complete: true),
+  ];
+
+  @override
+  Future<List<ExportedMessage>> history({required String roomId}) async => [
+    ExportedMessage(
+      id: '\$1',
+      sender: '@mira:old.example',
+      senderName: 'Mira',
+      timestampMs: DateTime(2026, 11, 3, 9, 15).millisecondsSinceEpoch,
+      kind: ExportedMessageKind.text,
+      body: 'Are we still on for Saturday?',
+      edited: false,
+    ),
+    ExportedMessage(
+      id: '\$2',
+      sender: '@sam:old.example',
+      senderName: 'Sam',
+      timestampMs: DateTime(2026, 11, 3, 9, 20).millisecondsSinceEpoch,
+      kind: ExportedMessageKind.image,
+      body: '',
+      note: 'Picture: map.png',
+      replyTo: '\$1',
+      edited: false,
+    ),
+    ExportedMessage(
+      id: '\$3',
+      sender: '@sam:old.example',
+      senderName: 'Sam',
+      timestampMs: DateTime(2026, 11, 4, 18, 2).millisecondsSinceEpoch,
+      kind: ExportedMessageKind.text,
+      body: 'See you at the bridge',
+      edited: true,
+    ),
+  ];
+
+  final pages = <String>[];
+
+  @override
+  Future<void> saveWebPage({required String path}) async {
+    File(path).writeAsStringSync('<!doctype html>');
+    pages.add(path);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Progress implements ExportProgress {
+  @override
+  int get conversation => 2;
+  @override
+  int get conversations => 4;
+  @override
+  BigInt get messages => BigInt.from(1234);
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _Client extends FakeClient {
-  final exported = <(String, String, bool)>[];
+  final exported = <(String, String, bool, List<String>)>[];
   final steps = <String>[];
   final dms = <List<String>>[];
 
   @override
-  Future<ExportSummary> exportAccount({required String path, required String passphrase, required bool keys}) async {
-    exported.add((path, passphrase, keys));
-    return const ExportSummary(servers: 2, rooms: 5, direct: 3, settings: 14, keys: true);
+  List<HistoryChoice> historyChoices() => const [
+    HistoryChoice(roomId: '!dm', name: 'Mira', direct: true),
+    HistoryChoice(roomId: '!general', name: 'general', direct: false, server: 'Nerd Haven'),
+    HistoryChoice(roomId: '!games', name: 'games', direct: false, server: 'Nerd Haven'),
+  ];
+
+  @override
+  Future<ExportSummary> exportAccount({
+    required String path,
+    required String passphrase,
+    required bool keys,
+    required List<String> history,
+    required ExportProgress progress,
+  }) async {
+    exported.add((path, passphrase, keys, history));
+    return ExportSummary(
+      servers: 2,
+      rooms: 5,
+      direct: 3,
+      settings: 14,
+      keys: keys,
+      conversations: history.length,
+      messages: history.length * 1500,
+    );
   }
 
   @override
@@ -95,6 +175,7 @@ void main() {
       _app(
         AccountDataSection(
           client: client,
+          newProgress: _Progress.new,
           save: (file, name) async {
             saved.add(name);
             return '/home/sam/$name';
@@ -115,6 +196,14 @@ void main() {
     await tester.enterText(find.byKey(const ValueKey('export-again')), 'a long passphrase');
     await tester.tap(find.byKey(const ValueKey('export-keys')));
     await tester.pump();
+    // One channel's messages along with the direct messages.
+    await tester.tap(find.byKey(const ValueKey('export-history-channels')));
+    await tester.pumpAndSettle();
+    expect(find.text('NERD HAVEN'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('history-pick-!games')));
+    await tester.tap(find.byKey(const ValueKey('history-pick-done')));
+    await tester.pumpAndSettle();
+    expect(find.text('1 channel picked'), findsOneWidget);
     await tester.runAsync(() async {
       await tester.tap(find.byKey(const ValueKey('export-download')));
       await Future<void>.delayed(const Duration(milliseconds: 100));
@@ -122,10 +211,54 @@ void main() {
     await tester.pump();
     expect(client.exported.single.$2, 'a long passphrase');
     expect(client.exported.single.$3, isFalse, reason: 'keys switched off');
+    expect(client.exported.single.$4, ['!dm', '!games']);
     expect(saved.single, endsWith('.miscord'));
     final done = tester.widget<Text>(find.byKey(const ValueKey('export-done'))).data!;
     expect(done, contains('2 servers, 5 rooms, 3 direct messages'));
     expect(done, contains('14 settings'));
+    expect(done, contains('the messages of 2 conversations (3,000)'));
+  });
+
+  testWidgets('a kept conversation can be read, searched and saved as a web page', (tester) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final export = _Export();
+    final saved = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: ImportScreen(
+          client: _Client(),
+          export: export,
+          passphrase: 'x',
+          save: (file, name) async {
+            saved.add(name);
+            return '/home/sam/$name';
+          },
+        ),
+      ),
+    );
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const ValueKey('import-web-page')));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pump();
+    expect(export.pages, hasLength(1));
+    expect(saved.single, endsWith('.html'));
+
+    await tester.tap(find.byKey(const ValueKey('import-history-!dm')));
+    await tester.pumpAndSettle();
+    expect(find.byType(ArchiveReader), findsOneWidget);
+    expect(find.text('Are we still on for Saturday?'), findsOneWidget);
+    expect(find.text('Picture: map.png'), findsOneWidget);
+    expect(find.text('Mira: Are we still on for Saturday?'), findsOneWidget, reason: 'the reply quotes it');
+    await tester.tap(find.byKey(const ValueKey('archive-search-toggle')));
+    await tester.pump();
+    await tester.enterText(find.byKey(const ValueKey('archive-search')), 'bridge');
+    await tester.pump();
+    expect(find.text('Are we still on for Saturday?'), findsNothing);
+    expect(find.textContaining('See you at the bridge', findRichText: true), findsOneWidget);
   });
 
   testWidgets('an export is unlocked, then brought in step by step', (tester) async {
@@ -198,7 +331,7 @@ void main() {
       MaterialApp(
         theme: inter,
         home: Scaffold(
-          body: SingleChildScrollView(child: AccountDataSection(client: client)),
+          body: SingleChildScrollView(child: AccountDataSection(client: client, newProgress: _Progress.new)),
         ),
       ),
     );
@@ -211,6 +344,14 @@ void main() {
     );
     expect(brokenWords(find.byType(MaterialApp)), isEmpty);
     await tester.tap(find.byKey(const ValueKey('import-start')));
+    await tester.pumpAndSettle();
+    expect(brokenWords(find.byType(MaterialApp)), isEmpty);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: inter,
+        home: ArchiveReader(export: _Export(), history: _Export().histories.single),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(brokenWords(find.byType(MaterialApp)), isEmpty);
   });

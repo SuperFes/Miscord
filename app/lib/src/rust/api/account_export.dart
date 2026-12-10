@@ -10,7 +10,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'account_export.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `count`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
 /// Unlocks the export at `path` with `passphrase`.
 Future<AccountExport> openAccountExport({
@@ -29,13 +29,35 @@ abstract class AccountExport implements RustOpaqueInterface {
 
   bool get hasKeys;
 
+  /// The conversations whose messages it holds.
+  List<ExportedHistory> get histories;
+
+  /// One conversation's messages, oldest first.
+  Future<List<ExportedMessage>> history({required String roomId});
+
   /// Its rooms: servers first, then rooms, then direct messages.
   List<ExportedRoom> get rooms;
+
+  /// Writes its messages to `path` as one web page, to keep.
+  Future<void> saveWebPage({required String path});
 
   int get settings;
 
   /// The account it came from.
   String get userId;
+}
+
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ExportProgress>>
+abstract class ExportProgress implements RustOpaqueInterface {
+  /// The conversation being saved, from 1; 0 before history starts.
+  int get conversation;
+
+  int get conversations;
+
+  BigInt get messages;
+
+  factory ExportProgress() =>
+      RustLib.instance.api.crateApiAccountExportExportProgressNew();
 }
 
 /// What an export took.
@@ -46,12 +68,18 @@ class ExportSummary {
   final int settings;
   final bool keys;
 
+  /// Conversations whose messages it took, and how many messages.
+  final int conversations;
+  final int messages;
+
   const ExportSummary({
     required this.servers,
     required this.rooms,
     required this.direct,
     required this.settings,
     required this.keys,
+    required this.conversations,
+    required this.messages,
   });
 
   @override
@@ -60,7 +88,9 @@ class ExportSummary {
       rooms.hashCode ^
       direct.hashCode ^
       settings.hashCode ^
-      keys.hashCode;
+      keys.hashCode ^
+      conversations.hashCode ^
+      messages.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -71,7 +101,116 @@ class ExportSummary {
           rooms == other.rooms &&
           direct == other.direct &&
           settings == other.settings &&
-          keys == other.keys;
+          keys == other.keys &&
+          conversations == other.conversations &&
+          messages == other.messages;
+}
+
+/// A conversation's history in an export.
+class ExportedHistory {
+  final String roomId;
+  final String name;
+  final bool direct;
+  final int messages;
+
+  /// Whether it goes back to the start.
+  final bool complete;
+
+  const ExportedHistory({
+    required this.roomId,
+    required this.name,
+    required this.direct,
+    required this.messages,
+    required this.complete,
+  });
+
+  @override
+  int get hashCode =>
+      roomId.hashCode ^
+      name.hashCode ^
+      direct.hashCode ^
+      messages.hashCode ^
+      complete.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ExportedHistory &&
+          runtimeType == other.runtimeType &&
+          roomId == other.roomId &&
+          name == other.name &&
+          direct == other.direct &&
+          messages == other.messages &&
+          complete == other.complete;
+}
+
+/// A message kept in an export.
+class ExportedMessage {
+  final String id;
+  final String sender;
+  final String senderName;
+  final PlatformInt64 timestampMs;
+  final ExportedMessageKind kind;
+  final String body;
+
+  /// What stands in for a file or an unreadable message.
+  final String? note;
+
+  /// The message it replies to, if it's in the export.
+  final String? replyTo;
+  final bool edited;
+
+  const ExportedMessage({
+    required this.id,
+    required this.sender,
+    required this.senderName,
+    required this.timestampMs,
+    required this.kind,
+    required this.body,
+    this.note,
+    this.replyTo,
+    required this.edited,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      sender.hashCode ^
+      senderName.hashCode ^
+      timestampMs.hashCode ^
+      kind.hashCode ^
+      body.hashCode ^
+      note.hashCode ^
+      replyTo.hashCode ^
+      edited.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ExportedMessage &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          sender == other.sender &&
+          senderName == other.senderName &&
+          timestampMs == other.timestampMs &&
+          kind == other.kind &&
+          body == other.body &&
+          note == other.note &&
+          replyTo == other.replyTo &&
+          edited == other.edited;
+}
+
+enum ExportedMessageKind {
+  text,
+  emote,
+  notice,
+  image,
+  video,
+  audio,
+  file,
+  sticker,
+  location,
+  unreadable,
 }
 
 /// A room or server in an export.
@@ -106,6 +245,37 @@ class ExportedRoom {
 }
 
 enum ExportedRoomKind { server, direct, room }
+
+/// A conversation whose history can go in an export.
+class HistoryChoice {
+  final String roomId;
+  final String name;
+  final bool direct;
+
+  /// The server it's a channel of, by name.
+  final String? server;
+
+  const HistoryChoice({
+    required this.roomId,
+    required this.name,
+    required this.direct,
+    this.server,
+  });
+
+  @override
+  int get hashCode =>
+      roomId.hashCode ^ name.hashCode ^ direct.hashCode ^ server.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is HistoryChoice &&
+          runtimeType == other.runtimeType &&
+          roomId == other.roomId &&
+          name == other.name &&
+          direct == other.direct &&
+          server == other.server;
+}
 
 /// How many message keys came in, and how many the export had.
 class ImportedKeys {

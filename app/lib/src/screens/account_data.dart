@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
@@ -11,6 +12,7 @@ import '../rust/api/account_export.dart';
 import '../rust/api/client.dart';
 import '../share_origin.dart';
 import '../theme.dart';
+import 'archive_reader.dart';
 
 /// Unlocks an export: the bridge's, or a test's stand-in.
 typedef OpenExport = Future<AccountExport> Function(String path, String passphrase);
@@ -18,13 +20,57 @@ typedef OpenExport = Future<AccountExport> Function(String path, String passphra
 Future<AccountExport> _openExport(String path, String passphrase) =>
     openAccountExport(path: path, passphrase: passphrase);
 
+/// Puts `file` where the person wants it, as `name`: the Save dialog on a
+/// computer, Downloads (asking where) on Android, the share sheet on iOS.
+/// Where it went, or null when cancelled.
+Future<String?> placeFile(BuildContext context, String file, String name) async {
+  if (Platform.isAndroid) return placeDownload(place: DownloadPlace.ask, file: file, name: name);
+  if (Platform.isIOS) {
+    final origin = shareOrigin(context);
+    final result = await SharePlus.instance.share(
+      ShareParams(files: [XFile(file)], fileNameOverrides: [name], sharePositionOrigin: origin),
+    );
+    return result.status == ShareResultStatus.dismissed ? null : name;
+  }
+  final target = (await getSaveLocation(suggestedName: name))?.path;
+  if (target == null) return null;
+  await File(file).copy(target);
+  return target;
+}
+
+Future<File> _tempFile(String name) async {
+  Directory dir;
+  try {
+    dir = await getTemporaryDirectory();
+  } catch (_) {
+    dir = Directory.systemTemp;
+  }
+  return File('${dir.path}${Platform.pathSeparator}$name');
+}
+
+String _today() {
+  final now = DateTime.now();
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${now.year}-${two(now.month)}-${two(now.day)}';
+}
+
 /// Taking your data to another account: downloading it as one file locked
 /// with a passphrase, and bringing such a file in.
 class AccountDataSection extends StatefulWidget {
-  const AccountDataSection({super.key, required this.client, this.open = _openExport, this.pickFile, this.save});
+  const AccountDataSection({
+    super.key,
+    required this.client,
+    this.open = _openExport,
+    this.pickFile,
+    this.save,
+    this.newProgress = ExportProgress.new,
+  });
 
   final MiscordClient client;
   final OpenExport open;
+
+  /// What shows how far an export has got: the bridge's, or a test's.
+  final ExportProgress Function() newProgress;
 
   /// Picks an export to bring in; the system's file picker by default.
   final Future<String?> Function()? pickFile;
@@ -45,11 +91,43 @@ class _AccountDataSectionState extends State<AccountDataSection> {
   String? _done;
   String? _error;
 
+  /// The conversations whose messages can go in, and those picked: direct
+  /// messages all at once, channels one by one.
+  late final List<HistoryChoice> _choices = () {
+    try {
+      return widget.client.historyChoices();
+    } catch (_) {
+      return <HistoryChoice>[];
+    }
+  }();
+  bool _dms = true;
+  final Set<String> _channels = {};
+  ExportProgress? _progress;
+  Timer? _ticker;
+
   @override
   void dispose() {
+    _ticker?.cancel();
     _passphrase.dispose();
     _again.dispose();
     super.dispose();
+  }
+
+  List<String> get _history => [
+    for (final c in _choices)
+      if (c.direct ? _dms : _channels.contains(c.roomId)) c.roomId,
+  ];
+
+  Future<void> _pickChannels() async {
+    final picked = await showDialog<Set<String>>(
+      context: context,
+      builder: (_) => _ChannelPicker(choices: _choices.where((c) => !c.direct).toList(), picked: _channels),
+    );
+    if (picked != null && mounted) {
+      setState(() => _channels
+        ..clear()
+        ..addAll(picked));
+    }
   }
 
   String? get _problem {
@@ -62,26 +140,9 @@ class _AccountDataSectionState extends State<AccountDataSection> {
 
   bool get _ready => _passphrase.text.length >= 8 && _again.text == _passphrase.text && !_busy;
 
-  String _filename() {
-    final now = DateTime.now();
-    String two(int n) => n.toString().padLeft(2, '0');
-    return 'miscord-export-${now.year}-${two(now.month)}-${two(now.day)}.miscord';
-  }
-
   Future<String?> _place(BuildContext context, String file, String name) async {
     if (widget.save case final save?) return save(file, name);
-    if (Platform.isAndroid) return placeDownload(place: DownloadPlace.ask, file: file, name: name);
-    if (Platform.isIOS) {
-      final origin = shareOrigin(context);
-      final result = await SharePlus.instance.share(
-        ShareParams(files: [XFile(file)], fileNameOverrides: [name], sharePositionOrigin: origin),
-      );
-      return result.status == ShareResultStatus.dismissed ? null : name;
-    }
-    final target = (await getSaveLocation(suggestedName: name))?.path;
-    if (target == null) return null;
-    await File(file).copy(target);
-    return target;
+    return placeFile(context, file, name);
   }
 
   Future<void> _export() async {
@@ -90,17 +151,23 @@ class _AccountDataSectionState extends State<AccountDataSection> {
       _done = null;
       _error = null;
     });
-    final name = _filename();
+    final name = 'miscord-export-${_today()}.miscord';
     File? temp;
+    final progress = widget.newProgress();
+    _progress = progress;
+    _ticker = Timer.periodic(const Duration(milliseconds: 300), (_) {
+      if (mounted) setState(() {});
+    });
     try {
-      Directory dir;
-      try {
-        dir = await getTemporaryDirectory();
-      } catch (_) {
-        dir = Directory.systemTemp;
-      }
-      temp = File('${dir.path}${Platform.pathSeparator}$name');
-      final summary = await widget.client.exportAccount(path: temp.path, passphrase: _passphrase.text, keys: _keys);
+      temp = await _tempFile(name);
+      final summary = await widget.client.exportAccount(
+        path: temp.path,
+        passphrase: _passphrase.text,
+        keys: _keys,
+        history: _history,
+        progress: progress,
+      );
+      _ticker?.cancel();
       if (!mounted) return;
       final where = await _place(context, temp.path, name);
       if (!mounted) return;
@@ -111,21 +178,37 @@ class _AccountDataSectionState extends State<AccountDataSection> {
         _count(summary.direct, 'direct message'),
       ].where((p) => p.isNotEmpty);
       setState(() {
+        final extras = [
+          if (summary.conversations > 0)
+            'the messages of ${_count(summary.conversations, 'conversation')} (${_number(summary.messages)})',
+          if (summary.keys) 'your message keys',
+        ];
+        final list = [parts.join(', '), ...extras];
+        final said = list.length == 1 ? list.single : '${list.take(list.length - 1).join(', ')}, and ${list.last}';
         _done =
-            'Saved to $where: your profile, ${summary.settings} settings, ${parts.join(', ')}'
-            '${summary.keys ? ', and your message keys' : ''}. Keep the passphrase: the file can\'t be opened '
-            'without it.';
+            'Saved to $where: your profile, ${summary.settings} settings, $said. Keep the passphrase: the file '
+            'can\'t be opened without it.';
         _passphrase.clear();
         _again.clear();
       });
     } catch (e) {
       if (mounted) setState(() => _error = errorText(e));
     } finally {
+      _ticker?.cancel();
+      _progress = null;
       try {
         if (temp != null && temp.existsSync()) temp.deleteSync();
       } catch (_) {}
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// What the export is doing, while it runs.
+  String get _status {
+    final p = _progress;
+    if (p == null || p.conversation == 0) return 'Getting it ready…';
+    return 'Saving messages: conversation ${p.conversation} of ${p.conversations}, '
+        '${_number(p.messages.toInt())} so far';
   }
 
   Future<void> _bringIn() async {
@@ -144,7 +227,8 @@ class _AccountDataSectionState extends State<AccountDataSection> {
     if (unlocked == null || !mounted) return;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => ImportScreen(client: widget.client, export: unlocked.$1, passphrase: unlocked.$2),
+        builder: (_) =>
+            ImportScreen(client: widget.client, export: unlocked.$1, passphrase: unlocked.$2, save: widget.save),
       ),
     );
   }
@@ -158,9 +242,9 @@ class _AccountDataSectionState extends State<AccountDataSection> {
       children: [
         _heading(context, 'Download your data'),
         Text(
-          'One file with your profile, your settings, the servers, rooms and direct messages you\'re in, and '
-          'the keys to your encrypted messages. Bring it into another account, on any Matrix server, to pick up '
-          'where you left off.',
+          'One file with your profile, your settings, the servers, rooms and direct messages you\'re in, the '
+          'keys to your encrypted messages, and the messages themselves if you like. Bring it into another '
+          'account, on any Matrix server, to pick up where you left off.',
           style: muted,
         ),
         const SizedBox(height: 8),
@@ -172,6 +256,31 @@ class _AccountDataSectionState extends State<AccountDataSection> {
           value: _keys,
           onChanged: _busy ? null : (on) => setState(() => _keys = on),
         ),
+        SwitchListTile(
+          key: const ValueKey('export-history-dms'),
+          contentPadding: EdgeInsets.zero,
+          title: Text('Keep your direct messages', style: TextStyle(color: c.text)),
+          subtitle: Text(
+            'Every message of ${_count(_choices.where((c) => c.direct).length, 'conversation').ifEmpty('your conversations')}, '
+            'to read later in Miscord or as a web page',
+            style: TextStyle(color: c.textMuted),
+          ),
+          value: _dms,
+          onChanged: _busy ? null : (on) => setState(() => _dms = on),
+        ),
+        if (_choices.any((c) => !c.direct))
+          ListTile(
+            key: const ValueKey('export-history-channels'),
+            contentPadding: EdgeInsets.zero,
+            title: Text('Keep channels\' messages too', style: TextStyle(color: c.text)),
+            subtitle: Text(
+              _channels.isEmpty ? 'None picked' : '${_count(_channels.length, 'channel')} picked',
+              style: TextStyle(color: c.textMuted),
+            ),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            enabled: !_busy,
+            onTap: _pickChannels,
+          ),
         const SizedBox(height: 8),
         TextField(
           key: const ValueKey('export-passphrase'),
@@ -202,6 +311,10 @@ class _AccountDataSectionState extends State<AccountDataSection> {
             label: Text(_busy ? 'Getting it ready…' : 'Download'),
           ),
         ),
+        if (_busy && _history.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text(_status, key: const ValueKey('export-status'), style: TextStyle(color: c.textMuted, fontSize: 12)),
+        ],
         if (_done case final done?) ...[
           const SizedBox(height: 12),
           Text(
@@ -236,8 +349,80 @@ class _AccountDataSectionState extends State<AccountDataSection> {
 String _count(int n, String what) => switch (n) {
   0 => '',
   1 => '1 $what',
-  _ => '$n ${what}s',
+  _ => '${_number(n)} ${what}s',
 };
+
+/// 12,345.
+String _number(int n) => n.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => ',');
+
+extension on String {
+  String ifEmpty(String other) => isEmpty ? other : this;
+}
+
+/// Picking the channels whose messages go in an export, by server.
+class _ChannelPicker extends StatefulWidget {
+  const _ChannelPicker({required this.choices, required this.picked});
+
+  final List<HistoryChoice> choices;
+  final Set<String> picked;
+
+  @override
+  State<_ChannelPicker> createState() => _ChannelPickerState();
+}
+
+class _ChannelPickerState extends State<_ChannelPicker> {
+  late final Set<String> _picked = {...widget.picked};
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final rows = <Widget>[];
+    String? group;
+    for (final choice in widget.choices) {
+      final server = choice.server ?? 'Other rooms';
+      if (server != group) {
+        group = server;
+        rows.add(Padding(padding: const EdgeInsets.only(top: 12), child: _heading(context, server)));
+      }
+      rows.add(
+        CheckboxListTile(
+          key: ValueKey('history-pick-${choice.roomId}'),
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          title: Text(choice.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.text)),
+          value: _picked.contains(choice.roomId),
+          onChanged: (on) => setState(() => on == true ? _picked.add(choice.roomId) : _picked.remove(choice.roomId)),
+        ),
+      );
+    }
+    return AlertDialog(
+      title: const Text('Channels to keep'),
+      content: SizedBox(
+        width: 420,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Their messages are saved as far back as the server has them. A busy channel can take a while.',
+              style: TextStyle(color: c.textMuted, height: 1.4),
+            ),
+            Flexible(child: ListView(shrinkWrap: true, children: rows)),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        FilledButton(
+          key: const ValueKey('history-pick-done'),
+          onPressed: () => Navigator.pop(context, _picked),
+          child: const Text('Done'),
+        ),
+      ],
+    );
+  }
+}
 
 Widget _heading(BuildContext context, String text) => Padding(
   padding: const EdgeInsets.only(bottom: 8),
@@ -311,11 +496,15 @@ enum _Stage { choosing, running, done }
 /// Choosing what of an export to bring in, bringing it in step by step,
 /// and what came of each part.
 class ImportScreen extends StatefulWidget {
-  const ImportScreen({super.key, required this.client, required this.export, required this.passphrase});
+  const ImportScreen({super.key, required this.client, required this.export, required this.passphrase, this.save});
 
   final MiscordClient client;
   final AccountExport export;
   final String passphrase;
+
+  /// Puts a saved web page where the person wants it; see
+  /// [AccountDataSection.save].
+  final Future<String?> Function(String file, String name)? save;
 
   @override
   State<ImportScreen> createState() => _ImportScreenState();
@@ -335,6 +524,29 @@ class _ImportScreenState extends State<ImportScreen> {
   String? _keysResult;
   final Map<String, RoomComeback> _outcomes = {};
   final Set<String> _dmsStarted = {};
+  late final List<ExportedHistory> _histories = widget.export.histories;
+  bool _savingPage = false;
+
+  Future<void> _saveWebPage() async {
+    setState(() => _savingPage = true);
+    final messenger = ScaffoldMessenger.of(context);
+    final name = 'miscord-messages-${_today()}.html';
+    File? temp;
+    try {
+      temp = await _tempFile(name);
+      await widget.export.saveWebPage(path: temp.path);
+      if (!mounted) return;
+      final where = widget.save != null ? await widget.save!(temp.path, name) : await placeFile(context, temp.path, name);
+      if (where != null) messenger.showSnackBar(SnackBar(content: Text('Saved to $where')));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Couldn\'t: ${errorText(e)}')));
+    } finally {
+      try {
+        if (temp != null && temp.existsSync()) temp.deleteSync();
+      } catch (_) {}
+      if (mounted) setState(() => _savingPage = false);
+    }
+  }
 
   Future<void> _run() async {
     setState(() => _stage = _Stage.running);
@@ -363,7 +575,7 @@ class _ImportScreenState extends State<ImportScreen> {
     if (_keys) {
       try {
         final keys = await client.importAccountKeys(from: export, passphrase: widget.passphrase);
-        _keysResult = '${keys.total} brought in';
+        _keysResult = '${_number(keys.total.toInt())} brought in';
       } catch (e) {
         _keysResult = failed(e);
       }
@@ -549,6 +761,41 @@ class _ImportScreenState extends State<ImportScreen> {
             ],
           ),
           for (final r in _rooms) _room(r),
+        ],
+        if (_histories.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          _heading(context, 'Messages kept'),
+          Text(
+            'To read here, or keep as a web page. They stay the old account\'s: they can\'t be posted again from '
+            'this one.',
+            style: TextStyle(color: c.textMuted, height: 1.4),
+          ),
+          const SizedBox(height: 4),
+          for (final h in _histories)
+            ListTile(
+              key: ValueKey('import-history-${h.roomId}'),
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(h.direct ? Icons.person_rounded : Icons.tag_rounded, color: c.textMuted, size: 20),
+              title: Text(h.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.text)),
+              subtitle: Text(
+                '${_count(h.messages, 'message').ifEmpty('No messages')}${h.complete ? '' : ', the later ones'}',
+                style: TextStyle(color: c.textMuted),
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => ArchiveReader(export: export, history: h)),
+              ),
+            ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              key: const ValueKey('import-web-page'),
+              onPressed: _savingPage ? null : _saveWebPage,
+              icon: const Icon(Icons.save_alt_rounded, size: 18),
+              label: const Text('Save as a web page'),
+            ),
+          ),
         ],
         if (_stage == _Stage.done && _outcomes.values.any((o) => o is RoomComeback_NeedsInvite)) ...[
           const SizedBox(height: 16),
