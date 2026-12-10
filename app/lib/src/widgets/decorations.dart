@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
 import '../presence.dart';
-import '../rust/api/types.dart' show Activity;
 import '../profiles.dart';
 import '../theme.dart';
 import 'avatar.dart';
@@ -60,6 +59,7 @@ class DecoratedAvatar extends StatefulWidget {
     this.playOnShow = false,
     this.play = false,
     this.idle = true,
+    this.dot,
   });
 
   /// How long a frame rests between plays of its own, at least and at most.
@@ -78,6 +78,10 @@ class DecoratedAvatar extends StatefulWidget {
 
   /// Plays now and then on its own; see [idleEvery].
   final bool idle;
+
+  /// The avatar's status dot, drawn again over the frame in a bite out of
+  /// it, as the picture has one: a frame would otherwise paint across it.
+  final PresenceDot? dot;
 
   @override
   State<DecoratedAvatar> createState() => _DecoratedAvatarState();
@@ -155,18 +159,28 @@ class _DecoratedAvatarState extends State<DecoratedAvatar> with SingleTickerProv
     final decoration = decorationById(widget.decoration);
     if (decoration == null) return widget.child;
     final size = widget.size;
+    final framed = CustomPaint(
+      foregroundPainter: DecorationPainter(
+        decoration.id,
+        progress: _loop,
+        blend: _idlePlaying ? _loop.drive(const _FadeInOut()) : null,
+        colors: widget.colors,
+        shape: (s) => context.shapes.avatar(s),
+      ),
+      child: SizedBox.square(dimension: size, child: widget.child),
+    );
+    final dot = widget.dot;
     return MouseRegion(
       onEnter: (_) => _play(1),
-      child: CustomPaint(
-        foregroundPainter: DecorationPainter(
-          decoration.id,
-          progress: _loop,
-          blend: _idlePlaying ? _loop.drive(const _FadeInOut()) : null,
-          colors: widget.colors,
-          shape: (s) => context.shapes.avatar(s),
-        ),
-        child: SizedBox.square(dimension: size, child: widget.child),
-      ),
+      child: dot == null
+          ? framed
+          : SizedBox.square(
+              dimension: size,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [ClipPath(clipper: PresenceBite(size), child: framed), dot],
+              ),
+            ),
     );
   }
 }
@@ -202,30 +216,13 @@ class FlairAvatar extends StatelessWidget {
         : Avatar(userId: userId, name: name, mxc: mxc, size: size);
     final card = ProfileScope.maybeOf(context)?.of(userId);
     if (decorationById(card?.avatarDecoration) == null) return avatar;
-    final decorated = DecoratedAvatar(
+    return DecoratedAvatar(
       decoration: card!.avatarDecoration,
       size: size,
       colors: decorationColors(theme: card.themeColors, accent: card.accentColor, fallback: context.colors.accent),
       play: play,
+      dot: presence ? presenceDotFor(context, userId, size) : null,
       child: avatar,
-    );
-    final status = presence ? PresenceScope.maybeOf(context)?.of(userId) : null;
-    if (status == null) return decorated;
-    // The status dot over the decoration, which would paint across it, in
-    // a bite out of the decoration as out of the picture.
-    return SizedBox.square(
-      dimension: size,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          ClipPath(clipper: PresenceBite(size), child: decorated),
-          PresenceDot(
-            size: size,
-            color: activityColor(context.colors, status.activity),
-            hollow: status.activity == Activity.offline,
-          ),
-        ],
-      ),
     );
   }
 }

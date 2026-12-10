@@ -280,6 +280,18 @@ List<MemberGroup> splitByPresence(List<MemberGroup> groups, PresenceStore presen
 }
 
 /// A user's [Avatar] with their presence dot, when it's known.
+/// [userId]'s status dot for an avatar of [size], as [PresenceAvatar]
+/// draws it; null while their presence is unknown or hidden.
+PresenceDot? presenceDotFor(BuildContext context, String userId, double size) {
+  final p = PresenceScope.maybeOf(context)?.of(userId);
+  if (p == null) return null;
+  return PresenceDot(
+    size: size,
+    color: activityColor(context.colors, p.activity),
+    hollow: p.activity == Activity.offline,
+  );
+}
+
 class PresenceAvatar extends StatelessWidget {
   const PresenceAvatar({super.key, required this.userId, required this.name, this.mxc, this.size = 40});
 

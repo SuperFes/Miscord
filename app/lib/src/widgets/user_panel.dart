@@ -123,6 +123,12 @@ class UserPanel extends StatelessWidget {
                             accent: card?.accentColor,
                             fallback: c.accent,
                           ),
+                          dot: PresenceDot(
+                            size: 36,
+                            color: statusColor(c, presence),
+                            hollow: presence == PresenceStatus.invisible,
+                            paused: pausedUntil != null,
+                          ),
                           child: Avatar(
                             userId: userId,
                             name: name,

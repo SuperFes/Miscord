@@ -785,6 +785,7 @@ class ProfileCardView extends StatelessWidget {
                         fallback: c.accent,
                       ),
                       playOnShow: true,
+                      dot: avatar != null ? null : presenceDotFor(context, userId, _avatarSize),
                       child: avatar != null
                           ? ShapeClip(
                               shape: context.shapes.avatar(_avatarSize),
