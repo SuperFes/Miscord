@@ -1187,7 +1187,7 @@ class RoomHeader extends StatelessWidget {
     final name = this.name;
     final subtitle = this.subtitle?.replaceAll('\n', ' ').trim();
     return Container(
-      height: 48,
+      height: MediaQuery.textScalerOf(context).scale(48),
       padding: EdgeInsets.only(left: onBack == null ? 16 : 4, right: 8),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: c.border)),

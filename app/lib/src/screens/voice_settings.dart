@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../rust/api/calls.dart';
+import '../widgets/fit_segments.dart';
 import '../rust/api/camera.dart' show CameraDevice;
 import '../theme.dart';
 import '../voice.dart';
@@ -244,14 +245,13 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                     ),
                     const SizedBox(height: 24),
                     _heading(context, 'Input mode', small: true),
-                    SegmentedButton<bool>(
-                      showSelectedIcon: false,
+                    FitSegments<bool>(
                       segments: const [
-                        ButtonSegment(value: false, label: Text('Voice activity')),
-                        ButtonSegment(value: true, label: Text('Push to talk')),
+                        (value: false, label: 'Voice activity', icon: null),
+                        (value: true, label: 'Push to talk', icon: null),
                       ],
-                      selected: {prefs.pushToTalk},
-                      onSelectionChanged: (picked) => _set(prefs.copyWith(pushToTalk: picked.single)),
+                      selected: prefs.pushToTalk,
+                      onChanged: (ptt) => _set(prefs.copyWith(pushToTalk: ptt)),
                     ),
                     const SizedBox(height: 16),
                     if (prefs.pushToTalk)

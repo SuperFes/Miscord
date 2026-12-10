@@ -4,6 +4,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../media.dart';
+import '../widgets/fit_segments.dart';
 import '../rust/api/client.dart';
 import '../rust/api/timeline_types.dart';
 import '../theme.dart';
@@ -592,14 +593,14 @@ class _UploadDialogState extends State<_UploadDialog> {
               ),
             ),
             const SizedBox(height: 16),
-            SegmentedButton<EmojiUse>(
+            FitSegments<EmojiUse>(
               segments: const [
-                ButtonSegment(value: EmojiUse.emoji, label: Text('Emoji')),
-                ButtonSegment(value: EmojiUse.sticker, label: Text('Sticker')),
-                ButtonSegment(value: EmojiUse.both, label: Text('Both')),
+                (value: EmojiUse.emoji, label: 'Emoji', icon: null),
+                (value: EmojiUse.sticker, label: 'Sticker', icon: null),
+                (value: EmojiUse.both, label: 'Both', icon: null),
               ],
-              selected: {_use},
-              onSelectionChanged: (s) => setState(() => _use = s.single),
+              selected: _use,
+              onChanged: (u) => setState(() => _use = u),
             ),
             if (widget.packs.length > 1) ...[
               const SizedBox(height: 16),
@@ -711,14 +712,14 @@ class _BulkUploadDialogState extends State<_BulkUploadDialog> {
               ),
             ),
             const SizedBox(height: 8),
-            SegmentedButton<EmojiUse>(
+            FitSegments<EmojiUse>(
               segments: const [
-                ButtonSegment(value: EmojiUse.emoji, label: Text('Emoji')),
-                ButtonSegment(value: EmojiUse.sticker, label: Text('Stickers')),
-                ButtonSegment(value: EmojiUse.both, label: Text('Both')),
+                (value: EmojiUse.emoji, label: 'Emoji', icon: null),
+                (value: EmojiUse.sticker, label: 'Stickers', icon: null),
+                (value: EmojiUse.both, label: 'Both', icon: null),
               ],
-              selected: {_use},
-              onSelectionChanged: (s) => setState(() => _use = s.single),
+              selected: _use,
+              onChanged: (u) => setState(() => _use = u),
             ),
             if (widget.packs.length > 1) ...[
               const SizedBox(height: 16),

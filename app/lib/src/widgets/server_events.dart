@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 
 import '../clock.dart';
+import 'fit_segments.dart';
 import '../errors.dart';
 import '../rust/api/client.dart';
 import '../rust/api/server_events.dart';
@@ -1154,24 +1155,14 @@ class _EventEditorState extends State<_EventEditor> {
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
       children: [
         _heading('Where'),
-        SegmentedButton<_Where>(
-          showSelectedIcon: false,
+        FitSegments<_Where>(
           segments: [
-            if (_voice.isNotEmpty)
-              const ButtonSegment(
-                value: _Where.channel,
-                icon: Icon(Icons.volume_up_rounded, size: 18),
-                label: Text('Voice'),
-              ),
-            const ButtonSegment(
-              value: _Where.somewhere,
-              icon: Icon(Icons.place_outlined, size: 18),
-              label: Text('Somewhere'),
-            ),
-            const ButtonSegment(value: _Where.link, icon: Icon(Icons.link_rounded, size: 18), label: Text('Link')),
+            if (_voice.isNotEmpty) (value: _Where.channel, label: 'Voice', icon: Icons.volume_up_rounded),
+            (value: _Where.somewhere, label: 'Place', icon: Icons.place_outlined),
+            (value: _Where.link, label: 'Link', icon: Icons.link_rounded),
           ],
-          selected: {_where},
-          onSelectionChanged: (s) => setState(() => _where = s.first),
+          selected: _where,
+          onChanged: (w) => setState(() => _where = w),
         ),
         const SizedBox(height: 10),
         switch (_where) {
@@ -1258,11 +1249,11 @@ class _EventEditorState extends State<_EventEditor> {
       ),
       null => null,
     };
-    final title = widget.existing == null ? 'Create event' : 'Edit event';
+    final title = widget.existing != null ? 'Edit event' : (widget.fullScreen ? 'New event' : 'Create event');
     final save = FilledButton(
       style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
       onPressed: _saving ? null : _save,
-      child: Text(widget.existing == null ? 'Create event' : 'Save'),
+      child: Text(widget.existing == null ? (widget.fullScreen ? 'Create' : 'Create event') : 'Save'),
     );
     if (widget.fullScreen) {
       return Scaffold(

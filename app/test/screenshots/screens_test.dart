@@ -94,6 +94,7 @@ import 'package:miscord/src/tray.dart' show Autostart;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_client.dart';
+import 'fit_check.dart';
 
 /// Opening at login, in the tray.
 class _LoginEntry extends Autostart {
@@ -215,7 +216,7 @@ Future<void> _render(
   }
   await beforeCapture?.call(tester);
   if (!compare) return;
-  await expectLater(capture ?? find.byType(HomeScreen), matchesGoldenFile('goldens/$golden'));
+  await expectLater(capture ?? find.byType(HomeScreen), fitsAndMatchesGolden('goldens/$golden'));
 }
 
 /// Where the README's animation frames go, when asked for:
@@ -273,7 +274,7 @@ Future<void> _renderComposer(WidgetTester tester) async {
     ),
   );
   await _settleImages(tester);
-  await expectLater(find.byType(Scaffold), matchesGoldenFile('goldens/composer_attachments.png'));
+  await expectLater(find.byType(Scaffold), fitsAndMatchesGolden('goldens/composer_attachments.png'));
 }
 
 /// The message box with [text] typed, showing its suggestion list.
@@ -314,7 +315,7 @@ Future<void> _renderSuggestions(WidgetTester tester, String text, String golden)
   await tester.enterText(find.byType(TextField), text);
   await _settleImages(tester);
   // The list floats in the app's overlay, above the Scaffold.
-  await expectLater(find.byType(Overlay).first, matchesGoldenFile('goldens/$golden'));
+  await expectLater(find.byType(Overlay).first, fitsAndMatchesGolden('goldens/$golden'));
 }
 
 /// Messages with links of every kind and their preview cards.
@@ -339,7 +340,7 @@ Future<void> _renderLinks(WidgetTester tester) async {
     ),
   );
   await _settleImages(tester);
-  await expectLater(find.byType(Scaffold), matchesGoldenFile('goldens/link_previews.png'));
+  await expectLater(find.byType(Scaffold), fitsAndMatchesGolden('goldens/link_previews.png'));
 }
 
 /// A server's channels with a channel's right-click menu open.
@@ -376,7 +377,7 @@ Future<void> _renderChannelMenu(WidgetTester tester) async {
   await tester.tap(find.text('general'), buttons: kSecondaryButton);
   await tester.pumpAndSettle();
   // The menu lives in the app's overlay, above the scaffold.
-  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/channel_menu.png'));
+  await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/channel_menu.png'));
 }
 
 /// Notification settings on a phone with two UnifiedPush distributors.
@@ -410,7 +411,7 @@ Future<void> _renderSettings(WidgetTester tester) async {
     ),
   );
   await tester.pumpAndSettle();
-  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/settings_notifications.png'));
+  await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/settings_notifications.png'));
 }
 
 /// Sessions: this one unverified, others verified, unverified, unencrypted
@@ -440,7 +441,7 @@ Future<void> _renderSessions(WidgetTester tester) async {
     ),
   );
   await tester.pumpAndSettle();
-  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/sessions.png'));
+  await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/sessions.png'));
 }
 
 /// The new-message dialog with a search typed and two people picked.
@@ -469,7 +470,7 @@ Future<void> _renderNewMessage(WidgetTester tester) async {
   await tester.enterText(find.byType(TextField), 'e');
   await tester.pump(const Duration(milliseconds: 400));
   await _settleImages(tester);
-  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/new_message.png'));
+  await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/new_message.png'));
 }
 
 /// A server dialog alone, on the rail's colour.
@@ -494,7 +495,7 @@ Future<void> _renderCreateServer(WidgetTester tester) async {
   await _renderDialog(tester, AddServerDialog(client: FakeClient(), ownerName: 'Sam'));
   await tester.tap(find.text('Create my own'));
   await tester.pump();
-  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/create_server.png'));
+  await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/create_server.png'));
 }
 
 /// A text channel being named, in Discord's style.
@@ -508,7 +509,7 @@ Future<void> _renderCreateChannel(WidgetTester tester) async {
   await tester.pump();
   // Past the button's fade from disabled.
   await tester.pump(const Duration(milliseconds: 300));
-  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/create_channel.png'));
+  await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/create_channel.png'));
 }
 
 /// How Sam looks in Nerd Haven: a nickname, banner and bio of their own.
@@ -529,7 +530,7 @@ Future<void> _renderServerProfile(WidgetTester tester) async {
   );
   await tester.pump(const Duration(milliseconds: 200));
   await _settleImages(tester);
-  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/server_profile.png'));
+  await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/server_profile.png'));
 }
 
 /// Inviting to an open server: one person invited, the link below.
@@ -542,7 +543,7 @@ Future<void> _renderInvitePeople(WidgetTester tester) async {
   await tester.tap(find.widgetWithText(OutlinedButton, 'Invite').first);
   await tester.pump();
   await _settleImages(tester);
-  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/invite_people.png'));
+  await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/invite_people.png'));
 }
 
 /// Server settings with the server being opened up, not yet saved.
@@ -571,7 +572,7 @@ Future<void> _renderServerSettings(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 300));
   await _settleImages(tester);
-  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/server_settings.png'));
+  await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/server_settings.png'));
 }
 
 Future<void> _renderRoles(WidgetTester tester) async {
@@ -589,7 +590,7 @@ Future<void> _renderRoles(WidgetTester tester) async {
     ),
   );
   await tester.pump();
-  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/roles.png'));
+  await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/roles.png'));
 
   // One role open, with a change waiting to be saved.
   tester.view.physicalSize = const Size(900, 1500);
@@ -601,7 +602,7 @@ Future<void> _renderRoles(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 300));
   await _settleImages(tester);
-  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/role_editor.png'));
+  await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/role_editor.png'));
 }
 
 Future<void> _renderPrivateChannel(WidgetTester tester) async {
@@ -657,7 +658,7 @@ Future<void> _renderPrivateChannel(WidgetTester tester) async {
   );
   await tester.pump();
   await tester.pump();
-  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/private_channel_roles.png'));
+  await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/private_channel_roles.png'));
 }
 
 class _OAuthStore extends SessionStore {
@@ -684,7 +685,7 @@ Future<void> _renderLogin(WidgetTester tester) async {
     ),
   );
   await tester.pumpAndSettle();
-  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/login.png'));
+  await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/login.png'));
 }
 
 Future<void> _renderEmojiManager(WidgetTester tester) async {
@@ -707,7 +708,7 @@ Future<void> _renderEmojiManager(WidgetTester tester) async {
     ),
   );
   await _settleImages(tester);
-  await expectLater(find.byType(EmojiManager), matchesGoldenFile('goldens/emoji_manager.png'));
+  await expectLater(find.byType(EmojiManager), fitsAndMatchesGolden('goldens/emoji_manager.png'));
 
   // Uploading suggests a name from the file and adds it to the server's pack.
   await tester.tap(find.text('Upload'));
@@ -753,7 +754,7 @@ Future<void> _renderDiscordMove(WidgetTester tester) async {
     ),
   );
   await tester.pumpAndSettle();
-  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/discord_move.png'));
+  await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/discord_move.png'));
 }
 
 Future<void> _renderPackBrowser(WidgetTester tester) async {
@@ -772,17 +773,17 @@ Future<void> _renderPackBrowser(WidgetTester tester) async {
     ),
   );
   await _settleImages(tester);
-  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/pack_browser.png'));
+  await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/pack_browser.png'));
 
   // A pack up close.
   await tester.tap(find.text('Haven stickers'));
   await _settleImages(tester);
-  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/pack_page.png'));
+  await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/pack_page.png'));
 
   // One of its pictures, to take for your own.
   await tester.tap(find.byTooltip(':gem:'));
   await _settleImages(tester);
-  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/emote_card.png'));
+  await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/emote_card.png'));
   await tester.tap(find.text('Add to my emoji'));
   await _settleImages(tester);
   expect(client.packCalls, ['copy user gem']);
@@ -808,7 +809,7 @@ Future<void> _renderProfileEditor(WidgetTester tester) async {
     await tester.pump(const Duration(milliseconds: 100));
   }
   await _settleImages(tester);
-  await expectLater(find.byType(ProfileEditor), matchesGoldenFile('goldens/profile_editor.png'));
+  await expectLater(find.byType(ProfileEditor), fitsAndMatchesGolden('goldens/profile_editor.png'));
 }
 
 /// A channel with one message formatted in HTML, the way a bridge or
@@ -958,7 +959,7 @@ Future<void> _renderPostCards(WidgetTester tester) async {
     ),
   );
   await tester.pump();
-  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/post_cards.png'));
+  await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/post_cards.png'));
 }
 
 Future<void> _renderCodeCards(WidgetTester tester) async {
@@ -1026,7 +1027,7 @@ Future<void> _renderCodeCards(WidgetTester tester) async {
     ),
   );
   await tester.pump();
-  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/code_cards.png'));
+  await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/code_cards.png'));
 }
 
 void main() {
@@ -1035,6 +1036,61 @@ void main() {
   setUp(() {
     final now = DateTime.now();
     clock = () => DateTime(now.year, now.month, now.day, 11);
+  });
+
+  // A small phone with its text made larger, as people do: every label has
+  // to fit, without spilling over or breaking a word across lines.
+  group('large text on a small phone', () {
+    const phone = Size(360, 760);
+    Future<void> check(
+      WidgetTester tester, {
+      String? server = '!haven',
+      String? room = '!miscord',
+      FakeClient? client,
+      Future<void> Function(WidgetTester tester)? then,
+      String? golden,
+    }) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await _render(
+        tester,
+        phone,
+        golden ?? '',
+        server: server,
+        room: room,
+        client: client,
+        then: then,
+        compare: golden != null,
+        capture: find.byType(MaterialApp),
+      );
+      expect(brokenWords(find.byType(MaterialApp)), isEmpty);
+    }
+
+    Future<void> openEvents(WidgetTester t) async {
+      await t.tap(find.text('Events'));
+      for (var i = 0; i < 3; i++) {
+        await t.pump(const Duration(milliseconds: 300));
+      }
+    }
+
+    testWidgets('conversation', (t) => check(t));
+    testWidgets('channels', (t) => check(t, room: null));
+    testWidgets('direct messages', (t) => check(t, server: null, room: null));
+    testWidgets('events', (t) => check(t, room: null, client: _eventsClient(), then: openEvents));
+    testWidgets('creating an event', (t) async {
+      await check(
+        t,
+        room: null,
+        client: _eventsClient(),
+        then: (t) async {
+          await openEvents(t);
+          await t.tap(find.byTooltip('Create event'));
+        },
+        golden: 'event_editor_large_text.png',
+      );
+    });
+    testWidgets('mentions', (t) => check(t, room: null, then: (t) => t.tap(find.text('Mentions'))));
+    testWidgets('threads', (t) => check(t, then: (t) => t.tap(find.byTooltip('Threads'))));
   });
 
   testWidgets('login: browser sign-in offered', _renderLogin);
@@ -1238,7 +1294,7 @@ void main() {
       }
     });
     await tester.pump();
-    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/settings_appearance.png'));
+    await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/settings_appearance.png'));
   });
 
   testWidgets('settings: voice and audio, manual sensitivity', (tester) async {
@@ -1275,7 +1331,7 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/settings_voice.png'));
+    await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/settings_voice.png'));
   });
 
   testWidgets('settings: push to talk, with the desktop\'s shortcut and a key in the window', (tester) async {
@@ -1302,7 +1358,7 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/settings_push_to_talk.png'));
+    await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/settings_push_to_talk.png'));
   });
 
   testWidgets('verifying by comparing emoji', (tester) async {
@@ -1336,7 +1392,7 @@ void main() {
     );
     await tester.pump();
     await tester.pump();
-    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/verify_emoji.png'));
+    await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/verify_emoji.png'));
   });
 
   testWidgets('setting up secure backup: the key to save', (tester) async {
@@ -1354,7 +1410,7 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.text('Save your recovery key'), findsOneWidget);
-    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/recovery_key.png'));
+    await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/recovery_key.png'));
   });
 
   testWidgets('narrow desktop: member list collapses', (tester) async {
@@ -1676,7 +1732,7 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 2400));
-    await expectLater(find.byType(Scaffold), matchesGoldenFile('goldens/profile_effects.png'));
+    await expectLater(find.byType(Scaffold), fitsAndMatchesGolden('goldens/profile_effects.png'));
     await tester.pump(ProfileEffectLayer.length);
   });
 
@@ -1819,7 +1875,7 @@ void main() {
     );
     await tester.pump();
     await _settleImages(tester);
-    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/discover.png'));
+    await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/discover.png'));
   });
 
   testWidgets('composer: attachments waiting to send', _renderComposer);
@@ -1872,7 +1928,7 @@ void main() {
     final target = tester.getRect(find.text('general'));
     await gesture.moveTo(Offset(target.left + 40, target.top + 2));
     await tester.pump();
-    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/drag_channel.png'));
+    await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/drag_channel.png'));
     await gesture.up();
     await tester.pump();
   });
@@ -1901,7 +1957,7 @@ void main() {
     );
     await tester.tap(find.text('go'));
     await tester.pumpAndSettle();
-    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/whats_new.png'));
+    await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/whats_new.png'));
   });
 
   testWidgets('settings: grouped into pages', (tester) async {
@@ -1928,7 +1984,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/settings_home.png'));
+    await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/settings_home.png'));
 
     // A page's own section doesn't repeat its title under the app bar.
     await tester.tap(find.text('Privacy'));
@@ -1960,7 +2016,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/settings_tray.png'));
+    await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/settings_tray.png'));
   });
 
   testWidgets('links and previews', _renderLinks);

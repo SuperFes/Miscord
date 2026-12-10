@@ -725,7 +725,7 @@ class SidebarHeader extends StatelessWidget {
         onTap: onTap,
         hoverColor: c.hover,
         child: Container(
-          height: 48,
+          height: MediaQuery.textScalerOf(context).scale(48),
           padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
             border: Border(bottom: BorderSide(color: c.border)),

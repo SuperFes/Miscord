@@ -178,7 +178,7 @@ class PanelHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return Container(
-      height: 48,
+      height: MediaQuery.textScalerOf(context).scale(48),
       padding: EdgeInsets.only(left: onBack == null ? 16 : 4, right: 4),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: c.border)),
