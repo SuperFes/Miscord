@@ -27,7 +27,7 @@ done
 
 # Settings added to .env.example since this .env was made, at their defaults.
 for var in BOX_SUBNET SMTP_HOST SMTP_PORT SMTP_MODE SMTP_USER SMTP_PASSWORD SMTP_FROM \
-    DRAUPNIR_MANAGER DRAUPNIR_IMAGE HOOKSHOT HOOKSHOT_IMAGE MAUBOT MAUBOT_IMAGE REDIS_IMAGE LIVE INGRESS_IMAGE TURN POLLS AUTOMOD CALL_LINKS DISCORD DISCORD_IMAGE; do
+    DRAUPNIR_MANAGER DRAUPNIR_IMAGE HOOKSHOT HOOKSHOT_IMAGE MAUBOT MAUBOT_IMAGE REDIS_IMAGE LIVE INGRESS_IMAGE TURN POLLS AUTOMOD CALL_LINKS DISCORD DISCORD_IMAGE SIGNUP SIGNUP_RULES_URL; do
     grep -q "^$var=" .env || grep "^$var=" .env.example >>.env
 done
 set -a
@@ -42,6 +42,8 @@ case "$POLLS" in true | false) ;; *) echo "POLLS must be true or false" >&2; exi
 case "$AUTOMOD" in true | false) ;; *) echo "AUTOMOD must be true or false" >&2; exit 1 ;; esac
 case "$CALL_LINKS" in true | false) ;; *) echo "CALL_LINKS must be true or false" >&2; exit 1 ;; esac
 case "$DISCORD" in true | false) ;; *) echo "DISCORD must be true or false" >&2; exit 1 ;; esac
+case "$SIGNUP" in true | false) ;; *) echo "SIGNUP must be true or false" >&2; exit 1 ;; esac
+[ "$SIGNUP" = false ] || [ "$REGISTRATION" = token ] || { echo "SIGNUP=true needs REGISTRATION=token: the sign-up page takes invite codes" >&2; exit 1; }
 [ "$TURN" = false ] || [ "$TLS" = internal ] || [ -n "$ACME_EMAIL" ] ||
     { echo "TURN=true needs ACME_EMAIL in .env: TURN's certificate comes from ZeroSSL, which asks for one (or set TURN=false)" >&2; exit 1; }
 case "$DRAUPNIR_MANAGER" in "" | "@"*":$MISCORD_DOMAIN") ;; *) echo "DRAUPNIR_MANAGER must be a Matrix ID on this server, @you:$MISCORD_DOMAIN" >&2; exit 1 ;; esac
@@ -56,6 +58,7 @@ PROFILES=
 [ "$AUTOMOD" = false ] || PROFILES=${PROFILES:+$PROFILES,}automod
 [ "$CALL_LINKS" = false ] || PROFILES=${PROFILES:+$PROFILES,}calllinks
 [ "$DISCORD" = false ] || PROFILES=${PROFILES:+$PROFILES,}discord
+[ "$SIGNUP" = false ] || PROFILES=${PROFILES:+$PROFILES,}signup
 if grep -q '^COMPOSE_PROFILES=' .env; then
     sed -i "s/^COMPOSE_PROFILES=.*/COMPOSE_PROFILES=$PROFILES/" .env
 else
@@ -63,7 +66,7 @@ else
 fi
 
 umask 077
-mkdir -p data/synapse/media_store data/mas data/livekit data/ntfy/cache data/caddy data/draupnir/config data/hookshot data/redis data/maubot data/live data/polls data/automod data/calllinks data/discord data/discordsetup
+mkdir -p data/synapse/media_store data/mas data/livekit data/ntfy/cache data/caddy data/draupnir/config data/hookshot data/redis data/maubot data/live data/polls data/automod data/calllinks data/discord data/discordsetup data/signup
 
 random() { head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
 
@@ -106,9 +109,13 @@ for var in LK_JWT_AS_TOKEN LK_JWT_HS_TOKEN HOOKSHOT_AS_TOKEN HOOKSHOT_HS_TOKEN \
     MAUBOT_PASSWORD MAUBOT_SECRET MAUBOT_PICKLE_KEY DRAUPNIR_ANTISPAM_TOKEN \
     LIVE_AS_TOKEN LIVE_HS_TOKEN POLLS_AS_TOKEN POLLS_HS_TOKEN AUTOMOD_AS_TOKEN AUTOMOD_HS_TOKEN \
     CALLLINKS_AS_TOKEN CALLLINKS_HS_TOKEN DISCORD_AS_TOKEN DISCORD_HS_TOKEN DISCORD_PROVISIONING_SECRET DISCORD_AVATAR_KEY \
-    DISCORDSETUP_MAS_SECRET; do
+    DISCORDSETUP_MAS_SECRET SIGNUP_MAS_SECRET SIGNUP_ALTCHA_KEY; do
     grep -q "^$var=" data/secrets.env || printf '%s=%s\n' $var "$(random)" >>data/secrets.env
 done
+. ./data/secrets.env
+# The sign-up page's own key (Laravel's: 32 bytes, base64).
+grep -q '^SIGNUP_APP_KEY=' data/secrets.env ||
+    printf 'SIGNUP_APP_KEY=base64:%s\n' "$(head -c 32 /dev/urandom | base64)" >>data/secrets.env
 . ./data/secrets.env
 
 # Checked, as an empty key (a failed pull) would otherwise stay, and Synapse
@@ -261,6 +268,10 @@ EOF
 # MAS.
 # The Discord bridge's guide, as a client of MAS's admin API (a fixed ULID).
 DISCORDSETUP_MAS_CLIENT=0000000000000000000D1SC0RD
+# The sign-up page, the same way.
+SIGNUP_MAS_CLIENT=0000000000000000000000S1GN
+ADMIN_API=false
+{ [ "$DISCORD" = false ] && [ "$SIGNUP" = false ]; } || ADMIN_API=true
 FROM=${SMTP_FROM:-noreply@$D}
 # The SMTP password in a file of its own, out of the config.
 printf '%s' "$SMTP_PASSWORD" >data/mas/smtp-password
@@ -279,7 +290,7 @@ http:
       resources: [{name: discovery}, {name: human}, {name: oauth}, {name: compat}, {name: graphql}, {name: assets}]
       binds: [{address: '[::]:8080'}]
     - name: internal
-      resources: [{name: health}$([ "$DISCORD" = false ] || echo ', {name: adminapi}')]
+      resources: [{name: health}$([ "$ADMIN_API" = false ] || echo ', {name: adminapi}')]
       binds: [{address: '[::]:8081'}]
   trusted_proxies: [172.16.0.0/12, 192.168.0.0/16, 10.0.0.0/8, fd00::/8]
 database:
@@ -328,18 +339,32 @@ account:
   password_recovery_enabled: $EMAIL
   email_change_allowed: $EMAIL
 EOF
-    if [ "$DISCORD" = true ]; then
+    if [ "$ADMIN_API" = true ]; then
         # The Discord bridge's guide hands each Discord person a registration
-        # token of their own, through MAS's admin API (on the internal
-        # listener only).
-        cat <<EOF
-clients:
+        # token of their own, and the sign-up page makes accounts from them,
+        # both through MAS's admin API (on the internal listener only).
+        echo "clients:"
+        if [ "$DISCORD" = true ]; then
+            cat <<EOF
   - client_id: $DISCORDSETUP_MAS_CLIENT
     client_auth_method: client_secret_basic
     client_secret: "$DISCORDSETUP_MAS_SECRET"
+EOF
+        fi
+        if [ "$SIGNUP" = true ]; then
+            cat <<EOF
+  - client_id: $SIGNUP_MAS_CLIENT
+    client_auth_method: client_secret_basic
+    client_secret: "$SIGNUP_MAS_SECRET"
+EOF
+        fi
+        ADMINS=
+        [ "$DISCORD" = false ] || ADMINS=$DISCORDSETUP_MAS_CLIENT
+        [ "$SIGNUP" = false ] || ADMINS=${ADMINS:+$ADMINS, }$SIGNUP_MAS_CLIENT
+        cat <<EOF
 policy:
   data:
-    admin_clients: [$DISCORDSETUP_MAS_CLIENT]
+    admin_clients: [$ADMINS]
 EOF
     fi
     cat data/mas/secrets.yaml
@@ -534,6 +559,16 @@ web-root: disable
 EOF
 
 # Caddy: certificates, discovery (.well-known) and routing.
+if [ "$SIGNUP" = true ]; then
+    SITE_ROOT='	# The front page and signing up with an invite (signup/).
+	handle {
+		reverse_proxy signup:8080
+	}'
+else
+    SITE_ROOT="	handle {
+		respond \"A Miscord server: sign in as @you:$D\"
+	}"
+fi
 LIVE_ROUTE=
 if [ "$LIVE" = true ]; then
     LIVE_ROUTE='
@@ -660,9 +695,7 @@ $SITE {
 		rewrite * /bots.json
 		file_server
 	}
-	handle {
-		respond "A Miscord server: sign in as @you:$D"
-	}
+$SITE_ROOT
 }
 
 matrix.$D {
@@ -1076,9 +1109,34 @@ logging:
 EOF
 fi
 
+# The front page and sign-up (signup/): accounts made with invite codes,
+# through MAS's admin API.
+if [ "$SIGNUP" = true ]; then
+    cat >data/signup/signup.env <<EOF
+APP_NAME=Miscord
+APP_ENV=production
+APP_DEBUG=false
+APP_KEY=$SIGNUP_APP_KEY
+APP_URL=https://$D$PORT
+LOG_CHANNEL=stderr
+LOG_LEVEL=info
+SESSION_DRIVER=file
+SESSION_SECURE_COOKIE=true
+CACHE_STORE=file
+MISCORD_DOMAIN=$D
+MAS_URL=http://mas:8080
+MAS_ADMIN_URL=http://mas:8081
+MAS_CLIENT_ID=$SIGNUP_MAS_CLIENT
+MAS_CLIENT_SECRET=$SIGNUP_MAS_SECRET
+ALTCHA_KEY=$SIGNUP_ALTCHA_KEY
+SIGNUP_RULES_URL=$SIGNUP_RULES_URL
+EOF
+    docker compose build -q signup >/dev/null 2>&1 || { echo "couldn't build the sign-up page: docker compose build signup" >&2; exit 1; }
+fi
+
 # Bots turned off: compose leaves a service whose profile is off running, so
 # they're stopped here (their data stays, for turning them on again).
-for svc in draupnir hookshot redis maubot ingress live polls automod calllinks discord discordsetup; do
+for svc in draupnir hookshot redis maubot ingress live polls automod calllinks discord discordsetup signup; do
     case $svc in
         redis) wanted="hookshot live" ;;
         ingress) wanted=live ;;

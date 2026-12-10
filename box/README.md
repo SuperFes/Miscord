@@ -285,6 +285,28 @@ camera. A link lasts a day; whoever made it can end it sooner. Guests can't
 take part in end-to-end encrypted calls, so links are only for channels that
 aren't encrypted.
 
+## Signing up with an invite
+
+With `SIGNUP=true` in `.env` (and `REGISTRATION=token`), `https://MISCORD_DOMAIN/`
+is a front page in Miscord's look, with downloads for every platform and a
+form where people with an invite code make their account. The codes are the
+registration tokens you already hand out:
+
+```sh
+./manage.sh issue-user-registration-token                  # one account
+./manage.sh issue-user-registration-token --usage-limit 20 # twenty
+```
+
+Send people `https://MISCORD_DOMAIN/signup?code=THE-CODE` and the code is
+filled in for them. Each account made takes a use off its code (by lowering
+its usage limit, as MAS counts only sign-ups through its own pages).
+
+Bots are kept out by the codes themselves, a moment's proof-of-work in the
+browser (ALTCHA, self-hosted: no third party sees your visitors), a form
+field people never see, limits per address, and AI crawlers turned away by
+name. `SIGNUP_RULES_URL` links your server's rules from the form. The page
+itself is in `signup/`.
+
 ## Calls from strict networks (TURN)
 
 Calls go straight to LiveKit's media ports, UDP 7882 or else TCP 7881. Some

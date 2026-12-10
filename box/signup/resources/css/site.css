@@ -1,0 +1,124 @@
+/* Miscord's dark theme (app/lib/src/theme.dart), and the cut corner. */
+:root {
+    --rail: #0E0F13;
+    --sidebar: #15161B;
+    --chat: #1B1C22;
+    --panel: #23242C;
+    --elevated: #2B2D36;
+    --border: #26272F;
+    --text: #EDEEF3;
+    --muted: #A5A9B8;
+    --accent: #7C5CFF;
+    --accent-hover: #6A47F5;
+    --on-accent: #FFFFFF;
+    --online: #2FC57A;
+    --danger: #F2424B;
+    --warning: #F0B232;
+    --cut: 12px;
+    color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+    margin: 0;
+    background: var(--rail);
+    color: var(--text);
+    font-family: 'Inter Variable', Inter, system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--text); }
+a:hover { color: #FFFFFF; }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.wrap { max-width: 1160px; margin: 0 auto; padding-inline: 24px; }
+@media (max-width: 480px) { .wrap { padding-inline: 16px; } }
+
+/* The corner Miscord cuts off its panels and buttons. */
+.cut { clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%); }
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 12px 22px;
+    border: 0;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    background: var(--panel);
+    color: var(--text);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+    transition: background-color 120ms ease;
+}
+.btn:hover { background: var(--elevated); color: var(--text); }
+.btn.primary { background: var(--accent); color: var(--on-accent); }
+.btn.primary:hover { background: var(--accent-hover); color: var(--on-accent); }
+.btn.big { min-height: 52px; padding: 14px 24px; font-size: 17px; }
+.btn:disabled { opacity: 0.6; cursor: default; }
+
+.panel {
+    background: var(--sidebar);
+    border: 1px solid var(--border);
+}
+
+.label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.input {
+    width: 100%;
+    min-height: 48px;
+    padding: 12px 14px;
+    font: inherit;
+    color: var(--text);
+    background: var(--rail);
+    border: 1px solid var(--border);
+    border-radius: 0;
+}
+.input:focus { border-color: var(--accent); outline: none; }
+.input[aria-invalid='true'] { border-color: var(--danger); }
+
+.muted { color: var(--muted); }
+.ok { color: var(--online); }
+.bad { color: #FF7A80; }
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+/* The proof-of-work check, in the theme. */
+altcha-widget {
+    --altcha-color-base: var(--chat);
+    --altcha-color-base-content: var(--text);
+    --altcha-color-primary: var(--accent);
+    --altcha-color-primary-content: var(--on-accent);
+    --altcha-color-success: var(--online);
+    --altcha-color-error: var(--danger);
+    --altcha-color-neutral: var(--elevated);
+    --altcha-border-color: var(--border);
+    --altcha-border-radius: 0;
+    --altcha-checkbox-border-radius: 0;
+    --altcha-checkbox-border-color: #4A4D5A;
+    --altcha-max-width: 100%;
+    --altcha-shadow: none;
+    display: block;
+}

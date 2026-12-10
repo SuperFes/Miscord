@@ -206,6 +206,16 @@ services:
     depends_on:
       synapse: {condition: service_healthy}
 
+  # The front page and signing up with an invite code (signup/).
+  signup:
+    image: miscord-signup:local
+    build: ./signup
+    profiles: [signup]
+    restart: unless-stopped
+    env_file: data/signup/signup.env
+    depends_on:
+      mas: {condition: service_started}
+
   maubot:
     image: ${MAUBOT_IMAGE}
     profiles: [maubot]
