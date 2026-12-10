@@ -5,6 +5,7 @@
 
 import '../frb_generated.dart';
 import 'account_export.dart';
+import 'account_handover.dart';
 import 'auth.dart';
 import 'calls.dart';
 
@@ -77,6 +78,9 @@ void setLogDir({required String dir}) =>
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MiscordClient>>
 abstract class MiscordClient implements RustOpaqueInterface {
+  /// Accepts every invite from `from`.
+  Future<AcceptedHandover> acceptHandover({required List<String> from});
+
   /// Accept an invite. A server invite also joins its suggested channels.
   Future<void> acceptInvite({required String roomId});
 
@@ -432,6 +436,14 @@ abstract class MiscordClient implements RustOpaqueInterface {
     Draft? comment,
   });
 
+  /// One step of moving to `to`: invites it, and with `give` gives it our
+  /// level and, in a server, our roles.
+  Future<HandedOn> handOnRoom({
+    required String roomId,
+    required String to,
+    required bool give,
+  });
+
   /// Makes someone an owner of a server; with `step_down`, we keep only
   /// what our roles give us.
   Future<void> handOverServer({
@@ -439,6 +451,12 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required String userId,
     required bool stepDown,
   });
+
+  /// How many invites from `from` (our other accounts) are waiting.
+  Future<int> handoverInvites({required List<String> from});
+
+  /// What moving to another account goes through, in order.
+  List<HandoverStep> handoverSteps();
 
   /// `view` stops showing its video.
   void hideVideo({required BigInt view});

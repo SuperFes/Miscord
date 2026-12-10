@@ -18,6 +18,7 @@ import '../emoji_style.dart';
 import '../incoming.dart';
 import '../timeline/uploads.dart' show PendingUpload;
 import '../themes.dart';
+import '../session_store.dart' show AccountInfo;
 import '../widgets/account_switcher.dart';
 import '../widgets/chat_preview.dart';
 import '../widgets/notify_menu.dart' show notifyLevelLabels;
@@ -60,6 +61,7 @@ import '../voice.dart';
 import '../timeline/timeline_controller.dart' show privacyVersion;
 import '../errors.dart';
 import 'account_data.dart';
+import 'handover.dart';
 import '../share_origin.dart';
 
 /// User settings: profile, emoji, sessions, notifications and privacy.
@@ -159,8 +161,19 @@ class SettingsScreen extends StatelessWidget {
             _LinkTile(
               icon: Icons.drive_file_move_outlined,
               title: 'Your data',
-              subtitle: 'Download it, or bring it in from another account',
-              onTap: () => _open(context, 'Your data', [AccountDataSection(client: client)]),
+              subtitle: 'Download it, bring it in, or move to another account',
+              onTap: () => _open(context, 'Your data', [
+                AccountDataSection(client: client),
+                const SizedBox(height: 32),
+                HandoverSection(
+                  client: client,
+                  ownUserId: client.userId() ?? '',
+                  ownAccounts: [
+                    for (final a in accounts?.accounts ?? const <AccountInfo>[])
+                      if (a.id != accounts!.current) a.userId,
+                  ],
+                ),
+              ]),
             ),
             _AccountPageTile(client: client),
           ]),

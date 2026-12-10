@@ -117,7 +117,9 @@ What's missing before Miscord can replace another client for everyday chat.
         Privacy → YouTube, Vimeo, TikTok, Spotify and SoundCloud)
   - [ ] Official embed players where a site only allows those, in a web
         view on the platforms that have one (Android's WebView, Windows'
-        WebView2, WebKitGTK on Linux), a poster frame and play button until
+        WebView2, WPE WebKit on Linux: wanted for the next release, bundled
+        in the AppImage with its helpers and GStreamer's free codecs, the
+        system's copy for distro packages), a poster frame and play button until
         tapped: YouTube (`youtube-nocookie.com`, Shorts too), Vimeo, TikTok,
         Spotify, SoundCloud, Bandcamp, Twitch clips and VODs (its player
         wants a parent domain: check it can work in an app)
@@ -1129,8 +1131,12 @@ Element Call's in the same rooms, encryption included.
         server) kept in the export, decrypted where the keys are at hand,
         edits in place and reply quotes gone; read in the app with a search,
         or saved as one web page that shows times in the reader's own zone
-  - [ ] With the old account still signed in: it invites the new one
-        everywhere and gives it its roles
+  - [x] With the old account still signed in: it invites the new one into
+        each server (its categories too), channel, room and DM picked, with
+        a note saying it's moving (a DM's invite says it's one), and where
+        it may, gives it its own level and its roles in each server (their
+        role rooms invite it); the new account accepts them all at once from
+        Your data, a DM filed with the friend, not the old account
   - [ ] Signed links between accounts (one identity key, many accounts, each
         chosen), and the DM handoff: the other person's Miscord checks the
         new account against the old and lets it back into the same room

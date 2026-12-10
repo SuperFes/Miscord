@@ -7564,3 +7564,75 @@ async fn account_export_moves_to_another_account() {
         .unwrap();
     assert!(tags.account_data.json().get().contains("m.favourite"));
 }
+
+/// With the old account still signed in, it asks the new one into its
+/// server (with its roles and level), the server's channel and a direct
+/// message; the new account accepts them all at once, and the direct
+/// message is filed with the friend, not the old account.
+#[tokio::test(flavor = "multi_thread")]
+async fn old_account_hands_on_to_the_new() {
+    use matrix_sdk::ruma::events::direct::DirectEventContent;
+    use miscord_core::account_export::RoomKind;
+    use miscord_core::account_handover::Reach;
+    use miscord_core::model::roles::Permissions;
+    use miscord_core::servers::{Access, ChannelKind};
+
+    let hs = homeserver_or_skip!();
+    let old = register(&hs, "leaving").await;
+    let friend = register(&hs, "pal").await;
+    let new = register(&hs, "newme").await;
+    let old_id = old.user_id().unwrap().to_string();
+    let new_id = new.user_id().unwrap().to_string();
+    let friend_id = friend.user_id().unwrap().to_string();
+    let session = start(&hs, &localpart(&old), &scratch_dir(), false).await;
+
+    let server_id = session.create_server("Moving Co", None, Access::Invite, false).await.unwrap();
+    let news = session.create_channel(&server_id, None, "news", ChannelKind::Text, false).await.unwrap();
+    let crew = session.save_role(&server_id, None, "Crew", None, Permissions::everyone_default(), false).await.unwrap();
+    session.set_role_members(&server_id, &crew, std::slice::from_ref(&old_id), true).await.unwrap();
+    let dm = session.start_dm(std::slice::from_ref(&friend_id)).await.unwrap();
+    friend.sync_once(Default::default()).await.unwrap();
+    friend.join_room_by_id(dm.as_str().try_into().unwrap()).await.unwrap();
+    wait_for(&session, "the server and the DM", |list| {
+        list.servers.iter().any(|s| s.space_id == server_id && s.all_channels().any(|c| c.room_id == news && c.joined))
+            && list.direct_messages.iter().any(|r| r.room_id == dm)
+    })
+    .await;
+
+    let steps = session.handover_steps();
+    let order: Vec<(&str, RoomKind)> = steps.iter().map(|s| (s.room_id.as_str(), s.kind)).collect();
+    assert_eq!(
+        order,
+        [(server_id.as_str(), RoomKind::Server), (news.as_str(), RoomKind::Room), (dm.as_str(), RoomKind::Direct)],
+        "the server, its channel, then the DM; no role rooms"
+    );
+    assert!(session.hand_on_room(&server_id, &old_id, true).await.is_err(), "not to itself");
+    let (server, roles) = session.hand_on_room(&server_id, &new_id, true).await.unwrap();
+    assert_eq!(server.reach, Reach::Invited);
+    assert_eq!(server.level, Some(100), "the owner's level");
+    assert_eq!(roles, 1);
+    let (channel, _) = session.hand_on_room(&news, &new_id, true).await.unwrap();
+    assert_eq!(channel.reach, Reach::Invited);
+    let (direct, _) = session.hand_on_room(&dm, &new_id, true).await.unwrap();
+    assert_eq!(direct.reach, Reach::Invited);
+    let (again, _) = session.hand_on_room(&dm, &new_id, true).await.unwrap();
+    // Asking twice is harmless (before the invite syncs, the server takes
+    // it again).
+    assert!(matches!(again.reach, Reach::AlreadyIn | Reach::Invited));
+    let (config, _) = session.server_roles(&server_id).await.unwrap();
+    assert!(config.members.get(&new_id).is_some_and(|r| r.contains(&crew)));
+
+    let arrived = start(&hs, &localpart(&new), &scratch_dir(), false).await;
+    // The server, its channel, the DM, and the Crew role's own room.
+    wait_for(&arrived, "the invites", |list| list.invites.len() >= 4).await;
+    let from = [old_id.clone()];
+    assert_eq!(arrived.handover_invites(&from).await, 4);
+    assert_eq!(arrived.handover_invites(std::slice::from_ref(&friend_id)).await, 0);
+    assert_eq!(arrived.accept_handover(&from).await, (4, 0));
+    new.sync_once(Default::default()).await.unwrap();
+    let direct: DirectEventContent =
+        new.account().account_data::<DirectEventContent>().await.unwrap().unwrap().deserialize().unwrap();
+    let with = |user: &str| direct.iter().any(|(u, rooms)| u.as_str() == user && rooms.iter().any(|r| r.as_str() == dm));
+    assert!(with(&friend_id), "filed with the friend");
+    assert!(!with(&old_id), "not with the old account");
+}

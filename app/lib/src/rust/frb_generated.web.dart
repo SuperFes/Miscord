@@ -7,6 +7,7 @@
 // ignore_for_file: argument_type_not_assignable
 
 import 'api/account_export.dart';
+import 'api/account_handover.dart';
 import 'api/auth.dart';
 import 'api/calls.dart';
 import 'api/camera.dart';
@@ -411,6 +412,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String dco_decode_String(dynamic raw);
 
   @protected
+  AcceptedHandover dco_decode_accepted_handover(dynamic raw);
+
+  @protected
   AccountPage dco_decode_account_page(dynamic raw);
 
   @protected
@@ -502,6 +506,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int dco_decode_box_autoadd_i_32(dynamic raw);
+
+  @protected
+  PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw);
 
   @protected
   ImagePack dco_decode_box_autoadd_image_pack(dynamic raw);
@@ -756,6 +763,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   GuideChannel dco_decode_guide_channel(dynamic raw);
 
   @protected
+  HandedOn dco_decode_handed_on(dynamic raw);
+
+  @protected
+  HandoverReach dco_decode_handover_reach(dynamic raw);
+
+  @protected
+  HandoverStep dco_decode_handover_step(dynamic raw);
+
+  @protected
   HistoryChoice dco_decode_history_choice(dynamic raw);
 
   @protected
@@ -868,6 +884,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<GuideChannel> dco_decode_list_guide_channel(dynamic raw);
+
+  @protected
+  List<HandoverStep> dco_decode_list_handover_step(dynamic raw);
 
   @protected
   List<HistoryChoice> dco_decode_list_history_choice(dynamic raw);
@@ -1147,6 +1166,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int? dco_decode_opt_box_autoadd_i_32(dynamic raw);
+
+  @protected
+  PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw);
 
   @protected
   LastMessage? dco_decode_opt_box_autoadd_last_message(dynamic raw);
@@ -1878,6 +1900,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String sse_decode_String(SseDeserializer deserializer);
 
   @protected
+  AcceptedHandover sse_decode_accepted_handover(SseDeserializer deserializer);
+
+  @protected
   AccountPage sse_decode_account_page(SseDeserializer deserializer);
 
   @protected
@@ -1973,6 +1998,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int sse_decode_box_autoadd_i_32(SseDeserializer deserializer);
+
+  @protected
+  PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer);
 
   @protected
   ImagePack sse_decode_box_autoadd_image_pack(SseDeserializer deserializer);
@@ -2259,6 +2287,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   GuideChannel sse_decode_guide_channel(SseDeserializer deserializer);
 
   @protected
+  HandedOn sse_decode_handed_on(SseDeserializer deserializer);
+
+  @protected
+  HandoverReach sse_decode_handover_reach(SseDeserializer deserializer);
+
+  @protected
+  HandoverStep sse_decode_handover_step(SseDeserializer deserializer);
+
+  @protected
   HistoryChoice sse_decode_history_choice(SseDeserializer deserializer);
 
   @protected
@@ -2389,6 +2426,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<GuideChannel> sse_decode_list_guide_channel(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<HandoverStep> sse_decode_list_handover_step(
     SseDeserializer deserializer,
   );
 
@@ -2722,6 +2764,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int? sse_decode_opt_box_autoadd_i_32(SseDeserializer deserializer);
+
+  @protected
+  PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer);
 
   @protected
   LastMessage? sse_decode_opt_box_autoadd_last_message(
@@ -3558,6 +3603,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_String(String self, SseSerializer serializer);
 
   @protected
+  void sse_encode_accepted_handover(
+    AcceptedHandover self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_account_page(AccountPage self, SseSerializer serializer);
 
   @protected
@@ -3687,6 +3738,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_i_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_i_64(
+    PlatformInt64 self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_box_autoadd_image_pack(
@@ -4070,6 +4127,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_guide_channel(GuideChannel self, SseSerializer serializer);
 
   @protected
+  void sse_encode_handed_on(HandedOn self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_handover_reach(HandoverReach self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_handover_step(HandoverStep self, SseSerializer serializer);
+
+  @protected
   void sse_encode_history_choice(HistoryChoice self, SseSerializer serializer);
 
   @protected
@@ -4234,6 +4300,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_guide_channel(
     List<GuideChannel> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_handover_step(
+    List<HandoverStep> self,
     SseSerializer serializer,
   );
 
@@ -4691,6 +4763,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_i_32(int? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_i_64(
+    PlatformInt64? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_box_autoadd_last_message(

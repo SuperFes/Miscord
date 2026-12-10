@@ -99,6 +99,8 @@ import 'fit_check.dart';
 import 'package:miscord/src/rust/api/account_export.dart';
 import 'package:miscord/src/screens/account_data.dart';
 import 'package:miscord/src/screens/archive_reader.dart';
+import 'package:miscord/src/screens/handover.dart';
+import 'package:miscord/src/rust/api/account_handover.dart';
 
 /// Opening at login, in the tray.
 class _LoginEntry extends Autostart {
@@ -1112,6 +1114,22 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('import-start')));
     await tester.pumpAndSettle();
     await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/import_done_phone.png'));
+  });
+
+  testWidgets('phone: moved to another account', (tester) async {
+    tester.view.physicalSize = const Size(400, 860);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: _theme(),
+        home: HandoverScreen(client: _MovingClient(), ownUserId: '@sam:old.example', to: '@sam:miscord.me'),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('handover-run')));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/handover_done_phone.png'));
   });
 
   testWidgets('phone: a conversation kept in an export', (tester) async {
@@ -2309,6 +2327,27 @@ class _SampleExport implements AccountExport {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _MovingClient extends FakeClient {
+  @override
+  List<HandoverStep> handoverSteps() => const [
+    HandoverStep(roomId: '!haven', name: 'Nerd Haven', kind: ExportedRoomKind.server),
+    HandoverStep(roomId: '!general', name: 'general', kind: ExportedRoomKind.room, server: 'Nerd Haven'),
+    HandoverStep(roomId: '!games', name: 'games', kind: ExportedRoomKind.room, server: 'Nerd Haven'),
+    HandoverStep(roomId: '!lounge', name: 'Open Lounge', kind: ExportedRoomKind.room),
+    HandoverStep(roomId: '!dm1', name: 'Mira', kind: ExportedRoomKind.direct),
+    HandoverStep(roomId: '!dm2', name: 'Kai', kind: ExportedRoomKind.direct),
+  ];
+
+  @override
+  Future<HandedOn> handOnRoom({required String roomId, required String to, required bool give}) async =>
+      switch (roomId) {
+        '!haven' => const HandedOn(reach: HandoverReach.invited(), level: 100, roles: 2),
+        '!general' || '!games' => const HandedOn(reach: HandoverReach.invited(), level: 100, roles: 0),
+        '!lounge' => const HandedOn(reach: HandoverReach.noPower(), roles: 0),
+        _ => const HandedOn(reach: HandoverReach.invited(), level: 100, roles: 0),
+      };
 }
 
 class _ImportingClient extends FakeClient {

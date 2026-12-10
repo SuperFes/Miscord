@@ -3705,6 +3705,136 @@ impl Session {
         choices
     }
 
+    /// What moving to another account goes through, in order: each server
+    /// and then its channels, then other rooms, then direct messages.
+    pub fn handover_steps(&self) -> Vec<crate::account_handover::Step> {
+        use crate::account_export::RoomKind;
+        use crate::account_handover::Step;
+        let servers = self.servers.borrow();
+        let mut steps = Vec::new();
+        let mut seen = std::collections::HashSet::new();
+        let name_of = |room: &matrix_sdk::Room| {
+            room.cached_display_name()
+                .map(|n| n.to_string())
+                .or_else(|| room.name())
+                .unwrap_or_else(|| room.room_id().to_string())
+        };
+        for server in &servers.servers {
+            let Ok(space) = self.joined_room(&server.space_id) else { continue };
+            if space.state() != matrix_sdk::RoomState::Joined {
+                continue;
+            }
+            let server_name = server.name.clone().unwrap_or_else(|| name_of(&space));
+            seen.insert(server.space_id.clone());
+            seen.extend(server.categories.iter().map(|c| c.space_id.clone()));
+            steps.push(Step {
+                room_id: server.space_id.clone(),
+                name: server_name.clone(),
+                kind: RoomKind::Server,
+                server: None,
+            });
+            for channel in server.all_channels().filter(|c| c.joined) {
+                if !seen.insert(channel.room_id.clone()) {
+                    continue;
+                }
+                let Ok(room) = self.joined_room(&channel.room_id) else { continue };
+                steps.push(Step {
+                    room_id: channel.room_id.clone(),
+                    name: channel.name.clone().unwrap_or_else(|| name_of(&room)),
+                    kind: RoomKind::Room,
+                    server: Some(server_name.clone()),
+                });
+            }
+            // A server's role rooms come with its roles.
+            if let Some(config) = self.roles.get(&server.space_id) {
+                seen.extend(config.roles.iter().filter_map(|r| r.room.clone()));
+            }
+        }
+        let mut rest: Vec<Step> = self
+            .client
+            .joined_rooms()
+            .into_iter()
+            .filter(|r| !seen.contains(r.room_id().as_str()) && !crate::roles::is_role_room(r))
+            .filter(|r| !r.is_space())
+            .map(|room| Step {
+                room_id: room.room_id().to_string(),
+                name: name_of(&room),
+                kind: if room.direct_targets().is_empty() { RoomKind::Room } else { RoomKind::Direct },
+                server: None,
+            })
+            .collect();
+        rest.sort_by_key(|s| (s.kind == RoomKind::Direct, s.name.to_lowercase()));
+        steps.extend(rest);
+        steps
+    }
+
+    /// One step of moving to `to`: invites it, and with `give` raises it
+    /// to our level; for a server, its categories too and, with `give`,
+    /// the roles we have there. Returns what became of it, and how many
+    /// roles it was given.
+    pub async fn hand_on_room(
+        &self,
+        room_id: &str,
+        to: &str,
+        give: bool,
+    ) -> Result<(crate::account_handover::HandedOn, u32)> {
+        use crate::account_handover::hand_on;
+        let to = matrix_sdk::ruma::OwnedUserId::try_from(to)?;
+        let me = self.client.user_id().ok_or(Error::NotLoggedIn)?.to_owned();
+        if to == me {
+            return Err(Error::Invalid("that's this account".into()));
+        }
+        let reason = format!("{me} is moving to {to}");
+        let room = self.joined_room(room_id)?;
+        let handed = hand_on(&room, &to, give, &reason).await;
+        if !room.is_space() {
+            return Ok((handed, 0));
+        }
+        let categories: Vec<String> = self
+            .servers
+            .borrow()
+            .servers
+            .iter()
+            .filter(|s| s.space_id == room_id)
+            .flat_map(|s| s.categories.iter().map(|c| c.space_id.clone()))
+            .collect();
+        for category in categories {
+            if let Ok(category) = self.joined_room(&category) {
+                hand_on(&category, &to, give, &reason).await;
+            }
+        }
+        if !give {
+            return Ok((handed, 0));
+        }
+        let Ok(mut config) = crate::roles::fetch(&self.client, room.room_id()).await else {
+            return Ok((handed, 0));
+        };
+        let ours = config.members.get(me.as_str()).cloned().unwrap_or_default();
+        let theirs = config.members.entry(to.to_string()).or_default();
+        let new: Vec<String> = ours.into_iter().filter(|r| !theirs.contains(r)).collect();
+        if new.is_empty() {
+            return Ok((handed, 0));
+        }
+        theirs.extend(new.iter().cloned());
+        match self.store_roles(room_id, &config).await {
+            Ok(()) => Ok((handed, new.len() as u32)),
+            Err(e) => {
+                warn!(room_id, "couldn't give the new account our roles: {e}");
+                Ok((handed, 0))
+            }
+        }
+    }
+
+    /// How many invites from `from` (our other accounts) are waiting.
+    pub async fn handover_invites(&self, from: &[String]) -> u32 {
+        crate::account_handover::invited_by(&self.client, from).await.len() as u32
+    }
+
+    /// Accepts every invite from `from`: joined, and couldn't.
+    pub async fn accept_handover(&self, from: &[String]) -> (u32, u32) {
+        crate::account_handover::accept_from(&self.client, from).await
+    }
+
     /// Brings in the profile of an export. Returns how many fields were set.
     pub async fn import_account_profile(&self, archive: &crate::account_export::AccountArchive) -> Result<u32> {
         crate::account_export::import_profile(&self.client, archive).await
