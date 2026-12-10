@@ -8,6 +8,7 @@ import '../site_keys.dart';
 import '../theme.dart';
 import 'attachments.dart';
 import 'message_tile.dart' show formatStamp;
+import '../web_player.dart';
 
 /// Whether links to Bluesky posts get cards; links to Mastodon, PeerTube
 /// and other fediverse posts; and Streamable videos: choices in Settings →
@@ -18,9 +19,14 @@ final fediversePostsEnabled = ValueNotifier(true);
 final streamableEnabled = ValueNotifier(true);
 
 /// Whether links to YouTube, Vimeo, TikTok, Spotify and SoundCloud get cards
-/// from the site's oEmbed (a picture, the title, who made it). They open on
-/// the site: those sites only allow their own players.
+/// from the site's oEmbed (a picture, the title, who made it). Those sites
+/// only allow their own players: play opens them on the site, or plays the
+/// site's player in place where there's a web view for it (embedPlayers).
 final embedCardsEnabled = ValueNotifier(true);
+
+/// Whether play on those cards plays the site's own player in the message,
+/// where this device can (web_player.dart), rather than opening the site.
+final embedPlayers = ValueNotifier(true);
 
 /// Whether links to X (Twitter) posts get cards; and whether FxTwitter, a
 /// third party, is asked first, for their pictures, video and counts. X's
@@ -41,6 +47,7 @@ const _embedKey = 'embed_cards_enabled';
 const _xKey = 'x_posts_enabled';
 const _fxTwitterKey = 'x_via_fxtwitter';
 const _autoplayKey = 'card_videos_autoplay';
+const _embedPlayersKey = 'embed_players';
 
 Future<void> loadPostCardSettings() async {
   try {
@@ -52,6 +59,7 @@ Future<void> loadPostCardSettings() async {
     xPostsEnabled.value = prefs.getBool(_xKey) ?? true;
     xViaFxTwitter.value = prefs.getBool(_fxTwitterKey) ?? true;
     cardVideosAutoplay.value = prefs.getBool(_autoplayKey) ?? true;
+    embedPlayers.value = prefs.getBool(_embedPlayersKey) ?? true;
   } catch (e) {
     debugPrint('post cards: $e');
   }
@@ -79,6 +87,12 @@ Future<void> setEmbedCardsEnabled(bool on) async {
   embedCardsEnabled.value = on;
   final prefs = await SharedPreferences.getInstance();
   await prefs.setBool(_embedKey, on);
+}
+
+Future<void> setEmbedPlayers(bool on) async {
+  embedPlayers.value = on;
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setBool(_embedPlayersKey, on);
 }
 
 Future<void> setXPostsEnabled(bool on) async {
@@ -395,7 +409,7 @@ class _PostCardViewState extends State<PostCardView> {
                   _Sensitive(
                     hidden: card.sensitive && !_mediaShown,
                     onShow: () => setState(() => _mediaShown = true),
-                    child: _PostMediaView(card: card, onOpenPost: _open),
+                    child: _PostMediaView(card: card, onOpenPost: _open, onOpenLink: widget.onOpen),
                   ),
                 ],
                 if (showText && card.quote != null) ...[const SizedBox(height: 8), _Quote(quote: card.quote!)],
@@ -570,10 +584,13 @@ class _Sensitive extends StatelessWidget {
 
 /// A post's pictures in a grid, and its videos and sounds as players.
 class _PostMediaView extends StatelessWidget {
-  const _PostMediaView({required this.card, required this.onOpenPost});
+  const _PostMediaView({required this.card, required this.onOpenPost, required this.onOpenLink});
 
   final PostCard card;
   final VoidCallback onOpenPost;
+
+  /// A link a site's own player would follow.
+  final ValueChanged<String> onOpenLink;
 
   static const _maxTiles = 4;
 
@@ -621,7 +638,13 @@ class _PostMediaView extends StatelessWidget {
           ),
         for (final m in players)
           switch (m.kind) {
-            PostMediaKind.embed => _EmbedPoster(key: ValueKey(m.url), media: m, site: card.site, onOpen: onOpenPost),
+            PostMediaKind.embed => _EmbedPoster(
+              key: ValueKey(m.url),
+              media: m,
+              site: card.site,
+              onOpen: onOpenPost,
+              onOpenLink: onOpenLink,
+            ),
             PostMediaKind.audio => AudioAttachment(
               key: ValueKey(m.url),
               filename: m.alt ?? 'Audio',
@@ -764,14 +787,22 @@ class _Quote extends StatelessWidget {
   }
 }
 
-/// A picture of a video or song that only plays on its site, with a play
-/// button that opens it there.
+/// A picture of a video or song that only plays in its site's own player,
+/// with a play button that plays that in place where this device has a web
+/// view for it (and embedPlayers is on), or opens the site.
 class _EmbedPoster extends StatefulWidget {
-  const _EmbedPoster({super.key, required this.media, required this.site, required this.onOpen});
+  const _EmbedPoster({
+    super.key,
+    required this.media,
+    required this.site,
+    required this.onOpen,
+    required this.onOpenLink,
+  });
 
   final PostMedia media;
   final String site;
   final VoidCallback onOpen;
+  final ValueChanged<String> onOpenLink;
 
   @override
   State<_EmbedPoster> createState() => _EmbedPosterState();
@@ -779,6 +810,30 @@ class _EmbedPoster extends StatefulWidget {
 
 class _EmbedPosterState extends State<_EmbedPoster> {
   Future<ImageProvider?>? _image;
+
+  /// Playing the site's player in place, and whether that can be had here.
+  bool _playing = false;
+  bool _inPlace = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (playerUrl(widget.media.url) != null) {
+      const WebPages().available().then((on) {
+        if (mounted && on) setState(() => _inPlace = true);
+      });
+    }
+  }
+
+  bool get _playsHere => _inPlace && embedPlayers.value;
+
+  void _play() {
+    if (_playsHere) {
+      setState(() => _playing = true);
+    } else {
+      widget.onOpen();
+    }
+  }
 
   @override
   void didChangeDependencies() {
@@ -792,11 +847,27 @@ class _EmbedPosterState extends State<_EmbedPoster> {
     final c = context.colors;
     final media = widget.media;
     final size = fitSize(media.width, media.height, const Size(480, 320));
+    final player = _playing ? playerUrl(media.url) : null;
+    if (player != null) {
+      return ShapeClip(
+        shape: context.shapes.surface(8),
+        child: ColoredBox(
+          color: c.chat,
+          child: WebPlayer(
+            key: const ValueKey('embed-player'),
+            player: player,
+            size: playerSize(media.url, size),
+            onOpenLink: widget.onOpenLink,
+          ),
+        ),
+      );
+    }
+    final here = _playsHere;
     return Tooltip(
-      message: 'Play on ${widget.site}',
+      message: here ? 'Play' : 'Play on ${widget.site}',
       waitDuration: const Duration(milliseconds: 800),
       child: GestureDetector(
-        onTap: widget.onOpen,
+        onTap: _play,
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
           child: ShapeClip(
@@ -822,14 +893,22 @@ class _EmbedPosterState extends State<_EmbedPoster> {
                       child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 34),
                     ),
                   ),
-                  const Positioned(
+                  Positioned(
                     top: 6,
                     right: 6,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
-                      child: Padding(
-                        padding: EdgeInsets.all(6),
-                        child: Icon(Icons.open_in_new_rounded, color: Colors.white, size: 16),
+                    // Played here, the corner still opens the site.
+                    child: GestureDetector(
+                      key: const ValueKey('embed-open-site'),
+                      onTap: widget.onOpen,
+                      child: Tooltip(
+                        message: 'Open on ${widget.site}',
+                        child: const DecoratedBox(
+                          decoration: BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+                          child: Padding(
+                            padding: EdgeInsets.all(6),
+                            child: Icon(Icons.open_in_new_rounded, color: Colors.white, size: 16),
+                          ),
+                        ),
                       ),
                     ),
                   ),

@@ -6,6 +6,7 @@
 #include "taskbar_icon.h"
 #include "video_texture.h"
 
+#include <dlfcn.h>
 #include <flutter_linux/flutter_linux.h>
 #include <glib-unix.h>
 #include <signal.h>
@@ -13,6 +14,20 @@
 #include <cstring>
 
 #include "flutter/generated_plugin_registrant.h"
+
+// The sites' own players in web pages (linux/web), when libmiscord_web.so
+// was built, beside us, and WPE WebKit is on this system to load it with.
+// Without it Dart finds no "miscord/web", and cards open on the site.
+static void web_pages_register(FlView* view) {
+  void* lib = dlopen("libmiscord_web.so", RTLD_NOW | RTLD_LOCAL);
+  if (lib == nullptr) {
+    g_debug("web pages: %s", dlerror());
+    return;
+  }
+  auto start = reinterpret_cast<void (*)(FlPluginRegistry*)>(
+      dlsym(lib, "miscord_web_register"));
+  if (start != nullptr) start(FL_PLUGIN_REGISTRY(view));
+}
 
 struct _MyApplication {
   GtkApplication parent_instance;
@@ -200,6 +215,15 @@ static void window_method_cb(FlMethodChannel* channel, FlMethodCall* call,
              is_app_icon(fl_value_get_string(args))) {
     taskbar_icon_set(window, icon_path(fl_value_get_string(args)).c_str());
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
+  } else if (strcmp(name, "setFullscreen") == 0 &&
+             fl_value_get_type(args) == FL_VALUE_TYPE_BOOL) {
+    // A player's fullscreen button (web pages, linux/web).
+    if (fl_value_get_bool(args)) {
+      gtk_window_fullscreen(window);
+    } else {
+      gtk_window_unfullscreen(window);
+    }
+    response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
   } else {
     response = FL_METHOD_RESPONSE(fl_method_not_implemented_response_new());
   }
@@ -305,6 +329,7 @@ static void my_application_activate(GApplication* application) {
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
   video_textures_register(view);
+  web_pages_register(view);
 
   g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
   self->window_channel = fl_method_channel_new(

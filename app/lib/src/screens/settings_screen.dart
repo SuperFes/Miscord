@@ -45,6 +45,8 @@ import '../timeline/post_cards.dart'
         setFediversePostsEnabled,
         embedCardsEnabled,
         setEmbedCardsEnabled,
+        embedPlayers,
+        setEmbedPlayers,
         setStreamableEnabled,
         setXPostsEnabled,
         setXViaFxTwitter,
@@ -54,6 +56,7 @@ import '../timeline/post_cards.dart'
 import '../gifs.dart';
 import '../spelling.dart';
 import '../theme.dart';
+import '../web_player.dart' show WebPages;
 import '../tray.dart';
 import 'sessions_screen.dart';
 import 'voice_settings.dart';
@@ -1350,9 +1353,12 @@ class _ShapeChoice extends StatelessWidget {
 
 /// What reading, typing and links tell other people and the homeserver.
 class PrivacySection extends StatefulWidget {
-  const PrivacySection({super.key, required this.client});
+  const PrivacySection({super.key, required this.client, this.webPages = const WebPages()});
 
   final MiscordClient client;
+
+  /// Whether the sites' own players can play here (web_player.dart).
+  final WebPages webPages;
 
   @override
   State<PrivacySection> createState() => _PrivacySectionState();
@@ -1552,6 +1558,29 @@ class _PrivacySectionState extends State<PrivacySection> {
               'Miscord asks the site about each link itself, so it sees your device\'s address and the link.',
             ),
           ),
+        ),
+        FutureBuilder<bool>(
+          future: widget.webPages.available(),
+          builder: (context, can) => can.data != true
+              ? const SizedBox.shrink()
+              : ValueListenableBuilder(
+                  valueListenable: embedCardsEnabled,
+                  builder: (context, cardsOn, _) => ValueListenableBuilder(
+                    valueListenable: embedPlayers,
+                    builder: (context, on, _) => SwitchListTile(
+                      key: const ValueKey('embed-players'),
+                      contentPadding: const EdgeInsets.only(left: 16),
+                      value: on,
+                      onChanged: cardsOn ? (on) => setEmbedPlayers(on) : null,
+                      title: title('Play them in Miscord'),
+                      subtitle: detail(
+                        'Play starts the site\'s own player in the message instead of opening the site. The site '
+                        'sees your device\'s address, as it would in a browser; its cookies are forgotten when '
+                        'Miscord closes.',
+                      ),
+                    ),
+                  ),
+                ),
         ),
         ValueListenableBuilder(
           valueListenable: xPostsEnabled,
