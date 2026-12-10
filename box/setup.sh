@@ -27,7 +27,7 @@ done
 
 # Settings added to .env.example since this .env was made, at their defaults.
 for var in BOX_SUBNET SMTP_HOST SMTP_PORT SMTP_MODE SMTP_USER SMTP_PASSWORD SMTP_FROM \
-    DRAUPNIR_MANAGER DRAUPNIR_IMAGE HOOKSHOT HOOKSHOT_IMAGE MAUBOT MAUBOT_IMAGE REDIS_IMAGE LIVE INGRESS_IMAGE TURN POLLS AUTOMOD CALL_LINKS DISCORD DISCORD_IMAGE SIGNUP SIGNUP_RULES_URL; do
+    DRAUPNIR_MANAGER DRAUPNIR_IMAGE HOOKSHOT HOOKSHOT_IMAGE MAUBOT MAUBOT_IMAGE REDIS_IMAGE LIVE INGRESS_IMAGE TURN POLLS AUTOMOD CALL_LINKS DISCORD DISCORD_IMAGE SIGNUP SIGNUP_RULES_URL SITE_DOMAIN REDIRECT_DOMAINS; do
     grep -q "^$var=" .env || grep "^$var=" .env.example >>.env
 done
 set -a
@@ -559,7 +559,14 @@ web-root: disable
 EOF
 
 # Caddy: certificates, discovery (.well-known) and routing.
-if [ "$SIGNUP" = true ]; then
+# The website on a domain of its own, or on the server's name.
+SITE_HOST=${SITE_DOMAIN:-$D}
+if [ "$SIGNUP" = true ] && [ "$SITE_HOST" != "$D" ]; then
+    # Matrix stays at the server's name; anyone visiting it goes to the site.
+    SITE_ROOT="	handle {
+		redir https://$SITE_HOST$PORT{uri}
+	}"
+elif [ "$SIGNUP" = true ]; then
     SITE_ROOT='	# The front page and signing up with an invite (signup/).
 	handle {
 		reverse_proxy signup:8080
@@ -698,6 +705,26 @@ $SITE {
 $SITE_ROOT
 }
 
+EOF
+    # The site's own domain, when it has one, and the domains sent to it.
+    if [ "$SIGNUP" = true ] && [ "$SITE_HOST" != "$D" ]; then
+        cat <<EOF
+$SITE_HOST {
+	# The front page and signing up with an invite (signup/).
+	reverse_proxy signup:8080
+}
+
+EOF
+    fi
+    for name in $REDIRECT_DOMAINS; do
+        cat <<EOF
+$name {
+	redir https://$SITE_HOST$PORT{uri}
+}
+
+EOF
+    done
+    cat <<EOF
 matrix.$D {
 	# MAS answers the older password login, so clients without OIDC work.
 	@compat path_regexp ^/_matrix/client/[^/]+/(login|logout|refresh)
@@ -1117,7 +1144,7 @@ APP_NAME=Miscord
 APP_ENV=production
 APP_DEBUG=false
 APP_KEY=$SIGNUP_APP_KEY
-APP_URL=https://$D$PORT
+APP_URL=https://$SITE_HOST$PORT
 LOG_CHANNEL=stderr
 LOG_LEVEL=info
 SESSION_DRIVER=file

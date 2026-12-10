@@ -307,6 +307,12 @@ field people never see, limits per address, and AI crawlers turned away by
 name. `SIGNUP_RULES_URL` links your server's rules from the form. The page
 itself is in `signup/`.
 
+The site can have a domain of its own while accounts and Matrix stay on
+`MISCORD_DOMAIN`: set `SITE_DOMAIN=miscordim.com` (pointed at this host), and
+visiting `MISCORD_DOMAIN` goes to the site, its `.well-known` still answering
+for Matrix. `REDIRECT_DOMAINS` lists other domains you own that send visitors
+there too, each needing its DNS pointed here for its certificate.
+
 ## Calls from strict networks (TURN)
 
 Calls go straight to LiveKit's media ports, UDP 7882 or else TCP 7881. Some
