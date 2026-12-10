@@ -36,6 +36,15 @@ A new Flutter FFI plugin project.
     # created by this build step.
     :output_files => ["${BUILT_PRODUCTS_DIR}/libmiscord_bridge.a"],
   }
+  # What the Rust library links against: a static library can't carry the
+  # frameworks its crates ask Cargo for, so they're named here. LiveKit's
+  # WebRTC's (webrtc-sys's build.rs, for iOS), and cpal's and objc2's.
+  s.frameworks = %w[
+    Foundation CoreFoundation AVFoundation AVFAudio Security CoreAudio UIKit
+    CoreVideo CoreGraphics CoreMedia VideoToolbox AudioToolbox OpenGLES GLKit
+    Metal MetalKit Network QuartzCore IOSurface CoreImage CoreText
+  ]
+  s.libraries = 'c++'
   s.pod_target_xcconfig = {
     'DEFINES_MODULE' => 'YES',
     # Flutter.framework does not contain a i386 slice.
