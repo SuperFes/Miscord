@@ -2074,6 +2074,29 @@ class FakeClient implements MiscordClient {
   @override
   Future<void> cancelServerEvent({required String serverId, required String id}) async => cancelledEvents.add(id);
 
+  /// Whether the homeserver makes calendar feeds, and the feeds asked for.
+  bool calendarFeeds = true;
+  final calendarFeedsAsked = <(String, bool)>[];
+  final calendarFeedsStopped = <String>[];
+
+  @override
+  Future<bool> canSubscribeCalendar() async => calendarFeeds;
+
+  @override
+  Future<CalendarFeed> calendarFeed({required String serverId, required bool reset}) async {
+    calendarFeedsAsked.add((serverId, reset));
+    final secret = reset ? 'n3wS3cr3tN3wS3cr3t' : 's3cr3tS3cr3tS3cr3t';
+    return CalendarFeed(
+      url: 'https://matrix.example.org/calendar/f/$secret.ics',
+      webcal: 'webcal://matrix.example.org/calendar/f/$secret.ics',
+      google:
+          'https://calendar.google.com/calendar/r?cid=webcal%3A%2F%2Fmatrix.example.org%2Fcalendar%2Ff%2F$secret.ics',
+    );
+  }
+
+  @override
+  Future<void> revokeCalendarFeed({required String serverId}) async => calendarFeedsStopped.add(serverId);
+
   /// Times left out of repeating events: event and start.
   final skippedEventTimes = <(String, BigInt)>[];
 

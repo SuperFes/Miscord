@@ -3646,6 +3646,21 @@ impl Session {
     }
 
     /// Whether our server makes call links; see [`crate::call_links`].
+    /// Whether our homeserver makes calendar feeds.
+    pub async fn can_subscribe_calendar(&self) -> bool {
+        crate::calendar_feeds::service_url(&self.client).await.is_some()
+    }
+
+    /// Our calendar feed of a server's events; with `reset`, a new link.
+    pub async fn calendar_feed(&self, server_id: &str, reset: bool) -> Result<crate::calendar_feeds::CalendarFeed> {
+        crate::calendar_feeds::feed(&self.client, server_id, reset).await
+    }
+
+    /// Ends our calendar feed of a server's events.
+    pub async fn revoke_calendar_feed(&self, server_id: &str) -> Result<()> {
+        crate::calendar_feeds::revoke(&self.client, server_id).await
+    }
+
     pub async fn can_make_call_links(&self) -> bool {
         crate::call_links::service_url(&self.client).await.is_some()
     }

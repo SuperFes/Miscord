@@ -206,6 +206,20 @@ services:
     depends_on:
       synapse: {condition: service_healthy}
 
+  # Calendar feeds: a server's events for calendar apps (calendar/).
+  calendar:
+    image: miscord-calendar:local
+    build: ./calendar
+    profiles: [calendar]
+    restart: unless-stopped
+    user: ${MISCORD_UID}:${MISCORD_GID}
+    env_file: data/calendar/calendar.env
+    volumes:
+      - ./data/calendar:/data
+    depends_on:
+      synapse: {condition: service_healthy}
+      mas: {condition: service_started}
+
   # The front page and signing up with an invite code (signup/).
   signup:
     image: miscord-signup:local

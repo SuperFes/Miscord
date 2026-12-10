@@ -27,7 +27,7 @@ done
 
 # Settings added to .env.example since this .env was made, at their defaults.
 for var in BOX_SUBNET SMTP_HOST SMTP_PORT SMTP_MODE SMTP_USER SMTP_PASSWORD SMTP_FROM \
-    DRAUPNIR_MANAGER DRAUPNIR_IMAGE HOOKSHOT HOOKSHOT_IMAGE MAUBOT MAUBOT_IMAGE REDIS_IMAGE LIVE INGRESS_IMAGE TURN POLLS AUTOMOD CALL_LINKS DISCORD DISCORD_IMAGE SIGNUP SIGNUP_RULES_URL SITE_DOMAIN REDIRECT_DOMAINS; do
+    DRAUPNIR_MANAGER DRAUPNIR_IMAGE HOOKSHOT HOOKSHOT_IMAGE MAUBOT MAUBOT_IMAGE REDIS_IMAGE LIVE INGRESS_IMAGE TURN POLLS AUTOMOD CALL_LINKS DISCORD DISCORD_IMAGE SIGNUP SIGNUP_RULES_URL SITE_DOMAIN REDIRECT_DOMAINS CALENDAR; do
     grep -q "^$var=" .env || grep "^$var=" .env.example >>.env
 done
 set -a
@@ -43,6 +43,7 @@ case "$AUTOMOD" in true | false) ;; *) echo "AUTOMOD must be true or false" >&2;
 case "$CALL_LINKS" in true | false) ;; *) echo "CALL_LINKS must be true or false" >&2; exit 1 ;; esac
 case "$DISCORD" in true | false) ;; *) echo "DISCORD must be true or false" >&2; exit 1 ;; esac
 case "$SIGNUP" in true | false) ;; *) echo "SIGNUP must be true or false" >&2; exit 1 ;; esac
+case "$CALENDAR" in true | false) ;; *) echo "CALENDAR must be true or false" >&2; exit 1 ;; esac
 [ "$SIGNUP" = false ] || [ "$REGISTRATION" = token ] || { echo "SIGNUP=true needs REGISTRATION=token: the sign-up page takes invite codes" >&2; exit 1; }
 [ "$TURN" = false ] || [ "$TLS" = internal ] || [ -n "$ACME_EMAIL" ] ||
     { echo "TURN=true needs ACME_EMAIL in .env: TURN's certificate comes from ZeroSSL, which asks for one (or set TURN=false)" >&2; exit 1; }
@@ -59,6 +60,7 @@ PROFILES=
 [ "$CALL_LINKS" = false ] || PROFILES=${PROFILES:+$PROFILES,}calllinks
 [ "$DISCORD" = false ] || PROFILES=${PROFILES:+$PROFILES,}discord
 [ "$SIGNUP" = false ] || PROFILES=${PROFILES:+$PROFILES,}signup
+[ "$CALENDAR" = false ] || PROFILES=${PROFILES:+$PROFILES,}calendar
 if grep -q '^COMPOSE_PROFILES=' .env; then
     sed -i "s/^COMPOSE_PROFILES=.*/COMPOSE_PROFILES=$PROFILES/" .env
 else
@@ -66,7 +68,7 @@ else
 fi
 
 umask 077
-mkdir -p data/synapse/media_store data/mas data/livekit data/ntfy/cache data/caddy data/draupnir/config data/hookshot data/redis data/maubot data/live data/polls data/automod data/calllinks data/discord data/discordsetup data/signup
+mkdir -p data/synapse/media_store data/mas data/livekit data/ntfy/cache data/caddy data/draupnir/config data/hookshot data/redis data/maubot data/live data/polls data/automod data/calllinks data/discord data/discordsetup data/signup data/calendar
 
 random() { head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
 
@@ -109,7 +111,7 @@ for var in LK_JWT_AS_TOKEN LK_JWT_HS_TOKEN HOOKSHOT_AS_TOKEN HOOKSHOT_HS_TOKEN \
     MAUBOT_PASSWORD MAUBOT_SECRET MAUBOT_PICKLE_KEY DRAUPNIR_ANTISPAM_TOKEN \
     LIVE_AS_TOKEN LIVE_HS_TOKEN POLLS_AS_TOKEN POLLS_HS_TOKEN AUTOMOD_AS_TOKEN AUTOMOD_HS_TOKEN \
     CALLLINKS_AS_TOKEN CALLLINKS_HS_TOKEN DISCORD_AS_TOKEN DISCORD_HS_TOKEN DISCORD_PROVISIONING_SECRET DISCORD_AVATAR_KEY \
-    DISCORDSETUP_MAS_SECRET SIGNUP_MAS_SECRET SIGNUP_ALTCHA_KEY; do
+    DISCORDSETUP_MAS_SECRET SIGNUP_MAS_SECRET SIGNUP_ALTCHA_KEY CALENDAR_MAS_SECRET; do
     grep -q "^$var=" data/secrets.env || printf '%s=%s\n' $var "$(random)" >>data/secrets.env
 done
 . ./data/secrets.env
@@ -270,8 +272,10 @@ EOF
 DISCORDSETUP_MAS_CLIENT=0000000000000000000D1SC0RD
 # The sign-up page, the same way.
 SIGNUP_MAS_CLIENT=0000000000000000000000S1GN
+# The calendar feeds, the same way.
+CALENDAR_MAS_CLIENT=000000000000000000000CA1EN
 ADMIN_API=false
-{ [ "$DISCORD" = false ] && [ "$SIGNUP" = false ]; } || ADMIN_API=true
+{ [ "$DISCORD" = false ] && [ "$SIGNUP" = false ] && [ "$CALENDAR" = false ]; } || ADMIN_API=true
 FROM=${SMTP_FROM:-noreply@$D}
 # The SMTP password in a file of its own, out of the config.
 printf '%s' "$SMTP_PASSWORD" >data/mas/smtp-password
@@ -351,6 +355,13 @@ EOF
     client_secret: "$DISCORDSETUP_MAS_SECRET"
 EOF
         fi
+        if [ "$CALENDAR" = true ]; then
+            cat <<EOF
+  - client_id: $CALENDAR_MAS_CLIENT
+    client_auth_method: client_secret_basic
+    client_secret: "$CALENDAR_MAS_SECRET"
+EOF
+        fi
         if [ "$SIGNUP" = true ]; then
             cat <<EOF
   - client_id: $SIGNUP_MAS_CLIENT
@@ -361,6 +372,7 @@ EOF
         ADMINS=
         [ "$DISCORD" = false ] || ADMINS=$DISCORDSETUP_MAS_CLIENT
         [ "$SIGNUP" = false ] || ADMINS=${ADMINS:+$ADMINS, }$SIGNUP_MAS_CLIENT
+        [ "$CALENDAR" = false ] || ADMINS=${ADMINS:+$ADMINS, }$CALENDAR_MAS_CLIENT
         cat <<EOF
 policy:
   data:
@@ -621,6 +633,14 @@ if [ "$HOOKSHOT" = true ]; then
 		reverse_proxy hookshot:9000
 	}'
 fi
+CALENDAR_ROUTE=
+if [ "$CALENDAR" = true ]; then
+    CALENDAR_ROUTE='
+	# Calendar feeds: links for calendar apps to subscribe to.
+	handle /calendar/* {
+		reverse_proxy calendar:8080
+	}'
+fi
 DISCORD_ROUTE=
 if [ "$DISCORD" = true ]; then
     DISCORD_ROUTE='
@@ -642,6 +662,9 @@ CALLLINKS_WELL_KNOWN=
 # Anonymous polls: Miscord finds where votes are counted here.
 POLLS_WELL_KNOWN=
 [ "$POLLS" = false ] || POLLS_WELL_KNOWN=$(printf ',"com.miscord.polls":{"url":"https://matrix.%s%s/polls"}' "$D" "$PORT")
+# Calendar feeds: Miscord finds where they're made here.
+CALENDAR_WELL_KNOWN=
+[ "$CALENDAR" = false ] || CALENDAR_WELL_KNOWN=$(printf ',"com.miscord.calendar":{"url":"https://matrix.%s%s/calendar"}' "$D" "$PORT")
 # Bringing Discord servers over: Miscord finds the guide here.
 DISCORD_WELL_KNOWN=
 [ "$DISCORD" = false ] || DISCORD_WELL_KNOWN=$(printf ',"com.miscord.discord_bridge":{"url":"https://matrix.%s%s/discord"}' "$D" "$PORT")
@@ -650,7 +673,7 @@ DISCORD_WELL_KNOWN=
 BOTS_WELL_KNOWN=$(printf ',"com.miscord.bots":{"url":"https://%s%s/.well-known/miscord/bots.json"}' "$D" "$PORT")
 ./manage.sh offers
 CLIENT_WELL_KNOWN=$(printf '{"m.homeserver":{"base_url":"%s"},"org.matrix.msc2965.authentication":{"issuer":"%s/","account":"%s/account/"},"org.matrix.msc4143.rtc_foci":[{"type":"livekit","livekit_service_url":"%s"}]%s%s%s%s%s}' \
-    "$HOMESERVER" "$AUTH" "$AUTH" "$JWT" "$LIVE_WELL_KNOWN" "$POLLS_WELL_KNOWN" "$CALLLINKS_WELL_KNOWN" "$DISCORD_WELL_KNOWN" "$BOTS_WELL_KNOWN")
+    "$HOMESERVER" "$AUTH" "$AUTH" "$JWT" "$LIVE_WELL_KNOWN" "$POLLS_WELL_KNOWN" "$CALLLINKS_WELL_KNOWN" "$DISCORD_WELL_KNOWN" "$BOTS_WELL_KNOWN$CALENDAR_WELL_KNOWN")
 {
     echo "{"
     echo "	http_port $HTTP_PORT"
@@ -736,7 +759,7 @@ matrix.$D {
 	}
 	handle /_synapse/client/* {
 		reverse_proxy synapse:8008
-	}$HOOKSHOT_ROUTE$POLLS_ROUTE$DISCORD_ROUTE
+	}$HOOKSHOT_ROUTE$POLLS_ROUTE$CALENDAR_ROUTE$DISCORD_ROUTE
 	handle {
 		respond 404
 	}
@@ -1136,6 +1159,18 @@ logging:
 EOF
 fi
 
+# Calendar feeds (calendar/): a server's events as a link calendar apps
+# subscribe to, read through Synapse's admin API with a token MAS issues.
+if [ "$CALENDAR" = true ]; then
+    cat >data/calendar/calendar.env <<EOF
+MISCORD_DOMAIN=$D
+CALENDAR_PUBLIC_URL=$HOMESERVER/calendar
+MAS_CLIENT_ID=$CALENDAR_MAS_CLIENT
+MAS_CLIENT_SECRET=$CALENDAR_MAS_SECRET
+EOF
+    docker compose build -q calendar >/dev/null 2>&1 || { echo "couldn't build the calendar feeds: docker compose build calendar" >&2; exit 1; }
+fi
+
 # The front page and sign-up (signup/): accounts made with invite codes,
 # through MAS's admin API.
 if [ "$SIGNUP" = true ]; then
@@ -1164,7 +1199,7 @@ fi
 
 # Bots turned off: compose leaves a service whose profile is off running, so
 # they're stopped here (their data stays, for turning them on again).
-for svc in draupnir hookshot redis maubot ingress live polls automod calllinks discord discordsetup signup; do
+for svc in draupnir hookshot redis maubot ingress live polls automod calllinks discord discordsetup signup calendar; do
     case $svc in
         redis) wanted="hookshot live" ;;
         ingress) wanted=live ;;

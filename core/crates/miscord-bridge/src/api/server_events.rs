@@ -184,6 +184,23 @@ impl From<ServerEvent> for core::ServerEvent {
     }
 }
 
+/// A server's events as a feed calendar apps subscribe to.
+#[derive(Debug, Clone)]
+pub struct CalendarFeed {
+    pub url: String,
+    /// The `webcal://` link a calendar app opens.
+    pub webcal: String,
+    /// A link that adds it to Google Calendar, in a browser.
+    pub google: String,
+}
+
+impl From<miscord_core::calendar_feeds::CalendarFeed> for CalendarFeed {
+    fn from(f: miscord_core::calendar_feeds::CalendarFeed) -> Self {
+        let google = miscord_core::calendar_feeds::google_calendar_link(&f);
+        Self { url: f.url, webcal: f.webcal, google }
+    }
+}
+
 /// A server's events, and whether we may make and change them.
 #[derive(Debug, Clone)]
 pub struct ServerEvents {
@@ -287,6 +304,25 @@ impl MiscordClient {
     #[frb(sync)]
     pub fn server_event_starts(&self, event: ServerEvent, from_ms: u64, until_ms: u64) -> Vec<u64> {
         core::starts(&event.into(), from_ms, until_ms)
+    }
+
+    /// Whether our server makes calendar feeds.
+    pub async fn can_subscribe_calendar(&self) -> bool {
+        let session = self.session();
+        on_runtime(async move { session.can_subscribe_calendar().await }).await
+    }
+
+    /// Our calendar feed of a server's events; with `reset`, a new link,
+    /// the old one ending.
+    pub async fn calendar_feed(&self, server_id: String, reset: bool) -> anyhow::Result<CalendarFeed> {
+        let session = self.session();
+        Ok(on_runtime(async move { session.calendar_feed(&server_id, reset).await }).await?.into())
+    }
+
+    /// Ends our calendar feed of a server's events.
+    pub async fn revoke_calendar_feed(&self, server_id: String) -> anyhow::Result<()> {
+        let session = self.session();
+        Ok(on_runtime(async move { session.revoke_calendar_feed(&server_id).await }).await?)
     }
 
     pub async fn cancel_server_event(&self, server_id: String, id: String) -> anyhow::Result<()> {

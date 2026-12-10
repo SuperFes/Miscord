@@ -313,6 +313,20 @@ visiting `MISCORD_DOMAIN` goes to the site, its `.well-known` still answering
 for Matrix. `REDIRECT_DOMAINS` (comma-separated) lists other domains you own that send visitors
 there too, each needing its DNS pointed here for its certificate.
 
+## Calendar feeds
+
+On unless `CALENDAR=false` in `.env`. In Miscord, a server's Events have a
+**Subscribe in your calendar** button that gives each person a private link
+to that server's events: one tap adds it to Google Calendar, or any calendar
+app subscribes to it from the link (Apple Calendar, Outlook, Thunderbird).
+New events, changes, repeats and cancellations reach their calendar by
+themselves, as their app checks the link again (Google every few hours).
+
+The link stands for one person and one server: it stops working when they
+leave the server, and "New link" ends the old one. The service reads the
+events through Synapse's admin API, with an hour's token MAS issues it for
+an account of its own, `miscord-calendar`; it's in `calendar/`.
+
 ## Calls from strict networks (TURN)
 
 Calls go straight to LiveKit's media ports, UDP 7882 or else TCP 7881. Some

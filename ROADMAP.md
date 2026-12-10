@@ -519,8 +519,13 @@ The features that make it Miscord rather than a Matrix client with a Discord ski
           `excluded`)
     - [ ] Moving one time of a repeating event, and answering for one
           time only
-    - [ ] A calendar feed to subscribe to (webcal) from the box, for
-          Google Calendar and the rest
+    - [x] A calendar feed to subscribe to from the box (`CALENDAR=true`,
+          `box/calendar/`): a private link per person and server that
+          Google Calendar, Apple Calendar, Outlook and Thunderbird follow,
+          repeats, skipped times and cancellations included; ends when they
+          leave the server, and can be renewed or stopped
+    - [ ] One feed of every server's events you're in, or only those
+          you're going to
     - [x] Adding an event to the device's calendar (an `.ics` file its
           calendar app opens)
     - [ ] A cover image

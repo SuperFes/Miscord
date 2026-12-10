@@ -15,6 +15,7 @@ import 'package:open_filex/open_filex.dart';
 import '../timeline/room_view.dart' show RoomHeader;
 import '../timeline/send_later.dart' show formatSendAt;
 import 'avatar.dart';
+import 'calendar_feed.dart';
 import 'event_repeat.dart';
 
 /// The icon for a server's events.
@@ -168,10 +169,16 @@ class _ServerEventsViewState extends State<ServerEventsView> {
   Object? _error;
   final _answers = <String, EventAnswers>{};
 
+  /// Whether our homeserver makes calendar feeds to subscribe to.
+  bool _feeds = false;
+
   @override
   void initState() {
     super.initState();
     _load();
+    widget.client.canSubscribeCalendar().then((can) {
+      if (mounted) setState(() => _feeds = can);
+    }, onError: (_) {});
   }
 
   Future<void> _load() async {
@@ -317,15 +324,34 @@ class _ServerEventsViewState extends State<ServerEventsView> {
             onBack: widget.onBack,
             actions: [
               _ListOrMonth(month: _month, onChanged: (m) => setState(() => _month = m)),
+              if (_feeds)
+                IconButton(
+                  key: const ValueKey('calendar-feed'),
+                  tooltip: 'Subscribe in your calendar',
+                  onPressed: () => showCalendarFeed(
+                    context,
+                    widget.client,
+                    serverId: widget.server.spaceId,
+                    serverName: widget.server.name,
+                  ),
+                  icon: const Icon(Icons.event_available_rounded),
+                ),
               if (canManage)
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
-                  child: FilledButton.icon(
-                    style: FilledButton.styleFrom(minimumSize: const Size(0, 36)),
-                    onPressed: _edit,
-                    icon: const Icon(Icons.add_rounded, size: 18),
-                    label: const Text('Create event'),
-                  ),
+                  // A phone's header has room for its icon alone.
+                  child: MediaQuery.sizeOf(context).width < 600
+                      ? IconButton.filled(
+                          tooltip: 'Create event',
+                          onPressed: _edit,
+                          icon: const Icon(Icons.add_rounded),
+                        )
+                      : FilledButton.icon(
+                          style: FilledButton.styleFrom(minimumSize: const Size(0, 36)),
+                          onPressed: _edit,
+                          icon: const Icon(Icons.add_rounded, size: 18),
+                          label: const Text('Create event'),
+                        ),
                 ),
             ],
           ),

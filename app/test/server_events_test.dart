@@ -275,6 +275,28 @@ void main() {
     expect(fake.skippedEventTimes, [(first.id, first.startMs)]);
   });
 
+  testWidgets('a server\'s events can be subscribed to in a calendar app, the link renewed or stopped', (tester) async {
+    final client = await _events(tester);
+    await tester.tap(find.byKey(const ValueKey('calendar-feed')));
+    await _settle(tester);
+    expect(find.text('Subscribe in your calendar'), findsOneWidget);
+    expect(find.text('https://matrix.example.org/calendar/f/s3cr3tS3cr3tS3cr3t.ics'), findsOneWidget);
+    expect(find.byKey(const ValueKey('calendar-google')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('calendar-reset')));
+    await _settle(tester);
+    expect(find.text('https://matrix.example.org/calendar/f/n3wS3cr3tN3wS3cr3t.ics'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('calendar-stop')));
+    await _settle(tester);
+    expect(find.textContaining('The feed is stopped'), findsOneWidget);
+    expect(client.calendarFeedsAsked, [('!haven', false), ('!haven', true)]);
+    expect(client.calendarFeedsStopped, ['!haven']);
+  });
+
+  testWidgets('without a calendar service, there\'s nothing to subscribe to', (tester) async {
+    await _events(tester, client: FakeClient()..calendarFeeds = false);
+    expect(find.byKey(const ValueKey('calendar-feed')), findsNothing);
+  });
+
   test('how often an event repeats, said as people say it', () {
     final saturday = DateTime(2026, 12, 12, 20);
     String label(RepeatEvery every, [int interval = 1]) => repeatLabel(makeRepeat(every, interval: interval), saturday);

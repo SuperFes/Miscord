@@ -190,6 +190,13 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// servers', then the rest.
   Future<List<FoundPack>> browsePacks();
 
+  /// Our calendar feed of a server's events; with `reset`, a new link,
+  /// the old one ending.
+  Future<CalendarFeed> calendarFeed({
+    required String serverId,
+    required bool reset,
+  });
+
   /// Whether our server can bring Discord servers over.
   Future<bool> canBringOverDiscord();
 
@@ -214,6 +221,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Whether we may pin and unpin messages in a room.
   Future<bool> canPin({required String roomId});
+
+  /// Whether our server makes calendar feeds.
+  Future<bool> canSubscribeCalendar();
 
   /// Whether this session can vouch for our others: only one holding the
   /// account's keys can, so matching emoji with it verifies them.
@@ -714,6 +724,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// While sync is reconnecting, skip the rest of the wait and try now.
   void retrySyncNow();
+
+  /// Ends our calendar feed of a server's events.
+  Future<void> revokeCalendarFeed({required String serverId});
 
   /// A room's (or server's) own packs, for managing them.
   Future<RoomPacks> roomPacks({required String roomId});

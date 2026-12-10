@@ -18,6 +18,7 @@ pub mod audio_devices;
 pub mod audio_devices;
 pub mod auth;
 pub mod bots;
+pub mod calendar_feeds;
 pub mod call_links;
 pub mod call_video;
 pub mod camera;

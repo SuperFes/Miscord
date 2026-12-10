@@ -9,7 +9,36 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'server_events.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+
+/// A server's events as a feed calendar apps subscribe to.
+class CalendarFeed {
+  final String url;
+
+  /// The `webcal://` link a calendar app opens.
+  final String webcal;
+
+  /// A link that adds it to Google Calendar, in a browser.
+  final String google;
+
+  const CalendarFeed({
+    required this.url,
+    required this.webcal,
+    required this.google,
+  });
+
+  @override
+  int get hashCode => url.hashCode ^ webcal.hashCode ^ google.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CalendarFeed &&
+          runtimeType == other.runtimeType &&
+          url == other.url &&
+          webcal == other.webcal &&
+          google == other.google;
+}
 
 /// An event as it's being made or changed.
 class EventDraft {

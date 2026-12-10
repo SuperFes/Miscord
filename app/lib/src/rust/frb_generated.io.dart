@@ -568,6 +568,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   WornTag dco_decode_box_autoadd_worn_tag(dynamic raw);
 
   @protected
+  CalendarFeed dco_decode_calendar_feed(dynamic raw);
+
+  @protected
   CallLink dco_decode_call_link(dynamic raw);
 
   @protected
@@ -1985,6 +1988,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   WornTag sse_decode_box_autoadd_worn_tag(SseDeserializer deserializer);
+
+  @protected
+  CalendarFeed sse_decode_calendar_feed(SseDeserializer deserializer);
 
   @protected
   CallLink sse_decode_call_link(SseDeserializer deserializer);
@@ -3672,6 +3678,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_worn_tag(WornTag self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_calendar_feed(CalendarFeed self, SseSerializer serializer);
 
   @protected
   void sse_encode_call_link(CallLink self, SseSerializer serializer);
