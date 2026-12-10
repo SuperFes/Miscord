@@ -101,6 +101,17 @@ Downloads are on the [latest release](https://github.com/SuperFes/Miscord/releas
 | **Linux** | The AppImage, for x86_64 or aarch64. Make it executable and run it. It tells you when there's a newer version. |
 | **Windows** | The zip. Unpack it anywhere and run `miscord.exe`. |
 | **Android** | The APK. Most phones want `arm64-v8a`; `universal` runs on anything. |
+| **iPhone and iPad** | The unsigned `.ipa`, to sideload. See below. |
+
+### Installing on an iPhone or iPad
+
+Miscord isn't on the App Store or TestFlight. The `.ipa` in each release is
+unsigned, and iOS only runs signed apps, so install it with
+[AltStore](https://altstore.io), [SideStore](https://sidestore.io) or
+[Sideloadly](https://sideloadly.io), which sign it with your own Apple ID as
+they install it. With a free Apple ID that signature lasts seven days:
+AltStore and SideStore renew it in the background, and Sideloadly needs you
+to install again. A free Apple ID can sideload three apps at a time.
 
 ### Updates on Android
 

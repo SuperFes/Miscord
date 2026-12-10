@@ -1218,7 +1218,7 @@ Element Call's in the same rooms, encryption included.
 - [ ] App icons elsewhere: iOS alternate icons (`setAlternateIconName`, the
       system says it changed); macOS the Dock icon while running, and a
       Dock tile plug-in for when it isn't; Windows the window icon and the
-      Start menu shortcut's. iOS/macOS/Windows still have Flutter's icon
+      Start menu shortcut's. iOS, macOS and Windows have Miscord's own icon
 - [x] CI: Rust tests and clippy, Flutter analyze and tests with screenshot
       diffs
 - [ ] Crash and error reporting that respects privacy (opt-in)
