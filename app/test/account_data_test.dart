@@ -157,6 +157,22 @@ class _Client extends FakeClient {
     dms.add(userIds);
     return '!new';
   }
+
+  /// Whether the export's account is linked to this one.
+  bool linkedToOld = false;
+  final askedBack = <(String, String, List<String>)>[];
+
+  @override
+  String? userId() => '@sam:miscord.me';
+
+  @override
+  Future<bool> samePerson({required String a, required String b}) async => linkedToOld;
+
+  @override
+  Future<int> askHandoff({required String roomId, required String old, required List<String> people}) async {
+    askedBack.add((roomId, old, people));
+    return 2;
+  }
 }
 
 Widget _app(Widget child) => MaterialApp(
@@ -217,6 +233,29 @@ void main() {
     expect(done, contains('2 servers, 5 rooms, 3 direct messages'));
     expect(done, contains('14 settings'));
     expect(done, contains('the messages of 2 conversations (3,000)'));
+  });
+
+  testWidgets('with the accounts linked, a DM\'s person is asked to let the new account back in', (tester) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final client = _Client()..linkedToOld = true;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: ImportScreen(client: client, export: _Export(), passphrase: 'x'),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('import-start')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('import-dm-!dm')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('import-handoff-!dm')));
+    await tester.pumpAndSettle();
+    final asked = client.askedBack.single;
+    expect((asked.$1, asked.$2), ('!dm', '@sam:old.example'));
+    expect(asked.$3, ['@mira:old.example']);
+    expect(find.text('Asked them to let you back in'), findsOneWidget);
   });
 
   testWidgets('a kept conversation can be read, searched and saved as a web page', (tester) async {

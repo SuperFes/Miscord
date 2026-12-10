@@ -77,7 +77,7 @@ pub async fn raise(room: &Room, to: &UserId) -> Option<i64> {
 /// direct message, the invite says it's one, so the new account files it
 /// with its direct messages on joining; that's a membership event sent as
 /// state, which not every server takes, so then a plain invite.
-async fn invite(room: &Room, to: &UserId, reason: &str) -> Reach {
+pub async fn invite(room: &Room, to: &UserId, reason: &str) -> Reach {
     if !room.direct_targets().is_empty() {
         let mut content = matrix_sdk::ruma::events::room::member::RoomMemberEventContent::new(MembershipState::Invite);
         content.is_direct = Some(true);

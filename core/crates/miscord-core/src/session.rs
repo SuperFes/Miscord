@@ -377,6 +377,9 @@ pub struct Session {
     verifications: watch::Sender<Option<crate::verification::Verification>>,
     /// Sessions that signed in to our account since we last looked.
     new_sessions: watch::Sender<Vec<crate::new_sessions::NewSession>>,
+    /// New accounts asking back into our direct messages; see
+    /// [`crate::identity`].
+    handoffs: watch::Sender<Vec<crate::identity::Handoff>>,
 }
 
 /// Shared with the notification handler, which outlives a borrow of the session.
@@ -791,6 +794,7 @@ impl Session {
             rings: Arc::default(),
             verifications: watch::Sender::new(None),
             new_sessions: watch::Sender::new(Vec::new()),
+            handoffs: watch::Sender::new(Vec::new()),
             notification_handler: AtomicBool::new(false),
             syncing: AtomicBool::new(false),
             following: AtomicBool::new(false),
@@ -1825,6 +1829,10 @@ impl Session {
             // Finishing would end sync, so it never does.
             () = async {
                 crate::new_sessions::watch(self.client.clone(), self.data_dir.clone(), self.new_sessions.clone()).await;
+                std::future::pending::<()>().await
+            } => Ok(()),
+            () = async {
+                crate::identity::follow_handoffs(self.client.clone(), self.handoffs.clone()).await;
                 std::future::pending::<()>().await
             } => Ok(()),
         }
@@ -3833,6 +3841,65 @@ impl Session {
     /// Accepts every invite from `from`: joined, and couldn't.
     pub async fn accept_handover(&self, from: &[String]) -> (u32, u32) {
         crate::account_handover::accept_from(&self.client, from).await
+    }
+
+    /// Publishes this account's identity claim, signed with `key`, naming
+    /// `others` (the accounts it's linked to).
+    pub async fn link_identity(&self, key: &str, others: &[String]) -> Result<()> {
+        crate::identity::publish(&self.client, key, others).await
+    }
+
+    /// Takes this account's identity claim down.
+    pub async fn unlink_identity(&self) -> Result<()> {
+        crate::identity::unpublish(&self.client).await
+    }
+
+    /// The identity key's public half this account's claim is signed by,
+    /// if it has a sound one.
+    pub async fn own_identity(&self) -> Option<String> {
+        let me = self.client.user_id()?.to_owned();
+        crate::identity::claim_of(&self.client, &me).await.map(|c| c.key)
+    }
+
+    /// The accounts `user_id` is shown linked to.
+    pub async fn linked_accounts(&self, user_id: &str) -> Vec<String> {
+        let Ok(user) = matrix_sdk::ruma::UserId::parse(user_id) else { return Vec::new() };
+        crate::identity::linked(&self.client, &user).await
+    }
+
+    /// Whether `a` and `b` are linked.
+    pub async fn same_person(&self, a: &str, b: &str) -> bool {
+        match (matrix_sdk::ruma::UserId::parse(a), matrix_sdk::ruma::UserId::parse(b)) {
+            (Ok(a), Ok(b)) => crate::identity::same_person(&self.client, &a, &b).await,
+            _ => false,
+        }
+    }
+
+    /// Asks `people` to let this account into `room_id`, which `old` (our
+    /// linked old account) was in. Returns how many devices were asked.
+    pub async fn ask_handoff(&self, room_id: &str, old: &str, people: &[String]) -> Result<u32> {
+        crate::identity::ask_handoff(&self.client, room_id, old, people).await
+    }
+
+    /// New accounts asking back into our direct messages: now, then every
+    /// change.
+    pub fn handoffs(&self) -> watch::Receiver<Vec<crate::identity::Handoff>> {
+        self.handoffs.subscribe()
+    }
+
+    /// Answers a handoff: lets `new` in, or not; either way it's dealt with.
+    pub async fn answer_handoff(&self, room_id: &str, new: &str, accept: bool) -> Result<()> {
+        let old = self.handoffs.borrow().iter().find(|h| h.room_id == room_id && h.new == new).map(|h| h.old.clone());
+        if accept {
+            let old = old.ok_or_else(|| Error::Invalid("nobody asked to come in".into()))?;
+            crate::identity::let_back_in(&self.client, room_id, &old, new).await?;
+        }
+        self.handoffs.send_if_modified(|list| {
+            let before = list.len();
+            list.retain(|h| !(h.room_id == room_id && h.new == new));
+            list.len() != before
+        });
+        Ok(())
     }
 
     /// Brings in the profile of an export. Returns how many fields were set.

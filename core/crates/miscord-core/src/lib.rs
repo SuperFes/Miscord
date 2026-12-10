@@ -31,6 +31,7 @@ pub mod compose;
 pub mod account_export;
 pub mod account_handover;
 pub mod account_history;
+pub mod identity;
 pub mod anonymous_polls;
 pub mod audit;
 pub mod automod;

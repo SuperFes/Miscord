@@ -1137,9 +1137,19 @@ Element Call's in the same rooms, encryption included.
         it may, gives it its own level and its roles in each server (their
         role rooms invite it); the new account accepts them all at once from
         Your data, a DM filed with the friend, not the old account
-  - [ ] Signed links between accounts (one identity key, many accounts, each
-        chosen), and the DM handoff: the other person's Miscord checks the
-        new account against the old and lets it back into the same room
+  - [x] Signed links between accounts: one identity key kept on the device
+        (Ed25519) signs a claim for each account chosen (Your data → Linked
+        accounts), published in its profile (`com.miscord.identity`); two
+        accounts are linked when both carry a sound claim by the same key,
+        shown on profile cards (Also them); one left off publishes nothing
+  - [x] The DM handoff: from a brought-in export, a DM that takes an invite
+        offers Ask back in when the accounts are linked; the other person's
+        Miscord gets an encrypted to-device request, checks the old account
+        was in the room and the two are linked, and offers to let the new
+        one in (an invite marked as a DM); requests that don't check out
+        never show
+  - [ ] The identity key carried in the export, to link accounts from
+        another device
   - [ ] A merged view of your own accounts, off by default
 
 ## 6. Platforms and release

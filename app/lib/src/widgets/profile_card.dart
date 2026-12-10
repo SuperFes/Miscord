@@ -62,6 +62,7 @@ Future<void> showProfileCard(
           : () => client.userCardIn(userId: user.userId, serverId: serverId),
       loadRoles: serverId == null ? null : () => client.serverRoles(serverId: serverId),
       loadMemberSince: serverId == null ? null : () => client.memberSince(serverId: serverId, userId: user.userId),
+      loadLinked: () => client.linkedAccounts(userId: user.userId),
       setRole: serverId == null
           ? null
           : (roleId, has) async {
@@ -155,6 +156,7 @@ class ProfileCard extends StatefulWidget {
     required this.load,
     this.loadRoles,
     this.loadMemberSince,
+    this.loadLinked,
     this.setRole,
     this.sheet = false,
     this.panel = false,
@@ -184,6 +186,9 @@ class ProfileCard extends StatefulWidget {
   /// since the epoch, if it can be told.
   final Future<BigInt?> Function()? loadMemberSince;
 
+  /// Fetches the accounts they've shown are theirs too (signed links).
+  final Future<List<String>> Function()? loadLinked;
+
   /// Gives them a role or takes it away.
   final Future<void> Function(String roleId, bool has)? setRole;
 
@@ -204,10 +209,19 @@ class _ProfileCardState extends State<ProfileCard> {
   ServerRoles? _roles;
   bool? _verified;
   DateTime? _memberSince;
+  List<String> _linked = const [];
 
   @override
   void initState() {
     super.initState();
+    if (widget.loadLinked case final load?) {
+      // Clients without it throw at once; the card goes on without.
+      Future.sync(load)
+          .then((linked) {
+            if (mounted && linked.isNotEmpty) setState(() => _linked = linked);
+          })
+          .catchError((Object e) => debugPrint('linked accounts of ${widget.user.userId}: $e'));
+    }
     widget
         .load()
         .then((card) {
@@ -278,6 +292,7 @@ class _ProfileCardState extends State<ProfileCard> {
       onVerify: widget.onVerify,
       roles: _roles,
       memberSince: _memberSince,
+      linked: _linked,
       onSetRole: widget.setRole == null || _roles?.canManage != true ? null : _setRole,
       note: switch (widget.notes) {
         final notes? => NoteField(key: ValueKey(widget.user.userId), userId: widget.user.userId, notes: notes),
@@ -435,6 +450,7 @@ class ProfileCardView extends StatelessWidget {
     this.onVerify,
     this.roles,
     this.memberSince,
+    this.linked = const [],
     this.onSetRole,
     this.banner,
     this.avatar,
@@ -465,6 +481,9 @@ class ProfileCardView extends StatelessWidget {
 
   /// When they joined the server the card is shown in.
   final DateTime? memberSince;
+
+  /// Their other accounts, each linked by a signed claim in both profiles.
+  final List<String> linked;
 
   /// Gives or takes a role, from the ROLES section; null when we may not.
   final void Function(ServerRole role, bool has)? onSetRole;
@@ -552,6 +571,30 @@ class ProfileCardView extends StatelessWidget {
         ),
       if (memberSince case final since?)
         section('MEMBER SINCE', Text(memberSinceText(context, since), style: TextStyle(color: c.text, fontSize: 14))),
+      if (linked.isNotEmpty)
+        section(
+          'ALSO THEM',
+          Column(
+            key: const ValueKey('profile-linked'),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final id in linked)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 2),
+                  child: Row(
+                    children: [
+                      Tooltip(
+                        message: 'Both accounts carry a claim signed by the same key',
+                        child: Icon(Icons.verified_rounded, size: 16, color: c.online),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(child: SelectableText(id, style: TextStyle(color: c.text, fontSize: 14))),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
       if (note case final note?) section('NOTE (ONLY YOU CAN SEE IT)', note),
     ];
 

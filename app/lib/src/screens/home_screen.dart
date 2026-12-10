@@ -87,6 +87,8 @@ import '../widgets/voice_widgets.dart';
 import '../voice.dart';
 import '../widgets/emoji_verification.dart';
 import '../widgets/verify_session.dart';
+import '../widgets/handoff_banner.dart';
+import '../rust/api/identity.dart' show Handoff;
 import '../timeline/super_reactions.dart';
 import '../tray.dart';
 import '../saved.dart';
@@ -304,6 +306,8 @@ class _HomeScreenState extends State<HomeScreen> {
   StreamSubscription<SessionVerification>? _verificationSub;
   StreamSubscription<List<NewSession>>? _newSessionsSub;
   List<NewSession> _newSessions = const [];
+  StreamSubscription<List<Handoff>>? _handoffSub;
+  List<Handoff> _handoffs = const [];
   ServerList? _list;
   late final _media = MediaCache(widget.media ?? ClientMediaLoader(widget.client));
   SyncStatus _sync = const SyncStatus.running();
@@ -406,6 +410,9 @@ class _HomeScreenState extends State<HomeScreen> {
       _superSub = widget.client.watchSuperReactions().listen(_supers.add);
       _newSessionsSub = widget.client.watchNewSessions().listen((sessions) {
         if (mounted) setState(() => _newSessions = sessions);
+      });
+      _handoffSub = widget.client.watchHandoffs().listen((handoffs) {
+        if (mounted) setState(() => _handoffs = handoffs);
       });
       // Keys made anew under this session's ID: it has to sign in again.
       widget.client.keysChanged().then((changed) {
@@ -1277,6 +1284,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _superSub?.cancel();
     _verificationSub?.cancel();
     _newSessionsSub?.cancel();
+    _handoffSub?.cancel();
     _updateTimer?.cancel();
     _supers.dispose();
     // Another account's screen, or none: its verifications go with it.
@@ -2625,6 +2633,16 @@ class _HomeScreenState extends State<HomeScreen> {
                                         MaterialPageRoute<void>(
                                           builder: (_) => SessionsScreen(client: widget.client, onVerify: _verify),
                                         ),
+                                      ),
+                                    ),
+                                  if (_handoffs.firstOrNull case final handoff?)
+                                    HandoffBanner(
+                                      key: ValueKey('handoff-${handoff.roomId}-${handoff.new_}'),
+                                      handoff: handoff,
+                                      answer: (accept) => widget.client.answerHandoff(
+                                        roomId: handoff.roomId,
+                                        new_: handoff.new_,
+                                        accept: accept,
                                       ),
                                     ),
                                   if (_update case final update?)

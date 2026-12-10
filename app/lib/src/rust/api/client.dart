@@ -8,6 +8,7 @@ import 'account_export.dart';
 import 'account_handover.dart';
 import 'auth.dart';
 import 'calls.dart';
+import 'identity.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
@@ -149,6 +150,13 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required List<String> answers,
   });
 
+  /// Lets `new` into `room_id`, or not.
+  Future<void> answerHandoff({
+    required String roomId,
+    required String new_,
+    required bool accept,
+  });
+
   /// Lets someone who asked to join a server in, or turns them away.
   Future<void> answerJoinRequest({
     required String serverId,
@@ -163,6 +171,13 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required String itemId,
     String? category,
     String? before,
+  });
+
+  /// Asks `people` to let this account into `room_id`, which `old` was in.
+  Future<int> askHandoff({
+    required String roomId,
+    required String old,
+    required List<String> people,
   });
 
   /// A message attachment from its `source_json`, decrypted if needed.
@@ -545,7 +560,16 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Prepares linking a new device; then [`PendingLink::run`].
   PendingLink linkDevice();
 
+  /// Publishes this account's claim, signed with `key`, naming `others`.
+  Future<void> linkIdentity({
+    required String key,
+    required List<String> others,
+  });
+
   Future<LinkPreview?> linkPreview({required String url});
+
+  /// The accounts `user_id` is shown linked to.
+  Future<List<String>> linkedAccounts({required String userId});
 
   /// What a link to a room or alias leads to, joined or not.
   Future<LinkedRoom> linkedRoom({
@@ -628,6 +652,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required TimelineKind kind,
     required String eventId,
   });
+
+  /// The public key this account's claim is signed by, if any.
+  Future<String?> ownIdentity();
 
   /// The user's own choice of link previews in a room.
   Future<OwnLinkPreviews> ownLinkPreviews({required String roomId});
@@ -791,6 +818,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
     required String id,
     Going? going,
   });
+
+  /// Whether `a` and `b` are linked.
+  Future<bool> samePerson({required String a, required String b});
 
   /// Downloads a whole attachment, decrypted, to `path`. Parent folders
   /// are created; an existing file is replaced.
@@ -1275,6 +1305,9 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Lifts someone's ban from a server and its channels.
   Future<void> unbanMember({required String serverId, required String userId});
 
+  /// Takes this account's claim down.
+  Future<void> unlinkIdentity();
+
   /// Every unread channel and DM that isn't muted, with its unread
   /// messages oldest first; the room with the newest one leads.
   Future<List<UnreadRoom>> unreads();
@@ -1325,6 +1358,10 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// Stream who's in each room's call: everything now, then every change.
   Stream<List<RoomCall>> watchCalls();
+
+  /// Stream the new accounts asking back into our direct messages: now,
+  /// then every change.
+  Stream<List<Handoff>> watchHandoffs();
 
   /// Stream the sessions that signed in to our account and aren't
   /// verified yet: now, then every change.

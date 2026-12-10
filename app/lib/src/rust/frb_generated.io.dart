@@ -9,6 +9,7 @@ import 'api/auth.dart';
 import 'api/calls.dart';
 import 'api/camera.dart';
 import 'api/client.dart';
+import 'api/identity.dart';
 import 'api/scheduled.dart';
 import 'api/screen.dart';
 import 'api/search.dart';
@@ -334,6 +335,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<List<String>> dco_decode_StreamSink_list_String_Sse(
+    dynamic raw,
+  );
+
+  @protected
+  RustStreamSink<List<Handoff>> dco_decode_StreamSink_list_handoff_Sse(
     dynamic raw,
   );
 
@@ -764,6 +770,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   HandedOn dco_decode_handed_on(dynamic raw);
 
   @protected
+  Handoff dco_decode_handoff(dynamic raw);
+
+  @protected
   HandoverReach dco_decode_handover_reach(dynamic raw);
 
   @protected
@@ -882,6 +891,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<GuideChannel> dco_decode_list_guide_channel(dynamic raw);
+
+  @protected
+  List<Handoff> dco_decode_list_handoff(dynamic raw);
 
   @protected
   List<HandoverStep> dco_decode_list_handover_step(dynamic raw);
@@ -1814,6 +1826,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<List<Handoff>> sse_decode_StreamSink_list_handoff_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   RustStreamSink<List<IncomingCall>>
   sse_decode_StreamSink_list_incoming_call_Sse(SseDeserializer deserializer);
 
@@ -2288,6 +2305,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   HandedOn sse_decode_handed_on(SseDeserializer deserializer);
 
   @protected
+  Handoff sse_decode_handoff(SseDeserializer deserializer);
+
+  @protected
   HandoverReach sse_decode_handover_reach(SseDeserializer deserializer);
 
   @protected
@@ -2426,6 +2446,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<GuideChannel> sse_decode_list_guide_channel(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<Handoff> sse_decode_list_handoff(SseDeserializer deserializer);
 
   @protected
   List<HandoverStep> sse_decode_list_handover_step(
@@ -3496,6 +3519,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_StreamSink_list_handoff_Sse(
+    RustStreamSink<List<Handoff>> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_StreamSink_list_incoming_call_Sse(
     RustStreamSink<List<IncomingCall>> self,
     SseSerializer serializer,
@@ -4128,6 +4157,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_handed_on(HandedOn self, SseSerializer serializer);
 
   @protected
+  void sse_encode_handoff(Handoff self, SseSerializer serializer);
+
+  @protected
   void sse_encode_handover_reach(HandoverReach self, SseSerializer serializer);
 
   @protected
@@ -4300,6 +4332,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     List<GuideChannel> self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_list_handoff(List<Handoff> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_handover_step(

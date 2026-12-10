@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../background_accounts.dart' show Waiting;
 import '../incoming.dart' show IncomingShare;
+import '../rust/api/client.dart' show MiscordClient;
 import '../rust/api/types.dart' show ServerList;
 import '../session_store.dart';
 import '../share_accounts.dart';
@@ -19,9 +20,14 @@ class AccountChoices {
     required this.onAdd,
     this.waiting = const {},
     this.listOf,
+    this.clientOf,
     this.onShare,
     this.onReorder,
   });
+
+  /// Each account's client while it's running, open or in the background:
+  /// for linking them.
+  final MiscordClient? Function(String account)? clientOf;
 
   /// Keeps a new order for [accounts], dragged in the switcher; no dragging
   /// without it.

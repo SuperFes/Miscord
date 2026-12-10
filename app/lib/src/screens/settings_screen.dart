@@ -62,6 +62,7 @@ import '../timeline/timeline_controller.dart' show privacyVersion;
 import '../errors.dart';
 import 'account_data.dart';
 import 'handover.dart';
+import 'linked_accounts.dart';
 import '../share_origin.dart';
 
 /// User settings: profile, emoji, sessions, notifications and privacy.
@@ -173,6 +174,10 @@ class SettingsScreen extends StatelessWidget {
                       if (a.id != accounts!.current) a.userId,
                   ],
                 ),
+                if (accounts case AccountChoices(:final clientOf?, accounts: final all) when all.length > 1) ...[
+                  const SizedBox(height: 32),
+                  LinkedAccountsSection(accounts: all, clientOf: clientOf),
+                ],
               ]),
             ),
             _AccountPageTile(client: client),

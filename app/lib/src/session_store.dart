@@ -39,6 +39,15 @@ abstract final class Accounts {
       ..sort((a, b) => (at[a] ?? order.length + ids.indexOf(a)).compareTo(at[b] ?? order.length + ids.indexOf(b)));
   }
 
+  static const _identityKeyKey = 'identity_key';
+
+  /// The identity key that signs the claims linking this device's accounts
+  /// (see the core's identity), kept on this device only; none until
+  /// accounts are first linked.
+  static Future<String?> identityKey() => _storage.read(key: _identityKeyKey);
+
+  static Future<void> setIdentityKey(String key) => _storage.write(key: _identityKeyKey, value: key);
+
   /// Keeps the order the switcher shows the accounts in.
   static Future<void> reorder(List<String> ids) => _storage.write(key: _orderKey, value: jsonEncode(ids));
 

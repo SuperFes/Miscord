@@ -527,6 +527,35 @@ class _ImportScreenState extends State<ImportScreen> {
   late final List<ExportedHistory> _histories = widget.export.histories;
   bool _savingPage = false;
 
+  /// Whether the export's account and this one are linked (signed links),
+  /// so a direct message's person can be asked to let this one back in.
+  bool _linked = false;
+  final Set<String> _askedBack = {};
+
+  @override
+  void initState() {
+    super.initState();
+    final me = widget.client.userId();
+    if (me != null && me != widget.export.userId) {
+      Future.sync(() => widget.client.samePerson(a: widget.export.userId, b: me))
+          .then((linked) {
+            if (mounted) setState(() => _linked = linked);
+          })
+          .catchError((Object e) => debugPrint('linked to the export\'s account: $e'));
+    }
+  }
+
+  Future<void> _askBack(ExportedRoom room) async {
+    try {
+      await widget.client.askHandoff(roomId: room.id, old: widget.export.userId, people: room.dmWith);
+      if (mounted) setState(() => _askedBack.add(room.id));
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn\'t: ${errorText(e)}')));
+      }
+    }
+  }
+
   Future<void> _saveWebPage() async {
     setState(() => _savingPage = true);
     final messenger = ScaffoldMessenger.of(context);
@@ -661,7 +690,11 @@ class _ImportScreenState extends State<ImportScreen> {
       RoomComeback_NeedsInvite() => (
         Icon(Icons.mail_outline_rounded, color: c.warning),
         r.kind == ExportedRoomKind.direct
-            ? (_dmsStarted.contains(r.id) ? 'Asked them to a new conversation' : 'Takes an invite from them')
+            ? (_askedBack.contains(r.id)
+                  ? 'Asked them to let you back in'
+                  : _dmsStarted.contains(r.id)
+                  ? 'Asked them to a new conversation'
+                  : 'Takes an invite from them')
             : 'Takes an invite: ask someone in it',
       ),
       RoomComeback_Failed(:final field0) => (Icon(Icons.error_outline_rounded, color: c.mention), field0),
@@ -672,12 +705,23 @@ class _ImportScreenState extends State<ImportScreen> {
       leading: lead,
       title: title,
       subtitle: note == null ? null : Text(note, style: TextStyle(color: c.textMuted)),
-      trailing: outcome is RoomComeback_NeedsInvite && r.kind == ExportedRoomKind.direct && !_dmsStarted.contains(r.id)
-          ? TextButton(
-              key: ValueKey('import-dm-${r.id}'),
-              onPressed: () => _startDm(r),
-              child: const Text('Message them'),
-            )
+      trailing:
+          outcome is RoomComeback_NeedsInvite &&
+              r.kind == ExportedRoomKind.direct &&
+              !_dmsStarted.contains(r.id) &&
+              !_askedBack.contains(r.id)
+          ? (_linked
+                // The same conversation, if they let the new account in.
+                ? TextButton(
+                    key: ValueKey('import-handoff-${r.id}'),
+                    onPressed: () => _askBack(r),
+                    child: const Text('Ask back in'),
+                  )
+                : TextButton(
+                    key: ValueKey('import-dm-${r.id}'),
+                    onPressed: () => _startDm(r),
+                    child: const Text('Message them'),
+                  ))
           : null,
     );
   }

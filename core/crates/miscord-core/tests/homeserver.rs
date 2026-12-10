@@ -7636,3 +7636,62 @@ async fn old_account_hands_on_to_the_new() {
     assert!(with(&friend_id), "filed with the friend");
     assert!(!with(&old_id), "not with the old account");
 }
+
+/// Two accounts linked by one identity key show as the same person to
+/// others, a third doesn't; and the new account, asking back into a DM the
+/// old one was in, is let in by the friend's Miscord once it checks out.
+#[tokio::test(flavor = "multi_thread")]
+async fn linked_accounts_and_the_dm_handoff() {
+    use miscord_core::identity::new_key;
+
+    let hs = homeserver_or_skip!();
+    let old = register(&hs, "oldsam").await;
+    let new = register(&hs, "newsam").await;
+    let work = register(&hs, "worksam").await;
+    let friend = register(&hs, "mira").await;
+    let (old_id, new_id, work_id) =
+        (old.user_id().unwrap().to_string(), new.user_id().unwrap().to_string(), work.user_id().unwrap().to_string());
+    let friend_id = friend.user_id().unwrap().to_string();
+    let old_session = start(&hs, &localpart(&old), &scratch_dir(), false).await;
+    let new_session = start(&hs, &localpart(&new), &scratch_dir(), false).await;
+    let work_session = start(&hs, &localpart(&work), &scratch_dir(), false).await;
+    let friend_session = start(&hs, &localpart(&friend), &scratch_dir(), false).await;
+
+    let key = new_key();
+    old_session.link_identity(&key, std::slice::from_ref(&new_id)).await.unwrap();
+    new_session.link_identity(&key, std::slice::from_ref(&old_id)).await.unwrap();
+    // The work account claims the old one too, but with another key.
+    work_session.link_identity(&new_key(), std::slice::from_ref(&old_id)).await.unwrap();
+
+    assert_eq!(friend_session.linked_accounts(&old_id).await, std::slice::from_ref(&new_id));
+    assert_eq!(friend_session.linked_accounts(&work_id).await, Vec::<String>::new());
+    assert!(friend_session.same_person(&old_id, &new_id).await);
+    assert!(!friend_session.same_person(&old_id, &work_id).await);
+    assert_eq!(old_session.own_identity().await, Some(miscord_core::identity::public_of(&key).unwrap()));
+
+    // A DM between the old account and the friend.
+    let dm = old_session.start_dm(std::slice::from_ref(&friend_id)).await.unwrap();
+    wait_for(&friend_session, "the DM invite", |list| list.invites.iter().any(|i| i.room_id == dm)).await;
+    friend_session.accept_invite(&dm).await.unwrap();
+    wait_for(&friend_session, "the DM", |list| list.direct_messages.iter().any(|r| r.room_id == dm)).await;
+
+    // The work account can't ask in as the old one: not linked.
+    work_session.ask_handoff(&dm, &old_id, std::slice::from_ref(&friend_id)).await.unwrap();
+    assert!(new_session.ask_handoff(&dm, &old_id, std::slice::from_ref(&friend_id)).await.unwrap() > 0);
+    let mut handoffs = friend_session.handoffs();
+    let asked = tokio::time::timeout(WAIT, handoffs.wait_for(|list| !list.is_empty()))
+        .await
+        .expect("the handoff to arrive")
+        .unwrap()
+        .clone();
+    assert_eq!(asked.len(), 1, "only the linked account's");
+    assert_eq!((asked[0].room_id.as_str(), asked[0].old.as_str(), asked[0].new.as_str()), (dm.as_str(), old_id.as_str(), new_id.as_str()));
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    assert_eq!(friend_session.handoffs().borrow().len(), 1, "the work account's never shows");
+
+    friend_session.answer_handoff(&dm, &new_id, true).await.unwrap();
+    assert!(friend_session.handoffs().borrow().is_empty());
+    wait_for(&new_session, "the friend's invite", |list| list.invites.iter().any(|i| i.room_id == dm && i.is_direct)).await;
+    new_session.accept_invite(&dm).await.unwrap();
+    wait_for(&new_session, "the same DM, now ours", |list| list.direct_messages.iter().any(|r| r.room_id == dm)).await;
+}

@@ -10,6 +10,7 @@ import 'package:miscord/src/media.dart';
 import 'package:miscord/src/clock.dart';
 import 'package:miscord/src/rust/api/calls.dart';
 import 'package:miscord/src/rust/api/client.dart';
+import 'package:miscord/src/rust/api/identity.dart';
 import 'package:miscord/src/rust/api/scheduled.dart';
 import 'package:miscord/src/rust/api/search.dart';
 import 'package:miscord/src/rust/api/timeline.dart';
@@ -1642,6 +1643,23 @@ class FakeClient implements MiscordClient {
 
   @override
   Stream<List<NewSession>> watchNewSessions() => Stream.value(newSessions);
+
+  /// New accounts asking back into our DMs.
+  List<Handoff> handoffs = const [];
+  final answeredHandoffs = <(String, String, bool)>[];
+
+  @override
+  Stream<List<Handoff>> watchHandoffs() => Stream.value(handoffs);
+
+  @override
+  Future<void> answerHandoff({required String roomId, required String new_, required bool accept}) async =>
+      answeredHandoffs.add((roomId, new_, accept));
+
+  /// Accounts each user is shown linked to.
+  final linked = <String, List<String>>{};
+
+  @override
+  Future<List<String>> linkedAccounts({required String userId}) async => linked[userId] ?? const [];
 
   @override
   void dismissNewSession({required String deviceId}) {}
