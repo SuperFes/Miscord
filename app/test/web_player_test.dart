@@ -95,6 +95,18 @@ void main() {
     expect(playerUrl('https://www.youtube.com/watch?v=jNQXAC9IVRw&list=x'), isNull, reason: 'only the tidied form');
   });
 
+  test('a player stays itself: links it would follow go to the browser', () {
+    final opened = <String>[];
+    bool go(String url, {bool main = true}) => playerMayGo(url, mainFrame: main, open: opened.add);
+    expect(go('https://miscord.me/'), isTrue);
+    expect(go('https://miscord.me/p3.html'), isTrue);
+    expect(go('about:blank'), isTrue);
+    expect(go('https://www.youtube.com/embed/x', main: false), isTrue, reason: 'the player itself, in its frame');
+    expect(go('https://www.youtube.com/watch?v=x'), isFalse);
+    expect(go('intent://evil'), isFalse);
+    expect(opened, ['https://www.youtube.com/watch?v=x']);
+  });
+
   test('players keep the picture\'s size, but Spotify\'s strips and lists and TikTok\'s upright one', () {
     const poster = Size(480, 270);
     expect(playerSize('https://www.youtube.com/watch?v=jNQXAC9IVRw', poster), poster);

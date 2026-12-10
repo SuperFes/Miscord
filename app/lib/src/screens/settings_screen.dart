@@ -1575,8 +1575,8 @@ class _PrivacySectionState extends State<PrivacySection> {
                       title: title('Play them in Miscord'),
                       subtitle: detail(
                         'Play starts the site\'s own player in the message instead of opening the site. The site '
-                        'sees your device\'s address, as it would in a browser; its cookies are forgotten when '
-                        'Miscord closes.',
+                        'sees your device\'s address, as it would in a browser; nothing it stores is kept from one '
+                        'play to the next.',
                       ),
                     ),
                   ),

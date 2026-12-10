@@ -13,6 +13,9 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'theme.dart';
+import 'web_player_platforms.dart';
+
+export 'web_player_platforms.dart' show MobileWebPlayer, WindowsWebPlayer, isPlayerPage, playerMayGo;
 
 /// Where the player pages say they come from: the referrer the players
 /// see, without which YouTube won't play.
@@ -97,8 +100,12 @@ class WebPages {
   static Future<bool>? _available;
   static final _listeners = <int, void Function(WebPageEvent)>{};
 
-  /// Whether pages can be had here: Linux with WPE WebKit.
+  /// Whether the sites' players can play here: Android's and iOS's web
+  /// views always; Windows with WebView2 (in Windows 10 and 11); Linux with
+  /// WPE WebKit or Qt WebEngine.
   Future<bool> available() => _available ??= () async {
+    if (Platform.isAndroid || Platform.isIOS) return true;
+    if (Platform.isWindows) return windowsWebViewAvailable();
     if (!Platform.isLinux) return false;
     try {
       _channel.setMethodCallHandler(_event);
@@ -295,7 +302,9 @@ MouseCursor webCursor(String name) => switch (name) {
 /// A site's own [player] (from [playerUrl]), [size] logical pixels,
 /// playing from the moment it's shown. Links it would follow go to
 /// [onOpenLink]; its fullscreen button fills the window, then the screen.
-class WebPlayer extends StatefulWidget {
+/// Drawn by the platform's web view: Android's or iOS's, WebView2 on
+/// Windows, and on Linux a page drawn off screen into a texture.
+class WebPlayer extends StatelessWidget {
   const WebPlayer({
     super.key,
     required this.player,
@@ -307,13 +316,36 @@ class WebPlayer extends StatefulWidget {
   final String player;
   final Size size;
   final void Function(String url) onOpenLink;
+
+  /// Linux's pages; a fake in tests.
   final WebPages pages;
 
   @override
-  State<WebPlayer> createState() => _WebPlayerState();
+  Widget build(BuildContext context) {
+    final page = playerPage(player, background: context.colors.chat);
+    if (Platform.isAndroid || Platform.isIOS) {
+      return MobileWebPlayer(page: page, size: size, onOpenLink: onOpenLink);
+    }
+    if (Platform.isWindows) return WindowsWebPlayer(page: page, size: size, onOpenLink: onOpenLink);
+    return _TexturePlayer(player: player, size: size, onOpenLink: onOpenLink, pages: pages);
+  }
 }
 
-class _WebPlayerState extends State<WebPlayer> {
+/// Linux's: a page drawn off screen (linux/web) into a texture, with the
+/// pointer and keys passed on.
+class _TexturePlayer extends StatefulWidget {
+  const _TexturePlayer({required this.player, required this.size, required this.onOpenLink, required this.pages});
+
+  final String player;
+  final Size size;
+  final void Function(String url) onOpenLink;
+  final WebPages pages;
+
+  @override
+  State<_TexturePlayer> createState() => _TexturePlayerState();
+}
+
+class _TexturePlayerState extends State<_TexturePlayer> {
   WebPageHandle? _page;
   bool _started = false;
   bool _crashed = false;
@@ -347,7 +379,7 @@ class _WebPlayerState extends State<WebPlayer> {
   }
 
   @override
-  void didUpdateWidget(WebPlayer old) {
+  void didUpdateWidget(_TexturePlayer old) {
     super.didUpdateWidget(old);
     if (old.size != widget.size && _fullscreen == null) _resize(widget.size);
   }

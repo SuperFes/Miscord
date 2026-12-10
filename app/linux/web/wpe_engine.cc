@@ -229,13 +229,6 @@ WPEDisplay* Display() {
   return display;
 }
 
-// One session for every page, kept in memory: no cookies or storage carry
-// from one play to the next, or reach the disk.
-WebKitNetworkSession* Session() {
-  static WebKitNetworkSession* session = webkit_network_session_new_ephemeral();
-  return session;
-}
-
 guint32 Now() { return static_cast<guint32>(g_get_monotonic_time() / 1000); }
 
 const char* PolicyName(WebKitPolicyDecisionType type) {
@@ -317,8 +310,12 @@ Page::Page(Delegate* delegate, const std::string& html, const std::string& base,
   // The player starts the moment it's asked for: the play button was
   // pressed already, on the card.
   WebKitWebsitePolicies* policies = webkit_website_policies_new_with_policies("autoplay", WEBKIT_AUTOPLAY_ALLOW, nullptr);
-  s->view = WEBKIT_WEB_VIEW(g_object_new(WEBKIT_TYPE_WEB_VIEW, "display", Display(), "network-session", Session(),
+  // A session of its own, kept in memory: no cookies or storage carry from
+  // one play to the next, or reach the disk.
+  WebKitNetworkSession* session = webkit_network_session_new_ephemeral();
+  s->view = WEBKIT_WEB_VIEW(g_object_new(WEBKIT_TYPE_WEB_VIEW, "display", Display(), "network-session", session,
                                          "settings", settings, "website-policies", policies, nullptr));
+  g_object_unref(session);
   g_object_unref(settings);
   g_object_unref(policies);
 

@@ -115,9 +115,9 @@ What's missing before Miscord can replace another client for everyday chat.
         Spotify, SoundCloud: the picture, title, who made it, Vimeo's
         length, and a play button that opens it on the site (Settings →
         Privacy → YouTube, Vimeo, TikTok, Spotify and SoundCloud)
-  - [ ] Official embed players where a site only allows those, in a web
-        view on the platforms that have one, a poster frame and play button
-        until tapped (Settings → Privacy → Play them in Miscord)
+  - [x] Official embed players where a site only allows those, in a web
+        view on every platform, a poster frame and play button until tapped
+        (Settings → Privacy → Play them in Miscord)
     - [x] Linux, with WPE WebKit on the system: YouTube
           (`youtube-nocookie.com`, Shorts too), Vimeo, TikTok, Spotify and
           SoundCloud, each in a page from `https://miscord.me/` (the
@@ -136,7 +136,12 @@ What's missing before Miscord can replace another client for everyday chat.
     - [ ] WPE WebKit bundled in the AppImage itself, with its helper
           processes and GStreamer's free codecs (built in CI, cached, the
           helpers found beside the library rather than at a fixed path)
-    - [ ] Android's WebView, Windows' WebView2
+    - [x] Android's WebView and iOS's WKWebView (webview_flutter), the
+          page loaded as from `https://miscord.me/`, Android's fullscreen
+          over everything with the system bars hidden; Windows' WebView2
+          (webview_windows), the page served to it as `https://miscord.me/`
+          from a folder of ours, so it has an address and YouTube a
+          referrer; cookies cleared before each play
     - [ ] Bandcamp, Twitch clips and VODs (its player wants a parent
           domain: miscord.me, as the page's base, may do)
   - [x] Twitter/X: a card with the post's text, author and time, from
