@@ -192,6 +192,10 @@ matrix_rtc:
   transports: [{type: livekit, livekit_service_url: "$JWT"}]
 max_event_delay_duration: 30d
 rc_message: {per_second: 0.5, burst_count: 30}
+# Making a server from a template makes a room for it and each of its
+# categories and channels, and bringing a Discord server over one for each
+# of its; Synapse's own default (10, then one a minute) stops either part way.
+rc_room_creation: {per_second: 0.5, burst_count: 60}
 rc_delayed_event_mgmt: {per_second: 1, burst_count: 20}
 
 experimental_features:
