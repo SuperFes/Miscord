@@ -4,6 +4,7 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
+import 'account_export.dart';
 import 'auth.dart';
 import 'calls.dart';
 
@@ -400,6 +401,14 @@ abstract class MiscordClient implements RustOpaqueInterface {
   /// Ends a call link we made.
   Future<void> endCallLink({required String code});
 
+  /// Writes this account's data to `path`, locked with `passphrase`; with
+  /// `keys`, the keys to its encrypted messages too.
+  Future<ExportSummary> exportAccount({
+    required String path,
+    required String passphrase,
+    required bool keys,
+  });
+
   /// Finishes the reset with the password, or once it's approved in the
   /// browser (waiting up to two minutes).
   Future<void> finishIdentityReset({String? password});
@@ -433,6 +442,24 @@ abstract class MiscordClient implements RustOpaqueInterface {
 
   /// The custom emoji and sticker packs usable in a room.
   Future<List<ImagePack>> imagePacks({required String roomId});
+
+  /// Brings in an export's message keys.
+  Future<ImportedKeys> importAccountKeys({
+    required AccountExport from,
+    required String passphrase,
+  });
+
+  /// Brings in an export's profile. Returns how many fields were set.
+  Future<int> importAccountProfile({required AccountExport from});
+
+  /// Joins one of an export's rooms again.
+  Future<RoomComeback> importAccountRoom({
+    required AccountExport from,
+    required String roomId,
+  });
+
+  /// Brings in an export's settings. Returns how many were set.
+  Future<int> importAccountSettings({required AccountExport from});
 
   /// Invites people to a server's channel, and to the server when they
   /// aren't in it; accepting either brings them into both.

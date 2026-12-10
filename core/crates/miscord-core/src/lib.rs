@@ -28,6 +28,7 @@ pub mod code_links;
 pub mod discord_bridge;
 pub mod social_posts;
 pub mod compose;
+pub mod account_export;
 pub mod anonymous_polls;
 pub mod audit;
 pub mod automod;

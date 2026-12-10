@@ -1113,6 +1113,25 @@ Element Call's in the same rooms, encryption included.
         routing in the app's tests
 - [x] Settings screen: profile, emoji, sessions, account, notifications and
       privacy
+- [~] Taking your data to another account (Settings → Account & security →
+      Your data), on any homeserver; the IDs don't move, the data does
+  - [x] Download it: one file locked with a passphrase, with the profile
+        (pictures carried whole), every piece of account data (global and per
+        room, from one filtered sync), the rooms, servers and DMs with what it
+        takes to join them again, and optionally the message keys
+  - [x] Bring it in: profile, settings (the old ID swapped for the new, the
+        old account's secrets and per-device settings left behind), the push
+        rules made by hand in their order, the message keys, then each room
+        joined again (by ID through its servers, then its address, waiting
+        out rate limits) with its tags and the like; what takes an invite is
+        listed, and a DM's person can be messaged from the new account
+  - [ ] A readable archive of DMs (and channels picked), viewable in the app
+  - [ ] With the old account still signed in: it invites the new one
+        everywhere and gives it its roles
+  - [ ] Signed links between accounts (one identity key, many accounts, each
+        chosen), and the DM handoff: the other person's Miscord checks the
+        new account against the old and lets it back into the same room
+  - [ ] A merged view of your own accounts, off by default
 
 ## 6. Platforms and release
 

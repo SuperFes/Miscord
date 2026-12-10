@@ -7336,3 +7336,192 @@ async fn call_links_let_guests_in() {
     session.end_call_link(&code).await.unwrap();
     assert_eq!(join(code).await.status(), 404, "an ended link lets nobody in");
 }
+
+/// An account's data goes to another account through an export: its
+/// profile (the avatar uploaded again), settings, hand-made push rules, the
+/// rooms it can join again by itself and those that take an invite, a
+/// room's tags, and the keys to its encrypted messages.
+#[tokio::test(flavor = "multi_thread")]
+async fn account_export_moves_to_another_account() {
+    use matrix_sdk::ruma::api::client::push::{get_pushrules_all, set_pushrule};
+    use matrix_sdk::ruma::api::client::room::Visibility;
+    use matrix_sdk::ruma::events::GlobalAccountDataEventType;
+    use matrix_sdk::ruma::push::{NewPushRule, NewSimplePushRule};
+    use miscord_core::account_export::{JoinOutcome, RoomKind, open_file};
+
+    let hs = homeserver_or_skip!();
+    let old = register(&hs, "mover").await;
+    let friend = register(&hs, "friend").await;
+    let fresh = register(&hs, "arrived").await;
+    let dir = scratch_dir();
+    let session = start(&hs, &localpart(&old), &dir, true).await;
+
+    // A profile with a picture.
+    old.account()
+        .set_display_name(Some("Sam the Mover"))
+        .await
+        .unwrap();
+    let mut png = Vec::new();
+    image::RgbaImage::from_pixel(4, 4, image::Rgba([200, 60, 220, 255]))
+        .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+        .unwrap();
+    let avatar = old
+        .media()
+        .upload(&mime::IMAGE_PNG, png, None)
+        .await
+        .unwrap()
+        .content_uri;
+    old.account().set_avatar_url(Some(&avatar)).await.unwrap();
+
+    // Settings, one Miscord's own with our ID in it, and a push rule.
+    let me = old.user_id().unwrap().to_string();
+    let raw = Raw::new(&serde_json::json!({"folders": [], "owner": me}))
+        .unwrap()
+        .cast_unchecked();
+    old.account()
+        .set_account_data_raw(
+            GlobalAccountDataEventType::from("com.miscord.server_folders"),
+            raw,
+        )
+        .await
+        .unwrap();
+    old.account()
+        .ignore_user(friend.user_id().unwrap())
+        .await
+        .unwrap();
+    let rule = NewPushRule::Sender(NewSimplePushRule::new(
+        friend.user_id().unwrap().to_owned(),
+        vec![matrix_sdk::ruma::push::Action::Notify],
+    ));
+    old.send(set_pushrule::v3::Request::new(rule))
+        .await
+        .unwrap();
+
+    // A public room with a tag, a private one, and a space.
+    let mut public = CreateRoom::new();
+    public.name = Some("Open Lounge".into());
+    public.visibility = Visibility::Public;
+    public.preset =
+        Some(matrix_sdk::ruma::api::client::room::create_room::v3::RoomPreset::PublicChat);
+    let lounge = old.create_room(public).await.unwrap().room_id().to_owned();
+    let private = create_room(&old, "Back Room", false, &[]).await;
+    let space = create_room(&old, "Nerd Haven", true, &[]).await;
+    old.sync_once(Default::default()).await.unwrap();
+    old.get_room(&lounge)
+        .unwrap()
+        .set_tag(
+            matrix_sdk::ruma::events::tag::TagName::Favorite,
+            matrix_sdk::ruma::events::tag::TagInfo::new(),
+        )
+        .await
+        .unwrap();
+    wait_for(&session, "the rooms", |list| {
+        list.servers.iter().any(|s| s.space_id == space.as_str())
+    })
+    .await;
+
+    let file = dir.join("me.miscord");
+    let exported = session
+        .export_account(&file, "a long passphrase", true)
+        .await
+        .unwrap();
+    assert!(
+        exported
+            .rooms
+            .iter()
+            .any(|r| r.id == space.as_str() && r.kind == RoomKind::Server)
+    );
+    assert!(exported.room_keys.is_some());
+    assert!(open_file(&file, "not it").await.is_err());
+    let archive = open_file(&file, "a long passphrase").await.unwrap();
+    assert_eq!(archive.user_id, me);
+
+    // Into the new account.
+    let arrived = start(&hs, &localpart(&fresh), &scratch_dir(), true).await;
+    assert!(arrived.import_account_profile(&archive).await.unwrap() >= 2);
+    assert!(arrived.import_account_settings(&archive).await.unwrap() >= 2);
+    assert_eq!(
+        arrived.import_account_room(&archive, lounge.as_str()).await,
+        JoinOutcome::Joined
+    );
+    assert_eq!(
+        arrived
+            .import_account_room(&archive, private.as_str())
+            .await,
+        JoinOutcome::NeedsInvite
+    );
+    assert_eq!(
+        arrived.import_account_room(&archive, lounge.as_str()).await,
+        JoinOutcome::AlreadyIn
+    );
+    arrived
+        .import_account_keys(&archive, "a long passphrase")
+        .await
+        .unwrap();
+
+    let profile = fresh.account().fetch_user_profile().await.unwrap();
+    assert_eq!(
+        profile
+            .get_static::<matrix_sdk::ruma::api::client::profile::DisplayName>()
+            .unwrap()
+            .as_deref(),
+        Some("Sam the Mover")
+    );
+    let new_avatar = profile
+        .get_static::<matrix_sdk::ruma::api::client::profile::AvatarUrl>()
+        .unwrap()
+        .unwrap();
+    assert_ne!(
+        new_avatar, avatar,
+        "uploaded again, to outlive the old server"
+    );
+
+    let folders = fresh
+        .account()
+        .fetch_account_data(GlobalAccountDataEventType::from(
+            "com.miscord.server_folders",
+        ))
+        .await
+        .unwrap()
+        .unwrap();
+    let folders: serde_json::Value = serde_json::from_str(folders.json().get()).unwrap();
+    assert_eq!(
+        folders["owner"],
+        fresh.user_id().unwrap().as_str(),
+        "our ID swapped in"
+    );
+    let ignored = fresh
+        .account()
+        .fetch_account_data(GlobalAccountDataEventType::IgnoredUserList)
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(
+        ignored
+            .json()
+            .get()
+            .contains(friend.user_id().unwrap().as_str())
+    );
+    let rules = fresh
+        .send(get_pushrules_all::v3::Request::new())
+        .await
+        .unwrap()
+        .global;
+    assert!(
+        rules
+            .sender
+            .iter()
+            .any(|r| r.rule_id == *friend.user_id().unwrap())
+    );
+
+    use matrix_sdk::ruma::api::client::config::get_room_account_data;
+    let tags = fresh
+        .send(get_room_account_data::v3::Request::new(
+            fresh.user_id().unwrap().to_owned(),
+            lounge.clone(),
+            "m.tag".into(),
+        ))
+        .await
+        .unwrap();
+    assert!(tags.account_data.json().get().contains("m.favourite"));
+}

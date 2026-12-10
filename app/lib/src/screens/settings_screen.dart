@@ -59,6 +59,7 @@ import 'voice_settings.dart';
 import '../voice.dart';
 import '../timeline/timeline_controller.dart' show privacyVersion;
 import '../errors.dart';
+import 'account_data.dart';
 import '../share_origin.dart';
 
 /// User settings: profile, emoji, sessions, notifications and privacy.
@@ -130,7 +131,7 @@ class SettingsScreen extends StatelessWidget {
         _LinkTile(
           icon: Icons.shield_outlined,
           title: 'Account & security',
-          subtitle: 'Where you\'re signed in, secure backup, email and password',
+          subtitle: 'Where you\'re signed in, secure backup, your data, email and password',
           onTap: () => _open(context, 'Account & security', [
             _LinkTile(
               icon: Icons.devices_rounded,
@@ -155,6 +156,12 @@ class SettingsScreen extends StatelessWidget {
                   builder: (_) => RecoveryDialog(client: client, replacing: recovery != Recovery.disabled),
                 ),
               ),
+            _LinkTile(
+              icon: Icons.drive_file_move_outlined,
+              title: 'Your data',
+              subtitle: 'Download it, or bring it in from another account',
+              onTap: () => _open(context, 'Your data', [AccountDataSection(client: client)]),
+            ),
             _AccountPageTile(client: client),
           ]),
         ),

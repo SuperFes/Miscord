@@ -6,6 +6,7 @@
 // Static analysis wrongly picks the IO variant, thus ignore this
 // ignore_for_file: argument_type_not_assignable
 
+import 'api/account_export.dart';
 import 'api/auth.dart';
 import 'api/calls.dart';
 import 'api/camera.dart';
@@ -35,6 +36,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     required super.generalizedFrbRustBinding,
     required super.portManager,
   });
+
+  CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_AccountExportPtr => wire
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAccountExport;
 
   CrossPlatformFinalizerArg
   get rust_arc_decrement_strong_count_MessageSearchPtr => wire
@@ -78,6 +83,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AnyhowException dco_decode_AnyhowException(dynamic raw);
+
+  @protected
+  AccountExport
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAccountExport(
+    dynamic raw,
+  );
 
   @protected
   MessageSearch
@@ -136,6 +147,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   VoiceRecorder
   dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVoiceRecorder(
+    dynamic raw,
+  );
+
+  @protected
+  AccountExport
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAccountExport(
     dynamic raw,
   );
 
@@ -207,6 +224,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Map<String, int> dco_decode_Map_String_u_32_None(dynamic raw);
+
+  @protected
+  AccountExport
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAccountExport(
+    dynamic raw,
+  );
 
   @protected
   MessageSearch
@@ -672,6 +695,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   EventRsvp dco_decode_event_rsvp(dynamic raw);
 
   @protected
+  ExportSummary dco_decode_export_summary(dynamic raw);
+
+  @protected
+  ExportedRoom dco_decode_exported_room(dynamic raw);
+
+  @protected
+  ExportedRoomKind dco_decode_exported_room_kind(dynamic raw);
+
+  @protected
   ExternalGif dco_decode_external_gif(dynamic raw);
 
   @protected
@@ -709,6 +741,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ImagePack dco_decode_image_pack(dynamic raw);
+
+  @protected
+  ImportedKeys dco_decode_imported_keys(dynamic raw);
 
   @protected
   IncomingCall dco_decode_incoming_call(dynamic raw);
@@ -784,6 +819,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<EventRsvp> dco_decode_list_event_rsvp(dynamic raw);
+
+  @protected
+  List<ExportedRoom> dco_decode_list_exported_room(dynamic raw);
 
   @protected
   List<FoundPack> dco_decode_list_found_pack(dynamic raw);
@@ -1250,6 +1288,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RoomCall dco_decode_room_call(dynamic raw);
 
   @protected
+  RoomComeback dco_decode_room_comeback(dynamic raw);
+
+  @protected
   RoomPacks dco_decode_room_packs(dynamic raw);
 
   @protected
@@ -1448,6 +1489,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
 
   @protected
+  AccountExport
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAccountExport(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   MessageSearch
   sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
     SseDeserializer deserializer,
@@ -1504,6 +1551,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   VoiceRecorder
   sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVoiceRecorder(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  AccountExport
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAccountExport(
     SseDeserializer deserializer,
   );
 
@@ -1579,6 +1632,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Map<String, int> sse_decode_Map_String_u_32_None(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  AccountExport
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAccountExport(
     SseDeserializer deserializer,
   );
 
@@ -2098,6 +2157,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   EventRsvp sse_decode_event_rsvp(SseDeserializer deserializer);
 
   @protected
+  ExportSummary sse_decode_export_summary(SseDeserializer deserializer);
+
+  @protected
+  ExportedRoom sse_decode_exported_room(SseDeserializer deserializer);
+
+  @protected
+  ExportedRoomKind sse_decode_exported_room_kind(SseDeserializer deserializer);
+
+  @protected
   ExternalGif sse_decode_external_gif(SseDeserializer deserializer);
 
   @protected
@@ -2137,6 +2205,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ImagePack sse_decode_image_pack(SseDeserializer deserializer);
+
+  @protected
+  ImportedKeys sse_decode_imported_keys(SseDeserializer deserializer);
 
   @protected
   IncomingCall sse_decode_incoming_call(SseDeserializer deserializer);
@@ -2222,6 +2293,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<EventRsvp> sse_decode_list_event_rsvp(SseDeserializer deserializer);
+
+  @protected
+  List<ExportedRoom> sse_decode_list_exported_room(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<FoundPack> sse_decode_list_found_pack(SseDeserializer deserializer);
@@ -2776,6 +2852,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RoomCall sse_decode_room_call(SseDeserializer deserializer);
 
   @protected
+  RoomComeback sse_decode_room_comeback(SseDeserializer deserializer);
+
+  @protected
   RoomPacks sse_decode_room_packs(SseDeserializer deserializer);
 
   @protected
@@ -2978,6 +3057,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAccountExport(
+    AccountExport self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
   sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
     MessageSearch self,
     SseSerializer serializer,
@@ -3043,6 +3129,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void
   sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVoiceRecorder(
     VoiceRecorder self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAccountExport(
+    AccountExport self,
     SseSerializer serializer,
   );
 
@@ -3131,6 +3224,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_Map_String_u_32_None(
     Map<String, int> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAccountExport(
+    AccountExport self,
     SseSerializer serializer,
   );
 
@@ -3808,6 +3908,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_event_rsvp(EventRsvp self, SseSerializer serializer);
 
   @protected
+  void sse_encode_export_summary(ExportSummary self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_exported_room(ExportedRoom self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_exported_room_kind(
+    ExportedRoomKind self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_external_gif(ExternalGif self, SseSerializer serializer);
 
   @protected
@@ -3848,6 +3960,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_image_pack(ImagePack self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_imported_keys(ImportedKeys self, SseSerializer serializer);
 
   @protected
   void sse_encode_incoming_call(IncomingCall self, SseSerializer serializer);
@@ -3957,6 +4072,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_event_rsvp(
     List<EventRsvp> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_exported_room(
+    List<ExportedRoom> self,
     SseSerializer serializer,
   );
 
@@ -4689,6 +4810,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_room_call(RoomCall self, SseSerializer serializer);
 
   @protected
+  void sse_encode_room_comeback(RoomComeback self, SseSerializer serializer);
+
+  @protected
   void sse_encode_room_packs(RoomPacks self, SseSerializer serializer);
 
   @protected
@@ -4905,6 +5029,22 @@ class RustLibWire implements BaseWire {
   RustLibWire.fromExternalLibrary(ExternalLibrary lib);
 
   void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAccountExport(
+    int ptr,
+  ) => wasmModule
+      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAccountExport(
+        ptr,
+      );
+
+  void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAccountExport(
+    int ptr,
+  ) => wasmModule
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAccountExport(
+        ptr,
+      );
+
+  void
   rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
     int ptr,
   ) => wasmModule
@@ -5071,6 +5211,16 @@ external RustLibWasmModule get wasmModule;
 @JS()
 @anonymous
 extension type RustLibWasmModule._(JSObject _) implements JSObject {
+  external void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAccountExport(
+    int ptr,
+  );
+
+  external void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAccountExport(
+    int ptr,
+  );
+
   external void
   rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMessageSearch(
     int ptr,

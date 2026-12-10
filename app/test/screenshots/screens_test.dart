@@ -96,6 +96,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'fake_client.dart';
 import 'fit_check.dart';
 
+import 'package:miscord/src/rust/api/account_export.dart';
+import 'package:miscord/src/screens/account_data.dart';
+
 /// Opening at login, in the tray.
 class _LoginEntry extends Autostart {
   _LoginEntry() : super(environment: const {});
@@ -1091,6 +1094,23 @@ void main() {
     });
     testWidgets('mentions', (t) => check(t, room: null, then: (t) => t.tap(find.text('Mentions'))));
     testWidgets('threads', (t) => check(t, then: (t) => t.tap(find.byTooltip('Threads'))));
+  });
+
+  testWidgets('phone: data brought in from another account', (tester) async {
+    tester.view.physicalSize = const Size(400, 860);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final client = _ImportingClient();
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: _theme(),
+        home: ImportScreen(client: client, export: _SampleExport(), passphrase: 'x'),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('import-start')));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/import_done_phone.png'));
   });
 
   testWidgets('login: browser sign-in offered', _renderLogin);
@@ -2217,3 +2237,45 @@ const _verificationEmoji = [
   VerificationEmoji(symbol: '🍄', name: 'Mushroom'),
   VerificationEmoji(symbol: '⚓', name: 'Anchor'),
 ];
+
+class _SampleExport implements AccountExport {
+  @override
+  String? get displayName => 'Sam';
+  @override
+  BigInt get exportedAtMs => BigInt.from(DateTime(2026, 12, 10).millisecondsSinceEpoch);
+  @override
+  bool get hasKeys => true;
+  @override
+  List<ExportedRoom> get rooms => const [
+    ExportedRoom(id: '!haven', name: 'Nerd Haven', kind: ExportedRoomKind.server, dmWith: []),
+    ExportedRoom(id: '!art', name: 'Pixel Art Club', kind: ExportedRoomKind.server, dmWith: []),
+    ExportedRoom(id: '!lounge', name: 'Open Lounge', kind: ExportedRoomKind.room, dmWith: []),
+    ExportedRoom(id: '!back', name: 'Back Room', kind: ExportedRoomKind.room, dmWith: []),
+    ExportedRoom(id: '!dm1', name: 'Mira', kind: ExportedRoomKind.direct, dmWith: ['@mira:old.example']),
+    ExportedRoom(id: '!dm2', name: 'Kai', kind: ExportedRoomKind.direct, dmWith: ['@kai:matrix.org']),
+  ];
+  @override
+  int get settings => 14;
+  @override
+  String get userId => '@sam:old.example';
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _ImportingClient extends FakeClient {
+  @override
+  Future<int> importAccountProfile({required AccountExport from}) async => 3;
+  @override
+  Future<int> importAccountSettings({required AccountExport from}) async => 11;
+  @override
+  Future<ImportedKeys> importAccountKeys({required AccountExport from, required String passphrase}) async =>
+      ImportedKeys(new_: BigInt.from(1204), total: BigInt.from(1204));
+  @override
+  Future<RoomComeback> importAccountRoom({required AccountExport from, required String roomId}) async =>
+      switch (roomId) {
+        '!haven' || '!art' || '!lounge' => const RoomComeback.joined(),
+        '!dm2' => const RoomComeback.joined(),
+        _ => const RoomComeback.needsInvite(),
+      };
+}

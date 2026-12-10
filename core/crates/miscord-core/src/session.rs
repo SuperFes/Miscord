@@ -3647,6 +3647,59 @@ impl Session {
 
     /// Whether our server makes call links; see [`crate::call_links`].
     /// Whether our homeserver makes calendar feeds.
+    /// Writes everything of this account worth taking to another one to
+    /// `path`, locked with `passphrase`; with `keys`, its message keys too.
+    pub async fn export_account(
+        &self,
+        path: &Path,
+        passphrase: &str,
+        keys: bool,
+    ) -> Result<crate::account_export::AccountArchive> {
+        let archive = crate::account_export::export(&self.client, &self.data_dir, passphrase, keys).await?;
+        let sealed = {
+            let (archive, passphrase) = (archive.clone(), passphrase.to_owned());
+            tokio::task::spawn_blocking(move || crate::account_export::seal(&archive, &passphrase))
+                .await
+                .map_err(|e| Error::Invalid(e.to_string()))??
+        };
+        let partial = path.with_extension("partial");
+        tokio::fs::write(&partial, sealed).await?;
+        tokio::fs::rename(&partial, path).await?;
+        Ok(archive)
+    }
+
+    /// Brings in the profile of an export. Returns how many fields were set.
+    pub async fn import_account_profile(&self, archive: &crate::account_export::AccountArchive) -> Result<u32> {
+        crate::account_export::import_profile(&self.client, archive).await
+    }
+
+    /// Brings in the settings of an export. Returns how many were set.
+    pub async fn import_account_settings(&self, archive: &crate::account_export::AccountArchive) -> Result<u32> {
+        crate::account_export::import_settings(&self.client, archive).await
+    }
+
+    /// Joins one of an export's rooms again.
+    pub async fn import_account_room(
+        &self,
+        archive: &crate::account_export::AccountArchive,
+        room_id: &str,
+    ) -> crate::account_export::JoinOutcome {
+        match archive.rooms.iter().find(|r| r.id == room_id) {
+            Some(room) => crate::account_export::import_room(&self.client, archive, room).await,
+            None => crate::account_export::JoinOutcome::Failed("not in the export".into()),
+        }
+    }
+
+    /// Brings in an export's message keys. Returns how many were new, of
+    /// how many.
+    pub async fn import_account_keys(
+        &self,
+        archive: &crate::account_export::AccountArchive,
+        passphrase: &str,
+    ) -> Result<(u64, u64)> {
+        crate::account_export::import_keys(&self.client, &self.data_dir, archive, passphrase).await
+    }
+
     pub async fn can_subscribe_calendar(&self) -> bool {
         crate::calendar_feeds::service_url(&self.client).await.is_some()
     }
