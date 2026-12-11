@@ -15,7 +15,7 @@ import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 import 'package:webview_windows/webview_windows.dart' as win;
 
 import 'theme.dart';
-import 'web_player.dart' show playerBase;
+import 'web_player.dart' show FullscreenFrame, WebPlayerControl, playerBase;
 
 /// Whether a main-frame address is the player's own page, which loads; any
 /// other the player would go to opens in the browser instead.
@@ -32,10 +32,14 @@ bool playerMayGo(String url, {required bool mainFrame, required void Function(St
   return false;
 }
 
-/// A route over everything, black, for a player's fullscreen.
-Route<void> _fullscreenRoute(WidgetBuilder builder) => PageRouteBuilder<void>(
+/// A route over everything, black, for a player's fullscreen, with a
+/// button to leave it.
+Route<void> _fullscreenRoute(WidgetBuilder builder, {VoidCallback? onClose}) => PageRouteBuilder<void>(
   opaque: true,
-  pageBuilder: (context, _, _) => ColoredBox(color: Colors.black, child: builder(context)),
+  transitionDuration: Duration.zero,
+  reverseTransitionDuration: Duration.zero,
+  pageBuilder: (context, _, _) =>
+      FullscreenFrame(onClose: onClose ?? () => Navigator.of(context).maybePop(), child: builder(context)),
 );
 
 // --- Android and iOS.
@@ -43,11 +47,12 @@ Route<void> _fullscreenRoute(WidgetBuilder builder) => PageRouteBuilder<void>(
 /// [page] (playerPage's) in Android's or iOS's web view, as if from
 /// [playerBase], so the players see the referrer they want.
 class MobileWebPlayer extends StatefulWidget {
-  const MobileWebPlayer({super.key, required this.page, required this.size, required this.onOpenLink});
+  const MobileWebPlayer({super.key, required this.page, required this.size, required this.onOpenLink, this.control});
 
   final String page;
   final Size size;
   final void Function(String url) onOpenLink;
+  final WebPlayerControl? control;
 
   @override
   State<MobileWebPlayer> createState() => _MobileWebPlayerState();
@@ -57,6 +62,13 @@ class _MobileWebPlayerState extends State<MobileWebPlayer> {
   late final WebViewController _controller;
   NavigatorState? _navigator;
   Route<void>? _fullscreen;
+
+  /// The view, moved whole (not made again) between the message and our
+  /// full screen, so the video plays on where it was.
+  final _view = GlobalKey(debugLabel: 'mobile-web-player');
+
+  /// Shown in our full screen (from our button) rather than in place.
+  final _ours = ValueNotifier(false);
 
   @override
   void initState() {
@@ -76,6 +88,50 @@ class _MobileWebPlayerState extends State<MobileWebPlayer> {
       platform.setMediaPlaybackRequiresUserGesture(false);
       platform.setCustomWidgetCallbacks(onShowCustomWidget: _enterFullscreen, onHideCustomWidget: _leftFullscreen);
     }
+    widget.control?.attach(_enterOurs);
+  }
+
+  Widget _webView() => WebViewWidget(key: _view, controller: _controller);
+
+  /// Our full screen: the same view over everything, turned to suit the
+  /// video's shape, the system's bars out of the way.
+  void _enterOurs() {
+    final navigator = _navigator;
+    if (navigator == null || _fullscreen != null) return;
+    late final Route<void> route;
+    route = _fullscreenRoute(
+      (_) => PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (popped, _) {
+          if (!popped) _leaveOurs(route);
+        },
+        child: ValueListenableBuilder(
+          valueListenable: _ours,
+          builder: (_, ours, _) => ours ? _webView() : const SizedBox.expand(),
+        ),
+      ),
+      onClose: () => _leaveOurs(route),
+    );
+    _fullscreen = route;
+    _ours.value = true;
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    if (widget.size.width > widget.size.height) {
+      SystemChrome.setPreferredOrientations(const [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
+    }
+    navigator.push(route);
+  }
+
+  /// The view back in place first, then the route gone: it's never without
+  /// somewhere to be.
+  void _leaveOurs(Route<void> route) {
+    if (_fullscreen != route) return;
+    _fullscreen = null;
+    _ours.value = false;
+    SystemChrome.setPreferredOrientations(const []);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (route.isActive) _navigator?.removeRoute(route);
+    });
   }
 
   @override
@@ -133,7 +189,15 @@ class _MobileWebPlayerState extends State<MobileWebPlayer> {
 
   @override
   void dispose() {
+    widget.control?.attach(null);
+    if (_fullscreen case final route? when _ours.value) {
+      _fullscreen = null;
+      SystemChrome.setPreferredOrientations(const []);
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+      if (route.isActive) _navigator?.removeRoute(route);
+    }
     _leftFullscreen();
+    _ours.dispose();
     // Stops the sound now, rather than whenever the view goes.
     _controller.loadRequest(Uri.parse('about:blank'));
     super.dispose();
@@ -142,7 +206,10 @@ class _MobileWebPlayerState extends State<MobileWebPlayer> {
   @override
   Widget build(BuildContext context) => SizedBox.fromSize(
     size: widget.size,
-    child: WebViewWidget(key: const ValueKey('mobile-web-player'), controller: _controller),
+    child: ValueListenableBuilder(
+      valueListenable: _ours,
+      builder: (_, ours, _) => ours ? const ColoredBox(color: Colors.black) : _webView(),
+    ),
   );
 }
 
@@ -180,11 +247,12 @@ Future<Directory> _windowsSetUp() => _windowsPages ??= () async {
 
 /// [page] in WebView2, drawn into a texture.
 class WindowsWebPlayer extends StatefulWidget {
-  const WindowsWebPlayer({super.key, required this.page, required this.size, required this.onOpenLink});
+  const WindowsWebPlayer({super.key, required this.page, required this.size, required this.onOpenLink, this.control});
 
   final String page;
   final Size size;
   final void Function(String url) onOpenLink;
+  final WebPlayerControl? control;
 
   @override
   State<WindowsWebPlayer> createState() => _WindowsWebPlayerState();
@@ -233,7 +301,10 @@ class _WindowsWebPlayerState extends State<WindowsWebPlayer> {
         ..add(_controller.url.listen(_onUrl))
         ..add(_controller.containsFullScreenElementChanged.listen((on) => on ? _enterFullscreen() : _leftFullscreen()));
       await _controller.loadUrl(address);
-      if (mounted) setState(() => _ready = true);
+      if (mounted) {
+        setState(() => _ready = true);
+        widget.control?.attach(_enterFullscreen);
+      }
     } catch (e) {
       debugPrint('web player: $e');
       if (mounted) setState(() => _failed = true);
@@ -271,6 +342,7 @@ class _WindowsWebPlayerState extends State<WindowsWebPlayer> {
   @override
   void dispose() {
     _gone = true;
+    widget.control?.attach(null);
     final route = _fullscreen;
     if (route != null && route.isActive) _navigator?.removeRoute(route);
     for (final s in _subscriptions) {

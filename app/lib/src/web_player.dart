@@ -17,6 +17,87 @@ import 'web_player_platforms.dart';
 
 export 'web_player_platforms.dart' show MobileWebPlayer, WindowsWebPlayer, isPlayerPage, playerMayGo;
 
+/// Lets what's around a player put it full screen with a button of ours,
+/// whatever the site's own shows: some hide theirs in a small view, or
+/// can't ask a phone's web view for it.
+class WebPlayerControl extends ChangeNotifier {
+  VoidCallback? _enter;
+
+  /// Whether it can go full screen yet: the player has loaded.
+  bool get ready => _enter != null;
+
+  void fullscreen() => _enter?.call();
+
+  /// For the player: how it goes full screen, once it can.
+  void attach(VoidCallback? enter) {
+    if (enter == _enter) return;
+    _enter = enter;
+    notifyListeners();
+  }
+}
+
+/// A player full screen: [child] filling it, with a button that leaves
+/// (there's no back button on iOS, and a page that has the keyboard keeps
+/// Escape to itself) and Escape too, where the app gets it.
+class FullscreenFrame extends StatefulWidget {
+  const FullscreenFrame({super.key, required this.child, required this.onClose});
+
+  final Widget child;
+  final VoidCallback onClose;
+
+  @override
+  State<FullscreenFrame> createState() => _FullscreenFrameState();
+}
+
+class _FullscreenFrameState extends State<FullscreenFrame> {
+  @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(_key);
+  }
+
+  bool _key(KeyEvent event) {
+    if (event is! KeyDownEvent || event.logicalKey != LogicalKeyboardKey.escape) return false;
+    widget.onClose();
+    return true;
+  }
+
+  @override
+  void dispose() {
+    HardwareKeyboard.instance.removeHandler(_key);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: Colors.black,
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        widget.child,
+        SafeArea(
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Material(
+                color: Colors.black54,
+                shape: const CircleBorder(),
+                child: IconButton(
+                  key: const ValueKey('leave-fullscreen'),
+                  tooltip: 'Leave full screen',
+                  icon: const Icon(Icons.fullscreen_exit_rounded, color: Colors.white),
+                  onPressed: widget.onClose,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
 /// Where the player pages say they come from: the referrer the players
 /// see, without which YouTube won't play.
 const playerBase = 'https://miscord.me/';
@@ -319,12 +400,16 @@ class WebPlayer extends StatelessWidget {
     required this.player,
     required this.size,
     required this.onOpenLink,
+    this.control,
     this.pages = const WebPages(),
   });
 
   final String player;
   final Size size;
   final void Function(String url) onOpenLink;
+
+  /// For a full-screen button of ours.
+  final WebPlayerControl? control;
 
   /// Linux's pages; a fake in tests.
   final WebPages pages;
@@ -333,22 +418,31 @@ class WebPlayer extends StatelessWidget {
   Widget build(BuildContext context) {
     final page = playerPage(player, background: context.colors.chat);
     if (Platform.isAndroid || Platform.isIOS) {
-      return MobileWebPlayer(page: page, size: size, onOpenLink: onOpenLink);
+      return MobileWebPlayer(page: page, size: size, onOpenLink: onOpenLink, control: control);
     }
-    if (Platform.isWindows) return WindowsWebPlayer(page: page, size: size, onOpenLink: onOpenLink);
-    return _TexturePlayer(player: player, size: size, onOpenLink: onOpenLink, pages: pages);
+    if (Platform.isWindows) {
+      return WindowsWebPlayer(page: page, size: size, onOpenLink: onOpenLink, control: control);
+    }
+    return _TexturePlayer(player: player, size: size, onOpenLink: onOpenLink, pages: pages, control: control);
   }
 }
 
 /// Linux's: a page drawn off screen (linux/web) into a texture, with the
 /// pointer and keys passed on.
 class _TexturePlayer extends StatefulWidget {
-  const _TexturePlayer({required this.player, required this.size, required this.onOpenLink, required this.pages});
+  const _TexturePlayer({
+    required this.player,
+    required this.size,
+    required this.onOpenLink,
+    required this.pages,
+    this.control,
+  });
 
   final String player;
   final Size size;
   final void Function(String url) onOpenLink;
   final WebPages pages;
+  final WebPlayerControl? control;
 
   @override
   State<_TexturePlayer> createState() => _TexturePlayerState();
@@ -383,6 +477,7 @@ class _TexturePlayerState extends State<_TexturePlayer> {
             widget.pages.dispose(page);
           } else {
             setState(() => _page = page);
+            widget.control?.attach(_enterFullscreen);
           }
         });
   }
@@ -417,8 +512,8 @@ class _TexturePlayerState extends State<_TexturePlayer> {
     if (page == null || navigator == null || _fullscreen != null) return;
     final route = PageRouteBuilder<void>(
       opaque: true,
-      pageBuilder: (context, _, _) => ColoredBox(
-        color: Colors.black,
+      pageBuilder: (context, _, _) => FullscreenFrame(
+        onClose: () => navigator.maybePop(),
         child: _PageSurface(
           key: const ValueKey('web-player-fullscreen'),
           pages: widget.pages,
@@ -452,6 +547,7 @@ class _TexturePlayerState extends State<_TexturePlayer> {
   @override
   void dispose() {
     _gone = true;
+    widget.control?.attach(null);
     if (_fullscreen case final route? when route.isActive) _navigator?.removeRoute(route);
     if (_page case final page?) widget.pages.dispose(page);
     _cursor.dispose();

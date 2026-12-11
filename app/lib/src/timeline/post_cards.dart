@@ -849,23 +849,73 @@ class _EmbedPosterState extends State<_EmbedPoster> {
     if (preview != null) _image ??= MediaScope.maybeOf(context)?.network(preview);
   }
 
+  final _control = WebPlayerControl();
+
   @override
-  Widget build(BuildContext context) {
+  void dispose() {
+    _control.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) => _build(context, box.maxWidth));
+
+  Widget _build(BuildContext context, double room) {
     final c = context.colors;
     final media = widget.media;
-    final size = fitSize(media.width, media.height, const Size(480, 320));
+    final size = fitWidth(fitSize(media.width, media.height, const Size(480, 320)), room);
     final player = _playing ? playerUrl(media.url) : null;
     if (player != null) {
-      return ShapeClip(
-        shape: context.shapes.surface(8),
-        child: ColoredBox(
-          color: c.chat,
-          child: WebPlayer(
-            key: const ValueKey('embed-player'),
-            player: player,
-            size: playerSize(media.url, size),
-            onOpenLink: widget.onOpenLink,
-          ),
+      final playing = fitWidth(playerSize(media.url, size), room);
+      final buttonStyle = TextButton.styleFrom(
+        foregroundColor: c.textMuted,
+        visualDensity: VisualDensity.compact,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+      );
+      return SizedBox(
+        width: playing.width,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ShapeClip(
+              shape: context.shapes.surface(8),
+              child: ColoredBox(
+                color: c.chat,
+                child: WebPlayer(
+                  key: const ValueKey('embed-player'),
+                  player: player,
+                  size: playing,
+                  onOpenLink: widget.onOpenLink,
+                  control: _control,
+                ),
+              ),
+            ),
+            // Ours, under it: the site's own may hide its full screen in a
+            // small player, or not have one a phone's web view can give.
+            ListenableBuilder(
+              listenable: _control,
+              builder: (context, _) => Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                children: [
+                  TextButton.icon(
+                    key: const ValueKey('embed-fullscreen'),
+                    style: buttonStyle,
+                    onPressed: _control.ready ? _control.fullscreen : null,
+                    icon: const Icon(Icons.fullscreen_rounded, size: 20),
+                    label: const Text('Full screen'),
+                  ),
+                  TextButton.icon(
+                    style: buttonStyle,
+                    onPressed: widget.onOpen,
+                    icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                    label: Text('Open on ${widget.site}'),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       );
     }

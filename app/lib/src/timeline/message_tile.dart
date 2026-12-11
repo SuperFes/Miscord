@@ -2397,10 +2397,8 @@ class SenderClock extends StatelessWidget {
       DateTime.fromMillisecondsSinceEpoch(timestampMs.toInt()).timeZoneOffset.inMinutes != time.offsetMinutes;
 
   /// Their wall clock then, as a [DateTime] whose fields read as theirs.
-  static DateTime wallClock(BigInt timestampMs, SenderTime time) => DateTime.fromMillisecondsSinceEpoch(
-    timestampMs.toInt(),
-    isUtc: true,
-  ).add(Duration(minutes: time.offsetMinutes));
+  static DateTime wallClock(BigInt timestampMs, SenderTime time) =>
+      DateTime.fromMillisecondsSinceEpoch(timestampMs.toInt(), isUtc: true).add(Duration(minutes: time.offsetMinutes));
 
   /// "UTC+5:45", "UTC−6".
   static String offsetLabel(int minutes) {

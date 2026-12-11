@@ -79,23 +79,30 @@ class _ChatPreviewState extends State<ChatPreview> {
     super.dispose();
   }
 
-  EventEntry _message(String id, String sender, String name, String body, int minutesAgo, {UserStatus? status, SenderTime? localTime}) =>
-      EventEntry(
-        id: ItemId.event(id),
-        sender: sender,
-        senderName: name,
-        timestampMs: BigInt.from(clock().subtract(Duration(minutes: minutesAgo)).millisecondsSinceEpoch),
-        isOwn: false,
-        editable: false,
-        canReply: false,
-        highlighted: false,
-        content: EntryContent.text(body: body, emote: false, notice: false, edited: false, emojiOnly: false),
-        reactions: const [],
-        sendState: const SendState.sent(),
-        readBy: const [],
-        status: status,
-        localTime: localTime,
-      );
+  EventEntry _message(
+    String id,
+    String sender,
+    String name,
+    String body,
+    int minutesAgo, {
+    UserStatus? status,
+    SenderTime? localTime,
+  }) => EventEntry(
+    id: ItemId.event(id),
+    sender: sender,
+    senderName: name,
+    timestampMs: BigInt.from(clock().subtract(Duration(minutes: minutesAgo)).millisecondsSinceEpoch),
+    isOwn: false,
+    editable: false,
+    canReply: false,
+    highlighted: false,
+    content: EntryContent.text(body: body, emote: false, notice: false, edited: false, emojiOnly: false),
+    reactions: const [],
+    sendState: const SendState.sent(),
+    readBy: const [],
+    status: status,
+    localTime: localTime,
+  );
 
   /// Somewhere that isn't here, so the piece has something to show.
   static SenderTime get _elsewhere => clock().timeZoneOffset.inMinutes == 345

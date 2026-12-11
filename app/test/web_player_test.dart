@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miscord/src/theme.dart';
+import 'package:miscord/src/timeline/attachments.dart' show fitWidth;
 import 'package:miscord/src/web_player.dart';
 
 /// The platform's side, kept: what was asked of it, and a way to send
@@ -77,7 +78,10 @@ void main() {
       playerUrl('https://www.youtube.com/watch?v=jNQXAC9IVRw'),
       'https://www.youtube-nocookie.com/embed/jNQXAC9IVRw?autoplay=1&playsinline=1&rel=0',
     );
-    expect(playerUrl('https://www.youtube.com/shorts/jNQXAC9IVRw'), startsWith('https://www.youtube-nocookie.com/embed/'));
+    expect(
+      playerUrl('https://www.youtube.com/shorts/jNQXAC9IVRw'),
+      startsWith('https://www.youtube-nocookie.com/embed/'),
+    );
     expect(playerUrl('https://vimeo.com/1084537'), 'https://player.vimeo.com/video/1084537?autoplay=1&dnt=1');
     expect(
       playerUrl('https://www.tiktok.com/@scout2015/video/6718335390845095173'),
@@ -219,5 +223,50 @@ void main() {
     await tester.pumpAndSettle();
     expect(pages.calls, contains('leave fullscreen'));
     expect(pages.windowFullscreen, isFalse);
+  });
+
+  testWidgets('our own button puts it full screen, and leaving brings it back', (tester) async {
+    final pages = _Pages();
+    final control = WebPlayerControl();
+    addTearDown(control.dispose);
+    await tester.pumpWidget(
+      _app(
+        WebPlayer(
+          player: 'https://www.youtube-nocookie.com/embed/x',
+          size: const Size(400, 225),
+          onOpenLink: (_) {},
+          control: control,
+          pages: pages,
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(control.ready, isTrue);
+
+    control.fullscreen();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('web-player-fullscreen')), findsOneWidget);
+    expect(pages.windowFullscreen, isTrue);
+
+    await tester.tap(find.byKey(const ValueKey('leave-fullscreen')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('web-player-fullscreen')), findsNothing);
+    expect(pages.windowFullscreen, isFalse);
+    expect(pages.calls, contains('resize 400x225'));
+
+    control.fullscreen();
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('web-player-fullscreen')), findsNothing, reason: 'Escape leaves too');
+
+    await tester.pumpWidget(_app(const SizedBox()));
+    expect(control.ready, isFalse);
+  });
+
+  test('a player sized for a desktop shrinks, keeping its shape, on a phone', () {
+    expect(fitWidth(const Size(480, 270), 300), const Size(300, 168.75));
+    expect(fitWidth(const Size(480, 270), 600), const Size(480, 270));
+    expect(fitWidth(const Size(480, 270), double.infinity), const Size(480, 270));
   });
 }

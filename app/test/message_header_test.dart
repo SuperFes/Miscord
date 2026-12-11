@@ -155,9 +155,16 @@ void main() {
     Widget tile(SenderTime time) => MaterialApp(
       theme: buildTheme(Brightness.dark),
       home: ChatLookOverride(
-        look: AppearanceSettings(cozyHeader: layout, clock: const ClockLook(style: ClockStyle.h24)),
+        look: AppearanceSettings(
+          cozyHeader: layout,
+          clock: const ClockLook(style: ClockStyle.h24),
+        ),
         child: Material(
-          child: MessageTile(event: _message(localTime: time), grouped: false, actions: _actions),
+          child: MessageTile(
+            event: _message(localTime: time),
+            grouped: false,
+            actions: _actions,
+          ),
         ),
       ),
     );

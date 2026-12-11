@@ -39,6 +39,13 @@ Size fitSize(int? width, int? height, Size max, {Size fallback = const Size(400,
   return Size(w * scale, h * scale);
 }
 
+/// [size] scaled down, keeping its shape, to no wider than [maxWidth]: a
+/// player sized for a desktop's chat, on a phone's.
+Size fitWidth(Size size, double maxWidth) {
+  if (!maxWidth.isFinite || size.width <= maxWidth || size.width <= 0) return size;
+  return size * (maxWidth / size.width);
+}
+
 /// Asks where to save an attachment and downloads it there. On Android it
 /// goes where the user chose downloads to go (asked the first time):
 /// Download/Miscord, a folder of theirs, or wherever the Save dialog says.
@@ -547,12 +554,14 @@ class _VideoAttachmentState extends State<VideoAttachment> with _Playback {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) => _build(context, box.maxWidth));
+
+  Widget _build(BuildContext context, double room) {
     final c = context.colors;
     final source = widget.sourceJson;
     final play = _play;
     final video = playing?.video;
-    final size = fitSize(widget.width, widget.height, VideoAttachment.max);
+    final size = fitWidth(fitSize(widget.width, widget.height, VideoAttachment.max), room);
     final duration = widget.duration;
 
     final preview = _previewVideo;

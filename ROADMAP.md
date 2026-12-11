@@ -124,6 +124,12 @@ sender's choice; what's shown is each reader's.
       message a reaction is to (MSC3664 isn't in the spec), so Miscord
       picks them out as they sync, while open or checking in the
       background; UnifiedPush can't bring them
+- [x] **Full screen for the sites' players, with a button of ours**
+      under each (beside "Open on …"), on phones too, where the site's
+      own may not show: the same view moved over everything, turned
+      sideways for a wide video, and back with the button, Back or
+      Escape. Videos and players on a phone fit its width, keeping
+      their shape, so their controls aren't squeezed
 - [ ] **People's profiles kept on disk**: their flair, pronouns, name
       colour and server tag show at once after a restart, refreshed in
       the background and as their profile changes, rather than asked
