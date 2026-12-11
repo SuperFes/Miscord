@@ -100,6 +100,29 @@ rm -f "$out"
 hook=$appdir/apprun-hooks/linuxdeploy-plugin-gtk.sh
 grep -q '^export GDK_BACKEND=x11' "$hook"
 sed -i 's/^export GDK_BACKEND=x11.*/if [ -n "${MISCORD_X11:-}" ]; then export GDK_BACKEND=x11; fi/' "$hook"
+# The caches of gdk-pixbuf's loaders and GTK's input methods name each
+# module bare ("libpixbufloader-svg.so"), found only by a GLib that looks in
+# the AppImage's usr/lib; the system's GLib doesn't, so without this the
+# first SVG icon (the file dialog's) aborts GTK. Each start writes them with
+# the full paths of this mount, in a folder named after it, and clears out
+# those of mounts that are gone. AppRun runs with set -e: none of it may fail.
+cat >> "$hook" <<'EOF'
+
+miscord_caches="${XDG_RUNTIME_DIR:-/tmp}/miscord-gtk-$(basename "$APPDIR")"
+for old in "${XDG_RUNTIME_DIR:-/tmp}"/miscord-gtk-*; do
+  [ -d "$old" ] && [ ! -d "$(dirname "$APPDIR")/${old##*/miscord-gtk-}" ] && rm -rf "$old" || true
+done
+if mkdir -p "$miscord_caches" 2>/dev/null; then
+  if sed "s|^\"\(libpixbufloader-[^\"/]*\)\"|\"$APPDIR/usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/\1\"|" \
+      "$GDK_PIXBUF_MODULE_FILE" > "$miscord_caches/loaders.cache" 2>/dev/null; then
+    export GDK_PIXBUF_MODULE_FILE="$miscord_caches/loaders.cache"
+  fi
+  if sed "s|^\"\(im-[^\"/]*\.so\)\"|\"$APPDIR/usr/lib/gtk-3.0/3.0.0/immodules/\1\"|" \
+      "$GTK_IM_MODULE_FILE" > "$miscord_caches/immodules.cache" 2>/dev/null; then
+    export GTK_IM_MODULE_FILE="$miscord_caches/immodules.cache"
+  fi
+fi
+EOF
 # The GTK plugin deploys its loaders' libraries itself, without the
 # exclusions; out they go, and the last pass leaves them out.
 bundled_system_libs() {
