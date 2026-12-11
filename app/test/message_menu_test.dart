@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:miscord/src/rust/api/types.dart' show RecentEmoji;
 import 'package:miscord/src/saved.dart';
 import 'package:miscord/src/screens/home_screen.dart';
 import 'package:miscord/src/theme.dart';
@@ -12,7 +14,61 @@ import 'screenshots/fake_client.dart';
 
 // Selectable message text used to take the long-press on phones, and its
 // selection menu crashed (a grey box in release builds).
+/// A client whose recent emoji come in only once [arrive] completes.
+class _SlowRecent extends FakeClient {
+  final arrive = Completer<void>();
+
+  @override
+  Future<List<RecentEmoji>> recentEmoji() async {
+    await arrive.future;
+    return super.recentEmoji();
+  }
+}
+
+Future<void> _openMenu(WidgetTester tester, FakeClient client) async {
+  tester.view.physicalSize = const Size(400, 860);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: buildTheme(Brightness.dark),
+      home: HomeScreen(
+        client: client,
+        media: FixtureMedia(),
+        onSessionChanged: () {},
+        onLogout: () {},
+        initialServer: '!haven',
+        initialRoom: '!miscord',
+      ),
+    ),
+  );
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+  await tester.longPress(find.textContaining('ship it', findRichText: true).first);
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+}
+
+Finder _quick(String emoji) => find.descendant(of: find.byType(IconButton), matching: find.text(emoji));
+
 void main() {
+  testWidgets('the menu opened first offers the reactions we use most, not the defaults', (tester) async {
+    final client = FakeClient()..recent.add(RecentEmoji(emoji: '🦀', uses: BigInt.from(9)));
+    await _openMenu(tester, client);
+    expect(_quick('🦀'), findsWidgets);
+  });
+
+  testWidgets('our most used reactions come into a menu opened before they had', (tester) async {
+    final client = _SlowRecent()..recent.add(RecentEmoji(emoji: '🦀', uses: BigInt.from(9)));
+    await _openMenu(tester, client);
+    expect(_quick('🦀'), findsNothing);
+    client.arrive.complete();
+    await tester.pump();
+    await tester.pump();
+    expect(_quick('🦀'), findsWidgets, reason: 'without the sheet being dragged');
+  });
   testWidgets('long-pressing a message on a phone opens the message menu', (tester) async {
     tester.view.physicalSize = const Size(400, 860);
     tester.view.devicePixelRatio = 1;

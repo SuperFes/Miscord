@@ -5,19 +5,31 @@ import 'package:material_ui/material_ui.dart';
 import 'rust/api/client.dart';
 import 'rust/api/types.dart';
 
+/// The account data the list is kept in, Element's.
+const recentEmojiKind = 'io.element.recent_emoji';
+
 /// [emoji] without its variation selectors, so `👍` and `👍️` count as one.
 String emojiKey(String emoji) => emoji.replaceAll('️', '');
 
 /// The emoji we use most, as Discord's "Frequently Used": kept in our
 /// account data (Element's `io.element.recent_emoji`, so Element and Cinny
 /// share it), with each use counted here at once and written behind.
+///
+/// It's read as soon as the store is made, not when first asked for: a
+/// message's menu reads it once as it opens, and asking only then showed
+/// the default reactions the first time.
 class RecentEmojiStore extends ChangeNotifier {
-  RecentEmojiStore({required this.load, required this.save});
+  RecentEmojiStore({required this.load, required this.save, Stream<Object?>? changes}) {
+    refresh();
+    _changes = changes?.listen((_) => refresh(), onError: (Object e) => debugPrint('recent emoji changes: $e'));
+  }
 
   RecentEmojiStore.client(MiscordClient client)
     : this(
         load: client.recentEmoji,
         save: (emoji) => client.useEmoji(emoji: emoji),
+        // Another device of ours using some.
+        changes: client.watchAccountSettings(kind: recentEmojiKind),
       );
 
   /// The list as kept, the last used first.
@@ -30,19 +42,29 @@ class RecentEmojiStore extends ChangeNotifier {
   bool _loaded = false;
   bool _loading = false;
   bool _disposed = false;
+  bool _again = false;
+  StreamSubscription<Object?>? _changes;
 
   /// Whether the kept list has come in.
   bool get loaded => _loaded;
 
   /// Asks for the list again, as another device may have used some since.
   void refresh() {
-    if (_loading) return;
+    if (_loading) {
+      // What's being read may be from before the change.
+      _again = true;
+      return;
+    }
     _loading = true;
     Future.sync(load)
         .then((list) {
           _loading = false;
           if (_disposed) return;
           _take(list);
+          if (_again) {
+            _again = false;
+            refresh();
+          }
         })
         .catchError((Object e) {
           _loading = false;
@@ -86,6 +108,7 @@ class RecentEmojiStore extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _changes?.cancel();
     super.dispose();
   }
 }

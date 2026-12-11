@@ -715,6 +715,7 @@ class _MessageTileState extends State<MessageTile> {
     final a = widget.actions;
     // The sheet is outside the home screen's scope.
     final favourites = FavouriteGifsScope.read(context);
+    final recent = RecentEmojiScope.read(context);
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: context.colors.sidebar,
@@ -722,112 +723,116 @@ class _MessageTileState extends State<MessageTile> {
       // As tall as it needs, scrolling past most of the screen.
       isScrollControlled: true,
       constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.88),
-      builder: (sheet) {
-        void run(VoidCallback f) {
-          Navigator.pop(sheet);
-          f();
-        }
+      // Our most used reactions, should they come in while it's open.
+      builder: (sheet) => ListenableBuilder(
+        listenable: recent ?? const _Never(),
+        builder: (sheet, _) {
+          void run(VoidCallback f) {
+            Navigator.pop(sheet);
+            f();
+          }
 
-        return SafeArea(
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      for (final r in quickReactionsFor(context, 6, quickReactions, listen: false))
-                        IconButton(
-                          onPressed: () => run(() {
-                            RecentEmojiScope.read(context)?.use(r);
-                            a.onReact(e, r);
-                          }),
-                          icon: Text(r, style: const TextStyle(fontSize: 26)),
-                        ),
-                      // Every emoji, and the server's, as the hover bar's button.
-                      IconButton(
-                        tooltip: 'Add reaction',
-                        onPressed: () => run(
-                          () => showEmojiSheet(
-                            context,
-                            packs: a.packs,
-                            onPick: (r) => a.onReact(e, r),
-                            onPickImage: (image) => a.onReact(e, image.url),
-                          ),
-                        ),
-                        icon: Icon(Icons.add_reaction_outlined, size: 26, color: context.colors.textMuted),
-                      ),
-                    ],
-                  ),
-                ),
-                if (a.onSuperReact != null && _eventId != null)
+          return SafeArea(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 4, 12, 4),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
-                        ShaderMask(
-                          shaderCallback: (rect) => const LinearGradient(colors: superColors).createShader(rect),
-                          child: const Icon(Icons.auto_awesome_rounded, size: 20, color: Colors.white),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Super',
-                          style: TextStyle(color: context.colors.textMuted, fontWeight: FontWeight.w600),
-                        ),
-                        Expanded(
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                            children: [
-                              for (final r in quickReactionsFor(context, 4, quickReactions, listen: false))
-                                IconButton(
-                                  tooltip: 'Super reaction',
-                                  onPressed: () => run(() {
-                                    RecentEmojiScope.read(context)?.use(r);
-                                    a.onSuperReact!(e, r);
-                                  }),
-                                  icon: Text(r, style: const TextStyle(fontSize: 22)),
-                                ),
-                              IconButton(
-                                tooltip: 'Super reaction with any emoji',
-                                onPressed: () => run(
-                                  () => showEmojiSheet(
-                                    context,
-                                    packs: a.packs,
-                                    onPick: (r) => a.onSuperReact!(e, r),
-                                    onPickImage: (image) => a.onSuperReact!(e, image.url),
-                                  ),
-                                ),
-                                icon: Icon(Icons.add_reaction_outlined, size: 22, color: context.colors.textMuted),
-                              ),
-                            ],
+                        for (final r in quickReactionsFor(context, 6, quickReactions, listen: false))
+                          IconButton(
+                            onPressed: () => run(() {
+                              RecentEmojiScope.read(context)?.use(r);
+                              a.onReact(e, r);
+                            }),
+                            icon: Text(r, style: const TextStyle(fontSize: 26)),
                           ),
+                        // Every emoji, and the server's, as the hover bar's button.
+                        IconButton(
+                          tooltip: 'Add reaction',
+                          onPressed: () => run(
+                            () => showEmojiSheet(
+                              context,
+                              packs: a.packs,
+                              onPick: (r) => a.onReact(e, r),
+                              onPickImage: (image) => a.onReact(e, image.url),
+                            ),
+                          ),
+                          icon: Icon(Icons.add_reaction_outlined, size: 26, color: context.colors.textMuted),
                         ),
                       ],
                     ),
                   ),
-                for (final item in _menuActions(favourites: favourites))
-                  ListTile(
-                    leading: Icon(item.icon, color: item.danger ? context.colors.mention : null),
-                    title: Text(item.label, style: item.danger ? TextStyle(color: context.colors.mention) : null),
-                    onTap: () => run(item.onTap),
-                  ),
-                // Shields too common to put on the message are explained here.
-                if (e.shield case final shield?)
-                  ListTile(
-                    leading: Icon(
-                      shield.red ? Icons.gpp_bad_rounded : Icons.gpp_maybe_rounded,
-                      color: shield.red ? context.colors.mention : context.colors.textFaint,
+                  if (a.onSuperReact != null && _eventId != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 4, 12, 4),
+                      child: Row(
+                        children: [
+                          ShaderMask(
+                            shaderCallback: (rect) => const LinearGradient(colors: superColors).createShader(rect),
+                            child: const Icon(Icons.auto_awesome_rounded, size: 20, color: Colors.white),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Super',
+                            style: TextStyle(color: context.colors.textMuted, fontWeight: FontWeight.w600),
+                          ),
+                          Expanded(
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                              children: [
+                                for (final r in quickReactionsFor(context, 4, quickReactions, listen: false))
+                                  IconButton(
+                                    tooltip: 'Super reaction',
+                                    onPressed: () => run(() {
+                                      RecentEmojiScope.read(context)?.use(r);
+                                      a.onSuperReact!(e, r);
+                                    }),
+                                    icon: Text(r, style: const TextStyle(fontSize: 22)),
+                                  ),
+                                IconButton(
+                                  tooltip: 'Super reaction with any emoji',
+                                  onPressed: () => run(
+                                    () => showEmojiSheet(
+                                      context,
+                                      packs: a.packs,
+                                      onPick: (r) => a.onSuperReact!(e, r),
+                                      onPickImage: (image) => a.onSuperReact!(e, image.url),
+                                    ),
+                                  ),
+                                  icon: Icon(Icons.add_reaction_outlined, size: 22, color: context.colors.textMuted),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    title: const Text('Encryption'),
-                    subtitle: Text(MessageShield.explain(shield.reason)),
-                  ),
-              ],
+                  for (final item in _menuActions(favourites: favourites))
+                    ListTile(
+                      leading: Icon(item.icon, color: item.danger ? context.colors.mention : null),
+                      title: Text(item.label, style: item.danger ? TextStyle(color: context.colors.mention) : null),
+                      onTap: () => run(item.onTap),
+                    ),
+                  // Shields too common to put on the message are explained here.
+                  if (e.shield case final shield?)
+                    ListTile(
+                      leading: Icon(
+                        shield.red ? Icons.gpp_bad_rounded : Icons.gpp_maybe_rounded,
+                        color: shield.red ? context.colors.mention : context.colors.textFaint,
+                      ),
+                      title: const Text('Encryption'),
+                      subtitle: Text(MessageShield.explain(shield.reason)),
+                    ),
+                ],
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 

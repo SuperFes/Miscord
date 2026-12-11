@@ -1932,7 +1932,8 @@ impl Session {
             let settings = settings.clone();
             async move {
                 let Ok(Some(kind)) = event.get_field::<String>("type") else { return };
-                if !kind.starts_with(SETTINGS_PREFIX) {
+                // And the emoji we use most, kept where Element keeps them.
+                if !kind.starts_with(SETTINGS_PREFIX) && kind != crate::recent_emoji::EVENT_TYPE {
                     return;
                 }
                 if let Ok(Some(content)) = event.get_field::<serde_json::Value>("content") {
