@@ -305,6 +305,9 @@ pub struct EventEntry {
     pub status: Option<crate::message_status::MessageStatus>,
     /// The sender's clock when they sent it; see [`crate::message_time`].
     pub local_time: Option<crate::message_time::LocalTime>,
+    /// The language it's in, as the sender's device found it; see
+    /// [`crate::message_lang`].
+    pub lang: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -644,6 +647,7 @@ fn event_entry(event: &EventTimelineItem, me: &UserId) -> EventEntry {
         shield: shield(event),
         status: sender_status(event),
         local_time: sender_local_time(event),
+        lang: message_lang(event),
     }
 }
 
@@ -666,6 +670,16 @@ fn sender_local_time(event: &EventTimelineItem) -> Option<crate::message_time::L
     }
     let json: serde_json::Value = raw.deserialize_as().ok()?;
     crate::message_time::LocalTime::of(&json["content"])
+}
+
+/// The language the sender's device found the message in as it was sent.
+fn message_lang(event: &EventTimelineItem) -> Option<String> {
+    let raw = event.original_json()?;
+    if !raw.json().get().contains(crate::message_lang::FIELD) {
+        return None;
+    }
+    let json: serde_json::Value = raw.deserialize_as().ok()?;
+    crate::message_lang::of(&json["content"])
 }
 
 fn read_by(event: &EventTimelineItem, me: &UserId) -> Vec<String> {
@@ -1338,7 +1352,7 @@ impl RoomTimeline {
     /// [`crate::compose`].
     pub async fn send(&self, draft: &Draft, reply_to: Option<&str>) -> Result<()> {
         let content = message(draft);
-        let extra = self.extras(draft.is_silent()).await;
+        let extra = self.extras(draft.is_silent(), Some(&draft.text)).await;
         // Previews go along where they're allowed, so other clients needn't
         // ask their homeservers about the links. Replies and threads need
         // relations the raw send can't add.
@@ -1359,12 +1373,16 @@ impl RoomTimeline {
     }
 
     /// Our own fields for a message: [`crate::compose::SILENT`] when
-    /// `silent`, our status where we put it on messages, and our local time
-    /// while we show our time zone.
-    async fn extras(&self, silent: bool) -> serde_json::Map<String, serde_json::Value> {
+    /// `silent`, our status where we put it on messages, our local time
+    /// while we show our time zone, and the language of `text` (what's
+    /// typed) when it can be told.
+    async fn extras(&self, silent: bool, text: Option<&str>) -> serde_json::Map<String, serde_json::Value> {
         let mut extra = serde_json::Map::new();
         if silent {
             extra.insert(crate::compose::SILENT.to_owned(), serde_json::Value::Bool(true));
+        }
+        if let Some(lang) = text.and_then(crate::message_lang::detect) {
+            extra.insert(crate::message_lang::FIELD.to_owned(), lang.into());
         }
         if let Some(status) = self.own_status.stamp(&self.timeline.room().client()).await {
             extra.insert(crate::message_status::FIELD.to_owned(), status);
@@ -1655,7 +1673,7 @@ impl RoomTimeline {
     /// timeline it joins the thread.
     pub async fn send_gif(&self, gif: &crate::gifs::ExternalGif) -> Result<()> {
         let content = matrix_sdk::ruma::events::room::message::RoomMessageEventContent::text_plain(&gif.link);
-        let mut extra = self.extras(false).await;
+        let mut extra = self.extras(false, None).await;
         extra.insert(crate::gifs::FIELD.into(), gif.field());
         // Not previewed: it shows itself, and the homeserver shouldn't keep
         // a copy of it.

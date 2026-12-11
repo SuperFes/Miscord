@@ -160,6 +160,10 @@ class EventEntry {
   /// The sender's clock when they sent it, where they show their time zone.
   final SenderTime? localTime;
 
+  /// The language it's in (a BCP 47 tag, `en`), as the sender's device
+  /// found it as it was sent; none when it couldn't say or wasn't Miscord.
+  final String? lang;
+
   const EventEntry({
     required this.id,
     required this.sender,
@@ -181,6 +185,7 @@ class EventEntry {
     this.forwarded,
     this.status,
     this.localTime,
+    this.lang,
   });
 
   @override
@@ -204,7 +209,8 @@ class EventEntry {
       shield.hashCode ^
       forwarded.hashCode ^
       status.hashCode ^
-      localTime.hashCode;
+      localTime.hashCode ^
+      lang.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -230,7 +236,8 @@ class EventEntry {
           shield == other.shield &&
           forwarded == other.forwarded &&
           status == other.status &&
-          localTime == other.localTime;
+          localTime == other.localTime &&
+          lang == other.lang;
 }
 
 /// A GIF or sticker from the GIF search; see `miscord_core::gifs`.

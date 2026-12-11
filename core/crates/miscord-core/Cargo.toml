@@ -44,6 +44,8 @@ spellbook = "0.4"
 # Markdown into HTML for what's sent, as ruma does it, with Discord's
 # spoilers and underline on top.
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
+# The language of a message as it's sent; trigrams, no models to ship.
+whatlang = "0.18"
 
 # Picking microphones and speakers: PulseAudio's API, which PipeWire serves.
 [target.'cfg(target_os = "linux")'.dependencies]

@@ -237,6 +237,9 @@ pub struct EventEntry {
     pub status: Option<crate::api::types::UserStatus>,
     /// The sender's clock when they sent it, where they show their time zone.
     pub local_time: Option<SenderTime>,
+    /// The language it's in (a BCP 47 tag, `en`), as the sender's device
+    /// found it as it was sent; none when it couldn't say or wasn't Miscord.
+    pub lang: Option<String>,
 }
 
 /// A sender's clock when they sent a message.
@@ -463,6 +466,7 @@ impl From<core::EventEntry> for EventEntry {
             }),
             status: e.status.map(|s| crate::api::types::UserStatus { emoji: s.emoji, text: s.text, expires_ts: None }),
             local_time: e.local_time.map(|t| SenderTime { offset_minutes: t.offset_minutes, zone: t.zone }),
+            lang: e.lang,
         }
     }
 }

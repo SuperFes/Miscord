@@ -134,9 +134,10 @@ sender's choice; what's shown is each reader's.
       colour and server tag show at once after a restart, refreshed in
       the background and as their profile changes, rather than asked
       for again each time Miscord starts
-- [ ] The language a message is in, found on sending and sent with it
-      unseen, so Translate (section 7) is offered only when it's not
-      yours
+- [x] **The language a message is in**, found on sending and sent with
+      it unseen (`com.miscord.lang`), so Translate (section 7) can be
+      offered only when it's not yours; left off when the text is too
+      short or mixed to say for sure
 
 ## Then: 0.26, what you're playing
 
