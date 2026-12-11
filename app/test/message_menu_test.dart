@@ -359,4 +359,42 @@ void main() {
     await tester.pump();
     expect(find.byTooltip('Super reaction'), findsOneWidget, reason: 'a mouse plugged into it');
   });
+
+  testWidgets('the wheel over a message\'s hover bar scrolls the messages under it', (tester) async {
+    tester.view.physicalSize = const Size(400, 520);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: HomeScreen(
+          client: FakeClient(),
+          media: FixtureMedia(),
+          onSessionChanged: () {},
+          onLogout: () {},
+          initialServer: '!haven',
+          initialRoom: '!miscord',
+        ),
+      ),
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    final message = find.textContaining('ship it', findRichText: true).first;
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: tester.getCenter(message));
+    await mouse.moveTo(tester.getCenter(message) + const Offset(2, 0));
+    await tester.pump();
+    final bar = find.byTooltip('Super reaction');
+    expect(bar, findsOneWidget);
+    final before = tester.getTopLeft(message).dy;
+    // Up, to older messages, with the pointer resting on the bar.
+    await mouse.moveTo(tester.getCenter(bar));
+    await tester.pump();
+    await tester.sendEventToBinding(
+      PointerScrollEvent(position: tester.getCenter(bar), scrollDelta: const Offset(0, -120)),
+    );
+    await tester.pump();
+    expect(tester.getTopLeft(message).dy, greaterThan(before), reason: 'the list moved, not just the bar');
+  });
 }

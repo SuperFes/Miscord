@@ -20,6 +20,7 @@ import '../theme.dart';
 import '../themes.dart' show legible;
 import '../widgets/avatar.dart';
 import '../widgets/decorations.dart';
+import '../widgets/scroll_through.dart';
 import '../widgets/emoji_picker.dart';
 import '../widgets/roles.dart';
 import '../widgets/server_tags.dart';
@@ -1132,7 +1133,11 @@ class _MessageTileState extends State<MessageTile> {
               child: MouseRegion(
                 onEnter: (_) => setState(() => _onBar = true),
                 onExit: (_) => setState(() => _onBar = false),
-                child: _HoverBar(event: e, actions: widget.actions, onPicking: _setPicking, onMore: _showMenu),
+                // The wheel over the bar scrolls the messages under it.
+                child: ScrollThrough(
+                  list: () => mounted ? Scrollable.maybeOf(this.context) : null,
+                  child: _HoverBar(event: e, actions: widget.actions, onPicking: _setPicking, onMore: _showMenu),
+                ),
               ),
             ),
           ],
