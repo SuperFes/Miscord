@@ -412,6 +412,30 @@ impl LateEdits {
     }
 }
 
+/// A message's reactions in the order they were first put on it, each with
+/// its senders in the order they joined in. The timeline has them in the
+/// order it came across them, which after paging back or a restart isn't
+/// that; an emoji's place is its earliest reaction's.
+fn in_order(reactions: &matrix_sdk_ui::timeline::ReactionsByKeyBySender, me: &UserId) -> Vec<Reaction> {
+    let mut keyed: Vec<_> = reactions
+        .iter()
+        .map(|(key, senders)| {
+            let mut by: Vec<_> = senders.iter().map(|(user, info)| (info.timestamp, user)).collect();
+            by.sort_by_key(|(at, _)| *at);
+            let first = by.first().map(|(at, _)| *at);
+            let reaction = Reaction {
+                key: key.clone(),
+                count: senders.len() as u32,
+                by_me: senders.contains_key(me),
+                senders: by.into_iter().map(|(_, u)| u.to_string()).collect(),
+            };
+            (first, reaction)
+        })
+        .collect();
+    keyed.sort_by_key(|(first, _)| *first);
+    keyed.into_iter().map(|(_, r)| r).collect()
+}
+
 /// `me` is the logged-in user, to mark our own reactions.
 pub fn entry(item: &TimelineItem, me: &UserId) -> TimelineEntry {
     entry_with(item, me, None)
@@ -569,16 +593,7 @@ fn event_entry(event: &EventTimelineItem, me: &UserId) -> EventEntry {
                     .map_or_else(|| content(event.content(), event.contains_only_emojis(), &who), EntryContent::Gif),
             },
         },
-        reactions: event
-            .reactions()
-            .iter()
-            .map(|(key, senders)| Reaction {
-                key: key.clone(),
-                count: senders.len() as u32,
-                by_me: senders.contains_key(me),
-                senders: senders.keys().map(|u| u.to_string()).collect(),
-            })
-            .collect(),
+        reactions: in_order(event.reactions(), me),
         reply_to: msg_like.and_then(|m| m.in_reply_to.as_ref()).map(|r| {
             let (sender, sender_name, body) = match &r.event {
                 TimelineDetails::Ready(e) => (
@@ -1911,6 +1926,32 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn reactions_keep_the_order_they_were_put_on_in() {
+        use matrix_sdk::ruma::MilliSecondsSinceUnixEpoch;
+        use matrix_sdk_ui::timeline::{ReactionInfo, ReactionsByKeyBySender};
+
+        let mut reactions = ReactionsByKeyBySender::default();
+        let mut react = |key: &str, who: &str, at: u32| {
+            let info = ReactionInfo {
+                timestamp: MilliSecondsSinceUnixEpoch(at.into()),
+                send_state: None,
+            };
+            reactions.entry(key.to_owned()).or_default().insert(UserId::parse(who).unwrap(), info);
+        };
+        // As the timeline might come across them after a restart.
+        react("🍒", "@robin:x", 30);
+        react("🔥", "@mira:x", 20);
+        react("👍", "@robin:x", 10);
+        react("🔥", "@me:x", 5);
+        let me = UserId::parse("@me:x").unwrap();
+        let ordered = in_order(&reactions, &me);
+        let keys: Vec<_> = ordered.iter().map(|r| r.key.as_str()).collect();
+        assert_eq!(keys, ["🔥", "👍", "🍒"]);
+        assert_eq!(ordered[0].senders, ["@me:x", "@mira:x"]);
+        assert!(ordered[0].by_me);
+    }
 
     #[test]
     fn a_request_to_verify_is_its_card_not_its_fallback_text() {
