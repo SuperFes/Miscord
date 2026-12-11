@@ -32,6 +32,8 @@ nnnoiseless = "0.5"
 # pick with both ring and aws-lc-rs compiled in; see calls::tls.
 rustls = { version = "0.23", default-features = false, features = ["ring"] }
 getrandom = "0.3"
+chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc"] }
+sha2 = "0.11"
 # The account export's pictures and locked cipher, in its JSON.
 base64 = "0.22"
 # The code a new device shows for signing in from one already signed in.

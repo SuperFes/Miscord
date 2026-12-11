@@ -349,6 +349,9 @@ pub struct Session {
     presence: Arc<crate::presence::Presences>,
     presence_handler: AtomicBool,
     verification_handler: AtomicBool,
+    /// Our private tags' key, and whether its messages are listened for.
+    tag_keys: Arc<crate::user_tags::TagKeys>,
+    tags_handler: AtomicBool,
     /// When our status clears itself: 0 for never, [`STATUS_UNKNOWN`]
     /// until the profile has been looked at.
     status_expires: AtomicU64,
@@ -815,6 +818,8 @@ impl Session {
             presence: Default::default(),
             presence_handler: AtomicBool::new(false),
             verification_handler: AtomicBool::new(false),
+            tag_keys: Default::default(),
+            tags_handler: AtomicBool::new(false),
             status_expires: AtomicU64::new(STATUS_UNKNOWN),
             member_since: Mutex::default(),
             identity_reset: Mutex::default(),
@@ -1101,6 +1106,9 @@ impl Session {
     pub async fn set_account_settings(&self, kind: &str, json: &str) -> Result<()> {
         if !kind.starts_with(SETTINGS_PREFIX) {
             return Err(Error::Invalid(format!("{kind} isn't Miscord's")));
+        }
+        if kind == crate::user_tags::EVENT_TYPE {
+            return Err(Error::Invalid("tags are sealed: set them with set_user_tags".into()));
         }
         let content: serde_json::Value = serde_json::from_str(json)?;
         if !content.is_object() {
@@ -1812,6 +1820,9 @@ impl Session {
         self.held.start(&self.client);
         if !self.verification_handler.swap(true, Ordering::SeqCst) {
             crate::verification::receive(&self.client, self.verifications.clone());
+        }
+        if !self.tags_handler.swap(true, Ordering::SeqCst) {
+            crate::user_tags::follow(&self.client, self.settings_changes.clone());
         }
         // Whether this session can vouch for our others: only one holding
         // the account's keys can.
@@ -4802,7 +4813,9 @@ impl Session {
             Some(passphrase) => enable.with_passphrase(passphrase),
             None => enable,
         };
-        enable.await.map_err(|e| Error::Recovery(e.to_string()))
+        let key = enable.await.map_err(|e| Error::Recovery(e.to_string()))?;
+        self.tag_keys.recovered(&self.client, &key, &self.settings_changes).await;
+        Ok(key)
     }
 
     /// A new recovery key (or `passphrase`) for an account that has
@@ -4814,7 +4827,10 @@ impl Session {
             Some(passphrase) => reset.with_passphrase(passphrase),
             None => reset,
         };
-        reset.await.map_err(|e| Error::Recovery(e.to_string()))
+        let key = reset.await.map_err(|e| Error::Recovery(e.to_string()))?;
+        // Secret storage starts over without our own secrets.
+        self.tag_keys.recovered(&self.client, &key, &self.settings_changes).await;
+        Ok(key)
     }
 
     /// Starts again with a new identity, for when every other session and
@@ -4897,7 +4913,20 @@ impl Session {
     /// Verify this session with the account's recovery key or passphrase.
     /// This unlocks key backup, so older encrypted messages can be read.
     pub async fn recover(&self, key: &str) -> Result<()> {
-        self.client.encryption().recovery().recover(key.trim()).await.map_err(|e| Error::Recovery(e.to_string()))
+        self.client.encryption().recovery().recover(key.trim()).await.map_err(|e| Error::Recovery(e.to_string()))?;
+        self.tag_keys.recovered(&self.client, key.trim(), &self.settings_changes).await;
+        Ok(())
+    }
+
+    /// Our private tags on people; see [`crate::user_tags`].
+    pub async fn user_tags(&self) -> crate::user_tags::TagsView {
+        self.tag_keys.view(&self.client).await
+    }
+
+    /// Puts `tags` on `user_id`, replacing theirs; none takes them all off.
+    pub async fn set_user_tags(&self, user_id: &str, tags: Vec<crate::user_tags::UserTag>) -> Result<()> {
+        matrix_sdk::ruma::UserId::parse(user_id)?;
+        self.tag_keys.set(&self.client, user_id, tags).await
     }
 
     /// The signed-in user's display name and avatar.

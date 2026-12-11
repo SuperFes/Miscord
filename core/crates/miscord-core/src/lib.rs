@@ -76,6 +76,7 @@ mod tokens;
 pub mod threads;
 pub mod timeline;
 pub mod unreads;
+pub mod user_tags;
 pub mod verification;
 pub mod videos;
 pub mod voice_messages;

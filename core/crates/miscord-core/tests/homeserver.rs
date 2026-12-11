@@ -7704,3 +7704,110 @@ async fn linked_accounts_and_the_dm_handoff() {
     new_session.accept_invite(&dm).await.unwrap();
     wait_for(&new_session, "the same DM, now ours", |list| list.direct_messages.iter().any(|r| r.room_id == dm)).await;
 }
+
+/// Waits until `session` has verified itself (cross-signing, or the
+/// recovery key).
+async fn until_verified(session: &Arc<Session>, what: &str) {
+    use futures_util::StreamExt;
+    let found = tokio::time::timeout(WAIT, async {
+        let mut security = Box::pin(session.security());
+        while let Some(s) = security.next().await {
+            if s.verified {
+                return;
+            }
+        }
+    })
+    .await;
+    assert!(found.is_ok(), "{what}");
+}
+
+/// Waits until `session` can read our tags, and returns them.
+async fn until_unlocked(session: &Session, what: &str) -> miscord_core::user_tags::Tags {
+    tokio::time::timeout(WAIT * 2, async {
+        loop {
+            let view = session.user_tags().await;
+            if !view.locked && !view.tags.is_empty() {
+                return view.tags;
+            }
+            tokio::time::sleep(Duration::from_millis(500)).await;
+        }
+    })
+    .await
+    .unwrap_or_else(|_| panic!("{what}"))
+}
+
+fn argumentative() -> Vec<miscord_core::user_tags::UserTag> {
+    vec![miscord_core::user_tags::UserTag { label: "Argumentative".into(), color: Some("#ed4245".into()), server: None }]
+}
+
+/// Tags are sealed in the account data, and a new device of ours that's
+/// verified gets their key from another one over to-device messages.
+#[tokio::test(flavor = "multi_thread")]
+async fn private_tags_pass_between_our_devices() {
+    let hs = homeserver_or_skip!();
+    let user = register(&hs, "tagger").await;
+    let name = localpart(&user);
+    let first = start(&hs, &name, &scratch_dir(), false).await;
+    until_verified(&first, "the first session sets up cross-signing").await;
+    // Recovery before there are tags: secret storage never has their key,
+    // so the second device can only get it from the first.
+    let key = first.enable_recovery(None).await.unwrap();
+
+    first.set_user_tags("@someone:localhost", argumentative()).await.unwrap();
+    let tags = first.user_tags().await;
+    assert!(!tags.locked);
+    assert_eq!(tags.tags["@someone:localhost"][0].label, "Argumentative");
+    let sealed = miscord_core::notes::account_json(first.client(), miscord_core::user_tags::EVENT_TYPE).await;
+    assert!(sealed["ciphertext"].is_string(), "sealed: {sealed}");
+    assert!(!sealed.to_string().contains("Argumentative"), "nothing readable: {sealed}");
+
+    let second = start(&hs, &name, &scratch_dir(), false).await;
+    tokio::time::timeout(WAIT, async {
+        while second.user_tags().await != Default::default() && !second.user_tags().await.locked {
+            tokio::time::sleep(Duration::from_millis(300)).await;
+        }
+    })
+    .await
+    .ok();
+    assert!(second.user_tags().await.locked, "a new device can't read them yet");
+    assert!(second.set_user_tags("@other:localhost", argumentative()).await.is_err(), "nor overwrite them");
+    second.recover(&key).await.unwrap();
+    until_verified(&second, "the recovery key verifies the second session").await;
+    let tags = until_unlocked(&second, "the first device sends the key").await;
+    assert_eq!(tags["@someone:localhost"][0].color.as_deref(), Some("#ed4245"));
+
+    // And it can change them now, for both.
+    second.set_user_tags("@someone:localhost", vec![]).await.unwrap();
+    second.set_user_tags("@other:localhost", argumentative()).await.unwrap();
+    let tags = tokio::time::timeout(WAIT, async {
+        loop {
+            let view = first.user_tags().await;
+            if view.tags.contains_key("@other:localhost") {
+                return view.tags;
+            }
+            tokio::time::sleep(Duration::from_millis(300)).await;
+        }
+    })
+    .await
+    .expect("the first device sees the second's change");
+    assert!(!tags.contains_key("@someone:localhost"));
+}
+
+/// With no other device left, the recovery key brings the tags' key from
+/// secret storage, where setting up recovery put it.
+#[tokio::test(flavor = "multi_thread")]
+async fn private_tags_come_back_with_the_recovery_key() {
+    let hs = homeserver_or_skip!();
+    let user = register(&hs, "tagkeeper").await;
+    let name = localpart(&user);
+    let first = start(&hs, &name, &scratch_dir(), false).await;
+    until_verified(&first, "the first session sets up cross-signing").await;
+    first.set_user_tags("@someone:localhost", argumentative()).await.unwrap();
+    let key = first.enable_recovery(None).await.unwrap();
+    first.client().logout().await.unwrap();
+
+    let second = start(&hs, &name, &scratch_dir(), false).await;
+    second.recover(&key).await.unwrap();
+    let tags = until_unlocked(&second, "secret storage has the key").await;
+    assert_eq!(tags["@someone:localhost"][0].label, "Argumentative");
+}

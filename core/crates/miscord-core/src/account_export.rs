@@ -352,7 +352,8 @@ fn copies(kind: &str) -> bool {
     ];
     !matches!(
         kind,
-        "m.push_rules" | "m.direct" | "m.fully_read" | "m.secret_storage.default_key"
+        // Our private tags, sealed with a key the new account doesn't have.
+        "m.push_rules" | "m.direct" | "m.fully_read" | "m.secret_storage.default_key" | crate::user_tags::EVENT_TYPE
     ) && !KEEP_OUT.iter().any(|p| kind.starts_with(p))
 }
 
