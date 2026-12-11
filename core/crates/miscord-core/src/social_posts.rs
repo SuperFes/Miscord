@@ -1163,8 +1163,11 @@ pub fn imgur_card(url: &str, data: &Value) -> Option<PostCard> {
 }
 
 /// A video or song from its site's oEmbed answer: a picture of it to open on
-/// the site, its title, and who made it.
-pub fn embed_card(url: &str, site: EmbedSite, oembed: &Value) -> Option<PostCard> {
+/// the site, its title, and who made it. The card opens [url], the link as
+/// posted; its picture carries [link], the tidied one (embed_link's), which
+/// is what the app knows the site's player by: a posted link has share
+/// codes (`?si=`), times and other forms (youtu.be, m.youtube.com) besides.
+pub fn embed_card(url: &str, link: &str, site: EmbedSite, oembed: &Value) -> Option<PostCard> {
     let title = text(oembed, "title")?;
     let thumbnail = web_url(oembed, "thumbnail_url")?;
     // YouTube's thumbnails are 4:3 with bars; the video is 16:9.
@@ -1198,7 +1201,7 @@ pub fn embed_card(url: &str, site: EmbedSite, oembed: &Value) -> Option<PostCard
         created_ms: None,
         media: vec![PostMedia {
             kind: PostMediaKind::Embed,
-            url: url.to_owned(),
+            url: link.to_owned(),
             preview: Some(thumbnail),
             alt: Some(title.clone()),
             width,
@@ -1892,7 +1895,7 @@ impl PostCards {
             }
             PostLink::Embed { site, url: link } => {
                 let oembed = self.json(&site.oembed(link)).await?;
-                embed_card(url, *site, &oembed)
+                embed_card(url, link, *site, &oembed)
             }
             PostLink::X { user, id } => {
                 if key == Some("fx")
@@ -2409,26 +2412,33 @@ mod tests {
         let youtube = json!({"title": "Never Gonna Give You Up", "author_name": "Rick Astley",
                              "thumbnail_url": "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg",
                              "thumbnail_width": 480, "thumbnail_height": 360});
-        let card = embed_card("https://youtu.be/dQw4w9WgXcQ", EmbedSite::YouTube, &youtube).unwrap();
+        let card = embed_card(
+            "https://youtu.be/dQw4w9WgXcQ?si=share",
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            EmbedSite::YouTube,
+            &youtube,
+        ).unwrap();
         assert_eq!(
             (card.title.as_deref(), card.author_name.as_str()),
             (Some("Never Gonna Give You Up"), "Rick Astley")
         );
         assert_eq!(card.network, PostNetwork::YouTube);
         assert_eq!(card.media[0].kind, PostMediaKind::Embed);
-        assert_eq!(card.media[0].url, "https://youtu.be/dQw4w9WgXcQ");
+        // The card opens the link as posted; its player is the tidied link's.
+        assert_eq!(card.url, "https://youtu.be/dQw4w9WgXcQ?si=share");
+        assert_eq!(card.media[0].url, "https://www.youtube.com/watch?v=dQw4w9WgXcQ");
         assert_eq!((card.media[0].width, card.media[0].height), (Some(1280), Some(720)));
 
         let vimeo = json!({"title": "The New Vimeo Player", "author_name": "Vimeo", "duration": 62,
                            "description": "Rebuilt &amp; faster", "thumbnail_url": "https://i.vimeocdn.com/video/1.jpg",
                            "thumbnail_width": 295, "thumbnail_height": 166});
-        let card = embed_card("https://vimeo.com/76979871", EmbedSite::Vimeo, &vimeo).unwrap();
+        let card = embed_card("https://vimeo.com/76979871", "https://vimeo.com/76979871", EmbedSite::Vimeo, &vimeo).unwrap();
         assert_eq!(card.text, "Rebuilt & faster");
         assert_eq!(card.media[0].duration_secs, Some(62));
         assert_eq!((card.media[0].width, card.media[0].height), (Some(295), Some(166)));
 
         // A TikTok that's gone answers with neither.
-        assert!(embed_card("u", EmbedSite::TikTok, &json!({"type": "video"})).is_none());
+        assert!(embed_card("u", "u", EmbedSite::TikTok, &json!({"type": "video"})).is_none());
     }
 
     #[test]
