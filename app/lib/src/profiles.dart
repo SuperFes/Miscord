@@ -3,6 +3,8 @@ import 'dart:collection';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'appearance.dart' show chatLook;
+import 'message_header.dart' show Flair;
 import 'rust/api/client.dart';
 import 'rust/api/types.dart';
 import 'theme.dart';
@@ -17,9 +19,16 @@ import 'widgets/server_tags.dart' show sameTag;
 /// long ago, is fetched in the background, a few at a time, and listeners
 /// hear once a batch has come in.
 class ProfileStore extends ChangeNotifier {
-  ProfileStore(this.client, {this.fresh = const Duration(minutes: 15)});
+  ProfileStore(MiscordClient this.client, {this.fresh = const Duration(minutes: 15)});
 
-  final MiscordClient client;
+  /// Only [cards], never fetching more: for previews.
+  ProfileStore.fixed(Iterable<UserCard> cards) : client = null, fresh = const Duration(days: 36500) {
+    for (final card in cards) {
+      _cards[card.userId] = (card: card, at: DateTime.now());
+    }
+  }
+
+  final MiscordClient? client;
 
   /// How long a profile is kept before it's asked for again.
   final Duration fresh;
@@ -52,6 +61,7 @@ class ProfileStore extends ChangeNotifier {
   }
 
   void _want(String userId) {
+    if (client == null) return;
     if (_asking.contains(userId) || _queue.contains(userId)) return;
     _queue.add(userId);
     // Lists build many rows in one frame; start after it.
@@ -62,7 +72,7 @@ class ProfileStore extends ChangeNotifier {
     while (!_disposed && _asking.length < _atOnce && _queue.isNotEmpty) {
       final userId = _queue.removeFirst();
       _asking.add(userId);
-      client
+      client!
           .userCard(userId: userId)
           .then<UserCard?>((card) => card)
           .catchError((Object e) {
@@ -117,9 +127,18 @@ Color? nameColorOn(NameColor? name, Color background) {
 }
 
 /// The colour [userId] picked for their name, readable on the chat; null
-/// when they haven't picked one, or before their profile has come in.
-Color? personalNameColor(BuildContext context, String userId) =>
-    nameColorOn(ProfileScope.maybeOf(context)?.of(userId)?.nameColor, context.colors.chat);
+/// when they haven't picked one, before their profile has come in, or
+/// while name colours are turned off.
+Color? personalNameColor(BuildContext context, String userId) => chatLook(context).showsFlair(Flair.nameColors)
+    ? nameColorOn(ProfileScope.maybeOf(context)?.of(userId)?.nameColor, context.colors.chat)
+    : null;
+
+/// The colour [userId] picked for their name in this server ([server]),
+/// else for their profile; null as for [personalNameColor].
+Color? pickedNameColor(BuildContext context, NameColor? server, String userId) =>
+    chatLook(context).showsFlair(Flair.nameColors)
+    ? nameColorOn(server, context.colors.chat) ?? personalNameColor(context, userId)
+    : null;
 
 /// Hands a [ProfileStore] down to the widgets that draw people's flair.
 class ProfileScope extends InheritedNotifier<ProfileStore> {

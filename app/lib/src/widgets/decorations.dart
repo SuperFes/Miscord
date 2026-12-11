@@ -4,6 +4,8 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
+import '../appearance.dart' show chatLook;
+import '../message_header.dart' show Flair;
 import '../presence.dart';
 import '../profiles.dart';
 import '../theme.dart';
@@ -178,7 +180,10 @@ class _DecoratedAvatarState extends State<DecoratedAvatar> with SingleTickerProv
               dimension: size,
               child: Stack(
                 clipBehavior: Clip.none,
-                children: [ClipPath(clipper: PresenceBite(size), child: framed), dot],
+                children: [
+                  ClipPath(clipper: PresenceBite(size), child: framed),
+                  dot,
+                ],
               ),
             ),
     );
@@ -215,7 +220,9 @@ class FlairAvatar extends StatelessWidget {
         ? PresenceAvatar(userId: userId, name: name, mxc: mxc, size: size)
         : Avatar(userId: userId, name: name, mxc: mxc, size: size);
     final card = ProfileScope.maybeOf(context)?.of(userId);
-    if (decorationById(card?.avatarDecoration) == null) return avatar;
+    if (decorationById(card?.avatarDecoration) == null || !chatLook(context).showsFlair(Flair.decorations)) {
+      return avatar;
+    }
     return DecoratedAvatar(
       decoration: card!.avatarDecoration,
       size: size,

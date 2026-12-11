@@ -431,9 +431,7 @@ class _MemberRowState extends State<_MemberRow> {
     final role = m.role;
     // A role's colour, else the one they picked for this server or their
     // profile; plain names brighten on hover.
-    final color = role == null
-        ? nameColorOn(m.nameColor, c.chat) ?? personalNameColor(context, m.userId)
-        : roleColor(context, role);
+    final color = role == null ? pickedNameColor(context, m.nameColor, m.userId) : roleColor(context, role);
     final onMessage = widget.onMessage;
     final roles = widget.roles;
     final onSetRole = widget.onSetRole;

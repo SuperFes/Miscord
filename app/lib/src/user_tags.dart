@@ -171,10 +171,15 @@ class UserTagChips extends StatelessWidget {
   /// line with little room, such as the member list's.
   final bool markOnly;
 
+  /// Our tags on [userId] that show here.
+  static List<UserTag> shownFor(BuildContext context, String userId) {
+    final scope = UserTagScope.maybeOf(context);
+    return scope?.notifier?.shownIn(userId, scope.server) ?? const <UserTag>[];
+  }
+
   @override
   Widget build(BuildContext context) {
-    final scope = UserTagScope.maybeOf(context);
-    final tags = scope?.notifier?.shownIn(userId, scope.server) ?? const <UserTag>[];
+    final tags = shownFor(context, userId);
     if (tags.isEmpty) return const SizedBox.shrink();
     final Widget shown;
     if (markOnly) {

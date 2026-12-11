@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'desktop_theme.dart';
 import 'dirs.dart';
+import 'message_header.dart';
 import 'theme.dart';
 import 'themes.dart';
 import 'widgets/avatar.dart' show parseHexColor;
@@ -22,6 +23,11 @@ const _densityKey = 'appearance.message_density';
 const _groupSpacingKey = 'appearance.group_spacing';
 const _chatFontKey = 'appearance.chat_font';
 const _saturationKey = 'appearance.saturation';
+const _cozyHeaderKey = 'appearance.header_cozy';
+const _compactHeaderKey = 'appearance.header_compact';
+const _clockKey = 'appearance.clock';
+const _secondsKey = 'appearance.clock_seconds';
+const _hiddenFlairKey = 'appearance.hidden_flair';
 
 /// How messages are laid out: Discord's cozy (avatars, names above the
 /// text) or compact (one line each, name beside the text).
@@ -71,6 +77,10 @@ class AppearanceSettings {
     this.groupSpacing = 14,
     this.chatFont = ChatFont.inter,
     this.saturation = 1,
+    this.cozyHeader = HeaderLayout.cozy,
+    this.compactHeader = HeaderLayout.compact,
+    this.clock = const ClockLook(),
+    this.hiddenFlair = const {},
   });
 
   final ShapeStyle shape;
@@ -103,6 +113,21 @@ class AppearanceSettings {
   /// How much colour the whole app keeps, from 0 (grey) to 1 (all of it).
   final double saturation;
 
+  /// The line above each message, cozy, and beside it, compact.
+  final HeaderLayout cozyHeader;
+  final HeaderLayout compactHeader;
+
+  /// 12 or 24 hours, and seconds, for every time shown.
+  final ClockLook clock;
+
+  /// The flair other people chose that isn't shown here.
+  final Set<Flair> hiddenFlair;
+
+  /// The header for the [density] in use.
+  HeaderLayout get header => density == MessageDensity.compact ? compactHeader : cozyHeader;
+
+  bool showsFlair(Flair flair) => !hiddenFlair.contains(flair);
+
   AppearanceSettings copyWith({
     ShapeStyle? shape,
     String? theme,
@@ -117,6 +142,10 @@ class AppearanceSettings {
     double? groupSpacing,
     ChatFont? chatFont,
     double? saturation,
+    HeaderLayout? cozyHeader,
+    HeaderLayout? compactHeader,
+    ClockLook? clock,
+    Set<Flair>? hiddenFlair,
   }) => AppearanceSettings(
     shape: shape ?? this.shape,
     theme: theme ?? this.theme,
@@ -131,6 +160,10 @@ class AppearanceSettings {
     groupSpacing: groupSpacing ?? this.groupSpacing,
     chatFont: chatFont ?? this.chatFont,
     saturation: saturation ?? this.saturation,
+    cozyHeader: cozyHeader ?? this.cozyHeader,
+    compactHeader: compactHeader ?? this.compactHeader,
+    clock: clock ?? this.clock,
+    hiddenFlair: hiddenFlair ?? this.hiddenFlair,
   );
 }
 
@@ -175,6 +208,13 @@ class Appearance extends ValueNotifier<AppearanceSettings> {
         ),
         chatFont: ChatFont.values.asNameMap()[prefs.getString(_chatFontKey)] ?? ChatFont.inter,
         saturation: (prefs.getDouble(_saturationKey) ?? 1).clamp(0, 1),
+        cozyHeader: HeaderLayout.decode(prefs.getString(_cozyHeaderKey), HeaderLayout.cozy),
+        compactHeader: HeaderLayout.decode(prefs.getString(_compactHeaderKey), HeaderLayout.compact),
+        clock: ClockLook(
+          style: ClockStyle.byKey[prefs.getString(_clockKey)] ?? ClockStyle.system,
+          seconds: prefs.getBool(_secondsKey) ?? false,
+        ),
+        hiddenFlair: decodeFlair(prefs.getString(_hiddenFlairKey)),
       );
     } catch (e) {
       debugPrint('appearance: $e');
@@ -284,6 +324,10 @@ class Appearance extends ValueNotifier<AppearanceSettings> {
       groupSpacing: value.groupSpacing,
       chatFont: value.chatFont,
       saturation: value.saturation,
+      cozyHeader: value.cozyHeader,
+      compactHeader: value.compactHeader,
+      clock: value.clock,
+      hiddenFlair: value.hiddenFlair,
     );
     final saved = source == AccentSource.custom && settings.customAccent != null
         ? hexColor(settings.customAccent!)
@@ -321,6 +365,24 @@ class Appearance extends ValueNotifier<AppearanceSettings> {
   Future<void> setSaturation(double saturation) =>
       _saveDouble(value.copyWith(saturation: saturation), _saturationKey, saturation);
 
+  Future<void> setHeader(MessageDensity density, HeaderLayout layout) => density == MessageDensity.compact
+      ? _save(value.copyWith(compactHeader: layout), _compactHeaderKey, layout.encode())
+      : _save(value.copyWith(cozyHeader: layout), _cozyHeaderKey, layout.encode());
+
+  Future<void> setClock(ClockLook clock) async {
+    await _save(value.copyWith(clock: clock), _clockKey, clock.style.key);
+    try {
+      await (await SharedPreferences.getInstance()).setBool(_secondsKey, clock.seconds);
+    } catch (e) {
+      debugPrint('save appearance: $e');
+    }
+  }
+
+  Future<void> setFlairShown(Flair flair, bool shown) {
+    final hidden = shown ? ({...value.hiddenFlair}..remove(flair)) : {...value.hiddenFlair, flair};
+    return _save(value.copyWith(hiddenFlair: hidden), _hiddenFlairKey, encodeFlair(hidden));
+  }
+
   /// What follows the account to our other devices: the look, not what
   /// suits one screen (text size, density, spacing stay with the device).
   Map<String, Object?> get synced {
@@ -334,6 +396,11 @@ class Appearance extends ValueNotifier<AppearanceSettings> {
       'chat_font': v.chatFont.name,
       'saturation': v.saturation,
       'reduce_motion': v.reduceMotion,
+      'header_cozy': v.cozyHeader.encode(),
+      'header_compact': v.compactHeader.encode(),
+      'clock': v.clock.style.key,
+      'clock_seconds': v.clock.seconds,
+      'hidden_flair': [for (final f in v.hiddenFlair) f.key],
     };
   }
 
@@ -349,6 +416,8 @@ class Appearance extends ValueNotifier<AppearanceSettings> {
     final saturation = json['saturation'];
     final reduceMotion = json['reduce_motion'];
     final v = value;
+    String? text(Object? o) => o is String ? o : null;
+    final seconds = json['clock_seconds'];
     final next = AppearanceSettings(
       theme: theme(json['theme']) ?? v.theme,
       darkTheme: theme(json['dark_theme']) ?? v.darkTheme,
@@ -362,6 +431,20 @@ class Appearance extends ValueNotifier<AppearanceSettings> {
       chatTextSize: v.chatTextSize,
       density: v.density,
       groupSpacing: v.groupSpacing,
+      effects: v.effects,
+      cozyHeader: switch (text(json['header_cozy'])) {
+        final saved? => HeaderLayout.decode(saved, v.cozyHeader),
+        null => v.cozyHeader,
+      },
+      compactHeader: switch (text(json['header_compact'])) {
+        final saved? => HeaderLayout.decode(saved, v.compactHeader),
+        null => v.compactHeader,
+      },
+      clock: ClockLook(
+        style: ClockStyle.byKey[json['clock']] ?? v.clock.style,
+        seconds: seconds is bool ? seconds : v.clock.seconds,
+      ),
+      hiddenFlair: json.containsKey('hidden_flair') ? decodeFlair(json['hidden_flair']) : v.hiddenFlair,
     );
     value = next;
     try {
@@ -379,6 +462,11 @@ class Appearance extends ValueNotifier<AppearanceSettings> {
       await prefs.setString(_chatFontKey, next.chatFont.name);
       await prefs.setDouble(_saturationKey, next.saturation);
       await prefs.setBool(_reduceMotionKey, next.reduceMotion);
+      await prefs.setString(_cozyHeaderKey, next.cozyHeader.encode());
+      await prefs.setString(_compactHeaderKey, next.compactHeader.encode());
+      await prefs.setString(_clockKey, next.clock.style.key);
+      await prefs.setBool(_secondsKey, next.clock.seconds);
+      await prefs.setString(_hiddenFlairKey, encodeFlair(next.hiddenFlair));
     } catch (e) {
       debugPrint('save appearance: $e');
     }
@@ -424,7 +512,20 @@ class AppearanceScope extends InheritedNotifier<Appearance> {
 /// How the chat is laid out on this device, as the appearance settings
 /// have it; the defaults outside an [AppearanceScope].
 AppearanceSettings chatLook(BuildContext context) =>
-    AppearanceScope.maybeOf(context)?.value ?? const AppearanceSettings();
+    context.dependOnInheritedWidgetOfExactType<ChatLookOverride>()?.look ??
+    AppearanceScope.maybeOf(context)?.value ??
+    const AppearanceSettings();
+
+/// Lays the chat out below as [look] has it, whatever the settings say:
+/// for previews of a choice not made yet.
+class ChatLookOverride extends InheritedWidget {
+  const ChatLookOverride({super.key, required this.look, required super.child});
+
+  final AppearanceSettings look;
+
+  @override
+  bool updateShouldNotify(ChatLookOverride oldWidget) => oldWidget.look != look;
+}
 
 /// A colour filter keeping [saturation] of the colour, from 0 (grey) to 1.
 ColorFilter saturationFilter(double saturation) => ColorFilter.matrix(saturationMatrix(saturation));

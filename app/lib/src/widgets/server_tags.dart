@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../appearance.dart' show chatLook;
+import '../message_header.dart' show Flair;
 import '../profiles.dart';
 import '../rust/api/types.dart';
 import '../screens/profile_editor.dart' show ThemeColorsPicker;
@@ -128,7 +130,14 @@ class DiscordTag extends StatelessWidget {
 /// The server tag [userId] wears, once their profile has come in; nothing
 /// when they wear none. Someone on Discord gets [DiscordTag] instead.
 class FlairTag extends StatelessWidget {
-  const FlairTag({super.key, required this.userId, this.size = 11, this.leading = 6});
+  const FlairTag({
+    super.key,
+    required this.userId,
+    this.size = 11,
+    this.leading = 6,
+    this.ghost = true,
+    this.worn = true,
+  });
 
   final String userId;
   final double size;
@@ -136,15 +145,27 @@ class FlairTag extends StatelessWidget {
   /// Space before the chip, when there is one.
   final double leading;
 
+  /// Shows the mark of someone brought over from Discord.
+  final bool ghost;
+
+  /// Shows the server tag they wear, unless that flair is turned off.
+  final bool worn;
+
+  /// The server tag [userId] wears, as shown here: none while server tags
+  /// are turned off.
+  static WornTag? wornBy(BuildContext context, String userId) =>
+      chatLook(context).showsFlair(Flair.serverTags) ? ProfileScope.maybeOf(context)?.of(userId)?.serverTag : null;
+
   @override
   Widget build(BuildContext context) {
     if (isDiscordGhost(userId)) {
+      if (!ghost) return const SizedBox.shrink();
       return Padding(
         padding: EdgeInsets.only(left: leading),
         child: DiscordTag(size: size),
       );
     }
-    final worn = ProfileScope.maybeOf(context)?.of(userId)?.serverTag;
+    final worn = this.worn ? wornBy(context, userId) : null;
     if (worn == null) return const SizedBox.shrink();
     return Padding(
       padding: EdgeInsets.only(left: leading),

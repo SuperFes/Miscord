@@ -8,8 +8,8 @@ import 'package:markdown/markdown.dart' as md;
 import 'package:material_ui/material_ui.dart';
 
 import '../appearance.dart' show ChatFont, MessageDensity, chatLook, chatTextSizes;
+import '../message_header.dart';
 import '../profiles.dart';
-import '../clock.dart';
 import '../gifs.dart' show gifsEnabled;
 import '../media.dart';
 import '../rust/api/timeline_types.dart';
@@ -330,21 +330,17 @@ class MessageActions {
 bool touchPlatform(BuildContext context) =>
     Theme.of(context).platform == TargetPlatform.android || Theme.of(context).platform == TargetPlatform.iOS;
 
-String formatTime(BuildContext context, BigInt timestampMs) {
-  final time = DateTime.fromMillisecondsSinceEpoch(timestampMs.toInt());
-  return MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(time));
-}
+/// The time of day of [timestampMs], 12 or 24 hours as the settings have it.
+String formatTime(BuildContext context, BigInt timestampMs) =>
+    chatLook(context).clock.format(context, DateTime.fromMillisecondsSinceEpoch(timestampMs.toInt()));
 
-String formatStamp(BuildContext context, BigInt timestampMs) {
-  final time = DateTime.fromMillisecondsSinceEpoch(timestampMs.toInt());
-  final now = clock();
-  final today = DateTime(now.year, now.month, now.day);
-  final day = DateTime(time.year, time.month, time.day);
-  final at = formatTime(context, timestampMs);
-  if (day == today) return at;
-  if (day == today.subtract(const Duration(days: 1))) return 'Yesterday at $at';
-  return '${MaterialLocalizations.of(context).formatCompactDate(time)}, $at';
-}
+/// [timestampMs]'s time, with the day when it isn't today.
+String formatStamp(BuildContext context, BigInt timestampMs) => formatStampAs(
+  context,
+  DateTime.fromMillisecondsSinceEpoch(timestampMs.toInt()),
+  StampStyle.day,
+  chatLook(context).clock,
+);
 
 class MessageTile extends StatefulWidget {
   /// How long a burst waits for its reaction to come back from the server
@@ -883,6 +879,7 @@ class _MessageTileState extends State<MessageTile> {
 
     final look = chatLook(context);
     final compact = look.density == MessageDensity.compact;
+    final layout = look.header;
     // Compact lines each carry their name, IRC-style.
     final named = !widget.grouped || compact;
     final name = displayName(e.sender, e.senderName);
@@ -895,9 +892,7 @@ class _MessageTileState extends State<MessageTile> {
         ? roleColor(context, role)
         : !named
         ? c.text
-        : nameColorOn(member?.nameColor, c.chat) ??
-              personalNameColor(context, e.sender) ??
-              legible(userColor(e.sender), c.chat);
+        : pickedNameColor(context, member?.nameColor, e.sender) ?? legible(userColor(e.sender), c.chat);
     final nameLine = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -912,9 +907,33 @@ class _MessageTileState extends State<MessageTile> {
             ),
           ),
         ),
-        FlairTag(userId: e.sender),
+        FlairTag(userId: e.sender, worn: false),
       ],
     );
+    Widget? headerPiece(HeaderPiece piece) => switch (piece) {
+      HeaderPiece.name => nameLine,
+      HeaderPiece.serverTag =>
+        FlairTag.wornBy(context, e.sender) == null ? null : FlairTag(userId: e.sender, ghost: false, leading: 0),
+      HeaderPiece.pronouns => switch (ProfileScope.maybeOf(context)?.of(e.sender)?.pronouns?.trim()) {
+        final pronouns? when pronouns.isNotEmpty => Text(
+          pronouns,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(color: c.textMuted, fontSize: 12),
+        ),
+        _ => null,
+      },
+      HeaderPiece.role => role == null ? null : RoleBadge(role: role),
+      HeaderPiece.tags =>
+        UserTagChips.shownFor(context, e.sender).isEmpty
+            ? null
+            : UserTagChips(userId: e.sender, leading: 0, markOnly: compact),
+      HeaderPiece.time => MessageStamp(timestampMs: e.timestampMs, style: layout.stamp),
+      HeaderPiece.status => switch (e.status) {
+        final status? => SentStatus(status: status),
+        null => null,
+      },
+    };
     final body = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -925,13 +944,7 @@ class _MessageTileState extends State<MessageTile> {
               crossAxisAlignment: WrapCrossAlignment.center,
               spacing: 8,
               runSpacing: 2,
-              children: [
-                nameLine,
-                if (role != null) RoleBadge(role: role),
-                if (named) UserTagChips(userId: e.sender, leading: 0),
-                Text(formatStamp(context, e.timestampMs), style: TextStyle(color: c.textFaint, fontSize: 12)),
-                if (e.status case final status?) SentStatus(status: status),
-              ],
+              children: [for (final piece in layout.shown) ?headerPiece(piece)],
             ),
           ),
         if (e.forwarded case final f?) _ForwardedLabel(forwarded: f, actions: widget.actions),
@@ -1010,23 +1023,32 @@ class _MessageTileState extends State<MessageTile> {
 
     final Widget line;
     if (compact) {
+      // A time of day alone, first, keeps a column of its own, so the
+      // names line up; anything longer goes in with the rest.
+      final shown = [...layout.shown];
+      final timeColumn = shown.firstOrNull == HeaderPiece.time && layout.stamp == StampStyle.time;
       line = Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 66,
-            child: Padding(
-              padding: const EdgeInsets.only(top: 3),
-              child: Text(
-                formatTime(context, e.timestampMs),
-                maxLines: 1,
-                style: TextStyle(color: c.textFaint, fontSize: 11),
+          if (timeColumn)
+            SizedBox(
+              width: 66,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: MessageStamp(timestampMs: e.timestampMs, style: layout.stamp, size: 11),
               ),
             ),
-          ),
           ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 180),
-            child: Padding(padding: const EdgeInsets.only(right: 8), child: nameLine),
+            constraints: BoxConstraints(maxWidth: math.min(280, MediaQuery.sizeOf(context).width * 0.4)),
+            child: Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 6,
+                runSpacing: 2,
+                children: [for (final piece in timeColumn ? shown.skip(1) : shown) ?headerPiece(piece)],
+              ),
+            ),
           ),
           Expanded(child: body),
         ],
@@ -2294,6 +2316,64 @@ class _MenuAction {
 
 /// The sender's status when they sent the message, after its time: muted,
 /// cut short, in full on hover.
+/// When a message was sent, written as the header's layout asks, with
+/// the full date and time on hover; one written as how long ago keeps up.
+class MessageStamp extends StatefulWidget {
+  const MessageStamp({super.key, required this.timestampMs, required this.style, this.size = 12});
+
+  final BigInt timestampMs;
+  final StampStyle style;
+  final double size;
+
+  @override
+  State<MessageStamp> createState() => _MessageStampState();
+}
+
+class _MessageStampState extends State<MessageStamp> {
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    _follow();
+  }
+
+  @override
+  void didUpdateWidget(MessageStamp old) {
+    super.didUpdateWidget(old);
+    if (old.style != widget.style) _follow();
+  }
+
+  void _follow() {
+    _tick?.cancel();
+    _tick = widget.style == StampStyle.relative
+        ? Timer.periodic(const Duration(minutes: 1), (_) => setState(() {}))
+        : null;
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final time = DateTime.fromMillisecondsSinceEpoch(widget.timestampMs.toInt());
+    final clockLook = chatLook(context).clock;
+    final full = '${MaterialLocalizations.of(context).formatFullDate(time)}, ${clockLook.format(context, time)}';
+    return Tooltip(
+      message: full,
+      waitDuration: const Duration(milliseconds: 500),
+      child: Text(
+        formatStampAs(context, time, widget.style, clockLook),
+        maxLines: 1,
+        style: TextStyle(color: context.colors.textFaint, fontSize: widget.size),
+      ),
+    );
+  }
+}
+
 class SentStatus extends StatelessWidget {
   const SentStatus({super.key, required this.status});
 

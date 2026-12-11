@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../appearance.dart' show chatLook;
+import '../message_header.dart' show Flair;
 import '../profiles.dart';
 import '../theme.dart';
 import 'decorations.dart';
@@ -135,7 +137,7 @@ class FlairNameplate extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final card = ProfileScope.maybeOf(context)?.of(userId);
-    if (nameplateById(card?.nameplate) == null) return child;
+    if (nameplateById(card?.nameplate) == null || !chatLook(context).showsFlair(Flair.nameplates)) return child;
     return NameplateBackdrop(
       nameplate: card!.nameplate,
       colors: decorationColors(theme: card.themeColors, accent: card.accentColor, fallback: context.colors.accent),

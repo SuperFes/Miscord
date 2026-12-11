@@ -1,13 +1,34 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
+import '../appearance.dart';
 import '../clock.dart';
+import '../profiles.dart';
 import '../rust/api/timeline_types.dart';
+import '../rust/api/types.dart';
 import '../theme.dart';
 import '../timeline/message_tile.dart';
+import '../user_tags.dart';
 
-/// A few made-up messages, laid out as the chat settings have them.
-class ChatPreview extends StatelessWidget {
-  const ChatPreview({super.key});
+const _robin = '@robin:example.org';
+const _ash = '@ash:example.org';
+
+/// A few made-up messages, laid out as the chat settings have them, or as
+/// [look] would. The people in it have something for each piece of the
+/// header: pronouns, a server tag, a role, a status and a tag of yours.
+class ChatPreview extends StatefulWidget {
+  const ChatPreview({super.key, this.look});
+
+  /// Settings not chosen yet, to show instead of the ones in use.
+  final AppearanceSettings? look;
+
+  @override
+  State<ChatPreview> createState() => _ChatPreviewState();
+}
+
+class _ChatPreviewState extends State<ChatPreview> {
+  static const _moderator = MemberRole(name: 'Moderator', color: '#3ba55c', rank: 50);
 
   static final _actions = MessageActions(
     onReact: (_, _) {},
@@ -16,32 +37,84 @@ class ChatPreview extends StatelessWidget {
     onDelete: (_) {},
     onNeedReply: (_) {},
     roomName: (_) => null,
+    memberOf: (userId) => switch (userId) {
+      _robin => const Member(userId: _robin, name: 'Robin', role: _moderator),
+      _ => null,
+    },
   );
 
-  EventEntry _message(String id, String sender, String name, String body, int minutesAgo) => EventEntry(
-    id: ItemId.event(id),
-    sender: sender,
-    senderName: name,
-    timestampMs: BigInt.from(clock().subtract(Duration(minutes: minutesAgo)).millisecondsSinceEpoch),
-    isOwn: false,
-    editable: false,
-    canReply: false,
-    highlighted: false,
-    content: EntryContent.text(body: body, emote: false, notice: false, edited: false, emojiOnly: false),
-    reactions: const [],
-    sendState: const SendState.sent(),
-    readBy: const [],
+  final _profiles = ProfileStore.fixed(const [
+    UserCard(
+      userId: _robin,
+      displayName: 'Robin',
+      pronouns: 'they/them',
+      themeColors: [],
+      serverTag: WornTag(
+        serverId: '!games:example.org',
+        tag: ServerTag(text: 'GG', badge: 'game', colors: ['#5865f2', '#eb459e']),
+      ),
+    ),
+    UserCard(userId: _ash, displayName: 'Ash', pronouns: 'she/her', themeColors: []),
+  ]);
+
+  final _tags = UserTagStore(
+    Stream.value(
+      const UserTagsView(
+        people: [
+          PersonTags(
+            userId: _ash,
+            tags: [UserTag(label: 'Brings snacks', color: '#fee75c')],
+          ),
+        ],
+        locked: false,
+      ),
+    ),
+    (_, _) async {},
   );
+
+  @override
+  void dispose() {
+    _profiles.dispose();
+    _tags.dispose();
+    super.dispose();
+  }
+
+  EventEntry _message(String id, String sender, String name, String body, int minutesAgo, {UserStatus? status}) =>
+      EventEntry(
+        id: ItemId.event(id),
+        sender: sender,
+        senderName: name,
+        timestampMs: BigInt.from(clock().subtract(Duration(minutes: minutesAgo)).millisecondsSinceEpoch),
+        isOwn: false,
+        editable: false,
+        canReply: false,
+        highlighted: false,
+        content: EntryContent.text(body: body, emote: false, notice: false, edited: false, emojiOnly: false),
+        reactions: const [],
+        sendState: const SendState.sent(),
+        readBy: const [],
+        status: status,
+      );
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final messages = [
-      (_message('a', '@robin:example.org', 'Robin', 'Is anyone up for a game tonight?', 3), false),
-      (_message('b', '@robin:example.org', 'Robin', 'Thinking around eight.', 2), true),
-      (_message('c', '@ash:example.org', 'Ash', 'Count me in! I\'ll bring snacks 🍿', 1), false),
+      (
+        _message(
+          'a',
+          _robin,
+          'Robin',
+          'Is anyone up for a game tonight?',
+          3,
+          status: const UserStatus(emoji: '🎮', text: 'Looking for a group'),
+        ),
+        false,
+      ),
+      (_message('b', _robin, 'Robin', 'Thinking around eight.', 2), true),
+      (_message('c', _ash, 'Ash', 'Count me in! I\'ll bring snacks 🍿', 1), false),
     ];
-    return Container(
+    Widget preview = Container(
       clipBehavior: Clip.antiAlias,
       padding: const EdgeInsets.only(bottom: 12),
       decoration: ShapeDecoration(
@@ -49,14 +122,22 @@ class ChatPreview extends StatelessWidget {
         shape: context.shapes.surface(8).copyWith(side: BorderSide(color: c.border)),
       ),
       child: IgnorePointer(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (event, grouped) in messages)
-              MessageTile(event: event, grouped: grouped, actions: _actions, menu: false),
-          ],
+        child: ProfileScope(
+          store: _profiles,
+          child: UserTagScope(
+            store: _tags,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (event, grouped) in messages)
+                  MessageTile(event: event, grouped: grouped, actions: _actions, menu: false),
+              ],
+            ),
+          ),
         ),
       ),
     );
+    if (widget.look case final look?) preview = ChatLookOverride(look: look, child: preview);
+    return preview;
   }
 }

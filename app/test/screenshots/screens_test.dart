@@ -23,6 +23,7 @@ import 'package:miscord/src/merged_dms.dart';
 import 'package:miscord/src/app_icon.dart';
 import 'package:miscord/src/about.dart';
 import 'package:miscord/src/appearance.dart';
+import 'package:miscord/src/screens/message_header_screen.dart';
 import 'package:miscord/src/whats_new.dart';
 import 'package:miscord/src/clock.dart';
 import 'package:miscord/src/global_shortcut.dart';
@@ -1360,6 +1361,30 @@ void main() {
     await expectLater(find.byType(MaterialApp), fitsAndMatchesGolden('goldens/settings_appearance.png'));
   });
 
+  for (final density in MessageDensity.values) {
+    testWidgets('settings: message header, ${density.name}', (tester) async {
+      tester.view.physicalSize = const Size(720, 1500);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final appearance = Appearance(AppearanceSettings(density: density));
+      await tester.pumpWidget(
+        MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: _theme(ShapeStyle.rounded),
+          home: AppearanceScope(
+            appearance: appearance,
+            child: MessageHeaderScreen(appearance: appearance),
+          ),
+        ),
+      );
+      await tester.pump();
+      await expectLater(
+        find.byType(MaterialApp),
+        fitsAndMatchesGolden('goldens/settings_message_header_${density.name}.png'),
+      );
+    });
+  }
+
   testWidgets('settings: voice and audio, manual sensitivity', (tester) async {
     SharedPreferences.setMockInitialValues({
       'voice.settings': '{"auto_sensitivity": false, "threshold": -45, "input_volume": 1.1}',
@@ -1886,11 +1911,7 @@ void main() {
     RoomSummary theirs(String id, String name, String body, int minutesAgo, {int mentions = 0}) => RoomSummary(
       roomId: id,
       name: name,
-      unread: Unread(
-        notifications: BigInt.from(mentions),
-        highlights: BigInt.from(mentions),
-        hasUnread: mentions > 0,
-      ),
+      unread: Unread(notifications: BigInt.from(mentions), highlights: BigInt.from(mentions), hasUnread: mentions > 0),
       notify: NotifyLevel.all,
       lastMessage: LastMessage(
         senderId: '@$name:work.example'.toLowerCase(),

@@ -105,15 +105,18 @@ sender's choice; what's shown is each reader's.
       a key from secret storage, as the homeserver's admin can read
       account data otherwise. Styled apart from the label a member puts
       on themselves (section 7's "A label of your own in a server")
-- [ ] **The message header, your way**: Settings → Appearance → Messages
-      lays out the line above each message with a live preview, each
-      piece on or off and dragged into order: name, pronouns, server tag,
-      role badge, the time (12 or 24 hours, seconds, relative, or with
-      the date), their status when they wrote it, your tags on them,
-      their local time then. Compact mode has its own
+- [x] **The message header, your way**: Settings → Appearance → Chat →
+      Message header lays out the line above each message with a live
+      preview, each piece on or off and dragged into order: name,
+      pronouns, server tag, role badge, the time (12 or 24 hours,
+      seconds, relative, or with the date), their status when they wrote
+      it, your tags on them. Compact mode has its own. Beside it, other
+      people's flair (name colours, decorations, nameplates, server tags,
+      profile effects) can each be turned off
 - [ ] **Their local time when they wrote it** ("9:40 PM their time"),
       where they show their local time on their profile (`m.tz`), sent
-      with the message for readers who want it in the header
+      with the message for readers who want it in the header, as one more
+      piece of it
 - [ ] The language a message is in, found on sending and sent with it
       unseen, so Translate (section 7) is offered only when it's not
       yours

@@ -13,6 +13,8 @@ import '../app_icon.dart';
 import '../downloads.dart';
 import '../upload_settings.dart';
 import '../appearance.dart';
+import '../message_header.dart' show Flair;
+import 'message_header_screen.dart';
 import '../dirs.dart';
 import '../emoji_style.dart';
 import '../incoming.dart';
@@ -1009,6 +1011,18 @@ class _AppearanceSectionState extends State<AppearanceSection> {
             ],
           ),
         ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(
+            'Message header',
+            style: TextStyle(color: c.text, fontWeight: FontWeight.w500),
+          ),
+          subtitle: detail(headerSummary(s.header)),
+          trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
+          onTap: () =>
+              Navigator.of(context)
+                  .push(MaterialPageRoute<void>(builder: (_) => MessageHeaderScreen(appearance: appearance))),
+        ),
         const SizedBox(height: 8),
         Text(
           'Chat font',
@@ -1046,6 +1060,17 @@ class _AppearanceSectionState extends State<AppearanceSection> {
           standard: groupSpacings.standard,
           onChanged: appearance.setGroupSpacing,
         ),
+        const SizedBox(height: 20),
+        _sectionHeading(context, 'Other people\'s flair', small: true),
+        detail('What people choose to stand out with. Turned off, it isn\'t shown to you, anywhere in Miscord.'),
+        for (final flair in Flair.values)
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: s.showsFlair(flair),
+            onChanged: (on) => appearance.setFlairShown(flair, on),
+            title: Text(flair.label, style: TextStyle(color: c.text)),
+            subtitle: detail(flair.detail),
+          ),
         const SizedBox(height: 20),
         _sectionHeading(context, 'Accessibility', small: true),
         _SliderSetting(

@@ -4,7 +4,9 @@ import '../user_tags.dart' show UserTagScope, UserTagsSection;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../appearance.dart' show chatLook;
 import '../clock.dart';
+import '../message_header.dart' show Flair;
 import '../media.dart';
 import '../presence.dart';
 import '../rust/api/client.dart';
@@ -795,7 +797,7 @@ class ProfileCardView extends StatelessWidget {
                       ),
                     ),
                     child: DecoratedAvatar(
-                      decoration: card?.avatarDecoration,
+                      decoration: chatLook(context).showsFlair(Flair.decorations) ? card?.avatarDecoration : null,
                       size: _avatarSize,
                       colors: decorationColors(
                         theme: card?.themeColors ?? const [],
@@ -815,7 +817,7 @@ class ProfileCardView extends StatelessWidget {
                 ),
                 Positioned.fill(
                   child: ProfileEffectLayer(
-                    effect: card?.profileEffect,
+                    effect: chatLook(context).showsFlair(Flair.effects) ? card?.profileEffect : null,
                     colors: decorationColors(
                       theme: card?.themeColors ?? const [],
                       accent: card?.accentColor,
