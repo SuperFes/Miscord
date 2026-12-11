@@ -87,14 +87,14 @@ From a member's ask (2026-12-11): his status on his messages as it was
 when he wrote them, and an easier way to set it. What's sent is the
 sender's choice; what's shown is each reader's.
 
-- [ ] **Status on your messages**, as it was when you sent them: your
+- [x] **Status on your messages**, as it was when you sent them: your
       emoji and text in `com.miscord.status` in the message's content
       (inside the encryption in encrypted rooms; other apps ignore it),
       kept as it was through edits. Shown after the time, muted, cut short
       with "…", in full on hover. *Put my status on my messages* in
       Settings, off until you turn it on: a status changes, a message
       keeps it
-- [ ] **Set a custom status** from the user panel's menu, and by clicking
+- [x] **Set a custom status** from the user panel's menu, and by clicking
       the status under your name: emoji, text and "Clear after" in a
       small box, rather than down in Edit profile
 - [ ] **Private tags on people**, as Lemmy's: labels only you see

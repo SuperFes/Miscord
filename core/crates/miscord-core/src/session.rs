@@ -1828,6 +1828,7 @@ impl Session {
             result = self.sync_inner(&backoff, &on_state) => result,
             () = self.follow_presence() => Ok(()),
             () = self.follow_hierarchies() => Ok(()),
+            () = crate::resume_sends::follow(self.client.clone()) => Ok(()),
             () = crate::calls::follow(self.client.clone(), self.calls.clone(), self.rings.clone()) => Ok(()),
             // Finishing would end sync, so it never does.
             () = async {
